@@ -1,0 +1,156 @@
+{
+  "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제 (phase B: E2 port)",
+  "plan": "agent-isolation-review-20261114 (BC3 as amended 2026-11-21; engine rules lines 100-135)",
+  "runId": "8a5b5044",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2",
+  "head": "c7ffbc6305c55801fd69eeef0639d00749403a0a",
+  "merge": {
+    "from": "feat/agent-isolation-8a5b5044-w2-t08 (15615539)",
+    "state": "in progress, resolved, not committed; full tree staged (index == working tree)",
+    "conflicts": [
+      "qa-index.json (252 rows union, 0 duplicates; 254 with this phase's rows)",
+      "test/contract/agent-tool-engine.contract.test.ts (both isolatedContract lines)",
+      "test/fixtures/agent-isolation-candidate.manifest.json (E2 base + t02, t03, t05, t07, t08 5.1.79)"
+    ],
+    "meaningChecked": [
+      "src/agent/tool-delivery.ts: usable()/policyExclusion gate then MCP grant once as [server, tool]",
+      "host/omo-bridge/agent-tool-adapters.ts",
+      "src/agent/tool-permissions.ts",
+      "test/fixtures/agent-tool-engine.ts",
+      "test/unit/agent-tool-resume.guards.ts"
+    ],
+    "mergeInteractionFixed": "test/unit/agent-isolation-t01.guards.ts policy-gate guard expected the pre-todo-8 MCP grant tuple (port-notes.md, verify.md B)"
+  },
+  "engine": {
+    "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+    "shippedManifestSha256": "6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435",
+    "files": 91,
+    "mismatches": 0,
+    "version": "omo 5.1.79 (engine: senpi 2026.11.18-3)"
+  },
+  "port": {
+    "patch": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+    "sha256": "700fa4fa1a483c0a919695740294c07bb1e1dd1609f72792d026800ca2a3ab96",
+    "targets": 7,
+    "hunksE1": 25,
+    "hunksE2": 29,
+    "handResolvedBlocks": 4,
+    "replayEqual": "7/7",
+    "removed": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+    "candidateManifestSha256": "777d44e1a1f1c3ad64d66a28102dcdceb5a68484565ec4daa892c8a763b78438",
+    "unchanged": {
+      "src/engine/compat.json": "9c70c2677070a1b0f1c1aabf239255d1f821462a7eef3f15fa1babfe8acff2e6",
+      "omo-5.1.79-gateway-port.manifest.json": "6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435",
+      "agent-isolation-baseline.manifest.json": "66264356b7294aa410db9c990c7e67ac11bb93f574f9b3ae2e88148c8b0214bf"
+    },
+    "e2Decision": "webfetch's 5.1.79 browser routes (signed-in read, app-shell render) are off for a governed session; fenced fetch only (conflict-blocks.md resolution 2)",
+    "records": [
+      "port-notes.md",
+      "conflict-blocks.md"
+    ]
+  },
+  "verification": [
+    {
+      "label": "tsc",
+      "exit": 0
+    },
+    {
+      "label": "qa-t08",
+      "exit": 0
+    },
+    {
+      "label": "qa-t07",
+      "exit": 0
+    },
+    {
+      "label": "registry-policy-gate",
+      "exit": 0
+    },
+    {
+      "label": "failfirst-browser",
+      "exit": 0
+    },
+    {
+      "label": "sweep",
+      "exit": 1
+    },
+    {
+      "label": "section-a-19",
+      "exit": 1
+    },
+    {
+      "label": "mutation-t08",
+      "exit": 0
+    },
+    {
+      "label": "tsc-r2",
+      "exit": 0
+    },
+    {
+      "label": "t01-gate-r2",
+      "exit": 0
+    }
+  ],
+  "results": {
+    "tsc": "exit 0",
+    "qaT08": "123/0",
+    "qaT07": "45/0 (incl. harness-cleanup, T07-F)",
+    "registryPolicyGate": "2/0",
+    "failFirstBrowserGuard": "guard fails without the switch (expected)",
+    "sweep": "1458/4: 3 known attachment-engine (identical) + T01 policy gate (merge interaction, fixed; t01-gate-r2 39/0, tsc-r2 exit 0)",
+    "sectionA": "8/19: the known 19 agent_authority_unsupported, identical",
+    "sendTimeRules": "verify.md table: first URL, every hop with auto-redirect off, DNS bound to the connection (rebinding: 0 requests to the later answer), gateway/loopback/internal denied, siteless grant = public web, no browser route for a governed session, MCP inner identity, server-omitted list = allowed servers"
+  },
+  "mutation": {
+    "gateway": {
+      "seed": 214498325,
+      "sample": 60,
+      "candidates": 101,
+      "killed": 60,
+      "survivors": 0
+    },
+    "engine": {
+      "seed": 1641636879,
+      "sample": 60,
+      "candidates": 126,
+      "killed": 60,
+      "survivors": 0,
+      "newBrowserRegionsSampledAndKilled": 3
+    },
+    "record": "mutation.md"
+  },
+  "homeMarkers": {
+    "added": 0,
+    "removed": 0
+  },
+  "SecurityScan": {
+    "command": "GIT_INDEX_FILE=$TMPDIR/zgw-t08e2-scan-index git -C <wt> read-tree HEAD; GIT_INDEX_FILE=<same> git -C <wt> add -A; GIT_INDEX_FILE=<same> ~/.bun/bin/zigmini scan <wt>",
+    "paths": 68,
+    "exit": 0,
+    "findingCounts": {
+      "total": 0,
+      "byRule": {}
+    },
+    "summary": {
+      "status": "complete",
+      "source": "baseline",
+      "revision": 6,
+      "freshness": "verified",
+      "total": 0
+    },
+    "realIndexUnchanged": true,
+    "rerunAfterFinalWrites": "same result: SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}, summary complete, baseline revision 6, verified (the only later change is this field)",
+    "scannerRulesAllowlistsBaselinesTouched": false
+  },
+  "cleanup": "cleanup.md: owned temp roots 0, processes 0, labels 0, heavy slots 0",
+  "notDone": [
+    "no commit (orchestrator commits)",
+    "t01 mutation suite not re-run after the expected-value fix (outside the agent-isolation-t08 filter)"
+  ],
+  "forPlanOwner": [
+    "agent-tool-adapters.ts mcpToolServers does not apply policyExclusion; equivalent today (no MCP catalog row is excluded), would differ from the engine if one ever is",
+    "test-owned temp folders accumulate in the shared $TMPDIR (cleanup.md)"
+  ],
+  "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/e2/"
+}

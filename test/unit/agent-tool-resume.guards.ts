@@ -156,10 +156,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.enginePolicy(view({ policyRevision: 0 }), []).revision, 0);
 		strictEqual(m.enginePolicy(view({ policyRevision: 1 }), []).revision, 1);
 	} },
-	{ name: "an MCP grant names its owner and each granted inner operation", run: (m) => {
+	{ name: "an MCP grant names its server tool once, as the engine's dispatch identity (operation JSON [server, tool])", run: (m) => {
+		// Agent isolation todo 8: the engine matches an MCP call by mcp/invocation.js's operation JSON [server, tool]; the catalog
+		// operations stay on the gateway side (a permission is per tool), so one grant per tool.
 		const mcp = grant({ toolKey: { ...KEY, sourceKind: "mcp", ownerId: "mcp:fixture", originalName: "mcp_fixture_echo" }, operations: ["echo", "list"] });
 		deepStrictEqual(m.enginePolicy(view(), [mcp]).grants, [
-			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "echo", resources: [] }, { toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "list", resources: [] }]);
+			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: JSON.stringify(["mcp:fixture", "mcp_fixture_echo"]), resources: [] }]);
 	} },
 	{ name: "recipient check: blocked and stale epoch deny before any grant is read", run: (m) => {
 		const call = { recipientAgentId: "agent-b", toolKey: KEY, operation: "edit", authorityEpoch: 2 };

@@ -7,3 +7,5 @@ isolatedContract(join(import.meta.dir, "agent-tool-engine.contract.inproc.ts"), 
 isolatedContract(join(import.meta.dir, "agent-tool-authority-boundary.contract.inproc.ts"), 1_800_000);
 // Agent isolation todo 7: a managed agent's real eval, shell, raw RPC bash and command monitor run only in the restricted executor.
 isolatedContract(join(import.meta.dir, "agent-tool-restricted-exec.contract.inproc.ts"), 1_800_000);
+// Agent isolation todo 8: webfetch, web redirects, document MCP and MCP resources of a governed session on the same candidate engine.
+isolatedContract(join(import.meta.dir, "agent-tool-network.contract.inproc.ts"), 1_800_000);

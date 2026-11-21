@@ -430,8 +430,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			grant(formerPlugin("thread_bind"), ["control_owned"]), grant(harness("web_search_exa", OBJECT, "<builtin:websearch>"), ["search"]),
 			grant(gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts"), ["report"]), grant(foreign("thread_close"), ["invoke_exact"])];
 		const policy = d.enginePolicy(open, [...held, ...delivered], "managed");
+		// An MCP grant reaches the engine once, as its server tool's dispatch identity (agent isolation todo 8, enginePolicy).
 		deepStrictEqual(policy.grants.map((entry) => [entry.toolName, entry.owner ?? null, entry.operation ?? null]),
-			[["read", null, null], ["computer", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", "query"], ["mystery", null, null], ["thread_list", null, null]]);
+			[["read", null, null], ["computer", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", JSON.stringify(["context7", "query-docs"])],
+				["mystery", null, null], ["thread_list", null, null]]);
 		deepStrictEqual(Object.keys(d.grantedOperations(open, [...held, ...delivered])).sort(), ["computer", "list_relocation_targets", "mystery", "query-docs", "read", "thread_list"]);
 		const names = d.grantedToolNames(d.withSessionBaseline(policy));
 		for (const name of ["thread_close", "thread_archive", "js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report"]) ok(!names.includes(name), name);
