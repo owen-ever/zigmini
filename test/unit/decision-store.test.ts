@@ -935,6 +935,45 @@ test("known terminal work rejects a new late-answer command", () => {
 	expect(store.getWork(work.id)?.status).toBe("completed");
 });
 
+test("a rechecked work dialog card whose answer the dialog consumed closes only from its own work session, then the work completes (bug 401)", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	store.setWorkCommandDelivery(command.id, "accepted", { disposition: "test" });
+	const rechecked = (patch: Partial<DecisionRequest>) => {
+		const created = workDecision(store, work, { required: true, deadlineAt: null, payload: { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"] }, ...patch });
+		const answered = store.submitDecision(created.id, { expectedRevision: created.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { value: "Stop" }, liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: created.sourceRequestId } });
+		const review = store.transitionDecision(answered.id, answered.revision, { status: "needs_review", reason: "receipt_unknown" });
+		const claim = store.claimDecision(review.id, { expectedRevision: review.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+		const control = store.getWorkCommand(claim.operation!.data.commandId!)!;
+		return { id: review.id, control, submissionId: claim.operation!.data.request.submissionId };
+	};
+	const card = rechecked({});
+	const permission = rechecked({ permission: true });
+	// The recheck tells the work about the closing path only for the dialog card.
+	expect(JSON.stringify((card.control.payload as { instructions: string }).instructions)).toContain("answer_consumed");
+	expect(JSON.stringify((permission.control.payload as { instructions: string }).instructions)).not.toContain("answer_consumed");
+	const details = { replaces_decision_id: card.id, submission_id: card.submissionId, answer_consumed: true };
+	// Another source session cannot close it.
+	expect(() => store.replaceDecisionFromReport({ scope: `work:${work.id}`, sourceSessionPath: "/sessions/other.jsonl",
+		reportId: JSON.stringify(["/sessions/other.jsonl", "forged"]), commandId: card.control.id, details })).toThrow("decision_conflict");
+	expect(store.getDecision(card.id)?.status).toBe("submitted");
+	requiredBlocked(store, work, workCompletion(permission.control.seq), [card.id, permission.id].sort());
+	// The owning work session closes it and its completion on the same report is accepted.
+	const report: WorkReport = { sourceKey: JSON.stringify([work.sessionPath, "consumed"]), kind: "progress", commandSeq: card.control.seq,
+		summary: "The dialog already received the answer", details };
+	store.recordWorkUpdate(work.id, report);
+	expect(store.getDecision(card.id)).toMatchObject({ status: "closed", reason: "dialog_answer_consumed", supersededBy: null });
+	const events = store.recentEvents("main");
+	expect(store.replaceDecisionFromReport({ scope: `work:${work.id}`, sourceSessionPath: work.sessionPath, reportId: report.sourceKey,
+		commandId: card.control.id, details }).id).toBe(card.id);
+	expect(store.recentEvents("main")).toEqual(events);
+	// The permission still has no such path.
+	expect(() => store.recordWorkUpdate(work.id, { ...report, sourceKey: JSON.stringify([work.sessionPath, "permission"]), commandSeq: permission.control.seq,
+		details: { replaces_decision_id: permission.id, submission_id: permission.submissionId, answer_consumed: true } })).toThrow("invalid_decision");
+	expect(store.getDecision(permission.id)?.status).toBe("submitted");
+});
+
 test("main replacement reports bind owner, received command and exact question; valid replay is idempotent", () => {
 	const store = open();
 	const path = "/sessions/main.jsonl";

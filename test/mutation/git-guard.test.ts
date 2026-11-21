@@ -10,10 +10,10 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/git-guard.guard
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/security/git-guard.ts#boolean-flip#0#rmSync(claimed, { force: true });":
-		"the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
-	"src/security/git-guard.ts#boolean-flip#0#finally { rmSync(target, { force: true }); }":
-		"the path was created by the rename just before the read, so rmSync never meets a missing path and force does not change the result",
+	"src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }":
+		"consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+	"src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });":
+		"claimDenials: the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
 	"src/security/git-guard.ts#statement-deletion#0#return false;":
 		"commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
 };
@@ -40,7 +40,7 @@ test("the git guard guard tests kill a seeded sample of code mutants of the git 
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-git-guard-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state, card, scan scopes)", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

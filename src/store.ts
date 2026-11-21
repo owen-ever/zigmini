@@ -397,6 +397,14 @@ export function blockedQuestion(decision: Pick<Decision, "method" | "permission"
  */
 export const INSTRUCTION_RELEASED = "instruction_released";
 
+/**
+ * Bug 401: a work's extension dialog card (the git guard card is a ctx.ui.select) answered live. Its answer went to the
+ * waiting tool call, so after a recheck the work can only report that the dialog consumed it (details.answer_consumed).
+ */
+function consumableDialog(decision: Pick<Decision, "workId" | "method" | "permission" | "answerRoute">): boolean {
+	return decision.workId !== null && decision.method === "select" && !decision.permission && decision.answerRoute === "live_response";
+}
+
 export function releasedWorkQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "reason">): boolean {
 	return decision.workId !== null && decision.method === "question" && !decision.permission &&
 		decision.bindingState === "closed" && decision.reason === INSTRUCTION_RELEASED;
@@ -3493,7 +3501,8 @@ export class Store {
 				(command.payload.decision_operation === "recheck" || command.payload.decision_operation === "request_permission")) {
 				throw new WorkStoreError("invalid_replacement_details", [workId]);
 			}
-			if (command && report.kind === "question" && replacing) {
+			// Bug 401: closing a consumed dialog card is not a question, so any report kind may carry it.
+			if (command && replacing && (report.kind === "question" || (report.details as Record<string, unknown>).answer_consumed !== undefined)) {
 				this.replaceDecisionFromReport({
 					scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
 					reportId: report.sourceKey, commandId: command.id, details: report.details,
@@ -3870,7 +3879,10 @@ export class Store {
 				const instructions = control
 					? decision.permission
 						? "Recheck the current execution and obtain a NEW native permission request. Do not reuse an old approval. Report kind=question with details.replaces_decision_id, details.submission_id and the actual new replacement_decision_id. ACK alone does not answer the old decision."
-						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved."
+						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved." +
+							(consumableDialog(decision)
+								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
+								: "")
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,
@@ -4047,6 +4059,26 @@ export class Store {
 				const replacement = this.getDecision(saved.replacementId);
 				if (!replacement) throw new DecisionStoreError("invalid_decision_transition", old);
 				return replacement;
+			}
+			// Bug 401: an extension dialog (the git guard card) answered live already handed its answer to the tool call, so
+			// it has no replacement. The owning work session (checked above: operation scope, command and session path)
+			// closes it. A native question or a permission never takes this path.
+			if (details.answer_consumed !== undefined) {
+				const replay = this.db.query<{ data: string }, [string, string]>(
+					"SELECT data FROM events WHERE type = 'decision.answer_consumed' AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.reportId') = ?",
+				).get(report.scope, report.reportId);
+				if (replay) {
+					const saved = JSON.parse(replay.data) as { oldId: string; details: unknown };
+					if (saved.oldId !== old.id || !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError("source_conflict", old);
+					return old;
+				}
+				if (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||
+					!consumableDialog(old)) throw new DecisionStoreError("invalid_decision", old);
+				if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
+				this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'dialog_answer_consumed', revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(new Date().toISOString(), old.id);
+				this.appendEvent(old.ownerConv, "decision.answer_consumed", { scope: report.scope, reportId: report.reportId, oldId: old.id, details });
+				return this.getDecision(old.id)!;
 			}
 			if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
 			const command = report.commandId ? this.getWorkCommand(report.commandId) : null;

@@ -25,7 +25,7 @@ export async function runMergeCheck(argv: readonly string[], io: { cwd: string; 
 	}
 	let result;
 	try {
-		result = await mergeCheck(options);
+		result = await mergeCheck({ ...options, log: (line) => io.err(`${line}\n`) });
 	} catch (error) {
 		io.err(`merge-check: ${error instanceof Error ? error.message : String(error)}\n`);
 		return MERGE_CHECK_EXIT.error;
