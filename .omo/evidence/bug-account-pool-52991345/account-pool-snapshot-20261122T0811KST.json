@@ -1,0 +1,284 @@
+{
+ "note": "읽기 전용 스냅샷. ~/.omo/agent 의 계정 관련 파일을 비밀값·이메일·표시 이름·계정 식별자를 빼고 구조와 상태 값만 옮겼다. anthropic 계정 저장 이름 default=계정 1, 두 번째 저장 이름=계정 2. ms 값 옆 iso는 UTC다.",
+ "source_dir": "~/.omo/agent",
+ "captured_at": "2026-11-22T08:11:04.883399+09:00",
+ "credential-pool-state.json": {
+  "stat": {
+   "size": 831,
+   "mtime": "2026-11-22T08:11:02.662769+09:00"
+  },
+  "content": {
+   "schemaVersion": 1,
+   "installationKey": "<redacted str len 64>",
+   "providers": {
+    "chatgpt-subscription": {
+     "lanes": {
+      "stored": {
+       "slots": {
+        "default": {
+         "stateVersion": 6013,
+         "blockedUntil": {
+          "ms": 1795304137777,
+          "iso": "2026-11-21T23:35:37.777000+00:00"
+         },
+         "blockReason": "rate_limit",
+         "failureCount": 326,
+         "lastSuccessAt": {
+          "ms": 1794902930103,
+          "iso": "2026-11-17T08:08:50.103000+00:00"
+         },
+         "credentialRevision": "<redacted str len 64>"
+        },
+        "login-2": {
+         "stateVersion": 1521,
+         "lastSuccessAt": {
+          "ms": 1795302662661,
+          "iso": "2026-11-21T23:11:02.661000+00:00"
+         },
+         "credentialRevision": "<redacted str len 64>"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "subscription-usage.json": {
+  "stat": {
+   "size": 1707,
+   "mtime": "2026-11-22T08:10:38.499555+09:00"
+  },
+  "content": {
+   "accounts": {
+    "anthropic-subscription/계정 1": {
+     "windows": [
+      {
+       "id": "claude:7d",
+       "label": "7d",
+       "windowMinutes": 10080,
+       "usedPercent": 100,
+       "resetsAt": "2026-11-25T01:00:00.375Z"
+      },
+      {
+       "id": "claude:7d_fable",
+       "label": "7d fable",
+       "windowMinutes": 10080,
+       "usedPercent": 0,
+       "resetsAt": "2026-11-25T01:00:00.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1795302638155,
+      "iso": "2026-11-21T23:10:38.155000+00:00"
+     },
+     "nextAt": {
+      "ms": 1795302938155,
+      "iso": "2026-11-21T23:15:38.155000+00:00"
+     }
+    },
+    "chatgpt-subscription/login-4": {
+     "windows": [
+      {
+       "id": "codex:primary",
+       "label": "7d",
+       "usedPercent": 31,
+       "windowMinutes": 10080,
+       "resetsAt": "2026-11-12T04:19:34.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1793873321057,
+      "iso": "2026-11-05T10:08:41.057000+00:00"
+     },
+     "nextAt": {
+      "ms": 1793874071057,
+      "iso": "2026-11-05T10:21:11.057000+00:00"
+     },
+     "plan": "prolite",
+     "error": "auth stale - run /login"
+    },
+    "chatgpt-subscription/login-2": {
+     "windows": [
+      {
+       "id": "codex:primary",
+       "label": "7d",
+       "usedPercent": 2,
+       "windowMinutes": 10080,
+       "resetsAt": "2026-11-28T23:05:54.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1795302517881,
+      "iso": "2026-11-21T23:08:37.881000+00:00"
+     },
+     "nextAt": {
+      "ms": 1795302667881,
+      "iso": "2026-11-21T23:11:07.881000+00:00"
+     },
+     "plan": "prolite"
+    },
+    "chatgpt-subscription/login-3": {
+     "windows": [
+      {
+       "id": "codex:primary",
+       "label": "7d",
+       "usedPercent": 100,
+       "windowMinutes": 10080,
+       "resetsAt": "2026-11-15T11:51:20.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1794684388846,
+      "iso": "2026-11-14T19:26:28.846000+00:00"
+     },
+     "nextAt": {
+      "ms": 1794684538846,
+      "iso": "2026-11-14T19:28:58.846000+00:00"
+     },
+     "plan": "pro"
+    },
+    "chatgpt-subscription/default": {
+     "windows": [
+      {
+       "id": "codex:primary",
+       "label": "7d",
+       "usedPercent": 100,
+       "windowMinutes": 10080,
+       "resetsAt": "2026-11-23T14:55:27.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1795302517881,
+      "iso": "2026-11-21T23:08:37.881000+00:00"
+     },
+     "nextAt": {
+      "ms": 1795302667881,
+      "iso": "2026-11-21T23:11:07.881000+00:00"
+     },
+     "plan": "pro"
+    },
+    "anthropic-subscription/계정 2": {
+     "windows": [
+      {
+       "id": "claude:5h",
+       "label": "5h",
+       "windowMinutes": 300,
+       "usedPercent": 21,
+       "resetsAt": "2026-11-22T04:00:00.317Z"
+      },
+      {
+       "id": "claude:7d",
+       "label": "7d",
+       "windowMinutes": 10080,
+       "usedPercent": 17,
+       "resetsAt": "2026-11-25T23:00:00.317Z"
+      },
+      {
+       "id": "claude:7d_fable",
+       "label": "7d fable",
+       "windowMinutes": 10080,
+       "usedPercent": 0,
+       "resetsAt": "2026-11-25T23:00:00.000Z"
+      }
+     ],
+     "updatedAt": {
+      "ms": 1795302638156,
+      "iso": "2026-11-21T23:10:38.156000+00:00"
+     },
+     "nextAt": {
+      "ms": 1795302938156,
+      "iso": "2026-11-21T23:15:38.156000+00:00"
+     }
+    }
+   },
+   "fetching": {}
+  }
+ },
+ "auth.json": {
+  "stat": {
+   "size": 7279,
+   "mtime": "2026-11-22T08:05:43.487417+09:00"
+  },
+  "content": {
+   "anthropic-subscription": {
+    "type": "oauth",
+    "access": "<redacted str len 24>",
+    "refresh": "<redacted str len 24>",
+    "expires": 4102444800000,
+    "accounts": [
+     {
+      "name": "<저장 이름 default>",
+      "access": "<redacted str len 108>",
+      "refresh": "<redacted str len 108>",
+      "expires": {
+       "ms": 1795326637883,
+       "iso": "2026-11-22T05:50:37.883000+00:00"
+      },
+      "source": "login",
+      "blockedUntil": {
+       "ms": 1795442505301,
+       "iso": "2026-11-23T14:01:45.301000+00:00"
+      },
+      "blockReason": "rate_limit",
+      "blockedAt": {
+       "ms": 1795269705301,
+       "iso": "2026-11-21T14:01:45.301000+00:00"
+      }
+     },
+     {
+      "name": "계정 2",
+      "access": "<redacted str len 108>",
+      "refresh": "<redacted str len 108>",
+      "expires": {
+       "ms": 1795318525805,
+       "iso": "2026-11-22T03:35:25.805000+00:00"
+      },
+      "source": "login"
+     }
+    ]
+   },
+   "chatgpt-subscription": {
+    "type": "oauth",
+    "access": "<redacted str len 1693>",
+    "refresh": "<redacted str len 196>",
+    "expires": {
+     "ms": 1795548511614,
+     "iso": "2026-11-24T19:28:31.614000+00:00"
+    },
+    "accountId": "<redacted>",
+    "accounts": [
+     {
+      "name": "<저장 이름 default>",
+      "source": "login",
+      "access": "<redacted str len 1693>",
+      "refresh": "<redacted str len 196>",
+      "expires": {
+       "ms": 1795548511614,
+       "iso": "2026-11-24T19:28:31.614000+00:00"
+      },
+      "displayName": "<redacted>"
+     },
+     {
+      "name": "login-2",
+      "source": "login",
+      "access": "<redacted str len 1694>",
+      "refresh": "<redacted str len 196>",
+      "expires": {
+       "ms": 1795548529902,
+       "iso": "2026-11-24T19:28:49.902000+00:00"
+      },
+      "displayName": "<redacted>"
+     }
+    ]
+   }
+  }
+ },
+ "credential-pool-state.json.bak-20261111": {
+  "stat": {
+   "size": 2145,
+   "mtime": "2026-11-11T18:12:04.217357+09:00"
+  }
+ },
+ "anthropic-subscription-claude": []
+}

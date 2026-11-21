@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bugs 420 and 421 in `docs/patch-notes-next.md` and added a recurrence note to bug 235. Bug 420: on 2026-11-21 a work stopped with "All Claude accounts for anthropic-subscription are currently blocked" although two Claude accounts were signed in. The pool did switch to the second account when the first hit its limit (14:01Z), but at 18:50Z the second account was blocked too, until 21:40Z (confirmed from the pool code: the shown retry time is the earliest unblock time, and the first account's block ran to 2026-11-23); why the second account was blocked is not recorded anywhere (likely its 5-hour limit, not proven), because the pool message replaces the account's own error. Bug 421: the work did not restart by itself after 21:40Z, because the engine arms its provider-retry wake only for an active goal (`goal/monitor-continuation.js`), this work's goal had been blocked since 2026-11-20, and the gateway does not use the retry time; reproduced with fake accounts on engines 5.1.51-zgw.8 and 5.1.79. Record only, no code change; account state snapshot (no secrets) and repro in `.omo/evidence/bug-account-pool-52991345/`.
+
 ## 1.2.0-beta - 2026-11-21
 
 Release scope: **1.2.0-beta** (MINOR by semantic versioning: improvement 413 is a new feature, the new engine adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions; operator instruction "그거 남은 검사 패스하고 된다고 가정하고 배포 준비해."), Android versionCode **42**. Engine changes from `5.1.51-zgw.8` (manifest revision 8) to `5.1.79-zgw` (OMO 5.1.79 / senpi 2026.11.18-3, manifest revision 1, 14 patches; `src/engine/compat.json` thread schema 14).

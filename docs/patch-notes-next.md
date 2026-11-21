@@ -231,6 +231,8 @@
 | 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
 | 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
 | 419 | [작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임](#419-작업의-git-보안검사-카드가-답-없이-기한이-지나면-닫을-길이-없어-현재-상황-확인이-400-invalid_decision으로-끝나고-화면은-그대로임) | 미착수 | 미정 | 미배정 |
+| 420 | [Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음](#420-claude-계정-2개가-모두-막힘으로-판정돼-작업이-멈춤-계정-넘어가기는-동작했고-두-번째-계정도-1850z부터-막혔지만-막힌-이유는-어디에도-남지-않음) | 미착수 | 미정 | 미배정 |
+| 421 | [계정 재시도 시각(21:40Z)이 지나도 작업이 스스로 다시 시작하지 않음: 엔진의 재시도 타이머는 목표가 active일 때만 걸리고, 게이트웨이에는 재시도 시각으로 작업을 깨우는 경로가 없음](#421-계정-재시도-시각2140z이-지나도-작업이-스스로-다시-시작하지-않음-엔진의-재시도-타이머는-목표가-active일-때만-걸리고-게이트웨이에는-재시도-시각으로-작업을-깨우는-경로가-없음) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -482,6 +484,49 @@
   3. 거부된 재확인 보고를 기록하고 화면과 main에 알립니다. 예: 카드에 "작업이 이 카드를 닫지 못했습니다" 이유를 남기고, `recheck_incomplete`를 `context_changed`로 덮지 않습니다.
   4. `readEvidence`가 거부된 결정 보고(`DecisionStoreError`)를 실시간 경로처럼 건너뛰게 해서 복구 읽기가 멈추지 않게 합니다.
   5. 어느 방향이든 이번 순서(답 없음 → 기한 → 새 지시 → 재확인 → `answer_consumed` 보고)를 고치기 전에 실패하는 시험으로 넣습니다.
+
+### 420. Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음
+
+- **발견:** 2026-11-22 KST, 작업 `52991345`가 운영자 보고를 조사했습니다. 운영자 말: "한도 막힐 일이 없어 어제 내가 클로드 계정 1개 더 추가해놔서 막혀도 바로 다른 계정으로 넘어가서 사용할 수 있었어". 운영자는 2026-11-20 KST에 Claude 구독 계정을 1개 더 추가했습니다.
+- **증상(확인됨, 기록):** 작업 `993d428a` 세션이 2026-11-21 18:51:35Z~18:52:36Z에 같은 오류로 12번 실패하고, 18:52:39Z에 provider-error로 차례를 끝냈습니다. 오류: "All Claude accounts for anthropic-subscription are currently blocked (rate limit or auth errors). Soonest automatic retry: 2026-11-21T21:40:00.000Z. … No request was sent: the account pool refused it locally." 같은 오류는 18:50:34.873Z에 하위 실행자 세션(`…a322`, exec-t10-e2)에서 처음 나왔고, 18:50:35Z에 다른 하위 세션(`…f439`), 18:52:39Z~18:53:40Z에 main 세션에서도 나왔습니다. 17:49Z~17:50Z의 "overloaded or unavailable"은 ChatGPT 모델(gpt-6-astra)의 대체 기록이고 Claude 계정과 관계없습니다.
+- **원인(확인됨, 기록과 코드 흐름):**
+  1. 계정 넘어가기는 동작했습니다. 계정 1은 2026-11-21T14:01:45Z에 rate_limit으로 막혔습니다(`~/.omo/agent/auth.json`의 blockedAt, blockedUntil 2026-11-23T14:01:45Z는 48시간 상한 `failover.js:6,152`). 10초 뒤 14:01:55Z와 14:05:38Z에 세션들이 계정을 바꿨습니다(`~/.omo/agent/logs/session.log`의 `claude_sdk_oauth_session_continuity` fork, reason `account_changed`). 작업 `993d428a` 세션의 연결 파일(`*.claude-sdk-oauth-binding.json`)의 계정은 계정 2입니다. 두 번째 계정은 브리지와 이 작업에 보였고 실제로 쓰였습니다. "추가한 계정이 실행 중인 프로세스에 반영되지 않음" 후보는 원인이 아닙니다.
+  2. 18:50:34Z에는 계정 2도 막혀 있었습니다. `selectAccount`(`affinity.js:93-122`)는 쓸 수 있는 계정이 하나도 없을 때만 `AllAccountsBlockedError`를 던집니다. 안내의 재시도 시각은 막힌 계정들의 풀리는 시각 중 가장 이른 값입니다(`affinity.js:82-87`). 계정 1은 11-23T14:01:45Z에 풀리므로 21:40:00Z는 계정 2의 풀리는 시각입니다. 환경 변수 계정 슬롯(`CLAUDE_CODE_OAUTH_TOKEN*`)은 지금 엔진 프로세스에 없습니다(이름만 확인, 18:50Z 당시 프로세스는 23:05Z에 재시작돼 볼 수 없음).
+  3. 계정 2의 막힘은 인증 오류가 아닙니다. 인증 막힘은 15분 뒤 다시 확인합니다(`credential-pool/auth-reprobe.js` `AUTH_BLOCK_REPROBE_MS`). 18:50Z부터 21:40Z까지는 약 2시간 50분입니다.
+  4. 계정 2의 막힘은 한 세션만의 기억이 아니라 계정 저장소에 공유된 판정입니다. 세션 4개가 2초 안에 같은 21:40Z를 받았습니다. 저장소에 공유하는 판정은 인증·결제·조직 거부와 확인된 계정 사용 한도뿐입니다(`failover.js:24-32`, `:339-345`). 일반 rate limit은 그 세션 메모리에만 남습니다(`failover.js:12-16`).
+  - **격리 재현(확인됨):** 가짜 계정 2개로 운영 엔진 5.1.51-zgw.8과 dev 엔진 5.1.79의 `selectAccount`를 불렀습니다. 계정 1만 막히면 계정 2를 고릅니다. 둘 다 막히면(계정 2는 21:40Z까지) `AllAccountsBlockedError`, 재시도 시각 2026-11-21T21:40:00.000Z, 같은 첫 줄 안내가 나옵니다. 결과: `.omo/evidence/bug-account-pool-52991345/repro.md`.
+- **원인(추정):** 계정 2는 Claude 5시간 세션 한도를 다 써서 21:40Z(06:40 KST) 초기화까지 막혔습니다. 근거는 공유 판정, 약 2시간 50분 기간, 지금 계정 2의 5시간 창이 새 창(21%, 2026-11-22T04:00Z 초기화)이고 7일 창은 17%인 점입니다. 그 시각에 Opus 하위 실행자 여러 개가 동시에 돌았습니다(세션 기록: exec-t11-e2 48분 64.5M 토큰, exec-t10-e2 20분 19.9M 토큰). 한도 문구 원문이 남지 않아 입증하지 못했습니다.
+- **기록 결함(확인됨, 코드):** 계정 2가 언제, 왜 막혔는지가 어디에도 남지 않습니다. 마지막 계정의 원래 오류는 `failover.js:369-374`에서 `selectError.original`에만 붙고, 세션 기록과 `session.log`에는 계정 풀 안내만 남습니다(`stream.js:274`, `stream-guidance.js:6-10`; 버그 235와 같은 원인). auth.json의 계정 2 막힘 기록은 회복 뒤 지워졌습니다(성공 뒤 정리 `failover.js:160-188` 또는 만료 정리 `affinity.js:48-61`, 어느 쪽인지는 모름). 엔진 5.1.79는 안내에 계정별 줄(이름, 이유, 풀리는 시각)을 붙이고(`guidance.js:14-21, 36-63`), 넘어갈 계정이 없을 때 원래 실패를 오류로 남깁니다(`exhaustedPoolGuidance`, senpi#4671). 1.2.0-beta 배포 뒤에는 이 결함이 줄어듭니다(5.1.79 코드로 확인, 실제 실행은 확인 안 함).
+- **운영자 기대와의 관계:** "다른 계정으로 바로 넘어감"은 14:01Z에 실제로 일어났습니다. 18:50Z에는 넘어갈 계정이 남지 않았습니다. 그래서 계정 풀의 "모두 막힘" 판정은 코드상 맞는 판정입니다. 계정 2가 정말 한도였는지는 추정입니다.
+- **부수 관찰(추정, 결함 단정 아님):** 계정 1의 막힘은 48시간 상한 때문에 11-23T14:01:45Z에 풀립니다. 그러나 7일 창 초기화는 2026-11-25T01:00Z입니다(`~/.omo/agent/subscription-usage.json`). 그때 한 번 다시 보내고 다시 막힐 수 있습니다.
+- **영향 범위:** Claude 구독 계정을 여러 개 쓰는 설치의 모든 세션입니다. 모든 계정이 막히면 Claude 경로 세션이 멈춥니다. 운영자는 어느 계정이 왜 막혔는지 볼 수 없습니다.
+- **고칠 방향 후보:**
+  1. 1.2.0-beta(엔진 5.1.79) 배포 뒤 같은 상황에서 계정별 줄이 세션 기록과 게이트웨이 화면에 나오는지 확인합니다(게이트웨이가 문구를 자르지 않는지 포함).
+  2. 게이트웨이 작업 오류 표시와 로그에 계정별 막힘 이유와 풀리는 시각을 남깁니다(계정 이름 대신 번호).
+  3. 운용: 동시에 도는 Opus 하위 실행자 수를 줄이거나 계정을 늘립니다(운영자 결정).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl` 18:51:35Z~18:52:39Z(lastTurnEnd `providerRetryAtMs` 1795297200000); `~/.omo/agent/logs/session.log` 14:01:55Z, 14:05:38Z, 18:50:34.873Z; `~/.omo/agent/logs/fallback.log` 18:50:34.884Z `cooldown_noted`; 계정 상태 스냅샷 `.omo/evidence/bug-account-pool-52991345/account-pool-snapshot-20261122T0811KST.json`(비밀값·이메일 제외, 1.2.0-beta 업데이트 전 2026-11-22 08:11 KST); 재현 `.omo/evidence/bug-account-pool-52991345/repro.md`. 엔진 파일 줄 번호는 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/core/` 기준입니다(`affinity.js`, `failover.js`, `guidance.js`, `stream.js`, `stream-guidance.js`는 `extensions/builtin/anthropic-subscription/` 아래).
+
+### 421. 계정 재시도 시각(21:40Z)이 지나도 작업이 스스로 다시 시작하지 않음: 엔진의 재시도 타이머는 목표가 active일 때만 걸리고, 게이트웨이에는 재시도 시각으로 작업을 깨우는 경로가 없음
+
+- **발견:** 2026-11-22 KST, 작업 `52991345`(버그 420과 같은 사건의 두 번째 문제).
+- **증상(확인됨, 기록):** 작업 `993d428a`는 18:52:39Z에 provider-error로 차례를 끝냈습니다(세션 생애주기 기록의 `lastTurnEnd.providerRetryAtMs` = 2026-11-21T21:40:00Z). 작업 감시자는 "고장(retry_exhausted)"으로 판정했습니다. 21:40Z 뒤에도 새 차례가 없었습니다. 23:05:44Z 엔진 재시작(`host_restart`)과 23:06Z main 지시까지 약 4시간 멈췄습니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 엔진에서 공급자 오류 뒤 재시도 시각에 세션을 깨우는 곳은 목표 이어가기(`goal/monitor-continuation.js`)뿐입니다. `afterProviderFailure`(`:168-184`)는 목표 상태가 active가 아니면 대기 상태를 지우고 끝납니다(`:177-180`). active일 때만 `afterAgentSettled`(`:185-208`)가 providerRetry 타이머를 겁니다(`:198-205`, 대기 시간은 `goal/provider-retry.js:39-45`, 최대 6시간).
+  2. 이 작업 세션의 목표 `3649ac4f`는 2026-11-20T20:19:26Z에 blocked로 바뀌었습니다(디스크 여유 15GiB 미만 합의로 멈춤, 세션 기록의 `update_goal`). 그 뒤 세션 생애주기 기록에 `goal_blocked`(since 2026-11-20T20:19:26Z)가 계속 있습니다(18:51:35Z 기록 포함, `session-lifecycle.js:268-269`). 작업은 그 뒤 하위 실행자 알림으로만 차례를 이어 왔습니다.
+  3. 그래서 18:52:39Z에 재시도 타이머가 걸리지 않았습니다. 차례 끝 판정은 "stalled, provider-error, retryAtMs"를 기록만 합니다(`goal/turn-end-liveness.js:100-106`).
+  4. 게이트웨이도 재시도 시각을 쓰지 않습니다. `src/work-watch.ts:488-491`은 `auto_retry_end` 실패를 `retry_exhausted`로 기록만 합니다. `src/` 안에 재시도 시각으로 작업을 다시 시작하는 코드가 없습니다(`retryAt`은 `src/hub.ts:180-190`의 압축 실패 기록에만 있음).
+  - **격리 재현(확인됨):** 운영 엔진 5.1.51-zgw.8과 dev 엔진 5.1.79의 `MonitorAwareGoalContinuation`에 같은 오류 메시지(재시도 21:40Z)를 주었습니다. 목표가 active면 재시도를 예약하고, blocked면 예약하지 않습니다. 재시도 시각은 21:40:00.000Z로 읽힙니다. 5.1.79의 조건도 같습니다(`monitor-continuation.js:229-245`). 결과: `.omo/evidence/bug-account-pool-52991345/repro.md`.
+- **버그 420과의 관계:** 원인이 다릅니다. 420은 모든 계정이 막힌 이유, 421은 막힘이 풀린 뒤 다시 시작하지 않은 이유입니다.
+- **버그 354와의 관계:** 354는 다시 시도한 차례가 오래된 공급자 차단에 거절되는 문제입니다. 이번에는 다시 시도한 차례 자체가 없었습니다. 21:40Z 뒤에 차례가 왔다면 354에 걸렸을지는 확인하지 않았습니다.
+- **감시자 표시(확인됨, 코드):** "고장(retry_exhausted)"은 엔진이 한 차례 안의 자동 재시도를 끝냈다는 뜻입니다. 작업이 재시도 시각을 기다릴 수 있다는 정보는 화면에 없습니다.
+- **영향 범위:** 목표가 active가 아닌(없음, blocked, paused) 작업·main 세션이 계정 한도로 차례를 끝내면, 한도가 풀려도 사람이 지시할 때까지 멈춥니다.
+- **고칠 방향 후보:**
+  1. 게이트웨이 작업 감시자가 provider-error 차례 끝의 재시도 시각(세션 생애주기 `lastTurnEnd.providerRetryAtMs`)을 읽고, 그 시각 뒤에 작업에 이어 가기 지시를 한 번 보냅니다. 화면에는 "고장" 대신 "한도 대기, 다시 시도 HH:MM"을 보입니다.
+  2. 또는 엔진 패치로, 목표가 없어도 열린 일이 있는 세션에 providerRetry 깨우기를 겁니다.
+  3. 디스크 합의로 blocked된 목표를 다시 active로 돌리지 않은 채 작업이 계속 돈 흐름도 함께 확인합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-20T20:19:26.089Z `update_goal` blocked, 18:51:35Z~18:52:39Z 생애주기 기록, 23:05:44Z `interrupted-run` host_restart); 재현 `.omo/evidence/bug-account-pool-52991345/repro.md`. 엔진 파일 줄 번호는 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/core/` 기준입니다(`goal/…`은 `extensions/builtin/goal/` 아래).
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -1179,6 +1224,7 @@
   - 실패한 요청의 사용량 누락(`sdkResultFailureUsage`)은 이 항목과 같습니다. 조사는 엔진 파일을 다시 열지 않고 이 항목을 인용했습니다.
   - gateway.log에서 요약 요청이 rate_limit으로 실패한 뒤(556,513 토큰) 다시 요약을 시도했고(539,381 토큰), 두 번째는 "모든 계정 차단"으로 요청이 나가지 않았습니다. 버그 225 수정(출하됨, 한도 뒤 같은 요약 재시도 막음)과 이 순서가 맞는지는 확인하지 않았습니다(추정). 게이트웨이 `src/hub.ts:110, 120`은 안내 문구만 둡니다.
 
+- **재발(2026-11-22, 버그 420):** 2026-11-21 18:50Z에 마지막으로 남은 계정 2가 막혔을 때, 세션 기록·`session.log`·`fallback.log`에 계정 풀 안내만 남고 계정 2의 원래 실패 문구는 남지 않았습니다. 그래서 계정 2가 막힌 이유를 입증할 수 없었습니다(같은 원인: `withAuthGuidance`가 `AllAccountsBlockedError`의 `.original`을 읽지 않음). 엔진 5.1.79는 계정별 줄과 `exhaustedPoolGuidance`(senpi#4671)로 이 부분을 줄입니다(코드 확인만).
 ### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
 
 - **증상:** `test/runtime/task7-gateway.test.ts`의 "real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes"가 엔진 5.1.51-zgw.3에서 36초 뒤 `inbox_event_timeout`으로 실패합니다. 가짜 모델이 `zgw_work_report` 결과를 JSON으로 읽다가 `JSON Parse error: Unexpected identifier "work_http_409"`를 냅니다(`test/fixtures/fake-model.ts:90`).
