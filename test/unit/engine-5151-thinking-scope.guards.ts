@@ -10,8 +10,11 @@ import { omoUnderTest } from "../fixtures/contract-engine.ts";
 // model switch keeps the session's own level. Without the variable (terminal OMO) the stock behavior stays.
 // The guards apply the patch in the repository copy (the mutation run mutates it) to the files the earlier manifest
 // patches produced, write the results next to the originals in the built contract test engine and import them there.
-export const PATCH = "host/omo-check/patches/omo-5.1.51-thinking-scope.patch";
-export const MANIFEST = "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json";
+// The pinned engine version (src/engine/compat.json) names the stock folder, the patch and the manifest; the file name
+// of this guard keeps the origin of the patch (5.1.51).
+export const PIN: string = (JSON.parse(readFileSync(join(import.meta.dir, "../../src/engine/compat.json"), "utf8")) as { omo: string }).omo;
+export const PATCH = `host/omo-check/patches/omo-${PIN}-thinking-scope.patch`;
+export const MANIFEST = `host/omo-check/patches/omo-${PIN}-gateway-port.manifest.json`;
 const CORE = "@code-yeongyu/senpi/dist/core";
 
 type Model = { provider: string; id: string; reasoning: boolean; thinkingLevelMap?: Record<string, string | null>; defaultThinkingLevel?: string };
@@ -39,14 +42,14 @@ export interface Modules {
 function engineRoots(): { readonly stock: string; readonly candidate: string } {
 	const candidate = dirname(dirname(dirname(omoUnderTest())));
 	if (!candidate.includes("zgw-contract-engine")) throw new Error("thinking_scope_guard_needs_contract_engine");
-	return { stock: join(dirname(candidate), "5.1.51"), candidate };
+	return { stock: join(dirname(candidate), PIN), candidate };
 }
 
 export async function load(src: string, root: string): Promise<Modules> {
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts"));
 	const manifest: { readonly patches: readonly string[] } = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
 	const own = PATCH.split("/").at(-1)!;
-	// Revision 8 (improvement 357) lists the two compaction-original patches after this one; they are not applied here.
+	// The manifest lists the compaction-original patches after this one; they are not applied here.
 	const at = manifest.patches.indexOf(own);
 	if (at < 0) throw new Error("thinking_scope_patch_unlisted");
 	const { stock, candidate } = engineRoots();

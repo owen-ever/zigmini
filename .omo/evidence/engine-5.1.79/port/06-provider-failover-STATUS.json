@@ -1,0 +1,9 @@
+{
+  "patch": "omo-5.1.51-provider-failover.patch",
+  "output": "omo-5.1.79-provider-failover.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/failover.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js": "CONFLICT(1 hunks)"
+  }
+}

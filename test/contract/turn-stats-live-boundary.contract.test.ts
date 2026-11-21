@@ -87,18 +87,20 @@ test("the final native loader keeps the probe stream and reaches its in-memory a
 	const candidate = resolve(dirname(realpathSync(omoUnderTest())), "../../..");
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-tps-native-budget-")));
 	const auth = join(root, "auth.json");
+	// senpi 2026.10.31-1 (#4503, issue #4436) signs out token slots of the retired login; a turn serves only Claude CLI slots.
 	writeFileSync(auth, JSON.stringify({ "anthropic-subscription": {
 		type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed", expires: 4102444800000,
-		accounts: [{ name: "public-fixture", source: "login", access: "public-fixture-access",
-			refresh: "public-fixture-refresh", expires: 4102444800000 }],
+		accounts: [{ name: "public-fixture", source: "login", store: "claude-cli", dirId: "0123456789abcdef0123456789abcdef",
+			signedInAt: 1795000000000 }],
 	} }));
 	const sockets: InboxSocket[] = [];
 	let server: Awaited<ReturnType<typeof startInboxServer>> | undefined;
 	try {
 		server = await startInboxServer({
 			extensions: [new URL("../fixtures/turn-stats-live-provider.ts", import.meta.url).pathname],
+			// The account dir links its shared entries into CLAUDE_CONFIG_DIR; keep that root inside the test folder.
 			inheritedEnv: { ...process.env, ZGW_TPS_CANDIDATE: candidate, ZGW_TPS_SHARED_AUTH: auth,
-				ZGW_TPS_LIVE: "1", ZGW_TPS_PROBE_OFFLINE: "1" },
+				ZGW_TPS_LIVE: "1", ZGW_TPS_PROBE_OFFLINE: "1", CLAUDE_CONFIG_DIR: join(root, "claude-shared") },
 			prepare(harness) {
 				const settingsPath = join(harness.agentDir, "settings.json");
 				const settings = JSON.parse(readFileSync(settingsPath, "utf8"));

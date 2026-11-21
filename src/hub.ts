@@ -208,8 +208,15 @@ export const ROTATION_HELD_LOG_MS = 6 * 60 * 60 * 1000;
 export const ROTATION_RETRY_MS = 30 * 60 * 1000;
 /** Bug 72: completed turns that must carry an unconsumed user input before an idle native releases it from the turn. */
 export const UNCONSUMED_INPUT_RELEASE_TURNS = 2;
-/** Bug 224: the engine's exact refusal of a prompt before accepting it while compaction is unfinished (RequiredCompactionError). */
-export const REQUIRED_COMPACTION_REFUSAL = "Context remains above the compaction threshold because compaction did not complete";
+/**
+ * Bug 224: the engine's exact refusals of a prompt before accepting it while compaction is unfinished (RequiredCompactionError).
+ * The RPC reply carries only the message (no errorCode), so each engine wording is matched exactly:
+ * OMO 5.1.79 (senpi 2026.11.2-3 and later, changelog A27) and the 5.1.51 rollback engine.
+ */
+export const REQUIRED_COMPACTION_REFUSALS: ReadonlySet<string> = new Set([
+	"Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.",
+	"Context remains above the compaction threshold because compaction did not complete",
+]);
 /** Bug 224 (user decision 2026-10-29): failed compactions in a row of one session that open a fresh session. */
 export const FRESH_SESSION_COMPACTION_FAILURES = 2;
 /** Usage leak 6: the most unreported updates one work notification carries; matches zgw_work_list's page. */
@@ -2841,7 +2848,7 @@ export class Hub {
 			// Bug 224: the engine refused this prompt before accepting it, so it never runs and must not hold the turn.
 			// Native commands ("." continues through a queued custom message) and unknown delivery stay open.
 			const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&
-				error.command === "prompt" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);
+				error.command === "prompt" && REQUIRED_COMPACTION_REFUSALS.has(error.code) && !this.store.mainInputConsumed(input);
 			if (refused && input) this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "prompt_rejected" });
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
 			if (retired) return;

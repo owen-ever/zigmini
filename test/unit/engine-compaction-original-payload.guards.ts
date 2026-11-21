@@ -7,7 +7,7 @@ import {
 } from "../fixtures/engine/compaction-original/payload.ts";
 import { decodeRegion, receipt, unicodeOriginal, userEntry } from "../fixtures/engine/compaction-original/transcript.ts";
 
-// 357 work 4 (E2): the final provider input of omo-5.1.51-compaction-original-payload.patch, run as patched engine code
+// 357 work 4 (E2): the final provider input of omo-<pin>-compaction-original-payload.patch, run as patched engine code
 // (revision 7 chain + the stage A patch + this patch). GUARDS are the mutation sentinels (fast, real converter, remote
 // route and replay functions); BEHAVIOR_GUARDS run a real AgentSession through the real pi-ai adapters to a local receiver.
 export { MANIFEST, PATCH, PAYLOAD_PATCH };

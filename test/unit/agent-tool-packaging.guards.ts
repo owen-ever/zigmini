@@ -184,7 +184,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-repository-package-list-carries-the-authority-patch-sandbox-profile-and-runtime", run(m) {
 		const files = m.readEnginePackageFiles(ROOT);
-		for (const file of ["host/omo-check/patches/omo-5.1.51-agent-tool-authority.patch", "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+		for (const file of ["host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch", "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
 			"host/omo-bridge/agent-execution.sb", "host/omo-bridge/agent-execution.ts", "host/omo-bridge/agent-tool-permissions.ts", "src/engine/compat.json"]) {
 			ok(files.includes(file), file);
 		}

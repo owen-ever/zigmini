@@ -75,7 +75,7 @@ test("slash pin updates shared selection without changing credentials or session
 	const path = join(h.agentDir, "auth.json");
 	const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
 	type State = {
-		readonly lifecycle: { readonly since: string; readonly humanInputRevision: number; readonly [key: string]: unknown };
+		readonly lifecycle: { readonly since: string; readonly humanInputRevision: number; readonly observedAt: string; readonly [key: string]: unknown };
 		readonly [key: string]: unknown;
 	};
 	const state = await h.omo.command<State>("get_state", { sessionId: second });
@@ -94,12 +94,15 @@ test("slash pin updates shared selection without changing credentials or session
 	const { lifecycle: beforeLifecycle, ...beforeConfiguration } = state;
 	const { lifecycle: afterLifecycle, ...afterConfiguration } = after;
 	expect(afterConfiguration).toEqual(beforeConfiguration);
-	const { since: beforeSince, humanInputRevision: beforeRevision, ...beforeLifecycleState } = beforeLifecycle;
-	const { since: afterSince, humanInputRevision: afterRevision, ...afterLifecycleState } = afterLifecycle;
+	// observedAt is the engine's delivery time of each snapshot (senpi 2026.10.27-2, lifecycle-delivery.js), not session state.
+	const { since: beforeSince, humanInputRevision: beforeRevision, observedAt: beforeObserved, ...beforeLifecycleState } = beforeLifecycle;
+	const { since: afterSince, humanInputRevision: afterRevision, observedAt: afterObserved, ...afterLifecycleState } = afterLifecycle;
 	expect(afterLifecycleState).toEqual(beforeLifecycleState);
 	expect(afterRevision).toBe(beforeRevision + 1);
 	expect(typeof beforeSince).toBe("string");
 	expect(typeof afterSince).toBe("string");
+	expect(typeof beforeObserved).toBe("string");
+	expect(typeof afterObserved).toBe("string");
 	expect(await h.omo.command<Record<string, unknown>>("get_entries", { sessionId: second })).toEqual(entries);
 });
 

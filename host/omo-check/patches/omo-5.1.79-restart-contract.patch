@@ -1,0 +1,100 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js
+@@ -94,6 +94,11 @@
+         return { removed: false, reason: "locked" };
+     try {
+         await options._test?.afterLockAcquired?.(socket);
++        // zigmini restart-contract: a dead endpoint's handover-parked/ holds parks its next host reopens. A bare
++        // --listen host now registers endpoint.json (senpi#6190), so gc can list a drained endpoint and would remove
++        // the parks with its directory before that host starts. Keep the endpoint until the parks are consumed.
++        if (await holdsHandoverParks(dir))
++            return { removed: false, reason: "parked_sessions" };
+         const evidence = await endpointInUse(hostDaemonDirectoryPaths(dir), socket);
+         if (evidence.inUse === "live_claim" ||
+             evidence.inUse === "credential_unavailable" ||
+@@ -128,6 +133,11 @@
+     }
+     return { removed: false, stopped: true, pid: result.pid };
+ }
++/** zigmini restart-contract: whether the endpoint directory still holds a park record (`handover-parked/<sha>.json`). */
++async function holdsHandoverParks(dir) {
++    const names = await readdir(join(dir, "handover-parked")).catch(() => []);
++    return names.some((name) => name.endsWith(".json"));
++}
+ /** Siblings by their actual type, then the socket, then the directory that lists the endpoint. */
+ async function removeEndpoint(socket, dir) {
+     const skipped = [];
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js
+@@ -116,6 +116,14 @@
+         // and its unstamped park is what this host reopens; only a writer that is gone leaves it here to restore.
+         if (entry.residentWriter !== undefined && (await writerAlive(entry.residentWriter)))
+             continue;
++        // zigmini restart-contract: a resident record whose writer is gone is what a stopped, crashed or killed
++        // host left (only an unpatched host writes one). It is never reopened; it is dropped so it neither
++        // accumulates nor reads as a park to the gateway's main rotation or to a later handoff.
++        if (entry.residentWriter !== undefined) {
++            await clearHandoverParkedSession(daemonDir, entry.sessionPath);
++            process.stderr.write(`senpi rpc successor dropped a resident record its stopped writer left: ${entry.sessionPath}\n`);
++            continue;
++        }
+         inherited.push(entry);
+     }
+     return inherited;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
+@@ -251,7 +251,10 @@
+         if (claim.finalizer) {
+             interruptForHostStop(host, sessionId);
+             await abortForHostShutdownWithin(sessionId, entry);
+-            if (entry !== undefined && parkedPath !== undefined)
++            // zigmini restart-contract: only a host draining for a generation handoff (beginDrain) records its stop
++            // park for the successor. A plain stop (SIGTERM, idle or empty exit) records nothing, so the next host
++            // reopens nothing by itself and the gateway's own open_session is the only open, as in 5.1.51.
++            if (entry !== undefined && parkedPath !== undefined && host.draining)
+                 await recordRetainedSession(host, entry, parkedPath, false).catch((cause) => {
+                     process.stderr.write(`senpi rpc host shutdown park record ${sessionId} failed: ${String(cause)}\n`);
+                 });
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
+@@ -75,6 +75,9 @@
+         defaults: false,
+         contextOverlay: entry.contextOverlay,
+         releaseUnowned: true,
++        // zigmini restart-contract: reopenOne clears the inherited park after this open, and keeps it when the host
++        // began draining meanwhile (host-handover-reopen.js), as 5.1.51 did; the open must not clear it first.
++        keepParkedRecord: true,
+     });
+ }
+ export async function open(host, command, owner, options) {
+@@ -201,7 +204,8 @@
+             tryClaimClose(host, openedSession.sessionId, { drainAttachments: false, detach: true });
+         // After the open SUCCEEDS (MEDIUM-A): a failed open keeps any record entry, so a later start
+         // still reopens that session.
+-        await syncRetainedRecord(host, openedSession.sessionId, command.sessionPath);
++        // zigmini restart-contract: a successor's reopen leaves the park record to reopenOne (keepParkedRecord).
++        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);
+         if (options?.accept) {
+             return undefined;
+         }
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js
+@@ -50,13 +50,11 @@
+     const dir = host.handoverParkedDir;
+     if (dir === undefined)
+         return;
+-    const entry = host.registry.peek(sessionId);
+-    const sessionPath = entry === undefined ? undefined : currentPath(entry);
+-    if (entry?.retainOnDisconnect === true && sessionPath !== undefined) {
+-        await recordRetainedSession(host, entry, sessionPath, true).catch(reportRecordFailure(sessionId));
+-        if (requestedPath === undefined || requestedPath === sessionPath)
+-            return;
+-    }
++    // zigmini restart-contract: an open session is never recorded as resident (senpi#6190 restore off). The record
++    // holds only parks a later host reopens: a handoff drain park, an idle-sweep park, or a draining host's stop park.
++    // So a stopped, crashed or killed host leaves nothing to reopen, and an open by path only clears an earlier park
++    // of that path, as in 5.1.51 (session-router-open.js open_session clear). With no resident write, recordedPath
++    // stays unset on an open entry, so followRetainedRecord never fires either.
+     if (requestedPath !== undefined)
+         await clearHandoverParkedSession(dir, requestedPath).catch(() => { });
+ }

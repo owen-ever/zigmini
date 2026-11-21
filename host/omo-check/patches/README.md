@@ -1,5 +1,68 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 1: port to OMO 5.1.79 / senpi 2026.11.18-3 (work 383c012a)
+
+The compatibility pin moves to OMO `5.1.79`, senpi `2026.11.18-3` and thread schema **14** (was 10). Manifest
+`omo-5.1.79-gateway-port.manifest.json` revision 1 builds `5.1.79-zgw` from 14 patches over 91 files: twelve of the
+thirteen 5.1.51 revision 8 patches ported in the same order, then two new patches. The 5.1.51 manifest and patches stay
+for rollback; their self-contained guards (`engine-5151-*` with the committed 5.1.51 fixtures) still test them.
+
+Port method: as for 5.1.51 revision 1. Each 5.1.51 stage was replayed and merged onto the same stage of 5.1.79 with
+`git merge-file` (base = 5.1.51 stage k-1, other = 5.1.51 stage k, current = 5.1.79 stage k-1, where stage k-1 holds only
+the earlier patches that share files with patch k). Of the 91 revision 8 targets, 23 are byte-identical in 5.1.79, 67
+changed and one is gone (`bundle/chunks/chunk-ZAS4NBVK.js`). 108 conflict blocks in 57 file merges were resolved by meaning;
+clean merges were also checked for identifiers that moved or changed upstream. The decision of every block (what upstream
+changed, what the gateway patch does, the resolution and why) is in `.omo/evidence/engine-5.1.79/port/NN-<patch>.md`.
+The upstream change review of every release in between (omo-ai 5.1.52-5.1.79, senpi 2026.10.27-2 - 2026.11.18-3) is
+`.omo/evidence/engine-5.1.79/changelog-review.md`.
+
+| Patch | Result |
+|---|---|
+| rpc-port | ported, 15 conflict blocks |
+| compaction-port | ported, 23 blocks |
+| provider-port | ported, 7 blocks; the answered tool-image hunk is absorbed (upstream always sends a history tool image as the toolImage note); `auth-lane.js` builder wrapper now awaits the async builder; `auth-storage.js` `adoptReadState` no longer writes through the data setter |
+| runtime-compat | ported, 2 blocks |
+| compaction-recovery | ported, 11 blocks |
+| provider-failover | ported, 2 blocks; the `failover.js` `.original` hunk is absorbed (upstream `ClassifiedSdkError` keeps the provider error as `.original` and the pool state as `.poolState`) |
+| compaction-long-context | ported, 1 block |
+| chatgpt-terra | **removed (absorbed)**: 5.1.79 ships `chatgpt-subscription/gpt-6.1-terra` in the provider JSON and both bundled catalogs. Upstream's entry differs from the old patch: context window 500000 with a 272k pricing tier, `thinkingLevelMap.off: "none"`; the old patch had 922000, no tier, `off: null`. Guard: `engine-5179-terra` |
+| memory-receipts | ported, 1 block (renamed minified identifiers) |
+| agent-tool-authority | ported, 6 blocks |
+| thinking-scope | ported, clean |
+| compaction-original | ported, 34 blocks; `appendCustomMessageEntry` takes `originalInputs` in the new options argument |
+| compaction-original-payload | ported, 4 blocks |
+| settle-order | **new**, see below |
+| restart-contract | **new**, see below |
+
+`omo-5.1.79-settle-order.patch` (CONFIRMED by code flow and contract runs): senpi 2026.10.31-1 (omo#11419) sends the RPC
+`agent_settled` before the extension `agent_settled` handlers. The gateway binds the next input on that RPC edge, and the
+bridge extension retires the settled run's collaboration and task binding in its handler, so a late handler retired the
+next input's binding (`binding_missing`; ten contract files failed). The patch emits the RPC event after the handlers again,
+the 5.1.51 order. When a person's prompt yields the handlers, the event follows the yield point.
+
+`omo-5.1.79-restart-contract.patch` (operator decision 2026-11-21, "지금 동작 유지"): senpi#6190 records every open retained
+session in `handover-parked/` and makes any later host reopen them by itself, after a stop, a crash or a kill, before the
+gateway attaches. That broke required questions across restarts (bugs 32 and 69), the applied agent definition after a restart
+and the maintenance release. The patch keeps the 5.1.51 contract: an open session gets no resident record, a stop records a
+park only while the host drains for a generation handoff, a resident record whose writer is gone is dropped instead of
+reopened, a successor's reopen leaves clearing the park to the reopen loop, and `host-gc.js` keeps an endpoint folder
+while its `handover-parked/` holds a record (5.1.79 registers bare `--listen` hosts, so gc deleted a dead slot's park
+before the next host of that slot could reopen it; CONFIRMED by runs, reopened-rotation test 1). Handoff improvements stay (a mid-turn session
+parks after its turn, senpi#6988; a host never reopens its own park, senpi#3485). A predecessor killed mid-drain loses the
+sessions it had not parked yet, as on 5.1.51.
+
+Engine behavior that changes for the gateway without a patch (from the review; operator notice): Claude subscription accounts
+from the old senpi sign-in are signed out at the first 5.1.79 start and must sign in again through the Claude Code CLI
+(`/login anthropic-subscription`); the shared thread store moves to schema 14, which the 5.1.51 engine and an OMO that
+supports only 10 cannot read; a session opened without a model on the ChatGPT lane starts on `gpt-6.2-sol`; the Claude
+fallback ladder is Opus 5.5, Fable 5.2, Kimi K3.1 Pro; a failed required summary is retried on the next send and never falls
+back to another model. The full list is the "Operator notice" part of the review.
+
+Guards: the 5.1.79 provenance and behavior guards are `test/unit/engine-5179-*.guards.ts` with fixtures
+`test/fixtures/engine-5179-*.json` and mutation sentinels `test/mutation/engine-5179-*.test.ts`; the thinking-scope and
+compaction-original families follow the pin from `src/engine/compat.json`. Contract runs before and after each fix:
+`.omo/evidence/engine-5.1.79/contract-runs.md`.
+
 ## OMO 5.1.51 revision 8: code-owned protected originals (improvement 357, bugs 385 and 383)
 
 Manifest revision 8 builds `5.1.51-zgw.8` from the same pins (OMO `5.1.51`, senpi `2026.10.27-1`, thread

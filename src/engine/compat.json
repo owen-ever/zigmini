@@ -1,7 +1,7 @@
 {
-  "omo": "5.1.51",
-  "senpi": "2026.10.27-1",
-  "threadSchema": 10,
+  "omo": "5.1.79",
+  "senpi": "2026.11.18-3",
+  "threadSchema": 14,
   "capabilities": ["agent_tool_authority"],
-  "verifiedAt": "2026-11-20"
+  "verifiedAt": "2026-11-21"
 }

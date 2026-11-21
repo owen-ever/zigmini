@@ -1,0 +1,20 @@
+{
+  "patch": "omo-5.1.51-provider-port.patch",
+  "output": "omo-5.1.79-provider-port.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/auth-storage.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/credential-accounts.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/model-runtime.js": "clean(merged)",
+    "@earendil-works/pi-agent-core/dist/agent.d.ts": "clean(merged)",
+    "@earendil-works/pi-agent-core/dist/agent.js": "clean(merged)",
+    "@earendil-works/pi-ai/dist/types.d.ts": "clean(merged)",
+    "omo-ai/bin/lib/package-paths.js": "clean(merged)"
+  }
+}
