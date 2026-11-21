@@ -1,0 +1,243 @@
+{
+ "verifier": "independent verifier, todo 1 E2 (OMO 5.1.79), operator decision 2026-11-21 command_seq 64 option B",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2",
+ "head": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+ "committed": false,
+ "engine": {
+  "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+  "compatOmo": "5.1.79",
+  "hashCheck": "verifyHashes(clone, omo-5.1.79-gateway-port.manifest.json, patchedSha256) passed inside my registry-contract run (v2) and my CLI probe (v0b)"
+ },
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "Catalog, registry contract, accounting, fail-first, plan QA, call-path runs, tsc, mutation and the temp-index scan all hold. Check 2 fails on the real engine. A stored thread_close/thread_archive grant reaches the engine policy (enginePolicy does not consult adapterReady), and the 5.1.79 engine authority allows by tool name alone. So the engine runs thread_close and thread_archive natively for a registered agent. The '0 runs with a grant' result holds only at AgentToolAdapters, which has no production caller. The same path lets a stored js_kernel_guard grant run.",
+ "checks": {
+  "1_T054_T057": {
+   "result": "partial",
+   "detail": "Catalog: availability not_provided, route not_grantable, adapterReady false, requestable false for all four (my toolContract run). The engine does not register them (CLI probe: 'Unknown tool thread_bind' even with a policy grant), so there are 0 effects. However, a grant row for thread_bind stored through Store.createAgentToolRequest + owner allow is accepted, listed as active by AgentToolPermissionStore.list, and delivered in enginePolicy (fixture run v0a: list 'thread_bind:active', policyTools includes thread_bind). Grant store, policy delivery and UI listing are not filtered by the catalog."
+  },
+  "2_T094_T095": {
+   "result": "fail",
+   "detail": "Grant route open, adapterReady false, without a grant -> no_grant/card (catalog). Real engine E2 CLI (omo-ai/bin/omo.js --mode rpc, the production launch form) probe: with no grant, thread_close/thread_archive via executeTool -> permission_pending (held). After the policy that enginePolicy produced from my stored grants ([thread_close, thread_archive, ...]) was applied, thread_close (other thread, self) and thread_archive (other thread, self) each executed the tool body: 4 engine executions, each returned host_unavailable only because the isolated probe had no shared thread host. In production the shared host exists, so effects are expected (inferred). Expected 0 executions until todo 16."
+  },
+  "3_T096": {
+   "result": "partial",
+   "detail": "Catalog: role_only, roleOnly work, requestable false; authorizeTool denies role_only for role agent with or without a grant (plan QA guards pass), and agent-control's agentRefusal makes no card. The work role passes authorizeTool without a grant (role tool), and the engine-native main/work permission is unchanged (no agent policy is applied to work sessions), which matches 'role-prohibited for registered agents, main/work unchanged'. But on the real engine a policy entry for js_kernel_guard is honored: the CLI probe with a js_kernel_guard grant in the policy ran it (returned its guard text; no grant -> permission_pending). The gateway store accepted and delivered such a row in v0a. Agent-control will not sign a request for it, so in production only an existing or foreign-signed row would reach this path (inferred)."
+  },
+  "4_registry_contract": {
+   "result": "pass",
+   "detail": "agent-tool-registry.contract.test.ts passed on my fresh E2 recording (live getAllTools equals REGISTRY.tools: names, labels, exposure, sourceInfo, identity, displayKeys; routes asserted). My scratch copy that adds one unknown key 'bogusKey' to thread_close's ToolInfo keys failed with Received +bogusKey, so only renderCall/renderResult/evalOnly per listed tool are accepted."
+  },
+  "5_accounting": {
+   "result": "pass",
+   "detail": "Crosswalk (SHA-256 84511025...735f6a equals the decision record) has 96 tool rows T001-T096 (unique). The original-83 column has 83 YES, with T054-T057 still YES. Live toolContract: 89 single route, 3 prohibited (web_search_exa internal_provider/not_grantable, zgw_work_report role_only, js_kernel_guard role_only), 4 not_provided."
+  },
+  "6_fail_first": {
+   "result": "pass",
+   "detail": "HEAD 407ee70a product (git archive) + executor tests: 82 pass / 7 fail, including 'T01 5.1.79 new' (close/archive not-ready) and 'T01 5.1.79 absent'. With the change: 89 pass / 0 fail."
+  },
+  "7_reruns": {
+   "result": "pass",
+   "detail": "Plan QA 89/0; registry contract pass; call-path units 147/0; call-path contracts 22+9+10 pass/0 fail; tsc --noEmit exit 0 on a dependency-installed copy of the changed tree (the worktree has no node_modules; there, tsc fails only on the missing bun types). Known failures sample: agent-maintenance 1 fail and agent-session-resume 1 fail, same tests and same assertion (503 at :27 and :44) as executor r8, unchanged."
+  },
+  "8_mutation": {
+   "result": "pass",
+   "detail": "Own seed, 20/138 killed 20/20, survivors 0, excluded 0. New test cases 4 (3 guards run by the mutation runner + 1 catalog test) -> sentinels 3 (75%, >= 20%)."
+  },
+  "9_scan": {
+   "result": "pass",
+   "detail": "temporary index (read-tree HEAD, add -A; 19 paths incl. untracked evidence and this file) scanned with 'sh bin/zigmini scan .' exit 0; real index unchanged true"
+  }
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "blocking",
+   "status": "confirmed",
+   "title": "A stored thread_close/thread_archive grant lets the engine run the tool natively; 'adapter_not_ready' is never consulted on the real path",
+   "evidence": [
+    "src/agent/tool-delivery.ts:85-95 enginePolicy pushes every usable grant by toolName with no catalog/adapterReady check",
+    "E2 node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js:92-94 checkStart allows any call whose toolName matches a policy grant",
+    "host/omo-bridge/agent-tool-adapters.ts:170 class AgentToolAdapters has no production instantiation (only its definition matches 'AgentToolAdapters' in src/ and host/); its owned_thread case (:293-295) is therefore not on the execution path",
+    "CLI probe v0b: no grant -> permission_pending; with grant -> thread_close/thread_archive executed 4 times (host_unavailable from the tool body)",
+    "doneclaim-e2.json assumptions[3] states the zero-run proof is at the adapter boundary only"
+   ],
+   "fix_hint": "Make the engine-facing policy exclude grants whose catalog row is not adapterReady/grantable or not_provided (or fence them engine-side), and add a real-engine contract with a stored grant."
+  },
+  {
+   "id": "F2",
+   "severity": "major",
+   "status": "confirmed",
+   "title": "js_kernel_guard role prohibition is enforced only by card creation; a stored grant row is delivered and honored by the engine",
+   "evidence": [
+    "src/hub.ts:4517-4541 /internal/agent-tools/request stores any toolKey without a catalog check",
+    "src/agent/tool-delivery.ts:89-93",
+    "CLI probe v0b grant.jskg executed",
+    "fixture run v0a: js_kernel_guard grant stored, listed active, in enginePolicy"
+   ]
+  },
+  {
+   "id": "F3",
+   "severity": "minor",
+   "status": "confirmed",
+   "title": "Not-provided T054-T057 grant rows stay active in grant store listing and policy delivery (0 effects because 5.1.79 does not register them)",
+   "evidence": [
+    "src/agent/tool-permissions.ts:1333 list() returns grants without catalog filtering",
+    "src/agent/tool-delivery.ts:89-93",
+    "fixture run v0a list 'thread_bind:active', policyTools includes thread_bind",
+    "CLI probe v0b grant.bind -> Unknown tool thread_bind"
+   ]
+  },
+  {
+   "id": "F4",
+   "severity": "major",
+   "status": "confirmed",
+   "title": "The in-process registered-path fixture does not register omo-ai plugin tools, so call-path contracts cannot observe thread_close/thread_archive/js_kernel_guard",
+   "evidence": [
+    "fixture run v0a: executeTool('thread_close') -> 'Unknown tool thread_close' before and after the grant",
+    "production launch uses omo-ai/bin/omo.js (src/engine/omo-ai.ts:50, host/omo-bridge/bridge.ts:101), which registers them (registry fixture rows, CLI probe tools list thread_close:eval, thread_archive:eval, js_kernel_guard:eval)"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "name": "v0a-fixture-engine-scratch",
+   "kind": "test",
+   "cmd": "bun test ./test/contract/zz-verify-t01e2-engine.contract.test.ts (scratch, trashed)",
+   "exit": 0,
+   "seconds": 7,
+   "note": "in-process registered path: omo-ai thread tools absent; grant rows for thread_close/archive/js_kernel_guard/thread_bind/eval stored, listed active, delivered (push applied revision 5)"
+  },
+  {
+   "name": "v0b-cli-engine-probe",
+   "kind": "test",
+   "cmd": "bun <TMPDIR probe>/run.ts (clone + verifyHashes + omo-ai/bin/omo.js --mode rpc + -e probe extension)",
+   "exit": 0,
+   "seconds": 9,
+   "note": "no grant: close/archive/jskg held; grant: close other/self, archive other/self, jskg executed; bind unknown tool"
+  },
+  {
+   "name": "v1-plan-qa",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "exit": 0,
+   "seconds": 0,
+   "freeGiBBefore": 81.0885,
+   "summary": "89 pass  0 fail"
+  },
+  {
+   "name": "v2-registry-and-badkey",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bun test test/contract/agent-tool-registry.contract.test.ts test/contract/zz-verify-t01e2-badkey.contract.test.ts",
+   "exit": 1,
+   "seconds": 17,
+   "freeGiBBefore": 81.0883,
+   "summary": "1 pass  1 fail"
+  },
+  {
+   "name": "v3-failfirst-head",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiBBefore": 80.8977,
+   "summary": "82 pass  7 fail"
+  },
+  {
+   "name": "v4-call-path-units",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-control.test.ts",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 80.8983,
+   "summary": "147 pass  0 fail"
+  },
+  {
+   "name": "v5-call-path-contracts",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 1200 bun test test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "exit": 0,
+   "seconds": 106,
+   "freeGiBBefore": 80.8984,
+   "summary": "22 pass  0 fail \n 9 pass  0 fail \n 10 pass  0 fail"
+  },
+  {
+   "name": "v6-tsc",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bunx tsc --noEmit",
+   "exit": 1,
+   "seconds": 1,
+   "freeGiBBefore": 80.3783,
+   "summary": ""
+  },
+  {
+   "name": "v7-mutation",
+   "kind": "mutation",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-isolation-t01",
+   "exit": 0,
+   "seconds": 2,
+   "freeGiBBefore": 80.3774,
+   "summary": "1 pass  0 fail"
+  },
+  {
+   "name": "v8-known-failures-sample",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 1500 bun test test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+   "exit": 1,
+   "seconds": 10,
+   "freeGiBBefore": 80.3742,
+   "summary": "0 pass  2 fail"
+  },
+  {
+   "name": "v6b-tsc-copy",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bunx tsc --noEmit",
+   "exit": 1,
+   "seconds": 1,
+   "freeGiBBefore": 80.3185,
+   "summary": ""
+  },
+  {
+   "name": "v6c-tsc-copy",
+   "kind": "test",
+   "cmd": "perl -e 'alarm shift; exec @ARGV' 600 bunx tsc --noEmit",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 80.3181,
+   "summary": ""
+  }
+ ],
+ "mutation": {
+  "seed": 1869430305,
+  "sample": 20,
+  "candidates": 138,
+  "killed": 20,
+  "survivors": 0,
+  "excluded": 0,
+  "newTests": 4,
+  "sentinels": 3,
+  "sentinelShare": "75%",
+  "evidence": "kept outside the repo (TMPDIR), trashed after"
+ },
+ "scan": {
+  "exit": 0,
+  "paths": 19,
+  "realIndexUnchanged": true,
+  "lines": [
+   "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+   "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+  ]
+ },
+ "cleanup": {
+  "trashed": [
+   "~/.Trash/zz-verify-t01e2-badkey.contract.test.ts-5681c66f",
+   "~/.Trash/zz-verify-t01e2-engine.contract.test.ts-2b178ad3",
+   "~/.Trash/vt01e2-engine.log-b1153804",
+   "~/.Trash/vt01e2-probe-6c4f0043-223c6828 (TMPDIR probe folder: engine clone, probe scripts, fail-first copy, tsc copy, logs, mutation JSON, temp index)"
+  ],
+  "note": "No evidence file of the executor, no product or test file changed; the fixture run did not set ZGW_AGENT_TOOL_EVIDENCE_DIR; no f3-receipts or attachment model-log changes (git status shows only the executor's files plus this verify.json).",
+  "processesLeft": 0,
+  "tempLeft": 0
+ },
+ "heavyEnv": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl alarm <cmd>; df checked before each (min free 80.3 GiB)"
+}

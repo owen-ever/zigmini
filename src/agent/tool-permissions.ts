@@ -13,7 +13,7 @@ import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
-import { AGENT_TOOLS, agentToolKey, toolOperations } from "./tool-catalog.ts";
+import { AGENT_TOOLS, agentToolKey, policyExclusion, toolOperations } from "./tool-catalog.ts";
 import { grantedOperations, type DeliveryTarget } from "./tool-delivery.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
@@ -139,13 +139,13 @@ export type ToolPermissionErrorCode =
 	| "tool_request_invalid" | "tool_request_not_found" | "tool_request_conflict" | "args_conflict" | "proposal_digest_mismatch"
 	| "lifecycle_epoch_mismatch" | "authority_epoch_mismatch" | "agent_access_blocked" | "grant_not_found" | "grant_conflict"
 	| "policy_conflict" | "invocation_not_found" | "invocation_conflict" | "operation_conflict" | "cursor_invalid" | "cursor_stale" | "tool_not_found"
-	| "tool_request_origin_unknown";
+	| "tool_request_origin_unknown" | "tool_not_grantable";
 
 const STATUS: Record<ToolPermissionErrorCode, number> = {
 	tool_request_invalid: 400, cursor_invalid: 400, tool_request_not_found: 404, grant_not_found: 404, invocation_not_found: 404, tool_not_found: 404,
 	tool_request_conflict: 409, args_conflict: 409, proposal_digest_mismatch: 409, lifecycle_epoch_mismatch: 409,
 	authority_epoch_mismatch: 409, grant_conflict: 409, policy_conflict: 409, invocation_conflict: 409, operation_conflict: 409,
-	cursor_stale: 409, agent_access_blocked: 403, tool_request_origin_unknown: 409,
+	cursor_stale: 409, agent_access_blocked: 403, tool_request_origin_unknown: 409, tool_not_grantable: 403,
 };
 
 export class AgentToolPermissionError extends Error {
@@ -347,6 +347,15 @@ const grantRecord = (row: GrantRow): AgentToolGrantRow => ({
 	originDecisionId: row.origin_decision_id, state: row.state, revision: row.revision,
 	resources: row.resources_json === null ? null : JSON.parse(row.resources_json),
 });
+/**
+ * A grant row as the permission list shows it. An active row of a tool an agent may never hold (not provided by the engine, never
+ * grantable, a role tool) is not in force, so it is listed as suspended; the stored row is kept unchanged. thread_close and
+ * thread_archive grants stay listed as granted (they wait for todo 16, not for the owner).
+ */
+const listedGrant = (row: AgentToolGrantRow): AgentToolGrantRow => {
+	const excluded = row.state === "active" ? policyExclusion(row.toolKey) : null;
+	return excluded !== null && excluded !== "adapter_pending" ? { ...row, state: "suspended" } : row;
+};
 
 export interface AnswerResult {
 	readonly outcome: "allowed" | "denied" | "cancelled";
@@ -1350,7 +1359,7 @@ export class AgentToolPermissionStore {
 			const rows = this.db.query<GrantRow, [string, number, number]>(
 				"SELECT * FROM agent_tool_grants WHERE agent_id = ? AND state != 'revoked' ORDER BY created_at, id LIMIT ? OFFSET ?",
 			).all(agentId, PAGE + 1, offset);
-			const items = rows.slice(0, PAGE).map(grantRecord);
+			const items = rows.slice(0, PAGE).map(grantRecord).map(listedGrant);
 			const nextCursor = rows.length > PAGE
 				? Buffer.from(JSON.stringify({ agentId, policyRevision: policy.policyRevision, offset: offset + PAGE })).toString("base64url") : null;
 			const pending = this.db.query<RequestRow, [string]>("SELECT * FROM agent_tool_requests WHERE agent_id = ? AND state = 'pending' ORDER BY id")

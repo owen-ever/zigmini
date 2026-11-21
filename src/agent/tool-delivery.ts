@@ -13,6 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import type { ManagedCallIdentity } from "./managed-call.ts";
+import { policyExclusion } from "./tool-catalog.ts";
 import type { AgentAccessView } from "./tool-permission-types.ts";
 
 export interface GrantView {
@@ -37,8 +38,14 @@ export interface EnginePolicy {
 	readonly legacy?: readonly string[];
 }
 
+/**
+ * A grant in force for the agent: its own, active, of the current epochs, and of a tool that may run for a registered agent. The
+ * engine allows by name alone, so a grant of a tool that must not run (src/agent/tool-catalog.ts policyExclusion) never reaches
+ * the policy, the granted operations or a recipient check, whatever its stored state.
+ */
 const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>
-	grant.agentId === agentId && grant.state === "active" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch;
+	grant.agentId === agentId && grant.state === "active" && grant.authorityEpoch === view.authorityEpoch && grant.incarnation === view.lifecycleEpoch
+	&& policyExclusion(grant.toolKey) === null;
 
 /** The engine's operation id of a held direct call (agent-session.js `agent-op:${toolCall.id}`). The ledger stores it as the logical call. */
 export const agentToolOperationId = (toolCallId: string) => `agent-op:${toolCallId}`;

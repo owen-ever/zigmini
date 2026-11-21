@@ -40,6 +40,8 @@ const ENGINE_ROWS: readonly Row[] = [
 	[["thread_create", "thread_list", "thread_read", "thread_send", "thread_interrupt", "thread_handoff", "thread_rename", "thread_set_model",
 		"thread_set_reasoning", "thread_bind", "thread_unbind", "thread_rebind", "thread_bindings", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"],
 		"session", "control", ["control_owned"], "owned_session"],
+	// New in OMO 5.1.79 (T094, T095; operator decision 2026-11-21, command_seq 64): grantable, limited to a thread the agent owns.
+	[["thread_close", "thread_archive"], "session", "control", ["control_owned"], "owned_thread"],
 	[["todo", "create_goal", "update_goal", "get_goal", "schedule_wakeup", "schedule_prompt"], "self_state", "control", ["self"], "self_state"],
 	[["onboarding_session_history", "onboarding_understand"], "memory", "read", ["read_self"], "self_identity"],
 	[["onboarding_memory_apply", "memory"], "memory", "local_write", ["write_self"], "self_identity"],
@@ -48,6 +50,13 @@ const ENGINE_ROWS: readonly Row[] = [
 	[["tool_search"], "discovery", "read", ["search_metadata"], "metadata_only"],
 	[["mcp_list_resources", "mcp_read_resource"], "mcp_resource", "read", ["read"], "mcp_resource"],
 ];
+
+/**
+ * Audited engine tools (T054-T057) the engine baseline OMO 5.1.79 no longer registers (operator decision 2026-11-21, command_seq 64:
+ * "not provided by 5.1.79"). Their rows keep the audited class, but they are never grantable and have no adapter, so a
+ * registration of the same identity is neither granted nor run.
+ */
+export const NOT_PROVIDED_TOOLS: readonly string[] = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
 
 const entry = (exposedName: string, sourceKind: ToolSourceKind, ownerId: string, originalName: string, kind: ToolKind, effect: ToolEffect,
 	operations: readonly string[], restrictionAdapter: RestrictionAdapter, availability: ToolAvailability,
@@ -64,10 +73,14 @@ const gateway = (name: string, kind: ToolKind, effect: ToolEffect, operations: r
 /** Every classified tool. Anything not found here by (sourceKind, ownerId, originalName) is opaque and default-deny. */
 export const CATALOG: readonly CatalogEntry[] = [
 	...ENGINE_ROWS.flatMap(([names, kind, effect, operations, adapter]) =>
-		names.map((name) => entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "registered"))),
+		names.map((name) => NOT_PROVIDED_TOOLS.includes(name)
+			? entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "not_provided", { grantable: false })
+			: entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "registered"))),
 	entry("ask_user_question", "builtin", "engine", "ask_user_question", "communication", "control", ["ask"], "metadata_only", "registered", { bootstrap: true }),
 	entry("web_search_exa", "builtin", "engine", "web_search_exa", "web", "read", ["search"], "not_grantable", "internal_provider", { grantable: false }),
 	entry("mcp", "builtin", "engine", "mcp", "mcp_proxy", "control", ["invoke"], "mcp_proxy", "registered", { grantable: false }),
+	// New in OMO 5.1.79 (T096): the JS eval kernel's prelude carrier. Prohibited for registered agents by role: no grant lets an agent call it.
+	entry("js_kernel_guard", "builtin", "engine", "js_kernel_guard", "exec", "execution", ["execute"], "role_only", "registered", { roleOnly: "work" }),
 	mcpEntry("mcp_context7_query-docs", "context7", "query-docs", "mcp_docs", "read", ["query"], "web_origin"),
 	mcpEntry("mcp_context7_resolve-library-id", "context7", "resolve-library-id", "mcp_docs", "read", ["query"], "web_origin"),
 	mcpEntry("mcp_grep_app_searchGitHub", "grep_app", "searchGitHub", "mcp_docs", "read", ["query"], "web_origin"),
@@ -135,10 +148,12 @@ const BY_IDENTITY = new Map([...CATALOG, ...CONDITIONAL_TOOLS].map((row) => [ide
 
 /**
  * Whether an enforcing adapter exists for a catalogued tool. Relocation has none, and of the browser tools only zgw_aside has
- * one (its C7 adapter in host/omo-bridge/agent-control.ts). A role tool is enforced by its role; an internal provider never runs.
+ * one (its C7 adapter in host/omo-bridge/agent-control.ts). thread_close and thread_archive (owned_thread) have none until todo 16
+ * adds the owned-thread check, so a grant runs nothing. A role tool is enforced by its role; an internal provider and a tool the
+ * engine no longer provides never run.
  */
 const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === "browser_target" ? row.sourceKind === "gateway"
-	: row.restrictionAdapter !== "relocation_target" && row.restrictionAdapter !== "not_grantable";
+	: row.availability !== "not_provided" && !["relocation_target", "owned_thread", "not_grantable"].includes(row.restrictionAdapter);
 
 /** The folder of the gateway's own engine extensions (host/omo-bridge/bridge.ts loads them from there with -e). */
 export const GATEWAY_EXTENSION_DIR = resolve(import.meta.dir, "../../host/omo-bridge");
@@ -258,6 +273,35 @@ export function describeTool(meta: RegisteredToolMeta): ToolDescriptor {
 	return { key, exposedName: meta.name, kind: known.kind, effect: known.effect, operations: known.operations, scopeSchema: known.restrictionAdapter,
 		availability: known.availability, restrictionAdapter: known.restrictionAdapter, registrationDigest: digest, opaque: false,
 		bootstrap: known.bootstrap, grantable: known.grantable, roleOnly: known.roleOnly, adapterReady: adapterReadyOf(known) };
+}
+
+/** Why a stored grant never reaches a registered agent's engine policy. */
+export type PolicyExclusion = "not_provided" | "not_grantable" | "role_only" | "adapter_pending";
+const BY_ENGINE_NAME = new Map(CATALOG.filter((row) => row.sourceKind !== "mcp").map((row) => [row.exposedName, row]));
+
+/**
+ * The gate the engine honours: its policy authority allows a call when the tool name matches a granted name
+ * (permission-system/dispatch.js checkStart), and AgentToolAdapters has no production caller. So a grant must not reach
+ * the policy (src/agent/tool-delivery.ts enginePolicy) when its tool must not run for a registered agent: a tool the engine no
+ * longer provides, a tool that is never grantable, a role tool (enginePolicy is only for the agent role), and owned_thread
+ * (thread_close, thread_archive) until todo 16 adds the owned-thread check. The row is found by the key's identity, else (any
+ * non-MCP source) by the engine name the policy would carry, because the engine matches the name.
+ *
+ * This is an explicit rule, not adapterReady. adapterReady is false for computer, omo_browser_bridge, omo_desktop_toolkit,
+ * list_relocation_targets and relocate_session (no enforcing adapter yet), and for an unclassified execution tool. Those can be
+ * granted today through a held-call card (agent-control's agentRefusal returns no_grant for them), and a grant runs them. Filtering
+ * by adapterReady would stop them, and that change is not part of this decision. A key the catalog does not know keeps today's
+ * delivery (an opaque exact-args grant).
+ */
+export function policyExclusion(toolKey: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string }): PolicyExclusion | null {
+	const row = BY_IDENTITY.get(identity(toolKey.sourceKind, toolKey.ownerId, toolKey.originalName))
+		?? (toolKey.sourceKind === "mcp" ? undefined : BY_ENGINE_NAME.get(toolKey.originalName));
+	if (row === undefined) return null;
+	if (row.availability === "not_provided") return "not_provided";
+	if (!row.grantable) return "not_grantable";
+	if (row.roleOnly !== null) return "role_only";
+	if (row.restrictionAdapter === "owned_thread") return "adapter_pending";
+	return null;
 }
 
 /** How a catalogued tool runs: through its adapter, as an MCP proxy of an inner tool, by its role only, or never (internal provider). */

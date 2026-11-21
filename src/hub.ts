@@ -37,6 +37,7 @@ import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type Mana
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
 import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
 import { testCrashPoint } from "./test-crash.ts";
@@ -4520,6 +4521,10 @@ export class AgentToolInternalApi {
 				// Q-07: a call signed with a collaboration activation must name its request (and only such a call may).
 				const activationId = call.activationId, collaborationRequestId = input.collaborationRequestId;
 				if ((activationId !== null) !== agentToolText(collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
+				// A tool an agent may never hold (not provided by the engine, never grantable, a role tool) makes no card. thread_close and
+				// thread_archive stay grantable; their grant only waits out of the engine policy until todo 16 (policyExclusion).
+				const excluded = policyExclusion(input.toolKey as AgentToolRequestInput["toolKey"]);
+				if (excluded !== null && excluded !== "adapter_pending") throw new AgentToolPermissionError("tool_not_grantable");
 				const card = {
 					agentId, convId: call.convId,
 					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.

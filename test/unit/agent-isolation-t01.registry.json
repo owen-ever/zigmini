@@ -1,5 +1,5 @@
 {
- "about": "Real AgentSession.getAllTools() registrations of engine E1 (5.1.51-zgw.8, manifest revision 8), dumped on session_start and on MCP inventory changes by a -e extension in an isolated home with no auth. <engine> is the engine root. identity.operation is getDispatchIdentity(parameters, args).operation, the value the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app are served by a local stdio fixture under the bundled server names; _ast_grep is the bundled server. test/contract/agent-tool-registry.contract.test.ts checks this file against a live dump.",
+ "about": "Real AgentSession.getAllTools() registrations of engine E2 (OMO 5.1.79-zgw, manifest 5.1.79 revision 1), dumped on session_start and on MCP inventory changes by a -e extension in an isolated home with no auth. <engine> is the engine root. identity.operation is getDispatchIdentity(parameters, args).operation, the value the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app are served by a local stdio fixture under the bundled server names; _ast_grep is the bundled server. keys is the ToolInfo key list every tool has; displayKeys (renderCall, renderResult, evalOnly) are display-only ToolInfo keys with no gateway reader, listed per tool and placed in keyOrder. test/contract/agent-tool-registry.contract.test.ts checks this file against a live dump.",
  "keys": [
   "name",
   "label",
@@ -14,6 +14,29 @@
   "searchKeywords",
   "searchGroup",
   "allowLazyActivation"
+ ],
+ "displayKeys": [
+  "renderCall",
+  "renderResult",
+  "evalOnly"
+ ],
+ "keyOrder": [
+  "name",
+  "label",
+  "description",
+  "parameters",
+  "promptGuidelines",
+  "kernelPrelude",
+  "permissionParser",
+  "renderCall",
+  "renderResult",
+  "sourceInfo",
+  "exposure",
+  "searchText",
+  "searchKeywords",
+  "searchGroup",
+  "allowLazyActivation",
+  "evalOnly"
  ],
  "cliExtension": {
   "path": "<extension>/dump.mjs",
@@ -31,7 +54,11 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "bash",
@@ -42,7 +69,10 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
   },
   {
    "name": "powershell",
@@ -53,7 +83,12 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "edit",
@@ -64,7 +99,11 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "write",
@@ -75,7 +114,11 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "grep",
@@ -86,7 +129,12 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "find",
@@ -97,7 +145,11 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "glob",
@@ -108,7 +160,12 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "ls",
@@ -119,7 +176,11 @@
     "source": "builtin",
     "scope": "temporary",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "apply_patch",
@@ -130,7 +191,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "request_user_input",
@@ -141,7 +206,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "ask_user_question",
@@ -152,18 +221,25 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "generate_image",
    "label": "Generate Image",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<builtin:imagegen>",
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
   },
   {
    "name": "todo",
@@ -174,7 +250,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "bash_output",
@@ -185,12 +265,16 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "bash_input",
    "label": "bash_input",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<builtin:terminal>",
     "source": "builtin",
@@ -201,7 +285,7 @@
   {
    "name": "bash_resize",
    "label": "bash_resize",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<builtin:terminal>",
     "source": "builtin",
@@ -229,7 +313,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "evalOnly"
+   ]
   },
   {
    "name": "web_search",
@@ -240,7 +328,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "$web_search",
@@ -262,7 +354,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "read_video",
@@ -284,7 +380,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "create_goal",
@@ -295,7 +395,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "update_goal",
@@ -306,18 +410,26 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "get_goal",
    "label": "Get Goal",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<builtin:goal>",
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "schedule_wakeup",
@@ -364,17 +476,6 @@
    }
   },
   {
-   "name": "show_html_page",
-   "label": "Show HTML Page",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:html-render>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
-   }
-  },
-  {
    "name": "tool_search",
    "label": "Tool search",
    "exposure": "direct",
@@ -383,77 +484,11 @@
     "source": "builtin",
     "scope": "system",
     "origin": "top-level"
-   }
-  },
-  {
-   "name": "mcp__ast_grep_rewrite",
-   "label": "_ast_grep/rewrite",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:mcp>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
    },
-   "identity": {
-    "operation": "[\"_ast_grep\",\"rewrite\"]"
-   }
-  },
-  {
-   "name": "mcp__ast_grep_scan",
-   "label": "_ast_grep/scan",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:mcp>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
-   },
-   "identity": {
-    "operation": "[\"_ast_grep\",\"scan\"]"
-   }
-  },
-  {
-   "name": "mcp__ast_grep_search",
-   "label": "_ast_grep/search",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:mcp>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
-   },
-   "identity": {
-    "operation": "[\"_ast_grep\",\"search\"]"
-   }
-  },
-  {
-   "name": "mcp_context7_query-docs",
-   "label": "context7/query-docs",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:mcp>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
-   },
-   "identity": {
-    "operation": "[\"context7\",\"query-docs\"]"
-   }
-  },
-  {
-   "name": "mcp_context7_resolve-library-id",
-   "label": "context7/resolve-library-id",
-   "exposure": "direct",
-   "sourceInfo": {
-    "path": "<builtin:mcp>",
-    "source": "builtin",
-    "scope": "system",
-    "origin": "top-level"
-   },
-   "identity": {
-    "operation": "[\"context7\",\"resolve-library-id\"]"
-   }
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "mcp_grep_app_searchGitHub",
@@ -467,6 +502,111 @@
    },
    "identity": {
     "operation": "[\"grep_app\",\"searchGitHub\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "mcp_context7_query-docs",
+   "label": "context7/query-docs",
+   "exposure": "direct",
+   "sourceInfo": {
+    "path": "<builtin:mcp>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   },
+   "identity": {
+    "operation": "[\"context7\",\"query-docs\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "mcp_context7_resolve-library-id",
+   "label": "context7/resolve-library-id",
+   "exposure": "direct",
+   "sourceInfo": {
+    "path": "<builtin:mcp>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   },
+   "identity": {
+    "operation": "[\"context7\",\"resolve-library-id\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "mcp__ast_grep_rewrite",
+   "label": "_ast_grep/rewrite",
+   "exposure": "direct",
+   "sourceInfo": {
+    "path": "<builtin:mcp>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   },
+   "identity": {
+    "operation": "[\"_ast_grep\",\"rewrite\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "mcp__ast_grep_scan",
+   "label": "_ast_grep/scan",
+   "exposure": "direct",
+   "sourceInfo": {
+    "path": "<builtin:mcp>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   },
+   "identity": {
+    "operation": "[\"_ast_grep\",\"scan\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "mcp__ast_grep_search",
+   "label": "_ast_grep/search",
+   "exposure": "direct",
+   "sourceInfo": {
+    "path": "<builtin:mcp>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   },
+   "identity": {
+    "operation": "[\"_ast_grep\",\"search\"]"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
+  },
+  {
+   "name": "show_html_page",
+   "label": "Show HTML Page",
+   "exposure": "search",
+   "sourceInfo": {
+    "path": "<builtin:html-render>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
    }
   },
   {
@@ -479,7 +619,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/@code-yeongyu/senpi-codemode"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "onboarding_session_history",
@@ -518,76 +662,115 @@
    }
   },
   {
-   "name": "lsp_diagnostics",
-   "label": "LSP Diagnostics",
-   "exposure": "direct",
+   "name": "js_kernel_guard",
+   "label": "JS kernel guard",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
+  },
+  {
+   "name": "lsp_diagnostics",
+   "label": "LSP Diagnostics",
+   "exposure": "search",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "lsp_goto_definition",
    "label": "LSP Goto Definition",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "lsp_find_references",
    "label": "LSP Find References",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "lsp_symbols",
    "label": "LSP Symbols",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "lsp_prepare_rename",
    "label": "LSP Prepare Rename",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "lsp_rename",
    "label": "LSP Rename",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "computer",
@@ -611,7 +794,10 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
   },
   {
    "name": "omo_desktop_toolkit",
@@ -623,7 +809,10 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
   },
   {
    "name": "task",
@@ -635,7 +824,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_send",
@@ -647,19 +840,27 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_cancel",
    "label": "Task Cancel",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_output",
@@ -671,7 +872,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "workflow",
@@ -683,12 +888,15 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "evalOnly"
+   ]
   },
   {
    "name": "workpool",
    "label": "Workpool",
-   "exposure": "direct",
+   "exposure": "search",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
@@ -707,7 +915,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "team_delete",
@@ -719,7 +931,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_create",
@@ -731,7 +947,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_get",
@@ -743,7 +963,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_list",
@@ -755,7 +979,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "task_update",
@@ -767,211 +995,266 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   },
   {
    "name": "thread_create",
    "label": "Create session",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_list",
    "label": "List sessions",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_read",
    "label": "Read session",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_send",
    "label": "Send message to session",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_interrupt",
    "label": "Interrupt session turn",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
+  },
+  {
+   "name": "thread_close",
+   "label": "Close session",
+   "exposure": "eval",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_handoff",
    "label": "Hand off session",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_rename",
    "label": "Rename session",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_set_model",
    "label": "Switch session model",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_set_reasoning",
    "label": "Set session reasoning level",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
-   "name": "thread_bind",
-   "label": "Bind session to chat thread",
-   "exposure": "search",
+   "name": "thread_archive",
+   "label": "Archive session",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
-  },
-  {
-   "name": "thread_unbind",
-   "label": "Unbind chat thread",
-   "exposure": "search",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
-  },
-  {
-   "name": "thread_rebind",
-   "label": "Rebind chat thread",
-   "exposure": "search",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
-  },
-  {
-   "name": "thread_bindings",
-   "label": "List chat bindings",
-   "exposure": "search",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_report",
    "label": "Report to chat thread",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_outbox",
    "label": "Read chat outbox",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_outbox_ack",
    "label": "Acknowledge chat outbox",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "thread_answer",
    "label": "Answer relayed question",
-   "exposure": "search",
+   "exposure": "eval",
    "sourceInfo": {
     "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
     "source": "cli",
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
   },
   {
    "name": "memory",
@@ -983,7 +1266,11 @@
     "scope": "system",
     "origin": "top-level",
     "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   }
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult"
+   ]
   }
  ]
 }

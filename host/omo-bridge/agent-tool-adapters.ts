@@ -290,6 +290,8 @@ export class AgentToolAdapters {
 				// zgw_aside has its own C7 adapter (host/omo-bridge/agent-control.ts); the other browser tools have none yet.
 				return { deny: d.adapterReady ? "adapter_elsewhere" : "adapter_not_ready" };
 			case "relocation_target":
+			case "owned_thread":
+				// thread_close and thread_archive: the owned-thread check comes with todo 16; until then a grant runs nothing.
 				return { deny: "adapter_not_ready" };
 			default:
 				return { deny: "not_grantable" };

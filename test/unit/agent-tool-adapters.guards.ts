@@ -237,11 +237,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(reason(s.adapters.authorize(blocked, { tool: meta("ask_user_question"), operation: "ask", args: {} })), "agent_access_blocked");
 		ok(true);
 	} },
-	{ name: "session list, create and bindings need no thread id; other session tools need an owned one", run: (m) => {
+	{ name: "session list and create need no thread id; bindings, not provided by 5.1.79, is never granted; other session tools need an owned one", run: (m) => {
 		const s = setup(m);
 		for (const name of ["thread_list", "thread_create", "thread_bindings"]) {
 			const ctx = s.ctx([s.grant(meta(name), ["control_owned"], [`session:${name}`])]);
-			strictEqual(reason(s.adapters.authorize(ctx, { tool: meta(name), operation: "control_owned", args: {} })), "allow", name);
+			strictEqual(reason(s.adapters.authorize(ctx, { tool: meta(name), operation: "control_owned", args: {} })), name === "thread_bindings" ? "not_grantable" : "allow", name);
 		}
 		const read = s.ctx([s.grant(meta("thread_read"), ["control_owned"], ["session:thr-1"])]);
 		strictEqual(reason(s.adapters.authorize(read, { tool: meta("thread_read"), operation: "control_owned", args: {} })), "invalid_target");

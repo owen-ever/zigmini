@@ -1,0 +1,96 @@
+{
+ "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+ "engine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+ "runs": [
+  {
+   "name": "r0-failfirst-registry-407ee70a",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-registry.contract.test.ts",
+   "exit": 1,
+   "seconds": 9,
+   "freeGiBBefore": 83.1,
+   "log": "logs/r0-failfirst-registry-407ee70a.log"
+  },
+  {
+   "name": "r1-record-e2-registry",
+   "kind": "test",
+   "command": "bun test test/contract/zz-scratch-t01e2-record.contract.test.ts",
+   "exit": 0,
+   "seconds": 8,
+   "freeGiBBefore": 83.0,
+   "log": "logs/r1-record-e2-registry.log"
+  },
+  {
+   "name": "r2-tsc",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 82.9,
+   "log": "logs/r2-tsc.log"
+  },
+  {
+   "name": "r3-plan-qa-t01",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "exit": 0,
+   "seconds": 0,
+   "freeGiBBefore": 82.9,
+   "log": "logs/r3-plan-qa-t01.log"
+  },
+  {
+   "name": "r4-registry-contract-e2",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-registry.contract.test.ts",
+   "exit": 0,
+   "seconds": 8,
+   "freeGiBBefore": 82.9,
+   "log": "logs/r4-registry-contract-e2.log"
+  },
+  {
+   "name": "r5-failfirst-new-guards-old-product",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiBBefore": 82.8,
+   "log": "logs/r5-failfirst-new-guards-old-product.log"
+  },
+  {
+   "name": "r6-call-path-units",
+   "kind": "test",
+   "command": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-control.test.ts",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 82.8,
+   "log": "logs/r6-call-path-units.log"
+  },
+  {
+   "name": "r7-call-path-contracts",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "exit": 0,
+   "seconds": 106,
+   "freeGiBBefore": 82.8,
+   "log": "logs/r7-call-path-contracts.log"
+  },
+  {
+   "name": "r8-known-failures-19",
+   "kind": "test",
+   "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+   "exit": 1,
+   "seconds": 983,
+   "freeGiBBefore": 82.3,
+   "log": "logs/r8-known-failures-19.log"
+  },
+  {
+   "name": "r9-mutation-t01",
+   "kind": "mutation",
+   "command": "bun run test:mutation agent-isolation-t01",
+   "exit": 0,
+   "seconds": 2,
+   "freeGiBBefore": 81.6,
+   "log": "logs/r9-mutation-t01.log"
+  }
+ ]
+}

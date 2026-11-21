@@ -11,16 +11,19 @@ export interface AgentAccessView {
 
 export type ToolEffect = "read" | "local_write" | "external_write" | "execution" | "control";
 export type ToolSourceKind = "builtin" | "extension" | "mcp" | "gateway";
-/** `conditional`: registered only when its extension's own condition holds (x_search). `provider_native`: a provider request transform, not a tool. */
+/**
+ * `conditional`: registered only when its extension's own condition holds (x_search). `provider_native`: a provider request transform, not a tool.
+ * `not_provided`: an audited engine tool the engine baseline (OMO 5.1.79) no longer registers; never grantable and without an adapter.
+ */
 export type ToolAvailability = "registered" | "mcp_dynamic" | "gateway_agent" | "gateway_work" | "internal_provider" | "conditional" | "provider_native"
-	| "planned" | "unknown";
+	| "not_provided" | "planned" | "unknown";
 export type ToolKind =
 	| "file_read" | "file_write" | "exec" | "exec_control" | "web" | "media" | "display" | "lsp" | "mcp_docs" | "mcp_ast"
 	| "mcp_resource" | "mcp_proxy" | "browser" | "subtask" | "session" | "self_state" | "memory" | "relocation"
 	| "communication" | "discovery" | "work_role" | "agent_history" | "attachment" | "bootstrap" | "unclassified";
 export type RestrictionAdapter =
 	| "path_scope" | "restricted_exec" | "owned_exec_handle" | "web_origin" | "media_io" | "display_surface" | "browser_target"
-	| "owned_child" | "owned_session" | "self_state" | "self_identity" | "relocation_target" | "metadata_only" | "role_only"
+	| "owned_child" | "owned_session" | "owned_thread" | "self_state" | "self_identity" | "relocation_target" | "metadata_only" | "role_only"
 	| "own_history" | "attachment_selection" | "mcp_resource" | "mcp_proxy" | "not_grantable" | "exact_args";
 
 /** Permission identity. The exposed (display) name is not part of it. */
