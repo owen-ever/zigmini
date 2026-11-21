@@ -1,0 +1,66 @@
+{
+  "seed": 869729996,
+  "at": "2026-11-21T08:20:45.506Z",
+  "source": "test/fixtures/attachments/engine/candidate-paths.ts",
+  "mutants": 8,
+  "survivors": 0,
+  "equivalents": [],
+  "results": [
+    {
+      "index": 0,
+      "before": "env.ATTACHMENT_ENGINE_ROOT || undefined",
+      "after": "env.ATTACHMENT_ENGINE_CACHE || undefined",
+      "killed": true,
+      "by": "explicit_engine_root"
+    },
+    {
+      "index": 1,
+      "before": "env.ATTACHMENT_ENGINE_CACHE || join(temp, \"zgw-attachment-engine\")",
+      "after": "join(temp, \"zgw-attachment-engine\")",
+      "killed": true,
+      "by": "explicit_cache"
+    },
+    {
+      "index": 2,
+      "before": "engineRoot: override ?? join(candidateRoot, \"omo\", \"5.1.51-zgw.4\")",
+      "after": "engineRoot: override ?? join(candidateRoot, \"omo\", \"5.1.51\")",
+      "killed": true,
+      "by": "default_cache_outside_repository"
+    },
+    {
+      "index": 3,
+      "before": "if (!done()) throw error;",
+      "after": "throw error;",
+      "killed": true,
+      "by": "race_loser_reverifies"
+    },
+    {
+      "index": 4,
+      "before": "\t\treturn await step();\n\t}\n}",
+      "after": "\t\treturn undefined as T;\n\t}\n}",
+      "killed": true,
+      "by": "race_loser_reverifies"
+    },
+    {
+      "index": 5,
+      "before": "\ttry {\n\t\treturn await step();",
+      "after": "\ttry {\n\t\tawait step();\n\t\treturn await step();",
+      "killed": true,
+      "by": "success_runs_once"
+    },
+    {
+      "index": 6,
+      "before": "\"omo.js\")) && exists(sdkExecutable(engine, platform, arch))",
+      "after": "\"omo.js\")) || exists(sdkExecutable(engine, platform, arch))",
+      "killed": true,
+      "by": "bug323_engine_complete_needs_entry_and_sdk"
+    },
+    {
+      "index": 7,
+      "before": "`claude-agent-sdk-${platform}-${arch}`, \"claude\"",
+      "after": "\"claude-agent-sdk\", \"claude\"",
+      "killed": true,
+      "by": "bug323_sdk_executable_path"
+    }
+  ]
+}

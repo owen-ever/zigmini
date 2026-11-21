@@ -216,6 +216,11 @@
 | 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 409 | [release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함](#409-release-publish-변이-시험이-시드-1799106881에서-scriptsrelease-publishts242-릴리스-게이트-반환-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 412 | [main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜](#412-main-세션이-첫-메시지-전에-다시-열리면-모델이-엔진-기본값gpt-6-astra으로-바뀜) | 미착수 | 미정 | 미배정 |
+| 414 | [agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함](#414-agent-web-변이-시험의-모델-묶음이-시드-831032803에서-webagentsjs756-모델-목록-조회-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 415 | [work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함](#415-work-bounds-변이-시험이-시드-898326720에서-srcworkts431-머지-예고-전송-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 416 | [agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함](#416-agent-collaboration-extension-변이-시험의-원본-대조-실행이-한도-1000ms-근처9791032ms라-맥-부하에-따라-실패함) | 미착수 | 미정 | 미배정 |
+| 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -356,6 +361,7 @@
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 지금 제품 코드는 맞습니다. 다만 이 조건은 보호 탭을 등록 에이전트의 탭 목록에서 빼는 보안 조건이라, 감시가 없으면 나중의 회귀를 놓칠 수 있습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `host/omo-bridge/agent-aside.ts:413`.
+- **재발(2026-11-21, 작업 `383c012a`):** 시드 `831032803`에서 같은 변이(`web/agents.js:912` `saved: true`)가 살아남았습니다. 깨끗한 origin/dev(`2ae64e81`)에서도 같습니다. 같은 시드의 모델 묶음 실패는 버그 414입니다.
 
 ### 395. agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함
 
@@ -366,6 +372,58 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **추가 재현(2026-11-20 KST, 작업 `06c35b6c`):** 시드 `1177436319`에서도 같은 변이가 살아남습니다. 깨끗한 origin/dev(`1021f6fd`)에서도 같습니다(작업 `06c35b6c` 증거 `09-mutation-failures-on-clean-dev.txt`).
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
+
+### 414. agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`(엔진 5.1.79)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-web.test.ts`의 모델 묶음(model-select)이 시드 `831032803`으로 12개 중 11개만 잡았습니다. 살아남은 변이는 `web/agents.js:756` `const listed = provider !== null && modelId !== null ? …`의 `&&`를 `||`로 바꾼 것입니다. 같은 시드에서 첫 묶음도 버그 395의 변이로 24개 중 23개였습니다.
+- **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=831032803 bun test test/mutation/agent-web.test.ts`가 둘 다 같은 변이로 실패합니다. 작업 브랜치는 이 파일을 바꾸지 않았습니다.
+- **원인(추정):** 감시 시험이 공급자나 모델 id 중 하나만 null인 값을 넣지 않아, 조건이 `||`여도 결과가 같습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 415. work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/work-bounds.test.ts`가 시드 `898326720`으로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/work.ts:431` `this.sendNotices(merges.notices);` 줄 삭제입니다.
+- **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=898326720`으로 같은 변이가 살아남습니다. 작업 브랜치는 `src/work.ts`를 바꾸지 않았습니다.
+- **원인(추정):** 이 줄은 머지 차례(개선, 작업 3680071a)가 더한 머지 예고 전송입니다. work-bounds 감시 시험은 작업 목록·조회 경계를 보며, 머지 예고 전송을 확인하는 시험이 이 묶음에 없습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 없습니다(시험 범위 문제).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 416. agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-collaboration-extension.test.ts`가 `mutation_control_slow: 1032 ms is over a tenth of the 10000 ms mutant limit`으로 실패했습니다(`test/fixtures/mutation.ts:333`).
+- **재현(확인됨):** 혼자 다시 돌린 결과입니다. 작업 브랜치 1026ms(실패). 깨끗한 origin/dev(`2ae64e81`) 979ms(통과), 1003ms(실패). 대상 파일 `host/omo-bridge/agent-collaboration.ts`는 작업 브랜치가 바꾸지 않았습니다.
+- **원인(추정):** 원본 대조 실행 자체가 한도(변이 한도의 10분의 1, 1000ms)에 거의 닿아 있어, 작은 부하 차이로 통과와 실패가 갈립니다. 대조 실행이 왜 1초 가까이 걸리는지는 확인하지 않았습니다.
+- **영향 범위:** dev 머지 전 뮤테이션 검사가 맥 부하에 따라 실패합니다. 제품 동작 영향은 없습니다.
+- **고칠 방향:** 한도를 늘리지 말고, 대조 실행이 오래 걸리는 원인(감시 시험 준비 비용)을 찾아 줄입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 417. check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`가 격리 홈에서 `./check-omo.sh 5.1.79`를 실행했을 때.
+- **증상(확인됨):** 설치를 시작하기 전에 `engine_version_invalid`로 끝났습니다. 로그의 시작 줄에 버전 자리 대신 `npm warn Unknown user config "allow-scripts" …`가 찍혔습니다.
+- **원인(확인됨, 코드):** `host/omo-check/check.ts:186`의 `run()`이 `stdout` 뒤에 `stderr`를 붙여 돌려줍니다. `resolveVersion`(`:207-208`)은 `npm view omo-ai@<버전> version` 출력의 마지막 줄을 버전으로 씁니다. npm이 경고를 `stderr`에 쓰면 마지막 줄이 경고가 되고, `src/engine/install.ts:64`의 버전 형식 검사에서 실패합니다. 이 맥의 사용자 npm 설정에 npm이 모르는 키가 있어 경고가 납니다.
+- **영향 범위:** npm이 경고를 내는 맥에서 check-omo(수동 점검과 예약 점검)가 시작하지 못합니다. 게이트웨이의 설치·업데이트(`compat.json`의 고정 버전 사용)는 이 함수를 쓰지 않습니다.
+- **같은 실행의 우회(시험용):** 격리 홈 실행에 빈 npm 사용자 설정(`NPM_CONFIG_USERCONFIG`)을 주면 경고가 나지 않고 진행합니다. 원인 수정은 아닙니다.
+- **고칠 방향:** `resolveVersion`이 `stdout`만 읽게 합니다(또는 `--json`).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `383c012a`의 check-omo 실행 로그(임시, 요약은 `.omo/evidence/engine-5.1.79/mutation-final.md`).
+
+### 418. check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`가 격리 홈에서 `./check-omo.sh 5.1.79`(`--accept` 없음)를 돌렸을 때.
+- **증상(확인됨):** 단위 테스트 5503개 중 8개가 실패했습니다. 8개 모두 `test/unit/engine-compaction-original-package.test.ts`이고 오류는 `compaction_original_lab_needs_contract_engine`입니다. 연동 테스트 29개는 모두 통과했습니다. 그래서 check-omo 결과가 `passed: false`(기능 실패)가 됩니다.
+- **원인(확인됨, 코드):** `test/fixtures/engine/compaction-original/lab.ts`의 `engineRoots()`는 시험 엔진 경로에 `zgw-contract-engine`이 들어 있지 않으면 오류를 던집니다(이 검사는 origin/dev `2ae64e81`에도 같습니다). check-omo는 시험 엔진으로 `$ZGW_HOME/omo/<버전>-zgw`를 넘깁니다(`ZGW_OMO_BIN`). 그래서 엔진 버전과 관계없이 이 8개는 check-omo 안에서 늘 실패합니다.
+- **영향 범위:** check-omo(수동 점검과 예약 점검)가 패치 엔진을 "기능 실패"로 판정합니다. `--accept`와 예약 적용이 막힙니다. 게이트웨이의 설치·업데이트는 영향이 없습니다.
+- **고칠 방향:** `engineRoots()`가 check-omo의 설치 배치(`omo/<버전>`와 `omo/<버전>-zgw`가 나란히 있음)도 받게 하거나, check-omo가 이 시험에 계약 시험 엔진을 넘기게 합니다. 시험을 빼서 통과시키지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -512,6 +570,7 @@
 - **근거:** 작업 90f218a9가 2026-11-19 깨끗한 origin/dev(7b1660c5)에서 `ZGW_MUTATION_SEED=1400948704`로 같은 결과를 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/resume-dev/`.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 - **재발(2026-11-20, 작업 d554746c):** 전체 `bun run test:mutation`에서 시드 `1362735011`로 20개 중 19개만 잡았습니다. 살아남은 변이는 같은 `src/agent/tool-delivery.ts`의 `outcome.state === "outcome_unknown"` 비교 반전입니다. 이 작업은 이 파일을 바꾸지 않았습니다. 새 시드 `221035147`로 다시 돌리면 20/20입니다. 증거: 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`, `test-mutation-rerun.txt`.
+- **재발(2026-11-21, 작업 383c012a):** 시드 `1199813002`로 20개 중 19개. 살아남은 변이는 `src/agent/tool-delivery.ts`의 `outcome.state === "resumed" || …` 비교 반전(equality-flip#1)입니다. 깨끗한 origin/dev(`2ae64e81`)에서도 같은 시드로 같은 결과입니다.
 - **확인할 사항(운영자 지시, 2026-11-19):** dev 머지 전 전체 뮤테이션에서 이 실패가 나오면 알려진 실패로 보고 머지합니다(작업 90f218a9 dev 머지에서 운영자가 허용). 고칠 때까지 머지 보고에 시드와 살아남은 변이를 적습니다.
 
 - **알려진 예외(운영자 결정, 2026-11-19):** `test/contract/agent-collaboration-fixture.contract.test.ts`의 T1 시험 3개는 정리 단계에서 Finder에 폴더 삭제를 시키고 10초를 기다립니다(`test/fixtures/agent-collaboration-rig.ts:47-52`). 운영자가 휴지통을 비우는 동안에는 Finder가 삭제 요청을 미뤄 시간 초과로 실패합니다(확인됨, 2026-11-19 22:22-22:23 KST 시스템 기록 'Trash being emptied', 'com.apple.finder.empty_trash'). 이 실패는 예외로 보고 머지합니다. 개선 예정: 휴지통 비우기가 도는 동안에는 시험을 실패로 처리하지 않게 합니다.
