@@ -13,7 +13,7 @@
 - 발행할 버전은 `1.2.0-beta`(2026-11-21 운영자 지시 "그거 남은 검사 패스하고 된다고 가정하고 배포 준비해."), Android `versionCode`는 42입니다. 개선 413(엔진 업데이트, GPT-6.2 추가)이 새 기능이라 MINOR를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)에서 `5.1.79-zgw`(manifest revision 1)로 바뀝니다.
 - 이번 버전에 들어가는 변경은 개선 413(엔진 OMO 5.1.79, 버그 224 거부 문구 인식 포함)과 버그 384·296(시험 픽스처의 휴지통 이동)입니다. 나머지는 기록(버그 414~419)입니다. 내용은 CHANGELOG의 1.2.0-beta 절에 있습니다. 출하한 항목(413, 384, 296)은 이 문서에서 지웠습니다.
 - GPT-6.2 실제 호출 확인은 운영자 결정으로 생략했습니다. 모델 목록 포함(`gpt-6.2-sol`, `gpt-6.2-astra`)은 코드로 확인했습니다(`test/unit/engine-5179-terra.guards.ts:60-61`).
-- 버그 384의 남은 일(결정 후보): 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있습니다. macOS 14 이하 설치에서는 같은 암호 창이 뜨 수 있습니다(추정). 따로 항목을 만들지는 main이 정합니다.
+- 버그 384의 남은 일(결정 후보): 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있습니다. macOS 14 이하 설치에서는 같은 암호 창이 뜰 수 있습니다(추정). 따로 항목을 만들지는 main이 정합니다.
 - 남는 운영 변화: 첫 5.1.79 시작 때 예전 방식 Claude 구독 계정이 로그아웃됩니다(Claude Code CLI로 다시 로그인). 공유 저장소가 형식 10에서 14로 바뀌면 되돌릴 수 없습니다. 자세한 내용은 CHANGELOG의 1.2.0-beta 절과 `docs/releases/1.2.0-beta.ko.md`입니다.
 
 ## 1.1.3-beta 발행 완료 (2026-11-21)
