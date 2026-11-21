@@ -34,6 +34,7 @@ import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBin
 	type EngineBinding, type ProductionDelivery, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
 import type { ManagedPolicyAck } from "../../src/agent/tool-permissions.ts";
 import type { AgentToolBindings } from "../../src/hub.ts";
+import { installExecutionHost, SANDBOX_PROFILE } from "../../host/omo-bridge/agent-execution.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
@@ -265,6 +266,54 @@ function installHomeGuard(sources: readonly string[]): "applied" | "inherited" {
 }
 /** The abort path of a fixture (test/fixtures/agent-tool-engine-reaper.ts): started first, told every root, released by the teardown. */
 const REAPER = join(REPO, "test/fixtures/agent-tool-engine-reaper.ts");
+const EXEC_HOST = join(REPO, "test/fixtures/agent-exec-host.py");
+
+/**
+ * Agent isolation todo 7: the execution host of the registered path. The home guard stays exactly as it is, and a guarded process cannot
+ * apply another profile, so the restricted executor's launch and trash go through test/fixtures/agent-exec-host.py: its server starts here,
+ * before the guard, and runs only the executor's exact sandbox-exec launch (the repo's default-deny profile, a zgw-agent-exec-* root under
+ * the temp folder) and the trash of such a root. The executor reaches it through two relay commands in the fixture's temp root, registered
+ * as its execution host. stop() unregisters it, ends the server and returns how many launches it still had to kill (0 expected).
+ */
+async function startExecHost(temp: string): Promise<{ stop(): Promise<number> }> {
+	const dir = join(temp, "exec-host");
+	mkdirSync(dir);
+	const which = Bun.which("python3");
+	if (which === null) throw new Error("fixture_exec_host_python_missing");
+	const python = realpathSync(which);
+	const server = Bun.spawn([python, "-I", EXEC_HOST, "serve", dir, realpathSync(SANDBOX_PROFILE), realpathSync(tmpdir()), realpathSync(REAL_HOME)],
+		{ cwd: "/", stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+	const output = server.stdout.getReader();
+	let printed = "";
+	const until = async (line: string) => {
+		while (!printed.split("\n").some((text) => text.startsWith(line))) {
+			const { value, done } = await output.read();
+			if (done) throw new Error(`fixture_exec_host_ended:${line}`);
+			printed += new TextDecoder().decode(value);
+		}
+		return printed.split("\n").find((text) => text.startsWith(line))!;
+	};
+	await bounded(until("AGENT_EXEC_HOST_READY"), "fixture_exec_host_ready");
+	const relay = (mode: string) => {
+		const path = join(dir, mode);
+		writeFileSync(path, `#!/bin/sh\nexec '${python}' -I '${EXEC_HOST}' relay '${dir}' ${mode} "$@"\n`, { mode: 0o755 });
+		return path;
+	};
+	const trash = relay("trash");
+	const restore = installExecutionHost({ sandboxExec: relay("sandbox-exec"), trash: async (root) => {
+		const moved = Bun.spawn([trash, root], { stdin: "ignore", stdout: "ignore", stderr: "pipe" });
+		const [code, stderr] = await Promise.all([moved.exited, new Response(moved.stderr).text()]);
+		if (code !== 0) throw new Error(`agent_exec_trash_failed:${code}:${stderr.trim()}`);
+	} });
+	return { stop: async () => {
+		restore();
+		server.stdin.end();
+		const stopped = await bounded(until("AGENT_EXEC_HOST_STOPPED"), "fixture_exec_host_stop");
+		const code = await bounded(server.exited, "fixture_exec_host_exit");
+		if (code !== 0) throw new Error(`fixture_exec_host_failed:${code}`);
+		return (JSON.parse(stopped.slice("AGENT_EXEC_HOST_STOPPED ".length)) as { killed: number }).killed;
+	} };
+}
 
 /**
  * BC11 final publication release (agent isolation todo 6): the attachment world of the registered path, i.e. the existing fixture
@@ -443,6 +492,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 	// The first policy of each engine open passes initial_authority.
 	let openPolicySent = false;
 	let receipt: CleanupReceipt | null = null;
+	let execHost: Awaited<ReturnType<typeof startExecHost>> | undefined;
 
 	/**
 	 * Stops and restores everything the fixture owns (session handler, servers, listeners, fetch, cwd, env, Store), checks what is
@@ -465,7 +515,10 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		await step(() => store?.close());
 		const listening = (await Promise.all(servers.map(({ port }) => realFetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)))).filter(Boolean).length;
 		let processes = 0, engineChanged = 0;
-		await step(() => { processes = ownedProcesses(temp); });
+		// A launch the execution host still ran at teardown was left by the test: counted with the fixture's own processes.
+		await step(async () => { processes += await execHost?.stop() ?? 0; });
+		execHost = undefined;
+		await step(() => { processes += ownedProcesses(temp); });
 		await step(() => { engineChanged = changedSince(source, marker); });
 		const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${randomUUID()}`);
 		await step(() => {
@@ -523,6 +576,8 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 	let bindings: AgentToolBindings | undefined;
 	try {
 		for (const dir of ["home", "agent", "sessions", "work", "store"]) mkdirSync(join(temp, dir));
+		// Before the first engine open applies the home guard (agent-control registers the restricted executor on the registered path).
+		if (registered) execHost = await startExecHost(temp);
 		store = new Store(storeDir);
 		engine = buildEngineClone(temp, source, options.patchDir, options.candidateManifest);
 		native = join(engine, "node_modules/@code-yeongyu/senpi/dist");

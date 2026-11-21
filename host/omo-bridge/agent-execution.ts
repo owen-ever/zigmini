@@ -6,8 +6,11 @@
  * sandbox-exec with agent-execution.sb, in a work root that holds only copies of files the authority allowed.
  * The executor never writes to the host outside that root and never calls a settings or permission API.
  */
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, normalize } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize } from "node:path";
+import { dlopen, FFIType, ptr } from "bun:ffi";
+import { AgentContentError, AgentContentFiles } from "../../src/agent/file-core.ts";
 import type { AuthorizationOutcome } from "../../src/agent/tool-permission-types.ts";
 import { SANDBOX_CELL_MODULE } from "../../src/engine/sandbox-cell.ts";
 
@@ -84,7 +87,7 @@ function checkRoot(root: string): string {
 	return root;
 }
 
-export function sandboxArgs(input: { root: string; shell: Shell; script: string; powershellPath?: string }): string[] {
+function sandboxPrefix(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string }): string[] {
 	const root = checkRoot(input.root);
 	let interpreter = BASH;
 	let invoke = ["-c"];
@@ -93,8 +96,22 @@ export function sandboxArgs(input: { root: string; shell: Shell; script: string;
 		interpreter = input.powershellPath;
 		invoke = ["-NoProfile", "-NonInteractive", "-Command"];
 	}
-	return [SANDBOX_EXEC, "-f", SANDBOX_PROFILE, "-D", `WORK_ROOT=${root}`, "-D", `INTERPRETER=${interpreter}`,
-		"-D", `INTERPRETER_DIR=${dirname(interpreter)}`, interpreter, ...invoke, input.script];
+	return [input.sandboxExec ?? SANDBOX_EXEC, "-f", SANDBOX_PROFILE, "-D", `WORK_ROOT=${root}`, "-D", `INTERPRETER=${interpreter}`,
+		"-D", `INTERPRETER_DIR=${dirname(interpreter)}`, interpreter, ...invoke];
+}
+
+export function sandboxArgs(input: { root: string; shell: Shell; script: string; powershellPath?: string }): string[] {
+	return [...sandboxPrefix(input), input.script];
+}
+
+/**
+ * Agent isolation todo 7: the argv of one engine launch, without its command (the engine appends it). `env -i` clears whatever
+ * environment the engine's spawner passes or merges, so the confined process sees only sandboxEnv(root). `sandboxExec` is the program
+ * that applies the profile (executionHost(); /usr/bin/sandbox-exec in production).
+ */
+export function launchArgs(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string }): string[] {
+	const prefix = sandboxPrefix(input);
+	return ["/usr/bin/env", "-i", ...Object.entries(sandboxEnv(input.root)).map(([key, value]) => `${key}=${value}`), ...prefix];
 }
 
 /** The execution handle shape the engine's process sessions provide; Bun.spawn by default. */
@@ -146,6 +163,303 @@ export async function runAgentEval(input: {
 		emit: (message: { type: string; data?: string }) => { if (message.type === "text" && message.data) output.push(message.data); },
 	});
 	return { ok: outcome.ok, output: output.join(""), valueRepr: outcome.valueRepr, error: outcome.error };
+}
+
+/**
+ * Agent isolation todo 7 (plan BC5/BC11, GAP-3): the restricted executor of a managed agent's real shell, monitor and raw RPC bash.
+ * The patched engine (omo-5.1.51-agent-isolation-t07.patch, permission-system/dispatch.js restrictedExecutor) asks it for one launch
+ * per command and releases that launch when the command ended. A launch is an owned scratch root under `parent` holding the copy
+ * `copyIn` made (the agent extension copies what its read authority allows through the descriptor core), the env -i + sandbox-exec
+ * argv of launchArgs and the constant environment. Its release stops every process the launch started (found by the launch's sandbox, not
+ * by working folder or parent: see ownedProcesses) and waits until they exited, publishes the new or changed single-link regular files under
+ * the root's outputs/ through `publish` (the file adapter, which also checks the write authority), moves the root to the Trash and reports
+ * what it did. The profile never lets a launch remove, rename or recreate its root, so after the release nothing of the launch is left
+ * and its root cannot come back. Nothing is ever run outside a launch.
+ */
+export type ExecKind = "bash" | "powershell" | "monitor" | "rpc";
+export interface ExecRelease {
+	readonly note: string;
+	readonly stopped: number;
+	readonly published: readonly string[];
+	readonly refused: readonly { readonly name: string; readonly reason: string }[];
+}
+export interface ExecLaunch {
+	readonly shell: string;
+	readonly args: readonly string[];
+	readonly cwd: string;
+	readonly env: Record<string, string>;
+	release(outcome: { readonly exitCode?: number | null }): Promise<ExecRelease>;
+}
+export interface RestrictedExecutor { prepare(request: { readonly kind: ExecKind; readonly signal?: AbortSignal }): Promise<ExecLaunch> }
+export type ExecEvent =
+	| { readonly phase: "released"; readonly kind: ExecKind; readonly root: string; readonly exitCode: number | null } & Omit<ExecRelease, "note">
+	| { readonly phase: "refused"; readonly kind: ExecKind; readonly root: string | null; readonly reason: string };
+export interface ExecutorDeps {
+	readonly parent: string;
+	readonly copyIn: (root: string) => void | Promise<void>;
+	/** Publishes one output (its path under the root, e.g. ["outputs", "r.txt"]) and returns its published name; throws to refuse it. */
+	readonly publish: (parts: readonly string[], bytes: Uint8Array) => string;
+	readonly powershellPath?: string | null;
+	readonly stopProcesses?: (root: string) => Promise<number>;
+	/** Moves a root to the Trash; executionHost().trash by default. */
+	readonly trash?: (root: string) => Promise<void>;
+	readonly observe?: (event: ExecEvent) => void;
+}
+
+/**
+ * Where a launch's profile is applied and its root trashed. Production: the system's sandbox-exec and trash tool, in the bridge process.
+ * A test harness whose own process runs in a kernel sandbox registers a host process started before that sandbox (a sandboxed process
+ * cannot apply another profile): test/fixtures/agent-exec-host.py, which runs only this executor's exact launch and the trash of its root.
+ * The registration is process-wide like the engine's executor registry, because the engine imports this module through its own loader.
+ */
+export interface ExecutionHost { readonly sandboxExec: string; readonly trash: (root: string) => Promise<void> }
+const EXECUTION_HOST = Symbol.for("zgw.agentExecutionHost");
+const hostStore = () => globalThis as unknown as Record<symbol, ExecutionHost | undefined>;
+export function executionHost(): ExecutionHost {
+	return hostStore()[EXECUTION_HOST] ?? { sandboxExec: SANDBOX_EXEC, trash: moveToTrash };
+}
+/** Registers `host` for executors created from now on; the returned function puts back the previous one. */
+export function installExecutionHost(host: ExecutionHost): () => void {
+	const previous = hostStore()[EXECUTION_HOST];
+	hostStore()[EXECUTION_HOST] = host;
+	return () => { hostStore()[EXECUTION_HOST] = previous; };
+}
+export const OUTPUT_LIMITS = { files: 256 } as const;
+const NOTE = "[agent_exec_outputs] ";
+const reasonOf = (error: unknown) => error instanceof AgentContentError ? error.code : error instanceof Error ? error.message : String(error);
+const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+/** Every entry under the root's outputs/, by its descriptor (a link is never followed): files with their bytes digest, the rest refused. */
+function outputFiles(root: string): { readonly files: Map<string, { parts: string[]; digest: string; bytes: Buffer }>; readonly refused: { name: string; reason: string }[] } {
+	const files = new Map<string, { parts: string[]; digest: string; bytes: Buffer }>();
+	const refused: { name: string; reason: string }[] = [];
+	using core = new AgentContentFiles(root);
+	const walk = (parts: string[]) => {
+		let entries;
+		try { entries = core.list(parts); }
+		catch (error) {
+			if (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;
+			refused.push({ name: parts.join("/"), reason: reasonOf(error) });
+			return;
+		}
+		for (const entry of entries) {
+			const next = [...parts, entry.name];
+			if (entry.kind === "directory") walk(next);
+			else if (entry.kind !== "file" || entry.nlink !== 1n) refused.push({ name: next.join("/"), reason: entry.kind === "file" ? "not_single_regular_file" : `not_regular_file:${entry.kind}` });
+			else if (files.size >= OUTPUT_LIMITS.files) refused.push({ name: next.join("/"), reason: "too_many_outputs" });
+			else {
+				try {
+					const bytes = core.read(next);
+					files.set(next.join("/"), { parts: next, digest: digest(bytes), bytes });
+				} catch (error) { refused.push({ name: next.join("/"), reason: reasonOf(error) }); }
+			}
+		}
+	};
+	walk(["outputs"]);
+	return { files, refused };
+}
+
+/**
+ * Publishes the outputs that are new or changed since `before` (the copy), in the walk order (each folder by name, depth first); the
+ * walk's refusals come first, then the publication refusals, each with its reason.
+ */
+function publishOutputs(root: string, before: ReadonlyMap<string, string>, publish: ExecutorDeps["publish"]): { published: string[]; refused: { name: string; reason: string }[] } {
+	const { files, refused } = outputFiles(root);
+	const published: string[] = [];
+	for (const [name, file] of files) {
+		if (before.get(name) === file.digest) continue;
+		try { published.push(publish(file.parts, file.bytes)); }
+		catch (error) { refused.push({ name, reason: reasonOf(error) }); }
+	}
+	return { published, refused };
+}
+
+export function createRestrictedExecutor(deps: ExecutorDeps): RestrictedExecutor {
+	const host = executionHost();
+	const stop = deps.stopProcesses ?? stopOwnedProcesses;
+	const trash = deps.trash ?? host.trash;
+	const observe = (event: ExecEvent) => { try { deps.observe?.(event); } catch { /* an observer never changes the outcome */ } };
+	return {
+		async prepare({ kind, signal }) {
+			const refuse = (root: string | null, error: unknown) => { observe({ phase: "refused", kind, root, reason: reasonOf(error) }); return error; };
+			if (signal?.aborted) throw refuse(null, new Error("agent_exec_aborted"));
+			const shell: Shell = kind === "powershell" ? "powershell" : "bash";
+			if (shell === "powershell" && !deps.powershellPath) throw refuse(null, new Error("agent_exec_powershell_missing"));
+			const root = realpathSync(mkdtempSync(join(deps.parent, "zgw-agent-exec-")));
+			let before: Map<string, string>;
+			let args: string[];
+			try {
+				await deps.copyIn(root);
+				before = new Map([...outputFiles(root).files].map(([name, file]) => [name, file.digest]));
+				if (signal?.aborted) throw new Error("agent_exec_aborted");
+				args = launchArgs({ root, shell, powershellPath: deps.powershellPath ?? null, sandboxExec: host.sandboxExec });
+			} catch (error) {
+				await trash(root);
+				throw refuse(root, error);
+			}
+			let released: Promise<ExecRelease> | undefined;
+			return {
+				shell: args[0]!, args: args.slice(1), cwd: root, env: sandboxEnv(root),
+				release: (outcome) => released ??= (async () => {
+					const stopped = await stop(root);
+					const { published, refused } = publishOutputs(root, before, deps.publish);
+					await trash(root);
+					observe({ phase: "released", kind, root, exitCode: outcome.exitCode ?? null, stopped, published, refused });
+					const note = published.length + refused.length > 0 ? `${NOTE}${JSON.stringify({ published, refused })}` : "";
+					return { note, stopped, published, refused };
+				})(),
+			};
+		},
+	};
+}
+
+/**
+ * The launch identity (macOS, libSystem). Every process started inside a launch, however it forked, set up a new session, changed its
+ * working folder or lost its parents, carries the launch's sandbox: a sandbox is inherited and cannot be left (the profile allows no
+ * unsandboxed exec), and a sandboxed process cannot apply another one. That sandbox lets it read file data in its own root and not in
+ * the root's parent folder, which no other process's policy matches: the bridge and ordinary processes read both, another launch reads
+ * neither (its own root only), and an exited (zombie) or unknown pid passes no check. sandbox_check asks the kernel this for any pid.
+ * The root exists for the whole check: the profile denies the launch any write to the root itself, only the release moves it.
+ */
+const SANDBOX_FILTER_PATH_NO_REPORT = 0x1 | 0x40000000;
+const EVFILT_PROC = -0x5;
+const EV_ADD_ONESHOT = 0x1 | 0x10;
+const NOTE_EXIT = 0x80000000;
+const KEVENT_BYTES = 0x20;
+/** How long a release waits for the processes it killed to exit before it reports them left. */
+export const EXIT_WAIT_SECONDS = 10;
+let libSystem: ReturnType<typeof openLibSystem> | undefined;
+function openLibSystem() {
+	// sandbox_check is variadic (its path is the first variadic argument). On arm64 macOS variadic arguments go on the stack, so five unused
+	// register arguments push the path to the first stack slot, where the callee reads it. Other platforms are refused, never guessed.
+	if (process.platform !== "darwin" || process.arch !== "arm64") throw new Error(`agent_exec_identity_unavailable:${process.platform}-${process.arch}`);
+	const { i32, u64, ptr: pointer } = FFIType;
+	return dlopen("/usr/lib/libSystem.B.dylib", {
+		proc_listallpids: { args: [pointer, i32], returns: i32 },
+		sandbox_check: { args: [i32, pointer, i32, u64, u64, u64, u64, u64, pointer], returns: i32 },
+		kqueue: { args: [], returns: i32 },
+		kevent: { args: [i32, pointer, i32, pointer, i32, pointer], returns: i32 },
+		close: { args: [i32], returns: i32 },
+	}).symbols;
+}
+const system = () => libSystem ??= openLibSystem();
+const cString = (text: string) => Buffer.from(`${text}\0`);
+const READ_DATA = cString("file-read-data");
+/** Every pid the kernel lists now. */
+function allPids(): Int32Array {
+	for (let capacity = 0x1000; ; capacity *= 2) {
+		const pids = new Int32Array(capacity);
+		const count = system().proc_listallpids(ptr(pids), pids.byteLength);
+		if (count < 0) throw new Error("agent_exec_pids_unlisted");
+		if (count < capacity) return pids.subarray(0, count);
+	}
+}
+/** Whether the sandbox of `pid` lets it read file data at `path` (an unsandboxed process may read anything). */
+function mayRead(pid: number, path: Buffer): boolean {
+	return system().sandbox_check(pid, ptr(READ_DATA), SANDBOX_FILTER_PATH_NO_REPORT, 0n, 0n, 0n, 0n, 0n, ptr(path)) === 0;
+}
+/** The kernel's view of one launch: every pid listed now (one cheap call), and whether a pid is the launch's (one or two checks). */
+export interface LaunchProbe { readonly pids: () => ArrayLike<number>; readonly owns: (pid: number) => boolean }
+/** The probe of the launch whose root is `root`: its processes are those its sandbox lets read in the root and not beside it. */
+export function launchProbe(root: string): LaunchProbe {
+	const inside = cString(checkRoot(root));
+	const beside = cString(dirname(root));
+	return { pids: allPids, owns: (pid) => mayRead(pid, inside) && !mayRead(pid, beside) };
+}
+/** The running processes of the launch whose root is `root`. */
+export async function ownedProcesses(root: string): Promise<Set<number>> {
+	const probe = launchProbe(root);
+	return new Set(Array.from(probe.pids()).filter((pid) => probe.owns(pid)));
+}
+/**
+ * Waits up to `seconds` until each of `pids` exited (a kqueue exit event per process) and returns how many did not. A pid that already
+ * exited or never existed has no event to wait for. Synchronous: a killed process exits at once, so the wait normally returns at once.
+ */
+export function awaitExits(pids: readonly number[], seconds: number): number {
+	const lib = system();
+	const queue = lib.kqueue();
+	if (queue < 0) throw new Error("agent_exec_kqueue");
+	try {
+		const change = new DataView(new ArrayBuffer(KEVENT_BYTES));
+		let pending = 0;
+		for (const pid of pids) {
+			change.setBigUint64(0, BigInt(pid), true);
+			change.setInt16(8, EVFILT_PROC, true);
+			change.setUint16(10, EV_ADD_ONESHOT, true);
+			change.setUint32(12, NOTE_EXIT, true);
+			if (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) === 0) pending++;
+		}
+		const events = new ArrayBuffer(KEVENT_BYTES * pending);
+		const timeout = new BigInt64Array([BigInt(seconds), 0n]);
+		while (pending !== 0) {
+			const arrived = lib.kevent(queue, null, 0, ptr(events), pending, ptr(timeout));
+			if (arrived <= 0) return pending;
+			pending -= arrived;
+		}
+		return pending;
+	} finally {
+		lib.close(queue);
+	}
+}
+/** How long one stop may go on; a root whose processes are not all stopped by then is reported, never left silently. */
+export const STOP_SECONDS = 10;
+/**
+ * Stops every process of the launch (`probe`, launchProbe(root) by default) and returns how many distinct processes it stopped.
+ *
+ * A launch process may fork and exit faster than a scan of every pid reaches it (attempt 3, verifier D2: a fork-and-exit chain outran a
+ * fixed number of scan-and-kill rounds, because each round killed pids that had already been replaced). So the stop freezes instead of
+ * racing. Each pass works on one pid listing: it checks only the pids it has not judged yet and SIGSTOPs each launch process the moment
+ * it finds it. A stopped process cannot fork, so later passes only have to judge the few pids that are new since the last listing, which
+ * takes microseconds. After the pass, the stop lists again. If the pids are the same as before the pass, nothing forked or exited during
+ * it, so its verdicts describe one moment: if it found no launch process, none is left that could start another and the stop returns.
+ * Otherwise every launch process found is SIGKILLed and awaited (awaitExits), and the passes go on. A verdict is dropped once its pid
+ * leaves the listing, so a pid used again is judged again (pids are handed out in order, so reuse inside one stop needs the whole pid
+ * range to wrap). Past STOP_SECONDS, or when a killed process does not exit within EXIT_WAIT_SECONDS, the stop reports the root.
+ */
+export async function stopOwnedProcesses(root: string, probe: LaunchProbe = launchProbe(root),
+	wait: (pids: readonly number[], seconds: number) => number = awaitExits, now: () => number = () => performance.now()): Promise<number> {
+	const deadline = now() + STOP_SECONDS * 1_000;
+	const stopped = new Set<number>();
+	const judged = new Map<number, boolean>();
+	let listed = Array.from(probe.pids());
+	while (now() < deadline) {
+		const owned: number[] = [];
+		for (const pid of listed) {
+			let mine = judged.get(pid);
+			if (mine === undefined) {
+				mine = probe.owns(pid);
+				judged.set(pid, mine);
+				if (mine) try { process.kill(pid, "SIGSTOP"); stopped.add(pid); } catch { /* already gone */ }
+			}
+			if (mine) owned.push(pid);
+		}
+		const next = new Set(Array.from(probe.pids()));
+		for (const pid of judged.keys()) if (!next.has(pid)) judged.delete(pid);
+		const steady = listed.length === next.size && listed.every((pid) => next.has(pid));
+		listed = [...next];
+		if (!steady) continue;
+		if (owned.length === 0) return stopped.size;
+		for (const pid of owned) {
+			try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ }
+			judged.delete(pid);
+		}
+		if (wait(owned, EXIT_WAIT_SECONDS) > 0) throw new Error(`agent_exec_processes_left:${root}`);
+	}
+	throw new Error(`agent_exec_processes_left:${root}`);
+}
+
+const RESTRICTED_EXECUTION_REGISTRY = Symbol.for("senpi.restrictedExecution");
+/**
+ * Registers `executor` for `session` (the engine's session manager) in the registry the patched engine reads. The retirement leaves a
+ * refusing executor, so a retired session never falls back to an unrestricted launch.
+ */
+export function installRestrictedExecution(session: object, executor: RestrictedExecutor): () => void {
+	const store = globalThis as unknown as Record<symbol, WeakMap<object, RestrictedExecutor> | undefined>;
+	const registry = store[RESTRICTED_EXECUTION_REGISTRY] ??= new WeakMap();
+	registry.set(session, executor);
+	return () => {
+		if (registry.get(session) === executor) registry.set(session, { prepare: async () => { throw new Error("agent_exec_retired"); } });
+	};
 }
 
 /** Moves one exact temp folder to the macOS Trash. Relative paths and '..' are refused. */

@@ -15,6 +15,7 @@ import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
+import { createRestrictedExecutor, installRestrictedExecution } from "./agent-execution.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
@@ -66,6 +67,8 @@ export interface AgentSdk extends NativeFileSdk {
 	} }): { execute(id: string, input: { path: string; edits: Edit[] }): Promise<unknown> };
 }
 const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search"];
+/** The engine's execution tools (catalog class restricted_exec): a managed agent may ask for them; they run only in the restricted executor. */
+export const RESTRICTED_EXEC_TOOLS: readonly string[] = ["bash", "powershell", "eval", "monitor"];
 export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
 const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
 	"Keep only long-lived preferences, established facts and ongoing goals summarized in MEMORY.md; do not copy daily logs into it.";
@@ -646,8 +649,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// Every agent session offers the tools it may ask for, so a first call becomes a card instead of an unknown tool: zgw_aside
 	// and the permission tools always, web tools too when the agent authority governs the session. The engine authority holds
 	// a call without a grant, and zgw_aside also checks the operation against the live policy (a legacy session without an
-	// authority holds it there).
-	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS, ...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch"] : [])];
+	// authority holds it there). Agent isolation todo 7: the execution tools too, which such a session runs only in its restricted
+	// executor (registered below; without it the engine refuses every launch).
+	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS,
+		...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch", ...RESTRICTED_EXEC_TOOLS] : [])];
 	/**
 	 * BC3: a name's winning registration as the engine registry reports it (getAllTools sourceInfo), with the dispatch identity the
 	 * engine gave its authority for the call when there is one. Null when the engine has no registration of that name.
@@ -691,6 +696,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (!current || !record(value)) return false;
 		return BINDING_KEYS.every((key) => value[key] === current[key]);
 	}
+	/** The open the Hub's current binding names, in the form `grantedTools.open` keeps (empty for a session without a managed binding). */
+	const exposeOpen = (): string | null => {
+		if (typeof pi.sessionContext.zgw_tool_binding !== "string") return "";
+		const current = toolBinding.context("agent-tool-tools", "agent-tool-tools")?.identity as Record<string, unknown> | undefined;
+		return current ? JSON.stringify(BINDING_KEYS.map((key) => current[key])) : null;
+	};
 	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names, ...requestable()])];
 	// D2: a call the engine authority held becomes one gateway request card; the stored operation runs after the allow.
 	const requested = new Set<string>();
@@ -869,6 +880,31 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		return scan;
 	};
 	const endScans = () => { for (const toolCallId of [...scans.keys()]) endScan(toolCallId); };
+	/**
+	 * Agent isolation todo 7: the restricted executor of this agent session's real shell, monitor and raw RPC bash (a managed session's
+	 * engine never runs one without it). Its root gets a descriptor copy of the knowledge folder only under the read grant, and an output is
+	 * published into knowledge/outputs/ only under the write grant, through the descriptor core and the write boundary of a write.
+	 * The grants are the policy the Hub pushed for this open (`pushed`), not the model's tool exposure: the executor reads and writes
+	 * through the descriptor core, never through a read or write tool registration.
+	 */
+	const granted = (name: string) => grantedTools.open === exposeOpen() && grantedTools.pushed.includes(name);
+	let retireExecution: (() => void) | undefined;
+	const restrictedExecutor = () => createRestrictedExecutor({
+		parent: realpathSync(tmpdir()),
+		copyIn: (into) => {
+			if (!ready) throw new Error("agent_not_ready");
+			if (granted("read")) scanCopy({ agents, knowledge: root, into, paths: [root], bytes: true, limits: SCAN_LIMITS });
+		},
+		publish: (parts, bytes) => {
+			if (!granted("write")) throw new Error("agent_exec_write_not_granted");
+			const reason = pathDenial(join(root, ...parts), true);
+			if (reason) throw new Error(reason);
+			using core = new AgentContentFiles(agents);
+			const published = core.publish({ directory: [id, "knowledge", ...parts.slice(0, -1)], name: parts.at(-1)!, bytes, immutable: false });
+			return [...parts.slice(0, -1), published.name].join("/");
+		},
+		observe: (event) => pi.rpc.emit("zgw.agent_exec", event),
+	});
 	pi.registerFilesystemPolicy({ check: ({ operation, canonicalPath, toolName }) => {
 		try {
 			// A copy is read only by the scan tools; nothing writes it.
@@ -950,6 +986,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		}
 		bindFrom(commandSkills());
 		ready = true;
+		retireExecution?.();
+		retireExecution = installRestrictedExecution(ctx.sessionManager, restrictedExecutor());
 		if (collaboration) {
 			const sdk = await sdkForSession();
 			fileBoundary = new CollaborationSnapshots({ root: realpathSync(join(runtimeHome(), "agents")), control: collaboration,
@@ -973,6 +1011,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", () => {
+		retireExecution?.();
+		retireExecution = undefined;
 		endScans();
 		collaboration?.revoke();
 		if (root && sessionId) claimLock(root, sessionId, true);
