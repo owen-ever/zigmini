@@ -221,6 +221,7 @@
 | 416 | [agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함](#416-agent-collaboration-extension-변이-시험의-원본-대조-실행이-한도-1000ms-근처9791032ms라-맥-부하에-따라-실패함) | 미착수 | 미정 | 미배정 |
 | 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
 | 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
+| 419 | [작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임](#419-작업의-git-보안검사-카드가-답-없이-기한이-지나면-닫을-길이-없어-현재-상황-확인이-400-invalid_decision으로-끝나고-화면은-그대로임) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -442,6 +443,54 @@
 - **고칠 방향:** `engineRoots()`가 check-omo의 설치 배치(`omo/<버전>`와 `omo/<버전>-zgw`가 나란히 있음)도 받게 하거나, check-omo가 이 시험에 계약 시험 엔진을 넘기게 합니다. 시험을 빼서 통과시키지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`.
+
+### 419. 작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임
+
+- **발견:** 2026-11-21 20:04 KST, 운영 1.1.3-beta, 작업 `8a5b5044`의 카드 `172654ed`(제목 "Git 보안검사: 커밋 거부", 선택지 "고친 뒤 다시 시도"/"이번만 그대로 진행", 필수). 운영자 보고, 조사는 작업 `ffc037af`.
+- **운영자 원문:** "'현재 상황 확인' 눌러도 … 대답도 안하고 다른 조치도 안하고 선택지 다시 누를 수 있게 하거나 그런 조치도 없냐고"
+- **증상(확인됨, 운영 로그·작업 세션 기록·main 확인):**
+  1. 17:58 KST 카드가 생겼습니다(기한 18:08). 아무도 답하지 않았습니다.
+  2. 18:08 기한이 지났습니다. git 가드는 "답 없음, 허가하지 않음"으로 커밋 거부를 작업의 도구 호출에 돌려주었습니다. 작업은 파일을 고쳐 18:49에 다시 커밋했습니다(`15615539`).
+  3. 카드는 닫히지 않았습니다. 상태는 `needs_review`, `bindingState` `expired`, 이유 `context_changed`, 답 없음, `answerRoute` `null`입니다. 화면은 원래 선택지 비활성, "기한 만료 · 필수", "질문 이후 새 지시가 추가됐습니다. 현재 상황을 확인해 주세요.", 버튼 "현재 상황 확인"·"삭제"입니다.
+  4. 20:04:25 운영자가 "현재 상황 확인"을 눌렀습니다. 게이트웨이는 재확인 명령(command_seq 54)을 작업에 보냈습니다.
+  5. 20:04:49 작업이 `zgw_work_report`(kind `question`, details `{replaces_decision_id, submission_id, answer_consumed: true}`)로 답했습니다. 게이트웨이는 `work_http_400 {"error":"invalid_decision"}`로 거부했습니다.
+  6. 20:04:55 카드는 다시 `needs_review`/`context_changed`(revision 6)가 되었습니다. 화면은 누르기 전과 같습니다. 운영자에게는 실패 안내가 없었습니다.
+- **원인(확인됨, 코드 흐름·운영 로그·격리 재현):** 파일:줄은 v1.1.3-beta 기준입니다. origin/dev `1562eb52`의 `src/store.ts`, `src/decisions.ts`, `src/work.ts`, `web/decisions.js`는 v1.1.3-beta와 같습니다(`git diff` 결과 없음).
+  1. **400을 낸 검사:** `src/store.ts:4075-4076`(`replaceDecisionFromReport`의 `answer_consumed` 분기)입니다. `consumableDialog(old)`가 거짓이라 `invalid_decision`을 던집니다. `src/work.ts:283-284`가 `invalid_`로 시작하는 오류를 400으로 바꿉니다. 운영 로그(`~/.zigmini/logs/gateway.log` 48284-48374줄)의 오류 2건이 같은 줄(`store.ts:4076:40`)과 이 카드의 값(`answerRoute: null`, `answer: null`, `bindingState: "expired"`)을 보여 줍니다.
+  2. **왜 이 카드를 받지 않나:** `consumableDialog`(`src/store.ts:404-406`)는 `answerRoute`가 `live_response`인 카드만 받습니다. 이 값은 사용자가 실행 중인 대화창에 답했을 때만 생깁니다. 버그 401 수정은 "답이 이미 도구 호출에 간 카드"만 닫게 설계했습니다. 답 없이 끝난 카드는 일부러 거부합니다(시험 `test/unit/work-question-handoff.guards.ts:133` `bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card`, CHANGELOG 1.1.3-beta "never by time").
+  3. **답 없이 끝난 대화창을 게이트웨이가 모름:** `host/omo-bridge/git-guard.ts:100-108`에서 `ctx.ui.select`가 기한에 `undefined`를 돌려주면 가드는 `zgw.git_guard_received`를 보내지 않습니다. 도구 호출에는 "답 `-`, 허가하지 않음"을 돌려줍니다. 게이트웨이의 `refresh`(`src/decisions.ts:655-657`)는 `bindingState`만 `expired`(이유 `timeout`)로 바꾸고 상태는 `pending`으로 둡니다. 그래서 필수 카드가 미해결로 남습니다. 기한 10분은 `src/config.ts:74`(`ZGW_APPROVAL_TIMEOUT_MS` 기본값)입니다.
+  4. **작업이 닫을 다른 길도 없음:** `replaceDecisionFromReport`의 나머지 두 길은 새 질문(`details.replacement`, `src/store.ts:4104-4110` 이후)을 만들거나, 더 새 native 질문(`details.replacement_decision_id`, `:4088-4103`)을 가리켜야 합니다. 이미 끝난 커밋 거부에는 맞는 새 질문이 없습니다. 작업은 거짓 질문을 만들지 않으면 이 카드를 닫지 못합니다.
+  5. **재확인 지시도 길을 알려 주지 않음:** `src/store.ts:3881-3885`는 `consumableDialog`가 거짓이면 `answer_consumed` 안내를 붙이지 않습니다. 명령 54의 지시문에도 없습니다(작업 세션 기록 7047줄). 작업은 `zgw_work_report` 도구 설명의 `answer_consumed` 안내를 보고 그 형식을 골랐습니다(같은 기록 7049줄의 판단). 그 형식은 이 카드에 맞지 않아 400이 났습니다.
+  6. **"현재 상황 확인"만 남는 이유:** `decisionContextReason`(`src/store.ts:3781-3792`)은 카드 뒤에 일반 지시 명령이 있으면 `context_changed`를 돌려줍니다(이 작업은 명령 50~53). 그러면 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:237-239`). 새 지시가 없으면 `resume`("답하고 계속")도 나오지만, 그 답을 기다리는 도구 호출은 이미 끝났습니다.
+- **화면에 안내가 없던 이유(확인됨, 코드 흐름·운영 로그·격리 재현):**
+  1. 거부된 보고는 트랜잭션 안에서 던져집니다(`src/store.ts:4029`). 카드·사건 기록이 바뀌지 않습니다. 게이트웨이는 400을 작업의 도구 호출에만 돌려줍니다(`src/work.ts:283-285`). 화면과 main에 보내는 알림은 없습니다.
+  2. 재확인 접수 30초 뒤(`src/decisions.ts:156` `receiptMs` 30초, `:658-667`) 카드는 `recheck_incomplete`가 됩니다. 다음 `refresh`에서 새 지시가 그대로 있어서 다시 `context_changed`로 덮입니다(`:650-653`). 운영 로그의 카드 `updatedAt` 11:04:55.955Z는 명령 시각 11:04:25.9Z의 30초 뒤입니다. 화면 문구는 누르기 전과 같습니다.
+  3. main은 작업의 별도 진행 보고(update `b4d165dc`, 20:05 KST)로만 실패를 알았습니다. 이것은 작업 모델의 판단입니다. 게이트웨이 동작이 아닙니다.
+- **함께 생기는 문제(확인됨, 코드 흐름·운영 로그·격리 재현):** 복구 읽기(`reconcile`)가 이 보고에서 매번 멈춥니다. `src/work.ts:907-917`의 `readEvidence`는 세션 파일에 남은 `zgw.work_report` 항목을 다시 읽습니다. 건너뛰는 오류 목록(`:914`)에 `DecisionStoreError`가 없어서 다시 던집니다. 읽은 위치(`:921`)를 넘기지 못하고, 작업 상태 관찰(`:922-930`)도 하지 않습니다. 운영 로그의 오류 2건은 모두 이 복구 경로(스택 `readEvidence` `work.ts:910`)에서 남았습니다. 실시간 보고 경로(`src/work.ts:373-382`)는 자기 항목만 읽으므로, 뒤 보고는 받습니다.
+- **격리 재현(확인됨):** origin/dev `1562eb52`(위 네 파일은 v1.1.3-beta와 같음)의 실제 `Store`, `DecisionService`, `WorkRouter.handleHttp`를 임시 폴더 DB로 돌렸습니다. 작업 세션 쪽은 `test/unit/work.test.ts`의 가짜 OMO 하네스를 그대로 썼습니다. 무거운 명령 슬롯(test)에서 깨끗한 환경으로 한 번 실행했고 종료 코드 0이었습니다. 시험 코드는 커밋하지 않았습니다. 운영 게이트웨이와 운영 DB는 쓰지 않았습니다. 브리지·엔진을 띄운 끝에서 끝 시험은 하지 않았습니다. 기존 끝에서 끝 대본 모델(`test/fixtures/git-guard-model.ts`)에 "답 없음 → 재확인 → 보고" 순서가 없어서입니다. 같은 줄의 거부는 운영 로그에 이미 있습니다.
+
+  | 단계 | 동작 | 카드 상태 (status / bindingState / reason / revision) | 결과 |
+  | --- | --- | --- | --- |
+  | 1 | 작업 가드 카드 생성(select, 필수, 기한 10분) | pending / live / - / 1 | |
+  | 2 | 기한 지남, 답 없음(가드 수신 이벤트 없음) | pending / expired / timeout / 2 | |
+  | 3 | main이 작업에 새 지시 | needs_review / expired / context_changed / 3 | |
+  | 4 | 운영자 "현재 상황 확인"(recheck) | submitted / expired / recheck_requested / 4 | 재확인 명령 지시문에 `answer_consumed` 없음 |
+  | 5 | 작업 보고(kind `question`, `answer_consumed: true`)를 HTTP로 보냄 | 그대로(revision 4) | HTTP 400 `{"error":"invalid_decision"}` |
+  | 6 | 복구 읽기(`reconcile`) 두 번, 사이에 뒤 진행 보고를 HTTP로 보냄 | 그대로 | 두 번 모두 `invalid_decision`으로 실패, 읽은 위치 그대로(`null`). 뒤 진행 보고의 HTTP는 200 |
+  | 7 | 접수 30초 지남 → `refresh` | needs_review / expired / recheck_incomplete / 5 | |
+  | 8 | 다음 `refresh` | needs_review / expired / context_changed / 6 | 누르기 전과 같은 이유. 운영 카드의 revision 6과 같음 |
+- **영향 범위:**
+  - 작업 세션의 Git 보안검사 카드(커밋 거부, push 거부, 검사 못 함)가 답 없이 10분 기한을 넘기면 모두 해당합니다(코드 흐름, 확인됨). 카드는 필수 미해결로 남습니다. 운영자가 할 수 있는 일은 "삭제"뿐입니다.
+  - 그 작업의 완료 보고는 `required_decisions_pending`(`src/store.ts:3532-3536`)으로 막힐 수 있습니다(코드 흐름. 작업 `8a5b5044`는 아직 실행 중이라 이번에는 관찰하지 않음).
+  - main 세션의 가드 카드도 답 없이 끝나면 같은 막힘이 생길 수 있습니다(추정. `consumableDialog`는 `workId`가 없으면 거부함. 재현하지 않음).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(v1.1.3-beta, origin/dev `1562eb52`와 같음), 운영 로그 `~/.zigmini/logs/gateway.log` 48284-48374줄, 작업 `8a5b5044`의 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a…0df046.jsonl` 7047줄(명령 54)·7049줄(보고 호출)·7052줄(400 응답)·7056줄(진행 보고), main 확인(`GET /api/decisions`: `needs_review`, `expired`, `context_changed`, 답 없음).
+- **고칠 방향 후보(정하지 않음):**
+  1. git 가드가 답 없이 끝난 대화창도 게이트웨이에 알립니다(예: 수신 이벤트에 "답 없음" 결과를 넣음). 게이트웨이는 그 카드를 "요청 종료(답 없음)"로 닫습니다. 도구 호출이 결과를 이미 받은 사실로 닫으므로, "시간만으로 닫지 않음" 원칙과 맞습니다.
+  2. `answer_consumed`를 답 없이 끝난 작업 대화창 카드에도 받습니다. 조건은 작업의 select, 권한 아님, `bindingState` `expired`, 소유 작업 세션의 재확인입니다. 재확인 지시문(`src/store.ts:3883`)도 같은 조건으로 안내합니다.
+  3. 거부된 재확인 보고를 기록하고 화면과 main에 알립니다. 예: 카드에 "작업이 이 카드를 닫지 못했습니다" 이유를 남기고, `recheck_incomplete`를 `context_changed`로 덮지 않습니다.
+  4. `readEvidence`가 거부된 결정 보고(`DecisionStoreError`)를 실시간 경로처럼 건너뛰게 해서 복구 읽기가 멈추지 않게 합니다.
+  5. 어느 방향이든 이번 순서(답 없음 → 기한 → 새 지시 → 재확인 → `answer_consumed` 보고)를 고치기 전에 실패하는 시험으로 넣습니다.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -748,6 +797,12 @@
 ### 384. 협업 계약 시험 픽스처가 Finder AppleScript로 휴지통 이동을 하다가 임시 폴더를 남기고, 늦게 실행된 이동이 운영자에게 암호 창을 띄움
 
 - **발견:** 2026-11-19 KST. 운영자가 `zgw-contract-collaboration-*` 폴더의 휴지통 이동에 암호를 요구받았다고 지적했습니다. 운영자는 같은 문제를 전에도 지적했습니다. 그때의 기록은 노트와 기억에 없습니다. 조사: 작업 e2e9d6b7.
+- **재발(2026-11-21 KST, 확인됨):** 운영자가 `zgw-contract-collaboration-kfGFze`의 휴지통 이동에 암호를 요구받았다고 다시 지적했습니다. 운영자 원문: "휴지통으로 삭제하는데 왜 자꾸 암호입력 뜨냐? 저번에도 이런거 뜨던데", "왜 자꾸 암호입력 떳다 안떳다 … 일관성이 없냐". 11-19의 기록 뒤 고치지 않아서 같은 일이 생겼습니다. 수정: 작업 e442e2e1. 시스템 기록(`/usr/bin/log show`)의 순서는 다음과 같습니다.
+  1. 14:47:26: Finder가 휴지통 비우기를 시작했습니다(`Trash being emptied = yes`).
+  2. 15:00:31, 15:00:42, 15:00:52: `osascript` 세 번이 10초 간격으로 시작했습니다. 픽스처가 10초 뒤 실패로 끝나고 다음 시험이 이어진 간격과 맞습니다. 같은 시각에 엔진 업데이트 작업(383c012a)이 "협업 픽스처 T1 실패 3개, 휴지통 비우는 중 Finder 지연"을 알려진 예외로 적었습니다.
+  3. 15:18:28.809: 휴지통 비우기가 끝났습니다(31분). 0.05초 안에 Finder가 쌓아 둔 이동 세 건(이름 33자, 끝 글자 J·c·e, `e`는 kfGFze)을 `needsAuthentication: false`로 실행했고, 세 건 모두 `resultingPath`가 비어 있습니다.
+  4. 15:18:28.857~.862: Finder가 권한 `com.apple.desktopservices.scripted`를 세 번 요청했고, 15:18:29에 SecurityAgent 암호 창이 떴습니다. 덮개를 닫은 상태라 Touch ID는 쓸 수 없었습니다.
+  5. 20:02:06, 20:02:47, 20:02:50: 운영자가 암호를 입력해 세 요청이 승인되었습니다. 다시 시도한 이동(`needsAuthentication: true`)도 `resultingPath`가 비어 있습니다. 암호 창은 4시간 넘게 화면에 남아 있었습니다.
 - **증상(확인됨):**
   - `$TMPDIR`에 `zgw-contract-collaboration-ufOhDQ`(22:22), `-zukOTF`(22:23), `-9hSkcR`(22:23) 세 폴더가 남았습니다. 시각은 KST입니다.
   - 22:26:15~22:27:47에 macOS 암호 창(SecurityAgent)이 세 번 떴습니다. 권한 이름은 `com.apple.desktopservices.scripted`입니다(스크립트가 요청한 Finder 파일 작업). 세 번 모두 암호 입력으로 승인되었습니다(22:26:24, 22:26:27, 22:27:47).
@@ -764,18 +819,29 @@
   - **확인됨(폴더 자체는 원인이 아님):** 세 폴더의 메타데이터를 `ls -laOR`, `ls -le`, `xattr`(이름만)로 보았습니다. 모든 항목의 주인은 현재 사용자입니다. 잠금 플래그(`uchg`, `schg`), ACL, 소켓, 링크, 쓰기 금지 파일이 없습니다. 확장 속성은 `com.apple.provenance`뿐입니다. 상위 `$TMPDIR` 폴더에는 `sunlnk` 플래그와 `com.apple.rootless`가 있지만, 이 플래그는 그 폴더 자체의 삭제만 막습니다. 1번의 이동은 같은 위치에서 성공했습니다.
   - **모름:** 7487d263 작업의 시험 출력에서 이번 실패 줄(`fixture Trash did not complete within 10000ms`)은 찾지 못했습니다. 폴더 시각, 시험 수, 로그 시각이 맞으므로 이 실행으로 봅니다(추정). 휴지통 비우기를 시작한 주체도 모릅니다.
 - **같은 방식을 쓰는 곳(확인됨):** `test/fixtures/agent-ux-qa.ts:46`, `test/fixtures/agent-draft295-qa.ts:35`도 Finder AppleScript로 옮깁니다. 제품의 정리 기능은 `/usr/bin/trash`를 먼저 쓰고, 그 명령이 없을 때만 Finder를 씁니다(`src/housekeeping/trash.ts:6`, `:36-42`). 다른 계약 시험 대부분은 `/usr/bin/trash`나 `~/.Trash`로의 `renameSync`를 씁니다(예: `test/contract/agent-collaboration-flow.contract.test.ts:37`, `test/fixtures/attachments/api/world.ts:26`).
+- **확인됨(암호 창이 떴다 안 떴다 한 이유):** 두 번(11-19, 11-21) 모두 같은 순서입니다. 시험의 Finder 삭제 요청이 Finder의 휴지통 비우기와 겹치면, 요청이 비우기가 끝날 때까지 밀리고, 끝난 직후 밀린 이동이 실패한 뒤 암호 창이 뜹니다. Finder가 한가할 때는 같은 요청이 0.2초 안에 끝나고 창이 뜨지 않습니다(11-19 기록 1번). 그래서 창은 시험 시각과 휴지통 비우기 시각이 겹친 때만 뜹니다. 밀린 이동이 왜 실패하고 권한을 요구하는지는 추정입니다(위 "암호를 요구한 이유").
+- **확인됨(쓰기 권한 없는 항목은 원인이 아님, 11-21 재현):** 고치기 전 트리(dev `1562eb52`)에서 PATH 앞에 가짜 `osascript`를 두고 협업 픽스처 시험을 돌렸습니다. 가짜는 받은 인자와 대상 폴더의 쓰기 금지 항목 수만 기록하고 Finder를 부르지 않습니다. 세 시험이 모두 `tell application "Finder" to delete POSIX file …`을 불렀고, 세 폴더의 쓰기 금지 항목은 0개였습니다(항목 116·110·100개). `src/agent/file-core.ts:287`의 0400 파일은 이 시험이 만들지 않습니다. "쓰기 권한 없는 항목이 있을 때만 암호 창"이라는 처음 추정은 두 사례와 맞지 않아 원인에서 뺐습니다.
 - **영향 범위:** 시험 환경과 운영자 화면입니다. 제품 동작은 바뀌지 않습니다.
   - Finder가 바쁜 때(휴지통 비우기 등) 협업 계약 시험이 정리 실패로 떨어지고, 임시 폴더(격리 DB, 시험용 토큰 파일 포함)가 남습니다.
   - 시험이 끝난 뒤 몇 분이 지나 운영자 화면에 시험이 원인인 암호 창이 뜹니다. 운영자는 무엇을 승인하는지 알 수 없습니다.
 - **관련 항목:** 버그 296(`agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절함)과 같은 픽스처 무리입니다. 원인은 다릅니다. 296은 경로 검사, 이 항목은 Finder AppleScript 경로입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고친 내용(작업 e442e2e1):**
+  - 새 공용 함수 `moveOwnedTempToTrash`(`test/fixtures/owned-trash.ts`)가 시험이 만든 임시 폴더를 `rename(2)` 한 번으로 `~/.Trash/<이름>-<UUID>`에 옮깁니다. Finder, `osascript`, 자식 프로세스를 쓰지 않으므로 창이 뜨지 않고, 밀린 요청도 남지 않습니다(고칠 방향 1, 2).
+  - 옮기기 전에 확인합니다: 절대 경로, `..` 없음, 심볼릭 링크 아님, 폴더임, 현재 사용자 소유, 이름이 `zgw-`로 시작, 실제 경로가 임시 폴더(`os.tmpdir()` 또는 `/private/tmp`) 바로 아래, 휴지통이 실제 폴더, 휴지통 안 같은 이름 없음(끊긴 링크 포함). 폴더 자체에 쓰기 권한이 없으면 그 폴더에만 u+w를 되돌립니다(디렉터리를 다른 폴더로 옮기려면 그 디렉터리의 쓰기 권한이 필요함, 0500 폴더에서 `EACCES` 확인). 거절하면 이유와 경로를 오류에 남깁니다(고칠 방향 4).
+  - Finder를 쓰던 세 곳을 이 함수로 바꿨습니다: `test/fixtures/agent-collaboration-rig.ts`의 `trash()`, `test/fixtures/agent-ux-qa.ts`의 `trash()`, `test/fixtures/agent-draft295-qa.ts`의 `trash()`.
+  - 감시 시험 `test/unit/no-finder-trash.test.ts`: 추적하는 코드 파일에서 `tell application "Finder"`와 `osascript`를 찾습니다. 예외는 아래 제품 대체 경로와 그 인자를 고정하는 시험 두 개뿐이고, 예외마다 이유를 적었습니다. 쓰지 않게 된 예외도 실패로 잡습니다(고칠 방향 3).
+  - 동작 시험 `test/unit/owned-trash.test.ts`(guards 8개, 모두 뮤테이션 감시): 0400 파일과 0500 폴더가 든 폴더를 격리한 가짜 홈의 휴지통으로 옮기는지, 심볼릭 링크·`..`·상대 경로·이름 충돌·임시 폴더 밖·다른 이름·다른 소유자·파일·잘못된 휴지통을 거절하는지 확인합니다. 실제 `~/.Trash`는 쓰지 않습니다.
+- **검증(작업 e442e2e1):** 고치기 전: 감시 시험이 dev `1562eb52`에서 세 픽스처를 잡아 실패, 협업 픽스처 시험은 가짜 `osascript` 호출 3번. 고친 뒤: 감시 시험 통과, 협업 픽스처 시험 3개 통과, 가짜 `osascript` 호출 0번, 남은 임시 폴더 없음. 뮤테이션(`test/mutation/owned-trash.test.ts`) 시드 2179902897에서 후보 24개 전부 죽음. 증거: `.omo/evidence/bug384-test-trash-e442e2e1/`.
+- **남은 일(main 결정 후보):** 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있으므로 이 맥에서는 Finder를 부르지 않습니다(확인됨, 파일 있음). macOS 14 이하 설치에서는 같은 암호 창이 뜰 수 있습니다(추정). 제품 동작 변경이므로 이번에 고치지 않았습니다.
+- **관찰(원인 미확인):** 11-21의 휴지통 비우기는 31분, 11-19는 4분 걸렸습니다. 많은 시험이 임시 폴더를 `~/.Trash`로 옮기므로 휴지통이 커서 오래 걸린 것으로 봅니다(추정). 이번 수정 뒤에는 비우기가 길어도 시험이 Finder를 기다리지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 e442e2e1 / 미정 / 수정 완료·배포 대기.
 - **고칠 방향 후보:**
   1. 시험 픽스처의 휴지통 이동에 Finder AppleScript를 쓰지 않습니다. `/usr/bin/trash`(macOS 15부터 있음, Finder를 거치지 않음)나 `~/.Trash`로의 `renameSync`를 씁니다. 세 픽스처(`agent-collaboration-rig.ts`, `agent-ux-qa.ts`, `agent-draft295-qa.ts`)를 한 공용 함수로 모읍니다.
   2. 정리 명령이 시간 초과되면 그 자식 프로세스를 끝냅니다. 쌓인 요청이 나중에 실행되지 않게 합니다.
   3. 시험에서 `osascript`로 Finder를 부르는 코드를 막는 검사를 둡니다(예: `test/fixtures`, `test/contract`에서 `tell application "Finder"` 금지).
   4. 정리에 실패하면 남은 폴더 경로를 시험 출력에 남깁니다.
-- **남은 세 폴더:** 이 작업은 지우거나 옮기지 않았습니다. 정리 후보는 `/usr/bin/trash <폴더>` 또는 `~/.Trash`로의 이동입니다(암호 창 없음, 추정). 결정은 main에 넘깁니다.
-- **근거:** 위 파일:줄(dev `dfb10d44` 기준), `log show --start '2026-11-19 22:21:30' --end '2026-11-19 22:45:00'`의 `osascript`·`Finder`·`authd`·`SecurityAgent` 줄, 세 폴더의 `ls -laOR` 메타데이터(파일 내용은 읽지 않음), `man 8 trash`.
+- **남은 세 폴더:** 11-19 작업은 지우거나 옮기지 않았습니다. 2026-11-21에 `$TMPDIR`에 `zgw-contract-collaboration-*` 폴더는 없습니다. 누가 옮겼는지는 기록에 없습니다.
+- **근거:** 위 파일:줄(dev `dfb10d44` 기준), `log show --start '2026-11-19 22:21:30' --end '2026-11-19 22:45:00'`의 `osascript`·`Finder`·`authd`·`SecurityAgent` 줄, 세 폴더의 `ls -laOR` 메타데이터(파일 내용은 읽지 않음), `man 8 trash`. 11-21: `/usr/bin/log show --start '2026-11-21 14:30' --end '2026-11-21 20:04'`의 `Finder`(`Trash being emptied`, `TDSHelperCopyMoveOperation::Move`)·`osascript`·`authd`·`SecurityAgent` 줄, 고치기 전 재현 기록 `.omo/evidence/bug384-test-trash-e442e2e1/before-fake-osascript.log`.
 
 ### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
 
@@ -1070,7 +1136,8 @@
 - **원인(확인됨):** 경로 검사와 `os.tmpdir()`의 기본값이 맞지 않습니다. 2026-11-05 작업 중 한 번 재현했고, 남은 폴더는 사람이 휴지통으로 옮겼습니다.
 - **영향 범위:** 시험 실행 환경만. 제품 동작에는 영향이 없습니다. `TMPDIR`을 정하고 실행하면 정리가 정상 동작합니다.
 - **고치는 방향(제안):** `trash()`가 `/private/tmp`와 `/tmp`도 받아들이게 하거나, 픽스처가 임시 뿌리를 만들 때 `TMPDIR` 기본값을 정합니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 26) / 미정 / 미착수.
+- **버그 384 수정과의 관계(확인됨):** 작업 e442e2e1이 `agent-ux-qa.ts`의 `trash()`를 공용 함수 `moveOwnedTempToTrash`로 바꿨습니다. 이 함수는 실제 경로가 `os.tmpdir()` 또는 `/private/tmp` 바로 아래인 폴더를 받아들입니다. 시험 `test/unit/owned-trash.test.ts`의 "by default a folder right below /private/tmp or the os temp folder is accepted (bug 296)"가 이를 확인합니다. 실제 `agent-ux-qa.ts`를 `TMPDIR` 없이 다시 돌려 보지는 않았습니다(Aside 화면 시험).
+- **담당 / 예정 버전 / 상태:** 작업 e442e2e1(버그 384와 함께) / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/agent-ux-ae654616/F3fix-qa.txt`의 정리 기록, `test/fixtures/agent-ux-qa.ts`.
 
 ### CI 수정 논의 (2026-11-04)
