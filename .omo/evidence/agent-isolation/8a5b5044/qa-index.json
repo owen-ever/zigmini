@@ -2273,6 +2273,465 @@
    "worktreeHead": "862a13889f6a7e78470c2ddc207e186360a9b4c4",
    "qaCommand": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts + bun test test/unit/agent-isolation-t05.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
    "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05; candidate manifest sha256 a4e1cbcace5b98124965769111a59e4f9aed47c8f3247eb512f6ec22ea8c5d81; t05 patch sha256 8b2b782ad26bf683f9d90918b5f9c736b7cc010e1fb7f92da8ae5b90953959bf"
+  },
+  {
+   "task": 8,
+   "id": "roles-runtime:RR-13",
+   "scenario": "QA-T08/roles-runtime:RR-13/{H,F,A} (web tools cannot reach the gateway or its internal bearer routes: gateway hops refused, gateway requests 0)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A04",
+   "scenario": "QA-T08/tools-permissions:B-A04/{H,F,A} (webfetch origin, protected targets and every redirect; web_search provider sends through the fence)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A17",
+   "scenario": "QA-T08/tools-permissions:B-A17/{H,F,A} (MCP resources only from named servers; list without a server = allowed servers)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A18",
+   "scenario": "QA-T08/tools-permissions:B-A18/{H,F,A} (proxy MCP: the inner tool identity decides)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A20",
+   "scenario": "QA-T08/tools-permissions:B-A20/{H,F,A} (opaque tool: exact approved arguments only)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "skills-engine:C08",
+   "scenario": "QA-T08/skills-engine:C08/{H,F,A} (a skill-declared MCP server gets no tool or resource right by itself: owner identity and named mcp: servers required)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:E06",
+   "scenario": "QA-T08/runtime-browser:E06/{H,F,A} (grant plus resource boundary; gateway, loopback and out-of-grant redirects refused)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:B04",
+   "scenario": "QA-T08/runtime-browser:B04/{H,F,A} (protected host table matches its purpose; public sites allowed)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-web_search",
+   "scenario": "QA-T08/tool-web_search/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-$web_search",
+   "scenario": "QA-T08/tool-$web_search/{H,F,A} (provider-side search: the engine makes no network send for it, so the T08 send fence has no hop to check; its fence is T09)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-webfetch",
+   "scenario": "QA-T08/tool-webfetch/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_list_resources",
+   "scenario": "QA-T08/tool-mcp_list_resources/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_read_resource",
+   "scenario": "QA-T08/tool-mcp_read_resource/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp",
+   "scenario": "QA-T08/tool-mcp/{H,F,A} (E1 proxies are mcp_<server>; inner identity per call)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_query-docs",
+   "scenario": "QA-T08/tool-mcp_context7_query-docs/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_resolve-library-id",
+   "scenario": "QA-T08/tool-mcp_context7_resolve-library-id/{H,F,A} (refused behind the proxy without its own grant)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_grep_app_searchGitHub",
+   "scenario": "QA-T08/tool-mcp_grep_app_searchGitHub/{H,F,A} (same dispatch fence as the other document MCP tools: exact owner/operation grant; covered by the shared dispatch path, not a separate run)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 b92bb9056a89882fb508e2275e0fb25087f272ed93e31602f5e10f5b58362b05; t08 patch sha256 a2fadc415abfecded27c5e21037bcb6bed5fba21ff3c61401694d03ca1392f23"
+  },
+  {
+   "task": 8,
+   "id": "roles-runtime:RR-13",
+   "scenario": "QA-T08/roles-runtime:RR-13/{H,F,A} attempt 2 (gateway hops refused, gateway requests 0)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A04",
+   "scenario": "QA-T08/tools-permissions:B-A04/{H,F,A} attempt 2 (origin per hop, provider resource for web_search, redirects; resource-less grants refused per BC3; product gap in decision.md)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A17",
+   "scenario": "QA-T08/tools-permissions:B-A17/{H,F,A} attempt 2 (registered MCP resources and @mcp: mentions: only named servers; server omitted = named servers)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A18",
+   "scenario": "QA-T08/tools-permissions:B-A18/{H,F,A} attempt 2 (registered proxy MCP: the inner identity decides)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A20",
+   "scenario": "QA-T08/tools-permissions:B-A20/{H,F,A} attempt 2 (opaque tool: exact approved arguments only, registered preflight)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "skills-engine:C08",
+   "scenario": "QA-T08/skills-engine:C08/{H,F,A} attempt 2 (an MCP server gives no tool or resource right by itself: exact inner identity and named mcp: servers on the registered path)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:E06",
+   "scenario": "QA-T08/runtime-browser:E06/{H,F,A} attempt 2 (grant + resource boundary; gateway, loopback and out-of-grant redirects refused)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:B04",
+   "scenario": "QA-T08/runtime-browser:B04/{H,F,A} attempt 2 (protected host table; a named public origin works)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-web_search",
+   "scenario": "QA-T08/tool-web_search/{H,F,A} attempt 2 (provider sends through the fence; needs provider:engine/web_search; decision.md)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-$web_search",
+   "scenario": "QA-T08/tool-$web_search/{H,F,A} attempt 2 (provider-side search: no engine network send for the T08 fence; T09 owns it)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-webfetch",
+   "scenario": "QA-T08/tool-webfetch/{H,F,A} attempt 2 (registered model calls; origin-named grant works, resource-less refused; decision.md)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_list_resources",
+   "scenario": "QA-T08/tool-mcp_list_resources/{H,F,A} attempt 2 (registered model turn on fixture MCP servers)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_read_resource",
+   "scenario": "QA-T08/tool-mcp_read_resource/{H,F,A} attempt 2 (registered model turns; other server and resource-less grant refused; mentions use the same check)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp",
+   "scenario": "QA-T08/tool-mcp/{H,F,A} attempt 2 (E1 proxy mcp_<server>: registered proxy calls, inner identity per call)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_query-docs",
+   "scenario": "QA-T08/tool-mcp_context7_query-docs/{H,F,A} attempt 2 (registered executeTool -> MCP dispatch -> local fixture server; gateway-built MCP grant shape mismatch recorded in decision.md item 3)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_resolve-library-id",
+   "scenario": "QA-T08/tool-mcp_context7_resolve-library-id/{H,F,A} attempt 2 (registered: refused without its grant despite readOnlyHint; never sent)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_grep_app_searchGitHub",
+   "scenario": "QA-T08/tool-mcp_grep_app_searchGitHub/{H,F,A} attempt 2 (same direct MCP dispatch path as context7; not run against its own fixture server)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 2: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 2e1c013384df734cee8e2b7081806c93a782eecbc807f44059f64fd6740d5edc; t08 patch sha256 7bab74fb242ed2744deb04dca7723a4f5bfc7bc260c5bc25c1e07dc6657f7c1d"
+  },
+  {
+   "task": 8,
+   "id": "roles-runtime:RR-13",
+   "scenario": "QA-T08/roles-runtime:RR-13/{H,F,A} attempt 3 (gateway hops refused, gateway requests 0, also under a webfetch grant naming no site)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A04",
+   "scenario": "QA-T08/tools-permissions:B-A04/{H,F,A} attempt 3 (origin per hop; grant naming no site = every public origin, named grant exact; protected targets refused first; engine and gateway agree)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A17",
+   "scenario": "QA-T08/tools-permissions:B-A17/{H,F,A} attempt 3 (MCP resources and @mcp: mentions: named servers, or the servers of the agent's MCP tool grants when none named; server omitted = that set)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A18",
+   "scenario": "QA-T08/tools-permissions:B-A18/{H,F,A} attempt 3 (registered proxy MCP: product-built inner-tool grant runs only that inner tool)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tools-permissions:B-A20",
+   "scenario": "QA-T08/tools-permissions:B-A20/{H,F,A} attempt 3 (opaque tool: exact approved arguments only (unchanged))",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "skills-engine:C08",
+   "scenario": "QA-T08/skills-engine:C08/{H,F,A} attempt 3 (an MCP server gives no right by itself: MCP grant matches only the MCP extension's dispatch of that server tool; extension spelling refused)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:E06",
+   "scenario": "QA-T08/runtime-browser:E06/{H,F,A} attempt 3 (grant + resource boundary; gateway, loopback, private DNS refused under any grant)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "runtime-browser:B04",
+   "scenario": "QA-T08/runtime-browser:B04/{H,F,A} attempt 3 (protected host table identical in adapter and engine; public origins work with a grant naming no site)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-web_search",
+   "scenario": "QA-T08/tool-web_search/{H,F,A} attempt 3 (grant naming no provider searches through the fence; other provider refused)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-$web_search",
+   "scenario": "QA-T08/tool-$web_search/{H,F,A} attempt 3 (provider-side search: keeps the empty-intersection deny at the gateway; no engine network send (T09))",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-webfetch",
+   "scenario": "QA-T08/tool-webfetch/{H,F,A} attempt 3 (registered model calls with a product-built grant naming no site and a legacy by-name grant; named grants restrict)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_list_resources",
+   "scenario": "QA-T08/tool-mcp_list_resources/{H,F,A} attempt 3 (registered: product-built grants list only the servers of the agent's MCP tool grants)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_read_resource",
+   "scenario": "QA-T08/tool-mcp_read_resource/{H,F,A} attempt 3 (registered: other server refused; read grant without any MCP tool grant reads nothing; mentions use the same check)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp",
+   "scenario": "QA-T08/tool-mcp/{H,F,A} attempt 3 (proxy mcp_<server>: product-built inner grant, inner identity per call)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_query-docs",
+   "scenario": "QA-T08/tool-mcp_context7_query-docs/{H,F,A} attempt 3 (registered executeTool with the product-built grant (enginePolicy) -> fixture MCP server; shape bug fixed (decision.md 3))",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_context7_resolve-library-id",
+   "scenario": "QA-T08/tool-mcp_context7_resolve-library-id/{H,F,A} attempt 3 (refused without its own grant despite readOnlyHint; never sent)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
+  },
+  {
+   "task": 8,
+   "id": "tool-mcp_grep_app_searchGitHub",
+   "scenario": "QA-T08/tool-mcp_grep_app_searchGitHub/{H,F,A} attempt 3 (same MCP grant identity rule (unit guard); not run against its own fixture server)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md",
+   "worktreeHead": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8",
+   "qaCommand": "attempt 3: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts + bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
+   "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05, t08; candidate manifest sha256 690bc0203bad9d7fce406c2f8ae13034899819a11950652c466da8818cad2fe5; t08 patch sha256 aa78f0dfaf6d9b2a4a3d43d053e6127318a7b8ecb3d5e57f244e2571c6dc7dd1"
   }
  ]
 }

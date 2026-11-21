@@ -30,7 +30,10 @@ export interface GrantView {
 
 export interface EnginePolicy {
 	readonly revision: number;
-	/** `resources` is informational for the engine (it matches by name); the adapters enforce it at the tool boundary. */
+	/**
+	 * `resources` scope the engine's network and MCP resource checks (agent isolation todo 8): a webfetch/web_search or MCP resource
+	 * grant that names none covers the public targets / the servers of the agent's MCP tool grants. The adapters enforce the same rule.
+	 */
 	readonly grants: readonly { readonly toolName: string; readonly owner?: string; readonly operation?: string; readonly resources: readonly string[] }[];
 	readonly missing: "hold" | "deny";
 	/** A legacy agent's own tools (LEGACY_SESSION_TOOLS), allowed by name next to its grants; absent for a managed agent. */
@@ -89,8 +92,11 @@ export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]
 	for (const grant of grants) {
 		if (!usable(view, grant, view.agentId)) continue;
 		const resources = grant.resources ?? [];
-		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });
-		else out.push({ toolName: grant.toolKey.originalName, resources });
+		// An MCP server tool reaches the engine as its dispatch identity (mcp/invocation.js: operation JSON [server, tool]), never its
+		// exposed name; a permission is per tool, so one grant per tool and the catalog operations stay on the gateway side.
+		const { sourceKind, ownerId, originalName } = grant.toolKey;
+		if (sourceKind === "mcp") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });
+		else out.push({ toolName: originalName, resources });
 	}
 	return { revision: view.policyRevision, grants: out, missing: "hold", ...legacy };
 }

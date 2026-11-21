@@ -1,0 +1,231 @@
+{
+  "AdversarialVerify": {
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "confidence": 0.85,
+    "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제 (attempt 3)",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t08",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t08 (verified)",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8 (verified); 15 uncommitted entries judged as they are",
+    "engine_source": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (read only)",
+    "summary": "Attempt 3 meets todo 8 at the root cause on the real registered path. Attempt-1 F1 (mention bypass) and F4 (helper-only MCP QA) are fixed; my own registered-path probe confirms the 2026-11-21 BC3 rule (no-site webfetch grant = whole public web, protected targets refused at every hop, DNS pinned to the connection, rebinding sends 0 requests) and that the engine and gateway checker agree on 25/25 URLs; server-less mcp_list_resources lists only currently allowed servers. All claimed reruns are green, a fresh-seed mutation run left 0 survivors, the pre-change code fails. Two items for the landing, not defects of todo 8: the t08 patch does not apply after t07 as-is (strict hunk line numbers in dispatch.js, content compatible), and the 'allowed MCP server' definition carries two consequences main should relay to the plan owner as information.",
+    "findings": [
+      {
+        "id": "V3-1",
+        "severity": "info",
+        "status": "confirmed (code + scratch run)",
+        "where": [
+          "t08 patch mcp/index.js:81 hunk (passes ctx)",
+          "t08 patch mcp/resources.js expandMcpResourceMentions(text, servers, ctx) -> agentToolGuard + agentResourceAllowed"
+        ],
+        "text": "Attempt-1 F1 fixed at the root: mention expansion uses the same mcp_read_resource authority check as the tool. Scratch M (t08 patch without the index.js ctx hunk, manifest index.js patchedSha256 re-derived 4c006327...) -> registered network contract 7 pass / 1 fail, only 'QA-T08-F registered @mcp: mentions' fails because private://r1 was inlined. On the worktree the same case passes (qa-plan run)."
+      },
+      {
+        "id": "V3-2",
+        "severity": "info",
+        "status": "confirmed (test source + runs)",
+        "where": [
+          "test/contract/agent-tool-network.contract.inproc.ts:203-283"
+        ],
+        "text": "Attempt-1 F4 fixed: no authorizeToolDispatch/createMcpResourceTools/expandMcpResourceMentions/checkExternalTool* call in the contract (grep 0); every MCP case runs through h.session.executeTool, a scripted model turn or owner input against local stdio MCP servers (test/fixtures/agent-tool-mcp-server.ts), and effects are counted from the server log. Product-built grants go through enginePolicy/withSessionBaseline."
+      },
+      {
+        "id": "V3-3",
+        "severity": "medium (landing)",
+        "status": "confirmed (applier run)",
+        "where": [
+          "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch:3 (@@ -200,12 +200,125 @@ dispatch.js)",
+          "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t07/host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch:3 (@@ -161,6 +161,43 @@ dispatch.js)",
+          "src/engine/apply-patch.ts:56,69 (exact, no offset/fuzz)"
+        ],
+        "text": "Check E. In memory over E1 with src/engine/apply-patch.ts: t02->t07->t08 fails at t07 itself (patch_context_mismatch agent-session.js; t07 is written on t02+t03+t05). t02,t03,t05,t07,t08 fails at t08: patch_context_mismatch dispatch.js, because t07 inserts 37 lines above t08's hunks and the applier is exact. Renumbering t08's dispatch.js hunks by +37 applies cleanly and gives dispatch.js sha256 3190cc65e704a76b16b55535fa35e71ccdbfc52fa88b7bce66037f2f665d646f, byte-identical to the order t02,t03,t05,t08,t07, which applies cleanly as-is. So the contents do not conflict; whoever merges todo 7 and 8 must either order t08 before t07 in the candidate manifest or rebase t08's dispatch.js hunk headers, and re-derive dispatch.js patchedSha256 (3190cc65... for both)."
+      },
+      {
+        "id": "V3-4",
+        "severity": "low (plan-owner information)",
+        "status": "inferred (judgment over code + decision record)",
+        "where": [
+          "attempt-3/decision.md section 2",
+          "host/omo-bridge/agent-tool-adapters.ts:282-299 mcpServers/mcpToolServers/unnamedCovers",
+          "t08 patch dispatch.js grantedMcpServers/UNNAMED_COVERS",
+          "src/agent/tool-catalog.ts:212-217 registrationOf (MCP ownerId = server from the dispatch operation)"
+        ],
+        "text": "Check C definition. 'Allowed server' = servers named by the resource grant, else the servers whose MCP tools the agent holds by an active grant. It follows from the code plus the decision record's explicit delegation ('decided by the todo-8 executor from the code'): the MCP ToolKey ownerId is the only place the code ties a server to an agent's permission, (B) every session server is forbidden by plan line 288 / BC8, (C) named-only never works for product grants. No plan-owner decision is strictly required. Two consequences the plan does not state and main should relay: a tool grant on server X widens a no-server resource grant to X's resources, and a server with resources but no tools is readable only by an owner-edited named grant (no UI)."
+      },
+      {
+        "id": "V3-5",
+        "severity": "info",
+        "status": "confirmed (probe run)",
+        "where": [
+          "t08 patch mcp/resources.js list execute (empty set -> 'No MCP resources available.')",
+          "host/omo-bridge/agent-tool-adapters.ts:346-349 (empty set -> deny scope_not_granted)"
+        ],
+        "text": "When an agent holds no MCP tool grant, a server-less list returns an empty listing in the engine and scope_not_granted in the gateway checker. Neither discloses a server; the plan forbids listing every server or making the call unconditionally invalid, and the engine (the real send path) does the former correctly. Cosmetic difference only."
+      },
+      {
+        "id": "V3-6",
+        "severity": "low",
+        "status": "inferred (unchanged from attempt-1 F7)",
+        "where": [
+          "host/omo-bridge/agent-control.ts:585 gatewayOrigins = [gatewayBase() origin]",
+          "t08 patch fetcher.js agentNetwork.isProtectedAddress = protectedAddress || localAddress"
+        ],
+        "text": "The engine fence refuses loopback, private/shared/reserved ranges and every own interface address, so the gateway is unreachable by IP or by any name resolving there (probe: gwLiteral, gwName, redirects). A gateway published through a third-party edge under a public DNS name would not be recognized; no such configuration exists in src/ or host/ (grep). Under the whole-web rule this residual matters slightly more; the executor lists it."
+      },
+      {
+        "id": "V3-7",
+        "severity": "info",
+        "status": "confirmed (code)",
+        "where": [
+          "t08 patch dispatch.js mcpDispatch: call.path === 'mcp' || call.ownerPath === '<builtin:mcp>'",
+          "E1 permission-system/dispatch.js:100 (authorizeToolDispatch sets path 'mcp')"
+        ],
+        "text": "An MCP grant matches only an MCP-extension dispatch of exactly [server, tool] (sentinel 'an extension spelling the same identity ... never match' passes). path 'mcp' is set only by the engine's own MCP dispatch; in-process extension code is trusted as before."
+      }
+    ],
+    "answers": {
+      "A_earlier_verdicts": "verify-attempt-1.json read (F1-F7); verify-attempt-2.json does not exist, verify-attempt-2.partial.json (stopped: superseded, disk floor) read. F1 fixed at the root (V3-1, own scratch fail + green run). F4 fixed (V3-2). Attempt-1 F2/F3 are superseded by the 2026-11-21 BC3 decision and implemented in both engine and gateway. Attempt-2 partial item 5 (MCP grant shape bug) is fixed by the tool-delivery.ts hunk (see D).",
+      "B_bc3_network": "Confirmed on the real registered path with my own probe (scripted model turns on the candidate engine, product-built grants via enginePolicy): a no-site webfetch grant reads two different public origins and a cross-origin redirect, with exactly one fence lookup per hop (4 lookups / 4 requests for 3 calls with 1 redirect = auto-redirect off). Refused, 0 gateway requests: gateway by loopback literal, by a name resolving to loopback, redirects to gateway name/literal, localhost, [::1], 2130706433, <redacted-ipv4> literal and by name, a mixed public+10.x DNS answer, <redacted-ipv4>, a double-encoded credential path. DNS rebinding (first answer 'public' 192.0.2.10, later answers loopback at the gateway port): 1 lookup, the connection went only to the checked address (timed out after 3 s), 0 gateway requests; the name is unknown to system DNS, so no second resolution happened. Legacy by-name webfetch follows the same rule. Engine (agentTargetRefusal + checkExternalToolResource on the live session authority) and gateway checker (AgentToolAdapters.authorize, no-site grant) agree on 25/25 URLs, 0 mismatches; web_search provider:engine/web_search allowed for a no-provider grant. Code: fetcher.js checkAgentHop/pinnedRequest/requestAgentUrl/agentFetch; tool.js agentToolGuard; dispatch.js UNNAMED_COVERS/resourceDecision; adapters url()/grantCovers/unnamedCovers.",
+      "C_mcp": "Confirmed by probe on the registered path: product grants (list/read naming no server) list nothing with no MCP tool grant, context7 with the context7/query-docs grant, context7+beta after adding beta/lookup, back to context7 after revoking beta; private never listed; explicit server 'private' list/read refused; beta read refused after revoke; server effects exactly [beta read, context7 query-docs]. Inner identity: the context7/query-docs grant does not run resolve-library-id or private/secret (no_grant); proxy inner identity covered by the contract (QA-T08-A proxy). Gateway checker lists the same set [mcp:beta, mcp:context7]. Definition: V3-4 (follows from code + the delegated decision; information for the plan owner, not a blocking decision).",
+      "D_tool_delivery": "Required: yes. Scratch D = worktree with src/agent/tool-delivery.ts at HEAD only. Registered network contract: 4 pass / 4 fail: 'QA-T08-H/F registered document MCP' (product-built context7 grant -> agent_tool_denied: no_grant), 'QA-T08-A registered proxy MCP' (product-built docsproxy/search -> no_grant), 'QA-T08-H/F registered MCP resources' (product server-less list -> 'No MCP resources available.'), 'QA-T08-F registered @mcp: mentions' (product read grant expands nothing). Units: 'QA-T08-H policy push', 'QA-T08-H/A MCP grant identity', 'QA-T08 the gateway checker and the engine authority give the same verdict' and the rewritten resume guard fail. In every case the hand-shaped engine policy still passes; only product-built MCP grants die, because the gateway's old shape {toolName originalName, owner server string, operation catalog op} can never equal the engine's {exposed name, object owner, JSON [server, tool]} (E1 dispatch.js policyGrantMatches ===). The only alternative inside todo-8 files was making the engine reinterpret the mis-shaped grant, which is a symptom workaround; with it absent, server-less synthesis under any grant-based definition is unconditionally empty for product grants, which plan line 288 forbids.",
+      "E_t07_order": "V3-3: t08 does not apply cleanly after t07 as-is (exact line numbers in dispatch.js); t07 applies cleanly after t08, and the contents are compatible (renumbered result byte-identical)."
+    },
+    "checks": {
+      "1_acceptance": "Met at the root cause (see B, C and V3-1/2): send-time hop checks fetcher.js checkAgentHop/pinnedRequest, policy rule dispatch.js resourceDecision, gateway rule agent-tool-adapters.ts:256-311, MCP list/read/mention resources.js, MCP grant identity dispatch.js isMcpGrant/mcpDispatch + tool-delivery.ts:95-99. External readOnly schema alone does not allow (contract document MCP sibling refused).",
+      "2_fail_before": "Scratch F (adapter, tool-delivery, tool-permissions and candidate manifest at HEAD; tests kept): t08 unit 1 pass / 24 fail for the targeted reasons; registered network contract fails in setup (no t08 fence in the engine). Scratch D and M give the targeted failures above.",
+      "3_engine_patch": "Lane candidate t02,t03,t05,t08 applies with src/engine/apply-patch.ts over E1 and gives dispatch.js bcee569c... = the manifest value; the network contract's buildEngineClone verifies all candidate hashes (green). Only test/fixtures/agent-isolation-candidate.manifest.json (and the t08 test files) reference the t08 patch. src/engine/compat.json, the gateway-port manifest, the baseline manifest, test/timing-sensitive.json and scripts/: no diff. Installed engine untouched (the fixture verifies its patched hashes before every clone).",
+      "4_reruns": "All exit 0, clean env -i, heavy test slot (see runs).",
+      "5_mutation": "Fresh seeds via the heavy mutation slot (default sample): gateway 364933997 killed 10/10 (101 candidates), engine 452120178 killed 10/10 (123 candidates), 0 survivors, excluded {} (no EQUIVALENT entries). Sentinels: attempt 3 claims 7 new cases all guards (24/33 across attempts, 73%) >= 20%. Evidence copied to attempt-3/verify-mutation-runs/.",
+      "6_home_isolation": "0 new names under ~/.senpi or ~/.zigmini since my marker (all 7 listed entries were born before it: ~/.senpi/agent, its config-reload.log, ~/.zigmini/logs/gateway.log, bridge.log, data/transcripts/main/2026-11-21.jsonl, data/gateway.sqlite, -wal; modified by the live production gateway/bridge/senpi, inferred). Nothing under ~/.zigmini/data opened; no production API call.",
+      "7_scope": "No skip/only/todo, no sleeps or setTimeout added in tests (grep 0), contract timeout equals neighbors (1_800_000), no scanner/baseline/allowlist/timing-list edits, no CHANGELOG.md or docs/patch-notes-next.md diff. Out-of-file edits: tool-delivery.ts (D: required), tool-permissions.ts (comment only), agent-tool-resume.guards.ts (assertion moved to the corrected shape, same strictness).",
+      "8_cleanup": "See cleanup_counts."
+    },
+    "adversarial": {
+      "malformed_input": "probe: ftp, credentials, decimal/hex IPv4, encoded paths refused in both checkers",
+      "prompt_injection": "model-chosen URLs/redirects and owner @mcp: text exercised; refused targets never sent",
+      "cancel_resume": "contract revoke-during-body and abort cases green (qa-plan)",
+      "stale_state": "revoke of beta tool grant drops beta from list/read at once (probe)",
+      "dirty_worktree": "judged uncommitted state; scratch copies only, worktree untouched (git status identical)",
+      "hung_commands": "rebinding request bounded by webfetch timeout 3 s",
+      "flaky_tests": "single runs green; no timing waits added",
+      "misleading_success_output": "effects counted from fixture server logs and gateway call counters, not tool return text",
+      "repeated_interruptions": "not applicable beyond revoke/abort"
+    },
+    "runs": [
+      {
+        "name": "qa-plan",
+        "cmd": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 49
+      },
+      {
+        "name": "t08-adapters",
+        "cmd": "bun test test/unit/agent-isolation-t08.test.ts test/unit/agent-tool-adapters.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 10
+      },
+      {
+        "name": "dependent",
+        "cmd": "bun test test/unit/agent-tool-resume.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-delivery-recovery.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-collaboration-baseline.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 1
+      },
+      {
+        "name": "t03-t05",
+        "cmd": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 12
+      },
+      {
+        "name": "agent-web",
+        "cmd": "bun test test/unit/agent-web.test.ts test/unit/agent-tool-web.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 0
+      },
+      {
+        "name": "todo6-harness",
+        "cmd": "bun test test/contract/harness-cleanup.contract.test.ts",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 8
+      },
+      {
+        "name": "tsc",
+        "cmd": "bunx tsc --noEmit",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 1
+      },
+      {
+        "name": "mutation",
+        "cmd": "bun run test:mutation agent-isolation-t08",
+        "exit": 0,
+        "disk_gb": "103",
+        "secs": 2261
+      },
+      {
+        "name": "probe",
+        "cmd": "bun test <verifier temp>/probe.inproc.ts",
+        "exit": 0,
+        "disk_gb": "96",
+        "secs": 8
+      },
+      {
+        "name": "d-units",
+        "cmd": "bun test test/unit/agent-isolation-t08.test.ts test/unit/agent-tool-resume.test.ts",
+        "exit": 1,
+        "disk_gb": "96",
+        "secs": 10
+      },
+      {
+        "name": "d-network",
+        "cmd": "bun test ./test/contract/agent-tool-network.contract.inproc.ts",
+        "exit": 1,
+        "disk_gb": "96",
+        "secs": 5
+      },
+      {
+        "name": "f-units",
+        "cmd": "bun test test/unit/agent-isolation-t08.test.ts",
+        "exit": 1,
+        "disk_gb": "96",
+        "secs": 13
+      },
+      {
+        "name": "f-network",
+        "cmd": "bun test ./test/contract/agent-tool-network.contract.inproc.ts",
+        "exit": 1,
+        "disk_gb": "96",
+        "secs": 6
+      },
+      {
+        "name": "m-network",
+        "cmd": "bun test ./test/contract/agent-tool-network.contract.inproc.ts",
+        "exit": 1,
+        "disk_gb": "96",
+        "secs": 48
+      }
+    ],
+    "run_notes": "prefix: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- ...; d-*/f-*/m-* ran in scratch clones under my temp root; mutation secs include ~36 min queue wait (actual 58 s). Expected exits: d-*, f-*, m-network = 1 by design. Free disk 96-103 GiB.",
+    "mutation_seeds": {
+      "gateway": 364933997,
+      "engine": 452120178,
+      "mutants": 20,
+      "survivors": 0,
+      "equivalent_excluded": 0
+    },
+    "cleanup_counts": {
+      "processes": 0,
+      "listening_sockets": 0,
+      "launchd_test_labels": 0,
+      "temp_folders_left": 0,
+      "moved_to_trash": 2
+    },
+    "repro": "B/C: bun test <probe>.inproc.ts from the worktree root under the heavy prefix (probe = startAgentToolEngine registered + mcpServers, enginePolicy product grants, agentNetwork.lookup map incl. a rebinding name). D: copy worktree, git show HEAD:src/agent/tool-delivery.ts over it, bun test ./test/contract/agent-tool-network.contract.inproc.ts. E: applyPatch over E1 in order t02,t03,t05,t07,t08 -> patch_context_mismatch dispatch.js; t08 dispatch hunks +37 or order t08 before t07 -> dispatch.js 3190cc65..."
+  }
+}

@@ -434,7 +434,9 @@ export class AgentToolPermissionStore {
 				);
 			`);
 			// Step 2 (294 resources): the approved resources of each grant. Existing rows stay NULL (legacy, no resources), so
-			// an upgrade never widens them: a scoped tool class denies a grant without resources.
+			// an upgrade never widens them: a scoped tool class denies a grant without resources, except what the operator decision
+			// 2026-11-21 lets such a grant cover (webfetch/web_search public targets, a document MCP tool, the MCP resource tools on the
+			// servers of the agent's MCP tool grants; host/omo-bridge/agent-tool-adapters.ts unnamedCovers and the engine's t08 patch).
 			const grantColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_grants)").all();
 			if (!grantColumns.some((column) => column.name === "resources_json")) this.db.exec("ALTER TABLE agent_tool_grants ADD COLUMN resources_json TEXT");
 			// Step 3 (294 item 11): one migration card per agent and lifecycle; a cancelled card leaves room for a new one.

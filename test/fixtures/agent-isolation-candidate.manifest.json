@@ -7,7 +7,8 @@
   "patches": [
     "omo-5.1.51-agent-isolation-t02.patch",
     "omo-5.1.51-agent-isolation-t03.patch",
-    "omo-5.1.51-agent-isolation-t05.patch"
+    "omo-5.1.51-agent-isolation-t05.patch",
+    "omo-5.1.51-agent-isolation-t08.patch"
   ],
   "files": [
     {
@@ -18,7 +19,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
       "originalSha256": "0966ee6a7e3ddaab8242fce7cba75e7a83af64e97a3e08bcd5ab1b8ea4248365",
-      "patchedSha256": "4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71"
+      "patchedSha256": "bcee569cd0f7c5b9323dc5e80beb622c46e047a3df49d3b15b9a44b3ebc2f444"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
@@ -48,7 +49,32 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
       "originalSha256": "26a8dc24d602b74bac72f089471c71f8145091ac18ced3b8a089b31da33f3e06",
-      "patchedSha256": "7712cebef55b593cc575056b4f258f47b0fb017f5b97a4ecfa1d7492a5a6d630"
+      "patchedSha256": "e0b4afe04d8e04bb89b30806d0c6e4b8f41894d9574a9bf6776774b394b8b873"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+      "originalSha256": "4513c0bdfb0b2dbbdeea4e1e3e7fa5228bbcd39d6ca29723ae70969f7562b62f",
+      "patchedSha256": "a61a729c18a31b9b5400c3a9714199c51545083d5f219cff56805faf8e122c14"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+      "originalSha256": "a23603c522d85f30c8fa3841666cf7011c36de81ae375a06ccf1e77a512e9fa0",
+      "patchedSha256": "d8b07c5f87240e6327cdc9eb07a39782d6e6c0c11f63d7f1632b63fef3594458"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+      "originalSha256": "14076e1858c81956a576e379fb72750bada856d40ff9330e91fc93f2da2b5a2c",
+      "patchedSha256": "2d396a01e5c33bd4010ab15cc80cba22fb135c028a4434b4f7ab0e07e778f0a3"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+      "originalSha256": "00c50ae4efebdab77badfabab9fa755874855ea1f4b745dbca1cff5a69615a40",
+      "patchedSha256": "fdb4d4b7cc06c592f3f8979a861525c00ba3eb8c70e00b444c767f16cb6caabe"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+      "originalSha256": "ba73cf268ffbc69d7b9c41666036e276dd5aaf29497246bab6f539f7d26c846c",
+      "patchedSha256": "85a0ea7fda6a59b379f2e0e8befbe405836ab5f9d80f0055a086f59d09ec9927"
     }
   ]
 }

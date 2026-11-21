@@ -392,6 +392,11 @@ export interface AgentToolEngineOptions {
 	readonly source?: string;
 	readonly patchDir?: string;
 	readonly candidateManifest?: string;
+	/**
+	 * Agent isolation todo 8: local stdio MCP servers of the engine (written to its agent folder's mcp.json). Only when this is set is
+	 * the built-in mcp extension enabled; every other contract keeps it disabled as before.
+	 */
+	readonly mcpServers?: Readonly<Record<string, Json>>;
 }
 /** A call the fixture gateway answered; `body` is the JSON answer of an /internal/agent-tools route. */
 export interface GatewayCall { readonly path: string; readonly status: number; readonly body: unknown }
@@ -581,7 +586,8 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 			servers.push({ server: gateway, port: gateway.port! });
 		}
 		writeFileSync(join(temp, "agent/settings.json"), JSON.stringify({ snapshot: false, defaultProvider: "openai", defaultModel: MODEL.id,
-			disabledBuiltinExtensions: ["mcp"], compaction: { speculativeEnabled: false, idleCompactionEnabled: false }, retry: { enabled: false } }));
+			disabledBuiltinExtensions: options.mcpServers ? [] : ["mcp"], compaction: { speculativeEnabled: false, idleCompactionEnabled: false }, retry: { enabled: false } }));
+		if (options.mcpServers) writeFileSync(join(temp, "agent/mcp.json"), JSON.stringify({ mcpServers: options.mcpServers }));
 		process.chdir(work);
 		for (const key of ["ZIGMINI_HOME", "ZGW_HOME", "ZGW_PORT", "ZGW_WORK_URL", "ZGW_OMO_TOKEN_FILE", "ZGW_OMO_BIN"]) delete process.env[key];
 		Object.assign(process.env, { HOME: join(temp, "home"), OMO_CODING_AGENT_DIR: join(temp, "agent"),

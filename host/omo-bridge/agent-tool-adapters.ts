@@ -17,6 +17,7 @@
  */
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
+import { isIP } from "node:net";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { authorizeTool, describeTool } from "../../src/agent/tool-catalog.ts";
 import type { AgentAccessView, DenyReason, RegisteredToolMeta, ToolDescriptor, ToolGrant } from "../../src/agent/tool-permission-types.ts";
@@ -29,7 +30,8 @@ export interface ScopedGrant extends ToolGrant {
 
 /**
  * The adapter grants from the real ledger rows (AgentToolPermissionStore.policyGrants). A legacy row without stored
- * resources (null) gets none: it still covers resource-free classes as before, but every scoped class denies it.
+ * resources (null) gets none: it still covers resource-free classes as before, and a scoped class denies it unless the class
+ * says what a grant naming nothing covers (AgentToolAdapters unnamedCovers: web, document MCP, MCP resources).
  */
 export function ledgerGrants(rows: readonly (ToolGrant & { readonly resources?: readonly string[] | null })[]): ScopedGrant[] {
 	return rows.map((row) => ({
@@ -165,7 +167,64 @@ export function htmlPaths(html: string): string[] {
 	return [...html.matchAll(/\bsrc\s*=\s*["'](\/[^"']+)["']/g)].map((match) => match[1] as string);
 }
 
+/** Protected IPv4 ranges as numeric octets of the base address and the prefix length (compared as numbers, like src/enroll.ts). */
+const IPV4_PROTECTED: readonly (readonly [readonly number[], number])[] = [
+	[[0, 0, 0, 0], 8], [[10, 0, 0, 0], 8], [[100, 64, 0, 0], 10], [[127, 0, 0, 0], 8], [[169, 254, 0, 0], 16], [[172, 16, 0, 0], 12], [[192, 0, 0, 0], 24],
+	[[192, 0, 2, 0], 24], [[192, 88, 99, 0], 24], [[192, 168, 0, 0], 16], [[198, 18, 0, 0], 15], [[198, 51, 100, 0], 24], [[203, 0, 113, 0], 24],
+	[[224, 0, 0, 0], 4], [[240, 0, 0, 0], 4],
+];
+const octetsNumber = (octets: readonly number[]) => octets.reduce((value, octet) => value * 256 + octet, 0);
+const ipv4Number = (address: string) => octetsNumber(address.split(".").map(Number));
+const ipv4Prefix = (value: number, bits: number) => Math.floor(value / 2 ** (32 - bits));
+const ipv4Protected = (address: string) => IPV4_PROTECTED.some(([base, bits]) => ipv4Prefix(ipv4Number(address), bits) === ipv4Prefix(octetsNumber(base), bits));
+const embeddedIpv4 = (high: number, low: number) => `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+function ipv6Protected(address: string): boolean {
+	let text = address;
+	const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
+	if (dotted) {
+		const value = ipv4Number(dotted[1] as string);
+		text = `${text.slice(0, -(dotted[1] as string).length)}${Math.floor(value / 65536).toString(16)}:${(value % 65536).toString(16)}`;
+	}
+	const [head = "", tail] = text.split("::");
+	const left = head === "" ? [] : head.split(":");
+	const right = tail === undefined || tail === "" ? [] : tail.split(":");
+	const g = [...left, ...(tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill("0")), ...right].map((group) => Number.parseInt(group, 16));
+	const at = (i: number) => g[i] ?? 0;
+	if (g.slice(0, 6).every((group) => group === 0)) return true;
+	if (g.slice(0, 5).every((group) => group === 0) && at(5) === 0xffff) return ipv4Protected(embeddedIpv4(at(6), at(7)));
+	if (at(0) === 0x64 && at(1) === 0xff9b && g.slice(2, 6).every((group) => group === 0)) return ipv4Protected(embeddedIpv4(at(6), at(7)));
+	if (at(0) === 0x2002) return ipv4Protected(embeddedIpv4(at(1), at(2)));
+	if (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;
+	return (at(0) & 0xfe00) === 0xfc00 || (at(0) & 0xffc0) === 0xfe80 || (at(0) & 0xffc0) === 0xfec0 || (at(0) & 0xff00) === 0xff00;
+}
+
+/**
+ * A host no web tool may reach, whatever the grant (todo 8, the same table as the engine's network fence): local names, and literal
+ * addresses that are not public internet addresses (loopback, private, shared, link-local, reserved, IPv4-mapped or embedded forms).
+ * The URL parser has already turned numeric and hex IPv4 forms into dotted ones.
+ */
+export function protectedHost(hostname: string): boolean {
+	const host = hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
+	if (host === "localhost" || [".localhost", ".local", ".internal"].some((suffix) => host.endsWith(suffix))) return true;
+	const family = isIP(host.split("%")[0] as string);
+	if (family === 4) return ipv4Protected(host);
+	return family === 6 && ipv6Protected(host.split("%")[0] as string);
+}
+
+/** The credential pages of src/agent/aside-targets.ts, matched on the decoded path so `%6Cogin` and `%256Cogin` are `login` too. */
+const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
+function decodedPath(pathname: string): string {
+	let path = pathname;
+	for (let round = 0; round < 3; round++) {
+		try { path = decodeURIComponent(path); } catch { break; }
+	}
+	return path;
+}
+
 type Resolved = { readonly resources: string[] } | { readonly deny: AdapterDeny };
+
+/** The engine web tools whose grant naming no site covers every public target (operator decision 2026-11-21). */
+const WHOLE_WEB_TOOLS: readonly string[] = ["webfetch", "web_search"];
 
 export class AgentToolAdapters {
 	private readonly realpath: (path: string) => string;
@@ -199,8 +258,55 @@ export class AgentToolAdapters {
 	url(raw: unknown): Resolved {
 		const value = str(raw);
 		if (value === null || originOf(value) === null) return { deny: "invalid_target" };
-		if (isProtectedUrl(value, this.deps.gatewayOrigins)) return { deny: "protected_origin" };
-		return { resources: [`origin:${originOf(value)}`] };
+		const target = new URL(value);
+		if (target.username !== "" || target.password !== "") return { deny: "invalid_target" };
+		if (isProtectedUrl(value, this.deps.gatewayOrigins) || protectedHost(target.hostname) || CREDENTIAL_PATH.test(decodedPath(target.pathname))) {
+			return { deny: "protected_origin" };
+		}
+		return { resources: [`origin:${target.origin}`] };
+	}
+
+	/**
+	 * The `mcp:` servers this tool's effective grants allow: what mcp_list_resources without a server may list (never every server).
+	 * A grant naming servers allows those; a grant naming none allows the servers of the agent's MCP tool grants (mcpToolServers).
+	 */
+	private mcpServers(ctx: AdapterContext, d: ToolDescriptor): string[] {
+		const effective = ctx.ceiling === null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);
+		const own = effective.filter((g) => g.toolKey.sourceKind === d.key.sourceKind && g.toolKey.ownerId === d.key.ownerId
+			&& g.toolKey.originalName === d.key.originalName);
+		return [...new Set(own.flatMap((g) => (g.resources.length > 0 ? g.resources.filter((resource) => resource.startsWith("mcp:")) : this.mcpToolServers(ctx))))].sort();
+	}
+
+	/**
+	 * The servers whose MCP tools the agent holds now (an active grant of this agent, lifecycle and authority epoch, within the
+	 * ceiling): the "allowed servers" of an MCP resource grant that names none, as the engine derives them from the pushed policy.
+	 */
+	private mcpToolServers(ctx: AdapterContext): string[] {
+		const { view } = ctx;
+		const effective = ctx.ceiling === null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);
+		return effective.filter((g) => g.toolKey.sourceKind === "mcp" && g.state === "active" && g.agentId === view.agentId
+			&& g.incarnation === view.lifecycleEpoch && g.authorityEpoch === view.authorityEpoch).map((g) => `mcp:${g.toolKey.ownerId}`);
+	}
+
+	/**
+	 * What a grant that names no resource covers (operator decision 2026-11-21, plan BC3), checked after resources() refused the
+	 * protected targets: webfetch and web_search every public target, a document MCP tool its own provider, an MCP resource tool the
+	 * servers of the agent's MCP tool grants. Every other scoped class: nothing (empty intersection).
+	 */
+	private unnamedCovers(ctx: AdapterContext, d: ToolDescriptor, wants: readonly string[]): boolean {
+		if (d.restrictionAdapter === "web_origin") {
+			return d.key.sourceKind === "mcp" || (d.key.sourceKind === "builtin" && d.key.ownerId === "engine" && WHOLE_WEB_TOOLS.includes(d.key.originalName));
+		}
+		const servers = this.mcpToolServers(ctx);
+		return d.restrictionAdapter === "mcp_resource" && wants.every((want) => servers.includes(want));
+	}
+
+	/**
+	 * A grant naming resources covers exactly what it names; one naming none covers what unnamedCovers gives its class. A call that
+	 * touches no resource (a resource-free class) is covered by its grant either way.
+	 */
+	private grantCovers(ctx: AdapterContext, d: ToolDescriptor, grant: ScopedGrant, wants: readonly string[]): boolean {
+		return grant.resources.length > 0 || wants.length === 0 ? this.covered(grant, wants) : this.unnamedCovers(ctx, d, wants);
 	}
 
 	/** Resources one call touches, by the descriptor's restriction adapter. */
@@ -239,6 +345,10 @@ export class AgentToolAdapters {
 				return "deny" in files ? files : { resources: [...files.resources, "display:self"] };
 			}
 			case "mcp_resource": {
+				if (a.server === undefined && name === "mcp_list_resources") {
+					const servers = this.mcpServers(ctx, d);
+					return servers.length === 0 ? { deny: "scope_not_granted" } : { resources: servers };
+				}
 				const server = str(a.server);
 				return server === null ? { deny: "invalid_target" } : { resources: [`mcp:${server}`] };
 			}
@@ -325,7 +435,7 @@ export class AgentToolAdapters {
 				last = base;
 				continue;
 			}
-			if (!this.covered(grant, resolved.resources)) {
+			if (!this.grantCovers(ctx, descriptor, grant, resolved.resources)) {
 				last = { decision: "deny", reason: "scope_not_granted" };
 				continue;
 			}
@@ -358,16 +468,17 @@ export class AgentToolAdapters {
 		if (outcome.decision === "deny") throw new AdapterDenied(outcome.reason);
 		const effective = ctx.ceiling === null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);
 		const scope = outcome.grantId === null ? null : effective.find((g) => g.id === outcome.grantId) ?? null;
+		const { descriptor } = outcome;
 		const guard: AdapterGuard = {
 			url: (url) => {
 				const one = this.url(url);
 				if ("deny" in one) throw new AdapterDenied(one.deny);
-				if (scope === null || !this.covered(scope, one.resources)) throw new AdapterDenied("scope_not_granted");
+				if (scope === null || !this.grantCovers(ctx, descriptor, scope, one.resources)) throw new AdapterDenied("scope_not_granted");
 			},
 			path: (path) => {
 				const one = this.path(ctx, path);
 				if ("deny" in one) throw new AdapterDenied(one.deny);
-				if (scope === null || !this.covered(scope, one.resources)) throw new AdapterDenied("scope_not_granted");
+				if (scope === null || !this.grantCovers(ctx, descriptor, scope, one.resources)) throw new AdapterDenied("scope_not_granted");
 			},
 			nested: (inner, innerExecute) => this.run({ ...ctx, ceiling: effective }, inner, innerExecute, depth + 1),
 			child: (requestedTools) => childGrants(effective, requestedTools),
