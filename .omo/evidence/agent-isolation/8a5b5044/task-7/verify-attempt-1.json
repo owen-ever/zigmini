@@ -1,0 +1,173 @@
+{
+  "AdversarialVerify": {
+    "status": "final",
+    "verdict": "needs-fix",
+    "confidence": 0.88,
+    "failure_class": "implementation (D: release does not stop escaped descendants; recreated root leaks) + harness (A: home guard exemptions weaken the production-home guard)",
+    "completed_by": "attempt-1 completion verifier (previous session paused on disk; its partial file merged here unchanged except A and D)",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t07",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t07 (verified)",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8 (verified; t07 change uncommitted: 8 tracked files, 461+/10-, plus 4 untracked files)",
+    "change_unchanged_since_partial": "git diff --stat: 8 tracked files, 461+/10-, same 4 untracked product/test files (patch, restricted-exec inproc contract, mutation test, t07 guards); no re-run of checks recorded in the partial",
+    "engine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline patched hashes verified by buildEngineClone) + candidate t02, t03, t05, t07",
+    "verifier_evidence_dir": ".omo/evidence/agent-isolation/8a5b5044/task-7/verify-attempt-1/ (logs/, mutation-runs/, repro/)",
+    "blocking_findings": [
+      "A",
+      "D"
+    ],
+    "findings": [
+      {
+        "id": "A",
+        "severity": "blocking (test weakened)",
+        "status": "confirmed by run (re-confirmed 2026-11-21 by attempt-1 completion)",
+        "where": "test/fixtures/agent-tool-engine.ts:241-245",
+        "claim": "The home guard exemptions `(allow process-exec (literal \"/usr/bin/sandbox-exec\") (with no-sandbox))` and the same for /usr/bin/trash weaken the production-home guard for every test that uses it.",
+        "evidence": "repro/check-a-guarded.ts applied homeGuardProfile to a scratch fake home (never the real home). HEAD profile: direct write SIGKILL; `sandbox-exec -p '(version 1)(allow default)' sh -c 'echo x > <home>/f'` exit 71 'sandbox_apply: Operation not permitted', no file; `/usr/bin/trash <home>/secret.txt` SIGKILL, file kept. t07 profile: direct write still SIGKILL, but sandbox-exec with a permissive profile exit 0 and wrote the file inside the guarded home, and trash exit 0 and moved the guarded file out (to ~/.Trash). So any code under test (the executor itself, src/housekeeping/trash.ts:11 TRASH_BIN, or an engine path) can write under or remove files from the real ~/.senpi or ~/.zigmini through these two binaries without the guard killing it. The guard no longer checks the code under test independently.",
+        "strict_design": "Remove both exemptions. (1) Trash: the executor already takes `deps.trash`; in the fixture, inject a rename into ~/.Trash (already readWrite in the guard spec) or into a fixture-owned trash folder, so /usr/bin/trash never runs from a guarded process. (2) sandbox-exec: make the sandbox-exec binary an executor dependency and point it, in the fixture, at a fixture-owned wrapper started before the guard (or the existing reaper started first, over IPC). The wrapper accepts only `-f <repo>/host/omo-bridge/agent-execution.sb -D WORK_ROOT=<realpath inside a fixture-owned temp root> -D INTERPRETER=/bin/bash|<pwsh> -D INTERPRETER_DIR=...`, refuses `-p` and any other profile, and runs /usr/bin/sandbox-exec with that profile plus the guard's `(deny file-read-data file-write* (subpath <real home>) (with send-signal SIGKILL))` appended (last match wins; WORK_ROOT is outside the home), so the confined process keeps the kill-on-access guard. Every other exec stays guarded exactly as on HEAD.",
+        "reconfirm": {
+          "log": "verify-attempt-1/logs/check-a-rerun.log",
+          "driver": "verify-attempt-1/repro/check-a-driver.sh",
+          "repro": "verify-attempt-1/repro/check-a-guarded.ts (HOME expanded at run time only)",
+          "fixture_lines": "test/fixtures/agent-tool-engine.ts:241-245 (comment 241-242, sandbox-exec exemption 243, trash comment 244, trash exemption 245), unchanged since the partial",
+          "results": {
+            "head": {
+              "direct": "SIGKILL, no file",
+              "sandbox_exec_permissive": "exit 71 sandbox_apply: Operation not permitted, no file",
+              "trash": "SIGKILL, secret kept"
+            },
+            "t07": {
+              "direct": "SIGKILL, no file",
+              "sandbox_exec_permissive": "exit 0, via-sandbox-exec.txt written inside the guarded scratch home",
+              "trash": "exit 0, guarded scratch secret.txt moved out"
+            }
+          }
+        }
+      },
+      {
+        "id": "B",
+        "status": "confirmed by code trace + runs (managed); inferred (legacy)",
+        "result": "No managed-session path found that launches without the executor.",
+        "trace": [
+          "Marker: main.js createRuntime sets requireExternalPermissionAuthority(sessionManager, managedAuthority) before extensions run (t02, candidate dist/main.js:773-775); dispatch restrictedExecutor returns the registered executor, else REFUSING_EXECUTOR for a marked session (t07 patch line 17).",
+          "Core bash/powershell tool: restrictedExecutor(ctx.sessionManager) (patch line 108); powershell always refused in production because agent-control passes no powershellPath (agent_exec_powershell_missing).",
+          "Raw RPC bash: agent-session executeBash uses this.sessionManager (patch line 131); the gateway never sends raw RPC bash (no `bash` RPC in src/ or host/).",
+          "PTY bash, background bash, command monitor and monitor restore: all go through spawnCommandSession (terminal bash.js:204/332, monitor.js:34, durable-command.js:90) -> spawn.js restrictedExecutor(ctx.getSessionContext().sessionManager) (patch line 151). Restore runs in the terminal extension's session_start after state.ctx = ctx (extension.js:120, restore-session.js:67), so a managed session restoring before agent-control installs its executor (agent-control.ts:990) gets REFUSING_EXECUTOR: the monitor is reported lost (fail-closed, functional loss, inferred).",
+          "Codemode eval: QuickJS only; nested tools.bash/monitor reach the same tool executes with the eval call's ctx (registered contract case T07-H eval: nested-home=<root>, kind bash).",
+          "Runs: V1 (engine without t07) and V2 (agent-control as on HEAD) both fail the registered contract (see fail-before)."
+        ],
+        "residuals": [
+          "Inferred: agentMode 'legacy' agents (src/hub.ts:3905,3934) are registered agents without the managed marker. For them restrictedExecutor returns undefined until agent-control's session_start reaches agent-control.ts:990 (after an awaited definition fetch); a throw before that leaves native launches. They cannot request exec tools (agent-control.ts:655 managed only), so this is a residual, not a todo 7 acceptance miss (todo 7 says 'managed').",
+          "Inferred: a tool-child runtime (--tool-runtime / its env) runs terminal jobs in a process without the registry; production launchArgs (src/engine/omo-ai.ts:32-34) do not pass it."
+        ]
+      },
+      {
+        "id": "C",
+        "status": "executor claim REFUTED as worded; narrower defect CONFIRMED on clean HEAD 6f449242",
+        "evidence": "repro/check-c-verify-c-readwrite.contract.inproc.ts on a git-archive export of 6f449242 (logs/verify-c-head-2.log). With owner grants for read and write: read MEMORY.md returned its content, write landed in knowledge/outputs (so owner-granted read/write ARE exposed and work; they are BASE_TOOLS, agent-control.ts:68 at HEAD). Without grants: read is held (permission_pending) and NO owner card arrives, while the control (ungranted webfetch) gets its card (HTTP 200).",
+        "cause": "Confirmed by code + run: the collaboration file boundary re-registers read/write/edit (host/omo-bridge/agent-collaboration-files.ts:159-161, installed from host/omo-bridge/agent-control.ts:964 at HEAD), so the winning registration is the gateway extension (sourceInfo path agent-control.ts, source cli), while the catalog row is builtin/engine (src/agent/tool-catalog.ts:26-27). agentRefusal returns tool_changed (agent-control.ts:666-669 at HEAD); cardRequest refuses the card (agent-control.ts:681-683) and the tool exposure filter drops the names (agent-control.ts:759).",
+        "impact_on_t07": "The executor's choice to read grants from grantedTools.pushed (agent-control.ts:890) instead of names is a reasonable workaround; copy/publish use the descriptor core, not the read/write registration."
+      },
+      {
+        "id": "D",
+        "severity": "blocking (todo 7 must-do 'link descendant termination to the execution registry' and QA-T07-F 'descendant retention: owned process/root cleaned up')",
+        "status": "CONFIRMED by runtime probe (2 runs) through the real createRestrictedExecutor with its default stopOwnedProcesses and moveToTrash, real env -i + sandbox-exec + agent-execution.sb launch argv",
+        "verified_earlier": "Release order stop -> publish -> trash (agent-execution.ts:253-291); single-link regular files only (agent-execution.ts:224, links/FIFOs refused with reasons); publish through the descriptor core + write boundary (agent-control.ts:896-905); re-run QA green (qa-plan-t06.log).",
+        "where": [
+          "host/omo-bridge/agent-execution.ts:298-315 ownedProcesses: finds processes only by cwd inside the root (lsof -d cwd, :303) plus ppid descendants of those (ps -axo pid,ppid, :308). A process that chdirs out and whose parent exits (reparented to launchd, ppid 1) matches neither.",
+          "host/omo-bridge/agent-execution.ts:279 release calls stop(root) once; :281 trashes the root; :171 docstring claims 'Its release stops every process left in the root'.",
+          "host/omo-bridge/agent-execution.sb:34-36 (allow file-write* (subpath (param \"WORK_ROOT\"))): WORK_ROOT is a path, so a surviving process can mkdir the same path again after the root is moved away and write there without limit.",
+          "host/omo-bridge/agent-control.ts:893 production parent is realpathSync(tmpdir()), so the recreated root lands in the shared $TMPDIR and is never trashed (release runs once).",
+          "Tests miss it: test/contract/agent-tool-restricted-exec.contract.inproc.ts:182 uses 'nohup sleep &' (cwd stays in root, found by lsof); test/unit/agent-isolation-t07.guards.ts:255 chdirs out but the parent stays alive ('wait'), so the ppid walk finds it."
+        ],
+        "probe": {
+          "scripts": [
+            "verify-attempt-1/repro/check-d-descendant-probe.ts",
+            "verify-attempt-1/repro/check-d-descendant-probe-net.ts"
+          ],
+          "logs": [
+            "verify-attempt-1/logs/check-d-probe-1.log",
+            "verify-attempt-1/logs/check-d-probe-2-net.log"
+          ],
+          "method": "Agent command (inside the launch): /usr/bin/perl POSIX fork + setsid + fork, chdir '/', stdio to /dev/null, exec /bin/bash payload; the shell waits for the descendant's pid file, then exits 0. The probe then calls launch.release({exitCode}) exactly as the engine does.",
+          "at_release": "descendant alive, ppid 1, new session, cwd '/'",
+          "release_result": "stopped: 0 (both runs); released event emitted; root moved to the Trash (recreated folder later held only the descendant's new files, not desc.pid/late-0.txt, so the original was moved)",
+          "after_release_capabilities": {
+            "process_survives": "CONFIRMED: alive after release, still running 'sleep 60' seconds later; only the probe's own SIGKILL ended it (no executor/engine timeout applies once the command 'ended')",
+            "recreate_work_root": "CONFIRMED: mkdir -p WORK_ROOT exit 0; wrote result.txt and outputs/after-release.txt; folder left in the parent (2 runs, 2 leftover roots)",
+            "write_outside_root": "CONFIRMED DENIED: write to a sibling of the parent -> 'Operation not permitted', file absent",
+            "network": "CONFIRMED DENIED: bash /dev/tcp to a 127.0.0.1 listener and to 1.1.1.1:80 -> 'connect: Operation not permitted'; nc -z 127.0.0.1 exit 1; listener hits 0. (Run 1 used curl, which failed earlier on openssl.cnf read denial, so run 2 re-tested at socket level.)",
+            "read_home": "CONFIRMED DENIED for data: cat of a marker file under ~/Developer exit 1; ls ~ exit 1. Metadata allowed: test -e on the marker exit 0 (agent-execution.sb:17 file-read-metadata everywhere, pre-existing)."
+          },
+          "inferred": [
+            "Inferred: the escaped process is alive during publishOutputs (agent-execution.ts:280), so it can add or replace files under outputs/ between stop and publish; run 1/2 published outputs/late-0.txt written by the escaped process (written before the shell exited, so the race itself is not proven).",
+            "Inferred: with no lifetime bound, an escaped process can fill the shared $TMPDIR volume through the recreated root (disk exhaustion), and it keeps a CPU slot indefinitely."
+          ]
+        },
+        "impact": "Confidentiality boundary holds (no network, no home data, no writes outside WORK_ROOT path), but lifecycle containment fails: a managed agent can leave an unbounded confined process and an untracked folder in shared $TMPDIR after every command.",
+        "strict_design_hint": "Make stopping independent of cwd/ppid: e.g. a reaper started as the first process inside the same sandbox-exec instance that owns the command and kills all same-sandbox processes on release (signal target same-sandbox is already allowed), or enumerate pids whose sandbox is this launch (unique per-launch profile parameter); and stop a recreated root by keeping a non-writable placeholder or by allowing writes only below a root that release removes atomically. Add a contract case: setsid/double-fork + chdir '/' + parent exit -> released.stopped >= 1, root absent, process count 0."
+      },
+      {
+        "id": "E",
+        "status": "confirmed by code + registered run",
+        "evidence": "isolate:false: eval-tool.ts refuses explicit params.isolate === false (patch line 265); parseEvalRequest rejects non-boolean isolate. Caps: run-eval-cell.ts passes agentSandboxLimits(resolveSandbox(settings), ctx) (patch line 304); resolveSandbox reads SENPI_CODEMODE_SANDBOX_MEMORY_MB and settings first, then Math.min caps at 64 MiB / 300 s (patch line 273); sandbox-cell.ts uses only options.sandbox for timeoutMs/memoryLimitBytes, so nothing raises it later. V1 fail-before shows the old engine ran the isolate:false request ('ran-unisolated') instead of refusing it."
+      },
+      {
+        "id": "F",
+        "status": "confirmed by run",
+        "evidence": "buildEngineClone (repo applier) built t02,t03,t05,t07 on an APFS clone of zgw.8 and all 14 candidate files match originalSha256 and patchedSha256. Applying t02,t03,t05 only gives HEAD's hashes (agent-session.js f54d8952..., dispatch.js 4ef003dc...); adding t07 gives 0b6e2ea0... and 437430aa... as listed. Out-of-order (t07 alone, t07 first, t02,t07,t03,t05) fails patch_context_mismatch. Other HEAD entries unchanged. src/engine/compat.json, the gateway-port manifest and the baseline manifest: no diff vs 6f449242. Installed engine: baseline patched hashes verified on the source; no ~/.zigmini/omo entry newer than the verifier marker."
+      },
+      {
+        "id": "G",
+        "status": "checked (names and timestamps only)",
+        "evidence": "find ~/.senpi ~/.zigmini -newer <marker 04:22:03> -not -path '*/heavy-slots*': 216 names. ~/.zigmini: logs/gateway.log (04:51), logs/bridge-b.log (05:10), data/gateway.sqlite, -shm, -wal, data/transcripts/main/2026-11-21.jsonl (names only; ~/.zigmini/data never opened). The executor's git-guard/state/pass entry is 03:03:24, before this verifier's marker. ~/.senpi: ~/.senpi/agent/cache/extension-modules (207 files modified 04:45) and ~/.senpi/agent/logs/config-reload.log (05:01:39).",
+        "attribution": "Inferred not this verifier: every verifier test process ran under the kernel home guard, which kills a writer under the real home (no run was killed except one aborted start in a temp-folder copy, exit 137, which wrote nothing). The 04:45 cache batch follows a senpi RPC host started at 04:44:39 (pid 24047, ~/.omo/agent rpc shards), not started by this verifier; earlier identical batches (189 files at 22:26, 23:50, 01:31) predate this work. config-reload.log 05:01:39 overlaps the verifier's mutation run window (05:00:59-05:02:00), so that one is not excluded by timing alone. Production gateway/bridge write the ~/.zigmini entries while running; no verifier run called production."
+      },
+      {
+        "id": "H",
+        "status": "confirmed by run",
+        "evidence": "Clean HEAD 6f449242 export: test/unit/agent-collaboration-tool-permission.test.ts -> 10 pass / 2 fail; Q07-T8 409 !== 200, Q07-T11 409 !== 400 (logs/h-head-q07.log). Same assertions and values as the executor's t07-tree log (task-7/logs/regression-final.log). Pre-existing, not caused by t07."
+      },
+      {
+        "id": "MUT-SCOPE",
+        "severity": "note",
+        "status": "confirmed by reading test/mutation/agent-isolation-t07.test.ts",
+        "evidence": "Mutation regions cover host/omo-bridge/agent-execution.ts and the t07 dispatch.js hunk only, with RELATIONAL_FLIP and NUMBER_SHIFT. The agent-control.ts changes and the spawn.js, core bash.js, agent-session.js, eval-tool.ts and run-eval-cell.ts hunks are covered by the registered contract only, not by mutation sentinels."
+      }
+    ],
+    "brief_checks": {
+      "1_acceptance": "Met for managed sessions: network/socket/Apple Events/ptrace deny (agent-execution.sb deny network*, appleevent-send, mach-priv-task-port; QA-T07-A runs), home/settings/profile file data deny (QA-T07-A), publish via file adapter (agent-control.ts:896-905), pre-abort spawn 0 (agent-execution.ts:260; engine prepareRestrictedLaunch). Note: agent-execution.sb:17 allows file-read-metadata everywhere (stat of home paths possible; pre-existing profile line, metadata only). Runtime probe D confirms network deny, home data deny and write confinement also hold for an escaped descendant after release; but the todo 7 must-do 'link descendant termination to the registry' / QA-T07-F 'descendant retention cleaned up' FAILS for setsid/double-fork + chdir-out descendants (finding D).",
+      "2_fail_before": "Done. V1 engine without t07: 23 pass / 11 fail (9/9 registered contract cases + 2 engine guards), reasons: no executor release events, isolate:false ran, managed session without executor did not refuse (logs/failfirst-engine-no-t07.log). V2 HEAD agent-control on t07 engine: 1 pass / 8 fail: executor not registered (registry lacks the session), launches never released, exec tools not requestable (logs/failfirst-gateway-head-control.log). Scratch copies were APFS clones beside the worktree; the worktree was not changed.",
+      "3_engine_patch": "Done, see F.",
+      "4_reruns": "Done. Plan QA + todo-6 QA: exit 0, outer 36/0, inner 22/0, 9/0, 9/0, receipts all zero (logs/qa-plan-t06.log). t03/t04/t05 units + test/unit/agent-tool-web.test.ts (read as 'agent-web'): 119/0 (logs/units-t03-t05-web.log). bunx tsc --noEmit: exit 0, 1724 files (logs/tsc-diag.log).",
+      "5_mutation": "Done. Fresh seed 1678441104: gateway 14/42 candidates, engine 10/19, killed 24/24, EQUIVALENT empty (logs/mutation-fresh.log, mutation-runs/). Sentinels 14 of 24 new cases (>= 5).",
+      "6_home_isolation": "Done, see G. Completion runs (marker 2026-11-21T03:23:50Z): find ~/.senpi ~/.zigmini -newer marker -not -path '*/heavy-slots*' -> 5 names, all production gateway/bridge writes: ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge-b.log, ~/.zigmini/data/gateway.sqlite, -wal, ~/.zigmini/data/transcripts/main/2026-11-21.jsonl (names only, never opened; this verifier session itself runs through the production gateway). Nothing under ~/.senpi.",
+      "7_scope": "Done. No skip/only/todo, no fixed sleeps, no changed existing timeouts (new tests carry explicit limits like their neighbours), no scanner/baseline/allowlist, CHANGELOG or patch-notes edits. Exception: the home guard exemption (finding A).",
+      "8_cleanup": "Done. Processes with cwd/argv in the verifier roots: 0. Test launchd labels: 0. Verifier temp roots moved to the macOS Trash with /usr/bin/trash after absolute-path checks: the temp-folder root (logs, probes, engine clone) and ~/Developer/zigmini-gateway-wt/verify-t07-scratch-* (fail-before copies, HEAD export). Remaining: 0. Fixture roots were trashed by fixture teardown/reaper (receipts all zero). One probe file of check A (a scratch 'secret.txt', no real data) went to ~/.Trash by design of the probe. Completion: escaped probe descendants SIGKILLed by the probe (alive after kill: false, 2/2); processes referencing verifier roots: 0; temp roots moved to the macOS Trash with /usr/bin/trash after absolute-path/prefix checks: 2 ($TMPDIR/verify-t07-D-* holding probes, logs and the 2 recreated zgw-agent-exec-* roots; ~/Developer/zigmini-gateway-wt/verify-t07-probe-* holding the home marker); remaining 0. The executor itself moved the 2 original launch roots to ~/.Trash; check A trash mode moved one scratch secret.txt to ~/.Trash by design."
+    },
+    "remaining": [],
+    "runs": [
+      "qa-plan-t06: exit 0, 99.6 s",
+      "units-t03-t05-web: exit 0, 119/0",
+      "tsc / tsc-diag: exit 0, 1724 files",
+      "failfirst-engine-no-t07: exit 1, 23/11 (expected)",
+      "failfirst-gateway-head-control: exit 1, 1/8 (expected)",
+      "mutation-fresh: seed 1678441104, 24/24 killed",
+      "verify-c-head, verify-c-head-2: exit 0 (diagnostic repro)",
+      "h-head-q07: exit 1, 10/2 (expected pre-existing)",
+      "check-d-probe-1 (heavy slot, clean env): exit 0, 34.4 s incl. slot wait; stopped 0, descendant survived, root recreated",
+      "check-d-probe-2-net (heavy slot, clean env): exit 0; socket-level network denied, same survival/recreate result",
+      "check-a-rerun (heavy slot, clean env): exit 0; head: SIGKILL/71/SIGKILL; t07: SIGKILL/0/0"
+    ],
+    "mutation_seeds": [
+      1678441104
+    ],
+    "mutation": "Fresh seed 1678441104 (partial): 24/24 killed, EQUIVALENT empty. No new mutation run in the completion (no code change since).",
+    "cleanup_counts": {
+      "processes": 0,
+      "launchd_test_labels": 0,
+      "temp_folders_left": 0,
+      "temp_roots_trashed_by_completion": 2,
+      "escaped_descendants_killed_by_probe": 2
+    }
+  }
+}

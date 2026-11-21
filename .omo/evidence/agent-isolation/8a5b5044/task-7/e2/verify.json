@@ -1,0 +1,317 @@
+{
+ "task": "agent isolation 8a5b5044, todo 7 on E2 (OMO 5.1.79), phase A: independent verification",
+ "verdict": "confirmed",
+ "confidence": "high",
+ "verifiedAt": "2026-11-22",
+ "tree": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2",
+  "head": "0f60d73b42f1db2dd722cd7a709e64ed27d4740f",
+  "mergeHead": "3671a3723783bdbfe0e720ac5946c45a9f390135",
+  "unmergedPaths": 0,
+  "state": "merge in progress, staged resolutions + unstaged working-tree changes + untracked port patch and evidence; verified as the working tree",
+  "realIndexContentUnchanged": true,
+  "mergeStateUnchanged": true
+ },
+ "engine": {
+  "e2Source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+  "shippedManifest": "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json sha256 6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435",
+  "hashes": "91/91 patchedSha256 match, 0 missing, 0 mismatched (own sha256 pass)",
+  "baselineManifestFilesAndPatchesEqualShipped": true,
+  "candidateManifest": "test/fixtures/agent-isolation-candidate.manifest.json sha256 25e4f85808e87274e381a263550e90d76dd258d55ac506b4d05de5cafe94721a",
+  "engineDescriptionInQaLog": "candidate omo-5.1.79-agent-isolation-t02/t03/t05/t07.patch; candidate manifest sha256 25e4f858..., 0 mentions of 5.1.51 in the QA log"
+ },
+ "findings": [
+  {
+   "id": "V1",
+   "severity": "non-blocking (commit step)",
+   "status": "confirmed",
+   "text": "The merge is concluded only correctly with the working tree staged: host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch is still in the index (status AD, deleted only in the working tree) and host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch is untracked; qa-index.json, agent-execution.ts, the t07 guards/mutation/restricted-exec tests also carry unstaged edits (MM/AM). A plain `git commit` would ship the 5.1.51 patch and a candidate manifest whose t07 patch is missing. Stage the full working tree (e.g. git add -A of the listed paths) when concluding the merge. Not a code defect; the verified content is the working tree.",
+   "where": "git status of the worktree"
+  },
+  {
+   "id": "V2",
+   "severity": "non-blocking, pre-existing (E1 identical), not agent-reachable",
+   "status": "confirmed (code) / inferred (operator env)",
+   "text": "Terminal tools are registered with placement 'child' (E2 terminal/extension.js:146-151). Under --tool-runtime child (or SENPI_TOOL_RUNTIME=child in the engine's environment) a terminal bash call is dispatched to the tool child, whose job calls tool.execute with ctx {cwd} only (modes/rpc/tool-child/terminal-jobs.js:126), so spawnCommandSession would find no restricted executor (patched spawn.js:10). Not reachable today: the default runtime is in-process (cli/tool-runtime.js:65-70, agent-session.js:913; probe: resolveToolRuntime({}, {}) = in-process, resolveToolPlacement(child-tool, 'in-process') = server), the gateway launch args carry no --tool-runtime (src/engine/omo-ai.ts:32-35) and git grep of host/ and src/ finds no TOOL_RUNTIME. The bridge does pass its own process env through (host/omo-bridge/bridge.ts:89-91), so only an operator who sets SENPI_TOOL_RUNTIME=child for the bridge could open it; an agent cannot set the engine's env. E1 5.1.51-zgw.8 has the same onChild placement (extension.js:107-116) and tool-dispatcher gate. Follow-up for the plan owner (fail closed in child placement for restricted sessions, or pin in-process), not a todo-7 port regression."
+  },
+  {
+   "id": "V3",
+   "severity": "informational",
+   "status": "confirmed",
+   "text": "attachment-engine.contract.test.ts: the 3 shared-process failures reproduce identically on the port tree and on clean 0f60d73b, but NOT on clean origin/dev e4547c84 in the same sweep (all 3 pass there). The origin/dev sweep is not equivalent: 12 other failures (patch_replace_match:omo-ai/plugin/extensions/omo.js, agent-tool inproc/races/resume/migration, Aside, Q-07, F3-D2, F4-1, D1/D2) because origin/dev's agent-tool fixtures/patches predate the E2 baseline while AGENT_TOOL_ENGINE_SOURCE was the E2 source (inferred from the error text). So the failure is pre-existing relative to this port (same 3 on 0f60d73b), introduced somewhere between origin/dev and the integration branch or masked on origin/dev by the earlier failing files; cause not proven. The file alone passes 25/0 on the port tree."
+  },
+  {
+   "id": "V4",
+   "severity": "informational",
+   "status": "confirmed",
+   "text": "The t07 engine mutation regions sample only dispatch.js (validLaunch/prepareRestrictedLaunch); the hand-resolved createShellToolDefinition wrapper in core/tools/bash.js is guarded by contracts instead: T07-A no-executor calls createBashToolDefinition(...).execute for a governed session and expects agent_exec_restricted_unavailable with no spawn (test/contract/agent-tool-restricted-exec.contract.inproc.ts:347-361, passed), and T07-H bash/raw RPC/monitor run through the real E2 clone (passed)."
+  }
+ ],
+ "answers": {
+  "1_merge_resolution": {
+   "result": "confirmed",
+   "qaIndex": "valid JSON; base (merge-base) 165 rows, ours 179 (+14 todo 1 E2), theirs 185 (+20 todo 7), 0 base rows lost on either side; staged resolution = ours in order + theirs' 20 new rows = 199 rows, 0 duplicates, 0 missing, 0 extra vs the union; plan/runId equal. The working-tree copy has 201 rows: the same 199 + 2 executor rows (e2-port:T07, e2-port:T07-fork-chain-repro), 0 duplicates (unstaged).",
+   "candidateManifest": "base agent-isolation-baseline.manifest.json (files and patches equal to the shipped 5.1.79 manifest), patches t02, t03, t05, t07 (all omo-5.1.79-*), 15 files. Own replay: the 15 files copied from the E2 source matched every originalSha256, the four patches applied with src/engine/apply-patch.ts touched exactly the 15 listed files (0 unlisted), and all 15 patchedSha256 matched.",
+   "removed51": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch absent from the working tree (still in the index, finding V1); no reference to it in host/, src/, test/.",
+   "unchanged": "src/engine/compat.json and omo-5.1.79-gateway-port.manifest.json equal to 0f60d73b (they differ from 3671a372, the E1 side, as expected); test/fixtures/agent-exec-host.py equal to 3671a372; test/fixtures/agent-tool-engine.ts vs 0f60d73b adds only startExecHost and its start/teardown lines (installHomeGuard untouched), vs 3671a372 only the E2 baseline changes (contractEngineRoot, BASE_VERSION, wording); test/fixtures/agent-isolation-baseline.manifest.json equal to 0f60d73b."
+  },
+  "2_port_semantics": {
+   "result": "confirmed",
+   "patchedTree": "E2 source + t02/t03/t05/t07 (5.1.79) via the repo applier (own replay)",
+   "blocks": [
+    {
+     "block": "core tools/bash.js #1 imports",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js:6",
+     "text": "E2 import list kept, plus prepareRestrictedLaunch/restrictedExecutor from permission-system/dispatch.js."
+    },
+    {
+     "block": "core tools/bash.js #2 restrictedShellOperations + DeviceUnavailableError",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js:58-81, 83-91",
+     "text": "t07 restricted operations unchanged (prepare launch, launch shell/args/cwd/env replace caller's, env from launch only, release in finally, note appended); upstream DeviceUnavailableError kept."
+    },
+    {
+     "block": "core tools/bash.js #3 createShellToolDefinition / createShellToolCore wrapping",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js:100-112 (upstream ops incl. OMO_TOOLS_VIA_DAEMON device routing), 115-125 (shared core options, upstream core built with upstream ops), 129-137 (per-call execute)",
+     "text": "Per call: restrictedExecutor(ctx.sessionManager) (line 132) chooses before any operation; restricted -> a fresh createShellToolCore with the same options and restrictedShellOperations (line 135), so a managed agent never reaches the caller's ops or the device routing; unrestricted -> the upstream core object unchanged (diff vs E2: only option extraction, identical values incl. redactSecretsInOutput, spawnHook, commandPrefix, machine, outputSpill, annotateTrust). Core execute still runs machine.begin admission and redaction for the restricted command (bash-core.js:59-65)."
+    },
+    {
+     "block": "terminal spawn.js #4 imports + restricted branch",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js:2-3, 10-12, 58-85",
+     "text": "Both imports kept; restricted check is the first statement of spawnCommandSession, before shell config, launchBarrier and session-spawn attestation; spawnRestrictedSession passes ctx.redactSecretsInOutput (line 72) like upstream's unrestricted create (line 25); unrestricted path (13-51) byte-identical to E2."
+    },
+    {
+     "block": "terminal bash.js #5/#6 runForeground",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js:238-246, 342-352",
+     "text": "upstream spawnReportingStall(ctx, request, toolCallId, execCtx) kept (stall log + sessionId), t07's released/kind:'bash'/signal added; spawnReportingStall returns spawnCommandSession's result unchanged (92-108) so released reaches the release block."
+    },
+    {
+     "block": "terminal bash.js #7 runBackground",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js:385-393",
+     "text": "kind:'bash' plus upstream's trackBackgroundSession; E1's onBackgroundStart/onBackgroundExit not re-added (t07 did not change them)."
+    },
+    {
+     "block": "clean merges",
+     "where": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js:12062-12065; core/extensions/builtin/terminal/tools/monitor.js:43; core/extensions/builtin/permission-system/dispatch.js:172-174,187; senpi-codemode src/tool/eval-tool.ts:57-64,122; run-eval-cell.ts:16",
+     "text": "raw RPC bash uses restrictedShellOperations(restricted,'rpc') when an executor exists (getUserShellEnv env is ignored by the restricted exec, which destructures only onData/signal/timeout at bash.js:60); monitor kind; refusing executor for a governed session without one; eval isolate enforcement before executeRun."
+    }
+   ],
+   "diffVsE2": "terminal bash.js/spawn.js/monitor.js and core bash.js diffs vs the E2 source contain only the t07 additions listed above"
+  },
+  "3_machine_only_paths": {
+   "result": "not reachable by a registered agent",
+   "createCoreBashTool": "Defined at E2 node_modules/@code-yeongyu/senpi/dist/core/tools/bash-core.js:150-163; its only importers are core/tools/coding-tools-core.js:1,9 and tools-core.js:2 (package export './tools-core', SDK use). No other dist file (bundle excluded) imports tools-core/coding-tools-core; core/tools/bash.js imports bash-core.js only for createShellToolCore. The agent session's bash is createShellToolDefinition (patched) or the terminal PTY bash (patched spawn.js).",
+   "machineOpTerminals": "MachineTerminals is constructed only by modes/rpc/machine-op/handler.js:13; machine_op records are answered only on an RPC connection that proved the endpoint's launch key and declared no delegation (modes/rpc/delegated-connection.js:24-26,149-155), else machine_op_not_authorized. The gateway never sends machine_op (git grep host/ src/: 0). A registered agent has no RPC connection: its shell runs inside the restricted launch with (deny network*) (host/omo-bridge/agent-execution.sb:41; T07-A shell 'network ... get nothing' passed), its eval is QuickJS-only (T07-A eval passed).",
+   "realEngineRuns": "qa-t07 on the E2 clone: T07-H bash / raw RPC bash / monitor ran restricted, T07-A no-executor refused createBashToolDefinition and spawnCommandSession for a governed session (0 spawns); real E2 module probe: resolveToolRuntime({}, {}) = in-process, child-placed tools resolve to server in-process.",
+   "residual": "finding V2 (tool-child placement under an operator-set child runtime)"
+  },
+  "4_reruns": {
+   "tsc": "bunx tsc --noEmit exit 0 (TS 7.0.2, 1747 files)",
+   "qaT07": "plan QA command exit 0: 41 pass / 0 fail (engine contract 22/0, isolation 9/0, restricted exec inproc 11/0 incl. T07-F timeout, escaped descendant, fork-chain 'keeps forking and exiting is stopped at release', copy/abort/publish; unit guards incl. fork-chain, kqueue failure, churn)",
+   "registryPolicyGate": "exit 0, 2 pass / 0 fail",
+   "repro": "verify-attempt-2/repro/probe-runaway.ts (import pointed at this worktree's agent-execution.ts) x5: 5/5 exit 0, 20/20 trials release resolved (stopped 5,4,1,1,4,2,1,1,4,4,1,1,4,4,1,1,5,2,1,1; 112-131 ms), group alive after release 0/20 and 1 s later 0/20, root left 0/20, probe cleanup kills 0, kill -0 on each recorded group after each run 0 alive, ps matches for the scratch path 0, roots left in parent 0"
+  },
+  "5_attachment_engine": {
+   "result": "confirmed on 0f60d73b, not reproduced on origin/dev (finding V3)",
+   "portTreeSweep": "81 files, 1433 pass / 3 fail: forged MIME, queued provenance, Claude subscription adapter document pages",
+   "base0f60d73bSweep": "clean git archive, same command/env: 81 files, 1411 pass / 3 fail, the same 3",
+   "originDevSweep": "clean git archive e4547c84, same command/env: 77 files, 1289 pass / 12 fail; the 3 attachment-engine cases PASS; the 12 failures are E1-era agent-tool fixtures on the E2 source (patch_replace_match)",
+   "alone": "port tree attachment-engine alone 25/0",
+   "sectionA": "sampled agent-maintenance + agent-session-resume: 0 pass / 2 fail, exactly the known names ('main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed', 'stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults'), unchanged from the executor's section-a-19 log"
+  },
+  "6_mutation": {
+   "seed": 198190583,
+   "command": "bun run test:mutation agent-isolation-t07 (ZGW_MUTATION_SEED set to a fresh random seed, evidence dir in owned scratch)",
+   "gateway": "14/14 killed of 73 candidates",
+   "engine": "10/10 killed of 19 candidates",
+   "killed": "24/24",
+   "survivors": 0,
+   "equivalentExcluded": 0,
+   "mutants": [
+    "host/omo-bridge/agent-execution.ts#equality-flip#0#if (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) === 0) pending++;",
+    "host/omo-bridge/agent-execution.ts#statement-deletion#0#return [\"/usr/bin/env\", \"-i\", ...Object.entries(sandboxEnv(input.root)).map(([key, value]) => `${key}=${",
+    "host/omo-bridge/agent-execution.ts#statement-deletion#0#return { published, refused };",
+    "host/omo-bridge/agent-execution.ts#number-shift#0#while (pending !== 0) {",
+    "host/omo-bridge/agent-execution.ts#number-shift#0#if (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+    "host/omo-bridge/agent-execution.ts#equality-flip#0#else if (entry.kind !== \"file\" || entry.nlink !== 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind",
+    "host/omo-bridge/agent-execution.ts#equality-flip#0#if (registry.get(session) === executor) registry.set(session, { prepare: async () => { throw new Error(\"agent",
+    "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (arrived <= 0) return pending;",
+    "host/omo-bridge/agent-execution.ts#equality-flip#0#if (entry.kind === \"directory\") walk(next);",
+    "host/omo-bridge/agent-execution.ts#number-shift#1#if (error instanceof AgentContentError && error.errno === 2 && parts.length === 1) return;",
+    "host/omo-bridge/agent-execution.ts#number-shift#0#change.setUint32(12, NOTE_EXIT, true);",
+    "host/omo-bridge/agent-execution.ts#boolean-flip#0#change.setUint32(12, NOTE_EXIT, true);",
+    "host/omo-bridge/agent-execution.ts#statement-deletion#0#return pending;",
+    "host/omo-bridge/agent-execution.ts#equality-flip#0#if (mine === undefined) {",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#1#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#3#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#equality-flip#1#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shel",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#1#+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(la",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#3#+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(la",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#1#+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launc",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#negation-removal#0#+    if (!validLaunch(launch)) {",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#2#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#equality-flip#0#+        typeof launch.env === \"object\" && launch.env !== null && Object.values(laun",
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch#logical-flip#0#+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell"
+   ]
+  },
+  "7_scan": {
+   "result": "total 0",
+   "method": "GIT_INDEX_FILE=<owned temp index> git -C <wt> read-tree HEAD; add -A (88 paths differ from HEAD, incl. untracked omo-5.1.79-agent-isolation-t07.patch, doneclaim-e2.json, task-7/e2/** and an earlier draft of this verify.json); ~/.bun/bin/zigmini scan <wt> -> exit 0",
+   "line": "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, allowedRepo 0, hashes 16",
+   "realIndex": "content (git ls-files -s) identical before and after"
+  }
+ },
+ "runs": [
+  {
+   "label": "qa-t07",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 68,
+   "freeGiB": 58.6
+  },
+  {
+   "label": "registry-policy-gate",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 17,
+   "freeGiB": 57.7
+  },
+  {
+   "label": "tsc",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "repro-1",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/run1'",
+   "cwd": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiB": 57.5,
+   "note": "invocation error: heavy script not found (cwd was scratch), nothing ran"
+  },
+  {
+   "label": "repro-1",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/r1'",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "repro-2",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/r2'",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "repro-3",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/r3'",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "repro-4",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/r4'",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "repro-5",
+   "kind": "test",
+   "command": "bun '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/probe-runaway.ts' '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/repro/r5'",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 5,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "sweep-wt",
+   "kind": "test",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 1,
+   "seconds": 275,
+   "freeGiB": 57.5
+  },
+  {
+   "label": "sweep-0f60d73b",
+   "kind": "test",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "cwd": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/trees/base-0f60d73b",
+   "exit": 1,
+   "seconds": 281,
+   "freeGiB": 55.3
+  },
+  {
+   "label": "sweep-origin-dev",
+   "kind": "test",
+   "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+   "cwd": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t07e2-verifier-v2UY2d/trees/origin-dev",
+   "exit": 1,
+   "seconds": 175,
+   "freeGiB": 53
+  },
+  {
+   "label": "section-a-sample",
+   "kind": "test",
+   "command": "bun test test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 1,
+   "seconds": 10,
+   "freeGiB": 51.7
+  },
+  {
+   "label": "mutation-t07",
+   "kind": "mutation",
+   "command": "bun run test:mutation agent-isolation-t07",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 64,
+   "freeGiB": 51.7
+  },
+  {
+   "label": "attachment-engine-alone-wt",
+   "kind": "test",
+   "command": "bun test test/contract/attachment-engine.contract.test.ts",
+   "cwd": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2",
+   "exit": 0,
+   "seconds": 93,
+   "freeGiB": 51.7
+  }
+ ],
+ "envNote": "every heavy run: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> ZGW_CONTRACT_ENGINE_CACHE=<owned scratch symlink to the E2 engine folder> env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <test|mutation> -- <command>, foreground, one slot per command, df -k ~ before each (lowest free 51.7 GiB); the other work's $TMPDIR/zgw-contract-engine was not read or rebuilt. node_modules installed with bun install --frozen-lockfile --ignore-scripts (worktree and the two archive trees).",
+ "sideEffects": "git status of the worktree identical before/after all runs (0 new, 0 gone); no f3-receipts.jsonl change; no attachments-293 model-logs created; index content and MERGE_HEAD unchanged.",
+ "scan": "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}; SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, allowedRepo 0, hashes 16 (scan-1); scan-2 on this final file is reported in the verifier's final message",
+ "cleanup": {
+  "processesLeft": 0,
+  "execRootsLeft": 0,
+  "trashed": [
+   "worktree node_modules (installed by this verifier, absent before)",
+   "owned scratch $TMPDIR/zgw-t07e2-verifier-* (replay tree, two git-archive trees with node_modules, engine-cache symlink, repro runs, logs, mutation evidence, scan index)"
+  ],
+  "labelsLeft": 0,
+  "e2SourceAfterRuns": "91/91 hashes still match; 15/15 candidate originals still match",
+  "worktreeStatus": "identical to before the runs except this file",
+  "notTouched": "product code, tests, patches, executor evidence, merge state, real index, ~/.zigmini (only heavy-slots via the heavy wrapper), production gateway (no API call)"
+ }
+}

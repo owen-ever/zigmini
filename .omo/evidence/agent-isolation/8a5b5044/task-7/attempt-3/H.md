@@ -1,0 +1,18 @@
+# Task 7 attempt 3: changes
+
+Worktree ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t07, branch feat/agent-isolation-8a5b5044-w2-t07, HEAD 6f449242 (verified before work: 15 uncommitted entries from attempts 1-2). Engine baseline E1 ~/.zigmini/omo/5.1.51-zgw.8. Not committed.
+
+## Root causes
+- D2 (verify-attempt-2): stopOwnedProcesses ran at most STOP_ROUNDS=8 rounds of "scan every pid (about 5-10 ms: two sandbox_check calls per pid, 677 pids measured, repro/time.ts) -> SIGKILL the pids found". A process that forks and exits lives for one fork (well under a millisecond), so every round killed pids that had already been replaced; 8 rounds ran out in about 100 ms and release threw agent_exec_processes_left with the chain and its root still there. The cause is the race design, not the count: no fixed number of scan-then-kill rounds can win against a fork faster than one scan.
+- E1: no guard made kqueue() fail, so deleting the failure check at agent-execution.ts:376 changed nothing observable in the tests (a failed queue registers no event, so awaitExits returned 0 = "all exited").
+
+## Changes per file
+- host/omo-bridge/agent-execution.ts: new LaunchProbe/launchProbe(root) (pid listing + launch identity check, the identity unchanged); ownedProcesses uses it. stopOwnedProcesses rewritten: it freezes instead of racing. Each pass works on one pid listing, judges only pids not yet judged and SIGSTOPs a launch process the moment it is found (a stopped process cannot fork); then it lists again. Only a pass whose listing did not change while it ran counts (nothing forked or exited during it). If such a pass found no launch process, none is left and the stop returns; otherwise all found are SIGKILLed and awaited (awaitExits), and the passes go on. Bounded by elapsed time (STOP_SECONDS=10) instead of a round count; a killed process that does not exit within EXIT_WAIT_SECONDS is still reported at once. STOP_ROUNDS removed. Verdicts are dropped when a pid leaves the listing (a reused pid is judged again). Release order (stop -> publish -> trash) and its error behavior are unchanged.
+- test/unit/agent-isolation-t07.guards.ts: forkChainCommand, groupRunning, killGroupLeft helpers; new GUARDS "a launch process that keeps forking and exiting is stopped at release ...", "when kqueue() fails (descriptor table full) ..." (KQUEUE_FAIL_CHILD), "a pass counts only when no pid appeared or left while it ran ..."; the STOP_ROUNDS guard is rewritten as "... stopped until STOP_SECONDS have passed and then reported ..." (injected probe, wait and clock); MUTATION_REGIONS gains launchProbe.
+- test/contract/agent-tool-restricted-exec.contract.inproc.ts: new case "T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root" on the real registered engine path.
+- .omo/evidence/agent-isolation/8a5b5044/qa-index.json: 2 rows appended (verify-attempt-2:D2, :E1), no reformat.
+- Unchanged in attempt 3: agent-control.ts, agent-execution.sb, the t07 patch (sha256 6dd4ab7dcc8d4e25b3b97ae73918b6045a8a216c5678852bdf03e0d23eb2a20f), the candidate manifest (sha256 5621581800ba0b6d65ca1a78c82fceb435abf2329e7916c42f28df6cc253e3fe), test/fixtures/*, test/mutation/agent-isolation-t07.test.ts, the other contract files.
+
+## Assumptions decided from context
+- Pid reuse inside one stop needs the kernel's sequential pid counter to wrap; a verdict is dropped once its pid leaves the listing, so this is not handled further (documented in the code comment).
+- STOP_SECONDS=10 matches the existing EXIT_WAIT_SECONDS budget; the stop stays synchronous between passes like the attempt-2 awaitExits wait.

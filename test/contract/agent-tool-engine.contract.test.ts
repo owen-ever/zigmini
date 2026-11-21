@@ -5,3 +5,5 @@ import { isolatedContract } from "../fixtures/isolated-contract.ts";
 isolatedContract(join(import.meta.dir, "agent-tool-engine.contract.inproc.ts"), 1_800_000);
 // Agent isolation todo 2: the managed session's first refusal and policy receiving boundary on the same E1 candidate.
 isolatedContract(join(import.meta.dir, "agent-tool-authority-boundary.contract.inproc.ts"), 1_800_000);
+// Agent isolation todo 7: a managed agent's real eval, shell, raw RPC bash and command monitor run only in the restricted executor.
+isolatedContract(join(import.meta.dir, "agent-tool-restricted-exec.contract.inproc.ts"), 1_800_000);
