@@ -9,7 +9,8 @@
     "omo-5.1.79-agent-isolation-t03.patch",
     "omo-5.1.79-agent-isolation-t05.patch",
     "omo-5.1.79-agent-isolation-t07.patch",
-    "omo-5.1.79-agent-isolation-t08.patch"
+    "omo-5.1.79-agent-isolation-t08.patch",
+    "omo-5.1.79-agent-isolation-t11.patch"
   ],
   "files": [
     {
@@ -111,6 +112,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
       "originalSha256": "ba73cf268ffbc69d7b9c41666036e276dd5aaf29497246bab6f539f7d26c846c",
       "patchedSha256": "85a0ea7fda6a59b379f2e0e8befbe405836ab5f9d80f0055a086f59d09ec9927"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+      "originalSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8",
+      "patchedSha256": "c5f476464e41d1ec5afdabc4869c9aaaba9b753b09f1d278eea51ba2b3cf5437"
     }
   ]
 }

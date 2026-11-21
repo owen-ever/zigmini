@@ -3886,12 +3886,16 @@ export class Hub {
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
+		// Agent isolation todo 11: the engine's memory store of a registered agent is its own folder beside its knowledge, never the
+		// operator's personal store; the engine binds the agent's memory tools and background work to it and refuses memory without it.
+		let memoryRoot: string | null = null;
 		let model = this.conversationModel(conv.id) ?? this.savedModel();
 		if (conv.agentId) {
 			try {
 				const files = this.options.agents ?? new AgentFileStore();
 				agent = mergeAgentDefinition(files.read(conv.agentId), files.readDefaults());
 				cwd = join(files.root, conv.agentId, "knowledge");
+				memoryRoot = join(files.root, conv.agentId, "memory");
 				const selected = agent.fields.model;
 				if (selected !== undefined) {
 					if (typeof selected !== "object" || selected === null ||
@@ -3939,7 +3943,8 @@ export class Hub {
 			promptSurface: "app",
 			context: conv.agentId
 				// C6: the session's adapter learns that the agent authority (not a native preset) governs it.
-				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}),
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(memoryRoot === null ? {} : { zgw_memory_root: memoryRoot }),
+					...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}),
 					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});

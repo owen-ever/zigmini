@@ -3092,6 +3092,136 @@
    "worktreeHead": "c7ffbc6305c55801fd69eeef0639d00749403a0a (merge of 15615539 in progress, uncommitted)",
    "qaCommand": "bun test test/unit/agent-isolation-t08.test.ts (AGENT_TOOL_ENGINE_SOURCE=<E2 source>); fail-first logs/failfirst-browser.log; mutation mutation.md",
    "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1 verified) + candidate t02, t03, t05, t07, t08 (5.1.79); candidate manifest sha256 777d44e1a1f1c3ad64d66a28102dcdceb5a68484565ec4daa892c8a763b78438; t08 patch sha256 700fa4fa1a483c0a919695740294c07bb1e1dd1609f72792d026800ca2a3ab96"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "roles-runtime:RR-04",
+   "scenario": "QA-T11/roles-runtime:RR-04/{H,F,A}: a registered agent's memory and onboarding run in its own definition scope (trusted context), never the operator's store or history",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "tools-permissions:B-A11",
+   "scenario": "QA-T11/tools-permissions:B-A11/{H,F,A}: memory and onboarding tools bound to the agent's own identity and trusted memory root (QA-T11-H/F/A, t11 engine guards)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "tools-permissions:B-A15",
+   "scenario": "QA-T11/tools-permissions:B-A15/{H,F,A}: zgw_agent_history_search keeps the session-context agent id (RETAIN; agent-history contract and agent-control unit in the plan QA run); onboarding history of an agent finds no machine sessions",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "files-data:D03",
+   "scenario": "QA-T11/files-data:D03/{H,F,A}: MEMORY.md bootstrap through the descriptor core (todo 4, RETAIN, t04 unit run) and the engine memory store physically separate per agent (QA-T11-H)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "files-data:D04",
+   "scenario": "QA-T11/files-data:D04/{H,F,A}: MEMORY.md cap and single writer (t04 'MEMORY that grew after the size preview', RETAIN) and engine memory writer conflict: one create wins, no partial write, nothing outside the root (QA-T11-F)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/F.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "files-data:D19",
+   "scenario": "QA-T11/files-data:D19/{H,F,A}: memory tool call goes through the engine policy authority: granted runs, revoked held with no memory-store write (QA-T11-F)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/F.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "files-data:D20",
+   "scenario": "QA-T11/files-data:D20/{H,F,A}: owned engine memory (own root) vs knowledge MEMORY bootstrap under read authority (todo 5 PV-13, RETAIN) are separate; agent prompts carry only own memory (QA-T11-H)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "runtime-browser:E08",
+   "scenario": "QA-T11/runtime-browser:E08/{H,F,A}: the engine memory runtime (transcripts, recall sidecars, facts queue, locks) of an agent lives under its own memory root (QA-T11-H files listing)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "T068",
+   "scenario": "QA-T11/tool-onboarding_session_history/{H,F,A}: agent scan has no machine sources (found 0), also with the operator's workspace_root; main keeps its scan",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "T069",
+   "scenario": "QA-T11/tool-onboarding_understand/{H,F,A}: agent understanding reads no machine digests and sends nothing to the model",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "T070",
+   "scenario": "QA-T11/tool-onboarding_memory_apply/{H,F,A}: another session's understand_id writes nothing (no open understanding); facts writer bound to the agent's own context",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "T071",
+   "scenario": "QA-T11/tool-memory/{H,F,A}: memory create/str_replace in own repo, restart keeps it, cross-agent and operator paths refused, missing root no tool",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
+  },
+  {
+   "task": 11,
+   "attempt": "e2",
+   "id": "T088",
+   "scenario": "QA-T11/tool-zgw_agent_history_search/{H,F,A}: agent id from session context only (RETAIN, agent-history contract and agent-control unit)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts; plan QA bun test test/unit/agent-control.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11 (candidate manifest sha256 4b96c1b9a95c9f60adce5fb0ce922cdf616b36bc50afc9cce4dd5a3c2426d897)"
   }
  ]
 }
