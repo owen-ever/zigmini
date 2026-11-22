@@ -75,6 +75,15 @@
 | ChatGPT 창 순서 | 창 길이순(5h, 7d) | 엔진이 준 순서 | 엔진 목록과 같게 |
 | 계정 목록, [고정], 최근 사용, xAI·Kimi 줄 | 있음 | 그대로 | main 지시 command_seq 2 |
 
-## 6. 뮤테이션
+## 6. 뮤테이션 (로컬, 2026-11-22 19:53-19:54 KST)
 
-- 디스크 여유가 9GiB(15GiB 미만)라 실행하지 않았습니다. main의 재개 알림 뒤 실행해 결과를 이 절에 적습니다.
+- 명령: `env -i … bun run heavy mutation -- bun run test:mutation usage-command`. 연산자는 기본 연산자에 `RELATIONAL_FLIP`, `NUMBER_SHIFT`를 더했습니다. 대상은 `src/usage.ts`의 9개 영역입니다. 후보 89개 중 16개를 시드로 뽑습니다. 제외 목록(EQUIVALENT)은 비어 있습니다.
+- 새 시험 비율: 새 감시 시험 2개(`direct-headers-and-engine-accounts-never-fetch`, `engine-windows-clamp-round-reset-boundary-and-errors`), 새 단위 시험 4개. 2/6 = 33%입니다.
+
+| 실행 | 시드 | 결과 | 살아남은 변이 | 증거 파일 |
+| --- | --- | --- | --- | --- |
+| 1 (새 무작위) | 1166287088 | 15/16 잡음, 실패 | `src/usage.ts:162` number-shift: `?? 0` → `?? 1` (`lastUsed`) | `2026-11-22T105341.857Z-usage-command-seed1166287088.json` |
+| 2 (같은 시드 재실행) | 1166287088 | 16/16 잡음 | 없음 | `2026-11-22T105420.512Z-usage-command-seed1166287088.json` |
+| 3 (새 무작위) | 1998730618 | 16/16 잡음 | 없음 | `2026-11-22T105428.395Z-usage-command-seed1998730618.json` |
+
+- 살아남은 변이는 동등 변이가 아닙니다. `lastSuccessAt`이 1이면 원래 코드는 최근 사용으로 기록하고, 변이는 기록하지 않습니다. 그래서 제외 목록에 넣지 않았습니다. 감시 시험 `pool-last-use-is-the-newest-positive-stamp`에 `lastSuccessAt: 1`인 계정을 넣어 고쳤습니다. 같은 시드로 다시 돌려 이 변이가 잡히는 것을 확인했습니다(실행 2).

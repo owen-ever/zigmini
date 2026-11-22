@@ -1,0 +1,187 @@
+{
+  "target": "Todo 25 and improvement 422 /usage command (src/usage.ts)",
+  "seed": 1166287088,
+  "count": 16,
+  "candidates": 89,
+  "excluded": {},
+  "ms": 2016,
+  "results": [
+    {
+      "id": "src/usage.ts#logical-flip#1#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" && error.name === \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return window.resetsAt === null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;",
+      "file": "src/usage.ts",
+      "line": 316,
+      "operator": "equality-flip",
+      "before": "\treturn window.resetsAt === null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;",
+      "after": "\treturn window.resetsAt !== null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage.ts#number-shift#1#windows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "file": "src/usage.ts",
+      "line": 275,
+      "operator": "number-shift",
+      "before": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "after": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(101, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 243,
+      "operator": "logical-flip",
+      "before": "\tif (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (account.expires !== null || account.expires <= now) return { ...base, status: \"expired\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#windows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "file": "src/usage.ts",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "after": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt === null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return { failed: error instanceof Error ? error.message : String(error) };",
+      "file": "src/usage.ts",
+      "line": 358,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { failed: error instanceof Error ? error.message : String(error) };",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 254,
+      "operator": "number-shift",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "\t\treturn windows.length > 1 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return { data: await omo.command(\"get_subscription_limits\", { observe: true }) };",
+      "file": "src/usage.ts",
+      "line": 356,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { data: await omo.command(\"get_subscription_limits\", { observe: true }) };",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 254,
+      "operator": "statement-deletion",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.status')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "\t\treturn at !== undefined ? row : { ...row, lastUsedAt: at };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const needsEngine = readAccounts(auth.value).some((account) => account.source?.via === \"engine\");",
+      "file": "src/usage.ts",
+      "line": 377,
+      "operator": "equality-flip",
+      "before": "\t\tconst needsEngine = readAccounts(auth.value).some((account) => account.source?.via === \"engine\");",
+      "after": "\t\tconst needsEngine = readAccounts(auth.value).some((account) => account.source?.via !== \"engine\");",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 320,
+      "operator": "number-shift",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length === 1) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (row.status === \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "file": "src/usage.ts",
+      "line": 327,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (row.status === \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "after": "\t\t\tif (row.status !== \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 162,
+      "operator": "number-shift",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 1)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#else if (account.source.via === \"engine\") row = engineRow(account, base, now, deps.limits);",
+      "file": "src/usage.ts",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "\t\telse if (account.source.via === \"engine\") row = engineRow(account, base, now, deps.limits);",
+      "after": "\t\telse if (account.source.via !== \"engine\") row = engineRow(account, base, now, deps.limits);",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (omo.currentStatus !== \"ready\") return { failed: say(USAGE_TEXT.engineStatus, { status: omo.currentStatus }) };",
+      "file": "src/usage.ts",
+      "line": 354,
+      "operator": "statement-deletion",
+      "before": "\tif (omo.currentStatus !== \"ready\") return { failed: say(USAGE_TEXT.engineStatus, { status: omo.currentStatus }) };",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    }
+  ],
+  "survivors": []
+}

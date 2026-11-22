@@ -107,11 +107,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "pool-last-use-is-the-newest-positive-stamp", run: async ({ usage }) => {
 		const { fetch } = fake();
 		const pool = { providers: {
-			xai: { lanes: { one: { slots: { a: { lastSuccessAt: 200 }, b: { lastSuccessAt: 0 } } }, two: { slots: { a: { lastSuccessAt: 100 }, c: "x" } }, three: null } },
+			xai: { lanes: { one: { slots: { a: { lastSuccessAt: 200 }, b: { lastSuccessAt: 0 }, d: { lastSuccessAt: 1 } } }, two: { slots: { a: { lastSuccessAt: 100 }, c: "x" } }, three: null } },
 			kimi: null,
 		} };
-		const rows = await usage.collectUsage({ xai: { accounts: [{ name: "a", access: "t" }, { name: "b", access: "t" }] } }, pool, NOW, { fetch, endpoints: ENDPOINTS });
-		deepStrictEqual(rows.map((row) => row.lastUsedAt), [200, undefined]);
+		const rows = await usage.collectUsage({ xai: { accounts: [{ name: "a", access: "t" }, { name: "b", access: "t" }, { name: "d", access: "t" }] } }, pool, NOW, { fetch, endpoints: ENDPOINTS });
+		deepStrictEqual(rows.map((row) => row.lastUsedAt), [200, undefined, 1]);
 	} },
 	{ name: "engine-windows-clamp-round-reset-boundary-and-errors", run: async ({ usage }) => {
 		const at = (ms: number) => new Date(ms).toISOString();
