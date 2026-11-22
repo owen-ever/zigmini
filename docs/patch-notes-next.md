@@ -1910,7 +1910,7 @@
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
-| 422 | [`/usage`를 엔진의 계정 사용량(RPC `get_subscription_limits`)으로 바꾸기: 엔진 5.1.79 뒤 Claude 계정이 늘 "토큰 없음"](#422-usage를-엔진의-계정-사용량rpc-get_subscription_limits으로-바꾸기-엔진-5179-뒤-claude-계정이-늘-토큰-없음) | 미착수 | 미정 | 미배정 |
+| 422 | [`/usage`를 엔진의 계정 사용량(RPC `get_subscription_limits`)으로 바꾸기: 엔진 5.1.79 뒤 Claude 계정이 늘 "토큰 없음"](#422-usage를-엔진의-계정-사용량rpc-get_subscription_limits으로-바꾸기-엔진-5179-뒤-claude-계정이-늘-토큰-없음) | 수정 완료·배포 대기 | 다음 배포 | 작업 c1c86f69 |
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 423. 엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함
@@ -2567,8 +2567,13 @@
   - A만 넣으면 macOS Claude 줄에 틀릴 수 있는 옛 값이 보입니다. 그때는 줄마다 읽은 시각을 보여 주고, 오래된 값은 "갱신 안 됨", 초기화 시각이 지난 창은 "읽은 뒤 초기화됨"으로 표시해야 합니다(엔진 `limit-summary.js` `describeAccountLimits`와 같은 방식).
   - Claude 새 값은 D(엔진 패치 또는 상위 요청)를 권합니다. 토큰 처리가 Claude CLI를 이미 다루는 엔진 안에 남기 때문입니다. C는 같은 효과의 게이트웨이 쪽 대안이지만, 비밀 값을 게이트웨이가 다루므로 두 번째입니다. D의 구현 방법은 조사하지 않았습니다. xAI·Kimi 계정이 생기면 그 둘만 직접 호출로 남길지 정합니다(이 맥의 `auth.json`에는 ChatGPT와 Claude만 있음).
 - **모름:** Claude 계정의 "최근 사용"이 나오지 않는 이유. Claude 턴 중 `rate_limit_event`가 호스트 저장소를 바꾸지 않는 이유. D의 구현 방법. 업데이트 뒤 "Claude sign-in changed" 오류의 원인은 작업 e29ecbe7이 맡습니다. 그 결과가 Claude 계정 상태 표시에 영향을 주면 그 결과를 참조합니다(관련 개선 423).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 조사 기록 `.omo/evidence/usage-engine-0ff61019/report.md`(작업 0ff61019). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw`와 `~/.zigmini/omo/5.1.51-zgw.8`의 `node_modules/@code-yeongyu/senpi/` 기준입니다.
+- **고친 내용(작업 c1c86f69, 운영자 결정: "/claude-account, gpt-account 커맨드 쓰면 사용량 나온다 … usage할 때 그 2개를 조회해서 보여주는것만 기존처럼 보이게끔 수정"):** 후보 A만 넣었습니다. 엔진 패치(D)와 키체인 읽기(C)는 하지 않았습니다.
+  - 계정 줄은 전처럼 `auth.json`의 계정 이름과 고정 여부로 만듭니다. Claude·ChatGPT 계정(`anthropic-subscription`, `claude-sdk-oauth`, `chatgpt-subscription`, `openai-codex`)의 값만 RPC `get_subscription_limits`(`observe: true`)에서 채웁니다. 두 엔진 명령이 읽는 저장소와 같습니다(`limit-summary.js:36-38` `accountLimitsFor`, `connection-handler.js:1808-1809`). 이 계정들의 `access`·`expires`는 읽지 않고, Claude·ChatGPT 사용량 API 직접 호출 코드는 지웠습니다.
+  - xAI·Kimi는 엔진이 다루지 않으므로 전처럼 직접 묻습니다(줄 모양, HTTP 429 처리, 최근 사용 그대로).
+  - 줄 모양은 전과 같습니다. 엔진 값 줄에는 "읽은 시각"을 붙이고, 읽은 뒤 초기화 시각이 지난 창은 "읽은 뒤 초기화됨", 엔진의 마지막 확인이 실패하면 "마지막 확인 실패 (이유)"를 붙입니다. 사용률 반올림은 엔진 목록과 같게 했습니다. 엔진에 값이 없는 계정은 "조회 실패 (엔진에 아직 값 없음)", 엔진 연결이 끊기면 "조회 실패 (엔진 연결 상태 …)", 요청이 실패하면 "조회 실패 (오류 코드)"입니다.
+  - 남은 한계(확인됨, 2026-11-22 13:11:45 KST 운영 브리지): Claude 계정 1은 08:40:38 KST(업데이트 전), 계정 2는 09:17:55 KST 값입니다. macOS에서 엔진이 Claude를 폴링하지 않기 때문입니다. 엔진 명령도 같은 저장소를 읽으므로 같은 값을 보입니다. 새 값이 필요하면 후보 D를 따로 정합니다.
+- **담당 / 예정 버전 / 상태:** 작업 c1c86f69 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 조사 기록 `.omo/evidence/usage-engine-0ff61019/report.md`(작업 0ff61019), 수정 기록 `.omo/evidence/usage-engine-422-c1c86f69/report.md`(작업 c1c86f69). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw`와 `~/.zigmini/omo/5.1.51-zgw.8`의 `node_modules/@code-yeongyu/senpi/` 기준입니다.
 
 ## 운영 메모 (제품 버그 아님)
 
