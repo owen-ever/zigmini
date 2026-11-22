@@ -372,7 +372,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini --version` | Prints the installed version |
 | `zigmini --help` | Prints the help |
 
-When you send `/usage` in the chat, the gateway replies at once with the usage of the logged-in model account. If the provider answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
+When you send `/usage` in the chat, the gateway replies at once with one line per signed-in model account of the agent folder's `auth.json`. For Claude and ChatGPT subscription accounts it shows the values the engine's `/claude-account` and `/gpt-account` lists show (the gateway asks the engine, not the provider), with the time the engine read them ("Read"), "reset since this reading" for a window whose reset passed, and the engine's reason when its last check failed (for example `auth stale - run /login`). On macOS the engine can't poll Claude usage, so a Claude line changes only after a Claude turn on that account and can be hours old. Other providers (xAI, Kimi) are asked directly as before: if one answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
 Send `/compact` in a gateway chat to summarize the conversation right away. Text after it, like `/compact focus on decisions`, becomes extra instructions for the summary. It's refused with a short notice, and not queued, while an answer, another summary, a model retry or a session replacement is running, or while the engine is disconnected.
 
 ## Agent rules
