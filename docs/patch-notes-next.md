@@ -2495,18 +2495,26 @@
   - 5.1.79: Claude 토큰은 계정 폴더(`<에이전트 폴더>/anthropic-subscription-claude/<dirId>`)마다 Claude CLI가 가집니다. macOS에서는 키체인에 둡니다(`claude-cli-account-dir.js:30-43`). 이 맥의 계정 폴더 2개에 `.credentials.json`이 없습니다. 키체인 항목은 열어 보지 않았습니다(추정).
   - 두 명령의 사용량은 엔진 프로세스 안 저장소에서 나옵니다(`account-list.js:35`, `gpt-account.js:46`). 같은 저장소를 RPC `get_subscription_limits`가 돌려줍니다(분류 `observe`, `connection-handler.js:1808`, `docs/rpc.md:4984-5006`). 5.1.51에도 같은 RPC가 있습니다.
   - 엔진 폴러는 Claude 5분, ChatGPT 2.5분마다 사용량을 읽습니다. 그러나 macOS에서는 Claude 토큰을 읽지 않아 Claude 폴링을 건너뜁니다(`usage-accounts.js:28-36`, 엔진 `CHANGELOG.md:654`). macOS의 Claude 값은 Claude 턴의 `rate_limit_event`로만 바뀝니다(`auth-attempt.js:74-81`). 공유 캐시 `subscription-usage.json`의 Claude 항목은 업데이트 전(08:40:38 KST) 값에서 멈춰 있었습니다(09:00 KST 관찰).
+- **RPC 실제 응답(확인됨, 2026-11-22 09:05:47 KST, main 지시):** 운영 브리지에 `get_protocol_info`와 `get_subscription_limits`(`observe: true`)만 보냈습니다.
+  - ChatGPT 2개: 09:04:03 KST에 읽은 새 값(7d)입니다.
+  - Claude 2개: 5h·7d·7d fable 창이 있지만 읽은 시각이 08:40:38 KST(업데이트 전)입니다. 업데이트 전 캐시 값을 엔진이 그대로 넘긴 것입니다(계정 이름이 업데이트 전과 같음).
+  - 이 조사 세션 자체가 Claude(`anthropic-subscription`, `claude-opus-5-5`)로 08:50 KST부터 턴을 돌렸는데도 Claude 값은 바뀌지 않았습니다. 턴 중 `rate_limit_event`가 호스트 저장소를 바꾸지 않는 이유는 모릅니다.
+  - 결론: 이 맥에서 RPC는 Claude 값을 주지만 멈춘 값입니다. 엔진 `CHANGELOG.md:654`(#5627, 배경 senpi#4436·PR #4515, `:1025`)의 "macOS CLI 계정은 폴링된 Claude 값이 없다"와 맞습니다.
 - **영향 범위:** `/usage`의 Claude 줄 전부(이 맥은 2개). ChatGPT 줄은 정상입니다. 웹·Android 표시 코드는 바꿀 필요가 없습니다.
 - **고칠 방향 후보(비교만 함, 결정하지 않음):**
 
   | 후보 | 방법 | 바뀌는 곳 | 엔진 패치 | 장점 | 단점·위험 |
   | --- | --- | --- | --- | --- | --- |
-  | A | RPC `get_subscription_limits`로 계정별 창을 받아 남은 %, 초기화 시각, 읽은 시각, 오류를 보여 줌. 막힘 상태가 필요하면 `get_provider_accounts`도 씀 | `src/usage.ts`, `src/main.ts:281`, 시험, README·사용 설명서(영어·한국어) | 필요 없음 | 공식 경로. 게이트웨이가 토큰을 읽지 않음. `/claude-account`·`/gpt-account`와 같은 값. 5.1.51에도 있음 | macOS Claude 값은 마지막 Claude 턴 때 값. xAI·Kimi는 엔진이 다루지 않음. `get_provider_accounts`는 `device_admin` 분류(게이트웨이 연결이 받는지 모름) |
+  | A | (단독으로는 macOS Claude 값이 멈춤) RPC `get_subscription_limits`로 계정별 창을 받아 남은 %, 초기화 시각, 읽은 시각, 오류를 보여 줌. 막힘 상태가 필요하면 `get_provider_accounts`도 씀 | `src/usage.ts`, `src/main.ts:281`, 시험, README·사용 설명서(영어·한국어) | 필요 없음 | 공식 경로. 게이트웨이가 토큰을 읽지 않음. `/claude-account`·`/gpt-account`와 같은 값. 5.1.51에도 있음 | macOS Claude 값은 마지막 Claude 턴 때 값. xAI·Kimi는 엔진이 다루지 않음. `get_provider_accounts`는 `device_admin` 분류(게이트웨이 연결이 받는지 모름) |
   | B | 엔진 공유 캐시 `subscription-usage.json`을 직접 읽음 | `src/usage.ts`, 시험, 문서 | 필요 없음 | RPC 없이 동작 | 엔진 내부 형식. 턴 중 갱신값 없음. macOS Claude 값은 멈춤 |
   | C | macOS 키체인에서 Claude CLI 토큰을 꺼내 지금처럼 제공자 API를 부름 | `src/usage.ts`, 키체인 읽기 코드, 보안 문서 | 필요 없음 | Claude 값이 늘 새로움 | 게이트웨이가 비밀 값을 읽음. 키체인 허가 창 가능. Claude CLI 내부 이름에 묶임 |
   | D(A 보강) | 엔진 패치나 상위 요청으로 macOS 폴러가 Claude 사용량을 얻게 함 | 엔진 패치, A의 파일 | 필요 | 턴 전에도 Claude 값이 새로움 | 엔진 교체마다 패치 유지 |
 
-- **권장안(추정, 결정은 운영자):** A. 공식 읽기 경로이고, 게이트웨이가 토큰을 다루지 않으며, 엔진 명령과 같은 값을 보여 줍니다. macOS Claude 값은 읽은 시각("N분 전")을 함께 보여 줍니다. 턴 전 새 값이 꼭 필요하면 D를 따로 검토합니다. xAI·Kimi 계정이 생기면 그 둘만 직접 호출로 남길지 정합니다(이 맥의 `auth.json`에는 ChatGPT와 Claude만 있음).
-- **모름:** Claude 계정의 "최근 사용"이 나오지 않는 이유. 게이트웨이의 기존 RPC 연결로 `get_subscription_limits`가 실제로 답하는지(코드상 가능, 운영 엔진에 보내 보지 않음). 업데이트 뒤 "Claude sign-in changed" 오류의 원인은 작업 e29ecbe7이 맡습니다. 그 결과가 Claude 계정 상태 표시에 영향을 주면 그 결과를 참조합니다(관련 개선 423).
+- **권장안(추정, 결정은 운영자):** A를 바탕으로 하고 Claude 값은 D로 새로 얻습니다.
+  - A는 공식 읽기 경로이고, 운영 엔진에서 실제로 답했습니다. 게이트웨이가 토큰을 다루지 않고, 엔진 명령과 같은 값을 보여 줍니다.
+  - A만 넣으면 macOS Claude 줄에 틀릴 수 있는 옛 값이 보입니다. 그때는 줄마다 읽은 시각을 보여 주고, 오래된 값은 "갱신 안 됨", 초기화 시각이 지난 창은 "읽은 뒤 초기화됨"으로 표시해야 합니다(엔진 `limit-summary.js` `describeAccountLimits`와 같은 방식).
+  - Claude 새 값은 D(엔진 패치 또는 상위 요청)를 권합니다. 토큰 처리가 Claude CLI를 이미 다루는 엔진 안에 남기 때문입니다. C는 같은 효과의 게이트웨이 쪽 대안이지만, 비밀 값을 게이트웨이가 다루므로 두 번째입니다. D의 구현 방법은 조사하지 않았습니다. xAI·Kimi 계정이 생기면 그 둘만 직접 호출로 남길지 정합니다(이 맥의 `auth.json`에는 ChatGPT와 Claude만 있음).
+- **모름:** Claude 계정의 "최근 사용"이 나오지 않는 이유. Claude 턴 중 `rate_limit_event`가 호스트 저장소를 바꾸지 않는 이유. D의 구현 방법. 업데이트 뒤 "Claude sign-in changed" 오류의 원인은 작업 e29ecbe7이 맡습니다. 그 결과가 Claude 계정 상태 표시에 영향을 주면 그 결과를 참조합니다(관련 개선 423).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 조사 기록 `.omo/evidence/usage-engine-0ff61019/report.md`(작업 0ff61019). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw`와 `~/.zigmini/omo/5.1.51-zgw.8`의 `node_modules/@code-yeongyu/senpi/` 기준입니다.
 
