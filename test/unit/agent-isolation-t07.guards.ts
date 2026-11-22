@@ -38,7 +38,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: EXECUTION, anchor: "export async function stopOwnedProcesses(" },
 	{ file: EXECUTION, anchor: "export function executionHost(" },
 	{ file: EXECUTION, anchor: "export function installExecutionHost(" },
-	{ file: EXECUTION, anchor: "export function installRestrictedExecution(" },
+	{ file: "src/engine/restricted-execution.ts", anchor: "export function installRestrictedExecution(" },
 ];
 /** Engine regions killed by ENGINE_GUARDS: the t07 patch's executor lookup, launch check and prepared launch (dispatch.js). */
 export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -14,6 +14,8 @@ import { AgentContentError, AgentContentFiles } from "../../src/agent/file-core.
 import type { AuthorizationOutcome } from "../../src/agent/tool-permission-types.ts";
 import { SANDBOX_CELL_MODULE } from "../../src/engine/sandbox-cell.ts";
 
+export { installRestrictedExecution } from "../../src/engine/restricted-execution.ts";
+
 export const SANDBOX_PROFILE = join(import.meta.dir, "agent-execution.sb");
 export const EVAL_MEMORY_MB = 64;
 export const EVAL_TIMEOUT_SECONDS = 300;
@@ -446,20 +448,6 @@ export async function stopOwnedProcesses(root: string, probe: LaunchProbe = laun
 		if (wait(owned, EXIT_WAIT_SECONDS) > 0) throw new Error(`agent_exec_processes_left:${root}`);
 	}
 	throw new Error(`agent_exec_processes_left:${root}`);
-}
-
-const RESTRICTED_EXECUTION_REGISTRY = Symbol.for("senpi.restrictedExecution");
-/**
- * Registers `executor` for `session` (the engine's session manager) in the registry the patched engine reads. The retirement leaves a
- * refusing executor, so a retired session never falls back to an unrestricted launch.
- */
-export function installRestrictedExecution(session: object, executor: RestrictedExecutor): () => void {
-	const store = globalThis as unknown as Record<symbol, WeakMap<object, RestrictedExecutor> | undefined>;
-	const registry = store[RESTRICTED_EXECUTION_REGISTRY] ??= new WeakMap();
-	registry.set(session, executor);
-	return () => {
-		if (registry.get(session) === executor) registry.set(session, { prepare: async () => { throw new Error("agent_exec_retired"); } });
-	};
 }
 
 /** Moves one exact temp folder to the macOS Trash. Relative paths and '..' are refused. */
