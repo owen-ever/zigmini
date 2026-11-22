@@ -1892,6 +1892,39 @@
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
 | 422 | [`/usage`를 엔진의 계정 사용량(RPC `get_subscription_limits`)으로 바꾸기: 엔진 5.1.79 뒤 Claude 계정이 늘 "토큰 없음"](#422-usage를-엔진의-계정-사용량rpc-get_subscription_limits으로-바꾸기-엔진-5179-뒤-claude-계정이-늘-토큰-없음) | 미착수 | 미정 | 미배정 |
+| 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
+
+### 423. 엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함
+
+- **요청(2026-11-22 KST, 운영자 원문):** "\"오류: authentication_failed: Claude sign-in changed. Sign in again with Claude to keep using: default, …. Run /login anthropic-subscription.\" 이거 왜 뜨던거냐? 엔진 올리는 업데이트 적용하자마자 계속 뜨던거 같은데" / "로그인 다시한 뒤로는 안뜨긴 한데 뭐가 바뀐건지 조사는 해라". 원인 조사(작업 e29ecbe7) 결과 결함이 아니라 1회성 예정 동작이었고, main 결정으로 안내 부족을 개선 예정에 기록합니다. 계정 이름은 `default` 말고는 쓰지 않습니다.
+- **증상(확인됨, 이 맥의 1.1.3-beta → 1.2.0-beta 업데이트, 2026-11-22 08:43 KST):**
+  1. 다시 로그인하기 전까지 Claude 모델을 쓰는 모든 턴이 `authentication_failed: Claude sign-in changed. Sign in again with Claude to keep using: <계정 2개>. Run /login anthropic-subscription.`으로 실패했습니다. 운영자 메시지뿐 아니라 감시 알림·작업 알림이 자동으로 연 main 턴도 실패했습니다.
+  2. 오류 문구의 `/login anthropic-subscription`은 OMO 터미널 화면의 명령입니다. 게이트웨이 웹·앱에는 이 명령을 실행하는 곳이 없습니다. 터미널 로그인 방법은 설치 마법사 안내(`src/cli/messages.ts:23` `loginHint`)에만 있습니다.
+  3. 업데이트는 다시 로그인을 기다리지 않고 바로 새 엔진으로 바꿉니다. 게이트웨이 업데이트 코드(`src/update/`, `src/engine/`, `web/i18n/`)와 이번 업데이트 로그 두 개에 Claude 다시 로그인 안내가 없습니다. 업데이트가 묻는 것은 공유 스키마 동의입니다(`src/engine/schema-guard.ts:240`). 다시 로그인 안내는 1.2.0-beta 릴리스 노트(`CHANGELOG.md` 1.2.0-beta 절 "Operator changes (1)")에만 있고, 이 문장은 위 1~3을 쓰지 않습니다.
+- **원인(확인됨, 코드 흐름과 격리 재현):** 엔진 5.1.79(senpi 2026.11.18-3)가 첫 시작 때 예전 방식 Claude 로그인을 한 번 로그아웃합니다. upstream이 정한 동작입니다(senpi#4436). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/` 아래이고, 예전 엔진은 `~/.zigmini/omo/5.1.51-zgw.8/` 아래 같은 경로입니다. 아래 `anthropic-subscription/`은 `core/extensions/builtin/anthropic-subscription/`입니다.
+  1. 예전 엔진(5.1.51-zgw.8, senpi 2026.10.27-1)은 Claude 구독 계정 토큰(access·refresh)을 `~/.omo/agent/auth.json` 계정 항목에 저장하고 직접 갱신했습니다(`anthropic-subscription/accounts.js:56-71`, `anthropic-subscription/auth-lane.js:84-107`).
+  2. 새 엔진은 계정마다 Claude Code CLI 설정 폴더(`~/.omo/agent/anthropic-subscription-claude/<폴더 id>`)로 로그인합니다. auth.json 계정 항목에는 토큰이 없고 `store: "claude-cli"`와 폴더 id만 있습니다(`anthropic-subscription/claude-cli-login-slots.js:12-23`, `anthropic-subscription/claude-cli-account-dir.js:29-33`).
+  3. 엔진은 auth.json을 읽을 때 `signOutLegacyClaudeLogins`를 부릅니다(`core/auth-storage.js:451`). 이 함수는 예전 형식 계정(`store` 없음, `source`가 login·import)의 토큰을 버리고 `signInRequired: "legacy_sign_in_retired"`인 claude-cli 계정으로 바꿉니다(`core/anthropic-legacy-sign-out.js:35-49`, `:100-112`). 바뀐 내용은 백업 뒤 파일에 다시 씁니다(`core/auth-storage.js:515-523`). 이 맥에서는 08:44:02 KST에 `auth.json.backup-2026-11-21T23-44-02-894Z`가 생겼고, 그 안의 두 계정은 예전 형식이었습니다(필드 유무만 확인).
+  4. "changed"는 로그인 정보를 비교한 결과가 아닙니다. 계정의 `signInRequired` 값이 `legacy_sign_in_retired`이면 붙는 단어입니다(`anthropic-subscription/sign-in-again.js:5-12`, `:54-58`). omo-ai의 `service-auth.generated.js`·`omo-device-account.js`에 있는 "The stored sign-in changed" 문구는 OmO 계정용 다른 오류입니다.
+  5. 여러 번 보인 이유: 턴마다 쓸 수 있는 계정을 다시 고릅니다. 두 계정 모두 다시 로그인 전이면 0개이고, 턴마다 같은 오류를 냅니다(`anthropic-subscription/auth-lane.js:227-230`). 시작 알림도 다시 로그인할 때까지 매번 나옵니다(`core/auth-storage.js:76-90`, `repeats: true`).
+  6. 저장 형식 10→14(대화 기록 저장소) 이전과는 관계가 없습니다. 로그아웃은 auth.json을 읽는 곳에서 따로 일어납니다.
+  7. 격리 재현: 가짜 값만 넣은 auth 객체로 위 엔진 함수만 불렀습니다(운영 계정·키체인·auth.json은 쓰지 않음). 이전 뒤 쓸 수 있는 계정은 0개였고, 오류 문구는 운영자가 본 문구와 같았습니다. 같은 데이터를 다시 읽으면 다시 이전하지 않았습니다. 다시 로그인한 상태로 만들면 쓸 수 있는 계정이 2개였습니다.
+- **오류 기록과 다시 로그인(확인됨):**
+  - `~/.omo/agent/logs/session.log`의 `provider_error` 7건, 08:44:16 ~ 08:49:16 KST, 모두 `claude-opus-5-5`. 08:44:16 감시 알림이 연 턴, 08:44:25 작업 알림과 운영자 메시지, 08:44:30 다른 세션 1건, 08:47:23·08:47:49·08:49:16 운영자 메시지입니다.
+  - 다시 로그인: 첫 계정 08:51:08, 둘째 계정 08:52:27 KST(auth.json `signedInAt`).
+  - 다시 로그인한 뒤 재발 없음: 마지막 오류는 08:49:16 KST이고, 09:00 KST 확인 때까지 다시 나지 않았습니다(운영자 확인과 같음). 다시 로그인한 계정은 새 형식이고 `signInRequired`가 없어서(`claude-cli-login-slots.js:12-23`) 다음 시작 때 다시 로그아웃되지 않습니다.
+- **게이트웨이 쪽(확인됨, dev `db50ae46`):** 게이트웨이는 auth.json을 읽기만 합니다(`src/model-accounts.ts:16`, `src/usage.ts:356`). 업데이트가 로그인 정보를 옮기거나 지우지 않습니다. 게이트웨이가 쓰는 auth.json은 `~/.omo/agent/auth.json` 하나입니다.
+- **추정:** 새 방식의 실제 토큰은 Claude Code CLI가 macOS 키체인에 저장합니다. 근거는 계정 폴더에 `.credentials.json`이 없고 `anthropic-subscription/claude-cli-environment.js:6`에 `CLAUDE_SECURESTORAGE` 이름이 있다는 것입니다. 키체인은 조회하지 않았습니다.
+- **모름:** upstream이 예전 토큰을 옮기지 않고 버리기로 한 이유. 주석은 "No token is copied or kept anywhere"(`core/anthropic-legacy-sign-out.js:103`)라고만 씁니다.
+- **영향 범위:** 5.1.51 계열 엔진에서 5.1.79 이후 엔진으로 업데이트하는 모든 설치의, 예전 방식으로 로그인한 Claude 구독 계정. 다시 로그인할 때까지 main·작업 세션의 Claude 턴이 모두 실패합니다. 이 맥은 이미 다시 로그인해 지금은 영향이 없습니다. 다른 맥의 같은 업데이트에서는 다시 생깁니다.
+- **관련 항목:** 개선 422(/usage를 엔진 방식으로 바꾸기, 작업 0ff61019)가 같은 저장 방식 변경으로 /usage가 Claude 계정을 "토큰 없음"으로 보이는 문제를 다룹니다. 이 항목에는 쓰지 않습니다.
+- **고칠 방향 후보(결정하지 않음):**
+  1. 업데이트 안내(릴리스 노트, 업데이트 화면)에 위 증상 1~3과 터미널에서 다시 로그인하는 순서를 씁니다.
+  2. 업데이트 끝이나 게이트웨이 시작 때 auth.json에 `signInRequired` 계정이 있으면 게이트웨이가 알림과 안내 카드를 띄웁니다(계정 이름, 다시 로그인 방법).
+  3. 게이트웨이 화면이 `authentication_failed: Claude sign-in ...` 오류를 영어·한국어 안내로 바꿔 보여 줍니다(어디서 어떻게 다시 로그인하는지).
+  4. 엔진 업데이트 전에 예전 형식 계정이 있는지 보고, 다시 로그인이 필요하다는 것을 스키마 동의 단계에서 함께 알립니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 e29ecbe7 보고(2026-11-22 09:02 KST), 위 파일:줄, `~/.omo/agent/logs/session.log` 시각, 업데이트 로그 `~/.zigmini/update/update-umwr20q9o.log`.
 
 ### 400. Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가
 
