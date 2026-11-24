@@ -531,18 +531,22 @@ export class DecisionService {
 	}
 
 	/**
-	 * Work 4e1eada5: an extension dialog has no native receipt, so the git guard extension reports that it received the
-	 * answer of its own card (`zgw.git_guard_received` with the card title). The newest answered select of that session
-	 * with that title is then delivered instead of waiting into receipt_unknown.
+	 * Bug 426: the engine's receipt of an extension dialog answer (select, confirm, input, editor of any extension). It is
+	 * the engine's reply to the answer command, or, when that reply was lost, the session's answered-request ledger
+	 * (`get_state.answeredUiRequests`). A receipt counts only for the card's own request and its own submission.
 	 */
-	extensionDialogReceived(owner: DecisionOwner, value: unknown): void {
-		if (this.stopped || !record(value) || typeof value.title !== "string") return;
-		const decision = this.store.allDecisions(owner.scope).filter((d) => d.sourceSessionPath === owner.sessionPath && d.method === "select" &&
-			!d.permission && (d.status === "submitted" || (d.status === "needs_review" && d.reason === "receipt_unknown")) &&
-			record(d.payload) && d.payload.title === value.title).at(-1);
-		if (!decision) return;
-		this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "extension_dialog_receipt" });
-		this.refresh();
+	dialogAnswersReceived(owner: DecisionOwner, receipts: readonly { readonly uiRequestId: string; readonly answerId?: string }[]): void {
+		if (this.stopped) return;
+		let changed = false;
+		for (const receipt of receipts) {
+			const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: receipt.uiRequestId });
+			if (!decision || decision.method === "question" || decision.permission || decision.answerRoute !== "live_response" ||
+				decision.submissionId === null || decision.submissionId !== receipt.answerId ||
+				!(decision.status === "submitted" || (decision.status === "needs_review" && decision.reason === "receipt_unknown"))) continue;
+			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "dialog_receipt" });
+			changed = true;
+		}
+		if (changed) this.refresh();
 	}
 
 	/** Only an owning source/request answered event with the persisted full answer is receipt. */

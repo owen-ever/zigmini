@@ -3281,10 +3281,6 @@ export class Hub {
 	}
 
 	handleScopedNativeEvidence(owner: ScopedUiOwner, event: OmoEvent): boolean {
-		if (event.type === "extension_event" && event.name === "zgw.git_guard_received") {
-			if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) this.decisions?.extensionDialogReceived(owner, event.data);
-			return true;
-		}
 		if (event.type !== "extension_event" ||
 			(event.name !== "zgw.native_permission_asked" && event.name !== "zgw.native_permission_replied")) return false;
 		if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) {
@@ -3345,15 +3341,28 @@ export class Hub {
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
 	}
 
+	/**
+	 * Bug 426: a person's answer goes to the engine as a command naming the request it answers (`uiRequestId`) and the
+	 * card's submission (`answerId`). The engine's reply comes after the extension's dialog took the answer; that reply is
+	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
+	 */
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
 		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
-		if (current) {
-			const base = { type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId };
+		const omo = this.omo;
+		if (current && omo) {
 			const a = resolution.answer;
-			if (a.kind === "value") this.omo?.send({ ...base, value: a.value });
-			else if (a.kind === "confirm") this.omo?.send({ ...base, confirmed: a.confirmed });
-			else this.omo?.send({ ...base, cancelled: true });
+			const answer = a.kind === "value" ? { value: a.value } : a.kind === "confirm" ? { confirmed: a.confirmed } : { cancelled: true };
+			if (resolution.by !== "user") {
+				omo.send({ type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId, ...answer });
+			} else {
+				const submissionId = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId })?.submissionId ?? null;
+				void omo.command("extension_ui_response", { uiRequestId: sourceRequestId, sessionId: current.sessionId, ...answer,
+					...(submissionId === null ? {} : { answerId: submissionId }) })
+					.then(() => {
+						if (submissionId !== null) this.decisions?.dialogAnswersReceived(current, [{ uiRequestId: sourceRequestId, answerId: submissionId }]);
+					}, (error) => console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`));
+			}
 		}
 		this.emit(owner.conv, "action.resolved", resolution);
 	}

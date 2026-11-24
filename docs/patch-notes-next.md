@@ -233,6 +233,11 @@
 | 419 | [작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임](#419-작업의-git-보안검사-카드가-답-없이-기한이-지나면-닫을-길이-없어-현재-상황-확인이-400-invalid_decision으로-끝나고-화면은-그대로임) | 미착수 | 미정 | 미배정 |
 | 420 | [Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음](#420-claude-계정-2개가-모두-막힘으로-판정돼-작업이-멈춤-계정-넘어가기는-동작했고-두-번째-계정도-1850z부터-막혔지만-막힌-이유는-어디에도-남지-않음) | 미착수 | 미정 | 미배정 |
 | 421 | [계정 재시도 시각(21:40Z)이 지나도 작업이 스스로 다시 시작하지 않음: 엔진의 재시도 타이머는 목표가 active일 때만 걸리고, 게이트웨이에는 재시도 시각으로 작업을 깨우는 경로가 없음](#421-계정-재시도-시각2140z이-지나도-작업이-스스로-다시-시작하지-않음-엔진의-재시도-타이머는-목표가-active일-때만-걸리고-게이트웨이에는-재시도-시각으로-작업을-깨우는-경로가-없음) | 미착수 | 미정 | 미배정 |
+| 426 | [작업의 확장 대화상자 카드(Init-deep 등)에 답해도 카드가 "검토 필요"로 남고, 작업은 카드를 닫지도 완료하지도 못함](#426-작업의-확장-대화상자-카드init-deep-등에-답해도-카드가-검토-필요로-남고-작업은-카드를-닫지도-완료하지도-못함) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
+| 427 | [답한 카드가 수신 확인을 기다리는 동안 작업 상태판이 "입력 대기"로 보임](#427-답한-카드가-수신-확인을-기다리는-동안-작업-상태판이-입력-대기로-보임) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
+| 428 | [작업 완료를 막는 카드가 main의 작업 조회(zgw_work_get·zgw_work_list)에 나오지 않음](#428-작업-완료를-막는-카드가-main의-작업-조회zgw_work_getzgw_work_list에-나오지-않음) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
+| 429 | [init-deep이 띄운 하위 세션에서 Init-deep 제안 카드가 다시 뜨고, 답하면 init-deep이 겹쳐 돎](#429-init-deep이-띄운-하위-세션에서-init-deep-제안-카드가-다시-뜨고-답하면-init-deep이-겹쳐-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
+| 430 | [지시로 init-deep을 실행하는 세션에서도 Init-deep 제안이 따로 실행을 예약해 init-deep이 두 번 돎](#430-지시로-init-deep을-실행하는-세션에서도-init-deep-제안이-따로-실행을-예약해-init-deep이-두-번-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 
@@ -530,6 +535,76 @@
   3. 디스크 합의로 blocked된 목표를 다시 active로 돌리지 않은 채 작업이 계속 돈 흐름도 함께 확인합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-20T20:19:26.089Z `update_goal` blocked, 18:51:35Z~18:52:39Z 생애주기 기록, 23:05:44Z `interrupted-run` host_restart); 재현 `.omo/evidence/bug-account-pool-52991345/repro.md`. 엔진 파일 줄 번호는 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/core/` 기준입니다(`goal/…`은 `extensions/builtin/goal/` 아래).
+
+### 426. 작업의 확장 대화상자 카드(Init-deep 등)에 답해도 카드가 "검토 필요"로 남고, 작업은 카드를 닫지도 완료하지도 못함
+
+- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
+- **증상(확인됨, 보고와 재현):** 작업 세션에서 OMO 확장이 띄운 선택 카드(Init-deep)에 운영자가 "Run now"로 답했습니다. 카드는 `needs_review`(`receipt_unknown`)로 남았습니다. 작업이 `answer_consumed`로 카드를 닫으려 하면 409 `decision_conflict`, 완료 보고는 `required_decisions_pending`으로 거절됐습니다. 작업은 `waiting_input`으로 멈췄습니다. 세 작업에서 같은 날 되풀이됐습니다.
+- **원인(확인됨, 코드 흐름):**
+  1. 엔진은 확장 대화상자의 답을 받으면 응답 프레임으로 수신을 알립니다. `settleExtensionUiResponse`가 기다리던 `ctx.ui.select`를 풀고 `{type:"response", command:"extension_ui_response", success:true, disposition:"applied"}`를 돌려줍니다(엔진 `@code-yeongyu/senpi/dist/modes/rpc/extension-ui-response.js`의 `settleExtensionUiResponse`, `session-extension-ui-requests.js`의 `resolve`). 같은 답은 `answerId`로 장부에 남고 `get_state.answeredUiRequests`에도 나옵니다(`ui-answer-ledger.js`).
+  2. 게이트웨이는 대화상자 답을 응답 없이 보냅니다(`src/hub.ts:3349-3356` `onDialogResolved`의 `this.omo?.send`). 엔진의 응답 프레임은 `id`가 기다리는 명령과 맞지 않아 버려집니다(`src/omo/client.ts` `handleLine`의 `unmatchedOpenResponse`). 그래서 게이트웨이는 확장 대화상자의 수신을 알 길이 없습니다.
+  3. 수신 근거가 없는 `submitted` 카드는 30초 뒤나 차례가 끝날 때 `needs_review`/`receipt_unknown`이 됩니다(`src/decisions.ts:655-667`). 작업의 `answer_consumed` 닫기는 운영자의 재확인이 먼저 있어야 해서 `decision_conflict`입니다(`src/store.ts` `replaceDecisionFromReport`). 필수 카드가 남으면 완료가 막힙니다(`src/store.ts:3529-3536`).
+  4. 버그 401은 Git 보안검사 확장에만 전용 수신 이벤트(`zgw.git_guard_received`, `host/omo-bridge/git-guard.ts:102`, `src/hub.ts:3284-3285`, `src/decisions.ts:538-546`)를 붙여 고쳤습니다. OMO 기본 확장(init-deep 제안 등)은 이 이벤트를 내지 않습니다.
+- **재현(확인됨, 격리 스크래치):** 실제 `Store`·`DecisionService`로 v1.2.0-beta와 origin/dev의 src를 돌렸습니다. 두 판 모두 "답함 → needs_review/receipt_unknown → answer_consumed 거절(decision_conflict) → 완료 거절(required_decisions_pending)"이 나왔습니다(작업 dea4a412 조사 증거).
+- **영향 범위:** main과 작업 세션에서 OMO 확장이 띄우는 모든 대화상자 카드(select, confirm, input, editor). 하위 세션이 부모에게 넘긴 카드도 포함합니다.
+- **고칠 방향:** 게이트웨이가 확장 대화상자 답을 엔진 명령으로 보내고(`uiRequestId`, `answerId` = 카드의 submissionId), 엔진의 수신 응답을 받으면 카드를 `delivered`로 바꿉니다. 응답을 잃으면(재연결 등) 작업 정리 때 `get_state.answeredUiRequests`로 같은 답을 확인합니다. 보안검사 전용 이벤트는 이 공통 수신으로 대신하고 지웁니다. 전송 성공, 시간 경과, 제목 일치만으로 `delivered`로 바꾸지 않습니다. `answer_consumed` 조건은 넓히지 않습니다.
+- **버그 419와의 관계(확인됨, 코드):** 419는 답 없이 기한이 지난 카드입니다. 수신할 답이 없으므로 이 수정으로 고쳐지지 않습니다(`host/omo-bridge/git-guard.ts:100-103`에서 답이 없으면 수신도 없음). 419는 범위에 넣지 않습니다.
+- **고친 방식(작업 06a6d328):** `src/hub.ts` `onDialogResolved`가 사람의 답을 엔진 명령 `extension_ui_response`(`uiRequestId`, `answerId` = 카드의 submissionId)로 보냅니다. 엔진의 성공 응답을 받으면 `src/decisions.ts` `dialogAnswersReceived`가 그 요청·그 제출의 카드만 `delivered`(`dialog_receipt`)로 바꿉니다. 응답을 잃으면 작업 정리의 `get_state.answeredUiRequests`(`src/work.ts` `dialogReceipts`, `src/main.ts` `onDialogAnswers`)로 같은 답을 확인합니다. 보안검사 전용 수신 이벤트(`zgw.git_guard_received`)는 지웠습니다. 질문(question)과 권한 카드는 기존 수신 경로를 그대로 씁니다.
+- **원인(확인됨, 끝에서 끝 실행과 코드 흐름, 추가):** 게이트웨이와 엔진 사이 브리지(`host/omo-bridge/bridge.ts` `uiKey`)가 답을 프레임 `id`로만 찾았습니다. 그래서 요청 ID를 `uiRequestId`에 담는 명령 형식의 답은 `unknown_extension_ui_request`로 거절되고, 거절 응답에 `id`도 없었습니다. 브리지가 `uiRequestId`가 있으면 그것으로 찾고 명령 `id`로 답하게 고쳤습니다.
+- **검증:** 단위 시험·감시 시험은 수정 전 실패, 수정 뒤 통과. 격리 게이트웨이 끝에서 끝(`test/contract/init-deep-work.contract.test.ts`)은 수정 전 카드가 `needs_review`/`receipt_unknown`, 수정 뒤 `delivered`/`dialog_receipt`이고 완료 보고가 받아졌습니다(`.omo/evidence/init-deep-cards-06a6d328/`).
+- **남은 일(추정, 범위 밖):** main 대화의 확장 대화상자 카드는 응답을 잃었을 때 장부 확인 경로가 없습니다(응답 경로는 같음). 후속 항목 후보입니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-1·5-2·5-3절. 관련: 버그 401(1.1.3-beta 출하), 419.
+
+### 427. 답한 카드가 수신 확인을 기다리는 동안 작업 상태판이 "입력 대기"로 보임
+
+- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
+- **증상(확인됨, 보고):** 작업이 하위 작업을 기다리며 돌고 있고, 사람이 답할 질문이 없는데도 작업 상태판이 "입력 대기"로 보였습니다(작업 d402beb7, b9912520).
+- **원인(확인됨, 코드):** 상태판 판정 `judge()`는 남은 카드 수를 다른 신호보다 먼저 봅니다(`src/work-watch.ts:204-206`). 이 수는 `unresolvedWorkDecisions`(`src/store.ts:3323-3325`)이고 `pending`, `submitted`, `needs_review`를 모두 셉니다(`src/store.ts:442`). `submitted`는 사람이 이미 답했고 엔진 수신을 기다리는 상태입니다. 이때 사람이 할 일이 없습니다(`src/decisions.ts` `info()`의 허용 동작이 빈 목록). 버그 426 때문에 답한 카드가 `needs_review`로 남으면 "입력 대기"가 계속됩니다.
+- **영향 범위:** 웹·Android 작업 상태판, main이 받는 작업 감시 판정.
+- **고칠 방향:** 상태판의 "입력 대기"는 사람이 지금 할 일이 있는 카드(`pending`, `needs_review`)만 셉니다. `submitted`는 세지 않습니다. 버그 426의 수정으로 답한 카드가 수신 뒤 `delivered`가 되면 `needs_review`로 남지 않습니다.
+- **고친 방식(작업 06a6d328):** 감시자 판정은 `Store.awaitingWorkDecisions`(`pending`, `needs_review`)로 셉니다. 작업 정리의 보류 조건과 완료 차단은 그대로 미해결 전체를 봅니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-2·5-3절.
+
+### 428. 작업 완료를 막는 카드가 main의 작업 조회(zgw_work_get·zgw_work_list)에 나오지 않음
+
+- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
+- **증상(확인됨, 보고):** 작업 완료가 `required_decisions_pending`으로 막혔는데, 막는 카드(`e8b68dd2`)가 main의 `zgw_work_get`과 `zgw_work_list`에 나오지 않았습니다. main은 원인을 알 수 없었습니다.
+- **원인(확인됨, 코드):** `zgw_work_get`의 `questions`는 `method === "question"`인 카드만 돌려줍니다(`src/main-question-guard.ts:58-63` `workQuestions`, 호출 `src/work.ts:460`). 확장 대화상자 카드(select 등)는 빠집니다. `zgw_work_list`의 `decisions`는 main 대화 범위(`conv:<대화>`)만 읽습니다(`src/work.ts:434`, `:297-308`). 작업 카드는 `work:<id>` 범위라 빠집니다.
+- **영향 범위:** main의 작업 관리와 완료 차단 진단.
+- **고칠 방향:** `zgw_work_get`이 작업의 모든 사람 카드(질문과 확장 대화상자, 권한 제외)를 같은 상한으로 돌려주고, 카드마다 종류(method), 상태, 이유, 완료를 막는지(필수·미해결)를 씁니다. `zgw_work_list`의 작업 행에는 완료를 막는 카드 수를 씁니다. main은 읽기만 합니다(답은 운영자가 확인함에서 합니다).
+- **고친 방식(작업 06a6d328):** `workQuestions`(`src/main-question-guard.ts`)가 권한을 뺀 모든 카드를 돌려주고, 확장 대화상자는 제목으로 적습니다. 카드마다 `method`, `reason`, `blocks_completion`을 쓰고, 완료를 막는 카드를 먼저 놓습니다. `zgw_work_list` 행에는 완료를 막는 카드 ID(`blocking_decisions`, 최대 10개)를 씁니다. 완료 차단 판정과 같은 `Store.requiredWorkDecisionIds`를 씁니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-1절.
+
+### 429. init-deep이 띄운 하위 세션에서 Init-deep 제안 카드가 다시 뜨고, 답하면 init-deep이 겹쳐 돎
+
+- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
+- **증상(확인됨, 보고):** 작업 세션이 init-deep을 실행하며 분석용 하위 세션(`scan-c1`~`scan-c4`)을 띄웠습니다. 1초 뒤 `scan-c1: Init-deep` 카드가 확인함에 떴습니다. 운영자가 "Run now"를 고르자 하위 세션이 init-deep을 한 번 더 시작했습니다. 작업이 그 하위 작업을 취소해 AGENTS.md를 쓰기 전에 멈췄습니다.
+- **원인(확인됨, 코드):** OMO의 init-deep 제안 확장은 `session_start`(이유 `startup`)마다 UI가 있고, 끄기 플래그가 없고, Git 저장소이고, 온보딩이 끝났으면 제안을 판단합니다(엔진 `omo-ai/plugin/extensions/omo.js`의 `init-deep-advisor` 등록). 하위 세션인지 보지 않습니다. 같은 파일에 하위 세션 역할 판별(`OMO_SENPI_TASK_RPC_CHILD`, `sessionContext.role`)이 있지만 이 확장은 쓰지 않습니다. 하위 작업 실행기는 하위 세션의 대화상자를 `<이름>: <제목>`으로 부모 UI에 넘깁니다(`omo-task.js`).
+- **원인(추정):** 확장은 저장소(Git 공통 폴더)별로 마지막 제안 HEAD를 기록해 같은 HEAD에 다시 묻지 않습니다(`omo-init-deep-advisor.js`의 `init-deep-advisor-proposals`). 이번에 이 중복 방지가 왜 통하지 않았는지는 그 설치의 하위 세션 기록이 없어 확정하지 못했습니다. 격리 재현에서 상태 폴더가 다르거나 저장소 복제본(다른 Git 공통 폴더)이면 카드가 다시 뜹니다(작업 dea4a412 조사).
+- **영향 범위:** AGENTS.md가 없거나 오래된 저장소에서 하위 세션을 띄우는 모든 세션(init-deep, DAG, task).
+- **고칠 방향:** 엔진 패치로 제안 확장이 하위 세션(엔진의 역할 판별이 child, dag_child, member인 세션)에서는 제안하지 않게 합니다. 기존 엔진 패치 방식(`host/omo-check/patches`의 5.1.79 manifest)을 씁니다. 제안 기능은 끄지 않습니다(2026-11-24 운영자 결정 "그대로 두지만 중복으로 안뜨게 해야됨.").
+- **고친 방식(작업 06a6d328):** 엔진 manifest revision 2(`5.1.79-zgw.2`)의 `omo-5.1.79-init-deep-advisor.patch`. 제안 확장의 `session_start`가 엔진의 역할 판별(`Jk`)이 하위 세션을 말하거나 세션 머리에 `spawnedBy`(in-process 하위 작업)가 있으면 바로 끝납니다.
+- **검증:** 엔진 감시 시험은 수정 전(하위 세션 검사 없는 원래 동작) 실패, 수정 뒤 통과. 끝에서 끝 시험에서는 수정 전에도 격리 하위 작업의 카드가 뜨지 않아 증상을 재현하지 못했습니다. 그래서 이 항목은 코드 흐름으로 확인한 원인(하위 세션 검사 없음)만 고쳤고, 보고서 사례의 재현은 남은 일입니다.
+- **원인(추정, 추가):** 보고서의 `scan-c1`~`scan-c4`는 init-deep 스킬의 DAG 경로 청크 이름(`c1`…)과 같습니다. 하위 작업이 저장소 복제본(격리)에서 돌면 Git 공통 폴더가 달라 중복 방지 키가 다르고 카드가 다시 뜹니다. 끝에서 끝 시험은 이 조건(격리 하위 작업)으로 재현합니다. 그 설치의 실제 격리 여부는 기록이 없어 확인하지 못했습니다.
+- **남은 빈틈(추정):** 자기 승인 방식(ownApprovalMode)을 가진 에이전트의 in-process 하위 세션은 두 표시가 모두 없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
+- **근거:** 엔진 `~/.zigmini/omo/5.1.79-zgw/node_modules/omo-ai/plugin/extensions/omo.js`, `omo-init-deep-advisor.js`(번들이라 줄 번호 대신 함수 이름으로 적음). 버그 보고 2·3·5-1절.
+
+### 430. 지시로 init-deep을 실행하는 세션에서도 Init-deep 제안이 따로 실행을 예약해 init-deep이 두 번 돎
+
+- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
+- **증상(확인됨, 보고):** 작업 지시가 init-deep 실행인 세션에서, 세션 시작 직후 Init-deep 카드가 떴습니다. 운영자가 "Run now"를 고르자 확장이 자기 실행 메시지(`omo-init-deep-advisor:run`)를 예약했습니다. 그 메시지가 지시로 시작한 init-deep 뒤에 들어와 init-deep이 한 번 더 시작될 뻔했습니다(작업 d402beb7은 main의 지시로 막음, b9912520도 같은 위험).
+- **원인(확인됨, 코드):** 확장은 세션 시작 때(첫 입력 전이나 첫 입력 때) 제안을 판단하고 작업 지시 내용을 모릅니다. "Run now"는 `Read the init-deep skill ... and follow it.` 메시지를 `followUp`으로 보냅니다(`omo-init-deep-advisor.js`). 지시로 시작한 실행과 제안 실행은 서로를 모릅니다. 실행을 기록하는 곳도 없습니다.
+- **영향 범위:** AGENTS.md가 없거나 오래된 저장소에서 init-deep을 지시로 실행하는 세션.
+- **고칠 방향:** 엔진 패치로 init-deep 실행권을 하나로 만듭니다. init-deep 스킬을 읽는 순간을 실행 시작으로 저장소별로 기록합니다. 그 기록이 있으면 같은 저장소·HEAD에서 제안 카드를 띄우지 않습니다. 제안의 실행 메시지로 시작한 차례가 스킬을 읽을 때, 제안 뒤에 다른 실행이 이미 시작됐으면 그 읽기를 막고 다시 실행하지 말라고 알립니다.
+- **고친 방식(작업 06a6d328):** 같은 패치가 `init-deep/SKILL.md` 읽기를 저장소의 제안 기록(`init-deep-advisor-proposals/<키>`)에 실행으로 남깁니다(`lastProposedHead`, `lastRunHead`, `lastRunAt`, `lastRunSource`). 그래서 같은 HEAD에는 카드가 다시 뜨지 않습니다. 제안의 실행 메시지로 시작한 차례(`before_agent_start` trigger `extension`)가 스킬을 읽을 때, 같은 HEAD의 명시 실행이 제안 뒤에 이미 시작됐으면 그 읽기를 막습니다. 명시 실행은 막지 않습니다.
+- **검증:** 엔진 감시 시험은 수정 전 실패, 수정 뒤 통과. 끝에서 끝 시험에서 명시 실행 뒤 "Run now" 차례의 스킬 읽기가 막히고 작업 완료 보고가 받아졌습니다.
+- **결정 후보(main 보고):** 제안 실행이 먼저 시작된 뒤 다른 세션에서 명시 실행이 오면 막지 않습니다(명시 요청 우선). 이 경우도 막을지는 운영자 결정이 필요합니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
+- **근거:** 엔진 `omo-init-deep-advisor.js`(번들). 버그 보고 5-3·7절.
 
 ### 355. 메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음
 
@@ -1031,7 +1106,9 @@
   - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
   - 보고가 필요 없는 명령을 A2에서 뺍니다. 머지 알림은 `judge()`와 같이 `isMergeNotice()`로 뺍니다. main의 정보 명령에는 머지 알림처럼 기계가 읽는 표시(예: payload의 보고 불필요 표시)를 두는 방안을 검토합니다.
   - 근거로 세션 기록 대신 엔진의 실시간 lifecycle 값(예: `get_state`에 `waiting_background` 상태와 백그라운드 수)을 받을 수 있는지 확인합니다. 받을 수 있으면 `src/work.ts:913-919`와 A2가 같은 값을 씁니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **추가 사례(확인됨, 보고, 2026-11-24 KST, 작업 06a6d328):** 다른 설치의 작업 fdb67342가 init-deep 분석 하위 작업 4개를 기다리는 동안(세션 기록 마지막 lifecycle `waiting_children`, OMO 프로세스 실행 중) `zgw_work_list`가 이 작업을 `unknown`/`runtime_not_running`으로 보였습니다. 이유는 위 원인과 같습니다(`src/work.ts:913-919`는 `isStreaming`만 봄).
+- **원인(확인됨, 코드, 추가):** 엔진 5.1.79의 `get_state`는 `lifecycle`(세션 lifecycle 상태와 기다리는 것)을 함께 돌려줍니다(엔진 `modes/rpc/rpc-session-state.js`의 `buildRpcSessionState`, `lifecycle-delivery.js`). 게이트웨이는 같은 응답에서 `isStreaming`만 읽습니다. 그래서 세션 기록을 따로 읽지 않아도 같은 시각의 lifecycle 값을 쓸 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기. 고칠 곳: `src/work.ts`의 상태 기록이 `get_state.lifecycle`이 `waiting_children`·`waiting_background`이면 작업을 running(이유 `session_waiting`)으로 둡니다. 작업 정리의 A2도 같은 값으로 보류합니다.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`. 추가(2026-11-19 23시, dev 53756da8 기준): `housekeeping.jsonl`의 2026-11-19T14:03:25.285Z(작업 849797d1), 14:05:49.111Z(작업 9bce158b), 14:25:20.885Z(작업 9bc68e45) 줄, 세 작업 세션 기록의 `session-lifecycle`(849797d1 seq 3, 9bce158b seq 75, 9bc68e45 seq 4), `src/work.ts:443`, `:706`, `:716`, `:812`, `:961`, `src/housekeeping/reconcile/work.ts:102`, `:118`.
 
 ### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)

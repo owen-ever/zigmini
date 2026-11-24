@@ -16,7 +16,7 @@ function evidence(patch: Patch = {}): ReconcileEvidence {
 		status: "unknown",
 		omoReady: true,
 		evaluatedAfterDispatch: true,
-		session: { kind: "readable", isStreaming: false, stateReadAt: AFTER },
+		session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: AFTER },
 		lifecycle: null,
 		children: 0,
 		openDecisions: 0,
@@ -67,7 +67,7 @@ describe("rows", () => {
 	});
 
 	test("D1 needs fresh idleness: a state read before the cancel was created keeps the work", () => {
-		expect(classify(d1({ session: { kind: "readable", isStreaming: false, stateReadAt: BEFORE } }))).toMatchObject({ kind: "keep" });
+		expect(classify(d1({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } }))).toMatchObject({ kind: "keep" });
 	});
 
 	test("D1 needs a reachable-or-dead session: an unread session without a close event keeps", () => {
@@ -149,7 +149,7 @@ describe("rows", () => {
 	});
 
 	test("A2: a state read before acceptance never counts, so a just-accepted command is kept", () => {
-		const read = { kind: "readable" as const, isStreaming: false, stateReadAt: CREATED };
+		const read = { kind: "readable" as const, waiting: false, isStreaming: false, stateReadAt: CREATED };
 		expect(classify(evidence({ session: read, latest: { delivery: "accepted", acceptedAt: ACCEPTED, inSession: true } }))).toMatchObject({ kind: "keep" });
 	});
 
@@ -189,7 +189,7 @@ describe("guards (each alone flips a close or confirm into keep)", () => {
 	const cases: [string, Patch, string][] = [
 		["G1 omo not ready", { omoReady: false }, "omo_not_ready"],
 		["G2 not evaluated after this generation's dispatch", { evaluatedAfterDispatch: false }, "dispatch_not_settled"],
-		["G3 streaming", { session: { kind: "readable", isStreaming: true, stateReadAt: AFTER } }, "streaming"],
+		["G3 streaming", { session: { kind: "readable", waiting: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"],
 		["G4 children active", { children: 2 }, "children_active"],
 		["G5 open decision", { openDecisions: 1 }, "open_decisions"],
 		["G6 dispatch in flight", { inFlight: true }, "dispatch_in_flight"],
@@ -222,7 +222,7 @@ describe("guards (each alone flips a close or confirm into keep)", () => {
 	});
 
 	test("G3 ignores a streaming state read before the close event, but not one read after it", () => {
-		const stale = { kind: "readable" as const, isStreaming: true, stateReadAt: CREATED };
+		const stale = { kind: "readable" as const, waiting: false, isStreaming: true, stateReadAt: CREATED };
 		expect(classify(d2({ session: stale, lifecycle: closed(AFTER) }))).toMatchObject({ kind: "close", evidence: { row: "D2" } });
 		expect(classify(d2({ session: { ...stale, stateReadAt: LATER }, lifecycle: closed(AFTER) }))).toEqual({ kind: "keep", why: "streaming" });
 	});

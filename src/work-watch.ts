@@ -95,7 +95,7 @@ export interface JudgeInput {
 	readonly work: WorkItem;
 	readonly commands: readonly WorkCommand[];
 	readonly updates: readonly WorkUpdate[];
-	/** Unresolved decisions (questions, permissions) of this work. */
+	/** Decisions of this work a person must act on now (pending, needs_review); an answered one waiting for its receipt is not (bug 427). */
 	readonly openDecisions: number;
 	readonly live: Live;
 	/** The OMO connection is ready and the works were reconciled. */
@@ -541,7 +541,7 @@ export class WorkWatcher {
 			work,
 			commands: terminal ? [] : this.store.listWorkCommands(work.id),
 			updates: terminal ? [] : this.store.listWorkUpdates(work.id),
-			openDecisions: terminal ? 0 : this.store.unresolvedWorkDecisions(work.id),
+			openDecisions: terminal ? 0 : this.store.awaitingWorkDecisions(work.id),
 			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
 			ready: this.ready,
 			now,

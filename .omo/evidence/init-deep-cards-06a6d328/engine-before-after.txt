@@ -1,0 +1,16 @@
+# Bugs 429/430 before-fix behaviour: the advisor block without the child check and without the run claim (stock behaviour), same guards
+
+FAIL 429 the advisor proposes in a top-level session and never in a task, DAG or member child session: Expected values to be strictly equal:
+FAIL 430 an explicit init-deep read marks the HEAD as handled, so the stock advisor shows no card for it: null is not an object (evaluating 'marked.lastProposedHead')
+FAIL 430 the advisor's Run now turn after an explicit run of the same HEAD is refused: Expected values to be strictly equal:
+FAIL 430 an advisor run that started first may read the skill again, and an explicit run is never refused: Expected values to be strictly equal:
+PASS 430 an explicit run of an older HEAD does not refuse the advisor run of a new HEAD
+
+# After the fix (repository patch)
+
+PASS 429 the advisor proposes in a top-level session and never in a task, DAG or member child session
+PASS 430 an explicit init-deep read marks the HEAD as handled, so the stock advisor shows no card for it
+PASS 430 the advisor's Run now turn after an explicit run of the same HEAD is refused
+PASS 430 an advisor run that started first may read the skill again, and an explicit run is never refused
+PASS 430 an explicit run of an older HEAD does not refuse the advisor run of a new HEAD
+PASS 5179 init-deep-advisor patch binds omo.js with one replace block

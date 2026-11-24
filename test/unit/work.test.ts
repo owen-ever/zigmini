@@ -52,10 +52,22 @@ class FakeOmo {
 	/** The answer to `omo.task.list`: a value, a refusal, or "never" (no answer). Null: an OMO without that request. */
 	taskList: Record<string, unknown> | Error | "never" | null = null;
 	pendingQuestions: OmoEvent[] = [];
+	/** Bug 426: the reply to an extension_ui_response command fails with this; the answered-request ledger of get_state. */
+	uiResponseError: Error | null = null;
+	answered: { uiRequestId: string; answerId?: string }[] = [];
+	/** Bug 343: the session lifecycle get_state reports. */
+	lifecycle: { state: string } | null = null;
+	/** Every command's result promise, in call order; awaiting one runs the callers' own handlers first. */
+	readonly results: Promise<unknown>[] = [];
 	streaming = false;
 	persisted = false;
 	private serial = 0;
-	async command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+		const result = this.run<T>(type, params);
+		this.results.push(result);
+		return result;
+	}
+	private async run<T>(type: string, params: Record<string, unknown>): Promise<T> {
 		this.calls.push({ type, params });
 		this.events.emit("command", { type, params });
 		if (typeof params.sessionId === "string" && !this.sessions.has(params.sessionId)) throw new OmoCommandError(type, "unknown_session");
@@ -100,6 +112,10 @@ class FakeOmo {
 			if (this.entriesGate) await this.entriesGate;
 			value = nativeEntries(this.entries.get(String(params.sessionId)) ?? [], params.since);
 		}
+		else if (type === "extension_ui_response") {
+			if (this.uiResponseError) throw this.uiResponseError;
+			value = { disposition: "applied" };
+		}
 		else if (type === "get_state") {
 			this.stateHook?.();
 			value = this.stateOverride ?? {
@@ -108,6 +124,7 @@ class FakeOmo {
 				steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming,
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
 				retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
+				answeredUiRequests: this.answered, ...(this.lifecycle ? { lifecycle: this.lifecycle } : {}),
 			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
@@ -178,6 +195,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 		},
 		onError: (e) => errors.push(e),
 		onDecisionsChanged: () => decisions?.refresh(),
+		onDialogAnswers: (owner, receipts) => decisions?.dialogAnswersReceived(owner, receipts),
 		...(hub ? { mainLedger: (conv: string, sessionId: string) => hub.mainLedger(conv, sessionId) } : {}),
 		onBound: (owner, pending) => {
 			bound.push({ owner, pending }); lifecycle.push("bound");
@@ -224,7 +242,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 	const start = (id?: string) => router.request(request("start", { title: "work", goal: "verify", cwd: "/work", instructions: "do work" }, id)) as Promise<{ work: WorkItem; command: WorkCommand }>;
 	return {
 		store, omo, router, published, errors, events, request, http, start, bound, unbound, ui, lifecycle, closeStore,
-		dir, hub, mainEvents, mainReady, publicationDelivery,
+		dir, hub, mainEvents, mainReady, publicationDelivery, decisions: () => decisions,
 	};
 }
 
@@ -862,40 +880,76 @@ test("a worker replacement report publishes one canonical chat card and replay s
 		(event.data as { decisionId?: string }).decisionId === replacementId)).toHaveLength(1);
 });
 
-test("a work session's git guard receipt reaches Hub and delivers its answered dialog card (bug 401)", async () => {
-	// Given: the gateway wiring of src/main.ts, where native evidence goes to Hub before UI requests.
-	let hub: Hub | null = null;
-	const h = setup(30_000, true, true, undefined, {
-		onUiEvent: (owner, event) => {
-			if (hub?.handleScopedNativeEvidence(owner, event)) return;
-			if (event.type === "question_resolved") hub?.handleScopedQuestionResolution(owner, event);
-			else hub?.handleScopedUiRequest(owner, event);
-		},
-	});
-	hub = h.hub;
+/** Bug 426: a work's Init-deep extension dialog, opened by the work session and answered from the inbox. */
+async function answeredDialog(h: ReturnType<typeof setup>, decisions: DecisionService, requestId = "init-deep-1") {
 	await h.mainReady;
-	const { work, command } = await h.start();
+	const { work } = await h.start();
 	await h.router.dispatch(work.id);
 	const sid = h.bound.at(-1)?.owner.sessionId;
 	if (!sid) throw new Error("missing_work_binding");
-	const created = h.store.createDecision({
-		ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath, sourceRequestId: "guard-card",
-		sourceCommandSeq: command.seq, method: "select", payload: { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"] }, bindingState: "live",
-	});
-	const card = h.store.submitDecision(created.id, { expectedRevision: created.revision, submissionId: crypto.randomUUID(), mode: "answer",
-		response: { value: "Stop" }, liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: "guard-card" } });
-	expect(card).toMatchObject({ status: "submitted", answerRoute: "live_response" });
-	// When: the git guard extension of the work session reports that its dialog received the answer.
-	expect(h.router.onEvent({ type: "extension_event", sessionId: sid, name: "zgw.git_guard_received", data: { title: "GIT_GUARD_BLOCKED commit" } })).toBe(true);
-	// Then: the card is delivered instead of falling to receipt_unknown.
-	expect(h.store.getDecision(card.id)).toMatchObject({ status: "delivered", reason: "extension_dialog_receipt" });
+	expect(h.router.onEvent({ type: "extension_ui_request", sessionId: sid, id: requestId, method: "select", title: "Init-deep",
+		options: ["Run now", "Skip this time"], timeout: 60_000 })).toBe(true);
+	const card = h.store.getDecisionBySource({ scope: `work:${work.id}`, sourceSessionPath: work.sessionPath, sourceRequestId: requestId });
+	if (!card) throw new Error("missing_dialog_card");
+	const submissionId = crypto.randomUUID();
+	const answered = decisions.answer(card.id, { expectedRevision: card.revision, submissionId, mode: "answer", response: { value: "Run now" } });
+	return { work, sid, card, submissionId, answered };
+}
+
+test("an answered extension dialog card of a work is delivered by the engine's reply to the answer (bug 426)", async () => {
+	// Given: the gateway wiring of src/main.ts with a work whose session opened an Init-deep dialog.
+	const h = setup(30_000, true, true);
+	const decisions = h.decisions()!;
+	const { sid, card, submissionId, answered } = await answeredDialog(h, decisions);
+	expect(answered).toMatchObject({ status: "submitted", answerRoute: "live_response" });
+	// When: the answer goes to the engine, which replies once the extension's dialog took it.
+	const call = h.omo.calls.find((c) => c.type === "extension_ui_response");
+	expect(call?.params).toEqual({ uiRequestId: "init-deep-1", sessionId: sid, value: "Run now", answerId: submissionId });
+	expect(h.omo.sent.filter((frame) => frame.type === "extension_ui_response")).toEqual([]);
+	await h.omo.results.at(-1);
+	// Then: the card is delivered, not left to needs_review/receipt_unknown.
+	expect(h.store.getDecision(card.id)).toMatchObject({ status: "delivered", reason: "dialog_receipt" });
 });
 
-test("a git guard receipt that arrives while the work session opens is replayed to Hub after the open (bug 401)", async () => {
+test("a refused dialog answer leaves the card unconfirmed; the work's ledger read delivers a lost reply (bug 426)", async () => {
+	const h = setup(30_000, true, true);
+	const decisions = h.decisions()!;
+	h.omo.uiResponseError = new OmoCommandError("extension_ui_response", "unknown_extension_ui_request");
+	const { work, card, submissionId } = await answeredDialog(h, decisions);
+	await h.omo.results.at(-1)?.catch(() => undefined);
+	expect(h.store.getDecision(card.id)?.status).toBe("submitted");
+	// A ledger entry of another submission is not this card's receipt.
+	h.omo.answered = [{ uiRequestId: "init-deep-1", answerId: crypto.randomUUID() }];
+	await h.router.reconcile(work.id);
+	expect(h.store.getDecision(card.id)?.status).toBe("submitted");
+	h.omo.answered = [{ uiRequestId: "init-deep-1", answerId: submissionId }];
+	await h.router.reconcile(work.id);
+	expect(h.store.getDecision(card.id)).toMatchObject({ status: "delivered", reason: "dialog_receipt" });
+});
+
+test("a work whose session waits for child tasks or background work stays running, not unknown (bug 343)", async () => {
+	const h = setup();
+	const { work } = await h.start();
+	await h.router.dispatch(work.id);
+	h.omo.streaming = true;
+	await h.router.reconcile(work.id);
+	expect(h.store.getWork(work.id)).toMatchObject({ status: "running", statusReason: "streaming_state" });
+	h.omo.streaming = false;
+	for (const state of ["waiting_children", "waiting_background"]) {
+		h.omo.lifecycle = { state: "done" };
+		await h.router.reconcile(work.id);
+		expect(h.store.getWork(work.id)).toMatchObject({ status: "unknown", statusReason: "runtime_not_running" });
+		h.omo.lifecycle = { state };
+		await h.router.reconcile(work.id);
+		expect(h.store.getWork(work.id)).toMatchObject({ status: "running", statusReason: "session_waiting" });
+	}
+});
+
+test("a native permission event that arrives while the work session opens is replayed to Hub after the open", async () => {
 	const h = setup();
 	const gate = Promise.withResolvers<void>();
 	h.omo.openGate = gate.promise;
-	const frame: OmoEvent = { type: "extension_event", sessionId: "worker-1", name: "zgw.git_guard_received", data: { title: "GIT_GUARD_BLOCKED push" } };
+	const frame: OmoEvent = { type: "extension_event", sessionId: "worker-1", name: "zgw.native_permission_asked", data: { id: "p1" } };
 	const opened = h.omo.wait("open_session");
 	const { work } = await h.start();
 	const dispatch = h.router.dispatch(work.id);
