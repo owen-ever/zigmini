@@ -7,7 +7,8 @@
  * The executor never writes to the host outside that root and never calls a settings or permission API.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { AgentContentError, AgentContentFiles } from "../../src/agent/file-core.ts";
@@ -212,7 +213,12 @@ export interface ExecutorDeps {
  * cannot apply another profile): test/fixtures/agent-exec-host.py, which runs only this executor's exact launch and the trash of its root.
  * The registration is process-wide like the engine's executor registry, because the engine imports this module through its own loader.
  */
-export interface ExecutionHost { readonly sandboxExec: string; readonly trash: (root: string) => Promise<void> }
+export interface ExecutionHost {
+	readonly sandboxExec: string;
+	readonly trash: (root: string) => Promise<void>;
+	/** Trusted host configuration, never a tool argument or a project configuration. Fixed for the lifetime of one call. */
+	readonly codeTools?: { readonly lsp?: CodeServer; readonly ast?: CodeServer };
+}
 const EXECUTION_HOST = Symbol.for("zgw.agentExecutionHost");
 const hostStore = () => globalThis as unknown as Record<symbol, ExecutionHost | undefined>;
 export function executionHost(): ExecutionHost {
@@ -469,4 +475,184 @@ export async function moveToTrash(path: string): Promise<void> {
 	const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
 	const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
 	if (code !== 0) throw new Error(`agent_exec_trash_failed:${code}:${stderr.trim()}`);
+}
+
+/** A host-selected executable and its immutable runtime dependencies. No command or environment comes from the project. */
+export interface CodeServer {
+	readonly command: readonly string[];
+	readonly readRoots: readonly string[];
+	readonly executables: readonly string[];
+	readonly initialization?: Readonly<Record<string, unknown>>;
+}
+export interface CodeRequest {
+	readonly kind: "lsp" | "ast";
+	readonly tool: string;
+	readonly args: Record<string, unknown>;
+	readonly entry: string;
+	readonly authorize: (path: string) => void;
+	readonly signal?: AbortSignal;
+}
+export type CodeRunner = (request: CodeRequest) => Promise<unknown>;
+const CODE_EXECUTION_REGISTRY = Symbol.for("zgw.agentCodeExecution");
+export function installCodeExecution(session: object, run: CodeRunner): () => void {
+	const store = globalThis as unknown as Record<symbol, WeakMap<object, CodeRunner> | undefined>;
+	const registry = store[CODE_EXECUTION_REGISTRY] ??= new WeakMap();
+	registry.set(session, run);
+	return () => {
+		if (registry.get(session) === run) registry.set(session, async () => { throw new Error("agent_code_retired"); });
+	};
+}
+
+/** What a candidate's `--version` prints; throws when it does not exit 0 (the engine's execFileSync probe). */
+type VersionProbe = (path: string) => string;
+const versionProbe: VersionProbe = (path) => {
+	const probe = Bun.spawnSync([path, "--version"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 5_000 });
+	if (probe.exitCode !== 0) throw new Error(`agent_code_version_probe_failed:${probe.exitCode}`);
+	return probe.stdout.toString();
+};
+
+/** The engine's acceptance (ast-grep-mcp/cli.js acceptsCandidate): a non-empty regular file whose `--version` answers as ast-grep. */
+function answersAsAstGrep(path: string, probe: VersionProbe): boolean {
+	try {
+		const stats = statSync(path);
+		return stats.isFile() && stats.size > 0 && probe(path).toLowerCase().includes("ast-grep");
+	} catch { return false; }
+}
+
+/**
+ * The ast-grep executable in the engine's own candidate order (its ast-grep server's sg-candidates, default resolveSgBinarySync): the
+ * operator's OMO_AST_GREP_SG_PATH, the pinned runtime under $CODEX_HOME/runtime/ast-grep/<platform-arch> and then under
+ * ~/.omo/runtime/ast-grep/<platform-arch> (where the bundled skill provisions it), the skill's OMO_AST_GREP_BIN_DIR cache, PATH, then
+ * the Homebrew prefixes (macOS: a code launch runs only under sandbox-exec). The host process chooses it; no tool argument or project
+ * file does.
+ */
+export function astGrepExecutable(env: Readonly<Record<string, string | undefined>> = process.env, home: string = homedir(),
+	probe: VersionProbe = versionProbe): string | undefined {
+	const value = (key: string) => env[key]?.trim() || undefined;
+	const slug = `${process.platform === "darwin" ? "darwin" : "linux"}-${process.arch === "arm64" ? "arm64" : "x64"}`;
+	const codexHome = value("CODEX_HOME"), cache = value("OMO_AST_GREP_BIN_DIR");
+	const candidates = [value("OMO_AST_GREP_SG_PATH"), ...(codexHome === undefined ? [] : [join(codexHome, "runtime", "ast-grep", slug, "sg")]),
+		join(home, ".omo", "runtime", "ast-grep", slug, "sg"),
+		...(cache === undefined ? [] : [join(cache, "ast-grep"), join(cache, "sg")]), Bun.which("ast-grep"), Bun.which("sg"),
+		...["/opt/homebrew/bin", "/usr/local/bin"].flatMap((prefix) => [join(prefix, "ast-grep"), join(prefix, "sg")])];
+	return candidates.find((path): path is string => path !== undefined && path !== null && answersAsAstGrep(path, probe));
+}
+
+function fixedCodeServer(kind: CodeRequest["kind"]): CodeServer {
+	const configured = executionHost().codeTools?.[kind];
+	if (configured) return configured;
+	const binary = kind === "ast" ? astGrepExecutable() : Bun.which("typescript-language-server");
+	if (!binary) throw new Error(`agent_code_runtime_missing:${kind}`);
+	const executable = realpathSync(binary);
+	return kind === "ast"
+		? { command: [executable], readRoots: [dirname(executable)], executables: [executable] }
+		: { command: [process.execPath, executable, "--stdio"], readRoots: [dirname(dirname(executable))], executables: [process.execPath] };
+}
+
+/**
+ * The initialization a one-call launch gives its server. The one-call LSP runtime sends its only request right after it opens the file.
+ * In its default ("auto") mode the TypeScript language server answers project-wide requests from a partial-semantic syntax server
+ * while the semantic server still loads the configured project; that server knows only open files, so a rename edited only the opened
+ * file. A one-call launch therefore always uses the semantic server, which loads the whole project before it answers.
+ */
+export function codeInitialization(kind: CodeRequest["kind"], server: CodeServer): Readonly<Record<string, unknown>> | undefined {
+	if (kind !== "lsp") return server.initialization;
+	const tsserver = server.initialization?.tsserver;
+	return { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver === "object" ? tsserver : {}), useSyntaxServer: "never" } };
+}
+
+/**
+ * A code launch has the same process ownership and freeze-then-kill release as Todo 7, but no shell or system executable permission.
+ * Its profile is separate so the existing Bash/PowerShell profile and launch argv remain byte-for-byte unchanged.
+ */
+export function codeProfile(root: string, entry: string, server: CodeServer): string {
+	const quoted = (path: string) => JSON.stringify(checkRoot(realpathSync(path)));
+	const executables = [...new Set([process.execPath, ...server.executables])];
+	const reads = [...new Set([dirname(entry), dirname(process.execPath), ...server.readRoots])];
+	return `(version 1)
+(deny default)
+(allow process-fork)
+(allow process-exec ${executables.map(path => `(literal ${quoted(path)})`).join(" ")})
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+(allow file-read-metadata)
+(allow file-read* (literal "/") (subpath "/usr/lib") (subpath "/usr/share") (subpath "/System")
+ (subpath "/private/var/db/dyld") (subpath "/Library/Apple/System")
+ (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom")
+ (subpath ${quoted(root)}) ${reads.map(path => `(subpath ${quoted(path)})`).join(" ")})
+(allow file-write* (literal "/dev/null") (subpath ${quoted(root)}))
+(deny file-write* (literal ${quoted(root)}))
+(allow file-ioctl (literal "/dev/null"))
+(deny network*)
+(deny appleevent-send)
+(deny process-info* (target others))
+(deny mach-priv-task-port)`;
+}
+
+async function codeOutput(stream: ReadableStream<Uint8Array>): Promise<string> {
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for await (const chunk of stream) {
+		size += chunk.byteLength;
+		if (size > 8 * 1024 * 1024) throw new Error("agent_code_result_limit");
+		chunks.push(chunk);
+	}
+	return Buffer.concat(chunks).toString("utf8");
+}
+
+/** Runs the candidate's one-call LSP/AST runtime over a copy, stops its whole process tree, then admits publication and trashes the copy. */
+export async function runRestrictedCode(input: {
+	readonly request: CodeRequest;
+	readonly parent: string;
+	readonly prepare: (project: string) => Record<string, unknown>;
+	readonly publish: (project: string, result: unknown) => Promise<unknown>;
+	readonly observe?: (event: { readonly kind: "code"; readonly stopped: number; readonly root: string; readonly exitCode: number | null }) => void;
+}): Promise<unknown> {
+	const { request } = input;
+	request.signal?.throwIfAborted();
+	const server = fixedCodeServer(request.kind);
+	const root = realpathSync(mkdtempSync(join(input.parent, "zgw-agent-exec-")));
+	const project = join(root, "project");
+	let child: ReturnType<typeof Bun.spawn> | undefined;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let stopped = 0, exitCode: number | null = null;
+	let stoppedAll = false;
+	const abort = () => child?.kill("SIGKILL");
+	try {
+		mkdirSync(project);
+		const args = input.prepare(project);
+		request.signal?.throwIfAborted();
+		const payload = { tool: request.tool, args, project, server: { command: server.command, initialization: codeInitialization(request.kind, server) } };
+		const profile = codeProfile(root, request.entry, server);
+		const processHandle = Bun.spawn([executionHost().sandboxExec, "-p", profile, process.execPath, request.entry, "agent-call"], {
+			cwd: project, env: sandboxEnv(root), stdin: new Blob([JSON.stringify(payload)]), stdout: "pipe", stderr: "pipe",
+		});
+		child = processHandle;
+		request.signal?.addEventListener("abort", abort, { once: true });
+		if (request.signal?.aborted) abort();
+		timer = setTimeout(abort, EVAL_TIMEOUT_SECONDS * 1000);
+		const output = Promise.all([codeOutput(processHandle.stdout), codeOutput(processHandle.stderr)])
+			.then(value => ({ value }), error => { abort(); return { error }; });
+		exitCode = await processHandle.exited;
+		// Stop inherited pipe holders before waiting for EOF. A forked descendant must not keep this call alive after its parent exits.
+		stopped = await stopOwnedProcesses(root);
+		stoppedAll = true;
+		const captured = await output;
+		if ("error" in captured) throw captured.error;
+		const [stdout] = captured.value;
+		request.signal?.throwIfAborted();
+		if (exitCode !== 0) throw new Error(`agent_code_runtime_failed:${request.kind}:${exitCode}`);
+		const response: unknown = JSON.parse(stdout);
+		return await input.publish(project, response);
+	} finally {
+		clearTimeout(timer);
+		request.signal?.removeEventListener("abort", abort);
+		if (child && !stoppedAll) {
+			if (exitCode === null) child.kill("SIGKILL");
+			await child.exited;
+			stopped = await stopOwnedProcesses(root);
+		}
+		await executionHost().trash(root);
+		input.observe?.({ kind: "code", stopped, root, exitCode });
+	}
 }

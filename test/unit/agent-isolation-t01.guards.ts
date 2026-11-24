@@ -435,7 +435,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[["read", null, null], ["computer", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", JSON.stringify(["context7", "query-docs"])],
 				["mystery", null, null], ["thread_list", null, null]]);
 		deepStrictEqual(Object.keys(d.grantedOperations(open, [...held, ...delivered])).sort(), ["computer", "list_relocation_targets", "mystery", "query-docs", "read", "thread_list"]);
-		const names = d.grantedToolNames(d.withSessionBaseline(policy));
+		const names = d.grantedToolNames(open, [...held, ...delivered]);
 		for (const name of ["thread_close", "thread_archive", "js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report"]) ok(!names.includes(name), name);
 		const recipient = (g: (typeof held)[number]) => d.authorizeRecipientTool(open, [...held, ...delivered], { recipientAgentId: open.agentId, toolKey: g.toolKey, operation: g.operations[0]!,
 			authorityEpoch: open.authorityEpoch }).decision;

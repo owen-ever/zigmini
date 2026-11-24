@@ -72,6 +72,11 @@ export interface HarnessOptions {
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
+	/**
+	 * Opt-in MCP for a contract that tests MCP tools themselves: the engine's MCP extension stays on and these local stdio servers are
+	 * its mcp.json (a test shadows the bundled network servers by name). Without it the harness loads no MCP server (Bug 63).
+	 */
+	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
 	/** OMO `askUser.timeoutMinutes` (minimum 1) for question-timeout fixtures. */
 	readonly askUserTimeoutMinutes?: number;
 	readonly workUrl?: string;
@@ -204,6 +209,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		// uncontrolled time after the session binds, and OMO aborts any in-flight compaction on that tool change
 		// (agent-session.js setActiveToolsByName). No contract test uses MCP; senpi docs/mcp.md "Disabling MCP entirely".
 		disabledBuiltinExtensions: ["mcp"],
+		...(options.mcpServers === undefined ? {} : { disabledBuiltinExtensions: [] }),
 		...(extensions === undefined ? {} : { extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 		...(options.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.defaultThinkingLevel }),
@@ -220,6 +226,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
 	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
+	if (options.mcpServers !== undefined) writeFileSync(join(agentDir, "mcp.json"), JSON.stringify({ mcpServers: options.mcpServers }));
 	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
 	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);

@@ -13,7 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import type { ManagedCallIdentity } from "./managed-call.ts";
-import { policyExclusion } from "./tool-catalog.ts";
+import { policyExclusion, toolExposure } from "./tool-catalog.ts";
 import type { AgentAccessView } from "./tool-permission-types.ts";
 
 export interface GrantView {
@@ -100,7 +100,8 @@ export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]
 		if (!usable(view, grant, view.agentId)) continue;
 		const resources = grant.resources ?? [];
 		// An MCP server tool reaches the engine as its dispatch identity (mcp/invocation.js: operation JSON [server, tool]), never its
-		// exposed name; a permission is per tool, so one grant per tool and the catalog operations stay on the gateway side.
+		// registered name; a permission is per tool, so one grant per tool and the catalog operations stay on the gateway side. Which
+		// registration the grant holds is agent-control's exposure (grantedToolNames, toolExposure).
 		const { sourceKind, ownerId, originalName } = grant.toolKey;
 		if (sourceKind === "mcp") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });
 		else out.push({ toolName: originalName, resources });
@@ -337,7 +338,7 @@ export async function deliverGrantedOperation(
 		throw error;
 	}
 	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
-	await engine.expose?.(policy.revision, grantedToolNames(policy));
+	await engine.expose?.(policy.revision, grantedToolNames(view, grants));
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);
 	if (started.state === "cancelled") return { state: "cancelled", reason: started.reason };
@@ -491,7 +492,7 @@ export async function pushSessionPolicy(
 		...(ledger.activatePolicy ? { active: (ack: PolicyAck) => ledger.activatePolicy!(input.durableSessionId, input.agentId, managed(ack)) } : {}),
 	});
 	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
-	await ports.engine.expose?.(policy.revision, grantedToolNames(policy));
+	await ports.engine.expose?.(policy.revision, grantedToolNames(view, grants));
 	return { state: "applied", revision: policy.revision };
 }
 
@@ -590,7 +591,12 @@ export function createAgentToolDeliverer(deps: {
 	return { deliver, deliverReady };
 }
 
-/** Tools the agent session exposes after the engine ACKed a grant (C5: schema after save and ACK). */
-export function grantedToolNames(policy: EnginePolicy): string[] {
-	return policy.missing === "deny" && policy.grants.length === 0 ? [] : [...new Set(policy.grants.map((grant) => grant.toolName))];
+/**
+ * What the agent session exposes after the engine ACKed a grant (C5: schema after save and ACK): the toolExposure of each grant
+ * enginePolicy pushes, which for an MCP grant also names the granted registration digest (BC3). agent-control resolves it to
+ * registrations. Blocked access exposes nothing.
+ */
+export function grantedToolNames(view: AgentAccessView, grants: readonly GrantView[]): string[] {
+	if (view.accessState === "blocked") return [];
+	return [...new Set(grants.filter((grant) => usable(view, grant, view.agentId)).map((grant) => toolExposure(grant.toolKey)))];
 }

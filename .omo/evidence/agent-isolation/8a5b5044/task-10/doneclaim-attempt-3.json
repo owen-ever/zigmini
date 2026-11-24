@@ -1,0 +1,127 @@
+{
+ "DoneClaim": {
+  "task": "10. Connect LSP/AST and multi-file changes to the real scope",
+  "attempt": 3,
+  "status": "done",
+  "completed": true,
+  "head": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76",
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t10.patch",
+   "test/fixtures/agent-isolation-candidate.manifest.json",
+   "src/agent/tool-catalog.ts",
+   "src/agent/tool-delivery.ts",
+   "host/omo-bridge/agent-control.ts",
+   "host/omo-bridge/agent-execution.ts",
+   "host/omo-bridge/agent-tool-adapters.ts (attempt 2, unchanged in attempt 3)",
+   "test/contract/agent-code-tools.contract.test.ts",
+   "test/contract/harness.ts",
+   "test/fixtures/agent-code-model.ts",
+   "test/fixtures/agent-code-probe.ts",
+   "test/unit/agent-isolation-t10.guards.ts",
+   "test/unit/agent-isolation-t10.test.ts",
+   "test/unit/agent-isolation-t02.guards.ts",
+   "test/mutation/agent-isolation-t10.test.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (11 attempt-3 rows appended)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/doneclaim-attempt-3.json"
+  ],
+  "root_causes": [
+   "F1 (confirmed, logs/ff-f1-2.log): the t10 call.js hunk built the _ast_grep authorize call as { ...invocation, path: \"tool\" }; the engine matches the gateway's MCP grant only for an MCP dispatch (dispatch.js mcpDispatch: path \"mcp\" or owner <builtin:mcp>), so every granted call was refused agent_code_scope_denied. Fix: the call is built like dispatch.js externalDispatchCall (path \"mcp\", identity {owner, operation}).",
+   "F3 (confirmed, logs/ff-contract-2.log, bug-F3.md): the gateway pushed MCP grants by the server tool name (tool-delivery.ts enginePolicy/grantedToolNames), agent-control kept only names an engine registration has (none named 'search') and gated tool_call by them; exposure was computed only at push time, and the MCP extension's own activation of direct tools reached the model. Fix: one rule toolExposure (MCP -> operation JSON [server, tool]); agent-control resolves pushed exposures against the registry with the engine's dispatch identity whenever the active set is read; agent-control's active set is the source of the session's whole active set (t10 patch in agent-session.js setActiveToolsByName).",
+   "F3 sub-cause (confirmed, logs/diag-2.log): the engine loads permission-system/dispatch-metadata.js twice; a single published lookup missed every MCP registration made through the other instance. Fix: every instance adds its getDispatchIdentity to one shared set.",
+   "F5 (confirmed by code flow and logs/ff-unit.log): the ast-grep sentinel spawned --version probes inside the mutation control. Fix: astGrepExecutable takes an injectable probe; the sentinel injects answers; the real spawn stays in a non-sentinel unit test.",
+   "F6 (confirmed by code reading of ast-grep-mcp/cli.js:432-443,545-547 and logs/ff-unit.log): $CODEX_HOME/runtime/ast-grep/<slug>/sg was missing and a candidate did not need to be a non-empty regular file. Fix: the engine's exact order and acceptance.",
+   "F2: the AST case was a test-local copy of runCode. Replaced by the registered-path contract (real engine like production, managed session, real binding and grants, scripted model turns, _ast_grep search/scan/rewrite and a generic MCP server). attempt-2 statements corrected in attempt-3/correction-attempt-2.md.",
+   "Fixture defect found and fixed (confirmed, logs/diag-4.log): the first late-registration gate used fs.watch, which dropped the creation event in 2 of 5 runs; replaced with a FIFO the server opens read-write (10/10 after).",
+   "Resume (confirmed by tsc, logs/resume-tsc.log): test/fixtures/agent-code-model.ts used findLastIndex, which the project's TypeScript lib does not declare; replaced by a backward loop with the same result.",
+   "Resume (confirmed by mutation, mutation.md): five unobservable lines in code this attempt changed (tool-delivery grantedToolNames' dead deny-and-empty guard; agent-control registeredAs' second lookup and null branch, grantedNames' empty shortcut, dispatchIdentity's trailing return and non-object guard over a WeakMap lookup) were removed instead of being listed as equivalent."
+  ],
+  "tests": [
+   "fail-first contract (unchanged code): LSP pass, AST fail 'timeout waiting for t10 activation of mcp__ast_grep_search' (F3) - logs/ff-contract-2.log",
+   "fail-first after F3, before F1: 'ToolExecError: Error: agent_code_scope_denied' - logs/ff-f1-2.log",
+   "fail-first unit: 20 pass / 3 fail (probe ignored, toolExposure missing, MCP not exposed) - logs/ff-unit.log; after fixes 23/0 - logs/unit-2.log",
+   "bun test --rerun-each 5 test/contract/agent-code-tools.contract.test.ts: 10 pass, 0 fail, 760 expects; T10_REAL_AST {searchFiles 3, scanFiles 3, refusedSetChanged 0, rewriteFilesChanged 2, outsideRefused 3, ungrantedRefused 2, lateGrantedCalls 1, revokedRewriteChanged 0, releases 7, localModelRequests 22}; T10_REAL_ENGINE {readers 5, outsideRefused 1, renameFilesChanged 2, revokedRenameChanged 0, releases 8} - logs/contract-rerun5.log",
+   "unit call path (21 files incl. todo 1/3/4/5/7/8/10/11 unit QA): 510 pass, 0 fail - logs/unit-callpath.log",
+   "plan QA batch (agent-tool-engine wrapper: engine 22/0, authority-boundary 9/0, restricted-exec 11/0 incl. 4 T07-F, network 8/0; harness-cleanup 3/0; isolation 5/0; t10 2/0; registry 1/0; mcp-isolation 1/0; policy-gate 0/1): 16 pass, 1 fail - logs/contract-plan.log",
+   "todo 1 policy gate: fails on 'timeout:session_start' because its fs.watch readiness wait drops the event on this machine (ready file written in 3/3 runs, logs/pg-diag.log); with only the wait replaced by a file read it passes 1/0 on this tree (logs/pg-diag2.log) - finding-policy-gate-watch.md",
+   "contract consumers (8 files): 43 pass, 3 fail; the 3 are agent-request-rules refusing to start without an explicit ZGW_OMO_BIN (not run, precondition) - logs/contract-consumers.log",
+   "known failures (agent-api, gaps-restart, maintenance, session-resume, attachment-flow): 8 pass, 19 fail, the same 19 names as attempt 2 (diff identical) - logs/known-failures.log",
+   "bunx tsc --noEmit: exit 0 on the final code (first run exit 1 on the fixture's findLastIndex, fixed) - logs/resume-tsc-4.log",
+   "bun test test/unit/engine-boundary.test.ts: 1 pass, 1 fail naming only host/omo-bridge/agent-execution.ts (inherited todo 7 key, present at HEAD); the diff adds 0 engine-name lines to tracked host/src files - logs/resume-boundary.log",
+   "after the mutation-driven removals: unit call path 510 pass, 0 fail (logs/resume-unit-callpath-2.log); affected contracts t10 + aside-hold + engine wrapper 11 pass, 0 fail, wrapper processes 22/9/11/8 with 0 fail (logs/resume-contracts-2.log); tsc exit 0"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/qa.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/changes.md"
+  ],
+  "mutation": {
+   "new_cases": 25,
+   "sentinels": 15,
+   "attempt3_new_or_rewritten_cases": 6,
+   "attempt3_sentinels": 3,
+   "seed": 630151416,
+   "mutants": 23,
+   "survivors": 0,
+   "earlier_seeds_this_attempt": [
+    {
+     "seed": 510802062,
+     "killed": "19/24",
+     "note": "5 unobservable lines, removed"
+    },
+    {
+     "seed": 1222156617,
+     "killed": "23/24",
+     "note": "1 unobservable guard, removed"
+    }
+   ],
+   "t02": {
+    "seed": 796207816,
+    "mutants": 32,
+    "survivors": 0
+   },
+   "equivalent_added": 0,
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/mutation.md"
+  },
+  "scan": "see the final report (run through a temporary index including untracked files after this file's last edit)",
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/cleanup.md",
+   "resume: owned temp roots 0, engine clones 0, provisioned binaries 0, socket folders 0, node_modules copy 0, processes 0, monitors 0, background waits 0; shared E2 source 91/91 and ZIGMINI-MODIFIED.md unchanged before/after; f3-receipts unchanged"
+  ],
+  "shared-file edits": [
+   {
+    "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+    "note": "t10 adds the setActiveToolsByName source; patched hash changed"
+   },
+   {
+    "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+    "note": "new candidate entry (original = E2 file)"
+   },
+   {
+    "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+    "note": "F1; patched hash changed"
+   },
+   {
+    "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "note": "unchanged since attempt 2"
+   },
+   {
+    "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+    "note": "unchanged since attempt 2"
+   }
+  ],
+  "risks": [
+   "Bug finding F3 for the orchestrator to number (attempt-3/bug-F3.md): present on origin/dev a914ffaa (tool-delivery.ts:87, :336-337; agent-control.ts:318, :358, :510).",
+   "Outside todo 10: todo 1's agent-tool-policy-gate.contract.test.ts readiness wait depends on fs.watch, which drops events on this machine (finding-policy-gate-watch.md); agent-tool-registry.contract.test.ts:96 uses the same pattern.",
+   "agent-request-rules.contract.test.ts needs an explicit patched ZGW_OMO_BIN and was not run under this attempt's QA rules; its path is unchanged here.",
+   "A tool granted and later revoked stays in the engine's declared tool list for models with allowed_tools support (agent-session.js _declaredToolNames); calls are refused. Not changed by todo 10.",
+   "Shared patched hashes (agent-session.js, dispatch.js, omo.js, call.js) must be rederived when merging with todo 9.",
+   "Resource create/delete from LSP/AST stays refused explicitly (agent_code_resource_operation), as in attempt 2."
+  ],
+  "resume": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/progress.md (done)",
+  "commit": "none; all source and tests remain uncommitted",
+  "resumed": "main command_seq 92: the disk pause was resolved; tsc, engine-boundary and both fresh-seed mutation runs passed on the final code (attempt-3/qa.md 'Resume after the disk pause')."
+ }
+}
