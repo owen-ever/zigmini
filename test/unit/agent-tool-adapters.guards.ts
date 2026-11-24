@@ -71,7 +71,7 @@ export function setup(m: Modules): Setup {
 		}),
 		ctx: (grants, extra = {}) => ({
 			view, role: "agent", grants, ceiling: null, root, memoryRoot, sessionId: "sess-1",
-			owned: { children: ["child-1"], sessions: ["thr-1"], execs: ["bash-1"] }, attachments: [],
+			owned: { children: ["child-1"], sessions: ["thr-1"], execs: [{ id: "bash-1", owner: "owner-1" }], execOwner: "owner-1" }, attachments: [],
 			resolveProxy: () => null,
 			...extra,
 		}),

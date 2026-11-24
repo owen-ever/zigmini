@@ -47,6 +47,17 @@ export interface SelectedAttachment {
 	readonly authorityEpoch: number;
 }
 
+/**
+ * Agent isolation todo 13: a terminal handle (a shell, a command, file or rpc watch) and the owner that started it: the durable session,
+ * incarnation and gateway generation of the binding then active (execOwnerKey), as the engine records it (permission-system/dispatch.js).
+ */
+export interface ExecHandle {
+	readonly id: string;
+	readonly owner: string;
+}
+export const execOwnerKey = (binding: { readonly durableSessionId: string; readonly sessionIncarnation: string; readonly gatewayGeneration: string }) =>
+	JSON.stringify([binding.durableSessionId, binding.sessionIncarnation, binding.gatewayGeneration]);
+
 export interface AdapterContext {
 	readonly view: AgentAccessView;
 	readonly role: "agent" | "work";
@@ -58,7 +69,8 @@ export interface AdapterContext {
 	/** The agent's own memory folder. Memory tools write only below it. */
 	readonly memoryRoot: string;
 	readonly sessionId: string;
-	readonly owned: { readonly children: readonly string[]; readonly sessions: readonly string[]; readonly execs: readonly string[] };
+	/** `execOwner`: the current binding's execOwnerKey; without one no handle is owned. */
+	readonly owned: { readonly children: readonly string[]; readonly sessions: readonly string[]; readonly execs: readonly ExecHandle[]; readonly execOwner?: string };
 	readonly attachments: readonly SelectedAttachment[];
 	/** Resolves the inner tool and arguments of an MCP proxy call. null when it cannot be resolved. */
 	readonly resolveProxy: (args: Record<string, unknown>) => { tool: RegisteredToolMeta; args: Record<string, unknown> } | null;
@@ -382,14 +394,13 @@ export class AgentToolAdapters {
 				return target === ctx.sessionId ? { resources: [`schedule:${ctx.sessionId}`] } : { deny: "not_owned" };
 			}
 			case "restricted_exec": {
+				if (name === "monitor" && a.action === "rearm") return a.bash_id === undefined ? this.ownedHandles(ctx) : this.ownedHandle(ctx, a.bash_id);
 				if (name === "monitor" && a.path !== undefined) return this.path(ctx, a.path);
+				if (name === "monitor" && a.target !== undefined) return this.rpcTarget(ctx, a.target);
 				return { resources: [`exec:${ctx.root}`] };
 			}
-			case "owned_exec_handle": {
-				const id = str(a.bash_id ?? a.id);
-				if (id === null) return { deny: "invalid_target" };
-				return ctx.owned.execs.includes(id) ? { resources: [`exec-handle:${id}`] } : { deny: "not_owned" };
-			}
+			case "owned_exec_handle":
+				return name === "kill_bash" && a.all === true ? this.ownedHandles(ctx) : this.ownedHandle(ctx, a.bash_id ?? a.id);
 			case "exact_args":
 				return { resources: [`args:${argsDigest(a)}`] };
 			case "metadata_only":
@@ -406,6 +417,34 @@ export class AgentToolAdapters {
 			default:
 				return { deny: "not_grantable" };
 		}
+	}
+
+	/** Todo 13: a handle the current binding started (same id and owner key), or not_owned; a handle of an earlier binding is never one. */
+	private ownedHandle(ctx: AdapterContext, raw: unknown): Resolved {
+		const id = str(raw);
+		if (id === null) return { deny: "invalid_target" };
+		const owner = ctx.owned.execOwner;
+		return owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: "not_owned" };
+	}
+
+	/** Todo 13: every handle of the current binding (kill_bash all, a rearm of all paused watches); none without a binding. */
+	private ownedHandles(ctx: AdapterContext): Resolved {
+		const owner = ctx.owned.execOwner;
+		return { resources: owner === undefined ? [] : ctx.owned.execs.filter((handle) => handle.owner === owner).map((handle) => `exec-handle:${handle.id}`) };
+	}
+
+	/**
+	 * Todo 13: an rpc monitor target, resolved before anything subscribes: the agent's own session, its children, an owned child or session, or
+	 * one other session id a grant must name. "all", a task id (st_) and a remote session (<device>/<session>) are never an agent's target.
+	 */
+	private rpcTarget(ctx: AdapterContext, raw: unknown): Resolved {
+		const target = str(raw);
+		if (target === null) return { deny: "invalid_target" };
+		if (target === "children") return { resources: [`children:${ctx.sessionId}`] };
+		if (target === ctx.sessionId || ctx.owned.sessions.includes(target)) return { resources: [`session:${target}`] };
+		if (ctx.owned.children.includes(target)) return { resources: [`child:${target}`] };
+		if (target === "all" || target.startsWith("st_") || target.includes("/")) return { deny: "not_owned" };
+		return { resources: [`session:${target}`] };
 	}
 
 	/** The full check for one call. Never executes anything. */

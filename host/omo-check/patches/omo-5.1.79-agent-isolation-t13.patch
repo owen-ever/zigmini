@@ -1,0 +1,599 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -523,4 +523,114 @@ export async function authorizeToolDispatch(session, request, ctx, signal) {
+         return current.action === "allow" || matches(approvals.get(request.input), registration, request, current);
+     };
+ }
++// Terminal handles and monitors of a managed agent session (zigmini agent isolation todo 13). A handle (a PTY shell, a command, file or rpc
++// watch) belongs to the owner that made it: the durable session, incarnation and gateway generation of the policy binding the host had
++// activated, in the terminal manager it was made in. Output, input, resize, kill and rearm reach only the current owner's handles. A
++// restore starts a saved watch again only after the host activated a binding, and only when the current authority allows it now.
++const AGENT_EXEC_REGISTRY = Symbol.for("senpi.agentExecOwnership");
++const agentExec = (globalThis[AGENT_EXEC_REGISTRY] ??= { owners: new WeakMap(), waiters: new WeakMap(), handles: new WeakMap(), filesystem: new WeakMap() });
++export const AGENT_HANDLE_NOT_OWNED = "agent_exec_handle_not_owned";
++/** The owner of a managed session's handles from now on; null while no binding is active; undefined for an ordinary session. */
++export function agentExecOwner(session) {
++    if (!requiredAuthorities.has(session))
++        return undefined;
++    return agentExec.owners.get(session) ?? null;
++}
++/** The host installed a policy (`binding` undefined: none is active until its activate) or activated the policy of `binding`. */
++export function noteAgentExecOwner(session, binding) {
++    if (binding === undefined) {
++        agentExec.owners.delete(session);
++        return;
++    }
++    const owner = { durableSessionId: binding.durableSessionId, sessionIncarnation: binding.sessionIncarnation, gatewayGeneration: binding.gatewayGeneration };
++    agentExec.owners.set(session, owner);
++    const waiting = agentExec.waiters.get(session);
++    agentExec.waiters.delete(session);
++    for (const resolve of waiting ?? [])
++        resolve(owner);
++}
++const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;
++/** The active owner: at once when there is one (undefined for an ordinary session), else at the host's activate. An abort first rejects; its waiter is removed. */
++export function whenAgentExecOwner(session, signal) {
++    const owner = agentExecOwner(session);
++    if (owner !== null)
++        return Promise.resolve(owner);
++    if (signal?.aborted)
++        return Promise.reject(new Error("agent_exec_restore_aborted"));
++    return new Promise((resolve, reject) => {
++        const waiting = agentExec.waiters.get(session) ?? new Set();
++        agentExec.waiters.set(session, waiting);
++        const done = (value) => {
++            signal?.removeEventListener("abort", onAbort);
++            resolve(value);
++        };
++        const onAbort = () => {
++            waiting.delete(done);
++            reject(new Error("agent_exec_restore_aborted"));
++        };
++        waiting.add(done);
++        signal?.addEventListener("abort", onAbort, { once: true });
++    });
++}
++/** How many restores of `session` wait for the host's activate. */
++export function agentExecWaiters(session) {
++    return agentExec.waiters.get(session)?.size ?? 0;
++}
++/** Record that the session's current owner made handle `id` of `manager`; `handle` is its PTY runtime (null for a watch). */
++export function recordAgentHandle(session, manager, id, handle) {
++    const owner = agentExecOwner(session);
++    if (owner === undefined)
++        return;
++    if (owner === null)
++        throw new Error("agent_exec_owner_pending");
++    let handles = agentExec.handles.get(manager);
++    if (handles === undefined)
++        agentExec.handles.set(manager, (handles = new Map()));
++    handles.set(id, { owner, handle });
++}
++/** Whether the session may use handle `id` of `manager` now: always for an ordinary session, else only the current owner's own handle. */
++export function agentHandleOwned(session, manager, id, handle) {
++    const owner = agentExecOwner(session);
++    if (owner === undefined)
++        return true;
++    const entry = agentExec.handles.get(manager)?.get(id);
++    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);
++}
++/** Whether the current authority lets a restore or a resume start `monitor` work again now; a held call is a refusal (it makes no card). */
++export function agentMonitorDecision(session, purpose, monitorId, input) {
++    if (agentExecOwner(session) === undefined)
++        return { action: "allow" };
++    const call = { path: purpose, toolName: "monitor", toolCallId: `${purpose}:${monitorId}`, operationId: `${purpose}:${monitorId}`, input };
++    const decision = checkExternalToolStart(session, call);
++    return decision?.action === "allow" ? { action: "allow" } : { action: "deny", reason: `agent_monitor_${purpose}_denied:${decision?.reason ?? "agent_authority_missing"}` };
++}
++/** Whether a managed session may watch an rpc target: its own session, its children, or a session its grant names; never "all", a task or a remote. */
++export function agentRpcTargetDecision(session, target, selfId) {
++    if (agentExecOwner(session) === undefined)
++        return { action: "allow" };
++    if (target.kind === "children" || (target.kind === "id" && target.id === selfId))
++        return { action: "allow" };
++    if (target.kind === "id" && checkExternalToolResource(session, { path: "resource", toolName: "monitor", toolCallId: "rpc-target", input: {} }, `session:${target.id}`)?.action === "allow")
++        return { action: "allow" };
++    return { action: "deny", reason: "agent_monitor_target_not_owned" };
++}
++/** The session's composed filesystem policy (the one its read tool asks), for the watches of a managed session. */
++export function bindAgentFilesystemPolicy(session, policy) {
++    agentExec.filesystem.set(session, policy);
++}
++/** Whether a managed session may watch the file at `canonicalPath`: its filesystem policy must allow reading it. */
++export async function agentWatchPathDecision(session, canonicalPath) {
++    if (agentExecOwner(session) === undefined)
++        return { action: "allow" };
++    const policy = agentExec.filesystem.get(session);
++    if (typeof policy !== "function")
++        return { action: "deny", reason: "agent_path_policy_unavailable" };
++    try {
++        const decision = await policy({ operation: "read", canonicalPath, toolName: "monitor" });
++        return decision?.allow === true ? { action: "allow" } : { action: "deny", reason: decision?.reason ?? "agent_path_denied" };
++    }
++    catch {
++        return { action: "deny", reason: "agent_path_policy_failed" };
++    }
++}
+ //# sourceMappingURL=dispatch.js.map
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -54,6 +54,7 @@ import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth
+ import { formatCompactionFailure } from "./compaction-failure-text.js";
+ import { executeBashWithOperations } from "./bash-executor.js";
+ import { restrictedExecutor } from "./extensions/builtin/permission-system/dispatch.js";
++import { bindAgentFilesystemPolicy, noteAgentExecOwner } from "./extensions/builtin/permission-system/dispatch.js";
+ import { restrictedShellOperations } from "./tools/bash.js";
+ import { envValue } from "./brand.js";
+ import { QueuedInputDispositions } from "./queued-input-dispositions.js";
+@@ -1488,6 +1489,8 @@ export class AgentSession {
+         this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(createPendingPermissionAuthority());
+         const sequence = state !== undefined && state.bindingDigest === push.bindingDigest ? state.sequence : push.sequence;
+         this._agentToolPolicy = { binding, bindingDigest: push.bindingDigest, sequence, revision: push.revision, digest: push.digest, authority, active: false };
++        // zigmini agent isolation todo 13: until this install is activated no binding owns new terminal handles, and a restore waits.
++        noteAgentExecOwner(this.sessionManager, undefined);
+         if (this._findAgentToolEntry(AGENT_TOOL_AUTHORITY_ENTRY, required.agentId, "agentId") === undefined) {
+             this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_AUTHORITY_ENTRY, { role: required.role, agentId: required.agentId, convId: required.convId }));
+         }
+@@ -1508,6 +1511,8 @@ export class AgentSession {
+             this._retireAgentToolPolicy?.();
+             this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(state.authority);
+             state.active = true;
++            // zigmini agent isolation todo 13: this binding owns the terminal handles made from now on.
++            noteAgentExecOwner(this.sessionManager, state.binding);
+         }
+         return { ...state.authority.describe(), digest: state.digest, binding: state.bindingDigest, phase: "active", ...(step === "duplicate" ? { duplicate: true } : {}) };
+     }
+@@ -11020,6 +11025,8 @@ export class AgentSession {
+             ...(options.flagValues ? { flagValues: options.flagValues } : {}),
+         });
+         this._filesystemPolicy = runtime.filesystemPolicy;
++        // zigmini agent isolation todo 13: a managed session's file watches ask the same policy as its read tool.
++        bindAgentFilesystemPolicy(this.sessionManager, runtime.filesystemPolicy);
+         this._baseToolDefinitions = runtime.baseToolDefinitions;
+         this._extensionRunner = runtime.extensionRunner;
+         // zigmini agent isolation todo 5: the applied skill manifests the session's extensions bind, by session id; kept across reloads.
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js
+@@ -1,5 +1,6 @@
+ import { getShellConfig } from "../../../../../utils/shell.js";
+ import { prepareRestrictedLaunch, restrictedExecutor } from "../../permission-system/dispatch.js";
++import { agentExecOwner, recordAgentHandle } from "../../permission-system/dispatch.js";
+ import { attestSessionSpawn } from "../../../../session-spawn-attestation.js";
+ /**
+  * Resolve the configured shell (honoring `SENPI_GIT_BASH_PATH` + shell kind) and spawn a
+@@ -57,10 +58,14 @@ export async function spawnCommandSession(ctx, request) {
+  */
+ async function spawnRestrictedSession(ctx, request, executor) {
+     const launch = await prepareRestrictedLaunch(executor, { kind: request.kind ?? "bash", signal: request.signal });
++    // zigmini agent isolation todo 13: no binding is active (an install not yet activated): nothing could own the handle, so nothing starts.
++    const session = ctx.getSessionContext?.()?.sessionManager;
+     let created;
+     try {
+         if (request.signal?.aborted)
+             throw new Error("agent_exec_aborted");
++        if (agentExecOwner(session) === null)
++            throw new Error("agent_exec_owner_pending");
+         created = await ctx.manager.create(launch.shell, {
+             command: launch.shell,
+             args: [...launch.args, request.command],
+@@ -81,6 +86,16 @@ async function spawnRestrictedSession(ctx, request, executor) {
+         .then(() => launch.release({ exitCode: runtime.exitResult?.exitCode ?? null }));
+     // A background session's release has no awaiting caller: its failure is reported by the release itself, never unhandled.
+     released.catch(() => { });
++    // zigmini agent isolation todo 13: the session's current owner owns this handle (its output, input, resize, kill and rearm). A binding
++    // replaced while the launch started leaves no owner: the session is stopped (its exit releases the launch) and refused.
++    try {
++        recordAgentHandle(session, ctx.manager, created.id, runtime);
++    }
++    catch (error) {
++        await ctx.manager.stop(created.id);
++        await released.catch(() => { });
++        throw error;
++    }
+     return { ...created, released };
+ }
+ /** Snapshot the human-facing exit status of a finished session. */
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js
+@@ -1,4 +1,5 @@
+ import { splitModelOnlyNotices } from "../output-format.js";
++import { AGENT_HANDLE_NOT_OWNED, agentHandleOwned } from "../../permission-system/dispatch.js";
+ /**
+  * Resolve a stable "mon_" monitor id to its current runtime id (bash_N/watch_N), passing a
+  * runtime id through unchanged. Companion tools may run against a manager that does not
+@@ -9,6 +10,18 @@ import { splitModelOnlyNotices } from "../output-format.js";
+ export function resolveTerminalId(manager, id) {
+     return manager.resolveId?.(id) ?? id;
+ }
++/** zigmini agent isolation todo 13: the session whose authority governs this terminal context (undefined outside a session). */
++export function terminalSession(ctx) {
++    return ctx.getSessionContext?.()?.sessionManager;
++}
++/** Whether this context's session may use terminal handle `id` now (a managed session: only its current owner's own handles). */
++export function ownsTerminalHandle(ctx, id) {
++    return agentHandleOwned(terminalSession(ctx), ctx.manager, id, ctx.manager.get?.(id) ?? null);
++}
++/** The refusal of a handle the managed session's current owner did not make; undefined when it may use it. */
++export function handleRefusal(ctx, id) {
++    return ownsTerminalHandle(ctx, id) ? undefined : errorResult(`${AGENT_HANDLE_NOT_OWNED}: ${id} was not started by this session's current binding`);
++}
+ export function textResult(text, extra) {
+     return { content: [{ type: "text", text }], details: extra?.details, isError: extra?.isError };
+ }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js
+@@ -2,7 +2,7 @@ import { Type } from "typebox";
+ import { getJobWidgetState } from "../../job-widgets/session-host.js";
+ import { formatTerminalToolOutput } from "../output-format.js";
+ import { safeRegExp, TERMINAL_OUTPUT_TOOL } from "../shared.js";
+-import { errorResult, noticedResult, resolveTerminalId, textResult, } from "./context.js";
++import { errorResult, handleRefusal, noticedResult, resolveTerminalId, textResult, } from "./context.js";
+ import { renderBashOutputCall, renderBashOutputResult } from "./render.js";
+ import { describeExit } from "./spawn.js";
+ export const bashOutputSchema = Type.Object({
+@@ -53,6 +53,10 @@ export function createBashOutputTool(ctx) {
+         parameters: bashOutputSchema,
+         async execute(_toolCallId, input) {
+             const sessionId = resolveTerminalId(ctx.manager, input.bash_id);
++            // zigmini agent isolation todo 13: a managed session reads only its current owner's handles.
++            const refused = handleRefusal(ctx, sessionId);
++            if (refused)
++                return refused;
+             const runtime = ctx.manager.get(sessionId);
+             if (!runtime)
+                 return errorResult(`No terminal session found with id: ${input.bash_id}`);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js
+@@ -1,6 +1,6 @@
+ import { Type } from "typebox";
+ import { encodeKeys, TERMINAL_INPUT_TOOL } from "../shared.js";
+-import { errorResult, resolveTerminalId, textResult, } from "./context.js";
++import { errorResult, handleRefusal, resolveTerminalId, textResult, } from "./context.js";
+ export const bashInputSchema = Type.Object({
+     bash_id: Type.String({ description: "Session id returned by a run_in_background bash call." }),
+     input: Type.Optional(Type.String({ description: "Literal text to write to the session's stdin." })),
+@@ -22,6 +22,10 @@ export function createBashInputTool(ctx) {
+         parameters: bashInputSchema,
+         async execute(_toolCallId, input, _signal) {
+             const sessionId = resolveTerminalId(ctx.manager, input.bash_id);
++            // zigmini agent isolation todo 13: a managed session writes only to its current owner's handles.
++            const refused = handleRefusal(ctx, sessionId);
++            if (refused)
++                return refused;
+             const runtime = ctx.manager.get(sessionId);
+             if (!runtime)
+                 return errorResult(`No terminal session found with id: ${input.bash_id}`);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js
+@@ -1,6 +1,6 @@
+ import { Type } from "typebox";
+ import { TERMINAL_RESIZE_TOOL } from "../shared.js";
+-import { errorResult, resolveTerminalId, textResult, } from "./context.js";
++import { errorResult, handleRefusal, resolveTerminalId, textResult, } from "./context.js";
+ export const bashResizeSchema = Type.Object({
+     bash_id: Type.String({ description: "Session id returned by a run_in_background bash call." }),
+     cols: Type.Number({ description: "New PTY width in columns." }),
+@@ -20,6 +20,10 @@ export function createBashResizeTool(ctx) {
+         parameters: bashResizeSchema,
+         async execute(_toolCallId, input, _signal) {
+             const sessionId = resolveTerminalId(ctx.manager, input.bash_id);
++            // zigmini agent isolation todo 13: a managed session resizes only its current owner's handles.
++            const refused = handleRefusal(ctx, sessionId);
++            if (refused)
++                return refused;
+             const runtime = ctx.manager.get(sessionId);
+             if (!runtime)
+                 return errorResult(`No terminal session found with id: ${input.bash_id}`);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js
+@@ -1,7 +1,20 @@
+ import { Type } from "typebox";
+ import { removeMonitorStateDir, terminalStateDir } from "../monitor-state-dir.js";
+ import { TERMINAL_KILL_TOOL } from "../shared.js";
+-import { errorResult, resolveTerminalId, textResult, } from "./context.js";
++import { agentExecOwner } from "../../permission-system/dispatch.js";
++import { errorResult, handleRefusal, ownsTerminalHandle, resolveTerminalId, terminalSession, textResult, } from "./context.js";
++/** zigmini agent isolation todo 13: kill all of a managed session stops only its current owner's handles. */
++async function killOwned(ctx, dropStateDir) {
++    const ids = [...new Set([...ctx.manager.list().map((entry) => entry.id), ...(ctx.monitorRegistry?.snapshot() ?? []).map((entry) => entry.id)])]
++        .filter((id) => ownsTerminalHandle(ctx, id));
++    for (const id of ids) {
++        const monitorId = ctx.manager.monitorIdOf?.(id);
++        if (!((await ctx.monitorRegistry?.stopFile(id)) || ctx.monitorRegistry?.stopRpc(id)))
++            await ctx.manager.stop(id);
++        await dropStateDir(monitorId);
++    }
++    return textResult(`Killed ${ids.length} session(s).`);
++}
+ export const killBashSchema = Type.Object({
+     bash_id: Type.Optional(Type.String({ description: "Session id to tree-kill." })),
+     all: Type.Optional(Type.Boolean({ description: "Tree-kill every live background session." })),
+@@ -21,6 +34,8 @@ export function createKillBashTool(ctx) {
+                 if (terminalDir !== undefined && monitorId !== undefined)
+                     await removeMonitorStateDir(terminalDir, monitorId);
+             };
++            if (input.all && agentExecOwner(terminalSession(ctx)) !== undefined)
++                return killOwned(ctx, dropStateDir);
+             if (input.all) {
+                 const terminalCount = ctx.manager.size;
+                 const monitorIds = (ctx.monitorRegistry?.snapshot() ?? []).map((entry) => entry.monitorId);
+@@ -34,6 +49,9 @@ export function createKillBashTool(ctx) {
+             if (!input.bash_id)
+                 return errorResult("Provide `bash_id` or set `all:true`.");
+             const sessionId = resolveTerminalId(ctx.manager, input.bash_id);
++            const refused = handleRefusal(ctx, sessionId);
++            if (refused)
++                return refused;
+             const monitorId = input.bash_id.startsWith("mon_") ? input.bash_id : ctx.manager.monitorIdOf?.(sessionId);
+             if ((await ctx.monitorRegistry?.stopFile(sessionId)) || ctx.monitorRegistry?.stopRpc(sessionId)) {
+                 await dropStateDir(monitorId);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js
+@@ -1,9 +1,10 @@
+ import { resolve } from "node:path";
+-import { APPROVED_MONITOR_PARENT } from "../monitor-permission.js";
++import { APPROVED_MONITOR_PARENT, watchPathRefusal } from "../monitor-permission.js";
++import { agentExecOwner, recordAgentHandle } from "../../permission-system/dispatch.js";
+ import { allocateMonitorId, MonitorRegistry } from "../monitor-registry.js";
+ import { ensureMonitorStateDir, terminalStateDir } from "../monitor-state-dir.js";
+ import { DEFAULT_COLS, DEFAULT_ROWS, DURABLE_MONITOR_EXPIRY_MS, MONITOR_ENV_ID, MONITOR_ENV_STATE_DIR, TERMINAL_MONITOR_TOOL, } from "../shared.js";
+-import { errorResult, resolveTerminalId, textResult, } from "./context.js";
++import { errorResult, handleRefusal, ownsTerminalHandle, resolveTerminalId, terminalSession, textResult, } from "./context.js";
+ import { durableAdmissionError, handFileCheckpoint, handMonitorSpec, manifestSessionKey, } from "./monitor-manifest-binding.js";
+ import { createRpcMonitor, monitorSourceOf } from "./monitor-rpc.js";
+ import { compileFilter, isCreateInput, isFileCreateInput, monitorSchema, resolveDimension, resolveTimeoutMs, } from "./monitor-schema.js";
+@@ -104,7 +105,10 @@ export function createMonitorTool(ctx) {
+             const registry = getRegistry();
+             if (input.action === "rearm") {
+                 if (input.bash_id === undefined || input.bash_id.length === 0) {
+-                    const resumed = registry.resume();
++                    // zigmini agent isolation todo 13: a managed session re-arms only its current owner's watches.
++                    const owned = agentExecOwner(terminalSession(ctx)) === undefined ? undefined
++                        : registry.snapshot().map((entry) => entry.id).filter((id) => ownsTerminalHandle(ctx, id));
++                    const resumed = registry.resume(owned);
+                     if (resumed.length === 0)
+                         return textResult("No paused monitors to re-arm.");
+                     ctx.onMonitorsResumed?.(resumed.map((monitor) => monitor.id));
+@@ -114,6 +118,9 @@ export function createMonitorTool(ctx) {
+                         : `Re-armed ${resumed.length} paused monitor(s).`);
+                 }
+                 const bashId = resolveTerminalId(ctx.manager, input.bash_id);
++                const refused = handleRefusal(ctx, bashId);
++                if (refused)
++                    return refused;
+                 const dropped = registry.mutedDropped(bashId);
+                 const outcome = registry.rearm(bashId);
+                 if (outcome === "not_found")
+@@ -163,6 +170,10 @@ export function createMonitorTool(ctx) {
+                     return errorResult("human_input applies to command monitors; a file watch carries no message text.");
+                 if (!ctx.monitorRegistry)
+                     return errorResult("Native file monitors require a lifecycle-owned monitor registry.");
++                // zigmini agent isolation todo 13: a managed session watches only a file its filesystem policy lets it read.
++                const outside = await watchPathRefusal(terminalSession(ctx), execCtx?.cwd ?? ctx.cwd, input.path);
++                if (outside !== undefined)
++                    return errorResult(outside);
+                 try {
+                     const approvedParent = input[APPROVED_MONITOR_PARENT];
+                     const { id, monitorId } = await ctx.monitorRegistry.registerFile({
+@@ -178,6 +189,7 @@ export function createMonitorTool(ctx) {
+                         ...(input.persistent === true ? { expiresAt: Date.now() + DURABLE_MONITOR_EXPIRY_MS } : {}),
+                     });
+                     ctx.manager.bindMonitorId(monitorId, id);
++                    recordAgentHandle(terminalSession(ctx), ctx.manager, id, ctx.manager.get(id) ?? null);
+                     // Same spec capture as the command branch: durability inputs live only here.
+                     const sessionKey = manifestSessionKey(ctx);
+                     await handMonitorSpec(sessionKey, {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js
+@@ -6,7 +6,8 @@
+ import { getAgentDir } from "../../../../../config.js";
+ import { defaultEvents, parseRpcTarget } from "../rpc-monitor-targets.js";
+ import { DURABLE_MONITOR_EXPIRY_MS } from "../shared.js";
+-import { errorResult, textResult } from "./context.js";
++import { agentRpcTargetDecision, recordAgentHandle } from "../../permission-system/dispatch.js";
++import { errorResult, terminalSession, textResult } from "./context.js";
+ import { handMonitorSpec, handRpcCheckpoint, manifestSessionKey } from "./monitor-manifest-binding.js";
+ import { compileFilter, resolveTimeoutMs } from "./monitor-schema.js";
+ /** Which source a create call names; an error when it names none, several, or contradicts `type`. */
+@@ -55,6 +56,11 @@ export async function createRpcMonitor(ctx, input) {
+     const target = parseRpcTarget(input.target ?? "", sessionKey);
+     if ("error" in target)
+         return errorResult(target.error);
++    // zigmini agent isolation todo 13: a managed session resolves its target before anything subscribes: only its own session, its
++    // children or a session its grant names; "all", a task id or a remote session is refused, never received and filtered.
++    const allowed = agentRpcTargetDecision(terminalSession(ctx), target, sessionKey);
++    if (allowed.action !== "allow")
++        return errorResult(`Cannot watch ${input.target}: ${allowed.reason}`);
+     const events = input.events;
+     const persistent = input.persistent === true;
+     const timeoutMs = persistent ? undefined : resolveTimeoutMs(input.timeout_ms);
+@@ -83,6 +89,7 @@ export async function createRpcMonitor(ctx, input) {
+         return errorResult(`Cannot watch ${input.target}: ${refusal instanceof Error ? refusal.message : String(refusal)}`);
+     const { id, monitorId, rows } = await armed;
+     ctx.manager.bindMonitorId(monitorId, id);
++    recordAgentHandle(terminalSession(ctx), ctx.manager, id, ctx.manager.get(id) ?? null);
+     await handMonitorSpec(sessionKey, {
+         monitorId,
+         spec: {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js
+@@ -1,4 +1,6 @@
+-import { dirname } from "node:path";
++import { basename, dirname, join, resolve } from "node:path";
++import { realpathWithoutOpen } from "../../../../utils/paths.js";
++import { agentExecOwner, agentWatchPathDecision } from "../permission-system/dispatch.js";
+ export const APPROVED_MONITOR_PARENT = Symbol("approved-monitor-parent");
+ export function setApprovedMonitorParent(input, parent) {
+     Object.defineProperty(input, APPROVED_MONITOR_PARENT, {
+@@ -28,4 +30,23 @@ export function transferApprovedMonitorParent(from, to) {
+ export function monitorParent(path) {
+     return dirname(path);
+ }
++/**
++ * zigmini agent isolation todo 13: why a managed session may not watch `path` (resolved against `cwd`), or undefined. The file is judged
++ * by its real location now (its parent's links resolved, without open(2)) through the session's filesystem policy, at create and at
++ * every restore, so a folder swapped for a link elsewhere is not watched again.
++ */
++export async function watchPathRefusal(session, cwd, path) {
++    if (agentExecOwner(session) === undefined)
++        return undefined;
++    let canonical;
++    try {
++        const target = resolve(cwd, path);
++        canonical = join(realpathWithoutOpen(dirname(target)), basename(target));
++    }
++    catch {
++        return "agent_monitor_path_denied: agent_path_unavailable";
++    }
++    const decision = await agentWatchPathDecision(session, canonical);
++    return decision.action === "allow" ? undefined : `agent_monitor_path_denied: ${decision.reason}`;
++}
+ //# sourceMappingURL=monitor-permission.js.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js
+@@ -7,10 +7,65 @@ import { createRestartableCommandHandler } from "./durable-command.js";
+ import { createCheckpointedFileRestoreHandler } from "./durable-file.js";
+ import { createCheckpointedRpcRestoreHandler } from "./durable-rpc.js";
+ import { reapplyPersistedMute } from "./restore.js";
+-export function restoreHandlers(writer, toolCtx, bundle, graceMs) {
++import { agentExecOwner, agentMonitorDecision, agentRpcTargetDecision, recordAgentHandle, whenAgentExecOwner } from "../permission-system/dispatch.js";
++import { watchPathRefusal } from "./monitor-permission.js";
++import { reapBeforeRespawn } from "./orphan-reaper.js";
++import { parseRpcTarget } from "./rpc-monitor-targets.js";
++/** The monitor tool's input a saved watch stands for: what the current authority judges at a restore. */
++function restoreInput(monitor) {
++    if (monitor.runtimeKind === "file")
++        return { description: monitor.description, path: monitor.path, persistent: monitor.persistent };
++    if (monitor.runtimeKind === "rpc")
++        return { description: monitor.description, target: monitor.target, persistent: monitor.persistent };
++    return { description: monitor.description, command: monitor.command, persistent: monitor.persistent };
++}
++/** Why the current authority of a managed session refuses to start `monitor` again, or undefined. */
++async function restoreRefusal(session, monitor) {
++    const decision = agentMonitorDecision(session, "restore", monitor.monitorId, restoreInput(monitor));
++    if (decision.action !== "allow")
++        return decision.reason;
++    if (monitor.runtimeKind === "file")
++        return watchPathRefusal(session, monitor.cwd ?? "/", monitor.path ?? "");
++    if (monitor.runtimeKind === "rpc") {
++        const target = parseRpcTarget(monitor.target ?? "", session?.getSessionId?.());
++        if ("error" in target)
++            return undefined;
++        const allowed = agentRpcTargetDecision(session, target, session?.getSessionId?.());
++        return allowed.action === "allow" ? undefined : allowed.reason;
++    }
++    return undefined;
++}
++/**
++ * zigmini agent isolation todo 13: the restore of a managed session's watch. A saved watch is never a grant: the restore waits until the
++ * host activated a binding (an abort, the session's shutdown, rejects and keeps the manifest), then asks the current authority, the
++ * filesystem policy and the rpc target rule again. A refused command watch's verified orphan is still stopped; nothing new starts. A
++ * restored watch belongs to the binding that is active now.
++ */
++function governedRestore(handler, toolCtx, bundle, signal) {
++    return async (monitor, context) => {
++        const session = toolCtx.getSessionContext?.()?.sessionManager;
++        if (agentExecOwner(session) === undefined)
++            return handler(monitor, context);
++        await whenAgentExecOwner(session, signal);
++        const refused = await restoreRefusal(session, monitor);
++        if (refused !== undefined) {
++            if (monitor.runtimeKind === "command" && monitor.runtime !== undefined)
++                await reapBeforeRespawn(monitor.runtime, monitor.monitorId);
++            return { outcome: "lost", reason: refused };
++        }
++        const result = await handler(monitor, context);
++        if (result.outcome === "restored" || result.outcome === "muted") {
++            const id = bundle.manager.resolveId(monitor.monitorId);
++            if (id !== undefined)
++                recordAgentHandle(session, bundle.manager, id, bundle.manager.get(id) ?? null);
++        }
++        return result;
++    };
++}
++export function restoreHandlers(writer, toolCtx, bundle, graceMs, signal) {
+     const registry = bundle.monitors;
+     const adopting = (handler) => async (monitor, context) => {
+-        const result = await handler(monitor, context);
++        const result = await governedRestore(handler, toolCtx, bundle, signal)(monitor, context);
+         // Only a LIVE entry is re-adopted, so the next persist keeps it and drops the rest.
+         if (result.outcome === "restored" || result.outcome === "muted") {
+             writer.adoptRestored(result.runtime === undefined ? monitor : { ...monitor, runtime: result.runtime });
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js
+@@ -67,6 +67,10 @@ function emptyDigest() {
+ /** Non-reload session_start (and a reload that does not hold the lease): take ownership or wait for it. */
+ export async function startPersistence({ pi, state, toolCtx, sessionKey }) {
+     state.generation += 1;
++    // zigmini agent isolation todo 13: a managed session's restore waits for the host's activate; the session's shutdown ends that wait.
++    state.restoreAbort?.abort();
++    const restoreAbort = new AbortController();
++    state.restoreAbort = restoreAbort;
+     state.digestSlot = createDigestSlot();
+     const decided = armDecision(sessionKey);
+     const ctx = state.ctx;
+@@ -99,7 +103,7 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }) {
+             try {
+                 digest = await restoreTerminalState({
+                     manifest: writer.store,
+-                    handlers: restoreHandlers(writer, toolCtx, bundle, restoreSessionTestHooks.graceMs),
++                    handlers: restoreHandlers(writer, toolCtx, bundle, restoreSessionTestHooks.graceMs, restoreAbort.signal),
+                     sessionFile: sessionManager.getSessionFile?.(),
+                     processStartedAtMs: ownProcessStartedAtMs(),
+                 });
+@@ -107,6 +111,13 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }) {
+             catch (error) {
+                 if (isStaleExtensionContextError(error))
+                     throw error;
++                // zigmini agent isolation todo 13: the session shut down while its restore waited for the host's activate. Nothing was
++                // restored, so this generation's empty recorder is dropped: the shutdown keeps the saved manifest for the next restore.
++                if (restoreAbort.signal.aborted) {
++                    if (state.manifestWriter === writer)
++                        state.manifestWriter = null;
++                    return retire();
++                }
+                 // A restore that throws (an unreadable transcript, a kill error on a confirmed orphan)
+                 // still decides: the session hears it failed, and the lease stays bound for shutdown.
+                 ctx?.ui?.notify?.(`Terminal restore failed: ${errorText(error)}`, "warning");
+@@ -189,6 +200,8 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }) {
+ }
+ /** session_shutdown (not reload): stop waiting, finish any restore, suspend and flush, release. */
+ export async function stopPersistence(state, sessionKey) {
++    state.restoreAbort?.abort();
++    state.restoreAbort = undefined;
+     const keeper = state.keeper;
+     keeper?.stop();
+     state.keeper = null;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
+@@ -28,6 +28,20 @@ import { TERMINAL_CHILD_JOB_KINDS, terminalChildJob } from "./tools/child-placem
+ import { createKillBashTool } from "./tools/kill-bash.js";
+ import { resolveForegroundWindowSeconds } from "./tools/foreground-window.js";
+ import { bindTerminalManifestWriter, createMonitorTool } from "./tools/monitor.js";
++import { agentExecOwner, agentHandleOwned, agentMonitorDecision } from "../permission-system/dispatch.js";
++/**
++ * zigmini agent isolation todo 13: the paused watches a user input may resume. An ordinary session: all (undefined). A managed one: only its
++ * current owner's watches, and none unless the current authority allows the monitor tool now.
++ */
++function resumableMonitors(state) {
++    const session = state.ctx?.sessionManager;
++    const bundle = state.bundle;
++    if (bundle === null || agentExecOwner(session) === undefined)
++        return undefined;
++    if (agentMonitorDecision(session, "resume", "input", { action: "rearm" }).action !== "allow")
++        return [];
++    return bundle.monitors.snapshot().map((entry) => entry.id).filter((id) => agentHandleOwned(session, bundle.manager, id, bundle.manager.get(id) ?? null));
++}
+ /**
+  * Only paced (persistent command) watches of a session with a durable state dir get an overflow file.
+  * A failing file is reported once per monitor, not once per spilled chunk.
+@@ -225,7 +239,7 @@ export function registerTerminalExtension(pi) {
+             return;
+         state.monitorNotifier?.noteActivity();
+         flushRestoreDigest(pi, state);
+-        const resumed = state.bundle?.monitors.resume() ?? [];
++        const resumed = state.bundle?.monitors.resume(resumableMonitors(state)) ?? [];
+         if (resumed.length > 0)
+             state.monitorNotifier?.resume(resumed.map((monitor) => monitor.id));
+     });
