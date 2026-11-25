@@ -223,7 +223,10 @@ export class RuntimeWorld {
 	}
 	private saveModelLog(): void {
 		if (this.q03) return;
-		const dir = join(repository, ".omo/evidence/attachments-293/runtime/model-logs");
+		// Bug 405: a plain run keeps the log in this world's temp folder; QA names its evidence folder with ZGW_TEST_EVIDENCE_DIR
+		// (the 293 QA used .omo/evidence/attachments-293/runtime), and the log goes to its model-logs folder.
+		const evidence = process.env.ZGW_TEST_EVIDENCE_DIR;
+		const dir = evidence ? join(evidence, "model-logs") : this.files.temp;
 		mkdirSync(dir, { recursive: true });
 		const rows = this.requests().map(row => { const { tools: _tools, ...rest } = row.body; return { path: row.path, body: rest }; });
 		writeFileSync(join(dir, `${basename(this.files.temp)}-${this.route}.json`), safe(JSON.stringify(rows, null, 1)));
