@@ -244,6 +244,7 @@
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 수정 완료·배포 대기 | 미정 | 작업 0326cf10 |
 | 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 수정 완료·배포 대기 | 미정 | 작업 3400566e |
+| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -953,6 +954,54 @@
   1. 격리 게이트웨이에 작업 여러 개와 큰 세션 기록을 만들고, 머지 알림을 한꺼번에 보내며 JS 프로파일(`bun --inspect` 또는 `--cpu-prof`)을 뜹니다. 판정: 멈춘 동안의 상위 함수.
   2. 게이트웨이에 이벤트 루프 지연(예: 500ms 넘음)과 느린 요청을 시각과 함께 남기는 기록을 둡니다(버그 381의 고칠 방향 3).
 - **근거:** `.omo/evidence/bug381-probe-67ff083f/README.md`(관측·A/B·스레드 기록의 요약과 원자료), `src/work.ts:905-960`(origin/dev `2ad99a27`).
+
+### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
+
+- **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
+- **증상(확인됨, 기록):** 운영자가 07:37:56 KST에 확인함 업데이트로 1.2.0-beta(엔진 5.1.79-zgw)를 1.2.1-beta(엔진 5.1.79-zgw.3)로 바꿨습니다. 같은 부모 세션(작업 8a5b5044, 세션 `01a1f7e7-3178-7072-b548-ceee896b5433`)의 두 하위 작업 결과가 갈렸습니다.
+  - st_01a21433(작업 15 실행자): 07:40:40 `task_output`이 `completed`였고, 07:41:00 `task_send`가 "Revived st_01a21433 (run epoch 2)."로 이어졌습니다.
+  - st_01a21434(작업 16 실행자): 07:40:40과 07:41:16 `task_output`이 `paused`("lease: held, resuming (run_paused)")였고, 07:41:00 `task_send`가 "Task st_01a21434 is paused and can no longer be continued. Use task_output to read the final result."로 거부됐습니다. 작업은 같은 worktree에 새 실행자 st_01a214e7을 띄웠습니다.
+  - 그런데 st_01a21434의 자식 세션은 멈추지 않았습니다. 07:40:34에 하던 일을 이어 07:42:48에 마지막 답("READY_FOR_UPDATE")을 냈습니다. 부모의 task 기록만 `paused`로 남았고, 끝 알림도 부모에 가지 않았습니다.
+- **흐름(확인됨, 기록):** 시각은 KST입니다.
+
+  | 시각 | 부모 세션(새 세대 OMO, pid 12245) | st_01a21433 자식 | st_01a21434 자식 |
+  | --- | --- | --- | --- |
+  | 07:38:01.9 | 슬롯 a 승격, 슬롯 b 배수 시작 | 차례 중(안전 지점 요청 처리) | 차례 중(시험 명령을 전경에서 기다림) |
+  | 07:38:52.6~07:38:53.4 | 다시 열림(`pi-rules.scan` reason `resume`), `unattended` 보류(pauseSeq 11), run 펜스 추가(st_01a21433 pauseSeq 13, st_01a21434 pauseSeq 14), `runPaused: true` | | |
+  | 07:38:57.99 / 07:38:58.07 | | 상속 보류 추가 / 해제(`run_resume`) | |
+  | 07:38:58.25 | | `session-resumed`, 재개 차례 바로 시작 | |
+  | 07:38:58.32 / 07:38:58.40 | | | 상속 보류 추가 / 해제(`run_resume`) |
+  | 07:38:58.41 | | | 재개 차례 전에 자동 압축 시작(331,697 토큰), 07:39:30에 취소, 다시 시작해 07:40:17.9에 완료 |
+  | 07:39:03.45 | 일시정지 기록(pauseSeq 14, resumeId `parent-resume:14`): st_01a21433 `resumed`(resumeTurnId 3), st_01a21434 `lost` "resume failed: child st_01a21434 refused the run Resume: not_held" | | |
+  | 07:39:28~07:39:29.3 | 게이트웨이 `open_session`으로 다시 열림, 펜스 해제 | | |
+  | 07:39:30 | | 상속 보류 추가·해제 | 상속 보류 추가·해제 |
+  | 07:40:18 | | | `session-resumed`(압축 뒤) |
+
+  - st_01a21433의 task 로그는 매 일시정지 뒤 `running`/`resident` 전이(unpause)가 있습니다. st_01a21434의 task 로그는 첫 일시정지 뒤 `paused`/`rpc_detached`, `suspended quit`만 있고 unpause 전이가 없습니다.
+  - st_01a21434의 지금 기록: `status: running` + `paused: true`(읽을 때 `paused`), `residency_state: resident`, `host_pid` 12245, `run_pause.parent_pause_seq` 14, `suspension_reason: session_quit`, `updated_at` 07:39:03.449. 그 뒤로 바뀌지 않았습니다.
+  - 두 하위 작업은 같은 RPC 호스트 데몬(엔진 5.1.79-zgw, pid 32796/32799, 04:34 시작)에서 돕니다. 부모는 새 세대 엔진(5.1.79-zgw.3)입니다. 업데이트기는 이 데몬을 남겼습니다(updater.log 07:46:02 "유지 5.1.79-zgw pid 32796").
+- **원인:**
+  - 확인됨(코드 흐름): 거부 문구는 omo-ai `omo-task.js`의 task_send 판정에서 나옵니다. 기록이 `paused`이면 판정 함수(`qw`)가 조건 없이 "not-continuable"을 돌려줍니다. 되살림 판정(`OV`)은 `resident` 기록에 거짓입니다. 그래서 거부 문구 함수(`VO`)의 마지막 갈래 "Task X is paused and can no longer be continued."가 나옵니다. main이 찾은 `session-writer-claims.js`의 "can no longer"는 이 거부의 출처가 아닙니다.
+  - 확인됨(코드 흐름): 부모의 run Resume(`resumePausedTask`)은 자식에 `resume_for_run`을 보내 상속 보류를 먼저 풉니다. 그 뒤에 부모 기록을 `unpause`로 바꿉니다. 이 사이에서 실패하면 자식은 풀려 돌지만 기록은 `paused`로 남습니다. 그 뒤 재시도(lost 참여자 재개, `resumeLostTask` → `resumePausedTask`)는 `resume_for_run`을 다시 보냅니다. 자식에는 이미 보류가 없어서 `releaseInherited`가 `not_held`를 돌려줍니다(senpi `core/run-holds.js:69-72`, 두 엔진 버전 파일이 같음). 부모는 이를 거절(`native_resume_refused`)로 보고 `lost`로 적습니다. "이미 풀린 자식"을 받아들이는 갈래가 없으므로 기록은 영원히 `paused`이고, task_send는 계속 거부됩니다.
+  - 확인됨(코드 흐름): 첫 실패의 이유는 어디에도 남지 않습니다. 진단 함수 `cv`가 빈 함수이고, 재시도가 `lostReason`을 덮어씁니다. 지금 보이는 `not_held`는 재시도의 결과입니다.
+  - 확인됨(기록): 두 하위 작업의 차이는 엔진 버전이 아닙니다. 둘 다 같은 데몬, 같은 부모, 같은 run Resume에 있었습니다. writer claim(세션 쓰기 권한)도 거부 경로에 쓰이지 않습니다.
+  - 추정: 첫 재개가 st_01a21434에서만 실패한 이유는 자동 압축입니다. 자식의 `resumeForRun`은 보류를 푼 뒤 재개 차례가 시작될 때까지 기다리고(`core/agent-session.js:6734-6741`, `_startResumeTurn`), st_01a21434는 보류 해제 0.01초 뒤 압축을 시작해 재개 차례가 80초 늦었습니다. st_01a21433은 압축 없이 바로 재개했습니다. 부모 쪽 응답 시간 한도와 재시도 시점은 확인하지 못했습니다. 07:38:58.40 해제와 07:39:03.45 기록 사이 약 5초는 lost 재시도 간격(5초)과 맞지만, 한 번의 시각 일치입니다.
+  - 추정: 다른 후보는 재개 중 기록 변경입니다. st_01a21434 task 로그의 두 번째 `paused`/`rpc_detached`와 `suspended quit`은 부모 세션 종료(quit)가 자식을 다시 떼어 낸 흔적입니다. 이것이 `resumePausedTask`의 재확인("paused task changed while resuming")을 실패시켰을 수 있습니다.
+  - 정상 기준과 갈라지는 곳(확인됨, 기록): 개선 77의 0단계 실험 E3(엔진 5.1.30-zgw, `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`)은 "부모 park 동안 자식이 running/resident로 계속 돌고 B에서 끝 알림을 받음"만 확인했습니다. 부모를 다시 열 때 `unattended` 보류와 run 펜스로 자식을 일시정지했다가 run Resume으로 푸는 흐름은 E3에 없습니다. 이번에는 다시 연 부모가 이 흐름을 탔고, 그 안에서 갈라졌습니다.
+  - 모름: 첫 재개 실패의 실제 오류. 격리 환경에서 재현하지 않았습니다.
+- **영향 범위:** 무중단 업데이트로 부모가 park되고 다시 열릴 때 돌고 있던 host-session 하위 작업. 재개 직후 압축처럼 재개 차례를 늦추는 일이 있으면 생길 수 있습니다(추정). 생기면 부모는 그 하위 작업에 지시를 보내지 못하고 끝 알림도 받지 못합니다. 자식은 따로 돌아 끝나지만 결과를 넘기지 못합니다. 작업은 새 하위 작업을 띄워 이어 가야 하고, 그동안의 비용과 시간이 듭니다. `task_output`은 "resuming (run_paused)"라고 보여 주지만 실제로는 다시 이어지지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 엔진(senpi-task): `resume_for_run`이 `not_held`를 돌려주고 부모 기록이 아직 `paused`이면, 자식의 실제 상태를 읽어 이미 풀린 자식을 `unpause`로 받아들입니다. 또는 자식이 같은 `resumeId`로 이미 푼 경우 `released: true`를 다시 돌려주게 합니다(같은 Resume을 두 번 받아도 같은 결과).
+  2. 엔진: run Resume 실패 이유를 세션 로그에 남기고, 첫 `lostReason`을 덮어쓰지 않습니다.
+  3. 엔진: 끝내 받아들일 수 없는 `paused` 기록은 `endLostPausedTask`로 끝내 부모에 끝 알림을 보냅니다. `task_output`과 `task_send`가 같은 상태를 말하게 합니다.
+  4. 재현: 격리 게이트웨이 2세대에서 부모 + host-session 하위 작업을 띄웁니다. 하위 작업을 자동 압축 직전 크기로 만들고 차례 중에 업데이트합니다. 판정: 고치기 전 `task_send` 거부, 고친 뒤 이어짐. 엔진 패치는 `host/omo-check/patches` 절차를 따릅니다.
+  5. 게이트웨이: 업데이트 뒤 점검([개선 447](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기))에 "부모 run이 풀렸는데 `paused`인 하위 작업"을 넣어 main에 알립니다.
+- **근거:**
+  - 엔진 코드: `~/.zigmini/omo/5.1.79-zgw.3/node_modules/omo-ai/plugin/extensions/omo-task.js`(한 줄 번들, 문자 위치 약 321,700 `qw`, 409,500 `VO`, 605,600 `native_resume_refused`, 678,958 `OV`, 698,861 task_send 판정, 758,200~762,900 `resumePausedTask`, 1,150,664 run Resume 참여자 처리, 248,144 빈 `cv`). senpi `dist/core/run-holds.js:69-72`, `dist/core/agent-session.js:6734-6741`(5.1.79-zgw).
+  - 기록: main 체크아웃의 `.omo/senpi-task/tasks/st_01a21434.json`, `tasks/st_01a21433.json`, `logs/st_01a21434.jsonl`, `logs/st_01a21433.jsonl`, `pause/01a1f7e7-3178-7072-b548-ceee896b5433.json`, 두 자식 세션 파일(`children/st_01a2143{3,4}/sessions/...`).
+  - 부모 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-25T22:38:52~22:41:16Z), `~/.omo/agent/logs/session.log`(22:38:58.409Z `compaction_start`), `~/.zigmini/logs/updater.log:194-208`, `~/.zigmini/logs/gateway.log:67114-67121`(07:39:28~29 `open_session`).
+  - 정상 기준: `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`, `.omo/plans/gateway-zero-downtime-upgrade.md:76`.
 
 ### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
 
