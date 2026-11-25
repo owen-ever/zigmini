@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 283467544,
+  "count": 10,
+  "candidates": 169,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition"
+  },
+  "ms": 2448,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const head = o.kind === \"unable\" ? t.unable : t[denial.mode];",
+      "file": "src/security/git-guard.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\tconst head = o.kind === \"unable\" ? t.unable : t[denial.mode];",
+      "after": "\tconst head = o.kind !== \"unable\" ? t.unable : t[denial.mode];",
+      "killedBy": "card-shows-rules-locations-and-choices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 312
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return null;",
+      "file": "src/security/git-guard.ts",
+      "line": 445,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "ordinary-commands-pass: git commit -am 'fix: x'",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (MEMORY_ENV.test(code)) return \"memory_root_environment\";",
+      "file": "src/security/git-guard.ts",
+      "line": 451,
+      "operator": "statement-deletion",
+      "before": "\tif (MEMORY_ENV.test(code)) return \"memory_root_environment\";",
+      "after": "",
+      "killedBy": "memory-root-environment-is-a-way-around: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (code === 0) return { kind: \"pass\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\tif (code === 0) return { kind: \"pass\" };",
+      "after": "\tif (code !== 0) return { kind: \"pass\" };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (override !== undefined && override.trim() !== \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 568,
+      "operator": "equality-flip",
+      "before": "\tif (override !== undefined && override.trim() !== \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "after": "\tif (override === undefined && override.trim() !== \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "killedBy": "engine-memory-root-follows-the-engine-environment: undefined is not an object (evaluating 'override.trim')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 489,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "after": "\t\t\t\t\tif (letter !== \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (call.cwd === null) return { kind: \"hook\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 476,
+      "operator": "statement-deletion",
+      "before": "\t\tif (call.cwd === null) return { kind: \"hook\" };",
+      "after": "",
+      "killedBy": "commit-plans-scan-plain-commits-only: cd $DIR && git commit -m x",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#7#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote === undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 298
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#0#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope !== \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return typeof error === \"string\" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\treturn typeof error === \"string\" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;",
+      "after": "\t\treturn typeof error !== \"string\" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;",
+      "killedBy": "bug-381-a-failed-scan-names-its-own-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 331
+    }
+  ],
+  "survivors": []
+}
