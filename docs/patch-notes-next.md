@@ -242,6 +242,7 @@
 | 431 | [전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴](#431-전체-뮤테이션-실행작업-06a6d328에서-이번-변경과-무관한-파일의-생존-변이-4개와-release-pack의-npm-경로-실패가-나옴) | 미착수 | 미정 | 미배정 |
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
+| 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -589,6 +590,33 @@
 - **예정 버전:** 다음 운영 배포.
 - **상태:** 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/setup-license-prompt-64d30bb7/`(수정 전·후 pty 기록, 입력 순서별 비교, 뮤테이션 결과), `src/cli/setup.ts` `linePrompt`, `test/unit/cli-setup.guards.ts`의 bug 441 감시 시험 3개.
+
+### 442. 작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림
+
+- **발견:** 2026-11-25 22:32 KST, 운영자 보고(폰 화면 첨부). 운영자 원문: "야 아까 말했던 노티 또 나왔다 이거 뭐냐". 같은 날 16:51~18:10 KST에도 비슷한 알림을 봤다고 했지만 그 문구는 남아 있지 않습니다.
+- **증상(확인됨, 운영자 화면):** main 채팅에 시스템 줄 "Notice: Background terminal session bash_43 (cd ~/Developer/zgw-release-121b && nohup perl ... bun run heavy test -- bun run test:all > ...) has been running for 10 minutes. Nothing stops it automatically; stop it now with kill_bash({ bash_id: "bash_43" }) if it is no longer needed."가 보였습니다. 이 명령은 main이 아니라 배포 작업 e7cf661c의 전체 시험입니다. 영어 원문이고, 내부 명령 글·bash id·`kill_bash` 안내가 그대로 보입니다. 운영자가 할 일은 없습니다. 어느 작업의 알림인지도 쓰여 있지 않습니다.
+- **원인(확인됨, 코드 흐름과 세션 기록):**
+  1. 엔진(OMO 5.1.79-zgw, senpi 2026.11.18-3)의 터미널 확장은 백그라운드 명령이 10분을 넘으면, 그 뒤로는 30분마다 나이 알림을 냅니다(`terminal/background-age.js:2-3`). 알림 하나로 두 가지를 합니다(`terminal/extension-state.js:105-112`).
+     - 화면용: `ctx.ui.notify(describeBackgroundAge(event), "info")`(108행). 문구는 `terminal/notify.js:41-56`이 만듭니다.
+     - 모델용: `notifier.notifyAge(event)`(111행)가 같은 문구를 `<system-reminder>`로 감싸 세션에 `senpi-terminal:notification` 메시지(`display: false`)로 넣습니다(`notify.js:101-104`, `:11-33`). 작업 세션의 모델은 이 경로로 이미 알림을 받습니다.
+  2. RPC 모드의 `ui.notify`는 extension UI 요청(`method: "notify"`)으로 게이트웨이에 갑니다(`modes/rpc/connection-handler.js:491-500`). 엔진 파일 위치는 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/`입니다.
+  3. 게이트웨이는 작업 세션의 UI 요청을 `src/main.ts:437-441` `onUiEvent` → `hub.handleScopedUiRequest`로 넘깁니다. 작업 세션의 owner.conv는 작업을 만든 대화(`work.ownerConv`, 보통 "main")입니다(`src/work.ts:767-772`).
+  4. `src/hub.ts:3315-3323`은 method "notify"를 거르지 않고 `this.emit(owner.conv, "notice", { message, level })`로 보냅니다. 작업 이름, 작업 id, 알림 종류를 붙이지 않고 글도 바꾸지 않습니다. `emit`은 이 이벤트를 그 대화의 기록에 저장하고 내보냅니다(`src/hub.ts:4265-4270`).
+  5. 웹은 `web/app.js:1467-1470`의 `case "notice"`에서 `chat.notice`("Notice: {message}" / "알림: {message}", `web/i18n/main.js:136`)로 main 채팅에 시스템 줄을 그립니다. Android 앱도 `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:210`에서 같은 줄을 그립니다.
+  6. 세션 기록(확인됨): 작업 e7cf661c의 세션 기록 472행(2026-11-25 22:29:54 KST)에 bash_43의 `senpi-terminal:notification`(`display: false`)이 있습니다. main 세션 기록에는 이 메시지가 없습니다. main 기록에 있는 bash_43 글은 22:34 KST 뒤 main이 이 문제를 조사하며 쓴 도구 결과뿐입니다. 작업 세션 기록의 명령 글은 홈 절대경로를 담고, 게이트웨이는 글을 바꾸지 않으므로 main 채팅 이벤트에도 같은 글이 저장됩니다(코드 흐름으로 확인, 화면 글자는 보지 않음).
+- **16:51~18:10 KST 알림(같은 종류로 추정):** 오늘 작업 세션 기록 6개에 나이 알림 10건이 있습니다. 그 시간대에는 17:05:43 KST, 17:59:44 KST에 두 작업 세션의 "has been running for 10 minutes" 알림이 있습니다(16:49:07 KST에도 1건). 운영자가 본 문구가 남아 있지 않으므로 같은 알림이라고 확정하지 않습니다.
+- **영향 범위:**
+  - 확인됨(코드): 작업 세션의 모든 `ui.notify`가 같은 경로로 main 채팅(작업을 만든 대화)에 보입니다. 엔진의 나이 알림 3종(10분 경과·30분마다 다시, 자동 정리됨, 자동 정리 실패, `notify.js:46-55`), 엔진 터미널의 감시 상태 폴더 삭제 실패 경고(`extension-state.js:43`), 엔진 보안 안내(`connection-handler.js:763-768`, warning), 그 밖에 작업 세션에서 확장이 부르는 `ui.notify` 전부입니다.
+  - 확인됨(코드): main 세션 자신의 백그라운드 명령 알림도 `src/hub.ts:3268-3270` → 같은 3321행으로 main 채팅에 영어 원문으로 보입니다. 이때는 main 자신의 명령이지만, 운영자가 할 일이 없는 것은 같습니다.
+  - 확인됨(코드): 폰 푸시 알림은 생기지 않습니다. 서버가 폰 알림용으로 보내는 것은 `reply.notification`(`src/main.ts:214`)과 `question.notification`(`src/main.ts:540`)뿐이고 "notice"는 그 경로에 없습니다. 앱은 notice를 채팅 시스템 줄로만 그립니다(위 `Chat.kt:210`). 앱 채팅 화면을 보면 보입니다.
+  - 추정: 전체 시험·뮤테이션처럼 10분 넘게 도는 명령을 쓰는 작업마다 알림이 쌓입니다. 오늘만 10건입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 운영자가 고치라고 할 때까지 코드는 고치지 않습니다.
+- **근거:** 위 파일:줄(게이트웨이는 dev `5a774c7f`, 엔진은 운영 설치 `5.1.79-zgw`). 작업 e7cf661c의 세션 기록 472행(22:29:54 KST). 오늘 작업 세션 기록의 나이 알림 10건(조사 작업 b8fa7f78, 기록 시각만 확인).
+- **고칠 방향 후보(정하지 않음):**
+  1. 게이트웨이: 작업 범위(`owner.scope`가 `work:`)의 notify는 main 채팅에 내보내지 않고, 그 작업의 기록이나 작업 카드에만 남깁니다. 장점: 엔진과 확장의 모든 작업 알림에 한 번에 적용되고 엔진 문구가 바뀌어도 그대로입니다. 단점: 보안 안내 같은 경고도 main 채팅에서 빠지므로, warning·error는 작업 이름을 붙여 한국어로 main에 보일지 따로 정해야 합니다.
+  2. 엔진 패치: RPC 모드에서는 나이 알림의 `ui.notify`(108행)를 내지 않습니다. 모델은 `notifyAge`로 계속 받습니다. 장점: 알림이 생기는 곳에서 고칩니다. 단점: 엔진 버전마다 패치를 유지해야 하고, 다른 작업 알림 문제는 남습니다.
+  3. 게이트웨이: 엔진 터미널 나이 알림만 글자로 골라 걸러냅니다. 장점: 변경이 작습니다. 단점: notify에는 종류 필드가 없어 영어 문장 모양으로만 고를 수 있고, 엔진 문구가 바뀌면 다시 보입니다. 다른 작업 알림 문제도 남습니다. 증상만 막는 방법에 가깝습니다.
+  4. 어느 방향이든 main 세션 자신의 나이 알림(영향 범위 두 번째 줄)을 함께 다룰지 정합니다.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
