@@ -59,7 +59,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const policy = await pushed(m, view(), []);
 		for (const tool of ["zgw_aside", "edit", "write", "bash", "webfetch", "zgw_agent_history_search", "zgw_work_report", "task"]) strictEqual(starts(policy, tool), false, tool);
 		// The baseline is never exposed as a granted schema, and the recipient check still needs the recipient's own grant.
-		deepStrictEqual(m.delivery.grantedToolNames(m.delivery.enginePolicy(view(), [])), []);
+		deepStrictEqual(m.delivery.grantedToolNames(view(), []), []);
 		deepStrictEqual(m.delivery.authorizeRecipientTool(view(), [], { recipientAgentId: "agent-b", toolKey: ASIDE, operation: "open_owned", authorityEpoch: 2 }),
 			{ decision: "deny", reason: "no_recipient_grant" });
 	} },

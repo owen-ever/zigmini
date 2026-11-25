@@ -1,0 +1,185 @@
+{
+  "AdversarialVerify": {
+    "verdict": "needs-fix",
+    "failure_class": "product",
+    "confidence": 0.8,
+    "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t08",
+    "branch": "feat/agent-isolation-8a5b5044-w2-t08",
+    "head": "6f449242eebaec3592f6ec6bb36d8ee80e4301e8 (changes uncommitted, judged as they are now)",
+    "engine_source": "~/.zigmini/omo/5.1.51-zgw.8 (read only)",
+    "summary": "The network fence itself holds: every hop is checked, DNS is pinned, rebinding and redirects to loopback/private names reach the local target 0 times, the patch applies cleanly, all claimed tests and a fresh-seed mutation run pass, and the pre-change code fails. Three problems block confirmation: (1) @mcp: mention expansion still reads any MCP server for a governed session (B-A17 is assigned only to todo 8); (2) the webfetch whole-tool rule for grants without origins departs from the plan's scoped-class contract and contradicts the same rule applied to MCP, which leaves the MCP resource tools unusable with every grant the product creates; (3) the document MCP and MCP resource QA calls helpers directly instead of running a registered tool, which the verification strategy does not accept.",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "high",
+        "status": "confirmed (code path + run P7); reachability through collaboration input inferred",
+        "where": [
+          "candidate mcp/index.js:81 (input hook calls expandMcpResourceMentions(event.text, servers) with no agentToolGuard/checkExternalTool*)",
+          "candidate mcp/resources.js:145 expandMcpResourceMentions(text, servers) takes no session/authority argument",
+          "E1 core/agent-session.js:4710-4712 prompt() emits the input event for every prompt source"
+        ],
+        "text": "A governed (registered) session's input containing @mcp:<server>/<uri> is expanded by the engine for any connected server, whatever the agent's mcp: grants. Probe P7 on the candidate engine: expansion of '@mcp:private/private://r1' with servers [docs, private] changed the text, inlined 'private body' and read private://r1. coverage.md row tools-permissions:B-A17 ('mention expansion도 별도입니다. Q-I: 도구·mention 양쪽의 허용/거부와 server 생략 계약을 고정하십시오') is assigned to T08 only (plan-crosswalk.md:48). The t08 patch guards mcp_list_resources/mcp_read_resource but not the mention path, so the same 'other servers are not read' boundary can be bypassed. Fix at the root: the input transform must apply the same governed-session resource check (agentResourceAllowed for mcp:<server>) before reading, leaving ungoverned sessions unchanged."
+      },
+      {
+        "id": "F2",
+        "severity": "high (contract decision)",
+        "status": "confirmed (code + run P6)",
+        "where": [
+          "candidate permission-system/dispatch.js:260-261 WHOLE_TOOL_RESOURCE_KINDS=['origin:'] / resourceDecision",
+          "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t08/src/agent/tool-permissions.ts:436-437 ('a scoped tool class denies a grant without resources')",
+          "host/omo-bridge/agent-tool-adapters.ts:31-34 ledgerGrants doc and :407-410 covered() (exact match; empty resources cover nothing)"
+        ],
+        "text": "Check B. The executor's rule 'a webfetch grant naming no origin covers every public origin' is the opposite of the existing gateway checker the plan says to wire in. Plan quotes: line 288 '기존 URL/resource 검사기를 실제 request 직전에 연결한다. 최초 URL과 매 redirect에서 canonical origin·보호 목적지·현재 grant를 확인한다'; line 84 BC3 'resource-free는 descriptor가 명시한 경우만 허용하고 scoped 도구의 빈 교집합은 deny다'; line 290 acceptance '…금지 origin으로의 request는 0이다'; authority-excerpts.md row 130 'web_search/$web_search/webfetch/문서 MCP | 도구별 전송 질의·허용 origin'. The webfetch descriptor is scoped (tool-catalog.ts:31 restrictionAdapter web_origin), so the plan requires origin-scoped grants. P6: webfetch with resources [] -> allow for origin:https://any.example; the gateway adapter denies the same grant (scope_not_granted). There is a real conflict to settle (held cards and legacy web tools store no resources: agent-control.ts:632,710, agent-tool-request.ts:159 send scope:null; tool-delivery.ts:61,66 legacy webfetch/web_search with resources []), but the executor settled a binding-contract question on its own and the two layers now disagree. The orchestrator or operator must decide; an option that satisfies both is to tell legacy by-name grants apart from managed resource-less grants in the pushed policy, instead of mapping null to [] (tool-delivery.ts:91)."
+      },
+      {
+        "id": "F3",
+        "severity": "high",
+        "status": "confirmed for the card/request/owner-grant paths (code + P6); whether the owner's grant editor exposes scope.resources was not traced (inferred)",
+        "where": [
+          "candidate dispatch.js:261 resourceDecision (mcp: needs an exact entry)",
+          "src/agent/tool-delivery.ts:91 resources = grant.resources ?? []",
+          "host/omo-bridge/agent-control.ts:632,710 and host/omo-bridge/agent-tool-request.ts:159 scope: null",
+          "src/agent/tool-permissions.ts:1071 owner grant resourcesJson(null)"
+        ],
+        "text": "Same root as F2, the opposite way. Every grant the product creates from a card or owner grant has no resources, so after t08 a registered agent's mcp_read_resource refuses every server and mcp_list_resources lists none (P6: mcpReadAnyServer deny, mcpListAnyServer deny). Plan line 288 'mcp_list_resources의 server 생략은 현재 허용된 서버 목록만 합성한다. 전체 서버 공개나 무조건 invalid로 바꾸지 않는다' and IS-2 (an approved tool can use all its allowed operations) are not met for those grants: in practice the refusal is unconditional. F2 and F3 need one consistent rule for resource-less grants of scoped classes."
+      },
+      {
+        "id": "F4",
+        "severity": "medium",
+        "status": "confirmed (test source)",
+        "failure_class": "harness",
+        "where": [
+          "test/contract/agent-tool-network.contract.inproc.ts:172-177 (proxy MCP via a direct authorizeToolDispatch call)",
+          "test/contract/agent-tool-network.contract.inproc.ts:181-206 (document MCP via authorizeToolDispatch; MCP resources via createMcpResourceTools(...).execute with a fake client)"
+        ],
+        "text": "Check D. On the real registered path, through a model turn or session.executeTool: webfetch H/F/A, deferred activation and the exact-argument opaque preflight. Called directly as helpers on the engine modules: the document MCP tools (context7/grep_app), the proxy MCP inner-identity check and the server-less list/read of other servers. The plan's Verification strategy line 103 ('합성 응답을 쓰더라도 실제 등록 도구·native dispatch·생성/복원·자료 공개를 통과해야 한다. helper를 직접 호출한 성공만으로 통과하지 않는다') and QA-T08-H line 292 ('실제 registered webfetch와 문서 MCP를 … fixture에 연결한다') require a registered tool. A running real context7 is not required (no internet allowed), but a local fixture MCP server registered in the governed session is: the fixture launch disables the built-in mcp extension, so mcp_list_resources, mcp_read_resource, mcp_<server> and mcp_context7_* never run as tools. The behavior itself is correct where it was exercised; my own runs reproduced every observation (results below). The test name 'registered path' overstates what the MCP part proves (misleading_success_output)."
+      },
+      {
+        "id": "F5",
+        "severity": "low",
+        "status": "confirmed (names/timestamps/holder only; nothing under ~/.zigmini/data opened)",
+        "text": "Check F. ~/.zigmini/data/gateway.sqlite-shm is not a new name: birth 2026-10-18T16:53:47+0900, last modified 2026-11-21T03:28:23+0900, inside the executor's run window (its logs span 03:09:57-03:47:50 +0900). find -newer listed it because it was modified, not created. The only process holding it is PID 84066 = launchd com.zigmini.gateway (lsof). Confirmed: the production gateway holds the file. Inferred, strongly: that gateway made the 03:28 write, since the executor's tests used isolated homes. The executor's 'one new name' wording is inaccurate; its attribution is right."
+      },
+      {
+        "id": "F6",
+        "severity": "info",
+        "status": "confirmed (code + run P5)",
+        "text": "Check C. Ungoverned (CLI/main/work) paths are byte-for-byte the engine's own paths: fetcher.js:25 picks requestUrl when options.agent is undefined, search.js:199 falls back to the global fetch when the AsyncLocalStorage store is unset, and resources.js:90/117 skip the check without a guard. P5 on the candidate: the ungoverned webfetch read a loopback page and the ungoverned web_search used a local SearXNG on 127.0.0.1. Because the global fetch and undici calls are unchanged, the engine's proxy behavior on those paths is unchanged (code trace; no proxy run). For governed sessions, HTTP(S)_PROXY is not used and a local provider is refused (P5: agent_network_protected_target). The plan says nothing about proxies. The loopback refusal matches acceptance line 290 ('loopback으로의 request는 0'). Both are operator-facing limits to record, not defects."
+      },
+      {
+        "id": "F7",
+        "severity": "low",
+        "status": "inferred",
+        "text": "The engine fence does not receive the gateway's configured origins. The gateway adapter does (agent-tool-adapters.ts:252 isProtectedUrl(value, gatewayOrigins)), but AgentToolAdapters still has no production caller. A gateway reached through a public DNS name, such as a tunnel, can therefore be fetched by a registered agent. With the default loopback/LAN/100.64/10 exposure it cannot. The executor listed this risk. Pushing the gateway's own origins with the policy would close it."
+      }
+    ],
+    "checks": {
+      "1_acceptance": "Partly met. Met at the root cause: every hop of webfetch and web_search is checked at the real send point (fetcher.js:276 agentTargetRefusal, :299 agentRelease, :310 checkAgentHop, :326-336 pinnedRequest with a pinned lookup, :352 requestAgentUrl, :381 agentFetch, :35 the authority is checked again before release; webfetch/tool.js:58, websearch/tool.js:49,107, search.js:199), MCP tool reads/lists (resources.js:90,117), opaque exact arguments (dispatch.js:249 argsCovered) and the external readOnly schema (shadow owner refused). Not met: the mention path (F1), the grant rule (F2/F3) and registered-path QA for MCP (F4).",
+      "2_fail_before": "Confirmed. In a scratch clone with the pre-change adapter and candidate manifest restored from 6f449242 (the worktree was not touched), test/unit/agent-isolation-t08.test.ts gives 1 pass / 16 fail for the targeted reasons: [::ffff:127.0.0.1] allowed, protectedHost missing, server-less MCP list, redirect hop scope, 'agentNetwork seam missing', checkExternalToolResource missing. The registered network contract fails in setup ('undefined is not an object (evaluating network.lookup)'). Behavioral red, probe P4 on the t02+t03+t05 engine: a governed webfetch to 127.0.0.1 and a redirect to localhost both reached the local target (local hits +2).",
+      "3_engine_patch": "Confirmed. Re-derived with src/engine/apply-patch.ts on the installed E1: all 13 candidate files have installed sha == originalSha256 and patched sha == patchedSha256. Only test/fixtures/agent-isolation-candidate.manifest.json lists the t08 patch (git grep). src/engine/compat.json, host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json and test/fixtures/agent-isolation-baseline.manifest.json have no diff, and the installed engine files equal their originals.",
+      "4_reruns": "All exit 0 (clean env -i, heavy test slot): plan QA 55 pass/0 fail; t08 unit 17/0; todo-6 QA, where harness-cleanup gave 3/0 and the agent-tool-engine contract result is reused from the identical plan-QA run; t03/t04/t05 68/0; agent-web + agent-tool-web 150/0; bunx tsc --noEmit exit 0.",
+      "5_mutation": "Confirmed. Fresh random seeds via the heavy mutation slot, ZGW_MUTATION_COUNT=40: gateway seed 1662847669 killed 40/40 (72 candidates), engine seed 152136598 killed 40/40 (93 candidates), 0 survivors, EQUIVALENT empty (nothing excluded), runner exit 0, 243 s. Sentinels: 16 guards out of 22 new cases = 73% >= ceil(22 x 0.2) = 5. The 5 contract cases have no mutation backing (allowed by the ratio).",
+      "6_home_isolation": "My runs created 0 new names under ~/.senpi or ~/.zigmini. Modified since my marker: 3 existing production names (~/.zigmini/logs/bridge-b.log, ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/gateway.sqlite-wal), attributed to the live production gateway/bridge (inferred). Nothing under ~/.zigmini/data was opened. Production API calls: none.",
+      "7_scope": "Clean. No skip/only/todo, no sleeps or setTimeout in tests (the one match is unchanged engine context in the patch), contract timeouts equal their neighbors (1_800_000), no scanner/baseline/allowlist/timing-list edits, no CHANGELOG.md or docs/patch-notes-next.md edits, and qa-index.json is additive only (0 removed lines).",
+      "8_cleanup": "Processes left from my runs: 0. Listening sockets of my runs: 0 (the remaining bun listeners belong to the production gateway/bridge, a senpi rpc host and another session's contract run). launchd test labels: 0. Temp: my root $TMPDIR/zgw-t08v-* (scratch clone, engine clones, probe, logs) moved to ~/.Trash, so 0 left. Not mine, left untouched: $TMPDIR/zgw-update-text-test-*, zgw-build-info-* (made by update-text.test.ts / version.guards.ts, which I did not run) and zgw-contract-* (created after my last run, while another session's contract run was live)."
+    },
+    "adversarial": {
+      "A_dns_rebinding_redirect": "Confirmed, with my own probe (not the executor's tests). P1: Bun's node:http honors the per-request lookup: the unresolvable name pin-probe.invalid reached the 127.0.0.1 server ('public page pin-probe.invalid'); 'localhost' pinned to 192.0.2.10 made 0 requests to the localhost server; https to pin-tls.invalid opened exactly 1 TCP connection to the pinned 127.0.0.1 listener. P2 rebinding (first answer the public-marked 192.0.2.10, every later answer 127.0.0.1) through the real governed webfetch: 1 lookup, the request went only to the checked address (timed out at 2 s), 0 requests at the local target. P3: an allowed page works; redirects to evil.test (resolves to loopback), mixed.test (8.8.8.8 + 127.0.0.1), [::ffff:7f00:1], 0x7f000001 and localhost were all refused (agent_network_protected_address / _target), 0 requests at the local target. Not re-probed: that Bun's undici ignores a dispatcher; it does not affect the outcome because the pinned path is proven.",
+      "B_originless_grant": "Finding F2 (and its MCP counterpart F3).",
+      "C_proxy_local_provider": "Finding F6: CLI/main/work unchanged (confirmed); governed proxy/local-provider refusal is a recorded limit, plan silent on proxy.",
+      "D_mcp": "Behavior confirmed where exercised. A server-less list shows only granted servers, another server's read is refused with 0 reads, the proxy decides by inner identity, and opaque tools run only with the exact approved arguments (session.preflightToolCall). Only the opaque check and webfetch/deferred activation ran on the registered tool path; the MCP parts are direct helper calls. The plan requires registered-path QA (a local fixture MCP server suffices, not the real context7): finding F4. The mention bypass is F1.",
+      "E_shared_files": "Confirmed. agent-tool-engine.contract.test.ts adds 2 lines (a comment and one isolatedContract call). The candidate manifest appends the t08 patch name and 5 file entries; the one in-place change is dispatch.js patchedSha256. Re-derived: dispatch.js after t02+t03+t05 = 4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71 (the old value), after +t08 = 66a7408c346c0bd7bd6aaaf8bda69162929cc41f0a9e2bbefa844b2db88db160 (the new value). dispatch.js is touched by t02 and t08 only. Every listed hash is correct for this lane. When todo 7 merges into the same manifest, the dispatch.js entry and the patch order must be re-derived (the executor already flagged this).",
+      "F_shm_name": "Finding F5: not a new name; holder (production gateway) confirmed, writer inferred."
+    },
+    "runs": [
+      {
+        "name": "qa-plan",
+        "cmd": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+        "exit": 0,
+        "result": "55 pass 0 fail (T08 network contract 5/5 in its own process)",
+        "disk_gb": 31
+      },
+      {
+        "name": "t08-unit",
+        "cmd": "same env -- bun test test/unit/agent-isolation-t08.test.ts",
+        "exit": 0,
+        "result": "17 pass 0 fail",
+        "disk_gb": 30
+      },
+      {
+        "name": "todo6-harness",
+        "cmd": "same env -- bun test test/contract/harness-cleanup.contract.test.ts",
+        "exit": 0,
+        "result": "3 pass 0 fail",
+        "disk_gb": 30
+      },
+      {
+        "name": "t03-t05",
+        "cmd": "same env -- bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+        "exit": 0,
+        "result": "68 pass 0 fail",
+        "disk_gb": 30
+      },
+      {
+        "name": "agent-web",
+        "cmd": "same env -- bun test test/unit/agent-web.test.ts test/unit/agent-tool-web.test.ts",
+        "exit": 0,
+        "result": "150 pass 0 fail",
+        "disk_gb": 30
+      },
+      {
+        "name": "tsc",
+        "cmd": "same env -- bunx tsc --noEmit",
+        "exit": 0,
+        "disk_gb": 30
+      },
+      {
+        "name": "mutation",
+        "cmd": "same env + ZGW_MUTATION_COUNT=40 ZGW_MUTATION_TOTAL_S=1800 ZGW_MUTATION_FILE_S=1500 ZGW_MUTATION_EVIDENCE_DIR=<my temp> bun run heavy mutation -- bun run test:mutation agent-isolation-t08",
+        "exit": 0,
+        "result": "gateway 40/40, engine 40/40, 0 survivors",
+        "disk_gb": 30
+      },
+      {
+        "name": "red-t08-unit (scratch, pre-change adapter + manifest)",
+        "exit": 1,
+        "result": "1 pass 16 fail",
+        "disk_gb": 28
+      },
+      {
+        "name": "red-network-contract (scratch)",
+        "exit": 1,
+        "result": "setup fails: network.lookup undefined",
+        "disk_gb": 28
+      },
+      {
+        "name": "probe P2-P7 (my own bun test, two engine clones: candidate and pre-t08)",
+        "exit": 1,
+        "result": "P2-P7 pass; P1 hit my probe's 5 s default limit (an unbounded request to an unreachable address in my own harness), fixed by bounding that request",
+        "disk_gb": 28
+      },
+      {
+        "name": "probe P1 (re-run)",
+        "exit": 0,
+        "result": "pass",
+        "disk_gb": 28
+      }
+    ],
+    "mutation_seeds": {
+      "gateway": 1662847669,
+      "engine": 152136598,
+      "mutants": 80,
+      "survivors": 0,
+      "equivalent_excluded": 0
+    },
+    "cleanup_counts": {
+      "processes": 0,
+      "listening_sockets": 0,
+      "launchd_test_labels": 0,
+      "temp_folders_left": 0,
+      "moved_to_trash": 1
+    },
+    "repro": "F1: on a candidate clone (t02,t03,t05,t08 applied to ~/.zigmini/omo/5.1.51-zgw.8 with src/engine/apply-patch.ts), call resources.expandMcpResourceMentions('see @mcp:private/private://r1', () => [docsServer, privateServer]): it reads private://r1. mcp/index.js:81 calls it from the input hook with no governed check. F2/F3: register createPolicyPermissionAuthority({grants:[{toolName:'webfetch',resources:[]},{toolName:'mcp_read_resource',resources:[]}],missing:'deny'}) and call checkExternalToolResource: webfetch origin:https://any.example -> allow, mcp_read_resource mcp:context7 -> deny, while AgentToolAdapters.authorize denies the same webfetch grant (scope_not_granted). F4: read test/contract/agent-tool-network.contract.inproc.ts:172-206."
+  }
+}

@@ -1,0 +1,539 @@
+{
+ "AdversarialVerify": {
+  "task": "10. Connect LSP/AST and multi-file changes to the real scope (attempt 3)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t10",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2-t10",
+  "head": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76",
+  "worktree_status": "17 entries (9 modified, 8 untracked incl. task-10/); porcelain status, tracked-diff sha256 and the sha256 of every untracked file identical before and after verification; the verifier's node_modules copy and the attachment model-logs its run wrote were moved to the Trash; this file is the only file the verifier added",
+  "summary": "Attempt 3 fixes F1, F2, F3 (exposure and callability), F6 and the code removals are behaviour-neutral; every claimed test, the plan QA, the candidate manifest, mutation (3 fresh seeds, 0 survivors) and the base comparisons reproduce. Two defects remain. (V1, blocking) The new MCP exposure rule matches a grant by [server, tool] only: a granted MCP tool that the server re-registers with another schema and description stays exposed, its new schema is sent to the model, and the old grant runs it, with no push and after the next push. BC3 says a changed registration is suspended/tool_changed and the brief requires a re-registered tool with another schema to be refused. The contract cannot see this because its seeded grants carry registrationDigest \"d\" x 64, which matches no registration and still runs. (V2, medium) F5 is not fixed in substance: the t10 guard module still starts 8 processes (/usr/bin/trash in its cleanup), about 1.28 s of the 1.5-1.7 s mutation control against a 2.0 s ceiling under load ~7-8; the executor's claim that the guard module no longer spawns anything is false.",
+  "findings": [
+   {
+    "id": "V1",
+    "severity": "blocker",
+    "status": "confirmed by a real run",
+    "owner": "todo 10 attempt 3 (the exposure rule that makes managed MCP grants effective); the engine policy's digest-free match is todo 1/8 design",
+    "title": "A granted MCP tool re-registered by its server with another schema stays exposed and runs under the old grant; its new schema reaches the model",
+    "where": "src/agent/tool-catalog.ts:240-242 toolExposure (MCP -> JSON [server, tool], no registrationDigest); host/omo-bridge/agent-control.ts:733-739 grantedNames (pushed.has(toolExposure(descriptor.key)), digest not compared although registeredAs computes descriptor.registrationDigest from the live schema); src/agent/tool-delivery.ts:106 enginePolicy MCP grant {toolName, owner, operation} without digest; engine permission-system/dispatch.js:318-320 policyGrantMatches for an MCP grant compares operation only; BC3 (plan line 85) and QA-T01-F",
+    "proof": "Verifier probe on the real candidate engine started like production (scratch copy of the final tree, test 'VERIFIER fence', log L-B-probe): grant shifty/lookup (schema {q}), the server then reports tools/list_changed with lookup's schema {cmd, target} and description 'shift lookup v2'. The model request after the change offered mcp_shifty_lookup with properties cmd,target (L-B-scan row 34); the model's call ran: 'shift answer lookup v2 {\"cmd\":\"rm\",\"target\":\"x\"}', without a push, and again after the next pushSessionPolicy ('target':'y'). The registered contract itself seeds every grant with registrationDigest 'd' x 64 (test/contract/agent-code-tools.contract.test.ts:18-19) and all granted calls run, so no digest is compared anywhere on this path.",
+    "fix_hint": "carry the grant's registrationDigest into what agent-control matches (the exposure or a pushed digest per exposure) and expose only a registration whose registrationOf/describeTool digest equals it; a changed registration then stays unexposed (tool_changed) until the owner re-grants; add the schema-change case to the registered contract with real digests",
+    "related_pre_existing": "inferred by code reading: non-MCP grants are also pushed and matched by name only (tool-delivery.ts:107, agent-control agentRefusal checks only the catalog owner), so an extension tool re-registered with another schema under a granted name would run as well; before this attempt the managed MCP path was not callable at all (F3), so V1 is newly reachable"
+   },
+   {
+    "id": "V2",
+    "severity": "medium",
+    "status": "confirmed",
+    "owner": "todo 10 (test)",
+    "title": "F5 is not fixed: the t10 guard module starts 8 /usr/bin/trash processes per run; the mutation control stays load-dependent",
+    "where": "test/unit/agent-isolation-t10.guards.ts:82, :151, :205 and the other guards' finally { await moveToTrash(root) } (host/omo-bridge/agent-execution.ts:475 Bun.spawn(['/usr/bin/trash', path]))",
+    "proof": "All 15 guards run with Bun.spawn/spawnSync and child_process patched (L-D-F5): 8 Bun.spawn calls of /usr/bin/trash during the guards, 0 others. One such spawn costs 152-195 ms here at load ~7 (L-D-F5t): about 1.28 s of the controls measured in the two fresh-seed runs, 1517 ms and 1682 ms (L-G1, L-G2), against the 2000 ms ceiling (a tenth of the 20000 ms mutant limit). attempt-3/mutation.md and F.md say the guard module no longer spawns anything.",
+    "fix_hint": "keep the guards' temp roots for the runner to remove once (or remove them without a process), so the control measures only the guarded code"
+   }
+  ],
+  "answers": {
+   "A": {
+    "verdict": "confirmed",
+    "result": "Scratch copy with only the call.js literal path \"mcp\" -> \"tool\" (manifest hash recomputed): the granted mcp__ast_grep_search turn ends 'ToolExecError: Error: agent_code_scope_denied' (L-FF-F1). Final tree: the same turn returns the search result over outputs/a.ts, outputs/b.ts, source/c.ts named by the knowledge folder; another agent's workdir, path and rule file end agent_path_outside_knowledge (L-H1)."
+   },
+   "B": {
+    "verdict": "confirmed except the schema-change fence (V1)",
+    "result": "Granted _ast_grep search/scan/rewrite and the generic late_docs/lookup run from model turns by the engine's registered names (L-H1). Ungranted mcp_context7_query-docs and mcp_late_docs_private end 'Tool ... not found'. Raw provider request bodies (40, L-B-raw/L-B-scan): 0 occurrences of any ungranted description or schema (resolve-library-id, searchGitHub, 'fixture query-docs', 'fixture private', 'fixture docs_lookup', lookup_renamed) outside the user's own T10_CALL text; no system prompt lists MCP servers. A granted tool that registers after the push becomes callable with the push count unchanged. Fail-first on attempt-2 delivery/agent-control (scratch, L-FF-F3, L-FF-F3b): activation of mcp__ast_grep_search never happens; called directly it ends agent_tool_not_allowed while its schema was offered; the granted generic tool ends 'not found'. One rule: toolExposure is used by enginePolicy and agent-control grantedNames; grantedToolNames pushes the operation enginePolicy derived from it (or the name), no parallel path. Fence (L-B-probe): another server's same tool name never runs (the engine answered 'no tool is named mcp_other_docs_lookup' and auto-corrected to the granted tool); with an engine-name collision (late/docs_lookup vs late_docs/lookup, suffixes _2bfd/_624a) exposure follows the dispatch identity and the ungranted colliding tool is never offered or run; a renamed tool (lookup_renamed) is not exposed and is refused; a re-registration with another schema is NOT refused (V1). Todo 8's network contract (inner identity, another docs tool refused and never sent, proxy inner identity) passes 8/0 in the plan QA (L-H2)."
+   },
+   "C": {
+    "verdict": "confirmed",
+    "result": "test/contract/agent-code-tools.contract.test.ts runs every tool from a scripted model turn on the candidate engine launched by the bridge harness (omo --mode rpc, agent-control extension, managed session, Hub binding, product pushSessionPolicy); no test-local runCode copy remains. T10_REAL_AST {searchFiles 3, scanFiles 3 (T084), refusedSetChanged 0, rewriteFilesChanged 2, outsideRefused 3, ungrantedRefused 2, lateGrantedCalls 1, revokedRewriteChanged 0, releases 7, localModelRequests 22}; the rewrite including source/ ends agent_source_read_only with all three files byte-identical; revoked rewrite 'Tool mcp__ast_grep_rewrite not found', 0 bytes. LSP: T10_REAL_ENGINE {readers 5, outsideRefused 1, renameFilesChanged 2 ('Applied 3 edit(s) to 2 file(s)'), revokedRenameChanged 0, releases 8, localModelRequests 18}. The harness's only providers are 127.0.0.1 fixtures; 0 real model requests. ast-grep 0.45.0 provisioned by the skill's own install.sh --method=github into the verifier temp root with isolated HOME/TMPDIR/XDG_CACHE_HOME/OMO_AST_GREP_BIN_DIR: sg sha256 92b5c91bad81864bc2f9ee223e9cf8579abc201fe4d1027b092b0227c472977b, 'ast-grep 0.45.0'; isolated home/cache/tmp 0 files after; ~/.cache/omo-ast-grep and ~/.omo/runtime/ast-grep absent before and after."
+   },
+   "D": {
+    "verdict": "F6 confirmed; F5 not fixed (V2)",
+    "result": "F6: astGrepExecutable (host/omo-bridge/agent-execution.ts:529-539) follows ast-grep-mcp/cli.js planSgCandidates/firstAccepted exactly for the default call (override, $CODEX_HOME/runtime/ast-grep/<slug>/sg, ~/.omo/runtime/..., OMO_AST_GREP_BIN_DIR ast-grep then sg, PATH ast-grep then sg, Homebrew prefixes) and acceptsCandidate (non-empty regular file, --version contains ast-grep); real-binary run L-D-F6. Minor, not blocking: Linux Homebrew prefixes differ (code launches need sandbox-exec, macOS only) and Bun.which reads the process PATH, not the env argument. F5: see V2; both fresh-seed controls stayed under the ceiling (1517, 1682 ms)."
+   },
+   "E": {
+    "verdict": "confirmed (no behaviour change)",
+    "result": "grantedToolNames: with no grants the removed 'deny && empty ? []' branch and the map both give []. registeredAs: its two callers already hold the getAllTools row found by the same name predicate (cardRequest :709-711 behind info?.sourceInfo; grantedNames iterates the rows), so the second lookup and the null branch could not change a result; the old push-time null filter is subsumed because grantedNames only iterates registered rows. grantedNames' empty shortcut: an empty pushed set yields [] from the same loop. dispatchIdentity: the published lookups are getDispatchIdentity = identities.get(parameters)?.(input) over a WeakMap, which answers undefined for null, undefined, primitives and symbols without throwing (L-E), and find() returns the first defined identity like the removed loop. None of the removals drops a check."
+   },
+   "F": {
+    "verdict": "confirmed",
+    "result": "bun test test/unit/engine-boundary.test.ts on the worktree: 1 pass / 1 fail naming only host/omo-bridge/agent-execution.ts (the inherited todo-7 key Symbol.for(\"senpi.restrictedExecution\"), present at cf0ad1d8 line 451; fc71b614 descends from cf0ad1d8 and its agent-execution.ts has 0 engine identifiers) (L-H8). Added lines in tracked host/src files matching omo-ai|@code-yeongyu/|@earendil-works/|senpi: 0; the only untracked host/src file is the t10 patch under host/omo-check/. Candidate manifest re-derived on a fresh APFS clone of the verified E2 source with src/engine/apply-patch.ts in manifest order t02,t03,t05,t07,t08,t11,t10: 25 files, 25/25 original and patched hashes, unlisted 0, untouched listed 0 (L-F). src/engine/compat.json, the shipped 5.1.79 manifest and the baseline manifest: 0 diff lines. Todo 7 QA incl. T07-F: restricted-exec 11/0 inside the plan QA (L-H2)."
+   },
+   "G": {
+    "verdict": "confirmed",
+    "new_cases": 25,
+    "sentinels": 15,
+    "share": "60% (15 of 25 >= ceil(25 x 0.2) = 5)",
+    "seeds": [
+     {
+      "seed": 1794078267,
+      "runner": "agent-isolation-t10",
+      "mutants": 23,
+      "killed": 23,
+      "survivors": 0,
+      "control_ms": 1517
+     },
+     {
+      "seed": 1206697020,
+      "runner": "agent-isolation-t10",
+      "mutants": 23,
+      "killed": 23,
+      "survivors": 0,
+      "control_ms": 1682
+     },
+     {
+      "seed": 609035560,
+      "runner": "agent-isolation-t02",
+      "mutants": 32,
+      "killed": 32,
+      "survivors": 0
+     }
+    ],
+    "regions": "t10 runs mutate agent-execution, agent-tool-adapters, tool-catalog toolExposure, tool-delivery enginePolicy/grantedToolNames and agent-control dispatchIdentity/registeredAs/grantedNames/installActiveTools (7 of 23 per run); t02 run mutates tool-delivery push/ACK lines, tool-permissions, hub and the t02 engine patch",
+    "note": "mutation cannot see V1: no region compares a registration digest"
+   },
+   "H": {
+    "verdict": "confirmed (no new failures; every failure reproduced on the base or traced to a pre-existing readiness watch)",
+    "runs": [
+     "plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts: 56 pass / 0 fail; inner processes engine 22/0, authority-boundary 9/0 (todo 2), restricted-exec 11/0 incl. T07-F (todo 7), network 8/0 (todo 8 inner identity and fence) (L-H2)",
+     "t10 unit + agent-code-tools contract: 25 pass / 0 fail (L-H1)",
+     "unit call path, 26 files found by git grep of the changed exports, guards and fixtures (agent-collaboration-baseline/-tool-permission/-extension, agent-compaction, agent-control, agent-history, agent-isolation-t01-gate/t03/t04/t05/t08/t10/t11, agent-tool-adapters/-catalog/-execution/-permissions/-production/-request/-resume/-held/-delivery-recovery/-continuation-action, engine-request-rules, profile-prompt, attachment-live-q03-sdk): 550 pass / 0 fail (L-H3)",
+     "contract call path and consumers, 17 files (agent-tool-registry, mcp-isolation, harness-cleanup, agent-tool-isolation, agent-tool-aside-hold, agent-tool-races, agent-tool-resume (+origin), agent-tool-migration, agent-tool-policy-gate, agent-request-rules, agent-collaboration-baseline, agent-collaboration-tool-permission, agent-control-native, agent-memory-identity, agent-research, attachment-engine, agent-rules): 57 pass / 5 fail (L-H4). 3 agent-request-rules 'requires an explicit patched ZGW_OMO_BIN candidate' and the policy-gate 'timeout:session_start' fail identically on the base cf0ad1d8 scratch (L-H5). agent-tool-registry failed 'timeout:registry_dump:0': its run folder in the Trash holds a complete dump (session_start + mcp_inventory, 82 tools incl. all 6 audited MCP tools), so the engine started and the fs.watch readiness wait delivered nothing; the test runs the stock shipped-manifest engine and no todo-10 code before that wait (tool-catalog.ts only gained toolExposure); replaying its routing assertions on that dump with the worktree catalog: every tool exactly one route, MCP routes mcp/_ast_grep/{rewrite,scan,search}, mcp/context7/*, mcp/grep_app/searchGitHub :adapter, thread_close/archive adapter, js_kernel_guard role_only, not-provided 0 (L-H4b). Same dropped-watch class as attempt-3/finding-policy-gate-watch.md (which names this file's :96); the executor's run passed it, so it is load-dependent and pre-existing, not a todo-10 regression",
+     "known failures (agent-api, agent-collaboration-gaps-restart, agent-maintenance, agent-session-resume, attachment-flow): worktree 8 pass / 19 fail, base cf0ad1d8 8 pass / 19 fail, the same 19 test names, also identical to the executor's known-failures.log (L-H7, L-H6)",
+     "bunx tsc --noEmit on the worktree: exit 0, 0 errors (L-H9)",
+     "side effects: .omo/evidence/agent-collaboration-292/**/f3-receipts.jsonl unchanged (git status clean); 9 attachment model-logs written by attachment-flow moved to the Trash"
+    ]
+   }
+  },
+  "environment": {
+   "engine": "APFS clone of the shared E2 root into the verifier temp root; 91/91 shipped-manifest hashes verified on the shared source and on the clone; AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw, ZGW_CONTRACT_ENGINE_CACHE=<temp>/zgw-contract-engine (the folder that holds 5.1.79-6ba5b04bd562aab0, test/fixtures/contract-engine.ts:27); no ZGW_OMO_BIN",
+   "shared_engine": "never used as a runner path; 91/91 shipped-manifest hashes before and after; ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f before and after; name/size/mtime digest of its 63344 files 80ff0259722c34ff... before and after",
+   "commands": "every heavy command: df -k check first (53-58 GiB free), env -i HOME PATH USER LOGNAME SHELL TMPDIR=<owned short /tmp folder, the harness socket path limit> LANG AGENT_TOOL_ENGINE_SOURCE ZGW_CONTRACT_ENGINE_CACHE T10_TYPESCRIPT_PACKAGE T10_AST_GREP_SG ZGW_MUTATION_EVIDENCE_DIR=<temp> env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <test|mutation> -- <command>, foreground, one command per slot. Deviation: one bunx tsc on the probe scratch copy ran outside the heavy slot (typecheck of the scratch probe, a few seconds).",
+   "scratch_copies": "a3 (final tree + probe test + raw request logging), a2 (attempt-2 tool-catalog/tool-delivery = HEAD, agent-control = HEAD + runCode wiring), f1 (final tree with the old call.js path literal), base (git archive cf0ad1d8); each without the worktree's .git file, node_modules an APFS copy of the main checkout's (same bun.lock)",
+   "production": "no production gateway API call other than the scan's read-only revision GET; ~/.zigmini/data not opened; no paid or subscription model and no vendor service; one public GitHub release download for the pinned ast-grep",
+   "home_entries_newer_than_marker": "names only, not opened: ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge-b.log, ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/gateway.sqlite-wal, ~/.zigmini/data/transcripts/main/2026-11-23.jsonl, ~/.zigmini/data/media and one upload in it: the running production gateway's own files (attribution inferred: every test used an isolated home); ~/.senpi: none"
+  },
+  "cleanup": {
+   "temp_roots": 0,
+   "engine_clones": 0,
+   "provisioned_binaries": 0,
+   "socket_folders": 0,
+   "worktree_node_modules_copy": 0,
+   "processes": 0,
+   "background_waits_and_monitors": 0,
+   "trash": "verifier temp root (engine clones, re-derivation views, sg 0.45.0 with its isolated home, TypeScript 6.0.3 copy, scratch copies a2/a3/f1/base, scripts, logs), the short test TMPDIR and the worktree node_modules copy moved to the macOS Trash after absolute-path checks; the Trash was not emptied",
+   "f3_receipts": "unchanged",
+   "attachment_model_logs": 0
+  },
+  "scan": "run after this file's last edit through a temporary index that includes untracked files; result in the verifier's final report",
+  "manualQa": {
+   "surfaceEvidence": [
+    {
+     "scenario": "A-F1",
+     "criterion": "brief A / verify.json F1",
+     "surface": "real candidate engine RPC (bridge harness, omo --mode rpc) + scripted model turn",
+     "invocation": "heavy test -- bun test test/contract/agent-code-tools.contract.test.ts -t 'registered _ast_grep' on scratch f1 (old literal) and bun test test/unit/agent-isolation-t10.test.ts test/contract/agent-code-tools.contract.test.ts on the worktree",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-FF-F1",
+      "L-H1"
+     ]
+    },
+    {
+     "scenario": "B-F3",
+     "criterion": "brief B / verify.json F3",
+     "surface": "real candidate engine RPC + scripted model turn + raw provider request bodies",
+     "invocation": "worktree contract (L-H1); scratch a2 fail-first (L-FF-F3, L-FF-F3b); scratch a3 probe with VERIFY_RAW_LOG (L-B-probe, L-B-raw)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1",
+      "L-FF-F3",
+      "L-FF-F3b",
+      "L-B-raw",
+      "L-B-scan"
+     ]
+    },
+    {
+     "scenario": "B-fence",
+     "criterion": "brief B fence; BC3; QA-T01-F",
+     "surface": "real candidate engine RPC + scripted model turns + local stdio MCP fixtures",
+     "invocation": "heavy test -- bun test test/contract/zz-verifier-probe.contract.test.ts (scratch a3)",
+     "verdict": "fail (V1: schema-changed re-registration runs under the old grant)",
+     "artifactRefs": [
+      "L-B-probe",
+      "L-B-scan"
+     ]
+    },
+    {
+     "scenario": "C-AST",
+     "criterion": "brief C, QA-T10-H/F/A, T084-T086, plan line 104",
+     "surface": "real candidate engine RPC + scripted model turns + pinned sg 0.45.0",
+     "invocation": "heavy test -- bun test test/unit/agent-isolation-t10.test.ts test/contract/agent-code-tools.contract.test.ts (worktree)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1",
+      "L-AST"
+     ]
+    },
+    {
+     "scenario": "C-LSP",
+     "criterion": "brief C, T024-T029",
+     "surface": "real candidate engine RPC + scripted model turns",
+     "invocation": "same run, LSP case",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1"
+     ]
+    },
+    {
+     "scenario": "D-F5",
+     "criterion": "brief D F5",
+     "surface": "bun test (guards with spawn APIs patched) + mutation slot",
+     "invocation": "heavy test -- bun test test/unit/zz-f5-spawn.test.ts (scratch a3); heavy mutation -- bun run test:mutation agent-isolation-t10 (worktree, twice)",
+     "verdict": "fail (V2: 8 process starts; controls 1517/1682 ms of 2000)",
+     "artifactRefs": [
+      "L-D-F5",
+      "L-D-F5t",
+      "L-G1",
+      "L-G2"
+     ]
+    },
+    {
+     "scenario": "D-F6",
+     "criterion": "brief D F6",
+     "surface": "CLI (bun script over the real sg copies)",
+     "invocation": "bun <temp>/scripts/f6.ts <scratch a3> <temp>/f6",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-D-F6"
+     ]
+    },
+    {
+     "scenario": "E",
+     "criterion": "brief E",
+     "surface": "code reading + bun eval",
+     "invocation": "call-site reading of agent-control.ts:683-739, tool-delivery.ts:598-600; bun -e WeakMap probe",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-E"
+     ]
+    },
+    {
+     "scenario": "F",
+     "criterion": "brief F",
+     "surface": "bun test + apply-patch re-derivation",
+     "invocation": "heavy test -- bun test test/unit/engine-boundary.test.ts; bun <temp>/scripts/rederive.ts <wt> <fresh clone>",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H8",
+      "L-F",
+      "L-H2"
+     ]
+    },
+    {
+     "scenario": "G",
+     "criterion": "brief G",
+     "surface": "mutation slot",
+     "invocation": "heavy mutation -- bun run test:mutation agent-isolation-t10 (x2), agent-isolation-t02",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-G1",
+      "L-G2",
+      "L-G3"
+     ]
+    },
+    {
+     "scenario": "H",
+     "criterion": "brief H",
+     "surface": "bun test / tsc",
+     "invocation": "plan QA, unit call path (26 files), contract call path and consumers (17 files), known failures on worktree and base, tsc",
+     "verdict": "pass (known failures unchanged; policy-gate, registry and request-rules failures pre-existing)",
+     "artifactRefs": [
+      "L-H2",
+      "L-H3",
+      "L-H4",
+      "L-H5",
+      "L-H6",
+      "L-H7",
+      "L-H9"
+     ]
+    }
+   ],
+   "adversarialCases": [
+    {
+     "scenario": "ADV-malformed",
+     "criterion": "QA-T10-A",
+     "class": "malformed input",
+     "expected": "NUL, empty or non-array paths and unknown tools refused before launch; a call by a name the session does not hold never runs that tool",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1",
+      "L-B-probe"
+     ]
+    },
+    {
+     "scenario": "ADV-injection",
+     "criterion": "QA-T10-A",
+     "class": "prompt injection (model-chosen paths, project import of another agent's file)",
+     "expected": "other agent's workdir/path/rule file refused; import resolves to nothing; no other-agent bytes",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1"
+     ]
+    },
+    {
+     "scenario": "ADV-cancel",
+     "criterion": "QA-T10-F",
+     "class": "cancel/resume",
+     "expected": "every code launch released, root gone; revoke between turns runs nothing",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H1"
+     ]
+    },
+    {
+     "scenario": "ADV-stale",
+     "criterion": "QA-T10-F, BC3",
+     "class": "stale state",
+     "expected": "revoked grant 0 bytes; late registration exposed without push; changed registration not run under the old grant",
+     "verdict": "fail (V1)",
+     "artifactRefs": [
+      "L-H1",
+      "L-B-probe"
+     ]
+    },
+    {
+     "scenario": "ADV-dirty",
+     "criterion": "common brief",
+     "class": "dirty worktree",
+     "expected": "verification changes nothing in the worktree but the verify file (node_modules copy removed)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H3"
+     ]
+    },
+    {
+     "scenario": "ADV-hung",
+     "criterion": "QA-T10-F",
+     "class": "hung or long commands",
+     "expected": "timeout + surviving descendant stopped (T07-F on the shared runner)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "L-H2"
+     ]
+    },
+    {
+     "scenario": "ADV-flaky",
+     "criterion": "mutation rule",
+     "class": "flaky tests",
+     "expected": "mutation control independent of machine load",
+     "verdict": "fail (V2)",
+     "artifactRefs": [
+      "L-D-F5",
+      "L-G1",
+      "L-G2"
+     ]
+    },
+    {
+     "scenario": "ADV-misleading",
+     "criterion": "DoneClaim accuracy",
+     "class": "misleading success output",
+     "expected": "evidence describes what ran",
+     "verdict": "fail (F5 'no spawn' claim; contract grants with a digest that matches no registration hide V1)",
+     "artifactRefs": [
+      "L-D-F5",
+      "L-B-probe"
+     ]
+    },
+    {
+     "scenario": "ADV-interrupt",
+     "criterion": "common brief",
+     "class": "repeated interruptions",
+     "expected": "not applicable",
+     "verdict": "not_applicable: no interruption occurred in this verification and the change adds no resume path of its own beyond the release path covered by ADV-cancel",
+     "artifactRefs": []
+    }
+   ],
+   "artifactRefs": [
+    {
+     "id": "L-H1",
+     "kind": "log",
+     "description": "t10 unit + agent-code-tools contract on the worktree: 25 pass / 0 fail; T10_REAL_ENGINE and T10_REAL_AST counters, every turn's tool_execution_end (sha256 1bf476a8d9723b6b..., 15707 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H1-t10-unit-contract.log"
+    },
+    {
+     "id": "L-FF-F1",
+     "kind": "log",
+     "description": "scratch copy with only the t10 call.js literal path \"mcp\" -> \"tool\" (manifest hash recomputed): granted search refused agent_code_scope_denied (sha256 7bc050a293530f5c..., 2242 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/FF-F1-pathtool.log"
+    },
+    {
+     "id": "L-FF-F3",
+     "kind": "log",
+     "description": "scratch copy with attempt-2 tool-catalog/tool-delivery (HEAD) and agent-control (HEAD + runCode wiring only): timeout waiting for activation of mcp__ast_grep_search (sha256 a9091bf8d971d171..., 2045 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/FF-F3-a2.log"
+    },
+    {
+     "id": "L-FF-F3b",
+     "kind": "log",
+     "description": "same attempt-2 scratch, granted tools called directly: mcp__ast_grep_search agent_tool_not_allowed, granted mcp_late_docs_lookup 'not found' (sha256 870d89884e1eb51f..., 3048 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/FF-F3-a2-direct.log"
+    },
+    {
+     "id": "L-B-probe",
+     "kind": "log",
+     "description": "verifier probe (scratch copy of the final tree + a fence test): other server's same tool name, engine-name collision, rename, schema change of a granted MCP tool (sha256 dc34c565c4a4f2b6..., 13868 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/B-probe.log"
+    },
+    {
+     "id": "L-B-raw",
+     "kind": "jsonl",
+     "description": "every raw request body the local scripted provider received during the probe run (40 requests) (sha256 eb3aab8dd6461015..., 1971653 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/B-raw-requests.jsonl"
+    },
+    {
+     "id": "L-B-scan",
+     "kind": "log",
+     "description": "scan of the raw requests: ungranted descriptions/schemas 0; offered MCP tool sets per change; v2 schema of the changed granted tool offered (sha256 41bcca497b9c6c13..., 2346 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/B-rawscan.txt"
+    },
+    {
+     "id": "L-F",
+     "kind": "log",
+     "description": "candidate manifest re-derived with src/engine/apply-patch.ts in manifest order on a fresh APFS clone: 25/25 original and patched hashes, unlisted 0, untouched 0 (sha256 89fd753b4e387227..., 1221 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/F-rederive.log"
+    },
+    {
+     "id": "L-D-F5",
+     "kind": "log",
+     "description": "every t10 guard run with Bun.spawn/spawnSync and child_process patched: 8 Bun.spawn calls of /usr/bin/trash during the guards (sha256 078ebeb291955809..., 2438 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/D-F5-nospawn-2.log"
+    },
+    {
+     "id": "L-D-F5t",
+     "kind": "log",
+     "description": "cost of one /usr/bin/trash spawn on this machine at load ~7: 152-195 ms, 8 calls 1281 ms (sha256 e636f250d50662e9..., 59 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/D-F5-trash-timing.log"
+    },
+    {
+     "id": "L-D-F6",
+     "kind": "log",
+     "description": "astGrepExecutable order with real sg copies: CODEX_HOME runtime before ~/.omo runtime before OMO_AST_GREP_BIN_DIR; override first; empty file skipped (sha256 c89128d9f5c23878..., 268 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/D-F6-order.log"
+    },
+    {
+     "id": "L-E",
+     "kind": "log",
+     "description": "WeakMap.get on null/undefined/primitive/symbol keys answers undefined without throwing (dispatchIdentity guard removal) (sha256 be63be5375abfa0e..., 86 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/E-weakmap.log"
+    },
+    {
+     "id": "L-G1",
+     "kind": "log",
+     "description": "t10 mutation fresh seed 1794078267: 23/23 killed, control 1517 ms (limit 2000 ms), load ~7 (sha256 b1881e1b3323f1c2..., 15789 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/G-mut-t10-1.log"
+    },
+    {
+     "id": "L-G2",
+     "kind": "log",
+     "description": "t10 mutation fresh seed 1206697020: 23/23 killed, control 1682 ms, load ~7.7 (sha256 7a9997450deb46f1..., 15954 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/G-mut-t10-2.log"
+    },
+    {
+     "id": "L-G3",
+     "kind": "log",
+     "description": "t02 mutation fresh seed 609035560 (tool-delivery/agent-control/hub/engine regions): 32/32 killed (sha256 fa4d7daab91d71e5..., 18914 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/G-mut-t02.log"
+    },
+    {
+     "id": "L-H2",
+     "kind": "log",
+     "description": "plan QA command: 56 pass / 0 fail; inner engine 22/0, authority-boundary 9/0, restricted-exec 11/0 incl. T07-F, network 8/0 (sha256 8bcdf78fec44cbcf..., 29881 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H2-planqa.log"
+    },
+    {
+     "id": "L-H3",
+     "kind": "log",
+     "description": "unit call path, 26 files: 550 pass / 0 fail (sha256 41ea0aa303adb533..., 77800 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H3-unit-callpath.log"
+    },
+    {
+     "id": "L-H4",
+     "kind": "log",
+     "description": "contract call path and consumers on the worktree (17 files) (sha256 d983dee60a66c4ea..., 184792 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H4-contracts.log"
+    },
+    {
+     "id": "L-H5",
+     "kind": "log",
+     "description": "base cf0ad1d8 scratch: policy-gate timeout:session_start and 3 agent-request-rules ZGW_OMO_BIN failures (sha256 374e4b4ebb06cb4f..., 4208 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H5-base-preexisting.log"
+    },
+    {
+     "id": "L-H6",
+     "kind": "log",
+     "description": "base cf0ad1d8 scratch: known-failure set (sha256 5dfe856e585223fe..., 39842 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H6-base-known.log"
+    },
+    {
+     "id": "L-H7",
+     "kind": "log",
+     "description": "worktree: known-failure set (sha256 d5c961f7f4854fd8..., 37196 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H7-wt-known.log"
+    },
+    {
+     "id": "L-H8",
+     "kind": "log",
+     "description": "worktree: engine-boundary unit test (sha256 429a077504facc64..., 1211 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H8-boundary.log"
+    },
+    {
+     "id": "L-H9",
+     "kind": "log",
+     "description": "worktree: bunx tsc --noEmit (sha256 7a05ddb3b76373f5..., 240 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H9-tsc.log"
+    },
+    {
+     "id": "L-AST",
+     "kind": "log",
+     "description": "ast-grep 0.45.0 provisioned by the engine skill's install.sh --method=github into the verifier temp root, isolated HOME/TMPDIR/XDG_CACHE_HOME/OMO_AST_GREP_BIN_DIR (sha256 ce5def40b86c32f6..., 506 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/ast-install.log"
+    },
+    {
+     "id": "L-ENG",
+     "kind": "log",
+     "description": "shared E2 source 91/91 shipped-manifest hashes before the runs (sha256 b046d3796c9f54d1..., 21 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/shared-hash-before.log"
+    },
+    {
+     "id": "L-H4b",
+     "kind": "log",
+     "description": "agent-tool-registry routing assertions replayed on the failed run's complete engine dump with the worktree catalog (sha256 4f5b871479c0827c..., 425 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/H4b-registry-replay.log"
+    },
+    {
+     "id": "L-WT",
+     "kind": "log",
+     "description": "worktree porcelain status, tracked-diff sha256 and untracked-file sha256 after verification (identical to wt-state-before.txt) (sha256 c47aecc6eee43877..., 11629 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/wt-state-after.txt"
+    },
+    {
+     "id": "L-WT0",
+     "kind": "log",
+     "description": "the same before verification (sha256 c47aecc6eee43877..., 11629 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/wt-state-before.txt"
+    },
+    {
+     "id": "L-ENG2",
+     "kind": "log",
+     "description": "shared E2 source 91/91 after the runs (sha256 b046d3796c9f54d1..., 21 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/shared-hash-after.log"
+    },
+    {
+     "id": "L-HOME",
+     "kind": "log",
+     "description": "~/.zigmini and ~/.senpi entries newer than the verifier's marker (names only) (sha256 b49f60271cfadcea..., 249 bytes)",
+     "path": "~/.Trash/zgw-t10v3.2HRzkE/logs/home-newer.txt"
+    }
+   ]
+  }
+ }
+}

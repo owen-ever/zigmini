@@ -1,0 +1,117 @@
+{
+  "seed": 977606091,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#0#return (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "file": "src/agent/model-lanes.ts",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "after": "\treturn (\"provider\" in model || model.provider === \"cursor-cli-oauth\") ||",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#return model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\treturn model.provider === \"cursor-cli-oauth\" || model.api === \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "after": "\treturn model.provider === \"cursor-cli-oauth\" || model.api !== \"cursor-cli-oauth\" ? AGENT_MODEL_LANE_UNSUPPORTED : null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model !== null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: null is not an object (evaluating 'model.provider')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agent-model-lanes.js#return-change#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" || model === null) return \"context_changed\";",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 6,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" && model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" && model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: undefined is not an object (evaluating 'model.provider')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agent-model-lanes.js#statement-deletion#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: undefined is not an object (evaluating 'model.provider')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 6,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#1#return (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "file": "src/agent/model-lanes.ts",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "after": "\treturn (\"provider\" in model && model.provider === \"cursor-cli-oauth\") &&",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#return (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "file": "src/agent/model-lanes.ts",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn (\"provider\" in model && model.provider === \"cursor-cli-oauth\") ||",
+      "after": "\treturn (\"provider\" in model && model.provider !== \"cursor-cli-oauth\") ||",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

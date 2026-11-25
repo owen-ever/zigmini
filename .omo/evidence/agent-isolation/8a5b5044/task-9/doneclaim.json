@@ -1,0 +1,64 @@
+{
+ "DoneClaim": {
+  "task": "9. 제공자 내장 도구와 이미지 저장의 최종 권한 fence",
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch (new; 13 engine files: core/sdk.js, core/extensions/runner.js, permission-system/dispatch.js, openai-web-search/index.js, anthropic-web-search/index.js, websearch/index.js, openai-image-gen/index.js, openai-image-gen/externalize.js, imagegen/state.js, imagegen/tool.js, anthropic-bash/index.js, tool-search/index.js, tool-search/native-search.js)",
+   "test/fixtures/agent-isolation-candidate.manifest.json",
+   "host/omo-bridge/agent-execution.ts (ExecKind \"image\", type and doc only)",
+   "test/contract/agent-tool-engine.contract.test.ts (2 lines appended)",
+   "test/contract/agent-tool-provider.contract.inproc.ts (new)",
+   "test/contract/agent-tool-provider-process.contract.test.ts (new)",
+   "test/fixtures/provider-capture.ts (new)",
+   "test/unit/agent-isolation-t09.guards.ts (new)",
+   "test/unit/agent-isolation-t09.test.ts (new)",
+   "test/mutation/agent-isolation-t09.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/{H,F,A,mutation,cleanup}.md, doneclaim.json, logs/ (git-ignored), mutation-runs/",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (20 task-9 rows appended)"
+  ],
+  "tests": [
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts -> exit 0: engine 22, authority boundary 9, restricted exec 11, network 8, provider 5 (plan QA; logs/qa-plan-engine-contract.log)",
+   "same prefix: bun test test/contract/harness-cleanup.contract.test.ts -> exit 0, 3 pass (todo-6 QA; its other file is the plan QA run above)",
+   "same prefix: bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts -> exit 0, 38 pass (todo-7 QA rest)",
+   "same prefix: bun test test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t08.test.ts -> exit 0, 78 pass (todo-8 QA rest + t08 unit)",
+   "same prefix: bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts -> exit 0, 68 pass",
+   "same prefix: bun test test/unit/agent-tool-request.test.ts test/unit/agent-tool-packaging.test.ts -> exit 0, 51 pass; bun test agent-tool-races/resume/migration/aside-hold/agent-collaboration-baseline/agent-collaboration-tool-permission/agent-tool-policy-gate contracts -> exit 0, 14 pass across 7 files (call path)",
+   "same prefix: bun test test/unit/agent-isolation-t09.test.ts -> exit 0, 6 pass (green-t09-unit-6); fail-first in a scratch HEAD tree without t09: 1/6 (red-final-t09-unit)",
+   "same prefix: bun test ./test/contract/agent-tool-provider.contract.inproc.ts -> exit 0, 5 pass; fail-first 0/6 (worktree before t09 entered the manifest) and 0/5 (scratch HEAD tree)",
+   "same prefix: bun test test/contract/agent-tool-provider-process.contract.test.ts -> exit 0, 1 pass (real omo.js --mode rpc); fail-first 0/1 (scratch HEAD tree)",
+   "same prefix: bunx tsc --noEmit -> exit 0 (tsc-6)",
+   "mutation slot: ZGW_OMO_BIN=<E2>/node_modules/.bin/omo ZGW_MUTATION_SEED=1655430372 ZGW_MUTATION_SLICE=1..4/4 bun run heavy mutation -- bun run test:mutation agent-isolation-t09 -> exit 0 each, 73/73 killed; default run seed 278821426 10/10",
+   "GIT_INDEX_FILE=<temp> ... ~/.bun/bin/zigmini scan <wt> -> exit 0, SECURITY_FINDING_COUNTS total 0 (baseline revision 6, verified)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/logs/"
+  ],
+  "mutation": {
+   "new_cases": 13,
+   "sentinels": 5,
+   "seed": 1655430372,
+   "mutants": 73,
+   "survivors": 0,
+   "default_sample_seed": 278821426
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/cleanup.md: processes 0, launchd test labels 0, my temp folders left 0 (6 moved to the Trash), ~/.senpi new 0, ~/.zigmini new names = production gateway/bridge logs and WAL only (inferred), E2 folder side effect reverted and re-verified"
+  ],
+  "risks": [
+   "Plan item not built as a provider-request card: 'native 전송 전 hold' is met by not declaring an ungranted variant and keeping the client tool, whose call is held through the existing card/resume path. Sonar has no client tool, so it is refused explicitly (BC6). Holding a whole provider request for a card has no in-repo mechanism; needs a plan-owner decision if wanted.",
+   "A native image needs generate_image (checked when it arrives) and the write grant (the todo-7 output owner's publish rule). Each image launch runs agent-control's copyIn (a descriptor copy of the knowledge folder under the read grant); agent-control.ts was not mine to edit.",
+   "Not interpreted by the last check (outside P01-P10, same lanes the protected-original check skips): anthropic-subscription (Claude SDK options with built-in tools such as WebSearch) and cursor-agent. Needs a plan-owner decision.",
+   "src/agent/tool-catalog.ts PROVIDER_CAPABILITIES still says adapterReady false / not enforced: true for the shipping engine until todo 30 ships the candidate; the todo-1 test pins it. Not changed.",
+   "Pre-existing, not fixed: anthropic-bash's hook reads ctx.model (session model) instead of the request model; the client generate_image tool writes by path (todo 12); test/contract/agent-tool-policy-gate.contract.test.ts stops only the launcher, so the engine's host processes leave $TMPDIR/senpi-rpc-host-internal-* folders.",
+   "Agent-control's own instructions replace the builtin system-prompt sections on the registered path, so the section gating is proven by engine guards, not by the registered contract."
+  ],
+  "shared-file edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: order, 2-space indentation and revision (2) kept. Appended \"omo-5.1.79-agent-isolation-t09.patch\" to patches and 12 new file entries (originalSha256 = E2 file hash). One in-place change: the dispatch.js entry (shared with t02/t07/t08) patchedSha256 7b6df869326e3a3d8ecb38c3fad40b5808a4ad87678041f0a4bb2a4650e16bcc -> b9f454aaa5837d978e4633d1c9aa773bedf693be85baf314d219ba0f767328f1 (t09 adds the provider check after t08's hunks). If todo 11 also patches dispatch.js, the orchestrator must re-derive that hash after merging in patch order t02, t03, t05, t07, t08, t09, then t11.",
+   "test/contract/agent-tool-engine.contract.test.ts: two lines appended (a comment and isolatedContract(...agent-tool-provider.contract.inproc.ts..., 1_800_000)); nothing reordered or reformatted.",
+   "host/omo-bridge/agent-execution.ts (todo 7's file): ExecKind union gains \"image\" and its doc sentence; no runtime change.",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json: 20 task-9 rows appended, indent 1 kept."
+  ]
+ }
+}

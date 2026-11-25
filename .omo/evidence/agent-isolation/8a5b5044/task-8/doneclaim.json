@@ -1,0 +1,56 @@
+{
+  "DoneClaim": {
+    "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제",
+    "changed_files": [
+      "host/omo-bridge/agent-tool-adapters.ts",
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/contract/agent-tool-engine.contract.test.ts",
+      "test/contract/agent-tool-network.contract.inproc.ts",
+      "test/unit/agent-isolation-t08.guards.ts",
+      "test/unit/agent-isolation-t08.test.ts",
+      "test/mutation/agent-isolation-t08.test.ts"
+    ],
+    "tests": [
+      "env -i ... AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts -> exit 0, 55 pass 0 fail (plan QA)",
+      "env -i ... bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, all pass (todo-6 QA)",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts -> exit 0, 68 pass 0 fail",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-isolation-t08.test.ts -> exit 0, 17 pass 0 fail (red before the change: 1 pass 14 fail)",
+      "env -i ... bun run heavy test -- bun test ./test/contract/agent-tool-network.contract.inproc.ts -> exit 0, 5 pass 0 fail (red before the change: setup failed, the fence did not exist)",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-permissions.test.ts -> exit 0, 77 pass 0 fail",
+      "env -i ... bun run heavy test -- bunx tsc --noEmit -> exit 0",
+      "env -i ... ZGW_MUTATION_COUNT=200 bun run heavy mutation -- bun run test:mutation agent-isolation-t08 -> exit 0, seeds 34178321 / 1413072613, 165 mutants, 0 survivors"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/logs/"
+    ],
+    "mutation": {
+      "new_cases": 22,
+      "sentinels": 16,
+      "seed": 1413072613,
+      "gateway_seed": 34178321,
+      "mutants": 165,
+      "survivors": 0
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/cleanup.md: processes 0, listening sockets 0, launchd test labels 0, my temp folders left 0 (24 moved to the Trash), ~/.senpi new names 0, ~/.zigmini one new name (production gateway SQLite -shm, inferred production activity)"
+    ],
+    "risks": [
+      "The candidate manifest entry of dispatch.js is shared with t02 (its patchedSha256 now includes t08); todo 7 also adds a patch to the same manifest and may touch dispatch.js: the orchestrator must re-derive that entry after merging both (patch order t02,t03,t05,then t07/t08 as merged).",
+      "The plan asked for a managed-only undici dispatcher; under Bun the engine's undici import is Bun's built-in shim, which ignores dispatchers, so the fence uses node:http/https with a pinned lookup instead (probe-confirmed).",
+      "Governed requests connect directly; an HTTP(S)_PROXY setting is not used for a registered agent's webfetch or web_search (a proxy would resolve names itself and defeat the pinned check).",
+      "A web_search provider configured on a local address (for example a local SearXNG) is refused for registered agents (protected address); CLI, main and work are unchanged.",
+      "The engine cannot know a gateway origin reached through a public DNS name that points off this machine (tunnels); it refuses loopback, private, shared, link-local and this machine's own addresses. The gateway adapter also refuses its configured gateway origins.",
+      "host/omo-bridge/agent-tool-adapters.ts AgentToolAdapters still has no production caller (pre-existing; the engine authority is the real enforcement point); its server-less MCP list and URL checks now match the engine.",
+      "Agent-control MCP docs tools (context7, grep_app) were exercised through the real MCP dispatch fence with fixture identities, not against a running MCP server (the fixture launch disables the built-in mcp extension).",
+      "Out of scope, not fixed: src/agent/aside-targets.ts isProtectedUrl misses mapped/encoded forms for Aside targets (todo 20 owns Aside)."
+    ],
+    "shared-file edits": [
+      "test/contract/agent-tool-engine.contract.test.ts: additive only. Two lines appended after the todo-2 entry (a comment and isolatedContract(join(import.meta.dir, \"agent-tool-network.contract.inproc.ts\"), 1_800_000)). No existing line, helper or case was reordered, reformatted or renamed. All T08 contract cases live in the new self-contained file test/contract/agent-tool-network.contract.inproc.ts (its own describe block); no shared fixture helper (test/fixtures/agent-tool-engine.ts) was changed.",
+      "test/fixtures/agent-isolation-candidate.manifest.json: existing order, 2-space indentation and the revision field (9) are kept. Additive: \"omo-5.1.51-agent-isolation-t08.patch\" appended at the end of patches, and five new file entries appended at the end of files (webfetch/webfetch/fetcher.js, webfetch/webfetch/tool.js, websearch/websearch/search.js, websearch/websearch/tool.js, mcp/resources.js; originalSha256 = E1 file hash). One in-place change, outside a t08-only entry and required: the existing dispatch.js entry (shared with t02) has patchedSha256 4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71 -> 66a7408c346c0bd7bd6aaaf8bda69162929cc41f0a9e2bbefa844b2db88db160. Reason: the t08 patch edits dispatch.js after t02 (authority checkResource, exact-args matching, resources validation), and verifyHashes checks the final patched hash. originalSha256 is unchanged. When todo 7 also edits dispatch.js, recompute this value on the merged patch sequence."
+    ]
+  }
+}

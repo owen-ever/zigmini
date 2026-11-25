@@ -1,0 +1,54 @@
+{
+  "DoneClaim": {
+    "task": "8. 웹·문서 MCP의 실제 송신과 redirect 범위 강제 (attempt 2)",
+    "status": "needs-plan-owner-decision",
+    "status_detail": "F1 and F4 are fixed and proven. F2/F3: the engine now follows BC3 exactly (a scoped tool's grant covers only the resources it names; none named covers none), the same rule for webfetch, web_search and MCP, matching the gateway adapter. With that rule no product path today creates a resource-scoped webfetch/web_search/MCP-resource grant, and legacy-baseline names reach the engine in the same shape as managed resource-less grants, so the plan acceptance 'allowed public URL works' holds only for grants that name their origins (owner edit API, no UI). Closing it needs files/design outside todo 8. Proof: .omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/decision.md.",
+    "changed_files": [
+      "host/omo-bridge/agent-tool-adapters.ts (attempt 1, unchanged in attempt 2)",
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch (attempt 2: + mcp/index.js, mention filter, exact-only resources, per-tool network resource)",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/fixtures/agent-tool-engine.ts",
+      "test/fixtures/agent-tool-mcp-server.ts (new)",
+      "test/contract/agent-tool-engine.contract.test.ts (attempt 1, unchanged in attempt 2)",
+      "test/contract/agent-tool-network.contract.inproc.ts",
+      "test/unit/agent-isolation-t08.guards.ts",
+      "test/unit/agent-isolation-t08.test.ts (attempt 1, unchanged in attempt 2)",
+      "test/mutation/agent-isolation-t08.test.ts (attempt 1, unchanged in attempt 2)",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (17 attempt-2 rows appended)"
+    ],
+    "tests": [
+      "env -i ... AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts -> exit 0, 55 pass 0 fail (plan QA; T06 22, T02 9, T08 8)",
+      "env -i ... bun run heavy test -- bun test test/contract/harness-cleanup.contract.test.ts -> exit 0, 3 pass (todo-6 QA; agent-tool-engine.contract reused from the identical plan-QA run)",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts -> exit 0, 68 pass 0 fail",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-web.test.ts test/unit/agent-tool-web.test.ts -> exit 0, 150 pass 0 fail",
+      "env -i ... bun run heavy test -- bunx tsc --noEmit -> exit 0",
+      "env -i ... bun run heavy test -- bun test test/unit/agent-isolation-t08.test.ts -> exit 0, 18 pass 0 fail (red on the attempt-1 engine: 14 pass 4 fail)",
+      "env -i ... bun run heavy test -- bun test ./test/contract/agent-tool-network.contract.inproc.ts -> exit 0, 8 pass 0 fail on the final text (red on the attempt-1 engine: 6 pass 2 fail)",
+      "env -i ... ZGW_MUTATION_COUNT=200 bun run heavy mutation -- bun run test:mutation agent-isolation-t08 -> exit 0, gateway seed 1008982723 72/72, engine seed 421813955 95/95, 0 survivors"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/decision.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/logs/"
+    ],
+    "mutation": { "new_cases": 26, "sentinels": 17, "seed": 421813955, "gateway_seed": 1008982723, "mutants": 167, "survivors": 0, "equivalent_excluded": 0 },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/cleanup.md: processes 0, listening sockets 0, launchd test labels 0, fixture MCP server processes 0, my temp folders left 0 (work root moved to the Trash), ~/.senpi new names 0, ~/.zigmini new names 0 (6 existing production files modified, inferred production activity)"
+    ],
+    "shared-file edits": [
+      "test/fixtures/agent-isolation-candidate.manifest.json: order, 2-space indentation and revision 9 kept; t08 patch name and 5 t08 file entries appended at the end (attempt 1). In-place changes, required because the t08 patch edits files other patches also edit: dispatch.js entry (shared with t02) patchedSha256 4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71 (HEAD) -> d01686d21b57917cfd7c8aec1bf03c6f25c8d20fea802cca89930f946b7c6bcb; mcp/index.js entry (shared with t05) patchedSha256 7712cebef55b593cc575056b4f258f47b0fb017f5b97a4ecfa1d7492a5a6d630 (HEAD) -> e0b4afe04d8e04bb89b30806d0c6e4b8f41894d9574a9bf6776774b394b8b873. originalSha256 values unchanged. Recompute both on the merged patch sequence if todo 7 also edits them.",
+      "test/fixtures/agent-tool-engine.ts: additive option `mcpServers` (AgentToolEngineOptions) that writes the engine agent folder's mcp.json; one existing line changed: settings `disabledBuiltinExtensions: options.mcpServers ? [] : [\"mcp\"]` (was `[\"mcp\"]`), so every contract that does not pass the option keeps the built-in mcp extension disabled exactly as before (T06/T02 contracts re-ran green in the plan QA). No helper renamed, reordered or reformatted.",
+      "test/contract/agent-tool-engine.contract.test.ts: unchanged in attempt 2 (attempt 1 appended 2 lines)."
+    ],
+    "risks": [
+      "needs-plan-owner-decision (decision.md): BC3 leaves no product path for resource-scoped webfetch/web_search/MCP grants; managed grants from cards/owner add and legacy-baseline webfetch/web_search are refused; closing needs agent-control.ts/agent-tool-request.ts (card proposes the target resource), tool-delivery.ts (distinguishable legacy baseline, BC4) and/or a web UI to add origins/servers (todo 26 area).",
+      "Pre-existing defect (inferred from code; engine side confirmed by probe): gateway-built MCP grants cannot match a real MCP call (enginePolicy pushes originalName/ownerId string/catalog operation; the engine identity is the exposed name, an object owner and the [server, tool] operation). Not fixed here (src/agent/tool-delivery.ts, tool-catalog.ts).",
+      "The registered MCP evidence uses grants in the engine's identity shape pushed over the real policy RPC, local stdio fixture servers named context7/private/docsproxy, and session.executeTool for hyphenated tool names (the scripted model's CALL pattern cannot spell them); grep_app was not given its own fixture server (same direct dispatch path).",
+      "Governed requests connect directly (no HTTP(S)_PROXY) and a local web_search provider is refused for registered agents (unchanged from attempt 1, plan silent).",
+      "The engine fence does not know gateway origins reached through a public DNS name off this machine (tunnels); pushing the gateway origins with the policy would close it (verifier F7, unchanged).",
+      "The candidate manifest entries of dispatch.js and mcp/index.js are shared with t02/t05 and must be re-derived after merging todo 7."
+    ]
+  }
+}

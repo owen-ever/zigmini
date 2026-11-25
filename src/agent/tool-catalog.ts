@@ -231,6 +231,30 @@ export function registrationOf(info: EngineToolInfo): RegisteredToolMeta {
 	return meta("extension", owner, info.name);
 }
 
+/**
+ * What a grant is exposed by, one rule for the gateway's push (tool-delivery.ts grantedToolNames) and agent-control's exposure
+ * (exposureOf): an MCP server tool by its dispatch identity [server, tool] (mcp/invocation.js), because its registered name is the
+ * engine's to choose (mcp/expose/naming.js sanitizing and collision suffixes, search-mode stubs), together with the granted registration
+ * digest, because a grant holds only the registration it was given for (BC3); every other tool by its name.
+ */
+export function toolExposure(key: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string; readonly registrationDigest: string }): string {
+	return key.sourceKind === "mcp" ? JSON.stringify([key.ownerId, key.originalName, key.registrationDigest]) : key.originalName;
+}
+
+/**
+ * How the pushed exposures treat a registration (BC3): "granted" when one names exactly its key; "tool_changed" when an MCP grant names
+ * the same server tool with another registration digest (the server re-registered it with another schema, or the grant names a
+ * registration that never existed), so it stays unexposed until the owner grants the new registration; null when no grant names it.
+ */
+export function exposureOf(key: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string; readonly registrationDigest: string },
+	pushed: ReadonlySet<string>): "granted" | "tool_changed" | null {
+	if (pushed.has(toolExposure(key))) return "granted";
+	if (key.sourceKind !== "mcp") return null;
+	// The JSON text of [server, tool, ...] up to its third element: both names are complete JSON strings, so no other tool shares it.
+	const tool = `${JSON.stringify([key.ownerId, key.originalName]).slice(0, -1)},`;
+	return [...pushed].some((exposure) => exposure.startsWith(tool)) ? "tool_changed" : null;
+}
+
 function canonical(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(canonical);
 	if (value && typeof value === "object")

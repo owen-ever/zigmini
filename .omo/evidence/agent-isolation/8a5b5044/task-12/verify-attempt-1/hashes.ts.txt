@@ -1,0 +1,19 @@
+// Verifier scratch: check every patched hash of the shipped E2 manifest on <engine>/omo/5.1.79-zgw and print ZIGMINI-MODIFIED.md's sha256.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [wt, engineRoot] = process.argv.slice(2) as [string, string];
+const manifest = JSON.parse(readFileSync(join(wt, "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json"), "utf8")) as {
+	files: { path: string; patchedSha256: string }[];
+};
+const tree = join(engineRoot, "omo/5.1.79-zgw");
+const sha = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+let ok = 0;
+const bad: string[] = [];
+for (const file of manifest.files) {
+	if (sha(join(tree, file.path)) === file.patchedSha256) ok++;
+	else bad.push(file.path);
+}
+console.log(`HASHES ok=${ok}/${manifest.files.length} bad=${JSON.stringify(bad)} modified=${sha(join(tree, "ZIGMINI-MODIFIED.md"))}`);
+if (bad.length > 0) process.exit(1);

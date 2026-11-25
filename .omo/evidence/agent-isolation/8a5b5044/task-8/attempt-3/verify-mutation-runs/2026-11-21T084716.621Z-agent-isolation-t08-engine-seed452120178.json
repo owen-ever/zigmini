@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 8: omo-5.1.51-agent-isolation-t08.patch authority resources (dispatch.js), network fence (webfetch fetcher.js), webfetch/web_search/MCP resource wiring",
+  "seed": 452120178,
+  "suite": "engine",
+  "candidates": 123,
+  "excluded": {},
+  "ms": 43168,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#0#+        if (!REDIRECT_STATUSES.has(response.statusCode) || !location || redirectCount === MAX_REDIRECTS)",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 370,
+      "operator": "equality-flip",
+      "before": "+        if (!REDIRECT_STATUSES.has(response.statusCode) || !location || redirectCount === MAX_REDIRECTS)",
+      "after": "+        if (!REDIRECT_STATUSES.has(response.statusCode) || !location || redirectCount !== MAX_REDIRECTS)",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: The input did not match the regular expression /docs page docs\\.fixture\\.test/. Input:",
+      "verdict": "killed",
+      "ms": 3792
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#0#+        const send = options.agent === undefined ? requestUrl : requestAgentUrl;",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 174,
+      "operator": "equality-flip",
+      "before": "+        const send = options.agent === undefined ? requestUrl : requestAgentUrl;",
+      "after": "+        const send = options.agent !== undefined ? requestUrl : requestAgentUrl;",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: getaddrinfo ENOTFOUND docs.fixture.test",
+      "verdict": "killed",
+      "ms": 3792
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#logical-flip#0#+    if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 287,
+      "operator": "logical-flip",
+      "before": "+    if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "after": "+    if (LOCAL_NAMES.includes(host) && LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "killedBy": "QA-T08-A encoded and literal targets are refused before any lookup, with the same verdicts as the gateway adapter: engine http://app.localhost/",
+      "verdict": "killed",
+      "ms": 3790
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#logical-flip#1#+    return (call.path === \"mcp\" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "+    return (call.path === \"mcp\" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;",
+      "after": "+    return (call.path === \"mcp\" || call.ownerPath === MCP_TOOL_SOURCE) || mcpOperation(call.identity?.operation) !== undefined;",
+      "killedBy": "QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3877
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#0#+    const answer = isIP(host) !== 0 ? [{ address: host, family: isIP(host) }] : await agentNetwork.lookup(host);",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "+    const answer = isIP(host) !== 0 ? [{ address: host, family: isIP(host) }] : await agentNetwork.lookup(host);",
+      "after": "+    const answer = isIP(host) === 0 ? [{ address: host, family: isIP(host) }] : await agentNetwork.lookup(host);",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: agent_network_protected_address",
+      "verdict": "killed",
+      "ms": 3888
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#0#+    const transport = target.protocol === \"https:\" ? https : http;",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 338,
+      "operator": "equality-flip",
+      "before": "+    const transport = target.protocol === \"https:\" ? https : http;",
+      "after": "+    const transport = target.protocol !== \"https:\" ? https : http;",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: error:100000f7:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER",
+      "verdict": "killed",
+      "ms": 3785
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#1#+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part === \"string\" && part.length > 0) ? parsed : undefined;",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part === \"string\" && part.length > 0) ? parsed : undefined;",
+      "after": "+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part !== \"string\" && part.length > 0) ? parsed : undefined;",
+      "killedBy": "QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 3870
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#boolean-flip#0#+        return true;",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 231,
+      "operator": "boolean-flip",
+      "before": "+        return true;",
+      "after": "+        return false;",
+      "killedBy": "QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not: ::",
+      "verdict": "killed",
+      "ms": 3806
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#logical-flip#0#+    return exact.length === 0 || exact.includes(`args:${agentArgsDigest(call.input)}`);",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "+    return exact.length === 0 || exact.includes(`args:${agentArgsDigest(call.input)}`);",
+      "after": "+    return exact.length === 0 && exact.includes(`args:${agentArgsDigest(call.input)}`);",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: no_grant",
+      "verdict": "killed",
+      "ms": 3757
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch#equality-flip#0#+    if (g[0] === 0x2001 && (g[1] === 0 || g[1] === 0xdb8))",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t08.patch",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "+    if (g[0] === 0x2001 && (g[1] === 0 || g[1] === 0xdb8))",
+      "after": "+    if (g[0] !== 0x2001 && (g[1] === 0 || g[1] === 0xdb8))",
+      "killedBy": "QA-T08 address classifier: loopback, private, link-local, shared, mapped and reserved addresses are protected; public ones are not: 2001:db8::1",
+      "verdict": "killed",
+      "ms": 3873
+    }
+  ],
+  "survivors": []
+}

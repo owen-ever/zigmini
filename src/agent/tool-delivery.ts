@@ -13,7 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import type { ManagedCallIdentity } from "./managed-call.ts";
-import { policyExclusion } from "./tool-catalog.ts";
+import { policyExclusion, toolExposure } from "./tool-catalog.ts";
 import type { AgentAccessView } from "./tool-permission-types.ts";
 
 export interface GrantView {
@@ -31,7 +31,10 @@ export interface GrantView {
 
 export interface EnginePolicy {
 	readonly revision: number;
-	/** `resources` is informational for the engine (it matches by name); the adapters enforce it at the tool boundary. */
+	/**
+	 * `resources` scope the engine's network and MCP resource checks (agent isolation todo 8): a webfetch/web_search or MCP resource
+	 * grant that names none covers the public targets / the servers of the agent's MCP tool grants. The adapters enforce the same rule.
+	 */
 	readonly grants: readonly { readonly toolName: string; readonly owner?: string; readonly operation?: string; readonly resources: readonly string[] }[];
 	readonly missing: "hold" | "deny";
 	/** A legacy agent's own tools (LEGACY_SESSION_TOOLS), allowed by name next to its grants; absent for a managed agent. */
@@ -96,8 +99,12 @@ export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]
 	for (const grant of grants) {
 		if (!usable(view, grant, view.agentId)) continue;
 		const resources = grant.resources ?? [];
-		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });
-		else out.push({ toolName: grant.toolKey.originalName, resources });
+		// An MCP server tool reaches the engine as its dispatch identity (mcp/invocation.js: operation JSON [server, tool]), never its
+		// registered name; a permission is per tool, so one grant per tool and the catalog operations stay on the gateway side. Which
+		// registration the grant holds is agent-control's exposure (grantedToolNames, toolExposure).
+		const { sourceKind, ownerId, originalName } = grant.toolKey;
+		if (sourceKind === "mcp") out.push({ toolName: originalName, owner: ownerId, operation: JSON.stringify([ownerId, originalName]), resources });
+		else out.push({ toolName: originalName, resources });
 	}
 	return { revision: view.policyRevision, grants: out, missing: "hold", ...legacy };
 }
@@ -331,7 +338,7 @@ export async function deliverGrantedOperation(
 		throw error;
 	}
 	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
-	await engine.expose?.(policy.revision, grantedToolNames(policy));
+	await engine.expose?.(policy.revision, grantedToolNames(view, grants));
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);
 	if (started.state === "cancelled") return { state: "cancelled", reason: started.reason };
@@ -485,7 +492,7 @@ export async function pushSessionPolicy(
 		...(ledger.activatePolicy ? { active: (ack: PolicyAck) => ledger.activatePolicy!(input.durableSessionId, input.agentId, managed(ack)) } : {}),
 	});
 	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
-	await ports.engine.expose?.(policy.revision, grantedToolNames(policy));
+	await ports.engine.expose?.(policy.revision, grantedToolNames(view, grants));
 	return { state: "applied", revision: policy.revision };
 }
 
@@ -584,7 +591,12 @@ export function createAgentToolDeliverer(deps: {
 	return { deliver, deliverReady };
 }
 
-/** Tools the agent session exposes after the engine ACKed a grant (C5: schema after save and ACK). */
-export function grantedToolNames(policy: EnginePolicy): string[] {
-	return policy.missing === "deny" && policy.grants.length === 0 ? [] : [...new Set(policy.grants.map((grant) => grant.toolName))];
+/**
+ * What the agent session exposes after the engine ACKed a grant (C5: schema after save and ACK): the toolExposure of each grant
+ * enginePolicy pushes, which for an MCP grant also names the granted registration digest (BC3). agent-control resolves it to
+ * registrations. Blocked access exposes nothing.
+ */
+export function grantedToolNames(view: AgentAccessView, grants: readonly GrantView[]): string[] {
+	if (view.accessState === "blocked") return [];
+	return [...new Set(grants.filter((grant) => usable(view, grant, view.agentId)).map((grant) => toolExposure(grant.toolKey)))];
 }

@@ -105,7 +105,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const grant = { id: "g", agentId: "agent-a", incarnation: 1, authorityEpoch: 1, toolKey: m.catalog.agentToolKey("zgw_aside")!.toolKey, operations: ["read"], state: "active", revision: 1 } as const;
 		const legacy = m.delivery.enginePolicy(view(), [grant], "legacy");
 		const managed = m.delivery.enginePolicy(view(), [grant], "managed");
-		deepStrictEqual([legacy.legacy, managed.legacy, legacy.missing, m.delivery.grantedToolNames(legacy)], [m.delivery.LEGACY_SESSION_TOOLS, undefined, "hold", ["zgw_aside"]]);
+		deepStrictEqual([legacy.legacy, managed.legacy, legacy.missing, m.delivery.grantedToolNames(view(), [grant])], [m.delivery.LEGACY_SESSION_TOOLS, undefined, "hold", ["zgw_aside"]]);
 		// A non-MCP grant is pushed once by tool name, never per operation with an owner (the engine matches it by name).
 		deepStrictEqual(managed.grants, [{ toolName: "zgw_aside", resources: [] }]);
 		const sent = m.delivery.withSessionBaseline(legacy);
@@ -118,7 +118,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const legacy = m.delivery.withSessionBaseline(m.delivery.enginePolicy(blocked, [], "legacy"));
 		const managed = m.delivery.withSessionBaseline(m.delivery.enginePolicy(blocked, [], "managed"));
 		deepStrictEqual([legacy.missing, names(legacy)], ["deny", [...m.delivery.LEGACY_SESSION_TOOLS, ...m.delivery.SESSION_BASELINE_TOOLS]]);
-		deepStrictEqual([managed.missing, names(managed), m.delivery.grantedToolNames(m.delivery.enginePolicy(blocked, [], "legacy"))], ["deny", [], []]);
+		deepStrictEqual([managed.missing, names(managed), m.delivery.grantedToolNames(blocked, [])], ["deny", [], []]);
 	} },
 	{ name: "the gateway's zgw_aside key is the session's exact registration; an engine tool gets the legacy key; other tools none", run: (m) => {
 		const aside = m.catalog.agentToolKey("zgw_aside")!;

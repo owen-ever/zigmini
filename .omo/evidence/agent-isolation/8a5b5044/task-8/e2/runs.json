@@ -1,0 +1,108 @@
+{
+  "envPrefix": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 source> ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/zgw-t08e2-port-cache/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' <N> bun run heavy <test|mutation> -- <command>",
+  "foreground": true,
+  "oneCommandPerSlot": true,
+  "lowestFreeGiB": 47.1,
+  "runs": [
+    {
+      "label": "tsc",
+      "slot": "test",
+      "command": "bunx tsc --noEmit",
+      "exit": 0,
+      "ms": 1451,
+      "freeGiBBefore": 50.9,
+      "result": "exit 0",
+      "log": "logs/tsc.log"
+    },
+    {
+      "label": "qa-t08",
+      "slot": "test",
+      "command": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/unit/agent-isolation-t08.test.ts test/unit/agent-tool-resume.test.ts ./test/contract/agent-tool-network.contract.inproc.ts",
+      "exit": 0,
+      "ms": 89228,
+      "freeGiBBefore": 50.9,
+      "result": "123 pass / 0 fail (5 files; inner: engine contract 22/0, authority boundary 9/0, restricted exec 11/0, network 8/0)",
+      "log": "logs/qa-t08.log"
+    },
+    {
+      "label": "qa-t07",
+      "slot": "test",
+      "command": "bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+      "exit": 0,
+      "ms": 85916,
+      "freeGiBBefore": 50.7,
+      "result": "45 pass / 0 fail (4 files; inner as qa-t08 + network 8/0)",
+      "log": "logs/qa-t07.log"
+    },
+    {
+      "label": "registry-policy-gate",
+      "slot": "test",
+      "command": "bun test test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+      "exit": 0,
+      "ms": 18650,
+      "freeGiBBefore": 50.4,
+      "result": "2 pass / 0 fail",
+      "log": "logs/registry-policy-gate.log"
+    },
+    {
+      "label": "failfirst-browser",
+      "slot": "test",
+      "command": "env T08_WT='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2' T08_SCRATCH_ROOT='$TMPDIR/zgw-t08e2-port/failfirst/root' bun test '$TMPDIR/zgw-t08e2-port/failfirst/browser-failfirst.test.ts'",
+      "exit": 0,
+      "ms": 5918,
+      "freeGiBBefore": 50.2,
+      "result": "1 pass (the guard fails on a scratch tree without the governed browser switch: expected)",
+      "log": "logs/failfirst-browser.log"
+    },
+    {
+      "label": "sweep",
+      "slot": "test",
+      "command": "bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/unit/profile-prompt.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+      "exit": 1,
+      "ms": 311377,
+      "freeGiBBefore": 50.2,
+      "result": "1458 pass / 4 fail (82 files): 3 known attachment-engine + T01 policy gate (merge interaction, fixed, see verify.md B)",
+      "log": "logs/sweep.log"
+    },
+    {
+      "label": "section-a-19",
+      "slot": "test",
+      "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+      "exit": 1,
+      "ms": 979662,
+      "freeGiBBefore": 47.9,
+      "result": "8 pass / 19 fail (the known 19, identical)",
+      "log": "logs/section-a-19.log"
+    },
+    {
+      "label": "mutation-t08",
+      "slot": "mutation",
+      "command": "env ZGW_MUTATION_COUNT=60 ZGW_MUTATION_FILE_S=1800 ZGW_MUTATION_TOTAL_S=2000 ZGW_MUTATION_EVIDENCE_DIR='~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2/.omo/evidence/agent-isolation/8a5b5044/task-8/e2/mutation-runs' bun run test:mutation agent-isolation-t08.test.ts",
+      "exit": 0,
+      "ms": 362574,
+      "freeGiBBefore": 47.2,
+      "result": "gateway seed 214498325 60/60, engine seed 1641636879 60/60, survivors 0",
+      "log": "logs/mutation-t08.log"
+    },
+    {
+      "label": "tsc-r2",
+      "slot": "test",
+      "command": "bunx tsc --noEmit",
+      "exit": 0,
+      "ms": 800,
+      "freeGiBBefore": 47.1,
+      "result": "exit 0 (after the T01 guard fix)",
+      "log": "logs/tsc-r2.log"
+    },
+    {
+      "label": "t01-gate-r2",
+      "slot": "test",
+      "command": "bun test test/unit/agent-tool-catalog.test.ts",
+      "exit": 0,
+      "ms": 60,
+      "freeGiBBefore": 47.1,
+      "result": "39 pass / 0 fail (agent-tool-catalog.test.ts, after the T01 guard fix)",
+      "log": "logs/t01-gate-r2.log"
+    }
+  ]
+}

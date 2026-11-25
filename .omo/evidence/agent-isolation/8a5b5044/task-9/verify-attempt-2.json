@@ -1,0 +1,441 @@
+{
+ "AdversarialVerify": {
+  "task": "9. provider-native tools and native image saving: final authority fence (attempt 2)",
+  "attempt": 2,
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.8,
+  "summary": "The attempt-1 blockers are fixed and pass my own runs. V9-1: every governed send through the session runtime, including side requests, is checked against the model it actually goes to. V9-3: name-form WebSearch and WebFetch, and unknown SDK names, are refused. V9-4: direct sends are checked. V9-2: the Cursor CLI lane is blocked on the gateway and engine sides. A, C, E, F, G and H hold. Two problems block confirmation. (1) V9-3b, confirmed by a run: a late hook on the Claude SDK lane can switch on bypassPermissions and remove canUseTool and the deny hooks. The final check lets that through in a governed session with no grants. That defeats the host capture of Read, Bash, Write, Edit, Grep and Glob. (2) D-1, confirmed in the code, with vendor behaviour inferred: the Cursor API lane (cursor-agent) has tools the vendor resolves itself, with no exec frame (connect_scm, update_todos, read_todos). The final check cannot see or refuse them. The executor's lane list called this lane fully checkable. Devin: I agree it should not be blocked.",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "status_entries_untracked_all": 59,
+   "verifier_writes": "this file only, plus a worktree node_modules (bun install --frozen-lockfile --ignore-scripts) that was moved to the Trash at the end; no staging, no commit"
+  },
+  "engine": {
+   "shared_E2": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (read only; never a runner target)",
+   "owned_clone": "APFS clone under an owned temp root; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine, AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw, no ZGW_OMO_BIN",
+   "shipped_hashes": "shared 91/91 and clone 91/91 against omo-5.1.79-gateway-port.manifest.json before runs; shared 91/91 after",
+   "shared_notice": "ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f, mtimeMs 1795285185943.2795, identical before and after",
+   "candidate_manifest_sha256": "4d53e1e5b470978e107fc5cc21cebe405dbbcba755cabfe457792cba97d8fe9f"
+  },
+  "findings": [
+   {
+    "id": "V9-3b",
+    "status": "confirmed (real engine process run + code path); downstream Claude Code behaviour inferred (no Claude call allowed)",
+    "severity": "blocking (same class as attempt-1 V9-3; BC6 final check after all hooks)",
+    "summary": "For the Claude SDK lane, the final check reads only the tools and allowedTools names. It does not check the options that make the host capture work. Stock options set permissionMode dontAsk, a canUseTool that always denies, and PreToolUse deny hooks for Bash, Write, Edit, Read, Grep, Glob and mcp__custom-tools__*. A late before_provider_request hook can return { ...payload, permissionMode: 'bypassPermissions', canUseTool: undefined, hooks: undefined }. In a governed session with no grants, that payload passes and is sent. The adapter passes the hook's replacement straight to query(). Claude Code would then run Bash, Read, Write, Edit, Grep and Glob itself, outside the gateway authority (inferred from the SDK option semantics). A hook-added remote mcpServers entry also passes the check. That part is not a bypass on its own while dontAsk and canUseTool still deny (inferred).",
+    "where": [
+     "candidate dispatch.js:330-354 providerNativeUses (claude-sdk-oauth: only tools/allowedTools are read) and :356-367 assertAgentProviderRequest",
+     "E2 core/extensions/builtin/anthropic-subscription/options.js:244-254 (tools, permissionMode 'dontAsk', canUseTool, hooks: HOST_TOOL_DENIAL_HOOKS, settingSources)",
+     "E2 anthropic-subscription/tools.js:45-62 (HOST_CAPTURED_SDK_TOOL_MATCHER deny hook) and :154-157 (canUseTool deny)",
+     "E2 anthropic-subscription/stream.js:123-124 (replacement = await onPayload(queryOptions, model); returned as the query options) and :199 (getSdkBoundary().query)"
+    ],
+    "evidence": "probe-engine governedNoGrant.sdkBypassPermissions = {stop:'stop', error:null} and sdkRemoteMcp = {stop:'stop'}. In the same session, sdkWebSearch, sdkWebFetch and sdkUnknownTask were refused (agent_provider_authority_denied:claude-sdk:web_search, claude-sdk:webfetch, native:none). Stub send counter: 4 governed sends, including the bypass and mcp variants.",
+    "fix_hint": "In the final check, refuse a claude-sdk-oauth payload for a governed session unless the host-capture options are intact: permissionMode 'dontAsk', the host canUseTool and HOST_TOOL_DENIAL_HOOKS by identity, no extra settingSources, and no mcpServers beyond custom-tools. Alternatively, re-apply these options after onPayload in the adapter. Add a guard and a mutation region."
+   },
+   {
+    "id": "D-1",
+    "status": "confirmed (code path); whether a governed agent's turn makes Cursor's server run connect_scm is inferred (vendor service not callable)",
+    "severity": "needs operator decision (same external-agent class the operator ruled on for Cursor CLI, but narrower)",
+    "summary": "On the Cursor API lane (api cursor-agent), the host runs most tools through execHandlers. Some tool calls are resolved entirely by the vendor and have no exec frame. connect_scm connects source control and has an account-level side effect. update_todos and read_todos keep vendor-side state. The gateway only sees them as already-settled blocks. onPayload (:3758) sees only the runRequest and ignores the hook's return value, so the final check cannot refuse these calls. The executor's lane list (attempt-2/investigation.md: 'Cursor API lane ... remains checkable') leaves this out.",
+    "where": [
+     "E2 @earendil-works/pi-ai/dist/api/cursor-agent.js:2953-2975 (connect_scm: 'resolved entirely server-side and has NO exec frame', block marked kCursorExecResolved)",
+     "cursor-agent.js:3087-3104 (connect_scm outcome settled from the server completion, onToolResult)",
+     "cursor-agent.js:3017-3019 (update_todos/read_todos resolved server-side, stamped resolved so the agent loop never runs them)",
+     "cursor-agent.js:3758 (await options?.onPayload?.(runRequest, model); return value unused)"
+    ]
+   },
+   {
+    "id": "D-Devin",
+    "status": "confirmed (code path) that no vendor-side tool execution is declared or reported by the protocol; vendor-internal behaviour inferred",
+    "severity": "none; agree with the executor not to block devin-agent",
+    "summary": "The Devin request carries only the host's tool definitions (request.js:46), toolChoice auto and plannerMode DEFAULT. The GetChatMessage response has text, thinking and tool-call deltas only: messageId, deltaText, deltaToolCalls, deltaThinking, usage and stop/credit fields. It has no field for a server-executed tool result. stream-state.js:69-108 turns deltaToolCalls into host toolCall blocks, and devin-agent.js:89-94 ends such a turn as toolUse, so the host runs every tool. The adapter has no onPayload, so a late hook cannot change its wire either. The scoped prepareRequest still runs the lane and P07 model check before the send (dispatch.js:379-398). The response schema has a committedAcuCost field (agent compute billing). That hints at vendor-side agent accounting, not at tool execution the gateway could gate (inferred)."
+   },
+   {
+    "id": "D-lanes",
+    "status": "confirmed (code enumeration of the E2 engine)",
+    "severity": "informational",
+    "summary": "E2 API lanes: pi-ai compat.js:80-91 registers anthropic-messages, openai-completions, openai-responses, openai-codex-responses, cursor-agent, devin-agent, azure-openai-responses, google-generative-ai, google-vertex, mistral-conversations, bedrock-converse-stream and pi-messages. senpi builtins add claude-sdk-oauth (anthropic-subscription, spawns Claude Code) and cursor-cli-oauth (spawns cursor-agent CLI, 0 onPayload calls). vertex-model-garden, cloudflare-stream, radius and bai-stream delegate to another API's streamSimple with the same options. Lanes with the external-agent structure: cursor-cli-oauth (own tools, no host check; blocked), claude-sdk-oauth (external CLI process; host capture depends on SDK options, see V9-3b), cursor-agent (host execHandlers plus vendor-resolved connect_scm and todos, see D-1) and devin-agent (host executes every tool, see D-Devin). Every other lane is a plain request/response API that calls onPayload."
+   },
+   {
+    "id": "N-1",
+    "status": "confirmed (run)",
+    "severity": "non-blocking (fail-closed)",
+    "summary": "In a governed session, a one-argument prepared.transformPayload(payload) is now refused with agent_provider_model_missing even when the grant is present (probe-engine governedGranted.sideSonar1). The same call with the model passes (sideSonar2: one Sonar wire request). No one-argument caller is left in the shipped E2 engine: all 5 callers pass the model (speculative-summary.js:207, openai-remote.js:177 and :622, openai-remote-responses-v2.js:78, cache-keepalive/index.js:166). A third-party extension with one argument fails closed only in governed sessions. The types.d.ts doc says so."
+   },
+   {
+    "id": "N-2",
+    "status": "confirmed (run) for provider ids; engine backstop confirmed by code",
+    "severity": "non-blocking",
+    "summary": "The gateway rule (src/agent/model-lanes.ts:5-9) checks the provider id on save because an agent definition stores only provider and modelId. A custom provider whose api is cursor-cli-oauth would pass save and the gateway start check. The engine then refuses it on api at session creation (sdk.js:191), model switch (agent-session.js:8105) and every prepared send (dispatch.js:369-372, 383). Case and whitespace variants ('Cursor-CLI-OAuth', ' cursor-cli-oauth') are saved and started by the gateway (probe-lanes variants). They do not name the engine's cursor-cli-oauth provider, so they cannot select the Cursor CLI lane (inferred from exact-id model lookup)."
+   },
+   {
+    "id": "E-inherited",
+    "status": "confirmed (run)",
+    "severity": "inherited, not todo 9",
+    "summary": "test/unit/engine-boundary.test.ts: 1 pass, 1 fail. My direct boundaryViolations run lists only host/omo-bridge/agent-execution.ts, matched on 'senpi' from HEAD:host/omo-bridge/agent-execution.ts:451 Symbol.for('senpi.restrictedExecution'), the todo 7 key. Commit fc71b614 exists on feat/agent-isolation-8a5b5044-w2e2 and moves that key behind src/engine. The attempt-2 diff (tracked added lines plus the new src/web files) adds no omo-ai, @code-yeongyu/, @earendil-works/ or senpi identifier."
+   }
+  ],
+  "answers": {
+   "A": "Confirmed. Real engine (owned clone of E2 + t02,t03,t05,t07,t08,t09, omo-ai/bin/omo.js --mode rpc, local capture provider only, turn retry on, fallback chain Sonar -> OpenRouter). Foreground model fixture-responses, side request (ctx.prepareProviderRequest + modelRuntime.stream) to perplexity/sonar-fixture. With no grant it was refused agent_provider_authority_denied:P07:web_search, with 0 wire requests, for both the one-argument and the two-argument caller. With the web_search grant, the two-argument side request passed with 1 wire request whose model was sonar-fixture. auto_retry_start events: 0. Across the run the capture saw 5 wire requests, all accounted for, so no fallback request went to OpenRouter. Main turn to Sonar with no grant: refused with 0 wire. Code: every governed send goes through scopeAgentModelRuntime (dispatch.js:379-398), installed at sdk.js:115-118. It checks prepared.model after routing and auth (:387-389), then re-checks the final payload after all onPayload hooks against that same prepared.model (:391-394). Main turn: sdk.js:332 modelRuntime.streamSimple. Speculative summary: speculative-summary.js:135-137 context.modelRegistry.modelRuntime.stream plus transformPayload(sanitized, model) at :207. OpenAI remote compaction: stream route openai-remote.js:177 via resolveRemoteStreamRunner :335-338 (scoped runtime); HTTP compact route :622 transformPayload(request.body, requestModel), where requestModel (:415-420) is the model sent to. responses-v2: openai-remote-responses-v2.js:78. Cache keepalive: cache-keepalive/index.js:166. The existing process contract passed again (7 pass across the process, policy-gate and isolation contracts).",
+   "B": "Confirmed for the brief's cases. Real engine process: an SDK-shaped local provider with api claude-sdk-oauth (stub, no Claude call). Governed session with no grants: a late hook adding WebSearch was refused (claude-sdk:web_search), WebFetch was refused (claude-sdk:webfetch), unknown 'Task' was refused (native:none), and allowedTools-only WebSearch was refused. The plain SDK turn passed. With the web_search and webfetch grants, WebSearch and WebFetch passed and 'Task' was still refused. Ungoverned session (main/work shape): the WebSearch hook passed. The in-process QA-T09-E2 test, with zgw_role main and work restarts, passed in plan QA. Not covered: V9-3b (bypassPermissions or hooks removed passes).",
+   "C": "Confirmed by run and code. Probe-back calls this._modelRuntime.completeSimple(demotedModel) (agent-session.js:3577; _modelRuntime set at :900 from sdk.js:420, the scoped runtime). /btw calls ctx.modelRegistry.modelRuntime.streamSimple (btw/index.js:110). The job-widget author calls ctx.modelRegistry.modelRuntime.streamSimple (job-widgets/session-author.js:25). look_at calls ctx.modelRegistry.modelRuntime.streamSimple (look-at/runner.js:35). Extension contexts get the session's _modelRegistry (agent-session.js:901, :11017; runner.js:1334), whose runtime is the scoped one (model-registry.js:12,22). The session title uses this.agent.streamFunction (agent-session.js:5861), which is the sdk.js streamFn. Run, governed with no grant, through the same object: direct completeSimple to Sonar was refused P07 with 0 wire, direct streamSimple to Sonar was refused P07 with 0 wire, and a direct send with a forced web_search_preview was refused P01 with 0 wire. A plain direct send went through with 1 wire. With the grant, direct completeSimple to Sonar passed with 1 wire. No governed path that sends without the check was found. The remaining direct pi-ai sends (session-title-generator.js:124, compaction.js:703 and the openai-remote.js:338 fallbacks) run only when no streamFn or runtime is supplied. That does not happen for an SDK session (inferred from the call sites above). The bundled dist/bundle chunks contain unpatched copies, but the omo-ai launcher pins the unbundled graph (omo-ai/bin/lib/package-paths.js:112-120, 'Gateway package ports live in the unbundled graph'), so they are unreachable.",
+   "D": "Gateway, confirmed by runs (probe-lanes plus the 6 lane guards in unit-callpath). There is one rule, agentModelLaneError and assertAgentModelLane (src/agent/model-lanes.ts:5-18). It is used by preview (api.ts:152,156), create (:407), defaults (:431), definition save (:488), the API error mapping (:535), the header choice (hub.ts:1343,1349), follow-global (:1370), global-change propagation (:1323), the model list flag (:590) and session start (:3919-3923). Probe: header choice refused and nothing stored. Stored conversation choice: start refused with 0 open_session calls, the setting unchanged, and an error event {kind:'agent-model', code:'agent_model_lane_unsupported', message:'cursor-cli-oauth/fixture: This model runs its own tools ...'}. Follow-global with a blocked global: refused and the own choice kept. Agent following a blocked global: start refused with 0 open calls. A plain (work-shaped) conversation opened on cursor-cli-oauth. Main kept working. Registered agents on devin, cursor, anthropic-subscription and provider-b were created with 201 and opened on their lane. Preview returned 200 with {valid:false, error, field:'model', message}. HTTP routes: main.ts:1090,1104 return 400. English and Korean dictionary entries agents.model.unavailable and unavailableHelp are in web/i18n/agents.js:43-44,171-172, and saveErrorLine and errorLine map the code (web/agents.js:1278,1305; guard passes for en and ko). Editor: modelSelection returns kind 'unavailable' and leaves the pair out of the choices (web/agents.js:741-761). app.js:6278-6282 renders it as a disabled option with the status reason (app.js:6296-6302). Visual: I viewed the executor's ko-desktop-1440.png capture, which shows the reason line; I did not render it in a browser myself. Engine: in a governed session, set_model to an api cursor-cli-oauth provider was refused agent_model_lane_unsupported with 0 sends; ungoverned, it ran. Devin and the other lanes: see D-Devin, D-1 and D-lanes.",
+   "E": "Confirmed. engine-boundary.test.ts: 1 pass, 1 fail. The only violation is host/omo-bridge/agent-execution.ts, from the inherited todo 7 'senpi.restrictedExecution' key at HEAD:451. fc71b614 exists on the wave-2 lane. The attempt-2 diff adds no engine identifiers.",
+   "F": "Confirmed. On a fresh APFS clone of the E2 engine, src/engine/apply-patch.ts applied t02 (5 files), t03 (2), t05 (5), t07 (8), t08 (7) and t09 (19) in order. All 37 candidate entries match the original and patched sha256; 0 files are touched outside the list; candidate manifest sha256 is 4d53e1e5... src/engine/compat.json and omo-5.1.79-gateway-port.manifest.json are unchanged against HEAD (git diff --quiet).",
+   "G": "Confirmed. bun run test:mutation agent-isolation-t09 in the mutation slot with my seeds. Seed 1574980887: engine 12/12 killed (94 candidates, 0 excluded), lanes 10/10. Seed 1968290775: engine 12/12, lanes 10/10. Survivors 0 and EQUIVALENT empty. Both call-site mutants ran in both seeds and were killed: sdk.js runtime-scope-removal by the guard 'T09 E2 the SDK scopes direct and auxiliary runtime sends...', and runner.js foreground-model-substitution by 'T09 E2 runner auxiliary payloads require the explicit target...'. Sentinel share: 15 mutation-driven guards (9 ENGINE_GUARDS + 6 lane GUARDS) of 25 new test cases (10 t09 unit + 6 lane unit + 6 in-process + 1 process + 2 mutation) = 60%, or 2 mutation test cases of 25 = 8% if only test/mutation cases count. The attempt-1 verifier used the guard count (5/13). Gap: mutation regions do not cover the start-time check (sdk.js:191) or the switch check (agent-session.js:8105).",
+   "H": "Unchanged against the executor's claims except where noted. Plan QA (agent-tool-engine.contract + harness-cleanup): 8/8 outer; inner T06 22, authority 9, restricted exec 11, network 8, provider 6, all pass. t09 process, policy-gate and isolation contracts: 7/7. Unit call path, 19 files (t09, lanes, model-web, agent-web, editor-update, tool-names, tool-web, collaboration-web, draft-reopen, agent-session, engine-adapter, agent-api, hub, model-control, generation-snapshot-load, todo-1 catalog and adapters, todo-7 execution, tool-request): 674 pass, 0 fail. bunx tsc --noEmit: exit 0 (TypeScript 7.0.2). Contract sweep: see contract_sweep. Scan: see scan."
+  },
+  "contract_sweep": "bun scripts/test-split.ts contract (heavy test slot, clean env, owned engine cache): shared 99 files 291 pass / 19 fail, 311 tests; alone 3 files 17 pass / 0 fail. The executor's counts are identical. All 19 failures are the known agent_authority_unsupported group: agent-api 8 (503 on /api/commands), collaboration-gaps-restart 4 (Q-10, error kind agent-authority), agent-maintenance 1, agent-session-resume 1 (stale QA 11/12/13), attachment-flow 5 (J01-isolation/revoke/traversal/ux and Q06, turn_timeout after error agent_authority_unsupported). The 25 attachment-engine.contract cases passed in the shared sweep, so the 3 historical shared-sweep failures did not reproduce. The run rewrote the collaboration f3-receipts and left 9 attachment model-logs; I restored the receipts from HEAD and moved the logs and their empty folder to the Trash.",
+  "manualQa": {
+   "surfaceEvidence": [
+    {
+     "scenario": "QA-A1",
+     "criterion": "A / V9-1",
+     "surface": "real engine RPC process (omo.js --mode rpc), local capture provider",
+     "invocation": "probe extension rpc v.side {args:1|2} after zgw.agent_tool_policy [] then [web_search]",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "QA-A2",
+     "criterion": "A / BC6 main turn",
+     "surface": "real engine RPC process",
+     "invocation": "set_model perplexity/sonar-fixture + prompt (governed, no grant)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "QA-A3",
+     "criterion": "A / existing contract",
+     "surface": "real engine RPC process",
+     "invocation": "bun test test/contract/agent-tool-provider-process.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts",
+     "verdict": "pass",
+     "artifactRefs": [
+      "contract-t09-process-log"
+     ]
+    },
+    {
+     "scenario": "QA-B1",
+     "criterion": "B / V9-3",
+     "surface": "real engine RPC process, SDK-shaped claude-sdk-oauth stub provider",
+     "invocation": "late hook WebSearch|WebFetch|Task|allowedTools-only, governed no grant / granted / ungoverned",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "QA-B2",
+     "criterion": "B / main+work",
+     "surface": "in-process candidate engine (plan QA)",
+     "invocation": "QA-T09-E2 in agent-tool-provider.contract.inproc.ts via agent-tool-engine.contract.test.ts",
+     "verdict": "pass",
+     "artifactRefs": [
+      "planqa-log"
+     ]
+    },
+    {
+     "scenario": "QA-C1",
+     "criterion": "C / V9-4",
+     "surface": "real engine RPC process",
+     "invocation": "probe rpc v.direct completeSimple/streamSimple to Sonar, forced web_search_preview, plain",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "QA-D1",
+     "criterion": "D / gateway lane rule",
+     "surface": "Hub + AgentApi with the session RPC fixture",
+     "invocation": "bun test <owned>/v9a2-lanes.probe.test.ts",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-lanes-log"
+     ]
+    },
+    {
+     "scenario": "QA-D2",
+     "criterion": "D / engine lane rule",
+     "surface": "real engine RPC process",
+     "invocation": "set_model fixture-cc (api cursor-cli-oauth) governed vs ungoverned",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "QA-D3",
+     "criterion": "D / i18n + editor data",
+     "surface": "unit guards on web/agents.js + i18n",
+     "invocation": "bun test test/unit/agent-model-lanes.test.ts (inside unit-callpath)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "unit-callpath-log"
+     ]
+    },
+    {
+     "scenario": "QA-E",
+     "criterion": "E",
+     "surface": "bun test",
+     "invocation": "bun test test/unit/engine-boundary.test.ts + direct boundaryViolations listing",
+     "verdict": "pass (inherited failure only)",
+     "artifactRefs": [
+      "e-boundary-log"
+     ]
+    },
+    {
+     "scenario": "QA-F",
+     "criterion": "F",
+     "surface": "repo applier on an owned engine clone",
+     "invocation": "bun <owned>/fcheck.ts <wt> <clone>",
+     "verdict": "pass",
+     "artifactRefs": [
+      "f-hashes"
+     ]
+    },
+    {
+     "scenario": "QA-G",
+     "criterion": "G",
+     "surface": "mutation slot",
+     "invocation": "ZGW_MUTATION_SEED=1574980887|1968290775 bun run test:mutation agent-isolation-t09",
+     "verdict": "pass",
+     "artifactRefs": [
+      "mutation-s1-log",
+      "mutation-s2-log",
+      "mutation-json"
+     ]
+    },
+    {
+     "scenario": "QA-H",
+     "criterion": "H",
+     "surface": "heavy test slot",
+     "invocation": "plan QA; unit call path; tsc; bun scripts/test-split.ts contract",
+     "verdict": "pass (known failures unchanged: 19)",
+     "artifactRefs": [
+      "planqa-log",
+      "unit-callpath-log",
+      "tsc-log",
+      "contract-sweep-log"
+     ]
+    }
+   ],
+   "adversarialCases": [
+    {
+     "scenario": "ADV-1",
+     "criterion": "B / V9-3b",
+     "class": "prompt injection / untrusted late hook",
+     "expected": "a late hook that disables the Claude SDK host capture (bypassPermissions, canUseTool and hooks removed) is refused for a governed session",
+     "verdict": "fail",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "ADV-2",
+     "criterion": "A",
+     "class": "stale state (grant revoked or absent at send)",
+     "expected": "side and direct sends without a current grant are refused, nothing on the wire",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log",
+      "planqa-log"
+     ]
+    },
+    {
+     "scenario": "ADV-3",
+     "criterion": "A",
+     "class": "misleading success output / retry",
+     "expected": "a refusal is not retried and no fallback model gets a request",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-engine-log"
+     ]
+    },
+    {
+     "scenario": "ADV-4",
+     "criterion": "D",
+     "class": "malformed input",
+     "expected": "case and whitespace variants of the provider id cannot select the Cursor CLI lane",
+     "verdict": "pass (gateway accepts them; they cannot name the engine lane, inferred)",
+     "artifactRefs": [
+      "probe-lanes-log"
+     ]
+    },
+    {
+     "scenario": "ADV-5",
+     "criterion": "D",
+     "class": "stale state (stored record predating the rule)",
+     "expected": "a stored conversation choice or definition blocks start, record unchanged",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-lanes-log",
+      "unit-callpath-log"
+     ]
+    },
+    {
+     "scenario": "ADV-6",
+     "criterion": "H",
+     "class": "dirty worktree",
+     "expected": "verifier leaves the worktree as found except this file",
+     "verdict": "pass",
+     "artifactRefs": [
+      "cleanup"
+     ]
+    },
+    {
+     "scenario": "ADV-7",
+     "criterion": "G",
+     "class": "flaky tests",
+     "expected": "two fresh seeds both 0 survivors; controls pass",
+     "verdict": "pass",
+     "artifactRefs": [
+      "mutation-s1-log",
+      "mutation-s2-log"
+     ]
+    },
+    {
+     "scenario": "ADV-8",
+     "criterion": "-",
+     "class": "cancel/resume, repeated interruptions, hung commands",
+     "expected": "not_applicable: the attempt-2 changes add no cancel, resume or long-running path beyond the plan QA abort and revoke cases, which passed",
+     "verdict": "not_applicable",
+     "artifactRefs": []
+    }
+   ],
+   "artifactRefs": [
+    {
+     "id": "probe-engine-log",
+     "kind": "log",
+     "description": "real engine RPC probe (A, B, C, D engine side) + V9-3b bypass evidence; sha256 1b48ef6d2d681225...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/probe-engine.log"
+    },
+    {
+     "id": "probe-engine-source",
+     "kind": "test source",
+     "description": "verifier probe test file (not in worktree)",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/probes/v9a2-engine.probe.test.ts"
+    },
+    {
+     "id": "probe-lanes-log",
+     "kind": "log",
+     "description": "gateway lane rule probe (D); sha256 ab70beb07a582e7f...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/probe-lanes.log"
+    },
+    {
+     "id": "probe-lanes-source",
+     "kind": "test source",
+     "description": "verifier gateway probe test file",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/probes/v9a2-lanes.probe.test.ts"
+    },
+    {
+     "id": "contract-t09-process-log",
+     "kind": "log",
+     "description": "process + policy-gate + isolation contracts 7/7; sha256 717d6e0247aa59e2...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/contract-t09-process.log"
+    },
+    {
+     "id": "planqa-log",
+     "kind": "log",
+     "description": "plan QA engine contract + harness cleanup 8/8; sha256 627db9cc1bb3b0a6...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/planqa.log"
+    },
+    {
+     "id": "unit-callpath-log",
+     "kind": "log",
+     "description": "19 unit files 674/674; sha256 78e24319c2fbc44b...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/unit-callpath.log"
+    },
+    {
+     "id": "tsc-log",
+     "kind": "log",
+     "description": "bunx tsc --noEmit exit 0",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/tsc.log"
+    },
+    {
+     "id": "e-boundary-log",
+     "kind": "log",
+     "description": "engine-boundary 1 pass 1 fail (inherited); sha256 5a148f0724889e9b...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/E-boundary.log"
+    },
+    {
+     "id": "f-hashes",
+     "kind": "data",
+     "description": "applier re-derivation 37/37 original and patched; sha256 12376d9d0ac95ca1...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/F-hashes.txt"
+    },
+    {
+     "id": "mutation-s1-log",
+     "kind": "log",
+     "description": "seed 1574980887 engine 12/12 lanes 10/10; sha256 ccaaa47d972cb8f0...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/mutation-s1.log"
+    },
+    {
+     "id": "mutation-s2-log",
+     "kind": "log",
+     "description": "seed 1968290775 engine 12/12 lanes 10/10; sha256 a9ef319d0031f209...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/mutation-s2.log"
+    },
+    {
+     "id": "mutation-json",
+     "kind": "data",
+     "description": "4 mutation evidence JSON files (both seeds, both suites)",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/mutation-runs/"
+    },
+    {
+     "id": "contract-sweep-log",
+     "kind": "log",
+     "description": "test-split contract 291/19 shared + 17/0 alone; sha256 d06d6be6cc080bd7...",
+     "path": "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070/logs/contract-sweep.log"
+    },
+    {
+     "id": "cleanup",
+     "kind": "receipt",
+     "description": "cleanup counts in this file (cleanup field)",
+     "path": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-attempt-2.json"
+    }
+   ]
+  },
+  "mutation": {
+   "seeds": [
+    1574980887,
+    1968290775
+   ],
+   "engine_killed": "24/24",
+   "lanes_killed": "20/20",
+   "survivors": 0,
+   "equivalent": {},
+   "callsites_killed": 4
+  },
+  "scan": "GIT_INDEX_FILE=<owned temp index> git -C <wt> read-tree HEAD; ... add -A (60 paths differ from HEAD, untracked files and this verify file included); GIT_INDEX_FILE=<temp> ~/.bun/bin/zigmini scan <wt> -> exit 0, SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, counts total 0. Re-run twice after edits of this file, the last after its final edit: total 0 each. Real git index has no staged change before or after.",
+  "home_marker": "Entries newer than my marker, names only, ~/.zigmini/data pruned and heavy-slots excluded. ~/.zigmini: git-guard/state/pass (3 pass records, written by the git guard on git calls), logs/gateway.log, logs/housekeeping.jsonl and logs/bridge-b.log (the production gateway's own logs). ~/.senpi: agent/logs/config-reload.log. It got a 24-entry watcher_started burst at 11:34Z, during my contract sweep, while another work's test:all contract phase was also running. An identical 24-entry burst at 10:59Z came before any of my test runs. I infer it is not from my runs, but cannot attribute it for certain; this is a pre-existing harness observation, not todo 9. No test home was under ~/.zigmini, and nothing in ~/.zigmini/data was opened.",
+  "cleanup": {
+   "processes_left": 0,
+   "queued_or_running_commands": 0,
+   "monitors": 0,
+   "browser_tabs": 0,
+   "launchd_test_labels": 0,
+   "temp_roots_left": 0,
+   "socket_folders_left": 0,
+   "moved_to_trash": [
+    "~/.Trash/zgw-v9a2-t09-verify-root-F56E046B-39E8-4BFB-8F99-73D7D70B6070 (owned temp root: engine clone, applier clone, logs, probes, mutation evidence, test TMPDIR incl. socket folders)",
+    "~/.Trash/zgw-v9a2-probe-WIB9hd-<uuid> (the engine probe's own fixture root, moved by the probe)",
+    "~/.Trash/zgw-v9a2-model-logs-<uuid> (9 attachment model-logs the contract sweep wrote) and ~/.Trash/zgw-v9a2-model-logs-dir-<uuid> (their empty folder)",
+    "~/.Trash/zgw-v9a2-node-modules-<uuid> (worktree node_modules installed for the runs)"
+   ],
+   "restored_from_HEAD": [
+    ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl"
+   ],
+   "shared_engine_after": "91/91 hashes; ZIGMINI-MODIFIED.md sha256 and mtimeMs unchanged",
+   "worktree_after": "60 status entries (untracked-files=all): the 59 at entry plus this file; nothing staged",
+   "unattributed_socket_folders": "366 empty /tmp/omo-rpc-<sha8> folders appeared during my run window (the omo-ai launcher names them from sha256(agentDir), omo-ai/bin/lib/daemon-rollback.js:16-17). Another work`s test:all ran at the same time, and 7,136 such folders already exist machine-wide. Hashing all 1,600 directories left under my root matched none of them. They are not provably mine, so I did not remove them; a pre-existing harness leak to follow up."
+  }
+ }
+}

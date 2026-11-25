@@ -15,10 +15,12 @@ import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
+import { createRestrictedExecutor, installRestrictedExecution, installCodeExecution, runRestrictedCode, type CodeRequest } from "./agent-execution.ts";
+import { CodeProject, codeCallArgs, codeWrites, scopeCodeResult } from "./agent-tool-adapters.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
-import { authorizeTool, describeTool, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
+import { authorizeTool, describeTool, exposureOf, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
 import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
@@ -66,6 +68,8 @@ export interface AgentSdk extends NativeFileSdk {
 	} }): { execute(id: string, input: { path: string; edits: Edit[] }): Promise<unknown> };
 }
 const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search"];
+/** The engine's execution tools (catalog class restricted_exec): a managed agent may ask for them; they run only in the restricted executor. */
+export const RESTRICTED_EXEC_TOOLS: readonly string[] = ["bash", "powershell", "eval", "monitor"];
 export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
 const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
 	"Keep only long-lived preferences, established facts and ongoing goals summarized in MEMORY.md; do not copy daily logs into it.";
@@ -86,6 +90,27 @@ export function writeInstructionsAllowed(granted: { readonly revision: number; r
  */
 export function knowledgeDisclosureAllowed(granted: { readonly names: readonly string[] }, managed: boolean): boolean {
 	return !managed || granted.names.includes("read");
+}
+/**
+ * The engine's dispatch identity of a registered tool (permission-system/dispatch-metadata.js getDispatchIdentity, which every loaded
+ * instance of that module publishes for this extension): for an MCP server tool its operation JSON [server, tool]. Each instance knows
+ * only the schemas registered through it (a WeakMap keyed by the schema object: any other value, a primitive included, answers undefined),
+ * so the first one that knows this schema object answers. Undefined on an engine that does not publish it.
+ */
+function dispatchIdentity(parameters: unknown): EngineToolInfo["identity"] | undefined {
+	const lookups = (globalThis as unknown as Record<symbol, ReadonlySet<(parameters: unknown, input: object) => EngineToolInfo["identity"] | undefined> | undefined>)[Symbol.for("zgw.toolDispatchIdentity")];
+	return [...lookups ?? []].map((lookup) => lookup(parameters, {})).find((identity) => identity !== undefined);
+}
+/**
+ * Makes `names` the source of `session`'s whole active tool set: the engine reads it in every setActiveToolsByName (an MCP registration,
+ * a tool search or lazy activation, a registry refresh), so nothing activates a tool this agent may not hold and a granted tool that
+ * registers later becomes active at its registration. The returned function removes it unless another source replaced it.
+ */
+export function installActiveTools(session: object, names: () => string[]): () => void {
+	const store = globalThis as unknown as Record<symbol, WeakMap<object, () => string[]> | undefined>;
+	const registry = store[Symbol.for("zgw.agentActiveTools")] ??= new WeakMap();
+	registry.set(session, names);
+	return () => { if (registry.get(session) === names) registry.delete(session); };
 }
 /** T05/BC8: the most files (body included) and bytes one skill binds; a larger package is not bound. */
 export const SKILL_LIMITS = { files: 256, bytes: 16 * 1024 * 1024 } as const;
@@ -564,7 +589,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
 	// 294 C5: a tool granted by the owner is exposed only after the engine ACKed that policy revision (zgw.agent_tool_tools).
 	// `open` names the Hub's binding the exposure came with (empty for an unmanaged session); revisions are ordered within one open only.
-	let grantedTools: { open: string; revision: number; names: string[]; pushed: readonly string[] } = { open: "", revision: -1, names: [], pushed: [] };
+	// `pushed` holds each grant's toolExposure; grantedNames() resolves it against the engine registry whenever the active set is read.
+	let grantedTools: { open: string; revision: number; pushed: readonly string[] } = { open: "", revision: -1, pushed: [] };
 	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
 	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
@@ -646,16 +672,19 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// Every agent session offers the tools it may ask for, so a first call becomes a card instead of an unknown tool: zgw_aside
 	// and the permission tools always, web tools too when the agent authority governs the session. The engine authority holds
 	// a call without a grant, and zgw_aside also checks the operation against the live policy (a legacy session without an
-	// authority holds it there).
-	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS, ...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch"] : [])];
+	// authority holds it there). Agent isolation todo 7: the execution tools too, which such a session runs only in its restricted
+	// executor (registered below; without it the engine refuses every launch).
+	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS,
+		...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch", ...RESTRICTED_EXEC_TOOLS] : [])];
 	/**
-	 * BC3: a name's winning registration as the engine registry reports it (getAllTools sourceInfo), with the dispatch identity the
-	 * engine gave its authority for the call when there is one. Null when the engine has no registration of that name.
+	 * BC3: a registration as the engine registry reports it (a getAllTools row: the winning definition and its sourceInfo), with the
+	 * dispatch identity the engine gave its authority for the call when there is one, else the engine's published identity of its schema.
 	 */
-	function registeredAs(name: string, identity?: EngineToolInfo["identity"]): ToolDescriptor | null {
-		const info = pi.getAllTools?.().find((tool) => tool.name === name);
-		if (!info) return null;
-		return describeTool(registrationOf({ name, parameters: info.parameters ?? null, sourceInfo: info.sourceInfo ?? null, ...(identity ? { identity } : {}) }));
+	function registeredAs(info: { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: EngineToolInfo["sourceInfo"] },
+		identity?: EngineToolInfo["identity"]): ToolDescriptor {
+		const engineIdentity = identity ?? dispatchIdentity(info.parameters);
+		return describeTool(registrationOf({ name: info.name, parameters: info.parameters ?? null, sourceInfo: info.sourceInfo ?? null,
+			...(engineIdentity ? { identity: engineIdentity } : {}) }));
 	}
 	/**
 	 * Why an agent may not hold a registration at all, or null. The role is the trusted session role (this extension runs only for
@@ -679,7 +708,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const engineIdentity = record(identity) ? { operation: identity.operation } : undefined;
 		const info = pi.getAllTools?.().find((tool) => tool.name === toolName);
 		if (info?.sourceInfo) {
-			const refusal = agentRefusal(registeredAs(toolName, engineIdentity)!);
+			const refusal = agentRefusal(registeredAs(info, engineIdentity));
 			if (refusal !== null) return { refused: refusal };
 			return heldToolRequest({ name: toolName, parameters: info.parameters ?? null, sourceInfo: info.sourceInfo, ...(engineIdentity ? { identity: engineIdentity } : {}) }, input);
 		}
@@ -691,7 +720,41 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (!current || !record(value)) return false;
 		return BINDING_KEYS.every((key) => value[key] === current[key]);
 	}
-	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names, ...requestable()])];
+	/** The open the Hub's current binding names, in the form `grantedTools.open` keeps (empty for a session without a managed binding). */
+	const exposeOpen = (): string | null => {
+		if (typeof pi.sessionContext.zgw_tool_binding !== "string") return "";
+		const current = toolBinding.context("agent-tool-tools", "agent-tool-tools")?.identity as Record<string, unknown> | undefined;
+		return current ? JSON.stringify(BINDING_KEYS.map((key) => current[key])) : null;
+	};
+	// BC3: the engine names whose MCP grant names another registration (tool_changed) as of the last read, and the suspensions already
+	// reported to the owner (engine name and live digest), so each one is reported once.
+	let suspended: ReadonlySet<string> = new Set();
+	const reported = new Set<string>();
+	/**
+	 * The registrations the pushed grants expose: each one exposureOf finds granted (an MCP server tool only under the engine name its
+	 * dispatch identity wins, whatever that name is, and only the registration the grant names) and that the agent role may hold. Read now,
+	 * so a later registration counts and a re-registration with another schema is suspended as tool_changed until the owner grants it.
+	 */
+	const grantedNames = () => {
+		const pushed = new Set(grantedTools.pushed);
+		const changed: [string, string][] = [];
+		const names = (pi.getAllTools?.() ?? []).flatMap((tool) => {
+			const descriptor = registeredAs(tool);
+			const exposure = exposureOf(descriptor.key, pushed);
+			if (exposure === "tool_changed") changed.push([tool.name, descriptor.key.registrationDigest]);
+			return exposure === "granted" && agentRefusal(descriptor) === null ? [tool.name] : [];
+		});
+		suspended = new Set(changed.map(([name]) => name));
+		for (const [name, digest] of changed) {
+			if (reported.has(`${name}\0${digest}`)) continue;
+			reported.add(`${name}\0${digest}`);
+			warn(`tool_changed:${name}`);
+		}
+		return names;
+	};
+	const grantedState = () => ({ revision: grantedTools.revision, names: grantedNames() });
+	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedNames(), ...requestable()])];
+	let retireActiveTools: (() => void) | undefined;
 	// D2: a call the engine authority held becomes one gateway request card; the stored operation runs after the allow.
 	const requested = new Set<string>();
 	pi.on("tool_execution_end", async (event, ctx) => {
@@ -755,9 +818,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (revision < grantedTools.revision) return { revision: grantedTools.revision, applied: false };
 			if (revision === grantedTools.revision && JSON.stringify(data.names) !== JSON.stringify(grantedTools.pushed)) throw new Error("agent_tool_tools_revision_conflict");
 		}
-		// Only a name whose winning registration the agent role may hold is exposed.
-		const names = data.names.filter((name) => { const descriptor = registeredAs(name); return descriptor !== null && agentRefusal(descriptor) === null; });
-		grantedTools = { open, revision, names, pushed: [...data.names] };
+		// Only a registration a pushed exposure grants and that the agent role may hold is exposed (grantedNames).
+		grantedTools = { open, revision, pushed: [...data.names] };
 		if (ready) pi.setActiveTools(activeTools());
 		return { revision: grantedTools.revision, applied: true };
 	});
@@ -869,6 +931,62 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		return scan;
 	};
 	const endScans = () => { for (const toolCallId of [...scans.keys()]) endScan(toolCallId); };
+	/**
+	 * Agent isolation todo 7: the restricted executor of this agent session's real shell, monitor and raw RPC bash (a managed session's
+	 * engine never runs one without it). Its root gets a descriptor copy of the knowledge folder only under the read grant, and an output is
+	 * published into knowledge/outputs/ only under the write grant, through the descriptor core and the write boundary of a write.
+	 * The grants are the policy the Hub pushed for this open (`pushed`), not the model's tool exposure: the executor reads and writes
+	 * through the descriptor core, never through a read or write tool registration.
+	 */
+	const granted = (name: string) => grantedTools.open === exposeOpen() && grantedTools.pushed.includes(name);
+	let retireExecution: (() => void) | undefined;
+	let retireCodeExecution: (() => void) | undefined;
+	const runCode = async (request: CodeRequest) => {
+		const open = exposeOpen(), owner = sessionId;
+		const sdk = await sdkForSession();
+		const check = (path: string, write: boolean, bytes?: Uint8Array) => {
+			request.signal?.throwIfAborted();
+			if (!ready || owner !== sessionId || open !== exposeOpen()) throw new Error("agent_code_binding_changed");
+			collaboration?.assertGeneralTool();
+			request.authorize(path);
+			const reason = pathDenial(path, write);
+			if (reason) throw new Error(reason);
+			if (write && path === join(root, "MEMORY.md") && bytes !== undefined && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);
+		};
+		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue });
+		return runRestrictedCode({
+			request, parent: realpathSync(tmpdir()),
+			prepare: copy => {
+				check(root, false);
+				const args = codeCallArgs(request.kind, request.tool, request.args, { knowledge: root, copy, home: homedir() });
+				project.copy(copy);
+				return args;
+			},
+			publish: async (copy, result) => {
+				check(root, false);
+				await project.apply(copy, codeWrites(request.kind, request.tool) && !(record(result) && result.isError === true));
+				check(root, false);
+				return scopeCodeResult(result, { knowledge: root, copy }).result;
+			},
+			observe: event => pi.rpc.emit("zgw.agent_exec", { phase: "released", ...event }),
+		});
+	};
+	const restrictedExecutor = () => createRestrictedExecutor({
+		parent: realpathSync(tmpdir()),
+		copyIn: (into) => {
+			if (!ready) throw new Error("agent_not_ready");
+			if (granted("read")) scanCopy({ agents, knowledge: root, into, paths: [root], bytes: true, limits: SCAN_LIMITS });
+		},
+		publish: (parts, bytes) => {
+			if (!granted("write")) throw new Error("agent_exec_write_not_granted");
+			const reason = pathDenial(join(root, ...parts), true);
+			if (reason) throw new Error(reason);
+			using core = new AgentContentFiles(agents);
+			const published = core.publish({ directory: [id, "knowledge", ...parts.slice(0, -1)], name: parts.at(-1)!, bytes, immutable: false });
+			return [...parts.slice(0, -1), published.name].join("/");
+		},
+		observe: (event) => pi.rpc.emit("zgw.agent_exec", event),
+	});
 	pi.registerFilesystemPolicy({ check: ({ operation, canonicalPath, toolName }) => {
 		try {
 			// A copy is read only by the scan tools; nothing writes it.
@@ -889,6 +1007,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		userInput = false;
 		remind = undefined;
 		ui = ctx.ui;
+		retireActiveTools?.();
+		retireActiveTools = installActiveTools(ctx.sessionManager, () => ready ? activeTools() : []);
 		pi.setActiveTools([]);
 		// T05: each application binds its own manifest; nothing of an earlier application's skills survives a restart or a failed reload.
 		dropSkills();
@@ -950,6 +1070,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		}
 		bindFrom(commandSkills());
 		ready = true;
+		retireExecution?.();
+		retireExecution = installRestrictedExecution(ctx.sessionManager, restrictedExecutor());
+		retireCodeExecution?.();
+		retireCodeExecution = installCodeExecution(ctx.sessionManager, runCode);
 		if (collaboration) {
 			const sdk = await sdkForSession();
 			fileBoundary = new CollaborationSnapshots({ root: realpathSync(join(runtimeHome(), "agents")), control: collaboration,
@@ -973,6 +1097,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", () => {
+		retireActiveTools?.();
+		retireActiveTools = undefined;
+		retireCodeExecution?.();
+		retireCodeExecution = undefined;
+		retireExecution?.();
+		retireExecution = undefined;
 		endScans();
 		collaboration?.revoke();
 		if (root && sessionId) claimLock(root, sessionId, true);
@@ -1000,13 +1130,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
 		const selected = [...skillManifest?.bindings.values() ?? []].map(skillBlock).join("\n\n");
 		// PV-13: the knowledge listing and MEMORY are shown only under the read authority (knowledgeDisclosureAllowed).
-		const disclose = knowledgeDisclosureAllowed(grantedTools, managedAuthority);
+		const disclose = knowledgeDisclosureAllowed(grantedState(), managedAuthority);
 		let files = "";
 		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
 		if (disclose) try { files = filesBlock(root, collaboration?.isPeer() ? fileBoundary?.outputRoot() ?? null : root); } catch { warn("knowledge_listing_failed"); }
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
 		// C1: write instructions only when this agent may write (legacy, or a managed agent with write/edit granted).
-		const writes = writeInstructionsAllowed(grantedTools);
+		const writes = writeInstructionsAllowed(grantedState());
 		const prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join("\n\n");
 		lastPrompt = sha256(JSON.stringify([prompt, selected]));
 		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
@@ -1031,7 +1161,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		return { action: "continue" };
 	});
 	pi.on("tool_call", async (event, ctx) => {
-		if (!ready || !activeTools().includes(event.toolName)) return blocked("agent_tool_not_allowed");
+		if (!ready || !activeTools().includes(event.toolName)) return blocked(suspended.has(event.toolName) ? "tool_changed" : "agent_tool_not_allowed");
 		try {
 			if (collaboration?.isPeer()) collaboration.observeClientInput();
 			if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool();

@@ -1,0 +1,193 @@
+{
+ "AdversarialVerify": {
+  "task": "9. provider-native tools and native image saving: final authority fence",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.8,
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "uncommitted": "as claimed (4 tracked files modified, t09 patch and 6 test files new); not staged or committed by the verifier"
+  },
+  "engine": {
+   "E2": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+   "shipped_manifest": "omo-5.1.79-gateway-port.manifest.json revision 1",
+   "candidate_manifest_sha256": "fc88049cc07a98a5fb134309f4b43ae4caf1e555dfe8b7144867c42312c19a95 (claimed; unchanged by verifier)"
+  },
+  "findings": [
+   {
+    "id": "V9-1",
+    "status": "confirmed (code path + module run)",
+    "severity": "blocking",
+    "summary": "An auxiliary provider request (ctx.prepareProviderRequest) is checked with the SESSION model, not the request model, so a summary request to an intrinsic-search model (P07 Sonar) is not refused without a web_search grant.",
+    "where": [
+     "candidate clone (E2 + t02,t03,t05,t07,t08,t09) node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js:2169 (t09: transformPayload: async (payload, model) => assertAgentProviderRequest(this.sessionManager, model ?? this.getModel(), ...))",
+     "E2 core/extensions/builtin/compaction/speculative-summary.js:207 (transformPayload(sanitized), no model) and :134-137 (sends to options.snapshot.model through modelRuntime.stream, not the agent streamFn, so the sdk.js:341 check never runs)",
+     "E2 other one-argument callers: compaction/openai-remote.js:177,622; compaction/openai-remote-responses-v2.js:78; cache-keepalive/index.js:166"
+    ],
+    "evidence": "lanes run: assertAgentProviderRequest(governed, session model fixture-plain, payload for sonar-pro) -> passed; same with the perplexity sonar-pro model -> agent_provider_authority_denied:P07:web_search",
+    "plan": "todo 9 What-to-do: ctx.prepareProviderRequest auxiliary requests get the same mandatory check; BC6 the same. P07 is in scope.",
+    "fix_hint": "check with the model the request actually goes to (the provider onPayload receives it) for every auxiliary send, e.g. pass it from the callers or check in the runtime's onPayload wrapper"
+   },
+   {
+    "id": "V9-2",
+    "status": "confirmed (code path); vendor behaviour inferred; not run (no binary/account; vendor calls forbidden)",
+    "severity": "blocking per verify brief rule E (reachable when the lane is enabled)",
+    "summary": "cursor-cli-oauth lane: the final check is never invoked (the lane never calls onPayload) and cursor-agent runs its own agent tools (Agent mode has full tool access per Cursor docs, incl. shell and web) with no gateway grant. No gateway check restricts which provider a registered agent's session uses (no provider filter found in src/agent or agent-control.ts).",
+    "where": [
+     "E2 core/extensions/builtin/cursor-cli-oauth/stream.js (0 onPayload calls; spawn at :429-440 with policy force/mode/sandbox only)",
+     "E2 core/extensions/builtin/cursor-cli-oauth/spawn-args.js:2-15 (-p ... --trust)",
+     "same class, inferred: pi-ai dist/api/devin-agent.js has no onPayload"
+    ],
+    "plan": "not in audit coverage P01-P10; plan-owner decision on scope, but by the verify brief it is a blocking finding (a governed agent on that lane can use provider-side tools without a grant)"
+   },
+   {
+    "id": "V9-3",
+    "status": "confirmed (code path + module run)",
+    "severity": "non-blocking for built-ins; gap in the late-hook guarantee",
+    "summary": "Claude SDK lane (anthropic-subscription, api claude-sdk-oauth): stock requests carry no provider-native tool (tools = Read/Bash/Grep/Glob mapped from active pi tools plus host MCP tools, permissionMode dontAsk, canUseTool and PreToolUse hooks deny, host executes). But the final check does not interpret SDK options: string tool entries are skipped, so a late payload hook that adds WebSearch/WebFetch (and allowedTools) passes.",
+    "where": [
+     "candidate clone (E2 + t02,t03,t05,t07,t08,t09) node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js:298-341 (nativeRequestTool returns null for non-record entries)",
+     "E2 core/extensions/builtin/anthropic-subscription/options.js:241-255, tools.js:33,46-62,125-157"
+    ],
+    "evidence": "lanes run: {tools:[Read,WebSearch,WebFetch], allowedTools:[WebSearch,WebFetch]} on a governed session with no grant -> passed; OpenAI late web_search_preview -> refused P01"
+   },
+   {
+    "id": "V9-4",
+    "status": "inferred (code path)",
+    "severity": "minor follow-up",
+    "summary": "Other direct sends that bypass both checks: probe-back completeSimple to a demoted model (agent-session.js:3441; a demoted Sonar would be probed with no grant), /btw side query (btw/index.js:110), job-widget author (job-widgets/session-author.js:25), look_at (look-at/runner.js:35). None carry hook-added variants; only an intrinsic-search model is affected."
+   },
+   {
+    "id": "V9-BUG-image-bypass",
+    "status": "confirmed (run on pre and post clones)",
+    "severity": "bug fixed by this todo (orchestrator to number)",
+    "summary": "Before t09 the generate_image native bypass was process-wide: one session's native image model made every other session's generate_image refuse with provider_native_bypass, and another session's shutdown or model switch cleared it for all.",
+    "where": [
+     "E2 core/extensions/builtin/imagegen/state.js:12-20 (let nativeBypass; setNativeBypass(enabled); isNativeBypass())",
+     "E2 core/extensions/builtin/imagegen/tool.js:42",
+     "E2 core/extensions/builtin/openai-image-gen/index.js:40 and :88"
+    ],
+    "repro": "repro-cd: pre (t02..t08): session B (plain model) generate_image -> provider_native_bypass after session A refreshed a native model; B shutdown -> A's bypass false. post (t02..t09): B -> missing_config (normal path), A's bypass stays true after B shutdown."
+   },
+   {
+    "id": "V9-H1",
+    "status": "inferred",
+    "severity": "harness, pre-existing (todo 6)",
+    "summary": "test/contract/agent-tool-engine.contract.inproc.ts:503 T06-A cleanup fails when ZGW_OMO_BIN is set in the caller's env: test/fixtures/agent-tool-engine.ts:650 deletes ZGW_OMO_BIN and the env is not equal afterwards. Plan QA passes with the executor's env (no ZGW_OMO_BIN)."
+   }
+  ],
+  "answers": {
+   "A": "E2 integrity: 91/91 patchedSha256 match before and after all my runs; omo/ holds 5.1.79 and 5.1.79-zgw only; 5.1.79-zgw top level = ZIGMINI-MODIFIED.md, bun.lock, node_modules, package.json (what buildPatched writes: stock copy + ZIGMINI-MODIFIED.md, src/engine/install.ts:117,140). No nested folder left. Later-modified entries: senpi/.omo-engine-prepared and dist/modes/rpc/rpc-mode.js (Nov 21 19:26, the launcher's own prepare step, omo-ai/bin/lib/engine-prepare.js; before task 9) and ZIGMINI-MODIFIED.md (rewritten again during my run window at 18:37:51 UTC by another process; content byte-identical to before; its writer is src/engine/install.ts:140 buildPatched, not run by me). Verifier wrote nothing into the folder.",
+   "B": "Last check: sdk.js:341 runs after options.onPayload (all extension payload hooks) and outside them; extraBody is merged inside buildParams before onPayload (openai-completions.js:1096 etc.), so nothing provider-side changes tools after the check. Plan QA re-run: provider inproc 5/5 (P01/P08 granted wire once each; no-grant declares nothing; forced variant by a later hook and a throwing hook -> transport 0, not retried, no fallback; revoke before send; Anthropic P02/P09/P10). Real process contract (omo.js --mode rpc) 1/1: Google/OpenRouter/Moonshot/Z.ai/Sonar granted and ungranted, Sonar refused with no fallback request. Unknown server-side tools (code_interpreter, mcp, web_fetch_*) -> native:none refused (guards). Ungoverned (main/work/CLI) unchanged: assertAgentProviderRequest returns the payload and every hook's agentProviderNativeDenied is false without an external authority (guard 'ungoverned session is unchanged' passes; code identical otherwise vs e80fe5af). Gaps: V9-1 (aux model), V9-2/V9-3 (lanes).",
+   "C": "PV-15 reproduced on the pre clone (e80fe5af candidate): governed session with or without generate_image grant -> 'Generated image: generated-images/ig_v09.png' written under cwd. Post: no owner -> agent_output_owner_unavailable, nothing written; ungranted -> agent_provider_authority_denied:P08:generate_image, nothing written. Owner path: externalize.js agentImageOutput checks generate_image on arrival, writes only under the launch root outputs/, publishes through the host file adapter (agent-execution.ts publishOutputs -> file-core renameExclusive, no overwrite); plan QA H case publishes exactly outputs/generated-images/ig_t09_h.png.",
+   "D": "See V9-BUG-image-bypass: old process-wide leak shown on pre, fixed on post (imagegen/state.js WeakMap per session manager).",
+   "E1": "Not required by the plan. Todo 9 says the native pre-send hold must use the existing card/resume path via the trusted original-input occurrence, and BC6/todo 9 allow 'restricted client adapter or explicit capability refusal' for what cannot be limited. The executor keeps the client tool (its call is held through the existing card path) and refuses Sonar explicitly, as BC6 requires for intrinsic search. Holding a whole provider request for a card is a plan-owner question only if wanted.",
+   "E2": "Claude SDK lane: not reachable with stock code (V9-3); reachable only through a payload hook, which the final check does not refuse. cursor-cli-oauth lane: reachable when enabled and assigned (V9-2), final check never runs; blocking per this brief. Neither lane is in the plan's P01-P10 coverage.",
+   "F": "Reproduced with src/engine/apply-patch.ts on copies of the E2 files in order t02,t03,t05,t07,t08,t09: dispatch.js 45a8cdba (t02) -> f18a6c9e (t07) -> 7b6df869 (t08) -> b9f454aa (t09); all 32 candidate entries match original and patched hashes; no file touched outside the list. Only test/fixtures/agent-isolation-candidate.manifest.json lists t09 (plus evidence and t09 tests); src/engine/compat.json and omo-5.1.79-gateway-port.manifest.json unchanged vs HEAD. agent-execution.ts diff: ExecKind gains 'image' plus a doc sentence; at runtime an image launch takes the bash profile branch (agent-execution.ts:287) and runs no command; nothing else changed.",
+   "G": "Guards copy only patched packages and link the rest. My run: the real candidate passes all 5 guards; a hand-made mutant in the patched dispatch.js (P07 entry removed) is caught by 2 guards; a candidate patch touching a file of a linked package (omo-ai/package.json) fails the build with t09_patch_outside_clone before any write (E2 file hash unchanged). Fresh seeds 2136645471 (18 mutants) and 883376536 (10): 28/28 killed, 0 survivors, controls 1055/894 ms; EQUIVALENT empty. Sentinels 5 of 13 new cases (38%). Regions cover only t09 '+' lines of dispatch.js and builtins; sdk.js/runner.js call sites are not mutated (covered by contracts only) - this is how V9-1 escaped.",
+   "H": "All runs clean env, heavy slots, foreground (see runs). Known failures unchanged: agent-api 8 + attachment-flow 5 = 13 fail, all agent_authority_unsupported (matches e2-port A); attachment-engine passes in a 3-file process (its 3 failures occur only in the full shared sweep, not sampled). Scan: see scan."
+  },
+  "runs": [
+   {
+    "label": "h1-plan-qa",
+    "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts (env + ZGW_OMO_BIN)",
+    "exit": 1,
+    "result": "engine 21/22: T06-A env check fails because ZGW_OMO_BIN was set (V9-H1); others pass"
+   },
+   {
+    "label": "h1b-plan-qa",
+    "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts",
+    "exit": 0,
+    "result": "engine 22, authority boundary 9, restricted exec 11, network 8, provider 5 - all pass"
+   },
+   {
+    "label": "h2",
+    "cmd": "bun test test/unit/agent-isolation-t09.test.ts test/contract/agent-tool-provider-process.contract.test.ts",
+    "exit": 0,
+    "result": "7 pass"
+   },
+   {
+    "label": "h3",
+    "cmd": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 0,
+    "result": "93 pass"
+   },
+   {
+    "label": "h4",
+    "cmd": "bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/unit/agent-tool-packaging.test.ts test/unit/release-pack.test.ts test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-isolation-t08.test.ts",
+    "exit": 0,
+    "result": "168 pass"
+   },
+   {
+    "label": "h5-known",
+    "cmd": "bun test test/contract/agent-api.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/attachment-engine.contract.test.ts (ZGW_OMO_BIN=E2)",
+    "exit": 1,
+    "result": "33 pass, 13 fail = known agent_authority_unsupported (8 + 5)"
+   },
+   {
+    "label": "h6-tsc",
+    "cmd": "bunx tsc --noEmit (after bun install --frozen-lockfile --ignore-scripts)",
+    "exit": 0
+   },
+   {
+    "label": "repro-cd pre/post",
+    "cmd": "bun repro-cd.ts (verifier script, heavy test slot)",
+    "exit": 0,
+    "result": "C and D as in answers"
+   },
+   {
+    "label": "lanes",
+    "cmd": "bun lanes.ts (verifier script, post clone)",
+    "exit": 0,
+    "result": "V9-1, V9-3 evidence"
+   },
+   {
+    "label": "guard-real",
+    "cmd": "bun guard-real.ts (verifier script)",
+    "exit": 0,
+    "result": "G realness"
+   },
+   {
+    "label": "mutation",
+    "cmd": "ZGW_MUTATION_SEED=<seed> ZGW_MUTATION_COUNT=<n> bun run heavy mutation -- bun run test:mutation agent-isolation-t09",
+    "exit": 0,
+    "result": "28/28 killed"
+   }
+  ],
+  "env_prefix": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> [ZGW_OMO_BIN=<E2>/node_modules/.bin/omo for harness and mutation runs] env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' <N> bun run heavy <test|mutation> -- <command>; df -k ~ before each (lowest free 29.9 GB)",
+  "mutation": {
+   "seeds": [
+    2136645471,
+    883376536
+   ],
+   "mutants": 28,
+   "survivors": 0,
+   "candidates": 73,
+   "sentinel_share": "5/13",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-9/verify-mutation-runs/"
+  },
+  "probes": {
+   "stale_state": "revoke-before-send and other-session bypass covered (plan QA, repro D)",
+   "dirty_worktree": "git status shows only the task's files plus one attachments model-logs folder my h5 run created (moved to the Trash)",
+   "misleading_success_output": "'Generated image:' only after exactly one publication (guard + repro C)"
+  },
+  "home_marker": "~/.senpi: none. ~/.zigmini entries newer than my marker (names only, heavy-slots excluded): ~/.zigmini/git-guard/state/pass, ~/.zigmini/git-guard/state/pass/bbd3d76e2e8ee1acc2fbbd6fa0393159e91843be3ec12489754fda878286332a, ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/transcripts/main/2026-11-22.jsonl, ~/.zigmini/data/gateway.sqlite-wal. These are the production gateway/bridge logs, its database files and transcript (written by the running production gateway) and the git-guard pass record; no test home was under ~/.zigmini and ~/.zigmini/data was never opened by the verifier.",
+  "scan": "GIT_INDEX_FILE=<temp index: read-tree HEAD + add -A, 31 changed paths> ~/.bun/bin/zigmini scan <wt> -> exit 0, SECURITY_FINDING_COUNTS total 0 (baseline revision 6, verified); real git index unchanged (sha256 equal). Re-run after the final edit of this file.",
+  "cleanup": {
+   "processes_left": 0,
+   "monitors_left": 0,
+   "launchd_test_labels": 0,
+   "moved_to_trash": [
+    "worktree node_modules (bun install for tsc)",
+    "worktree .omo/evidence/attachments-293/runtime/model-logs (9 files written by my h5 attachment run)",
+    "$TMPDIR/zgw-v09-<id> (my temp root: clones, scripts, logs, marker)",
+    "$TMPDIR/zgw-v09scan-<id> (temp index)"
+   ],
+   "temp_folders_left": 0,
+   "not_mine_left_in_place": "$TMPDIR/senpi-rpc-host-internal-4f428c0e is the live production engine host (pid from ~/.zigmini/omo); two dead $TMPDIR/senpi-rpc-host-internal-* (created 03:39:00 and 03:39:44 local) and three empty $TMPDIR/senpi-codemode-* (03:29:33) were created inside my run windows but production also spawns hosts there and logs no spawn, so ownership is not proven; left in place.",
+   "f3_receipts": "unchanged (git status clean for .omo/evidence/agent-collaboration-292)"
+  }
+ }
+}
