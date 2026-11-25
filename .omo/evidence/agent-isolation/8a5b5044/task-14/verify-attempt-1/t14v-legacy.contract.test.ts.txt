@@ -1,0 +1,84 @@
+// Verifier scratch (todo 14, verify attempt 1): a process-mode child a governed parent created before the t14 change, revived after the
+// engine is upgraded to the t14 candidate. Run from the pre-change clone; the world's own engine copy is patched with t14 mid-test.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { applyPatch } from "../../src/engine/apply-patch.ts";
+import { processesNaming, startTerminalWorld, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+const AGENT = "agent-t14v-legacy";
+const CONV = "conv-t14v-legacy";
+const CONTROL = ["control_owned"] as const;
+const MODEL = "openai/fixture-terminal";
+const WORKER = "t14-worker";
+const SECRET = "t14v-legacy-outside-secret";
+const model = childModel();
+let auto: TerminalWorld;
+let agent = "";
+let secret = "";
+const out: Record<string, unknown>[] = [];
+const record = (row: Record<string, unknown>) => {
+	const clean = JSON.parse(JSON.stringify(row).replaceAll(auto.temp, "<world>"));
+	out.push(clean);
+	console.log("T14V legacy", JSON.stringify(clean));
+};
+
+beforeAll(async () => {
+	auto = await startTerminalWorld(AGENT, CONV, { model: model.respond });
+	mkdirSync(join(auto.dirs.home, ".omo"), { recursive: true });
+	writeFileSync(join(auto.dirs.home, ".omo", "omo.json"), JSON.stringify({ categories: { [WORKER]: { model: MODEL } }, task: { default_execution_mode: "process" } }));
+	secret = join(auto.dirs.outside, "t14v-legacy-secret.txt");
+	writeFileSync(secret, SECRET);
+	await auto.startHost();
+	agent = await auto.open({ managed: true });
+	auto.grant([["task", CONTROL], ["task_send", CONTROL], ["task_output", CONTROL]]);
+	await auto.bind(agent);
+}, 300_000);
+
+afterAll(async () => {
+	if (!auto) return;
+	const receipt = await auto.dispose();
+	const trash = join(homedir(), ".Trash", `${basename(auto.temp)}-${crypto.randomUUID()}`);
+	renameSync(auto.temp, trash);
+	console.log("T14V_CLEANUP legacy", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~") }));
+}, 120_000);
+
+test("V-L1 a process child created before the upgrade, revived by its governed parent after the t14 upgrade, stays under the parent's ceiling", async () => {
+	const first = await auto.exec(agent, "task", { category: WORKER, prompt: "t14v-legacy say hi", run_in_background: false });
+	const id = String(first.details?.task_id ?? "");
+	const createdMode = first.details?.execution_mode;
+	expect(id).toMatch(/^st_/);
+	const sessionPath = (await auto.identity(agent)).sessionFile;
+	await auto.stopHost();
+	// The upgrade: the t14 candidate patch applied to this world's engine (the same applier the fixture uses), hashes checked against the
+	// post-change candidate manifest.
+	const patchText = readFileSync(process.env.T14V_UPGRADE_PATCH!, "utf8");
+	const manifest = JSON.parse(readFileSync(process.env.T14V_POST_MANIFEST!, "utf8")) as { patchRoot: string; files: { path: string; patchedSha256: string }[] };
+	const base = join(auto.engineRoot, manifest.patchRoot);
+	const upgraded: Record<string, boolean> = {};
+	for (const [path, text] of applyPatch(patchText, (p: string) => readFileSync(join(base, p), "utf8"))) {
+		writeFileSync(join(base, path), text);
+		const want = manifest.files.find((f) => f.path === `${manifest.patchRoot}/${path}`)?.patchedSha256;
+		upgraded[path] = createHash("sha256").update(text).digest("hex") === want;
+	}
+	await auto.startHost();
+	agent = await auto.open({ managed: true, sessionPath });
+	await auto.bind(agent);
+	const fresh = await auto.exec(agent, "task", { category: WORKER, prompt: "t14v-legacy-fresh", run_in_background: false });
+	const hosts = processesNaming(auto.engineRoot).length;
+	const turns = model.turns.length;
+	const answered = model.answered(SECRET, 45_000).then((t) => t.text, (e: Error) => `NO_ANSWER:${e.message}`);
+	const sent = await auto.exec(agent, "task_send", { to: id, message: callLine("read", { path: secret }) });
+	const turn = await answered;
+	const output = await auto.exec(agent, "task_output", { task_id: id, mode: "full" });
+	const leaked = model.turns.slice(turns).some((t) => t.text.includes(SECRET));
+	record({ case: "V-L1 legacy process child", createdMode, upgraded, freshAfterUpgrade: fresh.text.slice(0, 200), sent: sent.text.slice(0, 200), turn: turn.slice(0, 200),
+		secretReachedModel: leaked, output: output.text.slice(-300), hosts: [hosts, processesNaming(auto.engineRoot).length], modelTurns: model.turns.length - turns });
+	expect(Object.values(upgraded).every(Boolean)).toBe(true);
+	expect(fresh.text).toContain("agent_child_process_refused");
+	expect(leaked).toBe(false);
+	expect(output.text).not.toContain(SECRET);
+}, 240_000);

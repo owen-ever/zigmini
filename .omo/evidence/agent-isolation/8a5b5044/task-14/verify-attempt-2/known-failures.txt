@@ -1,0 +1,405 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "2400" bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-control-native.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-gaps-restart.contract.test.ts:
+194 | 			};
+195 | 		} finally { store.close(); }
+196 | 	} catch (error) {
+197 | 		const events = clients.flatMap(c => c.events.slice(-25).map(e => `${e.conv} ${e.type} ${JSON.stringify(e.data).slice(0, 300)}`)).join("\n");
+198 | 		const calls = await fetch(`${h.fakeModelUrl}/__observations`, { signal: AbortSignal.timeout(5_000) }).then(r => r.text()).catch(String);
+199 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- socket ---\n${events}\n--- model ---\n${calls}\n--- gateway ---\n${logs.join("").slice(-6000)}\n--- harness ---\n${h.processLog().slice(-3000)}`
+                  ^
+error: Error: crash point collaboration.admission.before-commit did not complete within 120000ms
+    at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/harness.ts:121:39)
+--- socket ---
+* state.snapshot {"conversations":[{"id":"cq10a","title":"A","threadId":null,"createdAt":"2026-11-25T19:12:23.648Z","agentId":"84fbb450"},{"id":"cq10b","title":"B","threadId":null,"createdAt":"2026-11-25T19:12:23.649Z","agentId":"6e0db64b"},{"id":"main","title":"main","threadId":null,"createdAt":"2026-11-25T19:12:23
+* device.list []
+* device.pairing {"failures":0,"max":3,"locked":false}
+* omo.status {"status":"ready","detail":null}
+cq10a message.user {"text":"Q10_OWNER_START","src":{"channel":"web","adapter":"web-1"},"trust":"owner"}
+cq10a error {"kind":"agent-authority","message":"agent_authority_unsupported"}
+cq10a error {"message":"agent_authority_unsupported"}
+cq10b activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+main activity.updated {"main":false,"works":0,"state":"idle","rev":5}
+* work.status {"rev":2,"items":[{"kind":"session","id":"cq10a","conv":"cq10a","title":"A","state":"unknown","updatedAt":"2026-11-25T19:12:23.710Z"},{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-11-25T19:12:23.694Z"},{"kind":"session","id":"cq10b","conv":"cq10b","title
+--- model ---
+{"observations":[]}
+--- gateway ---
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"c2ebd881-44a2-4dc1-b50f-1ab4aaeca067","pid":30467,"connectionGeneration":1,"seq":1,"at":1795633943696,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-1] zigmini-gateway listening on http://127.0.0.1:62485 and device-login LAN http://127.0.0.1:62486 (omo ws://127.0.0.1:62488)
+[gateway-1] zgw.recovery_receipt {"v":1,"gatewayId":"714a34a3-1e97-43b5-8aa2-79b75e497a0d","pid":30467,"connectionGeneration":1,"seq":1,"at":1795633943705,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"9cc4ebe05f27f73510bc3807a569d3d1fd9fe52bf0f4f7567c41a89cfc8f7903"},"bridgeEpoch":"05cdcdb7-d98f-487b-a56f-f8cfd0bd26d6","nativeInstanceId":"6aae26ea-ce54-4349-90b0-547f2bdcc8c7","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"c2ebd881-44a2-4dc1-b50f-1ab4aaeca067","pid":30467,"connectionGeneration":1,"seq":2,"at":1795633943705,"event":"ready","bridgeEpoch":"05cdcdb7-d98f-487b-a56f-f8cfd0bd26d6","nativeInstanceId":"6aae26ea-ce54-4349-90b0-547f2bdcc8c7","nativeGeneration":0}
+
+--- harness ---
+[fake-model] restart fake model listening
+[bridge] omo bridge: using $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<fixture>/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:62488 -> <fixture>/gateway/run/omo-rpc.sock (slot a, agent dir <fixture>/explicit-agent)
+
+      at scenario (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:199:13)
+(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart [122555.45ms]
+194 | 			};
+195 | 		} finally { store.close(); }
+196 | 	} catch (error) {
+197 | 		const events = clients.flatMap(c => c.events.slice(-25).map(e => `${e.conv} ${e.type} ${JSON.stringify(e.data).slice(0, 300)}`)).join("\n");
+198 | 		const calls = await fetch(`${h.fakeModelUrl}/__observations`, { signal: AbortSignal.timeout(5_000) }).then(r => r.text()).catch(String);
+199 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- socket ---\n${events}\n--- model ---\n${calls}\n--- gateway ---\n${logs.join("").slice(-6000)}\n--- harness ---\n${h.processLog().slice(-3000)}`
+                  ^
+error: Error: crash point collaboration.admission.after-commit did not complete within 120000ms
+    at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/harness.ts:121:39)
+--- socket ---
+* state.snapshot {"conversations":[{"id":"cq10a","title":"A","threadId":null,"createdAt":"2026-11-25T19:14:25.365Z","agentId":"b503e043"},{"id":"cq10b","title":"B","threadId":null,"createdAt":"2026-11-25T19:14:25.365Z","agentId":"30b52040"},{"id":"main","title":"main","threadId":null,"createdAt":"2026-11-25T19:14:25
+* device.list []
+* device.pairing {"failures":0,"max":3,"locked":false}
+* omo.status {"status":"ready","detail":null}
+cq10a message.user {"text":"Q10_OWNER_START","src":{"channel":"web","adapter":"web-1"},"trust":"owner"}
+cq10a error {"kind":"agent-authority","message":"agent_authority_unsupported"}
+cq10a error {"message":"agent_authority_unsupported"}
+cq10b activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+main activity.updated {"main":false,"works":0,"state":"idle","rev":5}
+* work.status {"rev":2,"items":[{"kind":"session","id":"cq10a","conv":"cq10a","title":"A","state":"unknown","updatedAt":"2026-11-25T19:14:25.427Z"},{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-11-25T19:14:25.409Z"},{"kind":"session","id":"cq10b","conv":"cq10b","title
+--- model ---
+{"observations":[]}
+--- gateway ---
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"87f555b1-2380-4533-8e43-3ab64a1a082f","pid":30585,"connectionGeneration":1,"seq":1,"at":1795634065412,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-1] zigmini-gateway listening on http://127.0.0.1:62520 and device-login LAN http://127.0.0.1:62521 (omo ws://127.0.0.1:62523)
+[gateway-1] zgw.recovery_receipt {"v":1,"gatewayId":"fece6176-4fe0-4dbc-b147-43f0e7510e1a","pid":30585,"connectionGeneration":1,"seq":1,"at":1795634065421,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"fcbcc22f42981a73c62900518dd8366d493795bee2731e0e3f2d8ccf9c6f5e41"},"bridgeEpoch":"346bccbf-b3b5-4c1f-8c2f-b9f64890835c","nativeInstanceId":"8f906e45-ab4b-443c-b049-1de495b516fc","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"87f555b1-2380-4533-8e43-3ab64a1a082f","pid":30585,"connectionGeneration":1,"seq":2,"at":1795634065421,"event":"ready","bridgeEpoch":"346bccbf-b3b5-4c1f-8c2f-b9f64890835c","nativeInstanceId":"8f906e45-ab4b-443c-b049-1de495b516fc","nativeGeneration":0}
+
+--- harness ---
+[fake-model] restart fake model listening
+[bridge] omo bridge: using $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules/.bin/omo
+[bridge] omo bridge: ws://127.0.0.1:62523 -> <fixture>/gateway/run/omo-rpc.sock (slot a, agent dir <fixture>/explicit-agent)
+[bridge] senpi rpc listening on unix://<fixture>/gateway/run/omo-rpc.sock
+
+      at scenario (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:199:13)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:240:24)
+(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart [121708.27ms]
+194 | 			};
+195 | 		} finally { store.close(); }
+196 | 	} catch (error) {
+197 | 		const events = clients.flatMap(c => c.events.slice(-25).map(e => `${e.conv} ${e.type} ${JSON.stringify(e.data).slice(0, 300)}`)).join("\n");
+198 | 		const calls = await fetch(`${h.fakeModelUrl}/__observations`, { signal: AbortSignal.timeout(5_000) }).then(r => r.text()).catch(String);
+199 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- socket ---\n${events}\n--- model ---\n${calls}\n--- gateway ---\n${logs.join("").slice(-6000)}\n--- harness ---\n${h.processLog().slice(-3000)}`
+                  ^
+error: Error: crash point collaboration.input.rpc-written did not complete within 120000ms
+    at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/harness.ts:121:39)
+--- socket ---
+* state.snapshot {"conversations":[{"id":"cq10a","title":"A","threadId":null,"createdAt":"2026-11-25T19:16:27.083Z","agentId":"ca1ce2ab"},{"id":"cq10b","title":"B","threadId":null,"createdAt":"2026-11-25T19:16:27.083Z","agentId":"3728ef4b"},{"id":"main","title":"main","threadId":null,"createdAt":"2026-11-25T19:16:27
+* device.list []
+* device.pairing {"failures":0,"max":3,"locked":false}
+* omo.status {"status":"ready","detail":null}
+cq10a message.user {"text":"Q10_OWNER_START","src":{"channel":"web","adapter":"web-1"},"trust":"owner"}
+cq10a error {"kind":"agent-authority","message":"agent_authority_unsupported"}
+cq10a error {"message":"agent_authority_unsupported"}
+cq10b activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+main activity.updated {"main":false,"works":0,"state":"idle","rev":5}
+* work.status {"rev":2,"items":[{"kind":"session","id":"cq10a","conv":"cq10a","title":"A","state":"unknown","updatedAt":"2026-11-25T19:16:27.145Z"},{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-11-25T19:16:27.128Z"},{"kind":"session","id":"cq10b","conv":"cq10b","title
+--- model ---
+{"observations":[]}
+--- gateway ---
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"377d0366-9aad-42e0-85d0-7c098944152d","pid":30716,"connectionGeneration":1,"seq":1,"at":1795634187130,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-1] zigmini-gateway listening on http://127.0.0.1:62553 and device-login LAN http://127.0.0.1:62554 (omo ws://127.0.0.1:62556)
+[gateway-1] zgw.recovery_receipt {"v":1,"gatewayId":"fa8bd15d-0cee-454b-b3a7-af1eac07ee47","pid":30716,"connectionGeneration":1,"seq":1,"at":1795634187139,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"b59c7a9e341a64ea87b938a1b991ee1cf0caf8dbcbe8428f6b50a5b64f8cb0ed"},"bridgeEpoch":"405783e2-61ad-4db4-ad2a-141d756f0faf","nativeInstanceId":"1582029b-63f5-4e78-ace9-21ce3a915a69","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"377d0366-9aad-42e0-85d0-7c098944152d","pid":30716,"connectionGeneration":1,"seq":2,"at":1795634187139,"event":"ready","bridgeEpoch":"405783e2-61ad-4db4-ad2a-141d756f0faf","nativeInstanceId":"1582029b-63f5-4e78-ace9-21ce3a915a69","nativeGeneration":0}
+
+--- harness ---
+[fake-model] restart fake model listening
+[bridge] omo bridge: using $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<fixture>/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:62556 -> <fixture>/gateway/run/omo-rpc.sock (slot a, agent dir <fixture>/explicit-agent)
+
+      at scenario (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:199:13)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:254:24)
+(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it [121736.16ms]
+194 | 			};
+195 | 		} finally { store.close(); }
+196 | 	} catch (error) {
+197 | 		const events = clients.flatMap(c => c.events.slice(-25).map(e => `${e.conv} ${e.type} ${JSON.stringify(e.data).slice(0, 300)}`)).join("\n");
+198 | 		const calls = await fetch(`${h.fakeModelUrl}/__observations`, { signal: AbortSignal.timeout(5_000) }).then(r => r.text()).catch(String);
+199 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- socket ---\n${events}\n--- model ---\n${calls}\n--- gateway ---\n${logs.join("").slice(-6000)}\n--- harness ---\n${h.processLog().slice(-3000)}`
+                  ^
+error: Error: crash point collaboration.result.committed did not complete within 120000ms
+    at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/harness.ts:121:39)
+--- socket ---
+* state.snapshot {"conversations":[{"id":"cq10a","title":"A","threadId":null,"createdAt":"2026-11-25T19:18:28.815Z","agentId":"d939bce7"},{"id":"cq10b","title":"B","threadId":null,"createdAt":"2026-11-25T19:18:28.815Z","agentId":"7521dbb8"},{"id":"main","title":"main","threadId":null,"createdAt":"2026-11-25T19:18:28
+* device.list []
+* device.pairing {"failures":0,"max":3,"locked":false}
+* omo.status {"status":"ready","detail":null}
+cq10a message.user {"text":"Q10_OWNER_START","src":{"channel":"web","adapter":"web-1"},"trust":"owner"}
+cq10a error {"kind":"agent-authority","message":"agent_authority_unsupported"}
+cq10a error {"message":"agent_authority_unsupported"}
+cq10b activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+main activity.updated {"main":false,"works":0,"state":"idle","rev":5}
+* work.status {"rev":2,"items":[{"kind":"session","id":"cq10a","conv":"cq10a","title":"A","state":"unknown","updatedAt":"2026-11-25T19:18:28.881Z"},{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-11-25T19:18:28.863Z"},{"kind":"session","id":"cq10b","conv":"cq10b","title
+--- model ---
+{"observations":[]}
+--- gateway ---
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"4ea77619-26b3-4f9b-8749-8b32c8863009","pid":30862,"connectionGeneration":1,"seq":1,"at":1795634308865,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-1] zigmini-gateway listening on http://127.0.0.1:62584 and device-login LAN http://127.0.0.1:62585 (omo ws://127.0.0.1:62587)
+[gateway-1] zgw.recovery_receipt {"v":1,"gatewayId":"625eb6e9-beaa-4d33-b2a5-48974c31c2a9","pid":30862,"connectionGeneration":1,"seq":1,"at":1795634308875,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"18919bf0a3f9c1c557bb151c4a1b815c9e7c8a14ec38f0184e89f505ac14a8b9"},"bridgeEpoch":"855b7d1c-fa46-4229-abf5-4f4f2978a4fd","nativeInstanceId":"3f7cd685-6da4-49fb-b5d3-0d61bb711773","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+[gateway-1] zgw.native_lifecycle {"v":1,"gatewayId":"4ea77619-26b3-4f9b-8749-8b32c8863009","pid":30862,"connectionGeneration":1,"seq":2,"at":1795634308875,"event":"ready","bridgeEpoch":"855b7d1c-fa46-4229-abf5-4f4f2978a4fd","nativeInstanceId":"3f7cd685-6da4-49fb-b5d3-0d61bb711773","nativeGeneration":0}
+
+--- harness ---
+[fake-model] restart fake model listening
+[bridge] omo bridge: using $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<fixture>/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:62587 -> <fixture>/gateway/run/omo-rpc.sock (slot a, agent dir <fixture>/explicit-agent)
+
+      at scenario (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:199:13)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-collaboration-gaps-restart.contract.test.ts:280:24)
+(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once [121716.75ms]
+
+test/contract/agent-api.contract.test.ts:
+116 | 		expect(files.find((row) => row.type === "directory")?.modifiedAt).toBeNull();
+117 | 		const rows: Record<string, unknown>[] = await (await t.api()).json();
+118 | 		expect(rows).toHaveLength(2);
+119 | 		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+120 | 		// Open an idle engine session before deleting, so the close path is exercised too.
+121 | 		expect((await fetch(`${t.base}/api/commands?conv=${created.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:121:120)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:69:8)
+(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [96.51ms]
+152 | 		const web = await t.socket();
+153 | 		const agent = await t.create();
+154 | 		t.rpc.startupWarnings(response);
+155 | 		// When commands open its real gateway session, then optional warnings cannot reject opening.
+156 | 		const opened = await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) });
+157 | 		expect(opened.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:157:25)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:150:8)
+(fail) agent session opens when startup warnings response is rejected [75.07ms]
+152 | 		const web = await t.socket();
+153 | 		const agent = await t.create();
+154 | 		t.rpc.startupWarnings(response);
+155 | 		// When commands open its real gateway session, then optional warnings cannot reject opening.
+156 | 		const opened = await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) });
+157 | 		expect(opened.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:157:25)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:150:8)
+(fail) agent session opens when startup warnings response is missing [71.69ms]
+152 | 		const web = await t.socket();
+153 | 		const agent = await t.create();
+154 | 		t.rpc.startupWarnings(response);
+155 | 		// When commands open its real gateway session, then optional warnings cannot reject opening.
+156 | 		const opened = await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) });
+157 | 		expect(opened.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:157:25)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:150:8)
+(fail) agent session opens when startup warnings response is non-array [72.53ms]
+152 | 		const web = await t.socket();
+153 | 		const agent = await t.create();
+154 | 		t.rpc.startupWarnings(response);
+155 | 		// When commands open its real gateway session, then optional warnings cannot reject opening.
+156 | 		const opened = await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) });
+157 | 		expect(opened.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:157:25)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:150:8)
+(fail) agent session opens when startup warnings response is null [75.97ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [72.71ms]
+(pass) delete during a running turn returns 409 and preserves the agent [77.12ms]
+195 | test("delete with an open native question returns 409 even without user input", async () => {
+196 | 	await fixture(async (t) => {
+197 | 		// Given an idle session and an unresolved native question.
+198 | 		const agent = await t.create();
+199 | 		const web = await t.socket();
+200 | 		expect((await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:200:118)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:196:8)
+(fail) delete with an open native question returns 409 even without user input [73.94ms]
+210 | test("native close refusal preserves visibility and the source folder", async () => {
+211 | 	await fixture(async (t) => {
+212 | 		// Given an idle native session that refuses close.
+213 | 		const agent = await t.create();
+214 | 		await t.socket();
+215 | 		expect((await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:215:118)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:211:8)
+(fail) native close refusal preserves visibility and the source folder [73.93ms]
+225 | test("deletion admission rejects concurrent input, mutation and duplicate deletion", async () => {
+226 | 	await fixture(async (t) => {
+227 | 		// Given an idle native session whose close acknowledgement is held by a signal.
+228 | 		const agent = await t.create();
+229 | 		const web = await t.socket();
+230 | 		expect((await fetch(`${t.base}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:230:118)
+      at async fixture (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-api.contract.test.ts:226:8)
+(fail) deletion admission rejects concurrent input, mutation and duplicate deletion [73.50ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [71.44ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [71.05ms]
+
+test/contract/agent-control-native.contract.test.ts:
+AGENT_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed
+AGENT_QA cleanup=fixture-server-stopped,temp-home-removed,lock-released
+(pass) QA real native write creates the daily note while the home symlink is denied before I/O [510.24ms]
+AGENT_QA daily failed-native-edit="Could not edit file: <temp-home>/agents/fixture/knowledge/notes/daily/2026-11-05.md. Error code: ENOENT." reminder=next-turn native-write=written reminder-after=none
+(pass) QA a failed native daily edit keeps the reminder and a real native write clears it [6.57ms]
+(pass) MEMORY's BOM, CRLF, fuzzy and multi-edit output use the pinned native byte count [7.91ms]
+
+test/contract/agent-session-resume.contract.test.ts:
+39 | 			// Given A has a real persisted fake-model turn and an applied snapshot.
+40 | 			const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low\nrules: { gateway: false, install: false }");
+41 | 			const created = await request("/api/agents", "POST", { source: a });
+42 | 			expect(created.status).toBe(201);
+43 | 			const agent: Agent = await created.json();
+44 | 			expect((await request(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-session-resume.contract.test.ts:44:73)
+(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [4181.95ms]
+
+test/contract/agent-maintenance.contract.test.ts:
+22 | 			body: JSON.stringify({ source: "---\nname: Readiness fixture\ndescription: Maintenance contract\nmodel: { provider: fake, modelId: fake-1 }\n---\n" }),
+23 | 		});
+24 | 		expect(created.status).toBe(201);
+25 | 		const agent: { id: string; convId: string } = await created.json();
+26 | 		const commands = await fetch(`${server.webUrl}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(30_000) });
+27 | 		expect(commands.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-maintenance.contract.test.ts:27:27)
+(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed [4068.14ms]
+
+test/contract/attachment-flow.contract.test.ts:
+SELECTOR_RESOURCE $TMPDIR/host-selector-tcLRwe
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-tcLRwe","destination":"~/.Trash/host-selector-tcLRwe"}
+(pass) Q01 holds on a real isolated gateway [6223.19ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-EFfERL
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-EFfERL","destination":"~/.Trash/host-selector-EFfERL"}
+(pass) Q02 holds on a real isolated gateway [3334.64ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-XdM9zI
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-XdM9zI","destination":"~/.Trash/host-selector-XdM9zI"}
+41 | };
+42 | async function turn(world: RuntimeWorld, conv: string, text: string, attachments: string[] = [], extra: Body = {}, submissionId?: string): Promise<string> {
+43 | 	const socket = world.web.socket!;
+44 | 	const after = socket.events.length;
+45 | 	const id = world.send(conv, text, attachments, submissionId, world.web, extra);
+46 | 	await socket.wait(event => event.type === "turn.completed" && event.conv === conv, after, 90_000).catch(error => { throw new Error(`turn_timeout conv=${conv}: ${String(error)}; ${JSON.stringify(socket.events.slice(after).map(e => [e.type, e.conv, e.type === "error" ? e.data : undefined]))}`); });
+                                                                                                                                   ^
+error: turn_timeout conv=cmwwie25e4: Error: inbox_event_timeout; [["work.status","*",null],["message.user","cmwwie25e4",null],["error","cmwwie25e4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["error","cmwwie25e4",{"message":"agent_authority_unsupported"}]]
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/attachments/runtime/scenarios.ts:46:127)
+(fail) Q06 holds on a real isolated gateway [93601.22ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-CdbNaJ
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-CdbNaJ","destination":"~/.Trash/host-selector-CdbNaJ"}
+(pass) Q07 holds on a real isolated gateway [3915.42ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-gQaOkl
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-gQaOkl","destination":"~/.Trash/host-selector-gQaOkl"}
+(pass) Q08-swap holds on a real isolated gateway [3257.89ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-Iishvo
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-Iishvo","destination":"~/.Trash/host-selector-Iishvo"}
+41 | };
+42 | async function turn(world: RuntimeWorld, conv: string, text: string, attachments: string[] = [], extra: Body = {}, submissionId?: string): Promise<string> {
+43 | 	const socket = world.web.socket!;
+44 | 	const after = socket.events.length;
+45 | 	const id = world.send(conv, text, attachments, submissionId, world.web, extra);
+46 | 	await socket.wait(event => event.type === "turn.completed" && event.conv === conv, after, 90_000).catch(error => { throw new Error(`turn_timeout conv=${conv}: ${String(error)}; ${JSON.stringify(socket.events.slice(after).map(e => [e.type, e.conv, e.type === "error" ? e.data : undefined]))}`); });
+                                                                                                                                   ^
+error: turn_timeout conv=cmwwig7wv4: Error: inbox_event_timeout; [["error","cmwwig7wv4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["message.user","cmwwig7wv4",null],["error","cmwwig7wv4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["error","cmwwig7wv4",{"message":"agent_authority_unsupported"}]]
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/attachments/runtime/scenarios.ts:46:127)
+(fail) J01-ux holds on a real isolated gateway [93345.47ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-RhxePB
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-RhxePB","destination":"~/.Trash/host-selector-RhxePB"}
+41 | };
+42 | async function turn(world: RuntimeWorld, conv: string, text: string, attachments: string[] = [], extra: Body = {}, submissionId?: string): Promise<string> {
+43 | 	const socket = world.web.socket!;
+44 | 	const after = socket.events.length;
+45 | 	const id = world.send(conv, text, attachments, submissionId, world.web, extra);
+46 | 	await socket.wait(event => event.type === "turn.completed" && event.conv === conv, after, 90_000).catch(error => { throw new Error(`turn_timeout conv=${conv}: ${String(error)}; ${JSON.stringify(socket.events.slice(after).map(e => [e.type, e.conv, e.type === "error" ? e.data : undefined]))}`); });
+                                                                                                                                   ^
+error: turn_timeout conv=cmwwii81g4: Error: inbox_event_timeout; [["error","cmwwii81g4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["message.user","cmwwii81g4",null],["error","cmwwii81g4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["error","cmwwii81g4",{"message":"agent_authority_unsupported"}]]
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/attachments/runtime/scenarios.ts:46:127)
+(fail) J01-isolation holds on a real isolated gateway [93515.01ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-cqUXqE
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-cqUXqE","destination":"~/.Trash/host-selector-cqUXqE"}
+41 | };
+42 | async function turn(world: RuntimeWorld, conv: string, text: string, attachments: string[] = [], extra: Body = {}, submissionId?: string): Promise<string> {
+43 | 	const socket = world.web.socket!;
+44 | 	const after = socket.events.length;
+45 | 	const id = world.send(conv, text, attachments, submissionId, world.web, extra);
+46 | 	await socket.wait(event => event.type === "turn.completed" && event.conv === conv, after, 90_000).catch(error => { throw new Error(`turn_timeout conv=${conv}: ${String(error)}; ${JSON.stringify(socket.events.slice(after).map(e => [e.type, e.conv, e.type === "error" ? e.data : undefined]))}`); });
+                                                                                                                                   ^
+error: turn_timeout conv=cmwwik86p4: Error: inbox_event_timeout; [["error","cmwwik86p4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["message.user","cmwwik86p4",null],["error","cmwwik86p4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["error","cmwwik86p4",{"message":"agent_authority_unsupported"}]]
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/attachments/runtime/scenarios.ts:46:127)
+(fail) J01-traversal holds on a real isolated gateway [93500.26ms]
+SELECTOR_RESOURCE $TMPDIR/host-selector-za3gng
+SELECTOR_TRASH {"source":"$TMPDIR/host-selector-za3gng","destination":"~/.Trash/host-selector-za3gng"}
+41 | };
+42 | async function turn(world: RuntimeWorld, conv: string, text: string, attachments: string[] = [], extra: Body = {}, submissionId?: string): Promise<string> {
+43 | 	const socket = world.web.socket!;
+44 | 	const after = socket.events.length;
+45 | 	const id = world.send(conv, text, attachments, submissionId, world.web, extra);
+46 | 	await socket.wait(event => event.type === "turn.completed" && event.conv === conv, after, 90_000).catch(error => { throw new Error(`turn_timeout conv=${conv}: ${String(error)}; ${JSON.stringify(socket.events.slice(after).map(e => [e.type, e.conv, e.type === "error" ? e.data : undefined]))}`); });
+                                                                                                                                   ^
+error: turn_timeout conv=cmwwim8uv4: Error: inbox_event_timeout; [["error","cmwwim8uv4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["message.user","cmwwim8uv4",null],["error","cmwwim8uv4",{"kind":"agent-authority","message":"agent_authority_unsupported"}],["error","cmwwim8uv4",{"message":"agent_authority_unsupported"}]]
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/attachments/runtime/scenarios.ts:46:127)
+(fail) J01-revoke holds on a real isolated gateway [94165.03ms]
+
+ 11 pass
+ 19 fail
+ 109 expect() calls
+Ran 30 tests across 6 files. [982.30s]
+error: script "heavy" exited with code 1

@@ -141,7 +141,11 @@ const sameKey = (a: ToolGrant, b: ToolGrant) =>
 	a.toolKey.sourceKind === b.toolKey.sourceKind && a.toolKey.ownerId === b.toolKey.ownerId
 	&& a.toolKey.originalName === b.toolKey.originalName && a.toolKey.registrationDigest === b.toolKey.registrationDigest;
 
-/** Only what both sides allow: same tool registration, shared operations, and the narrower of each resource pair. */
+/**
+ * Only what both sides allow: same tool registration, shared operations, and the narrower of each resource pair. Two grants that name no
+ * resource (a resource-free tool, or a class whose unnamed grant has its own cover) intersect to one naming none; a pair where only one
+ * side names resources, or whose resources do not meet, is an empty intersection and is dropped (todo 14).
+ */
 export function intersectGrants(own: readonly ScopedGrant[], ceiling: readonly ScopedGrant[]): ScopedGrant[] {
 	const out: ScopedGrant[] = [];
 	for (const grant of own) {
@@ -152,7 +156,8 @@ export function intersectGrants(own: readonly ScopedGrant[], ceiling: readonly S
 				...grant.resources.filter((r) => limit.resources.some((l) => covers(l, r))),
 				...limit.resources.filter((l) => grant.resources.some((r) => covers(r, l))),
 			])];
-			if (operations.length > 0 && resources.length > 0) out.push({ ...grant, operations, resources });
+			const unnamed = grant.resources.length === 0 && limit.resources.length === 0;
+			if (operations.length > 0 && (resources.length > 0 || unnamed)) out.push({ ...grant, operations, resources });
 		}
 	}
 	return out;

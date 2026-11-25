@@ -67,7 +67,8 @@ export function processesNaming(marker: string): number[] {
  * One world: its folders, the candidate engine clone (E2 + the candidate manifest's patches), a real Store, the Hub's bindings and the
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
-export async function startTerminalWorld(agentId: string, convId: string) {
+export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>) => Response | Promise<Response>; readonly extraModels?: readonly string[];
+	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>> } = {}) {
 	// A short root: the engine's Unix socket path must stay under 104 bytes.
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t13-")));
 	const dirs = { home: join(temp, "home"), agentDir: join(temp, "agent"), sessions: join(temp, "sessions"), ext: join(temp, "ext"), tmp: join(temp, "tmp"),
@@ -84,7 +85,7 @@ export async function startTerminalWorld(agentId: string, convId: string) {
 	let store: Store | undefined;
 	let engineRoot = "";
 	try {
-		engineRoot = buildEngineClone(temp);
+		engineRoot = options.candidateManifest === undefined ? buildEngineClone(temp) : buildEngineClone(temp, undefined, undefined, options.candidateManifest);
 		store = new Store(dirs.store);
 	} catch (error) {
 		store?.close();
@@ -105,12 +106,12 @@ export async function startTerminalWorld(agentId: string, convId: string) {
 		const raw = Buffer.from(await request.arrayBuffer());
 		const encoding = request.headers.get("content-encoding");
 		const bytes = encoding === "gzip" ? gunzipSync(raw) : encoding === "zstd" ? zstdDecompressSync(raw) : raw;
-		JSON.parse(bytes.toString("utf8"));
-		return responseEvents("openai-responses");
+		const body = JSON.parse(bytes.toString("utf8")) as Record<string, unknown>;
+		return options.model?.(body) ?? responseEvents("openai-responses");
 	} });
 	servers.push(model);
 	writeFileSync(join(dirs.agentDir, "models.json"), JSON.stringify({ providers: { openai: { baseUrl: `http://127.0.0.1:${model.port}/v1`, apiKey: "fixture-local-only",
-		api: "openai-responses", models: [MODEL] } } }));
+		api: "openai-responses", models: [MODEL, ...(options.extraModels ?? []).map((id) => ({ ...MODEL, id }))] } } }));
 
 	const events = new EventEmitter();
 	const frames: Frame[] = [];
@@ -149,7 +150,7 @@ export async function startTerminalWorld(agentId: string, convId: string) {
 			cwd: temp, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 			env: { PATH: process.env.PATH, HOME: dirs.home, TMPDIR: dirs.tmp, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1", PI_RULES_DISABLED: "1",
 				OMO_CODING_AGENT_DIR: dirs.agentDir, SENPI_CODING_AGENT_DIR: dirs.agentDir, OMO_OFFLINE: "1", SENPI_OFFLINE: "1",
-				ZIGMINI_HOME: dirs.runtime, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}`, ZGW_OMO_BIN: join(engineRoot, "node_modules/.bin/omo") },
+				ZIGMINI_HOME: dirs.runtime, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}`, ZGW_OMO_BIN: join(engineRoot, "node_modules/.bin/omo"), ...options.env },
 		});
 		const failure = Promise.withResolvers<never>();
 		void failure.promise.catch(() => {});

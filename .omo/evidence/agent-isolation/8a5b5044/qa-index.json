@@ -4305,6 +4305,346 @@
    "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
    "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
    "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "roles-runtime:RR-02",
+   "scenario": "QA-T14/roles-runtime:RR-02/{H,F,A}: another session of the same agent cannot send to or read the parent's child (borrowed handle)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "roles-runtime:RR-08",
+   "scenario": "QA-T14/roles-runtime:RR-08/{H,F,A}: after a host restart the reopened parent is bound again; a resumed child keeps today's ceiling (revoked bash refused, read runs)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "roles-runtime:RR-12",
+   "scenario": "QA-T14/roles-runtime:RR-12/{H,F,A}: native parent/root/task lineage (spawnedBy) binds the child to the parent's current authority; a child never releases a parent hold (held call refused)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "tools-permissions:B-A08",
+   "scenario": "QA-T14/tools-permissions:B-A08/{H,F,A}: owned children only; a full-access child request gains nothing; parent ceiling intersection (engine inherited authority, adapter intersectGrants)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "skills-engine:C07",
+   "scenario": "QA-T14/skills-engine:C07/{H,F,A}: task, grandchild and resume inside the parent's authority; out-of-process child refused; task load_skills bound by the parent's applied manifest",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "runtime-browser:E12",
+   "scenario": "QA-T14/runtime-browser:E12/{H,F,A}: a child whose parent session is gone starts nothing (no raw fallback); reconnect keeps the parent's ownership",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "collaboration:G08",
+   "scenario": "QA-T14/collaboration:G08/{H,F,A}: a registered peer (another managed identity) is not intersected and keeps its own authority",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "collaboration:G21",
+   "scenario": "QA-T14/collaboration:G21/{H,F,A}: a real spawned child gets the parent's ceiling, restricted executor, file policy and model fence",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T033",
+   "scenario": "QA-T14/tool-task/{H,F,A}: real task spawn, child tool use, grandchild; revoke, model pin, process refusal",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T034",
+   "scenario": "QA-T14/tool-task_send/{H,F,A}: park/resume of the same task under the current ceiling; another session refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T035",
+   "scenario": "QA-T14/tool-task_cancel/{H,F,A}: not run separately; cancel needs no new authority (a cancel starts no effect); the owned-children scope is the same engine check as task_send",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T036",
+   "scenario": "QA-T14/tool-task_output/{H,F,A}: the resumed run's transcript on the original task; another session sees no task",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T037",
+   "scenario": "QA-T14/tool-workflow/{H,F,A}: workflow nodes start through the same task manager (process mode refused at manager start); not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T038",
+   "scenario": "QA-T14/tool-workpool/{H,F,A}: the workpool request refuses a process-mode child of a governed session (same check, omo-task.js 726116); not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T039",
+   "scenario": "QA-T14/tool-team_create/{H,F,A}: team members run only out of process, so a governed session's team member is refused at manager start; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T040",
+   "scenario": "QA-T14/tool-team_delete/{H,F,A}: no new effect path; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T041",
+   "scenario": "QA-T14/tool-task_create/{H,F,A}: the todo-list task tools start no child; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T042",
+   "scenario": "QA-T14/tool-task_get/{H,F,A}: no child; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T043",
+   "scenario": "QA-T14/tool-task_list/{H,F,A}: no child; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2",
+   "id": "T044",
+   "scenario": "QA-T14/tool-task_update/{H,F,A}: no child; not run separately",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts; plan QA bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-H-spawn",
+   "scenario": "QA-T14/T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-A-ceiling",
+   "scenario": "QA-T14/T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-executor",
+   "scenario": "QA-T14/T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream)"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-revoke",
+   "scenario": "QA-T14/T14P-F revoke: after the parent's revoke a resumed process child runs nothing more"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-model-ceiling",
+   "scenario": "QA-T14/T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-H-grandchild",
+   "scenario": "QA-T14/T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-A-main/work",
+   "scenario": "QA-T14/T14P-A main/work: an ungoverned session's process child is unchanged"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-parent-end",
+   "scenario": "QA-T14/T14P-F parent end: a live process child of a parent that ended starts no new work"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-transfer-failure",
+   "scenario": "QA-T14/T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/contract/agent-process-children.contract.test.ts test/contract/agent-native-children.contract.test.ts test/unit/agent-isolation-t14.test.ts",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "process:T14P-F-legacy-revive-(F1)",
+   "scenario": "QA-T14/T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t14.test.ts; bun run test:mutation agent-isolation-t14",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "guard:T14-transfer-wire",
+   "scenario": "QA-T14/unit guard (mutation sentinel): T14 transfer wire"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t14.test.ts; bun run test:mutation agent-isolation-t14",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "guard:T14-transfer-a-child-holds-nothing-its-parent-cannot-give-now",
+   "scenario": "QA-T14/unit guard (mutation sentinel): T14 transfer: a child holds nothing its parent cannot give now"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t14.test.ts; bun run test:mutation agent-isolation-t14",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "guard:T14-transfer-a-refresh-reaches-through",
+   "scenario": "QA-T14/unit guard (mutation sentinel): T14 transfer: a refresh reaches through"
+  },
+  {
+   "task": 14,
+   "attempt": "e2-attempt-2",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-14/attempt-2/evidence.md",
+   "worktreeHead": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t14.test.ts; bun run test:mutation agent-isolation-t14",
+   "candidateEngine": "E2 shipped 5.1.79 revision 3 build 5.1.79-zgw.3 (owned temp root, built from the stock tree) + candidate t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14",
+   "id": "guard:T14-engine-a-second-session-object-holding-the-parent-s-own-id",
+   "scenario": "QA-T14/unit guard (mutation sentinel): T14 engine: a second session object holding the parent's own id"
   }
  ]
 }

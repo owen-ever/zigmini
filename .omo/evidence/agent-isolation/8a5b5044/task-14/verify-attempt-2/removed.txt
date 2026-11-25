@@ -1,0 +1,2 @@
+{"line":"return link.snapshot.state === \"gone\" || !Array.isArray(link.snapshot.models) ? [] : link.snapshot.models;","seen":["2026-11-25T171807 seed2136244367 killedBy=killed"]}
+{"line":"if (force || text !== entry.sent) {","seen":["2026-11-25T171807 seed2136244367 killedBy=killed"]}
