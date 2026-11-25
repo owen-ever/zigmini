@@ -191,6 +191,14 @@ function uiKey(frame: Record<string, unknown>): string {
 	return JSON.stringify([frame.sessionId, frame.id]);
 }
 
+/**
+ * Bug 426: an answer in the long form names the request it answers in `uiRequestId` and carries its own command `id`, so
+ * the engine's reply (the dialog's receipt) comes back to that command. The short form's `id` names both.
+ */
+function answeredUiKey(request: Record<string, unknown>): string {
+	return uiKey({ sessionId: request.sessionId, id: typeof request.uiRequestId === "string" ? request.uiRequestId : request.id });
+}
+
 function forget(link: Link, key: string): void {
 	const prior = link.ui.get(key);
 	if (prior) link.uiBytes -= Buffer.byteLength(prior.line);
@@ -542,11 +550,12 @@ const server = Bun.serve<Link>({
 						return;
 					}
 					if (request.type === "extension_ui_response") {
-						const key = uiKey(request);
+						const key = answeredUiKey(request);
 						const ui = link.ui.get(key);
 						if (!link.ready || !ui) {
 							deliver(link, JSON.stringify({
 								type: "response",
+								...(typeof request.uiRequestId === "string" ? { id: request.id } : {}),
 								command: request.type,
 								success: false,
 								error: "unknown_extension_ui_request",
@@ -576,7 +585,8 @@ const server = Bun.serve<Link>({
 				}
 				if (record(request)) {
 					if (request.type === "extension_ui_response") {
-						if (!link.identity) link.pendingUiWrites.set(uiKey(request), undefined);
+						if (!link.identity) link.pendingUiWrites.set(answeredUiKey(request), undefined);
+						if (typeof request.uiRequestId === "string" && typeof request.id === "string") link.pending.set(request.id, (link.pending.get(request.id) ?? 0) + 1);
 					} else if (typeof request.id === "string") {
 						link.pending.set(request.id, (link.pending.get(request.id) ?? 0) + 1);
 					} else {

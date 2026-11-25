@@ -29,6 +29,8 @@ const FAILOVER = `${SUB}failover.js`;
 // The memory token estimate target (one 1.5 MB minified line) has its own guards in engine-5179-memory-receipts.
 const RECEIPTS_PATCH = `omo-${PIN.omo}-memory-receipts.patch`;
 const RECEIPTS_TARGET = "omo-ai/plugin/extensions/omo.js";
+/** Patches whose only target is the plugin bundle outside this fixture (memory receipts, the bug 429/430 init-deep advisor). */
+const PLUGIN_PATCHES = new Set([RECEIPTS_PATCH, `omo-${PIN.omo}-init-deep-advisor.patch`]);
 // The guards replay PATCHES by position (stage 6 = before long context), so the manifest must start with them; the
 // patches after them (memory receipts, then the later gateway patches with their own guards) follow the manifest.
 
@@ -631,8 +633,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 		}
 		return sources;
 	};
-	// Every manifest patch is replayed in full except memory receipts, whose only target is outside this fixture.
-	const sources = replay(manifest.patches.filter((patch) => patch !== RECEIPTS_PATCH));
+	// Every manifest patch is replayed in full except the plugin patches, whose only target is outside this fixture.
+	const sources = replay(manifest.patches.filter((patch) => !PLUGIN_PATCHES.has(patch)));
 	const beforeLongContext = replay(manifest.patches.slice(0, 6));
 	const read = (map: Map<string, string>) => (path: string) => {
 		const text = map.get(path);

@@ -6,7 +6,7 @@ import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
-import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
+import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
 import { say } from "./server-text.ts";
@@ -30,7 +30,24 @@ type State = {
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
 	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
 	originalInputProtectionVersion?: unknown;
+	/** The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...). */
+	lifecycle?: { state?: unknown } | null;
+	/** The engine's ledger of answered UI requests, newest 64 (bug 426). */
+	answeredUiRequests?: unknown;
 };
+/**
+ * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
+ * monitors). The run goes on; it is neither stopped nor done.
+ */
+export function sessionWaiting(state: State): boolean {
+	const lifecycle = state.lifecycle?.state;
+	return lifecycle === "waiting_children" || lifecycle === "waiting_background";
+}
+export function dialogReceipts(value: unknown): { uiRequestId: string; answerId?: string }[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((item) => record(item) && typeof item.uiRequestId === "string"
+		? [{ uiRequestId: item.uiRequestId, ...(typeof item.answerId === "string" ? { answerId: item.answerId } : {}) }] : []);
+}
 type Entry = NativeReplyEntry & { id: string; type: string; customType?: string; data?: unknown };
 export interface WorkSessionOwner {
 	readonly conv: string;
@@ -40,7 +57,7 @@ export interface WorkSessionOwner {
 }
 type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean };
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
-type StateRead = { isStreaming: boolean; stateReadAt: string; matched: ReadonlySet<string> };
+type StateRead = { isStreaming: boolean; waiting: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
 	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge";
 	requestKey: string;
@@ -60,6 +77,10 @@ export interface WorkRouterOptions {
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
+	/** Bug 426: the session's answered UI requests, read with its state; a dialog card whose answer reply was lost is delivered here. */
+	onDialogAnswers?(owner: WorkSessionOwner, receipts: readonly { uiRequestId: string; answerId?: string }[]): void;
+	/** Bug 419: a `zgw.git_guard_cleared` record of the session (read with its entries): the git guard cards it names close. */
+	onGitGuardCleared?(owner: WorkSessionOwner, value: unknown): void;
 	/** Bug 236: OMO queued an instruction (not a watcher status request) behind the work's running turn. */
 	onInstructionQueued?(owner: WorkSessionOwner): void;
 	onDecisionsChanged?(): void;
@@ -122,13 +143,13 @@ const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details m
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
 	"or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
 /**
- * The work session events Hub owns: UI requests, question resolutions and the native receipts of the extensions. Bug 401:
- * the git guard's dialog receipt (`zgw.git_guard_received`) is one of them, or a work's answered guard card is never delivered.
+ * The work session events Hub owns: UI requests, question resolutions, the native permission evidence and the git guard's
+ * cleared cards (bug 419). An extension dialog's receipt is the engine's reply to the answer (bug 426), not an event.
  */
 export function workUiEvent(event: OmoEvent): boolean {
 	return event.type === "extension_ui_request" || event.type === "question_resolved" ||
 		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied" ||
-			event.name === "zgw.git_guard_received"));
+			event.name === "zgw.git_guard_cleared"));
 }
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
@@ -308,6 +329,12 @@ export class WorkRouter {
 			decisions_remaining: Math.max(0, open.length - DECISION_PAGE) };
 	}
 
+	/** Bug 428: a work row names the decisions that hold back its completion; they are work cards, not main's decisions. */
+	private listRow(work: WorkItem) {
+		const blocking = this.store.requiredWorkDecisionIds(work.id);
+		return { ...workRow(work), ...(blocking.length > 0 ? { blocking_decisions: blocking.slice(0, DECISION_PAGE) } : {}) };
+	}
+
 	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string; sessionId: string } | { role: "work"; work: WorkItem; sessionId: string }> {
 		const { sessions } = await this.omo.command<{ sessions: Session[] }>("list_sessions", { include_workers: true });
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
@@ -380,12 +407,13 @@ export class WorkRouter {
 			if (!entries || !live()) throw new RoutingError("source_session_not_current", 403);
 			const entry = entries.find(reported);
 			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
+			const sessionOwner: WorkSessionOwner = { conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath, sessionId: owner.sessionId };
 			for (const native of entries) {
 				if (native.type === "custom" && (native.customType === "zgw.native_permission_asked" || native.customType === "zgw.native_permission_replied")) {
-					this.store.recordNativePermissionEvidence({
-						conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath,
-					}, native.customType === "zgw.native_permission_asked" ? "asked" : "replied", native.data);
+					this.store.recordNativePermissionEvidence(sessionOwner, native.customType === "zgw.native_permission_asked" ? "asked" : "replied", native.data);
 				}
+				// Bug 419: a card the work's later git settled closes before a completed report is judged.
+				if (native.type === "custom" && native.customType === "zgw.git_guard_cleared") this.options.onGitGuardCleared?.(sessionOwner, native.data);
 			}
 			const update = this.report(owner.work, entry);
 			// The owning worker needs exact durable IDs for an explicit replacement
@@ -424,13 +452,13 @@ export class WorkRouter {
 				if (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError("invalid_cursor", 400);
 				const page = newest.slice(from, from + pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));
 				const more = from + page.length < newest.length;
-				return { works: page.map(workRow), total: works.length, next_cursor: more ? page.at(-1)?.id ?? null : null };
+				return { works: page.map((w) => this.listRow(w)), total: works.length, next_cursor: more ? page.at(-1)?.id ?? null : null };
 			}
 			const unreported = this.store.unreportedWorkUpdates(owner.conv);
 			const merges = await this.merges.status();
 			this.sendNotices(merges.notices);
 			return {
-				...(filter === "active" ? { works: works.filter((w) => !TERMINAL_WORK.has(w.status)).map(workRow) } : {}),
+				...(filter === "active" ? { works: works.filter((w) => !TERMINAL_WORK.has(w.status)).map((w) => this.listRow(w)) } : {}),
 				unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),
 				...this.actionableDecisions(`conv:${owner.conv}`),
 				merge_queue: merges.groups.map(groupView),
@@ -467,7 +495,7 @@ export class WorkRouter {
 			const page = updates.slice(Math.max(0, end - limit), end);
 			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
 				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
-				questions: workQuestions(this.store.allDecisions(`work:${work.id}`)), reconciliationError };
+				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
 			if (p.instructions !== undefined || p.supersedes_command_id !== undefined) throw new RoutingError("invalid_retry", 400);
@@ -704,8 +732,9 @@ export class WorkRouter {
 	private async mainThinkingLevel(conv: string, sessionId: string, sessionPath: string): Promise<string> {
 		let cause: string;
 		try {
-			const state = await this.omo.command<{ thinkingLevel?: unknown; thinkingSelection?: unknown }>("get_state", { sessionId });
-			const live = requestedThinkingLevel(state);
+			const state = await this.omo.command<{ thinkingLevel?: unknown; thinkingSelection?: unknown; thinkingLevelSource?: unknown }>("get_state", { sessionId });
+			// Bug 432: while main runs on a fallback rung, main's level is the one its session file recorded.
+			const live = sessionThinkingLevel(state, sessionPath);
 			if (live) return live;
 			cause = "state_without_level";
 		} catch (error) {
@@ -888,16 +917,19 @@ export class WorkRouter {
 		if (!entries || !this.current(workId, binding)) return;
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
+		const receipts = dialogReceipts(state.answeredUiRequests);
+		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
 				this.store.recordNativePermissionEvidence(binding.owner,
 					entry.customType === "zgw.native_permission_asked" ? "asked" : "replied", entry.data);
 			}
+			if (entry.type === "custom" && entry.customType === "zgw.git_guard_cleared") this.options.onGitGuardCleared?.(binding.owner, entry.data);
 		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
 		if (typeof state.isStreaming === "boolean") {
 			const matched = new Set(this.store.listWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
-			this.lastState.set(workId, { isStreaming: state.isStreaming, stateReadAt, matched });
+			this.lastState.set(workId, { isStreaming: state.isStreaming, waiting: sessionWaiting(state), stateReadAt, matched });
 		}
 		for (const command of this.store.listWorkCommands(workId)) {
 			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
@@ -922,6 +954,8 @@ export class WorkRouter {
 		const observed = this.work(workId);
 		if (state.isStreaming === true && ["submitted", "running", "unknown"].includes(observed.status)) {
 			this.store.observeWork(workId, "running", "streaming_state");
+		} else if (state.isStreaming === false && sessionWaiting(state)) {
+			if (["submitted", "running", "unknown"].includes(observed.status)) this.store.observeWork(workId, "running", "session_waiting");
 		} else if (state.isStreaming === false) {
 			const latest = this.store.listWorkCommands(workId).at(-1);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
@@ -1132,7 +1166,7 @@ export class WorkRouter {
 			omoReady: this.ready,
 			evaluatedAfterDispatch: generation === this.generation,
 			session: refused ? { kind: "refused", retryable: refused.retryable, error: refused.error }
-				: state ? { kind: "readable", isStreaming: state.isStreaming, stateReadAt: state.stateReadAt } : { kind: "unread" },
+				: state ? { kind: "readable", isStreaming: state.isStreaming, waiting: state.waiting, stateReadAt: state.stateReadAt } : { kind: "unread" },
 			lifecycle: this.lifecycle.get(workId) ?? null,
 			children: this.options.children?.(workId) ?? null,
 			openDecisions: this.store.unresolvedWorkDecisions(workId),

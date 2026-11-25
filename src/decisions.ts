@@ -76,6 +76,16 @@ export const DISMISSED_REASONS: Readonly<Record<string, Text>> = {
 	user_dismissed: { en: "Deleted from the inbox", ko: "확인함에서 삭제했습니다" },
 };
 
+/** Bug 419: chat card footer of a git guard card closed because the same session's git later went through there. */
+export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and the security check passed", ko: "작업이 git을 다시 실행해 보안검사를 통과해서 닫았습니다" };
+
+/** Bug 419: the cards a `zgw.git_guard_cleared` record names (tool call and card title); anything else names none. */
+export function guardClearedCards(value: unknown): { toolCallId: string; title: string }[] {
+	if (!record(value) || !Array.isArray(value.cards)) return [];
+	return value.cards.flatMap((card) => record(card) && typeof card.toolCallId === "string" && typeof card.title === "string"
+		? [{ toolCallId: card.toolCallId, title: card.title }] : []);
+}
+
 export function parseDecisionDismiss(value: unknown): number {
 	if (!record(value) || Object.keys(value).some((key) => key !== "expectedRevision") ||
 		typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1) {
@@ -531,17 +541,19 @@ export class DecisionService {
 	}
 
 	/**
-	 * Work 4e1eada5: an extension dialog has no native receipt, so the git guard extension reports that it received the
-	 * answer of its own card (`zgw.git_guard_received` with the card title). The newest answered select of that session
-	 * with that title is then delivered instead of waiting into receipt_unknown.
+	 * Bug 426: the engine's receipt of an extension dialog answer (select, confirm, input, editor of any extension). It is
+	 * the engine's reply to the answer command, or, when that reply was lost, the session's answered-request ledger
+	 * (`get_state.answeredUiRequests`). A receipt counts only for the card's own request and its own submission.
 	 */
-	extensionDialogReceived(owner: DecisionOwner, value: unknown): void {
-		if (this.stopped || !record(value) || typeof value.title !== "string") return;
-		const decision = this.store.allDecisions(owner.scope).filter((d) => d.sourceSessionPath === owner.sessionPath && d.method === "select" &&
-			!d.permission && (d.status === "submitted" || (d.status === "needs_review" && d.reason === "receipt_unknown")) &&
-			record(d.payload) && d.payload.title === value.title).at(-1);
-		if (!decision) return;
-		this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "extension_dialog_receipt" });
+	dialogAnswersReceived(owner: DecisionOwner, receipts: readonly { readonly uiRequestId: string; readonly answerId?: string }[]): void {
+		if (this.stopped) return;
+		for (const receipt of receipts) {
+			const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: receipt.uiRequestId });
+			if (!decision || decision.method === "question" || decision.permission || decision.answerRoute !== "live_response" ||
+				decision.submissionId === null || decision.submissionId !== receipt.answerId ||
+				!(decision.status === "submitted" || (decision.status === "needs_review" && decision.reason === "receipt_unknown"))) continue;
+			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "dialog_receipt" });
+		}
 		this.refresh();
 	}
 
@@ -587,6 +599,26 @@ export class DecisionService {
 		});
 		if (decision.submissionId !== null) this.review(decision.id, "receipt_unknown");
 		this.refresh();
+	}
+
+	/**
+	 * Bug 419: the git guard closes its cards whose refused git the same session later ran again with a passing check (it
+	 * fixed the files, or the check works again). A card is the session's unanswered select of that tool call and title;
+	 * an answer on its way (submitted) keeps its receipt path. Returns the closed cards; the caller ends their open dialogs.
+	 */
+	guardCardsCleared(owner: DecisionOwner, value: unknown): Decision[] {
+		if (this.stopped) return [];
+		const cards = guardClearedCards(value);
+		const closed: Decision[] = [];
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			const payload = record(decision.payload) ? decision.payload : {};
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "select" || decision.permission ||
+				!unresolved(decision) || decision.status === "submitted" ||
+				!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;
+			closed.push(this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_cleared" }));
+		}
+		if (closed.length > 0) this.refresh();
+		return closed;
 	}
 
 	syncQuestions(owner: DecisionOwner, ids: ReadonlySet<string>): void {
@@ -692,7 +724,7 @@ export class DecisionService {
 								// A deleted item the user had answered keeps showing that answer; otherwise it reads as cancelled.
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
-									? { kind: "cancel", reason: decision.reason, supersededBy: decision.supersededBy }
+									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
 						this.options.onHistory?.(event);

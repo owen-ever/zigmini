@@ -3325,6 +3325,20 @@ export class Store {
 	}
 
 	/**
+	 * Bug 427: decisions of one work that need a person now: unanswered (pending) or answered but not confirmed (needs_review).
+	 * A submitted decision was answered and waits for the engine's receipt; nobody can act on it.
+	 */
+	awaitingWorkDecisions(workId: string): number {
+		return this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')").get(workId)?.n ?? 0;
+	}
+
+	/** The decisions that hold back a work's completion: required, unresolved, not an expired unanswered question (bug 428). */
+	requiredWorkDecisionIds(workId: string): string[] {
+		return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)
+			.all(workId).map((row) => row.id);
+	}
+
+	/**
 	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
 	 */
@@ -3527,13 +3541,13 @@ export class Store {
 				throw new WorkStoreError("question_without_decision", [workId]);
 			}
 			if (status === "completed" && status !== work.status) {
-				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`).all(workId);
+				const required = this.requiredWorkDecisionIds(workId);
 				if (required.length > 0) {
 					this.db.query("UPDATE work_items SET status = 'waiting_input', status_reason = 'required_decisions_pending', updated_at = ? WHERE id = ?")
 						.run(new Date().toISOString(), workId);
 					// Commit the positive receipt and waiting_input, but not completion or its cursor.
 					// Throw only after the transaction commits, as for unresolved commands below.
-					return new WorkStoreError("required_decisions_pending", required.map((decision) => decision.id));
+					return new WorkStoreError("required_decisions_pending", required);
 				}
 			}
 			if (accepted && report.kind === "completed" && current) {
@@ -3882,7 +3896,10 @@ export class Store {
 						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved." +
 							(consumableDialog(decision)
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
-								: "")
+								// Bug 419: an unanswered guard card closes by the guard's own pass, not by a report.
+								: decision.method === "select" && decision.submissionId === null
+									? " If this card is a git security guard card whose tool call already ended without an answer, no replacement exists and answer_consumed does not apply: fix the files if needed and run the same git command again. The card closes when the check passes."
+									: "")
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,

@@ -328,6 +328,8 @@ export interface ScanReport {
 	readonly revision: number | null;
 	readonly freshness: ScanFreshness | null;
 	readonly counts: ScanResult["counts"] | null;
+	/** Bug 381: why a run failed (a ScanError code such as baseline_probe_failed, never a value or path); null otherwise. */
+	readonly error: string | null;
 }
 
 /** Remove complete values before escaping terminal controls; never leave a value prefix. */
@@ -393,7 +395,7 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 		if (typeof options === "string") { deps.err(`${options}\n${scanHelp(deps.lang)}`); return 2; }
 		if (options.help) { deps.out(scanHelp(deps.lang)); return 0; }
 		let phase: "input" | "baseline" | "revision" | "execution" = "input";
-		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null };
+		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null, error: null };
 		let result: R | null = null;
 		let code: ScanExitCode;
 		try {
@@ -413,6 +415,7 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 		} catch (error) {
 			code = phase === "baseline" || phase === "revision" ? (error instanceof ScanError ? error.exitCode : 2) : 2;
 			const reason = error instanceof ScanError ? error.code : `scan_${phase}_failed`;
+			report = { ...report, error: reason };
 			deps.err(`${TEXT[deps.lang].error}: ${reason}\n`);
 		}
 		// Failed input validation must not send a report to an unvalidated or forbidden output path.

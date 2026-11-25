@@ -11,7 +11,7 @@ interface Modules { readonly scan: typeof import("../../src/cli/scan.ts") }
 const TERM = ["zorb", "lax"].join("");
 const HOME = ["", "Users", "fixture"].join("/");
 const COMPLETE: ScanReport = { status: "complete", didScan: true, source: "baseline", revision: 7,
-	freshness: "unchecked_offline", counts: { total: 2 } };
+	freshness: "unchecked_offline", counts: { total: 2 }, error: null };
 
 export function reportResult(): RepositoryScanResult {
 	return { findings: [
@@ -123,6 +123,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(summary, { type: "summary", status: code === 3 ? "not_scanned" : code === 2 ? "incomplete" : "complete",
 				didScan: code !== 3, source: "baseline", revision: 7, freshness: code === 3 ? "stale" : "verified",
 				counts: code >= 2 ? null : { total: result.counts.total, byRule: code === 0 ? {} : { "private-list": 2 } },
+				error: code === 3 ? "baseline_stale" : code === 2 ? "read_failed" : null,
 				allowedRepo: code >= 2 ? null : 3, hashes: code >= 2 ? null : "absent" });
 		}
 	} },
@@ -133,7 +134,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 			report: (report, input, result) => { rendered.push(scan.renderScanReport(report, input, result)); },
 		}), 3);
 		deepStrictEqual(JSON.parse(rendered[0] ?? ""), { type: "summary", status: "not_scanned", didScan: false,
-			source: null, revision: null, freshness: null, counts: null, allowedRepo: null, hashes: null });
+			source: null, revision: null, freshness: null, counts: null, error: "baseline_missing", allowedRepo: null, hashes: null });
 		strictEqual(h.errors.length, 1);
 	} },
 	{ name: "out-exclusive-create-keeps-existing-files-and-symlink-targets", run: async ({ scan }) => {

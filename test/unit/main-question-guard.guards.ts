@@ -66,6 +66,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(got[1]!.questions, ["Q6"]);
 		strictEqual(got[0]!.status, "delivered");
 	} },
+	{ name: "bug-428-a-dialog-card-is-listed-by-its-title-method-and-reason", run: (m) => {
+		const dialog = decision({ method: "select", payload: { title: "Init-deep", options: ["Run now"] }, status: "needs_review", reason: "receipt_unknown" });
+		const [got] = m.workQuestions([dialog]);
+		deepStrictEqual([got!.questions, got!.method, got!.reason, got!.blocks_completion], [["Init-deep"], "select", "receipt_unknown", false]);
+		deepStrictEqual(m.summarizeQuestion(decision({ payload: { title: "Untitled question" } })).questions, []);
+		deepStrictEqual(m.summarizeQuestion(decision({ method: "confirm", payload: { title: 7 } })).questions, []);
+	} },
+	{ name: "bug-428-cards-that-block-completion-come-first-and-are-marked", run: (m) => {
+		const old = decision({ method: "select", createdAt: "2026-11-19T00:00:00.000Z", payload: { title: "Old" } });
+		const newer = Array.from({ length: 6 }, (_, i) => decision({ createdAt: `2026-11-19T00:01:0${i}.000Z` }));
+		const got = m.workQuestions([old, ...newer], new Set([old.id]));
+		deepStrictEqual(got.map((q) => q.decision_id), [old.id, newer[5]!.id, newer[4]!.id, newer[3]!.id, newer[2]!.id]);
+		deepStrictEqual(got.map((q) => q.blocks_completion), [true, false, false, false, false]);
+		deepStrictEqual(m.workQuestions([old, ...newer]).map((q) => q.decision_id)[0], newer[5]!.id);
+	} },
 	{ name: "summary-clips-at-two-hundred-and-lists-five-questions", run: (m) => {
 		const many = Array.from({ length: 6 }, (_, i) => ({ question: i === 0 ? "z".repeat(200) : i === 1 ? "z".repeat(201) : `q${i}` }));
 		const s = m.summarizeQuestion(decision({ payload: { questions: many } }));

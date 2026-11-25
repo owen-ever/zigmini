@@ -66,6 +66,8 @@ class FakeOmo {
 	}
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		this.commands.push({ type, params });
+		// Bug 426: a person's dialog answer is a command (its reply is the receipt); it is on the wire like a sent frame.
+		if (type === "extension_ui_response") this.sent.push({ type, ...params });
 		for (const w of [...this.waiters]) {
 			if (this.commands.filter((c) => c.type === w.type).length >= w.count) {
 				this.waiters.splice(this.waiters.indexOf(w), 1);
@@ -1042,7 +1044,7 @@ describe("Hub (native omo RPC)", () => {
 		expect(req?.data).toMatchObject({ permission: true, method: "select", detail: "File: a.txt" });
 		const actionId = (req?.data as { actionId: string }).actionId;
 		expect(hub.answerAction({ actionId, value: "Deny" })).toBe(true);
-		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "ui-7", sessionId: "rpc-1", value: "Deny" }]);
+		expect(omo.sent).toEqual([{ type: "extension_ui_response", uiRequestId: "ui-7", sessionId: "rpc-1", value: "Deny" }]);
 		expect(events.at(-1)?.type).toBe("action.resolved");
 	});
 
@@ -1055,8 +1057,8 @@ describe("Hub (native omo RPC)", () => {
 		hub.answerAction({ actionId: c ?? "", confirmed: true });
 		hub.answerAction({ actionId: i ?? "", value: "아직 안 돼" });
 		expect(omo.sent).toEqual([
-			{ type: "extension_ui_response", id: "c1", sessionId: "rpc-1", confirmed: true },
-			{ type: "extension_ui_response", id: "i1", sessionId: "rpc-1", value: "아직 안 돼" },
+			{ type: "extension_ui_response", uiRequestId: "c1", sessionId: "rpc-1", confirmed: true },
+			{ type: "extension_ui_response", uiRequestId: "i1", sessionId: "rpc-1", value: "아직 안 돼" },
 		]);
 	});
 
@@ -1209,7 +1211,7 @@ describe("Hub (native omo RPC)", () => {
 		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "stale-confirm", method: "confirm", title: "Stale?" });
 		expect(events.filter((event) => event.type === "action.request")).toHaveLength(1);
 		expect(hub.answerAction({ actionId: selectId, value: "A" })).toBe(true);
-		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-select", sessionId: "rpc-worker-new", value: "A" });
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", uiRequestId: "source-select", sessionId: "rpc-worker-new", value: "A" });
 
 		const confirm = { type: "extension_ui_request", sessionId: currentOwner.sessionId, id: "source-confirm", method: "confirm", title: "Continue?" };
 		hub.handleScopedUiRequest(currentOwner, confirm);
@@ -1223,7 +1225,7 @@ describe("Hub (native omo RPC)", () => {
 		hub.handleScopedUiRequest(reconnectedOwner, { ...confirm, sessionId: reconnectedOwner.sessionId });
 		expect(events.filter((event) => event.type === "action.request")).toHaveLength(2);
 		expect(hub.answerAction({ actionId: "source-confirm", confirmed: true })).toBe(true);
-		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-confirm", sessionId: "rpc-worker-reconnected", confirmed: true });
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", uiRequestId: "source-confirm", sessionId: "rpc-worker-reconnected", confirmed: true });
 		expect((hub.snapshot().approvals as unknown[])).toEqual([]);
 	});
 
@@ -1244,7 +1246,7 @@ describe("Hub (native omo RPC)", () => {
 		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "mixed"), confirmed: true })).toBe(true);
 		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "mixed"), cancel: true })).toBe(true);
 		expect(omo.sent).toEqual([
-			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-1", confirmed: true },
+			{ type: "extension_ui_response", uiRequestId: "mixed", sessionId: "rpc-1", confirmed: true },
 			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-worker", cancelled: true },
 		]);
 	});
@@ -1309,7 +1311,7 @@ describe("Hub (native omo RPC)", () => {
 			title: "Confirm",
 		});
 		expect(hub.answerAction({ actionId: "live-confirm", confirmed: true })).toBe(true);
-		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "live-confirm", sessionId: "rpc-worker-new", confirmed: true });
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", uiRequestId: "live-confirm", sessionId: "rpc-worker-new", confirmed: true });
 	});
 
 	test("connecting with no unfinished turn opens no session", () => {

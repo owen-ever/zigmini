@@ -1,0 +1,35 @@
+# Bug 430 end to end: before and after (2026-11-25 KST)
+
+Test: test/contract/init-deep-run-claim.contract.test.ts with the scripted model test/fixtures/init-deep-model.ts.
+Isolated gateway (own port and temp home), real bridge, contract engine. Clean env -i, run through `bun run heavy test`.
+Command: bun test/fixtures/contract-engine.ts && bun test --timeout 600000 ./test/contract/init-deep-run-claim.contract.test.ts
+
+Work A starts init-deep in a repository (case 1: its instruction, an explicit run; case 2: the advisor's Run now in
+the work's Init-deep card). The model holds A's next reply until the test writes the go file, so A's run is in
+progress. Work B in the same repository then reads the init-deep skill. Expected: B does not start a second run and
+gets the handover of A's AGENTS.md result for the same HEAD.
+
+## Before: origin/dev 5797eeae tree (manifest revision 2, engine 5.1.79-zgw.2) with the new test and fixture
+
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"hold","late":"ran"}
+(fail) ... an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"idle","late":"ran"}
+(fail) ... an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result
+Ran 2 tests across 1 file. [24.71s]  EXIT 1
+
+Tool result order in each failed session dump (B read the skill and reported while A's run was still held):
+- case 1: hold_r, late_r, late_rep, hold_w1, hold_w2, hold_rep
+- case 2: idle_r, late_r, late_rep, idle_w1, idle_w2, idle_rep
+So two init-deep runs were in progress in one repository at the same time (bug 430 reproduced in both orders).
+
+An earlier before run (not used as evidence) had a fixture defect: its hold step called a `bash` tool the engine does
+not have ("Tool bash not found"), so A ended at once and the runs did not overlap. The fixture now holds the model reply.
+
+## After: this branch (manifest revision 3, engine 5.1.79-zgw.3)
+
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"hold","late":"handover"}
+(pass) ... an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result [22768.10ms]
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"idle","late":"handover"}
+(pass) ... an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result [10758.15ms]
+Ran 2 tests across 1 file. [33.55s]  EXIT 0
+Cleanup (both runs, both cases): gateway, bridge, native engine, fake model, temp repository.

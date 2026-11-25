@@ -1,0 +1,234 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 1046475502,
+  "count": 20,
+  "candidates": 298,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message: error.message }, prevTgz, log, phase, bun, finish });": "Bug 299: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 2221,
+  "results": [
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return null;",
+      "file": "src/update/target.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: {",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 135,
+      "operator": "logical-flip",
+      "before": "\tif (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "after": "\tif (confirmSchema !== undefined || typeof confirmSchema !== \"boolean\") return null;",
+      "killedBy": "a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (version !== undefined && typeof version !== \"string\") return null;",
+      "file": "src/update/request.ts",
+      "line": 133,
+      "operator": "equality-flip",
+      "before": "\tif (version !== undefined && typeof version !== \"string\") return null;",
+      "after": "\tif (version === undefined && typeof version !== \"string\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 136,
+      "operator": "logical-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version === undefined && version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (force !== undefined && typeof force !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\tif (force !== undefined && typeof force !== \"boolean\") return null;",
+      "after": "",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: {\"force\":\"yes\"}",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (engine !== null && manifestText != null) {",
+      "file": "src/update/target.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\tif (engine !== null && manifestText != null) {",
+      "after": "\tif (engine === null && manifestText != null) {",
+      "killedBy": "the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#const noticeChanged = input.consent?.noticeVersion !== notice.version;",
+      "file": "src/update/request.ts",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\tconst noticeChanged = input.consent?.noticeVersion !== notice.version;",
+      "after": "\tconst noticeChanged = input.consent?.noticeVersion === notice.version;",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (force !== undefined && typeof force !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\tif (force !== undefined && typeof force !== \"boolean\") return null;",
+      "after": "\tif (force === undefined && typeof force !== \"boolean\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (incompatible !== null) return incompatible;",
+      "file": "src/update/request.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\tif (incompatible !== null) return incompatible;",
+      "after": "\tif (incompatible === null) return incompatible;",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#if (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: \"declined\", message: say(DECLINED) } };",
+      "file": "src/update/request.ts",
+      "line": 214,
+      "operator": "boolean-flip",
+      "before": "\tif (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: \"declined\", message: say(DECLINED) } };",
+      "after": "\tif (answer.normalize(\"NFC\") !== CONSENT_WORD) return { status: 400, body: { ok: true, code: \"declined\", message: say(DECLINED) } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/update/target.ts#return-change#0#if (text === null) return null;",
+      "file": "src/update/target.ts",
+      "line": 87,
+      "operator": "return-change",
+      "before": "\tif (text === null) return null;",
+      "after": "\tif (text === null) return \"context_changed\";",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: null",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/update/target.ts#return-change#0#if (typeof pin.omo !== \"string\") return null;",
+      "file": "src/update/target.ts",
+      "line": 90,
+      "operator": "return-change",
+      "before": "\t\tif (typeof pin.omo !== \"string\") return null;",
+      "after": "\t\tif (typeof pin.omo !== \"string\") return \"context_changed\";",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: {\"omo\":5}",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (noticeChanged && !pendingMatches(input.pending, notice)) {",
+      "file": "src/update/request.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (noticeChanged && !pendingMatches(input.pending, notice)) {",
+      "after": "\tif (noticeChanged || !pendingMatches(input.pending, notice)) {",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return { status: 502, body: { ok: false, code: \"target_unavailable\", message } };",
+      "file": "src/update/request.ts",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { status: 502, body: { ok: false, code: \"target_unavailable\", message } };",
+      "after": "",
+      "killedBy": "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded: undefined is not an object (evaluating 'input.target.version')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return { omo: pin.omo, threadSchema: typeof pin.threadSchema === \"number\" && Number.isInteger(pin.threadSchema) ? pin.threadSchema : null };",
+      "file": "src/update/target.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { omo: pin.omo, threadSchema: typeof pin.threadSchema === \"number\" && Number.isInteger(pin.threadSchema) ? pin.threadSchema : null };",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (download === null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "file": "src/update/target.ts",
+      "line": 129,
+      "operator": "negation-removal",
+      "before": "\tif (download === null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "after": "\tif (download === null || download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지를 받지 못했습니다",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#if (probe?.omo !== \"ready\" || probe.version !== request.to) {",
+      "file": "src/update/helper.ts",
+      "line": 202,
+      "operator": "logical-flip",
+      "before": "\t\tif (probe?.omo !== \"ready\" || probe.version !== request.to) {",
+      "after": "\t\tif (probe?.omo !== \"ready\" && probe.version !== request.to) {",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: false == true",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#return await rollback(request, deps, { failure, prevTgz, log, phase, bun, finish });",
+      "file": "src/update/helper.ts",
+      "line": 214,
+      "operator": "statement-deletion",
+      "before": "\treturn await rollback(request, deps, { failure, prevTgz, log, phase, bun, finish });",
+      "after": "",
+      "killedBy": "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore: another engine failure keeps the full rollback",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (input.running) return refuse(\"in_progress\", say(IN_PROGRESS));",
+      "file": "src/update/request.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\tif (input.running) return refuse(\"in_progress\", say(IN_PROGRESS));",
+      "after": "",
+      "killedBy": "precheck-refuses-checkout-running-and-same-version-in-that-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#if (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(say(SAVE_FAILED, { detail: tail(out.stderr || out.stdout) }));",
+      "file": "src/update/helper.ts",
+      "line": 165,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(say(SAVE_FAILED, { detail: tail(out.stderr || out.stdout) }));",
+      "after": "\t\t\t\tif (out.code !== 0 && !existsSync(prevTgz)) throw new StepError(say(SAVE_FAILED, { detail: tail(out.stderr || out.stdout) }));",
+      "killedBy": "a-pack-that-writes-no-tarball-stops-and-a-failed-restart-of-the-old-version-is-not-a-rollback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

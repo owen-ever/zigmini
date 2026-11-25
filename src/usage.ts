@@ -1,12 +1,19 @@
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { say, type Text } from "./server-text.ts";
 
 /**
- * `/usage` (improvement 30): the gateway answers it with a notice and never forwards it to omo. It reads the agent
- * folder's `auth.json` and `credential-pool-state.json` read-only, the way omo-usage 0.1.0 (MIT, orientpine) does,
- * and asks each account's provider usage API in parallel. Tokens, emails and account ids never leave this module:
- * the report names an account by its slot name only.
+ * `/usage` (improvement 30, bug 433): the gateway answers it with a notice and never forwards it to omo. It lists the
+ * accounts of the agent folder's `auth.json` (names and pins only), reads `credential-pool-state.json` for the last use,
+ * and asks each provider's usage API itself, the way omo-usage 0.1.0 (MIT, orientpine) does. The token comes from
+ * `auth.json`, or, for a Claude account signed in through the Claude CLI (`store: "claude-cli"`, engine 5.1.79), from the
+ * CLI's own credential store for that account's config dir. Tokens are read as they stand and never refreshed: a refresh
+ * would replace the token the CLI holds. Tokens, emails and account ids never leave this module: the report names an
+ * account by its slot name only.
  */
 const USAGE_DESCRIPTION: Text = { en: "View usage for signed-in model accounts (answered by the gateway)", ko: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)" };
 export const USAGE_COMMAND = { name: "usage", get description() { return say(USAGE_DESCRIPTION); }, source: "extension" };
@@ -72,22 +79,27 @@ export interface UsageRow {
 	readonly pinned: boolean;
 	/** limited: HTTP 429; the windows are the last ones seen for this slot, as omo-usage keeps them. */
 	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported";
-	/** Why a lookup failed: an HTTP status or a fixed phrase, never a server message. */
+	/** Why a lookup failed: an HTTP status or a fixed phrase, never a provider server message. */
 	readonly detail?: string;
 	readonly windows: readonly UsageWindow[];
 	readonly lastUsedAt?: number;
 }
 
+interface Credential {
+	readonly access: string | null;
+	readonly expires: number | null;
+}
+
 interface Account {
 	readonly provider: string;
-	/** The slot name in auth.json; used for the pool and pin lookups only, never shown when it looks like an email. */
+	/** The slot name in auth.json; used for the pool lookup only, never shown when it looks like an email. */
 	readonly name: string;
 	readonly slot: string;
 	readonly pinned: boolean;
 	readonly kind: UsageKind | null;
-	readonly access: string | null;
+	/** The auth.json token, or the Claude CLI config dir whose credential store holds it. */
+	readonly credential: Credential | { readonly cliDir: string };
 	readonly accountId: string | null;
-	readonly expires: number | null;
 }
 
 type Json = Record<string, unknown>;
@@ -119,31 +131,76 @@ function jwtAccountId(token: string): string | null {
 	}
 }
 
+/** The engine keeps a Claude CLI account in `<agent dir>/anthropic-subscription-claude/<dirId>` and refuses any other id shape. */
+const CLAUDE_CLI_DIR_ID = /^[0-9a-f]{32}$/;
+
 /** One account per slot: a provider entry with `accounts[]` is a pool, any other entry is the single slot `default`. */
-function readAccounts(auth: unknown): Account[] {
+function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 	const accounts: Account[] = [];
 	for (const [provider, value] of Object.entries(record(auth) ?? {})) {
 		const entry = record(value);
 		if (!entry) continue;
+		const kind = Object.hasOwn(USAGE_PROVIDERS, provider) ? USAGE_PROVIDERS[provider]! : null;
 		const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: "default" }];
 		pool.forEach((raw, index) => {
 			const account = record(raw);
 			if (!account) return;
 			const name = text(account.name) ?? "default";
-			const access = text(account.access);
+			const dirId = kind === "claude" && account.store === "claude-cli" ? text(account.dirId) : null;
+			const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, "anthropic-subscription-claude", dirId) : null;
 			accounts.push({
 				provider,
 				name,
 				slot: name.includes("@") ? say({ en: "Account {number}", ko: "계정 {number}" }, { number: index + 1 }) : name,
 				pinned: text(entry.pinned) === name,
-				kind: Object.hasOwn(USAGE_PROVIDERS, provider) ? USAGE_PROVIDERS[provider]! : null,
-				access,
-				accountId: access ? jwtAccountId(access) ?? text(entry.accountId) : null,
-				expires: finite(account.expires),
+				kind,
+				credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },
+				accountId: text(entry.accountId),
 			});
 		});
 	}
 	return accounts;
+}
+
+/** The Keychain item Claude Code (2.1.x) keeps a `CLAUDE_CONFIG_DIR=<dir>` login in: the first 8 hex digits of the dir's SHA-256. */
+export function claudeCliKeychainService(configDir: string): string {
+	return `Claude Code-credentials-${createHash("sha256").update(configDir.normalize("NFC")).digest("hex").slice(0, 8)}`;
+}
+
+/** Claude Code's Keychain account: `$USER`, else the OS user name; a name with other characters becomes its fixed fallback. */
+function keychainAccount(): string {
+	let name: string;
+	try {
+		name = process.env.USER || userInfo().username;
+	} catch {
+		name = "claude-code-user";
+	}
+	return /^[a-zA-Z0-9._-]+$/.test(name) ? name : "claude-code-user";
+}
+
+/**
+ * Reads one generic password with `/usr/bin/security`, the tool Claude Code itself writes and reads its items with, so the
+ * item's access list already allows it and macOS asks nothing. The value goes to the caller only; errors are dropped.
+ */
+function readKeychain(service: string): Promise<string | null> {
+	return new Promise((resolve) => {
+		execFile("/usr/bin/security", ["find-generic-password", "-a", keychainAccount(), "-w", "-s", service], { encoding: "utf8", timeout: 5_000 },
+			(error, stdout) => resolve(error ? null : stdout.trim() || null));
+	});
+}
+
+/** The Claude CLI keeps a login in the macOS Keychain and in `<config dir>/.credentials.json` elsewhere. */
+async function cliCredential(configDir: string, deps: UsageDeps): Promise<Credential> {
+	const raw = (deps.platform ?? process.platform) === "darwin"
+		? await (deps.keychain ?? readKeychain)(claudeCliKeychainService(configDir))
+		: await readFile(join(configDir, ".credentials.json"), "utf8").catch(() => null);
+	let oauth: Json | null = null;
+	try {
+		oauth = record(record(JSON.parse(raw ?? ""))?.claudeAiOauth);
+	} catch {
+		oauth = null;
+	}
+	return { access: text(oauth?.accessToken), expires: finite(oauth?.expiresAt) };
 }
 
 /** `providers.<p>.lanes.<lane>.slots.<slot>.lastSuccessAt`, newest per provider/slot. */
@@ -177,15 +234,27 @@ function spanLabel(seconds: number): string {
 	return seconds >= 86_400 ? `${Math.round(seconds / 86_400)}d` : `${Math.round(seconds / 3_600)}h`;
 }
 
+const CLAUDE_LIMIT_LABELS: Readonly<Record<string, string>> = { session: "5h", weekly_all: "7d" };
+
+/**
+ * `limits[]` when the API sends it, else the `five_hour`, `seven_day` and `seven_day_<model>` fields. A model window is
+ * `7d <model>`, the label the engine's `/claude-account` list uses for it.
+ */
 function claudeWindows(payload: unknown): UsageWindow[] {
 	const root = record(payload);
-	const five = record(root?.five_hour);
-	const week = record(root?.seven_day);
-	const windows = [...windowOf("5h", five?.utilization, epoch(five?.resets_at)), ...windowOf("7d", week?.utilization, epoch(week?.resets_at))];
+	const windows: UsageWindow[] = [];
 	for (const raw of Array.isArray(root?.limits) ? root.limits : []) {
 		const limit = record(raw);
+		const kind = text(limit?.kind);
 		const model = text(record(record(limit?.scope)?.model)?.display_name);
-		if (limit?.kind === "weekly_scoped" && model) windows.push(...windowOf(model, limit.percent, epoch(limit.resets_at)));
+		const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === "weekly_scoped" && model ? `7d ${model.toLowerCase()}` : null;
+		if (label) windows.push(...windowOf(label, limit?.percent, epoch(limit?.resets_at)));
+	}
+	if (windows.length > 0) return windows;
+	for (const [key, value] of Object.entries(root ?? {})) {
+		const label = key === "five_hour" ? "5h" : key === "seven_day" ? "7d" : key.startsWith("seven_day_") ? `7d ${key.slice("seven_day_".length)}` : null;
+		const win = record(value);
+		if (label && win) windows.push(...windowOf(label, win.utilization, epoch(win.resets_at)));
 	}
 	return windows;
 }
@@ -258,10 +327,11 @@ function windowsOf(kind: UsageKind, payload: unknown, now: number): UsageWindow[
 	return kimiWindows(payload);
 }
 
-function headersFor(account: Account): Record<string, string> {
-	const headers: Record<string, string> = { Authorization: `Bearer ${account.access}`, "User-Agent": "zigmini-gateway" };
-	if (account.kind === "claude") headers["anthropic-beta"] = "oauth-2025-04-20";
-	if (account.kind === "codex" && account.accountId) headers["ChatGPT-Account-Id"] = account.accountId;
+function headersFor(account: Account, kind: UsageKind, access: string): Record<string, string> {
+	const headers: Record<string, string> = { Authorization: `Bearer ${access}`, "User-Agent": "zigmini-gateway" };
+	if (kind === "claude") headers["anthropic-beta"] = "oauth-2025-04-20";
+	const accountId = kind === "codex" ? jwtAccountId(access) ?? account.accountId : null;
+	if (accountId) headers["ChatGPT-Account-Id"] = accountId;
 	return headers;
 }
 
@@ -269,16 +339,22 @@ export interface UsageDeps {
 	readonly fetch?: typeof fetch;
 	readonly endpoints?: Readonly<Record<UsageKind, string>>;
 	readonly timeoutMs?: number;
+	/** The agent folder; a Claude CLI account's config dir sits in it. Without it such an account has no token. */
+	readonly dir?: string;
+	/** Picks the Claude CLI credential store: the Keychain on `darwin`, the config dir's file elsewhere. */
+	readonly platform?: string;
+	readonly keychain?: (service: string) => Promise<string | null>;
 }
 
 async function lookup(account: Account, now: number, deps: UsageDeps): Promise<UsageRow> {
 	const base = { provider: account.provider, slot: account.slot, pinned: account.pinned, windows: [] };
 	if (account.kind === null) return { ...base, status: "unsupported" };
-	if (account.expires !== null && account.expires <= now) return { ...base, status: "expired" };
-	if (account.access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
+	const { access, expires } = "cliDir" in account.credential ? await cliCredential(account.credential.cliDir, deps) : account.credential;
+	if (expires !== null && expires <= now) return { ...base, status: "expired" };
+	if (access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
 	try {
 		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[account.kind], {
-			headers: headersFor(account),
+			headers: headersFor(account, account.kind, access),
 			redirect: "error",
 			signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
 		});
@@ -294,7 +370,7 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 /** `last` holds each slot's newest windows (key provider/name); a 429 shows them, and without them the slot failed. */
 export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
-	return Promise.all(readAccounts(auth).map(async (account) => {
+	return Promise.all(readAccounts(auth, deps.dir).map(async (account) => {
 		const key = `${account.provider}/${account.name}`;
 		let row = await lookup(account, now, deps);
 		if (row.status === "ok") last.set(key, row.windows);
@@ -313,6 +389,11 @@ function stamp(ms: number, timeZone: string | undefined): string {
 	return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
+function describeWindow(window: UsageWindow, timeZone: string | undefined): string {
+	const remaining = say(USAGE_TEXT.remaining, { label: window.label === "기간" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining });
+	return window.resetsAt === null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;
+}
+
 export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string): string {
 	if (rows.length === 0) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.noAccounts)}`;
 	const lines = [say(USAGE_TEXT.title)];
@@ -320,7 +401,7 @@ export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string):
 		const name = say(USAGE_TEXT.account, { slot: row.slot, provider: row.provider, pinned: row.pinned ? say(USAGE_TEXT.pinned) : "" });
 		let body: string;
 		if (row.status === "ok" || row.status === "limited") {
-			body = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === "기간" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt === null ? "" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(" · ");
+			body = row.windows.map((window) => describeWindow(window, timeZone)).join(" · ");
 			if (row.status === "limited") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
 		} else if (row.status === "failed") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
 		else body = say(USAGE_TEXT[row.status]);
@@ -344,12 +425,7 @@ function readJson(path: string): { value: unknown } | { missing: true } | { brok
 	}
 }
 
-export function createUsageReport(deps: UsageDeps & {
-	dir: string;
-	inContainer: boolean;
-	now?: () => number;
-	timeZone?: string;
-}): () => Promise<string> {
+export function createUsageReport(deps: UsageDeps & { dir: string; inContainer: boolean; now?: () => number; timeZone?: string }): () => Promise<string> {
 	const last = new Map<string, readonly UsageWindow[]>();
 	return async () => {
 		if (deps.inContainer) return `${say(USAGE_TEXT.title)}\n${say(USAGE_UNAVAILABLE)}`;

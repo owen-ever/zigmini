@@ -77,6 +77,22 @@ function setup(config: Partial<WatchConfig> = {}) {
 	return { store, watcher, calls, start, event, verdict, latest, report, alerts };
 }
 
+test("an answered card waiting for its engine receipt is not input waiting; an unanswered or review card is (bug 427)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	const work = t.store.getWork(id)!;
+	let card = t.store.createDecision({ ownerConv: "main", scope: `work:${id}`, workId: id, sourceSessionPath: work.sessionPath,
+		sourceRequestId: "init-deep", method: "select", payload: { title: "Init-deep", options: ["Run now"] }, bindingState: "live" });
+	expect(t.verdict(id)).toMatchObject({ state: "waiting_input", reason: "decision_pending" });
+	card = t.store.submitDecision(card.id, { expectedRevision: card.revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { value: "Run now" }, liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: "init-deep" } });
+	expect(card.status).toBe("submitted");
+	expect(t.verdict(id)).toMatchObject({ state: "running", reason: "active" });
+	t.store.transitionDecision(card.id, card.revision, { status: "needs_review", reason: "receipt_unknown" });
+	expect(t.verdict(id)).toMatchObject({ state: "waiting_input", reason: "decision_pending" });
+});
+
 test("a turn that ends without a report draws exactly one status request, even across restarts", () => {
 	const t = setup();
 	const id = t.start();

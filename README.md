@@ -233,6 +233,8 @@ Release 1.1.3-beta (2026-11-21 KST, Android `versionCode` 41) is a hotfix for th
 
 Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine to OMO 5.1.79 (`5.1.79-zgw`), which adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions (improvement 413). At the first start, Claude subscription accounts from the old sign-in must sign in again through the Claude Code CLI, and the shared thread store moves to schema 14 for good. Notes: [docs/releases/1.2.0-beta.md](docs/releases/1.2.0-beta.md).
 
+Release 1.2.1-beta (2026-11-25 KST, Android `versionCode` 43) is a bug fix release with engine `5.1.79-zgw.3`. An answered Init-deep card no longer blocks a work, and init-deep runs once per repository (bugs 426-430). `/usage` shows Claude usage again (bug 433). Main keeps its thinking level on a fallback model (bug 432), and an unanswered git guard card closes by itself (bug 419). Notes: [docs/releases/1.2.1-beta.md](docs/releases/1.2.1-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
@@ -372,7 +374,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini --version` | Prints the installed version |
 | `zigmini --help` | Prints the help |
 
-When you send `/usage` in the chat, the gateway replies at once with the usage of the logged-in model account. If the provider answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
+When you send `/usage` in the chat, the gateway replies at once with one line per signed-in model account of the agent folder's `auth.json`, and it asks each provider's usage API itself. A Claude account signed in through the Claude CLI (engine 5.1.79 and later) has no token in `auth.json`, so the gateway reads the token the Claude CLI keeps for that account: the macOS Keychain item of the account's config folder, or its `.credentials.json` on other systems. The gateway only reads the token and never refreshes it; an expired token shows "Token expired". If a provider answers HTTP 429, the line keeps the last usage the gateway saw for that account, with "Limit reached (HTTP 429)" beside it; only when there is no earlier value does it say the lookup failed.
 Send `/compact` in a gateway chat to summarize the conversation right away. Text after it, like `/compact focus on decisions`, becomes extra instructions for the summary. It's refused with a short notice, and not queued, while an answer, another summary, a model retry or a session replacement is running, or while the engine is disconnected.
 
 ## Agent rules

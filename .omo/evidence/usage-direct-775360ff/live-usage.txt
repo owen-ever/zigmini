@@ -1,0 +1,6 @@
+# 2026-11-25 KST, worktree src/usage.ts collectUsage on the real agent folder (~/.omo/agent), values removed: status and window labels only
+{"provider":"chatgpt-subscription","slot":"default","status":"ok","detail":null,"windows":["7d"]}
+{"provider":"chatgpt-subscription","slot":"login-2","status":"ok","detail":null,"windows":["30d"]}
+{"provider":"anthropic-subscription","slot":"claude account 1","status":"ok","detail":null,"windows":["7d","7d fable"]}
+{"provider":"anthropic-subscription","slot":"claude account 2","status":"ok","detail":null,"windows":["5h","7d","7d fable"]}
+ms 393
