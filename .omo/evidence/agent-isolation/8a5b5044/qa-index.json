@@ -4122,6 +4122,126 @@
    "status": "pass: 0 process starts (attempt 3: 8 /usr/bin/trash); mutation controls 131-262 ms",
    "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/F.md",
    "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "tools-permissions:B-A03",
+   "scenario": "QA-T13/tools-permissions:B-A03/{H,F,A}: own handles controlled; an earlier binding's handle refused (agent_exec_handle_not_owned); owner = durable session, incarnation, generation",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "runtime-browser:E08",
+   "scenario": "QA-T13/runtime-browser:E08/{H,F,A}: handles and restored watches belong to the session's current binding; launch roots stay under the session's restricted executor (todo 7)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "runtime-browser:E09",
+   "scenario": "QA-T13/runtime-browser:E09/{H,F,A}: command watch restricted, file watch only on a path the filesystem policy reads, rpc target self/children/named only (all, task, remote refused before subscribing)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "runtime-browser:E10",
+   "scenario": "QA-T13/runtime-browser:E10/{H,F,A}: restore waits for the Hub's activate, re-checks current authority, path policy and rpc target; revoke restores nothing; abort keeps the manifest",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T009",
+   "scenario": "QA-T13/tool-bash/{H,F,A}: background shell of the current binding runs and is controlled; earlier binding's shell untouched by kill all",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T010",
+   "scenario": "QA-T13/tool-powershell/{H,F,A}: same PTY spawn path as bash (spawnRestrictedSession records the owner); not run on this Mac (no powershell); covered by the shared code path",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T011",
+   "scenario": "QA-T13/tool-eval/{H,F,A}: eval cells are QuickJS (todo 7) and make no terminal handle; nested tools.bash takes the same owned-handle spawn path",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T012",
+   "scenario": "QA-T13/tool-monitor/{H,F,A}: command/file/rpc watches deliver; restore and rearm checked against current authority; all/other/task targets and outside paths refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T013",
+   "scenario": "QA-T13/tool-bash_output/{H,F,A}: own handle read; earlier binding's handle refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T014",
+   "scenario": "QA-T13/tool-bash_input/{H,F,A}: own handle input echoed; earlier binding's handle refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T015",
+   "scenario": "QA-T13/tool-bash_resize/{H,F,A}: own handle resized 100x30; earlier binding's handle refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 13,
+   "attempt": "e2",
+   "id": "T016",
+   "scenario": "QA-T13/tool-kill_bash/{H,F,A}: own handle killed; earlier handle refused; kill all reaches only the current owner's handles",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
+   "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
+   "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
   }
  ]
 }

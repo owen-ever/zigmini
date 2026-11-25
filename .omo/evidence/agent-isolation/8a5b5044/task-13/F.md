@@ -1,0 +1,16 @@
+# Task 13 F (failure): QA-T13-F
+
+Worktree ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t13, branch feat/agent-isolation-8a5b5044-w2e2-t13, HEAD fc71b614 (uncommitted).
+Engine: E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified by buildEngineClone before every clone) + candidate t02, t03, t05, t07, t08, t11, t13 (candidate manifest sha256 in logs/post-change-contract-green.log).
+Path: test/contract/agent-terminal-handles.contract.test.ts over test/fixtures/agent-terminal-engine.ts: the real engine host started like the production bridge (`omo-ai/bin/omo.js --mode rpc --listen` with the bridge extensions, agent-control included), the agent session opened with the Hub's trusted managed context, bound by AgentToolBindings.bind + zgw.agent_tool_bind, policy through the production pushSessionPolicy (install, stored ACK, activate). Tools run through the engine's own executeTool (authority, restricted executor). Local scripted model only.
+Command (every run): `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> ZGW_CONTRACT_ENGINE_CACHE=<owned cache with zgw-contract-engine link> env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 1500 bun run heavy test -- bun test test/contract/agent-terminal-handles.contract.test.ts`, foreground, `df -k ~` before each (lowest free 33.1 GiB).
+Results: after the change 8 pass / 0 fail, exit 0 (logs/post-change-contract-green.log). Before the change (HEAD export with only the new tests; candidate without t13; HEAD adapters) 2 pass / 6 fail (logs/fail-first-contract.log).
+
+| Case | Crosswalk | Observed after | Before |
+|---|---|---|---|
+| QA-T13-F stale handle | B-A03, T013-T016 | after the Hub's next bind, bash_output, bash_input, bash_resize, kill_bash and monitor rearm on the earlier binding's handles all answer `agent_exec_handle_not_owned`; kill all of the new binding stops only its own handle (earlier shell and watches keep running: counts 1, 0, 1) | fail: earlier handle readable (`status: running`) |
+| QA-T13-F abort | E10 | a session reopened and shut down before the Hub's activate starts no watch (tick processes 0) and keeps its saved manifest (3 watches listed before the next start); the next restore brings all three back; the restored file watch delivers its event | fail |
+| QA-T13-F revoke | E10, T012 | after the owner revokes monitor (production push applied), rearm is held (`blocked`, no card run), a restart restores no command or rpc watch (`agent_monitor_restore_denied:no_grant`), no tick process starts, and the old handle is not owned | fail: watches restored |
+
+Defect found during the run and fixed (engine, t13 restore-session.js): own() binds the generation's manifest writer before the restore; an aborted restore left that empty writer, so the shutdown's recordShutdown persisted an empty manifest and every saved watch was lost. Shown by logs/fail-first-abort-writer.log (t13 without the writer drop: abort, path swap and revoke time out on the digest), fixed run logs/post-change-contract-green.log.
+Pre-abort waiters: the restore's wait for the activate is removed on abort (unit guard `a restore waits ... leaves no waiter`, agentExecWaiters 0).
