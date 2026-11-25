@@ -19,7 +19,8 @@ const EQUIVALENT: Readonly<Record<string, string>> = {};
 
 test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutations", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
+	// Bug 381 added two critical operators (25 critical mutants); the sample keeps room for seeded non-critical ones.
+	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 32);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
 		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode|\? 3 : 2/g,
