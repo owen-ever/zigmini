@@ -479,8 +479,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does", run: async ({ setup }) => {
 		const input = fakeInput();
 		const written: string[] = [];
-		const prompt = setup.linePrompt(input.stream, (text) => { written.push(text); }, true);
-		await input.send("\n");
+		let opened = 0;
+		const prompt = setup.linePrompt(() => { opened++; return input.stream; }, (text) => { written.push(text); }, true);
+		strictEqual(opened, 0);
 		const consent = prompt("Q1: ");
 		await input.send("동의\n");
 		strictEqual(await consent, "동의");
@@ -493,19 +494,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await license, "y");
 		await input.end();
 		strictEqual(await prompt("Q3: "), null);
+		strictEqual(opened, 1);
 	} },
 	{ name: "bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end", run: async ({ setup }) => {
 		const input = fakeInput();
-		const prompt = setup.linePrompt(input.stream, () => {}, false);
+		const prompt = setup.linePrompt(() => input.stream, () => {}, false);
+		const first = prompt("Q0: ");
 		await input.send("동의\ny\n\nlast");
 		await input.end();
-		const answers: (string | null)[] = [];
-		for (let i = 0; i < 5; i++) answers.push(await prompt(`Q${i}: `));
+		const answers: (string | null)[] = [await first];
+		for (let i = 1; i < 5; i++) answers.push(await prompt(`Q${i}: `));
 		deepStrictEqual(answers, ["동의", "y", "", "last", null]);
 	} },
 	{ name: "bug 441: a Korean answer split inside one character across two reads is read whole", run: async ({ setup }) => {
 		const input = fakeInput();
-		const prompt = setup.linePrompt(input.stream, () => {}, true);
+		const prompt = setup.linePrompt(() => input.stream, () => {}, true);
 		const answer = prompt("Q: ");
 		const bytes = new TextEncoder().encode("동의\n");
 		await input.send(bytes.slice(0, 4));

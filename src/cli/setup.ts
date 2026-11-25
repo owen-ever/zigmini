@@ -402,15 +402,17 @@ function phoneStep(access: AccessRecord | null, deps: SetupDeps): void {
 }
 
 /**
- * Answers questions with lines of `input`, which is read from the start as it arrives. Bug 441: on a
- * terminal, text typed before a question was shown (an Enter pressed during the silent engine install, a paste of
- * several answers) is dropped when the question is written, so only a line typed after the question answers it.
- * Piped input (`--non-interactive`, scripts) keeps every line in order. Returns null at the end of input.
+ * Answers questions with lines of the input `open` returns. The input is opened at the first question and from then
+ * on read as it arrives, so a setup that never asks never reads stdin. Bug 441: on a terminal, text typed before a
+ * question was shown (an Enter pressed during the silent engine install, a paste of several answers) is dropped when
+ * the question is written, so only a line typed after the question answers it. Piped input (`--non-interactive`,
+ * scripts) keeps every line in order. Returns null at the end of input.
  */
-export function linePrompt(input: ReadableStream<Uint8Array>, write: (text: string) => void, terminal: boolean): (question: string) => Promise<string | null> {
+export function linePrompt(open: () => ReadableStream<Uint8Array>, write: (text: string) => void, terminal: boolean): (question: string) => Promise<string | null> {
 	const lines: string[] = [];
 	let partial = "";
 	let ended = false;
+	let started = false;
 	let waiting: (() => void) | null = null;
 	const wake = () => {
 		const resolve = waiting;
@@ -419,7 +421,7 @@ export function linePrompt(input: ReadableStream<Uint8Array>, write: (text: stri
 	};
 	const read = async () => {
 		const decoder = new TextDecoder();
-		for await (const chunk of input) {
+		for await (const chunk of open()) {
 			partial += decoder.decode(chunk, { stream: true });
 			let newline: number;
 			while ((newline = partial.indexOf("\n")) !== -1) {
@@ -434,8 +436,11 @@ export function linePrompt(input: ReadableStream<Uint8Array>, write: (text: stri
 		ended = true;
 		wake();
 	};
-	void read();
 	return async (question) => {
+		if (!started) {
+			started = true;
+			void read();
+		}
 		if (terminal) {
 			lines.length = 0;
 			partial = "";
@@ -447,7 +452,7 @@ export function linePrompt(input: ReadableStream<Uint8Array>, write: (text: stri
 }
 
 export function stdinPrompt(): (question: string) => Promise<string | null> {
-	return linePrompt(Bun.stdin.stream(), (text) => { process.stdout.write(text); }, isatty(0));
+	return linePrompt(() => Bun.stdin.stream(), (text) => { process.stdout.write(text); }, isatty(0));
 }
 
 export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
