@@ -1,0 +1,187 @@
+{
+  "target": "Todo 25 and improvement 422 /usage command (src/usage.ts)",
+  "seed": 1122775437,
+  "count": 16,
+  "candidates": 89,
+  "excluded": {},
+  "ms": 1340,
+  "results": [
+    {
+      "id": "src/usage.ts#relational-flip#0#windows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "file": "src/usage.ts",
+      "line": 275,
+      "operator": "relational-flip",
+      "before": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt <= now ? { resetPassed: true as const } : {}) });",
+      "after": "\t\twindows.push({ label, remaining: 100 - Math.round(Math.min(100, Math.max(0, used))), resetsAt, ...(resetsAt !== null && resetsAt < now ? { resetPassed: true as const } : {}) });",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#pinned: text(entry.pinned) === name,",
+      "file": "src/usage.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tpinned: text(entry.pinned) === name,",
+      "after": "\t\t\t\tpinned: text(entry.pinned) !== name,",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (!limits || \"failed\" in limits) return { ...base, status: \"failed\", detail: limits?.failed ?? say(USAGE_TEXT.unknown) };",
+      "file": "src/usage.ts",
+      "line": 263,
+      "operator": "logical-flip",
+      "before": "\tif (!limits || \"failed\" in limits) return { ...base, status: \"failed\", detail: limits?.failed ?? say(USAGE_TEXT.unknown) };",
+      "after": "\tif (!limits && \"failed\" in limits) return { ...base, status: \"failed\", detail: limits?.failed ?? say(USAGE_TEXT.unknown) };",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 254,
+      "operator": "statement-deletion",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.status')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/usage.ts#boolean-flip#0#return { data: await omo.command(\"get_subscription_limits\", { observe: true }) };",
+      "file": "src/usage.ts",
+      "line": 356,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { data: await omo.command(\"get_subscription_limits\", { observe: true }) };",
+      "after": "\t\treturn { data: await omo.command(\"get_subscription_limits\", { observe: false }) };",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (windows.length > 0) return { ...base, status: \"ok\", windows, ...extra };",
+      "file": "src/usage.ts",
+      "line": 280,
+      "operator": "relational-flip",
+      "before": "\tif (windows.length > 0) return { ...base, status: \"ok\", windows, ...extra };",
+      "after": "\tif (windows.length >= 0) return { ...base, status: \"ok\", windows, ...extra };",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 320,
+      "operator": "number-shift",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length === 1) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 302,
+      "operator": "statement-deletion",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.slot')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#.find((entry) => entry?.provider === account.provider && entry?.account === account.name);",
+      "file": "src/usage.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\t.find((entry) => entry?.provider === account.provider && entry?.account === account.name);",
+      "after": "\t\t.find((entry) => entry?.provider === account.provider && entry?.account !== account.name);",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (windows.length > 0) return { ...base, status: \"ok\", windows, ...extra };",
+      "file": "src/usage.ts",
+      "line": 280,
+      "operator": "statement-deletion",
+      "before": "\tif (windows.length > 0) return { ...base, status: \"ok\", windows, ...extra };",
+      "after": "",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 320,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length !== 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (row.status === \"ok\" || row.status === \"limited\") {",
+      "file": "src/usage.ts",
+      "line": 325,
+      "operator": "equality-flip",
+      "before": "\t\tif (row.status === \"ok\" || row.status === \"limited\") {",
+      "after": "\t\tif (row.status === \"ok\" || row.status !== \"limited\") {",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "file": "src/usage.ts",
+      "line": 134,
+      "operator": "number-shift",
+      "before": "\t\tconst pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "after": "\t\tconst pool = Array.isArray(entry.accounts) && entry.accounts.length > 1 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const read = row.readAt === undefined ? \"\" : say(USAGE_TEXT.readAt, { time: stamp(row.readAt, timeZone) });",
+      "file": "src/usage.ts",
+      "line": 331,
+      "operator": "equality-flip",
+      "before": "\t\tconst read = row.readAt === undefined ? \"\" : say(USAGE_TEXT.readAt, { time: stamp(row.readAt, timeZone) });",
+      "after": "\t\tconst read = row.readAt !== undefined ? \"\" : say(USAGE_TEXT.readAt, { time: stamp(row.readAt, timeZone) });",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 254,
+      "operator": "relational-flip",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "\t\treturn windows.length >= 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "killedBy": "http-error-and-empty-body: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#.find((entry) => entry?.provider === account.provider && entry?.account === account.name);",
+      "file": "src/usage.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\t.find((entry) => entry?.provider === account.provider && entry?.account === account.name);",
+      "after": "\t\t.find((entry) => entry?.provider !== account.provider && entry?.account === account.name);",
+      "killedBy": "engine-windows-clamp-round-reset-boundary-and-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

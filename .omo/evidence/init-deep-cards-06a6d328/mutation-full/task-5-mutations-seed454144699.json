@@ -1,0 +1,97 @@
+{
+  "seed": 454144699,
+  "candidates": 44,
+  "excluded": {},
+  "ms": 1339,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#else if (details.failureKind === null) live.lastError = null;",
+      "file": "src/work-watch.ts",
+      "line": 353,
+      "operator": "equality-flip",
+      "before": "\t\t\t\telse if (details.failureKind === null) live.lastError = null;",
+      "after": "\t\t\t\telse if (details.failureKind !== null) live.lastError = null;",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#0#return event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "file": "src/omo/client.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "after": "\treturn event.blocking !== false || event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "killedBy": "warmup-never-emits-chat-or-completion-records: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#0#(event.accepted !== true && !result);",
+      "file": "src/omo/client.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\t\t(event.accepted !== true && !result);",
+      "after": "\t\t(event.accepted !== true || !result);",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "file": "src/hub.ts",
+      "line": 3193,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "after": "\t\t\t\tif (blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#typeof details.at !== \"number\" || !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "file": "src/work-watch.ts",
+      "line": 349,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\ttypeof details.at !== \"number\" || !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "after": "\t\t\t\t\ttypeof details.at !== \"number\" && !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Invalid Date",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (previousError !== live.lastError &&",
+      "file": "src/work-watch.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\t\tif (previousError !== live.lastError &&",
+      "after": "\t\tif (previousError === live.lastError &&",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (previousError !== live.lastError &&",
+      "file": "src/work-watch.ts",
+      "line": 400,
+      "operator": "logical-flip",
+      "before": "\t\tif (previousError !== live.lastError &&",
+      "after": "\t\tif (previousError !== live.lastError ||",
+      "killedBy": "watcher-keeps-failure-safe-and-new-run-recovers: settling without changing the failure does not persist another compaction observation",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/omo/client.ts#equality-flip#1#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted !== false ||",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": []
+}

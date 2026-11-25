@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as DecisionsModule from "../../src/decisions.ts";
+import type { DecisionInfo } from "../../src/protocol.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as WorkModule from "../../src/work.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -18,6 +19,7 @@ const ANSWER = { answers: { install: { selected: ["Yes"] } } };
 
 function setup(m: Modules, live = false) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-bug127-guard-"));
+	const published: DecisionInfo[] = [];
 	const store = new m.store.Store(dir);
 	store.createConversation("main", "main");
 	const mainPath = join(dir, "main.jsonl");
@@ -31,7 +33,7 @@ function setup(m: Modules, live = false) {
 		liveBinding: (decision) => live && decision.bindingState === "live" && decision.sourceSessionPath
 			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
 		sendLive: () => live, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
-	}, () => {}, { onError: () => {} });
+	}, (data) => published.push(data.decision), { onError: () => {} });
 	const ask = (requestId: string, over: { detached?: boolean; toolCallId?: string; questions?: unknown } = {}) => service.observe(owner, {
 		actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false,
 		payload: { title: "Install", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q",
@@ -50,7 +52,7 @@ function setup(m: Modules, live = false) {
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { store, service, work, owner, ask, resolved, post, newCommands, done };
+	return { store, service, work, owner, ask, resolved, post, newCommands, done, published };
 }
 
 async function within(m: Modules, fn: (s: ReturnType<typeof setup>) => void | Promise<void>, live = false): Promise<void> {
@@ -217,6 +219,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		s.service.dialogAnswersReceived(s.owner, [{ uiRequestId: "r1", answerId: card.submissionId! }]);
 		deepStrictEqual(statusOf(s, card.id), ["delivered", "dialog_receipt"]);
 		deepStrictEqual(statusOf(s, other.id), ["submitted", null]);
+		// The inbox hears the delivery at once, not at some later refresh.
+		strictEqual(s.published.some((d) => d.id === card.id && d.status === "delivered"), true);
 	}) },
 	{ name: "bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume", run: (m) => within(m, (s) => {
 		const review = (card: ReturnType<typeof dialogCard>, reason: string) => s.store.transitionDecision(card.id, card.revision, { status: "needs_review", reason });

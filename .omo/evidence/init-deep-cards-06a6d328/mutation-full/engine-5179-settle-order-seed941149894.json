@@ -1,0 +1,30 @@
+{
+  "seed": 941149894,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-dropped#0#+            this._emit({ type: \"agent_settled\" });",
+    "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-deferred#0#+            this._emit({ type: \"agent_settled\" });",
+    "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-type-changed#0#+            this._emit({ type: \"agent_settled\" });",
+    "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-before-handlers#0#+            // zigmini settle-order: clients hear agent_settled after the extension handlers below (the 5.1.51 order)."
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-type-changed#0#+            this._emit({ type: \"agent_settled\" });",
+      "file": "host/omo-check/patches/omo-5.1.79-settle-order.patch",
+      "line": 19,
+      "operator": "emit-type-changed",
+      "killedBy": "5179 clients hear agent_settled once, only after every extension agent_settled handler finished: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 531
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-settle-order.patch#emit-before-handlers#0#+            // zigmini settle-order: clients hear agent_settled after the extension handlers below (the 5.1.51 order).",
+      "file": "host/omo-check/patches/omo-5.1.79-settle-order.patch",
+      "line": 8,
+      "operator": "emit-before-handlers",
+      "killedBy": "5179 clients hear agent_settled once, only after every extension agent_settled handler finished: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 521
+    }
+  ],
+  "survivors": []
+}

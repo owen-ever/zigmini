@@ -238,6 +238,7 @@
 | 428 | [작업 완료를 막는 카드가 main의 작업 조회(zgw_work_get·zgw_work_list)에 나오지 않음](#428-작업-완료를-막는-카드가-main의-작업-조회zgw_work_getzgw_work_list에-나오지-않음) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
 | 429 | [init-deep이 띄운 하위 세션에서 Init-deep 제안 카드가 다시 뜨고, 답하면 init-deep이 겹쳐 돎](#429-init-deep이-띄운-하위-세션에서-init-deep-제안-카드가-다시-뜨고-답하면-init-deep이-겹쳐-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
 | 430 | [지시로 init-deep을 실행하는 세션에서도 Init-deep 제안이 따로 실행을 예약해 init-deep이 두 번 돎](#430-지시로-init-deep을-실행하는-세션에서도-init-deep-제안이-따로-실행을-예약해-init-deep이-두-번-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
+| 431 | [전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴](#431-전체-뮤테이션-실행작업-06a6d328에서-이번-변경과-무관한-파일의-생존-변이-4개와-release-pack의-npm-경로-실패가-나옴) | 미착수 | 미정 | 미배정 |
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 
@@ -605,6 +606,25 @@
 - **결정 후보(main 보고):** 제안 실행이 먼저 시작된 뒤 다른 세션에서 명시 실행이 오면 막지 않습니다(명시 요청 우선). 이 경우도 막을지는 운영자 결정이 필요합니다.
 - **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
 - **근거:** 엔진 `omo-init-deep-advisor.js`(번들). 버그 보고 5-3·7절.
+
+### 431. 전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴
+
+- **발견:** 2026-11-25 KST, 작업 06a6d328의 dev 머지 전 전체 `bun run test:mutation`(깨끗한 `env -i` 환경, 커밋 46b44d34 트리, 2026-11-24 23:24~00:12 KST). 271개 파일 중 15개가 실패했습니다.
+- **이번 변경 때문인 것(확인됨, 고침):** `reconcile-store`(시드 553187522, `awaitingWorkDecisions`의 `?? 0` 숫자 변이: COUNT(*)는 늘 한 행이라 동등 변이로 근거와 함께 뺌)와 `work-question-handoff`(시드 517732293, `dialogAnswersReceived`의 `changed` 플래그 변이: 플래그를 없애고 늘 refresh). 버그 426·427 항목 참고.
+- **이미 기록된 것:** agent-api `startManaged` 삭제(버그 408), agent-tool-aside 보호 탭 조건·`sessionEnded` 삭제(버그 394·340), work-bounds `sendNotices` 삭제(버그 415), agent-collaboration-extension 대조 실행 1808ms(버그 416), security-scan-cli `revision-probe.ts` `settled`(버그 352), agent-android 빌드 이미지(버그 245), host-selector 부하 실패(버그 328).
+- **새로 기록하는 것(증상 확인됨, 원인 추정):** 대상 소스 파일은 이번 작업에서 바뀌지 않았습니다(`git diff --name-only e2009e2d HEAD`로 확인). 감시 시험이 그 변이를 관찰하지 못하는 기존 약점으로 추정합니다.
+
+  | 시험 | 시드 | 살아남은 변이 |
+  |---|---|---|
+  | `test/mutation/gc.test.ts` | 842751704 | `src/housekeeping/collectors/omo-version.ts` `if (entries === null) return [];` 삭제 |
+  | `test/mutation/mutation-runner.test.ts` | 1114122546 | `scripts/mutation-run.ts` `chownSync(temp, process.getuid!(), process.getgid!());`의 `!` 제거(버그 276과 같은 비-null 단언 종류일 수 있음, 추정) |
+  | `test/mutation/security-check.test.ts` | 932132840 | `src/security-check.ts` `this.memory.set(record.state.id, record);` 삭제 |
+  | `test/mutation/tour-web.test.ts` | 1860958640 | `web/tour.js` 포커스 순환 조건의 논리 뒤집기 |
+
+- **release-pack(확인됨, 환경):** `test/mutation/release-pack.test.ts`(시드 1895586028)의 대조 실행이 `Executable not found in $PATH: "npm"`으로 실패했습니다. 합의대로 깨끗한 `env -i` 환경의 PATH(`~/.bun/bin:/usr/bin:/bin:/usr/sbin:/sbin`)로 돌렸고, 이 PATH에는 npm이 없습니다. 같은 시험은 일반 환경의 `test:all`에서는 통과합니다. 뮤테이션 실행 환경의 PATH 규칙을 정할 일입니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 해당 시드에서 실패합니다. 제품 동작 영향은 없습니다(추정).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/init-deep-cards-06a6d328/test-mutation-full-46b44d34.log`.
 
 ### 355. 메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음
 
