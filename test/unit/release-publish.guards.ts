@@ -451,7 +451,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 			ok(!f.errs.some((line) => line.includes("registry_unavailable")), f.errs.join(" | "));
 			ok(f.errs.some((line) => line.includes("다시 발행하지 마세요") && line.includes("bun scripts/release-publish.ts --verify-published")), f.errs.join(" | "));
 			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
-			deepStrictEqual([evidence.published, evidence.registry], [true, { state: "pending", tries: REGISTRY_TRIES, lastStatus: 404, problems: [] }]);
+			deepStrictEqual([evidence.published, evidence.registry], [true, { state: "pending", tries: REGISTRY_TRIES, waitedMs: f.waitedMs(), lastStatus: 404, problems: [] }]);
 		} finally {
 			rmSync(f.root, { recursive: true, force: true });
 		}

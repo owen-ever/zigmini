@@ -48,7 +48,7 @@ export interface GateResult { readonly ok: boolean; readonly evidence: string; r
 /** Bug 444: the after-publish check either ran on the registry's metadata or is still waiting for the registry to show it. */
 export type RegistryCheck =
 	| { readonly state: "checked"; readonly tries: number; readonly problems: readonly string[] }
-	| { readonly state: "pending"; readonly tries: number; readonly lastStatus: number | "fetch_error"; readonly problems: readonly string[] };
+	| { readonly state: "pending"; readonly tries: number; readonly waitedMs: number; readonly lastStatus: number | "fetch_error"; readonly problems: readonly string[] };
 
 export interface Deps {
 	readonly root: string;
@@ -170,9 +170,10 @@ function lines(problems: readonly Problem[]): string[] {
 
 /**
  * Reads the published version until the registry shows it, then checks its metadata and `dist.shasum` (bug 444: a 404 or
- * a failed read only means "not shown yet"; the result says which one came last).
+ * a failed read only means "not shown yet"; the result says which one came last and how long it waited by the clock).
  */
 export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Array, set: PrivateSet): Promise<RegistryCheck> {
+	const started = deps.now().getTime();
 	let lastStatus: number | "fetch_error" = "fetch_error";
 	for (let tries = 1; tries <= REGISTRY_TRIES; tries++) {
 		const response = await deps.fetchVersion(PACKAGE_NAME, version).catch(() => null);
@@ -185,7 +186,7 @@ export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Arr
 		lastStatus = response?.status ?? "fetch_error";
 		if (tries < REGISTRY_TRIES) await deps.sleep(REGISTRY_INTERVAL_MS);
 	}
-	return { state: "pending", tries: REGISTRY_TRIES, lastStatus, problems: [] };
+	return { state: "pending", tries: REGISTRY_TRIES, waitedMs: deps.now().getTime() - started, lastStatus, problems: [] };
 }
 
 export async function releasePublish(deps: Deps, options: Options): Promise<number> {
@@ -211,8 +212,7 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 	/** Bug 444: the after-publish result. Exit 3 keeps "published, not shown yet" apart from a failed publish or check. */
 	const registryOutcome = (check: RegistryCheck, afterPublish: boolean): number => {
 		if (check.state === "pending") {
-			const minutes = Math.round(((REGISTRY_TRIES - 1) * REGISTRY_INTERVAL_MS) / 60_000);
-			err(`release-publish: ${afterPublish ? "발행은 끝났습니다(npm이 발행을 받아들였습니다). " : ""}레지스트리가 약 ${minutes}분 동안 ${PACKAGE_NAME}@${version}을 보여 주지 않아 발행 뒤 검사를 끝내지 못했습니다(마지막 응답 ${check.lastStatus})`);
+			err(`release-publish: ${afterPublish ? "발행은 끝났습니다(npm이 발행을 받아들였습니다). " : ""}레지스트리가 약 ${Math.round(check.waitedMs / 60_000)}분 동안 ${PACKAGE_NAME}@${version}을 보여 주지 않아 발행 뒤 검사를 끝내지 못했습니다(마지막 응답 ${check.lastStatus})`);
 			err("release-publish: registry_pending $");
 			err("release-publish: 다시 발행하지 마세요. 몇 분 뒤 bun scripts/release-publish.ts --verify-published 로 발행 뒤 검사만 다시 하세요");
 			return EXIT_REGISTRY_PENDING;
