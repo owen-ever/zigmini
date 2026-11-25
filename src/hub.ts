@@ -1,5 +1,5 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
-import type { DecisionService } from "./decisions.ts";
+import { GIT_GUARD_CLEARED, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
@@ -1003,6 +1003,16 @@ export class Hub {
 					}
 				} catch (error) {
 					console.error("main question report reconciliation:", error);
+				}
+				continue;
+			}
+			if (entry.customType === "zgw.git_guard_cleared") {
+				// Closing is idempotent and publishes, so it runs before the entry is marked, outside a ledger transaction.
+				try {
+					this.guardCardsCleared(owner, entry.data);
+					this.store.markLedgerApplied(path, entry.entryId);
+				} catch (error) {
+					console.error("main git guard cleared cards:", error);
 				}
 				continue;
 			}
@@ -3281,7 +3291,18 @@ export class Hub {
 		}
 	}
 
+	/** Bug 419: close the git guard cards a pass of their session settled, and end any dialog of them still open. */
+	guardCardsCleared(owner: DecisionOwner, value: unknown): void {
+		for (const decision of this.decisions?.guardCardsCleared(owner, value) ?? []) {
+			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(GIT_GUARD_CLEARED));
+		}
+	}
+
 	handleScopedNativeEvidence(owner: ScopedUiOwner, event: OmoEvent): boolean {
+		if (event.type === "extension_event" && event.name === "zgw.git_guard_cleared") {
+			if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) this.guardCardsCleared(owner, event.data);
+			return true;
+		}
 		if (event.type !== "extension_event" ||
 			(event.name !== "zgw.native_permission_asked" && event.name !== "zgw.native_permission_replied")) return false;
 		if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) {
@@ -3335,7 +3356,8 @@ export class Hub {
 			permission: request.permission,
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
 			payload: { title: request.title, detail: request.detail, options: request.options,
-				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
+				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
+				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
@@ -4307,7 +4329,7 @@ class LedgerReadDiscarded extends Error {
 }
 
 /** Custom entries whose stored data the main decision reconciliation applies. */
-const LEDGER_CUSTOM_TYPES = ["zgw.native_permission_asked", "zgw.native_permission_replied", "zgw.work_report"] as const;
+const LEDGER_CUSTOM_TYPES = ["zgw.native_permission_asked", "zgw.native_permission_replied", "zgw.work_report", "zgw.git_guard_cleared"] as const;
 
 /** Validates a whole read before anything is stored: an entry without an id is a protocol violation, not skippable. */
 function ledgerEntries(entries: readonly SessionEntry[]): LedgerEntryInput[] {

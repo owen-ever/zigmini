@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type * as DecisionsModule from "../../src/decisions.ts";
 import type { DecisionInfo } from "../../src/protocol.ts";
 import type * as StoreModule from "../../src/store.ts";
@@ -126,6 +126,7 @@ function dialogCard(s: Setup, requestId: string, over: { method?: "select" | "qu
 	});
 	return decision;
 }
+const unresolvedStatus = (status: string) => status === "pending" || status === "needs_review";
 const statusOf = (s: Setup, id: string) => { const d = s.store.getDecision(id)!; return [d.status, d.reason]; };
 
 function consumedReport(s: Setup, card: ReturnType<typeof rechecked>, kind: "completed" | "progress" = "progress", extra: Record<string, unknown> = {}) {
@@ -382,6 +383,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const update = s.store.recordWorkUpdate(s.work.id, { sourceKey: "plain", kind: "question", commandSeq: start.seq, summary: "Asked", details: "see the inbox" });
 		strictEqual(update.details, "see the inbox");
 	}) },
+	{ name: "bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title", run: (m) => within(m, (s) => {
+		const title = "Git security check: commit refused";
+		const card = (requestId: string, over: { toolCallId?: string; title?: string; permission?: boolean; sessionPath?: string } = {}) => s.store.createDecision({
+			ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: over.sessionPath ?? s.work.sessionPath, sourceRequestId: requestId,
+			sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: "select", permission: over.permission ?? false, required: true,
+			payload: { title: over.title ?? title, options: ["Fix and try again", "Proceed this time"], toolCallId: over.toolCallId ?? "call_a" },
+			bindingState: "live", deadlineAt: null,
+		});
+		const target = card("g1");
+		const expired = s.store.setDecisionBinding(target.id, target.revision, { state: "expired", reason: "timeout" });
+		const others = [card("g2", { toolCallId: "call_b" }), card("g3", { title: "Init-deep" }), card("g4", { permission: true }),
+			card("g5", { sessionPath: join(dirname(s.work.sessionPath), "other.jsonl") })];
+		const open = card("g6");
+		const answered = s.store.submitDecision(open.id, { expectedRevision: open.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { value: "Fix and try again" }, liveBinding: { sourceSessionPath: s.work.sessionPath, sourceRequestId: "g6" } });
+		strictEqual(answered.status, "submitted");
+		deepStrictEqual(m.decisions.guardClearedCards({ cards: [{ toolCallId: "call_a", title }, { toolCallId: 1, title }, "call_a"] }), [{ toolCallId: "call_a", title }]);
+		deepStrictEqual([m.decisions.guardClearedCards(null), m.decisions.guardClearedCards({ cards: "call_a" })], [[], []]);
+		s.service.refresh();
+		const closed = s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] });
+		deepStrictEqual(closed.map((d) => d.id), [expired.id]);
+		deepStrictEqual(statusOf(s, expired.id), ["closed", "git_guard_cleared"]);
+		for (const other of others) ok(unresolvedStatus(s.store.getDecision(other.id)!.status), other.sourceRequestId);
+		strictEqual(s.store.getDecision(answered.id)!.status, "submitted");
+		const resolved = s.store.recentEvents("main", 50).filter((event) => event.type === "action.resolved" &&
+			(event.data as { decisionId?: string }).decisionId === expired.id);
+		strictEqual(resolved.length, 1);
+		ok(Object.values(m.decisions.GIT_GUARD_CLEARED).includes((resolved[0]!.data as { answer: { reason: string } }).answer.reason));
+		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
+		ok(m.work.workUiEvent({ type: "extension_event", name: "zgw.git_guard_cleared" } as never));
+	}) },
 	{ name: "a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again", run: (m) => within(m, (s) => {
 		const old = s.ask("r1", { detached: false });
 		const again = s.ask("r1");
@@ -410,6 +442,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "export function dialogReceipts(" },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/store.ts", anchor: "requiredWorkDecisionIds(workId: string)" },
+	// Bug 419: the git guard's pass closes its unanswered cards.
+	{ file: "src/decisions.ts", anchor: "\tguardCardsCleared(owner: DecisionOwner" },
+	{ file: "src/decisions.ts", anchor: "export function guardClearedCards(" },
+	{ file: "src/decisions.ts", anchor: "? { kind: \"cancel\", reason: decision.reason === \"git_guard_cleared\"", lines: 1 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

@@ -3896,7 +3896,10 @@ export class Store {
 						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved." +
 							(consumableDialog(decision)
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
-								: "")
+								// Bug 419: an unanswered guard card closes by the guard's own pass, not by a report.
+								: decision.method === "select" && decision.submissionId === null
+									? " If this card is a git security guard card whose tool call already ended without an answer, no replacement exists and answer_consumed does not apply: fix the files if needed and run the same git command again. The card closes when the check passes."
+									: "")
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,

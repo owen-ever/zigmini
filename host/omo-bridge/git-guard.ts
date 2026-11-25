@@ -90,14 +90,18 @@ export default function gitGuard(pi: ExtensionApi): void {
 	 * Show the card. A work waits for the answer, as with any required question; main never pauses on a question, so it is
 	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message (not for engine
 	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399). The
-	 * gateway takes the engine's reply to its answer as the card's receipt (bug 426).
+	 * gateway takes the engine's reply to its answer as the card's receipt (bug 426). A card of a tool call stays recorded
+	 * until it is answered; a later pass of the same session, repository and kind closes it (bug 419, see tool_result).
 	 */
 	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string | undefined): Promise<{ approved: boolean; note: string }> => {
 		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
 		if (denial.outcome.kind === "unable" && isWork) void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
 		const title = card.title.split("\n")[0];
 		const ask = async () => {
+			const open = toolCallId !== undefined && denial.sessionFile !== null && denial.repo !== undefined
+				? state.recordCard({ sessionFile: denial.sessionFile, repo: denial.repo, mode: denial.mode, toolCallId, title: title ?? "" }) : null;
 			const answer = await ctx.ui.select(card.title, [...card.options], toolCallId === undefined ? undefined : { toolCallId });
+			if (answer !== undefined && open !== null) state.dropCard(open);
 			if (answer === proceedLabel(language)) state.approve(denial.key, denial.sessionFile);
 			return answer;
 		};
@@ -142,7 +146,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 				if (outcome.kind === "pass") { state.recordPass(target.key); continue; }
 				if (outcome.kind === "disabled") continue;
 				const decision = await decide({ key: target.key, mode: "commit", repoName: target.repo.split("/").pop() ?? "", outcome, at: Date.now(),
-					sessionFile: ctx.sessionManager.getSessionFile() ?? null }, ctx, event.toolCallId);
+					sessionFile: ctx.sessionManager.getSessionFile() ?? null, repo: target.repo }, ctx, event.toolCallId);
 				if (!decision.approved) return { block: true, reason: `GIT_GUARD_BLOCKED commit key=${target.key.slice(0, 12)}\n${decision.note}` };
 			} finally { target.cleanup(); }
 		}
@@ -156,6 +160,12 @@ export default function gitGuard(pi: ExtensionApi): void {
 		// Bug 399: only this session's own denials; a session without a file has none (its git reaches the hook sessionless).
 		const sessionFile = ctx.sessionManager.getSessionFile();
 		if (!sessionFile) return;
+		// Bug 419: git of this call went through where an earlier card refused it; the gateway closes those cards.
+		const cleared = state.claimClearedCards(since, sessionFile).map(({ toolCallId, title }) => ({ toolCallId, title }));
+		if (cleared.length > 0) {
+			pi.appendEntry("zgw.git_guard_cleared", { cards: cleared });
+			pi.rpc.emit("zgw.git_guard_cleared", { cards: cleared });
+		}
 		const [denial] = state.claimDenials(since, sessionFile);
 		if (!denial) return;
 		const decision = await decide(denial, ctx, event.toolCallId);
