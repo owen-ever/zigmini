@@ -36,11 +36,25 @@ export function scanCommand(packageRoot: string, repo: string, scope: readonly s
 	return [process.execPath, join(packageRoot, "src", "cli", "main.ts"), "scan", repo, ...scope, "--json", "--progress"];
 }
 
+/** Bug 381: the failure code of the scan's summary row (such as baseline_probe_failed); only a plain code, never other text. */
+function scanError(stdout: string): string | null {
+	for (const line of stdout.split("\n")) {
+		if (!line.startsWith("{")) continue;
+		let row: unknown;
+		try { row = JSON.parse(line); }
+		catch { continue; }
+		if (typeof row !== "object" || row === null || (row as Record<string, unknown>).type !== "summary") continue;
+		const error = (row as Record<string, unknown>).error;
+		return typeof error === "string" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;
+	}
+	return null;
+}
+
 /** Classify a finished scan child by its exit code and its JSON rows (values never appear in them). */
 export function classifyScan(code: number | null, stdout: string): GuardOutcome {
 	if (code === 4) return { kind: "disabled" };
 	if (code === 0) return { kind: "pass" };
-	if (code !== 1) return { kind: "unable", reason: code === 3 ? "baseline_unavailable" : `scan_exit_${code ?? "signal"}` };
+	if (code !== 1) return { kind: "unable", reason: scanError(stdout) ?? (code === 3 ? "baseline_unavailable" : `scan_exit_${code ?? "signal"}`) };
 	const rows = stdout.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Record<string, unknown>);
 	const summary = rows.find((row) => row.type === "summary");
 	const counts = summary?.counts as { total?: unknown; byRule?: Record<string, number> } | null | undefined;
@@ -109,6 +123,26 @@ export interface GuardDenial {
 	readonly at: number;
 	/** The session whose git was refused (its PI_SESSION_FILE), or null for git the engine process runs itself (bug 399). */
 	readonly sessionFile: string | null;
+	/** The repository's top folder (bug 419); absent in a record the code before it wrote. */
+	readonly repo?: string;
+}
+
+/** Bug 419: a card the guard showed on a tool call of a session, for a refused commit or push in one repository. */
+export interface GuardCard {
+	readonly sessionFile: string;
+	readonly repo: string;
+	readonly mode: GuardMode;
+	readonly toolCallId: string;
+	/** The card's first line, as the inbox shows it. */
+	readonly title: string;
+}
+
+/** Bug 419: the guard let a commit or push of a session through in a repository (a clean scan, a passed content or an approval). */
+export interface GuardPass {
+	readonly sessionFile: string;
+	readonly repo: string;
+	readonly mode: GuardMode;
+	readonly at: number;
 }
 
 /**
@@ -158,27 +192,49 @@ export class GuardState {
 	}
 	recordDenial(denial: GuardDenial): void { this.put("denials", `${denial.at}-${randomUUID()}.json`, JSON.stringify(denial)); }
 	/**
-	 * Denials of `sessionFile` (null: engine git, which has no session) written at or after `since`, each returned to
-	 * exactly one caller. A denial of another session stays for that session. A record is written once by a rename, so it
-	 * can be read before it is claimed.
+	 * The records of `kind` written at or after `since` (named `<at>-<id>.json`) that `accept` takes, each returned to exactly
+	 * one caller. Other records stay. A record is written once by a rename, so it can be read before it is claimed.
 	 */
-	claimDenials(since: number, sessionFile: string | null): GuardDenial[] {
-		const dir = join(this.dir, "denials");
+	private claim<T>(kind: string, since: number, accept: (record: T) => boolean): T[] {
+		const dir = join(this.dir, kind);
 		if (!existsSync(dir)) return [];
-		const claimed: GuardDenial[] = [];
+		const claimed: T[] = [];
 		for (const name of readdirSync(dir).sort()) {
 			if (!name.endsWith(".json") || Number(name.split("-")[0]) < since) continue;
-			let denial: GuardDenial;
-			try { denial = JSON.parse(readFileSync(join(dir, name), "utf8")) as GuardDenial; }
+			let record: T;
+			try { record = JSON.parse(readFileSync(join(dir, name), "utf8")) as T; }
 			catch { continue; }
-			if ((denial.sessionFile ?? null) !== sessionFile) continue;
+			if (!accept(record)) continue;
 			const target = join(dir, `.${randomUUID()}.claimed`);
 			try { renameSync(join(dir, name), target); }
 			catch { continue; }
 			rmSync(target, { force: true });
-			claimed.push(denial);
+			claimed.push(record);
 		}
 		return claimed;
+	}
+	/** Denials of `sessionFile` (null: engine git, which has no session) written at or after `since`; another session's stay. */
+	claimDenials(since: number, sessionFile: string | null): GuardDenial[] {
+		return this.claim<GuardDenial>("denials", since, (denial) => (denial.sessionFile ?? null) === sessionFile);
+	}
+	/** Bug 419: keep a shown card until it is answered (dropCard) or a later pass closes it (claimClearedCards). */
+	recordCard(card: GuardCard): string {
+		const name = `${this.now()}-${randomUUID()}.json`;
+		this.put("cards", name, JSON.stringify(card));
+		return name;
+	}
+	dropCard(name: string): void { rmSync(this.path("cards", name), { force: true }); }
+	recordPassed(pass: GuardPass): void { this.put("passed", `${pass.at}-${randomUUID()}.json`, JSON.stringify(pass)); }
+	/**
+	 * Bug 419: the passes of `sessionFile` written at or after `since`, and the cards of that session they close: the same
+	 * repository and kind (commit or push). The work fixed the files and its git went through, so the refused git those cards
+	 * asked about is settled. Both are claimed, so each pass and each card is used once.
+	 */
+	claimClearedCards(since: number, sessionFile: string): GuardCard[] {
+		const passes = this.claim<GuardPass>("passed", since, (pass) => pass.sessionFile === sessionFile);
+		if (passes.length === 0) return [];
+		return this.claim<GuardCard>("cards", 0, (card) => card.sessionFile === sessionFile &&
+			passes.some((pass) => pass.repo === card.repo && pass.mode === card.mode));
 	}
 	/**
 	 * Engine git's (sessionless) denials for main's card, only while they are actionable: written within PASS_TTL_MS, the
@@ -613,8 +669,9 @@ export async function runHook(name: string, args: readonly string[], input: stri
 	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
 	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
 		const sessionFile = hookSessionFile(env);
+		const mode: GuardMode = name === "pre-push" ? "push" : "commit";
 		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
-			const denial: GuardDenial = { key, mode: name === "pre-push" ? "push" : "commit", repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile };
+			const denial: GuardDenial = { key, mode, repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile, repo: top };
 			state?.recordDenial(denial);
 			return { code: 1, message: `${guardCard(denial, deps.lang).text}\n` };
 		};
@@ -634,6 +691,7 @@ export async function runHook(name: string, args: readonly string[], input: stri
 			}
 			state.recordPass(target.key);
 		}
+		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)() });
 	}
 	const original = join(originalHooksDir(top, plain), name);
 	if (!existsSync(original) || (statSync(original).mode & 0o111) === 0) return { code: 0, message: "" };

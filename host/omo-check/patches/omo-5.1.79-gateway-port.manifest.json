@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 1,
+  "revision": 3,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.3",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -23,7 +23,8 @@
     "omo-5.1.79-compaction-original.patch",
     "omo-5.1.79-compaction-original-payload.patch",
     "omo-5.1.79-settle-order.patch",
-    "omo-5.1.79-restart-contract.patch"
+    "omo-5.1.79-restart-contract.patch",
+    "omo-5.1.79-init-deep-advisor.patch"
   ],
   "files": [
     {
@@ -369,7 +370,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
-      "patchedSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8"
+      "patchedSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",

@@ -57,6 +57,8 @@ Release 1.1.2-beta (`versionCode` 40) changes only the text of the "Output check
 
 Release 1.1.3-beta (`versionCode` 41) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.1.3-beta.md](../docs/releases/1.1.3-beta.md).
 
+Release 1.2.0-beta (`versionCode` 42) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.2.0-beta.md](../docs/releases/1.2.0-beta.md).
+
 ## Build (only inside Docker)
 
 ```sh

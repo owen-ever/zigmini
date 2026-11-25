@@ -23,6 +23,13 @@ export const HELPER_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/thinking-scope.ts", anchor: "export function sessionFileThinkingLevel(" },
 ];
 
+/** Bug 432: a fallback rung's level is not the session's; the session's level is then its file's record. */
+export const FALLBACK_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/thinking-scope.ts", anchor: "export function sessionThinkingLevel(" },
+	{ file: "src/work.ts", anchor: "const live = sessionThinkingLevel(", lines: 1 },
+	{ file: "src/hub.ts", anchor: "const thinkingLevel = sessionThinkingLevel(", lines: 1 },
+];
+
 /** The work half: main's level captured at work creation and passed to the work session. */
 export const WORK_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/thinking-scope.ts", anchor: "export function requestedThinkingLevel(" },
@@ -307,6 +314,68 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(t.events.filter((event) => event.type === "notice"), []);
 				strictEqual(retired({ sessionPath: join(t.sessions, "missing.jsonl") }), null);
 				deepStrictEqual(t.events.filter((event) => event.type === "notice").map((event) => (event.data as { kind?: unknown }).kind), ["thinking-level-unknown"]);
+			} finally { t.dispose(); }
+		},
+	},
+	{
+		name: "bug 432: a fallback rung's level gives way to the level the session file recorded",
+		run(m) {
+			const dir = temp();
+			try {
+				const path = join(dir, "s.jsonl");
+				writeFileSync(path, [JSON.stringify({ type: "session" }), levelEntry("high")].join("\n") + "\n");
+				strictEqual(m.scope.sessionThinkingLevel({ thinkingLevel: "medium", thinkingLevelSource: "fallback" }, path), "high");
+				// The live state stands for every other source, including a clamped request.
+				strictEqual(m.scope.sessionThinkingLevel({ thinkingLevel: "low", thinkingLevelSource: "explicit" }, path), "low");
+				strictEqual(m.scope.sessionThinkingLevel({ thinkingLevel: "high", thinkingLevelSource: "clamped",
+					thinkingSelection: { level: "high", source: "explicit", requested: "max" } }, path), "max");
+				strictEqual(m.scope.sessionThinkingLevel({ thinkingLevel: "low" }, path), "low");
+				// No record: the session's own level is unknown, never the rung's.
+				strictEqual(m.scope.sessionThinkingLevel({ thinkingLevel: "medium", thinkingLevelSource: "fallback" }, join(dir, "missing.jsonl")), null);
+			} finally { rmSync(dir, { recursive: true, force: true }); }
+		},
+	},
+	{
+		name: "bug 432: a work created while main runs on a fallback rung starts at main's level, not the rung's",
+		async run(m) {
+			const t = workRig(m);
+			try {
+				writeFileSync(t.mainPath, [JSON.stringify({ type: "session" }), levelEntry("high")].join("\n") + "\n");
+				t.omo.thinking.set(t.mainPath, { thinkingLevel: "medium", thinkingLevelSource: "fallback" });
+				const { work } = await t.start();
+				strictEqual(work.thinkingLevel, "high");
+				await t.open(work);
+				deepStrictEqual(t.omo.opens(work.sessionPath).map((params) => params.thinkingLevel), ["high"]);
+			} finally { t.dispose(); }
+		},
+	},
+	{
+		name: "bug 432: a main rotation on a fallback rung carries the old session's level, not the rung's",
+		async run(m) {
+			const t = hubRig(m);
+			try {
+				await t.hub.models("main");
+				writeFileSync(t.oldPath, [JSON.stringify({ type: "session", id: "durable-old" }), levelEntry("high")].join("\n") + "\n");
+				t.omo.thinking.set(t.oldPath, { thinkingLevel: "medium", thinkingLevelSource: "fallback" });
+				await t.hub.rotateSession("main", "manual");
+				const fresh = t.thread();
+				ok(fresh && fresh !== t.oldPath);
+				strictEqual(t.store.getSessionMeta("main").thinkingLevel, "high");
+				await t.hub.models("main");
+				deepStrictEqual(t.omo.opens(fresh).map((params) => params.thinkingLevel), ["high"]);
+			} finally { t.dispose(); }
+		},
+	},
+	{
+		name: "bug 432: a rotation on a fallback rung with no recorded level is refused and keeps the old session",
+		async run(m) {
+			const t = hubRig(m);
+			try {
+				await t.hub.models("main");
+				t.omo.thinking.set(t.oldPath, { thinkingLevel: "medium", thinkingLevelSource: "fallback" });
+				await rejects(t.hub.rotateSession("main", "manual"), /session_thinking_level_unknown/);
+				strictEqual(t.thread(), t.oldPath);
+				ok(t.omo.calls.every((call) => call.type !== "close_session"));
 			} finally { t.dispose(); }
 		},
 	},

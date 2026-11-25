@@ -1,5 +1,5 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
-import type { DecisionService } from "./decisions.ts";
+import { GIT_GUARD_CLEARED, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
@@ -32,7 +32,7 @@ import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, ag
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
-import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
+import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
@@ -1030,6 +1030,16 @@ export class Hub {
 					}
 				} catch (error) {
 					console.error("main question report reconciliation:", error);
+				}
+				continue;
+			}
+			if (entry.customType === "zgw.git_guard_cleared") {
+				// Closing is idempotent and publishes, so it runs before the entry is marked, outside a ledger transaction.
+				try {
+					this.guardCardsCleared(owner, entry.data);
+					this.store.markLedgerApplied(path, entry.entryId);
+				} catch (error) {
+					console.error("main git guard cleared cards:", error);
 				}
 				continue;
 			}
@@ -2231,6 +2241,7 @@ export class Hub {
 				pendingQuestions?: unknown[];
 				thinkingLevel?: unknown;
 				thinkingSelection?: unknown;
+				thinkingLevelSource?: unknown;
 			}>("get_state", { sessionId });
 			const source = this.store.getConversation(convId)?.threadId;
 			if (
@@ -2256,8 +2267,8 @@ export class Hub {
 				throw new Error("session_native_busy");
 			}
 			// Bug 369: the level the next session of this conversation starts at. Read before close; without it, keep the old
-			// session rather than start the next one at another level.
-			const thinkingLevel = requestedThinkingLevel(state);
+			// session rather than start the next one at another level. Bug 432: never a fallback rung's level.
+			const thinkingLevel = sessionThinkingLevel(state, readiness.sessionPath);
 			if (!thinkingLevel) throw new Error("session_thinking_level_unknown");
 			if (
 				generation !== this.generation || this.omoStatus !== "ready" ||
@@ -3360,9 +3371,16 @@ export class Hub {
 		}
 	}
 
+	/** Bug 419: close the git guard cards a pass of their session settled, and end any dialog of them still open. */
+	guardCardsCleared(owner: DecisionOwner, value: unknown): void {
+		for (const decision of this.decisions?.guardCardsCleared(owner, value) ?? []) {
+			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(GIT_GUARD_CLEARED));
+		}
+	}
+
 	handleScopedNativeEvidence(owner: ScopedUiOwner, event: OmoEvent): boolean {
-		if (event.type === "extension_event" && event.name === "zgw.git_guard_received") {
-			if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) this.decisions?.extensionDialogReceived(owner, event.data);
+		if (event.type === "extension_event" && event.name === "zgw.git_guard_cleared") {
+			if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) this.guardCardsCleared(owner, event.data);
 			return true;
 		}
 		if (event.type !== "extension_event" ||
@@ -3418,22 +3436,36 @@ export class Hub {
 			permission: request.permission,
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
 			payload: { title: request.title, detail: request.detail, options: request.options,
-				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
+				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
+				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
 	}
 
+	/**
+	 * Bug 426: a person's answer goes to the engine as a command naming the request it answers (`uiRequestId`) and the
+	 * card's submission (`answerId`). The engine's reply comes after the extension's dialog took the answer; that reply is
+	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
+	 */
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
 		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
-		if (current) {
-			const base = { type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId };
+		const omo = this.omo;
+		if (current && omo) {
 			const a = resolution.answer;
-			if (a.kind === "value") this.omo?.send({ ...base, value: a.value });
-			else if (a.kind === "confirm") this.omo?.send({ ...base, confirmed: a.confirmed });
-			else this.omo?.send({ ...base, cancelled: true });
+			const answer = a.kind === "value" ? { value: a.value } : a.kind === "confirm" ? { confirmed: a.confirmed } : { cancelled: true };
+			if (resolution.by !== "user") {
+				omo.send({ type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId, ...answer });
+			} else {
+				const submissionId = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId })?.submissionId ?? null;
+				void omo.command("extension_ui_response", { uiRequestId: sourceRequestId, sessionId: current.sessionId, ...answer,
+					...(submissionId === null ? {} : { answerId: submissionId }) })
+					.then(() => {
+						if (submissionId !== null) this.decisions?.dialogAnswersReceived(current, [{ uiRequestId: sourceRequestId, answerId: submissionId }]);
+					}, (error) => console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`));
+			}
 		}
 		this.emit(owner.conv, "action.resolved", resolution);
 	}
@@ -4413,7 +4445,7 @@ class LedgerReadDiscarded extends Error {
 }
 
 /** Custom entries whose stored data the main decision reconciliation applies. */
-const LEDGER_CUSTOM_TYPES = ["zgw.native_permission_asked", "zgw.native_permission_replied", "zgw.work_report"] as const;
+const LEDGER_CUSTOM_TYPES = ["zgw.native_permission_asked", "zgw.native_permission_replied", "zgw.work_report", "zgw.git_guard_cleared"] as const;
 
 /** Validates a whole read before anything is stored: an entry without an id is a protocol violation, not skippable. */
 function ledgerEntries(entries: readonly SessionEntry[]): LedgerEntryInput[] {

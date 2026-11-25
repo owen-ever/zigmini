@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as usage from "../../src/usage.ts";
@@ -32,24 +33,40 @@ const AUTH = {
 	"chatgpt-subscription": { type: "oauth", access: CODEX_TOKEN, refresh: "r3", expires: NOW + 3_600_000, accountId: CODEX_ACCOUNT },
 };
 
+const DIR_1 = "0123456789abcdef0123456789abcdef";
+const DIR_2 = "fedcba9876543210fedcba9876543210";
+/** auth.json of engine 5.1.79: Claude accounts are Claude CLI sign-ins with a config dir and no token (bug 433). */
+const AUTH_CLI = {
+	"anthropic-subscription": { type: "oauth", access: "placeholder", expires: NOW + 3_600_000, accounts: [
+		{ name: "work", source: "login", store: "claude-cli", dirId: DIR_1, profile: { email: EMAIL }, check: {}, signedInAt: NOW },
+		{ name: "home", source: "login", store: "claude-cli", dirId: DIR_2, profile: {}, check: {}, signedInAt: NOW },
+	] },
+};
+
+function cliSecret(accessToken: string, expiresAt: number): string {
+	return JSON.stringify({ claudeAiOauth: { accessToken, refreshToken: "fake-cli-refresh", expiresAt, scopes: ["user:inference"], subscriptionType: "max" } });
+}
+
+/** Claude Code 2.1.x names the Keychain item of a `CLAUDE_CONFIG_DIR` login after the first 8 hex digits of the dir's SHA-256. */
+function cliService(configDir: string): string {
+	return `Claude Code-credentials-${createHash("sha256").update(configDir).digest("hex").slice(0, 8)}`;
+}
+
 const POOL = { providers: { "anthropic-subscription": { lanes: { main: { slots: { work: { lastSuccessAt: Date.parse("2026-10-15T08:30:00Z") } } } } } } };
 
 const CLAUDE_BODY = {
 	five_hour: { utilization: 28, resets_at: "2026-10-15T12:00:00Z" },
 	seven_day: { utilization: 60, resets_at: "2026-10-20T00:00:00Z" },
-	limits: [{ kind: "weekly_scoped", percent: 10, resets_at: "2026-10-20T00:00:00Z", scope: { model: { display_name: "Opus" } } }],
+	seven_day_opus: { utilization: 10, resets_at: "2026-10-20T00:00:00Z" },
+	seven_day_sonnet: null,
 };
-const CODEX_BODY = {
-	plan_type: "pro",
-	rate_limit: {
-		primary_window: { used_percent: 75, limit_window_seconds: 604_800, reset_at: Date.parse("2026-10-18T00:00:00Z") / 1000 },
-		secondary_window: { used_percent: 5, limit_window_seconds: 18_000, reset_after_seconds: 3_600 },
-	},
-};
+const CODEX_BODY = { rate_limit: {
+	primary_window: { used_percent: 75, limit_window_seconds: 604_800, reset_at: Date.parse("2026-10-18T00:00:00Z") / 1000 },
+	secondary_window: { used_percent: 5, limit_window_seconds: 18_000, reset_after_seconds: 3_600 },
+} };
 
 interface Seen { kind: string; auth: string | null; beta: string | null; account: string | null }
 const seen: Seen[] = [];
-const failing = new Set<string>();
 let server: ReturnType<typeof Bun.serve>;
 let endpoints: Record<UsageKind, string>;
 
@@ -59,9 +76,7 @@ beforeAll(() => {
 		hostname: "127.0.0.1",
 		fetch(req) {
 			const kind = new URL(req.url).pathname.slice(1);
-			const auth = req.headers.get("authorization");
-			seen.push({ kind, auth, beta: req.headers.get("anthropic-beta"), account: req.headers.get("chatgpt-account-id") });
-			if (failing.has(`${kind}:${auth}`)) return new Response(`upstream error for ${auth}`, { status: 500 });
+			seen.push({ kind, auth: req.headers.get("authorization"), beta: req.headers.get("anthropic-beta"), account: req.headers.get("chatgpt-account-id") });
 			if (kind === "claude") return Response.json(CLAUDE_BODY);
 			if (kind === "codex") return Response.json(CODEX_BODY);
 			if (kind === "xai") return Response.json({ config: { currentPeriod: { type: "USAGE_PERIOD_TYPE_WEEKLY", end: "2026-10-19T00:00:00Z" } } });
@@ -85,8 +100,13 @@ function agentDir(auth: unknown, pool?: unknown): string {
 	return dir;
 }
 
-function report(dir: string, inContainer = false): Promise<string> {
-	return createUsageReport({ dir, inContainer, endpoints, now: () => NOW, timeZone: "UTC" })();
+function keychain(items: Record<string, string>): { read: (service: string) => Promise<string | null>; asked: string[] } {
+	const asked: string[] = [];
+	return { asked, read: async (service) => { asked.push(service); return items[service] ?? null; } };
+}
+
+function report(dir: string, inContainer = false, store = keychain({})): Promise<string> {
+	return createUsageReport({ dir, inContainer, endpoints, platform: "darwin", keychain: store.read, now: () => NOW, timeZone: "UTC" })();
 }
 
 describe("/usage command", () => {
@@ -103,37 +123,58 @@ describe("/usage command", () => {
 		const text = await report(dir);
 		expect(text.split("\n")).toEqual([
 			"계정 사용량",
-			"· work (anthropic-subscription) [고정]: 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · Opus 남음 90% (초기화 10/20 00:00) · 최근 사용 10/15 08:30",
-			"· 계정 2 (anthropic-subscription): 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · Opus 남음 90% (초기화 10/20 00:00)",
+			"· work (anthropic-subscription) [고정]: 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00) · 최근 사용 10/15 08:30",
+			"· 계정 2 (anthropic-subscription): 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00)",
 			"· default (chatgpt-subscription): 5h 남음 95% (초기화 10/15 10:00) · 7d 남음 25% (초기화 10/18 00:00)",
 		]);
 		for (const secret of [EMAIL, CODEX_ACCOUNT, CLAUDE_TOKEN, CLAUDE_TOKEN_2, CODEX_TOKEN, "r1", "acct"]) expect(text).not.toContain(secret);
-		expect(seen.map((request) => request.kind).sort()).toEqual(["claude", "claude", "codex"]);
-		expect(seen.filter((request) => request.kind === "claude").every((request) => request.beta === "oauth-2025-04-20" && request.account === null)).toBe(true);
-		expect(seen.find((request) => request.kind === "codex")).toEqual({ kind: "codex", auth: `Bearer ${CODEX_TOKEN}`, beta: null, account: CODEX_ACCOUNT });
+		expect(seen.map((request) => [request.kind, request.auth, request.beta, request.account]).sort()).toEqual([
+			["claude", `Bearer ${CLAUDE_TOKEN}`, "oauth-2025-04-20", null],
+			["claude", `Bearer ${CLAUDE_TOKEN_2}`, "oauth-2025-04-20", null],
+			["codex", `Bearer ${CODEX_TOKEN}`, null, CODEX_ACCOUNT],
+		]);
 		rmSync(dir, { recursive: true });
 	});
 
-	test("auth.json and the pool file are only read, never written", async () => {
-		const dir = agentDir(AUTH, POOL);
-		const files = ["auth.json", "credential-pool-state.json"].map((name) => join(dir, name));
+	test("Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433)", async () => {
+		seen.length = 0;
+		const dir = agentDir(AUTH_CLI);
+		const configDir = (id: string) => join(dir, "anthropic-subscription-claude", id);
+		const store = keychain({ [cliService(configDir(DIR_1))]: cliSecret(CLAUDE_TOKEN, NOW + 60_000), [cliService(configDir(DIR_2))]: cliSecret(CLAUDE_TOKEN_2, NOW) });
+		const text = await report(dir, false, store);
+		expect(text.split("\n")).toEqual([
+			"계정 사용량",
+			"· work (anthropic-subscription): 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00)",
+			"· home (anthropic-subscription): 토큰 만료 (엔진이 다음 사용 때 갱신)",
+		]);
+		expect(store.asked.sort()).toEqual([cliService(configDir(DIR_1)), cliService(configDir(DIR_2))].sort());
+		expect(seen.map((request) => [request.kind, request.auth])).toEqual([["claude", `Bearer ${CLAUDE_TOKEN}`]]);
+		for (const secret of [EMAIL, CLAUDE_TOKEN, CLAUDE_TOKEN_2, "fake-cli-refresh", "placeholder"]) expect(text).not.toContain(secret);
+		rmSync(dir, { recursive: true });
+	});
+
+	test("off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked", async () => {
+		seen.length = 0;
+		const dir = agentDir(AUTH_CLI);
+		mkdirSync(join(dir, "anthropic-subscription-claude", DIR_1), { recursive: true });
+		writeFileSync(join(dir, "anthropic-subscription-claude", DIR_1, ".credentials.json"), cliSecret(CLAUDE_TOKEN, NOW + 60_000));
+		const store = keychain({});
+		const rows = await collectUsage(AUTH_CLI, null, NOW, { dir, endpoints, platform: "linux", keychain: store.read });
+		expect(rows.map((row) => [row.slot, row.status, row.detail ?? null])).toEqual([["work", "ok", null], ["home", "failed", "토큰 없음"]]);
+		expect(store.asked).toEqual([]);
+		expect(seen.map((request) => request.auth)).toEqual([`Bearer ${CLAUDE_TOKEN}`]);
+		rmSync(dir, { recursive: true });
+	});
+
+	test("auth.json, the pool file and the Claude CLI credential file are only read, never written", async () => {
+		const dir = agentDir(AUTH_CLI, POOL);
+		mkdirSync(join(dir, "anthropic-subscription-claude", DIR_1), { recursive: true });
+		const credential = join(dir, "anthropic-subscription-claude", DIR_1, ".credentials.json");
+		writeFileSync(credential, cliSecret(CLAUDE_TOKEN, NOW - 1));
+		const files = [join(dir, "auth.json"), join(dir, "credential-pool-state.json"), credential];
 		const before = files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs]);
-		await report(dir);
+		await createUsageReport({ dir, inContainer: false, endpoints, platform: "linux", now: () => NOW })();
 		expect(files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs])).toEqual(before);
-		rmSync(dir, { recursive: true });
-	});
-
-	test("a provider error fails only that slot and its body never reaches the report", async () => {
-		failing.add(`claude:Bearer ${CLAUDE_TOKEN_2}`);
-		const dir = agentDir(AUTH);
-		const text = await report(dir);
-		failing.clear();
-		const lines = text.split("\n");
-		expect(lines[2]).toBe("· 계정 2 (anthropic-subscription): 조회 실패 (HTTP 500)");
-		expect(lines[1]).toStartWith("· work (anthropic-subscription) [고정]: 5h 남음 72%");
-		expect(lines[3]).toStartWith("· default (chatgpt-subscription): 5h 남음 95%");
-		expect(text).not.toContain("upstream error");
-		expect(text).not.toContain(CLAUDE_TOKEN_2);
 		rmSync(dir, { recursive: true });
 	});
 

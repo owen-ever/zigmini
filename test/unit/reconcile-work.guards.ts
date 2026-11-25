@@ -46,7 +46,7 @@ type Patch = Omit<Partial<ReconcileEvidence>, "latest"> & { latest?: Partial<Lat
 function evidence(patch: Patch = {}): ReconcileEvidence {
 	const { latest, ...rest } = patch;
 	return {
-		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", isStreaming: false, stateReadAt: AFTER },
+		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: AFTER },
 		lifecycle: null, children: 0, openDecisions: 0, inFlight: false, blockedBy: null, ...rest,
 		latest: latest === null ? null : { id: "cmd-17", seq: 17, kind: "instruct", delivery: "unknown", error: null, createdAt: CREATED, acceptedAt: null,
 			admissionFailed: false, inSession: false, reported: false, ...latest },
@@ -160,10 +160,18 @@ async function closedBy(m: Modules, fields: Record<string, unknown>) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed", run: ({ classifier: { classify } }) => {
+		const waiting = { kind: "readable" as const, waiting: true, isStreaming: false, stateReadAt: AFTER };
+		deepStrictEqual(classify(a2({ session: waiting })), keep("session_waiting"));
+		const idle = a2();
+		deepStrictEqual(classify(idle), { kind: "confirm", reason: "reconcile_confirm_no_report", evidence: full(idle, "A2") });
+		// A session closed after the read is real loss even if it waited then.
+		strictEqual(classify(d2({ session: { ...waiting, stateReadAt: CREATED } })).kind, "close");
+	} },
 	{ name: "classifier-rows-with-full-evidence", run: ({ classifier: { classify } }) => {
 		const a1 = evidence();
 		deepStrictEqual(classify(a1), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(a1, "A1") });
-		const atCreated = evidence({ session: { kind: "readable", isStreaming: false, stateReadAt: CREATED } });
+		const atCreated = evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: CREATED } });
 		deepStrictEqual(classify(atCreated), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(atCreated, "A1") });
 		const admission = evidence({ status: "submitted", latest: { delivery: "pending", error: "open failed", admissionFailed: true } });
 		deepStrictEqual(classify(admission), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(admission, "A1") });
@@ -196,7 +204,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "classifier-each-guard-alone-keeps", run: ({ classifier: { classify } }) => {
 		const cases: [Patch, string][] = [
 			[{ omoReady: false }, "omo_not_ready"], [{ evaluatedAfterDispatch: false }, "dispatch_not_settled"],
-			[{ session: { kind: "readable", isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
+			[{ session: { kind: "readable", waiting: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
 			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"],
 		];
 		for (const [patch, why] of cases) {
@@ -220,22 +228,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(classify(evidence({ children: null, latest: { delivery: "pending" }, blockedBy: blocked() })).kind, "confirm");
 	} },
 	{ name: "classifier-fresh-reads-and-close-event-timing", run: ({ classifier: { classify } }) => {
-		const stale = { kind: "readable" as const, isStreaming: true, stateReadAt: CREATED };
+		const stale = { kind: "readable" as const, waiting: false, isStreaming: true, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: stale })).kind, "close", "a streaming read before the close is ignored");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: AFTER } })), keep("streaming"), "a read at the close counts");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: LATER } })), keep("streaming"));
-		const quiet = { kind: "readable" as const, isStreaming: false, stateReadAt: CREATED };
+		const quiet = { kind: "readable" as const, waiting: false, isStreaming: false, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: quiet })).kind, "close");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(CREATED) })), keep("no_row"), "a close at the command's creation is not after it");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(BEFORE) })), keep("no_row"));
 		for (const reason of ["handoff_parked", "generation_ended"]) deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(AFTER, reason) })), keep("no_row"), reason);
-		deepStrictEqual(classify(d1({ session: { kind: "readable", isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
+		deepStrictEqual(classify(d1({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
 		deepStrictEqual(classify(d1({ session: { kind: "unread" } })), keep("no_row"));
 	} },
 	{ name: "classifier-a1-a4-a2-boundaries-keep", run: ({ classifier: { classify } }) => {
 		deepStrictEqual(classify(evidence({ latest: { inSession: true } })), keep("no_row"), "found in the session");
 		deepStrictEqual(classify(evidence({ latest: { inSession: null }, session: { kind: "unread" } })), keep("no_row"), "session not read");
-		deepStrictEqual(classify(evidence({ session: { kind: "readable", isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
+		deepStrictEqual(classify(evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending", error: "x" } })), keep("no_row"), "error without admission failure");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" } })), keep("no_row"), "K: nothing blocking");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked(true) })), keep("no_row"));

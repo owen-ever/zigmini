@@ -11,7 +11,8 @@ export type ReconcileReason = "reconcile_cancel_unreachable" | "reconcile_sessio
 export type ReconcileConfirmReason = "reconcile_confirm_undelivered" | "reconcile_confirm_no_report" | "reconcile_confirm_unreachable" | "reconcile_confirm_stalled";
 
 export type ReconcileSession =
-	| { readonly kind: "readable"; readonly isStreaming: boolean; readonly stateReadAt: string }
+	/** waiting: the engine lifecycle waits for child tasks or background work (bug 343); the run goes on. */
+	| { readonly kind: "readable"; readonly isStreaming: boolean; readonly waiting: boolean; readonly stateReadAt: string }
 	| { readonly kind: "refused"; readonly retryable: boolean; readonly error: string }
 	| { readonly kind: "unread" };
 
@@ -65,6 +66,7 @@ export function classify(e: ReconcileEvidence): ReconcileVerdict {
 	if (!e.omoReady) return keep("omo_not_ready");
 	if (!e.evaluatedAfterDispatch) return keep("dispatch_not_settled");
 	if (state?.isStreaming === true) return keep("streaming");
+	if (state?.waiting === true) return keep("session_waiting");
 	if (e.children !== null && e.children > 0) return keep("children_active");
 	if (e.openDecisions > 0) return keep("open_decisions");
 	if (e.inFlight) return keep("dispatch_in_flight");
