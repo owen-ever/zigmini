@@ -336,7 +336,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "\tdropCard(name: string): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\trecordPassed(pass: GuardPass): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimClearedCards(since: number, sessionFile: string): GuardCard[] {" },
-	{ file: "src/security/git-guard.ts", anchor: "function scanError(" },
+	{ file: "src/security/git-guard.ts", anchor: "function scanError(", lines: 12 },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimEngineDenials(): " },
 	{ file: "src/security/git-guard.ts", anchor: "export function hookSessionFile(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardCard(" },
