@@ -154,7 +154,7 @@
       </section>
       <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
         <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
-        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in seven steps.</p>
+        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in eight steps.</p>
         <div class="update-buttons"><button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button></div>
       </section>
       <section class="settings-section update" id="update" aria-labelledby="update-title">
@@ -274,6 +274,11 @@
           <button type="button" class="switch" id="toggle-main-goal" role="switch" aria-checked="true" aria-labelledby="toggle-main-goal-label" aria-describedby="toggle-main-goal-summary"></button>
         </div>
         <p class="update-note switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.</p>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-bug-fix-schedule-label" data-i18n="settings.bugFixSchedule.title">Scheduled bug fixes</span>
+          <button type="button" class="switch" id="toggle-bug-fix-schedule" role="switch" aria-checked="true" aria-labelledby="toggle-bug-fix-schedule-label" aria-describedby="toggle-bug-fix-schedule-summary"></button>
+        </div>
+        <p class="update-note switch-summary" id="toggle-bug-fix-schedule-summary" data-i18n="settings.bugFixSchedule.summary">When on, on the day after the Claude default account's weekly usage resets, the gateway asks main at 10:00 to fix the three most important bugs, if no work is running. While works run, it checks every hour until 23:00, then skips that week.</p>
       </section>
       <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
