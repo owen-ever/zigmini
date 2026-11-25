@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as usage from "../../src/usage.ts";
-import { collectUsage, createUsageReport, type DirectKind, formatUsageReport, isUsageCommand, USAGE_UNAVAILABLE } from "../../src/usage.ts";
-import { OmoCommandError } from "../../src/omo/client.ts";
+import { collectUsage, createUsageReport, formatUsageReport, isUsageCommand, USAGE_UNAVAILABLE, type UsageKind } from "../../src/usage.ts";
 import { setServerLanguage, textIn } from "../../src/server-text.ts";
 import { GUARDS } from "./usage-command.guards.ts";
 
@@ -33,38 +33,42 @@ const AUTH = {
 	"chatgpt-subscription": { type: "oauth", access: CODEX_TOKEN, refresh: "r3", expires: NOW + 3_600_000, accountId: CODEX_ACCOUNT },
 };
 
-/** auth.json of engine 5.1.79: Claude accounts are Claude Code CLI sign-ins without a token (improvement 422). */
-const AUTH_5179 = {
-	"anthropic-subscription": { type: "oauth", accounts: [
-		{ name: "work", store: "claude-cli", dirId: "d1", profile: {}, check: {}, signedInAt: NOW },
-		{ name: "home", store: "claude-cli", dirId: "d2", profile: {}, check: {}, signedInAt: NOW },
+const DIR_1 = "0123456789abcdef0123456789abcdef";
+const DIR_2 = "fedcba9876543210fedcba9876543210";
+/** auth.json of engine 5.1.79: Claude accounts are Claude CLI sign-ins with a config dir and no token (bug 433). */
+const AUTH_CLI = {
+	"anthropic-subscription": { type: "oauth", access: "placeholder", expires: NOW + 3_600_000, accounts: [
+		{ name: "work", source: "login", store: "claude-cli", dirId: DIR_1, profile: { email: EMAIL }, check: {}, signedInAt: NOW },
+		{ name: "home", source: "login", store: "claude-cli", dirId: DIR_2, profile: {}, check: {}, signedInAt: NOW },
 	] },
 };
 
+function cliSecret(accessToken: string, expiresAt: number): string {
+	return JSON.stringify({ claudeAiOauth: { accessToken, refreshToken: "fake-cli-refresh", expiresAt, scopes: ["user:inference"], subscriptionType: "max" } });
+}
+
+/** Claude Code 2.1.x names the Keychain item of a `CLAUDE_CONFIG_DIR` login after the first 8 hex digits of the dir's SHA-256. */
+function cliService(configDir: string): string {
+	return `Claude Code-credentials-${createHash("sha256").update(configDir).digest("hex").slice(0, 8)}`;
+}
+
 const POOL = { providers: { "anthropic-subscription": { lanes: { main: { slots: { work: { lastSuccessAt: Date.parse("2026-10-15T08:30:00Z") } } } } } } };
 
-const READ = "2026-10-15T08:55:00.000Z";
-/** The engine's `get_subscription_limits` answer for AUTH, in the shape engine 5.1.79 sends. */
-const LIMITS = { accounts: [
-	{ provider: "anthropic-subscription", account: "work", reportedAt: READ, windows: [
-		{ id: "claude:5h", label: "5h", windowMinutes: 300, usedPercent: 28, resetsAt: "2026-10-15T12:00:00.000Z" },
-		{ id: "claude:7d", label: "7d", windowMinutes: 10080, usedPercent: 60, resetsAt: "2026-10-20T00:00:00.000Z" },
-		{ id: "claude:7d_opus", label: "7d opus", windowMinutes: 10080, usedPercent: 10, resetsAt: "2026-10-20T00:00:00.000Z" },
-	] },
-	{ provider: "anthropic-subscription", account: EMAIL, reportedAt: READ, windows: [
-		{ id: "claude:5h", label: "5h", windowMinutes: 300, usedPercent: 28, resetsAt: "2026-10-15T08:00:00.000Z" },
-		{ id: "claude:7d", label: "7d", windowMinutes: 10080, usedPercent: 60, resetsAt: "2026-10-20T00:00:00.000Z" },
-	] },
-	{ provider: "chatgpt-subscription", account: "default", plan: "pro", reportedAt: READ, error: "auth stale - run /login", windows: [
-		{ id: "codex:secondary", label: "5h", windowMinutes: 300, usedPercent: 5, resetsAt: "2026-10-15T10:00:00.000Z" },
-		{ id: "codex:primary", label: "7d", windowMinutes: 10080, usedPercent: 75, resetsAt: "2026-10-18T00:00:00.000Z" },
-	] },
-] };
+const CLAUDE_BODY = {
+	five_hour: { utilization: 28, resets_at: "2026-10-15T12:00:00Z" },
+	seven_day: { utilization: 60, resets_at: "2026-10-20T00:00:00Z" },
+	seven_day_opus: { utilization: 10, resets_at: "2026-10-20T00:00:00Z" },
+	seven_day_sonnet: null,
+};
+const CODEX_BODY = { rate_limit: {
+	primary_window: { used_percent: 75, limit_window_seconds: 604_800, reset_at: Date.parse("2026-10-18T00:00:00Z") / 1000 },
+	secondary_window: { used_percent: 5, limit_window_seconds: 18_000, reset_after_seconds: 3_600 },
+} };
 
-interface Seen { kind: string; auth: string | null }
+interface Seen { kind: string; auth: string | null; beta: string | null; account: string | null }
 const seen: Seen[] = [];
 let server: ReturnType<typeof Bun.serve>;
-let endpoints: Record<DirectKind, string>;
+let endpoints: Record<UsageKind, string>;
 
 beforeAll(() => {
 	server = Bun.serve({
@@ -72,7 +76,9 @@ beforeAll(() => {
 		hostname: "127.0.0.1",
 		fetch(req) {
 			const kind = new URL(req.url).pathname.slice(1);
-			seen.push({ kind, auth: req.headers.get("authorization") });
+			seen.push({ kind, auth: req.headers.get("authorization"), beta: req.headers.get("anthropic-beta"), account: req.headers.get("chatgpt-account-id") });
+			if (kind === "claude") return Response.json(CLAUDE_BODY);
+			if (kind === "codex") return Response.json(CODEX_BODY);
 			if (kind === "xai") return Response.json({ config: { currentPeriod: { type: "USAGE_PERIOD_TYPE_WEEKLY", end: "2026-10-19T00:00:00Z" } } });
 			return Response.json({
 				limits: [{ window: { duration: 300, timeUnit: "TIME_UNIT_MINUTE" }, detail: { limit: "100", remaining: "40", resetTime: "2026-10-15T10:00:00Z" } }],
@@ -81,7 +87,7 @@ beforeAll(() => {
 		},
 	});
 	const base = `http://127.0.0.1:${server.port}`;
-	endpoints = { xai: `${base}/xai`, kimi: `${base}/kimi` };
+	endpoints = { claude: `${base}/claude`, codex: `${base}/codex`, xai: `${base}/xai`, kimi: `${base}/kimi` };
 });
 afterAll(() => server.stop(true));
 beforeEach(() => setServerLanguage(() => "ko"));
@@ -94,15 +100,13 @@ function agentDir(auth: unknown, pool?: unknown): string {
 	return dir;
 }
 
-type Engine = { calls: [string, unknown][]; currentStatus: string; answer: () => Promise<unknown> };
-
-function engine(answer: () => Promise<unknown> = async () => LIMITS, currentStatus = "ready"): Engine {
-	return { calls: [], currentStatus, answer };
+function keychain(items: Record<string, string>): { read: (service: string) => Promise<string | null>; asked: string[] } {
+	const asked: string[] = [];
+	return { asked, read: async (service) => { asked.push(service); return items[service] ?? null; } };
 }
 
-function report(dir: string, inContainer = false, omo: Engine = engine()): Promise<string> {
-	const rpc = { get currentStatus() { return omo.currentStatus; }, command: (type: string, params?: unknown) => { omo.calls.push([type, params]); return omo.answer(); } };
-	return createUsageReport({ dir, inContainer, endpoints, omo: () => rpc as never, now: () => NOW, timeZone: "UTC" })();
+function report(dir: string, inContainer = false, store = keychain({})): Promise<string> {
+	return createUsageReport({ dir, inContainer, endpoints, platform: "darwin", keychain: store.read, now: () => NOW, timeZone: "UTC" })();
 }
 
 describe("/usage command", () => {
@@ -113,73 +117,69 @@ describe("/usage command", () => {
 		expect(isUsageCommand("/usages")).toBe(false);
 	});
 
-	test("every slot is listed with remaining percent, reset time, pin, reading time and last use, without tokens, emails or account ids", async () => {
+	test("every slot is listed with remaining percent, reset time, pin and last use, without tokens, emails or account ids", async () => {
 		seen.length = 0;
-		const omo = engine();
 		const dir = agentDir(AUTH, POOL);
-		const text = await report(dir, false, omo);
+		const text = await report(dir);
 		expect(text.split("\n")).toEqual([
 			"계정 사용량",
-			"· work (anthropic-subscription) [고정]: 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00) · 읽은 시각 10/15 08:55 · 최근 사용 10/15 08:30",
-			"· 계정 2 (anthropic-subscription): 5h 읽은 뒤 초기화됨 · 7d 남음 40% (초기화 10/20 00:00) · 읽은 시각 10/15 08:55",
-			"· default (chatgpt-subscription): 5h 남음 95% (초기화 10/15 10:00) · 7d 남음 25% (초기화 10/18 00:00) · 마지막 확인 실패 (auth stale - run /login) · 읽은 시각 10/15 08:55",
+			"· work (anthropic-subscription) [고정]: 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00) · 최근 사용 10/15 08:30",
+			"· 계정 2 (anthropic-subscription): 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00)",
+			"· default (chatgpt-subscription): 5h 남음 95% (초기화 10/15 10:00) · 7d 남음 25% (초기화 10/18 00:00)",
 		]);
 		for (const secret of [EMAIL, CODEX_ACCOUNT, CLAUDE_TOKEN, CLAUDE_TOKEN_2, CODEX_TOKEN, "r1", "acct"]) expect(text).not.toContain(secret);
-		expect(seen).toEqual([]);
-		expect(omo.calls).toEqual([["get_subscription_limits", { observe: true }]]);
-		rmSync(dir, { recursive: true });
-	});
-
-	test("Claude CLI accounts of engine 5.1.79 get their values from the engine instead of 'No token' (improvement 422)", async () => {
-		const dir = agentDir(AUTH_5179);
-		const answer = async () => ({ accounts: [{ provider: "anthropic-subscription", account: "work", reportedAt: READ,
-			windows: [{ id: "claude:5h", label: "5h", usedPercent: 45, resetsAt: "2026-10-15T12:00:00.000Z" }] }] });
-		expect((await report(dir, false, engine(answer))).split("\n")).toEqual([
-			"계정 사용량",
-			"· work (anthropic-subscription): 5h 남음 55% (초기화 10/15 12:00) · 읽은 시각 10/15 08:55",
-			"· home (anthropic-subscription): 조회 실패 (엔진에 아직 값 없음)",
+		expect(seen.map((request) => [request.kind, request.auth, request.beta, request.account]).sort()).toEqual([
+			["claude", `Bearer ${CLAUDE_TOKEN}`, "oauth-2025-04-20", null],
+			["claude", `Bearer ${CLAUDE_TOKEN_2}`, "oauth-2025-04-20", null],
+			["codex", `Bearer ${CODEX_TOKEN}`, null, CODEX_ACCOUNT],
 		]);
 		rmSync(dir, { recursive: true });
 	});
 
-	test("auth.json and the pool file are only read, never written", async () => {
-		const dir = agentDir(AUTH, POOL);
-		const files = ["auth.json", "credential-pool-state.json"].map((name) => join(dir, name));
+	test("Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433)", async () => {
+		seen.length = 0;
+		const dir = agentDir(AUTH_CLI);
+		const configDir = (id: string) => join(dir, "anthropic-subscription-claude", id);
+		const store = keychain({ [cliService(configDir(DIR_1))]: cliSecret(CLAUDE_TOKEN, NOW + 60_000), [cliService(configDir(DIR_2))]: cliSecret(CLAUDE_TOKEN_2, NOW) });
+		const text = await report(dir, false, store);
+		expect(text.split("\n")).toEqual([
+			"계정 사용량",
+			"· work (anthropic-subscription): 5h 남음 72% (초기화 10/15 12:00) · 7d 남음 40% (초기화 10/20 00:00) · 7d opus 남음 90% (초기화 10/20 00:00)",
+			"· home (anthropic-subscription): 토큰 만료 (엔진이 다음 사용 때 갱신)",
+		]);
+		expect(store.asked.sort()).toEqual([cliService(configDir(DIR_1)), cliService(configDir(DIR_2))].sort());
+		expect(seen.map((request) => [request.kind, request.auth])).toEqual([["claude", `Bearer ${CLAUDE_TOKEN}`]]);
+		for (const secret of [EMAIL, CLAUDE_TOKEN, CLAUDE_TOKEN_2, "fake-cli-refresh", "placeholder"]) expect(text).not.toContain(secret);
+		rmSync(dir, { recursive: true });
+	});
+
+	test("off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked", async () => {
+		seen.length = 0;
+		const dir = agentDir(AUTH_CLI);
+		mkdirSync(join(dir, "anthropic-subscription-claude", DIR_1), { recursive: true });
+		writeFileSync(join(dir, "anthropic-subscription-claude", DIR_1, ".credentials.json"), cliSecret(CLAUDE_TOKEN, NOW + 60_000));
+		const store = keychain({});
+		const rows = await collectUsage(AUTH_CLI, null, NOW, { dir, endpoints, platform: "linux", keychain: store.read });
+		expect(rows.map((row) => [row.slot, row.status, row.detail ?? null])).toEqual([["work", "ok", null], ["home", "failed", "토큰 없음"]]);
+		expect(store.asked).toEqual([]);
+		expect(seen.map((request) => request.auth)).toEqual([`Bearer ${CLAUDE_TOKEN}`]);
+		rmSync(dir, { recursive: true });
+	});
+
+	test("auth.json, the pool file and the Claude CLI credential file are only read, never written", async () => {
+		const dir = agentDir(AUTH_CLI, POOL);
+		mkdirSync(join(dir, "anthropic-subscription-claude", DIR_1), { recursive: true });
+		const credential = join(dir, "anthropic-subscription-claude", DIR_1, ".credentials.json");
+		writeFileSync(credential, cliSecret(CLAUDE_TOKEN, NOW - 1));
+		const files = [join(dir, "auth.json"), join(dir, "credential-pool-state.json"), credential];
 		const before = files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs]);
-		await report(dir);
+		await createUsageReport({ dir, inContainer: false, endpoints, platform: "linux", now: () => NOW })();
 		expect(files.map((file) => [readFileSync(file, "utf8"), statSync(file).mtimeMs])).toEqual(before);
-		rmSync(dir, { recursive: true });
-	});
-
-	test("an engine account error without windows fails only that slot", async () => {
-		const dir = agentDir(AUTH);
-		const answer = async () => ({ accounts: [LIMITS.accounts[0], { provider: "anthropic-subscription", account: EMAIL, reportedAt: READ, windows: [], error: "HTTP 500" }] });
-		const lines = (await report(dir, false, engine(answer))).split("\n");
-		expect(lines[2]).toBe("· 계정 2 (anthropic-subscription): 조회 실패 (HTTP 500) · 읽은 시각 10/15 08:55");
-		expect(lines[1]).toStartWith("· work (anthropic-subscription) [고정]: 5h 남음 72%");
-		expect(lines[3]).toBe("· default (chatgpt-subscription): 조회 실패 (엔진에 아직 값 없음)");
-		rmSync(dir, { recursive: true });
-	});
-
-	test("a disconnected or failing engine fails the Claude and ChatGPT slots and leaves the direct providers as they were", async () => {
-		const dir = agentDir({ ...AUTH, xai: { type: "oauth", access: "xai-token" } });
-		const offline = engine(async () => LIMITS, "disconnected");
-		expect((await report(dir, false, offline)).split("\n")).toEqual([
-			"계정 사용량",
-			"· work (anthropic-subscription) [고정]: 조회 실패 (엔진 연결 상태 disconnected)",
-			"· 계정 2 (anthropic-subscription): 조회 실패 (엔진 연결 상태 disconnected)",
-			"· default (chatgpt-subscription): 조회 실패 (엔진 연결 상태 disconnected)",
-			"· default (xai): 7d 남음 100% (초기화 10/19 00:00)",
-		]);
-		expect(offline.calls).toEqual([]);
-		const refused = engine(async () => { throw new OmoCommandError("get_subscription_limits", "unknown_command"); });
-		expect((await report(dir, false, refused)).split("\n")[1]).toBe("· work (anthropic-subscription) [고정]: 조회 실패 (get_subscription_limits: unknown_command)");
 		rmSync(dir, { recursive: true });
 	});
 
 	test("Grok and Kimi slots, an expired token, an API-key provider and a missing token", async () => {
 		seen.length = 0;
-		const omo = engine(async () => ({ accounts: [] }));
 		const dir = agentDir({
 			xai: { type: "oauth", access: "xai-token", expires: NOW + 1 },
 			"kimi-coding": { type: "oauth", access: "kimi-token" },
@@ -187,24 +187,16 @@ describe("/usage command", () => {
 			google: { type: "api", key: "fake-google-key" },
 			"claude-sdk-oauth": { type: "oauth", refresh: "only-refresh" },
 		});
-		const text = await report(dir, false, omo);
+		const text = await report(dir);
 		expect(text.split("\n").slice(1)).toEqual([
 			"· default (xai): 7d 남음 100% (초기화 10/19 00:00)",
 			"· default (kimi-coding): 5h 남음 40% (초기화 10/15 10:00) · 7d 남음 75% (초기화 10/21 00:00)",
-			"· default (openai-codex): 조회 실패 (엔진에 아직 값 없음)",
+			"· default (openai-codex): 토큰 만료 (엔진이 다음 사용 때 갱신)",
 			"· default (google): 사용량 API 없음",
-			"· default (claude-sdk-oauth): 조회 실패 (엔진에 아직 값 없음)",
+			"· default (claude-sdk-oauth): 조회 실패 (토큰 없음)",
 		]);
 		expect(seen.map((request) => request.kind).sort()).toEqual(["kimi", "xai"]);
 		expect(text).not.toContain("fake-google-key");
-		rmSync(dir, { recursive: true });
-	});
-
-	test("the engine is not asked when no Claude or ChatGPT account is signed in", async () => {
-		const omo = engine();
-		const dir = agentDir({ xai: { type: "oauth", access: "xai-token" } });
-		expect(await report(dir, false, omo)).toBe("계정 사용량\n· default (xai): 7d 남음 100% (초기화 10/19 00:00)");
-		expect(omo.calls).toEqual([]);
 		rmSync(dir, { recursive: true });
 	});
 

@@ -11,7 +11,7 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/usage-command.g
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
 
-test("Todo 25 and improvement 422 guard tests kill a seeded sample of code mutants of the /usage command", async () => {
+test("Todo 25 and bug 433 guard tests kill a seeded sample of code mutants of the /usage command", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const budgetMs = 120_000;
@@ -33,7 +33,7 @@ test("Todo 25 and improvement 422 guard tests kill a seeded sample of code mutan
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-usage-command-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "Todo 25 and improvement 422 /usage command (src/usage.ts)", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "Todo 25 and bug 433 /usage command (src/usage.ts)", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
