@@ -3782,6 +3782,346 @@
    "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/d1-1/mutation.md",
    "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
    "candidateEngine": "unchanged by D1-1 (see D-1 rows)"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "tools-permissions:B-A01",
+   "scenario": "QA-T10/tools-permissions:B-A01/{H,F,A}",
+   "status": "pass: LSP on the real engine, AST on the real restricted launch with pinned ast-grep; managed MCP exposure blocked outside todo 10",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/A.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "files-data:D19",
+   "scenario": "QA-T10/files-data:D19/{H,F,A}",
+   "status": "pass: LSP on the real engine, AST on the real restricted launch with pinned ast-grep; managed MCP exposure blocked outside todo 10",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/A.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T001",
+   "scenario": "QA-T10/tool-read/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T002",
+   "scenario": "QA-T10/tool-grep/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T003",
+   "scenario": "QA-T10/tool-find/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T004",
+   "scenario": "QA-T10/tool-glob/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T005",
+   "scenario": "QA-T10/tool-ls/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T006",
+   "scenario": "QA-T10/tool-edit/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T007",
+   "scenario": "QA-T10/tool-write/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T008",
+   "scenario": "QA-T10/tool-apply_patch/{H,F,A}",
+   "status": "regression pass on the t10 tree (path-scope tests re-run); no t10-specific change",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T024",
+   "scenario": "QA-T10/tool-lsp_diagnostics/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T025",
+   "scenario": "QA-T10/tool-lsp_goto_definition/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T026",
+   "scenario": "QA-T10/tool-lsp_find_references/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T027",
+   "scenario": "QA-T10/tool-lsp_symbols/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T028",
+   "scenario": "QA-T10/tool-lsp_prepare_rename/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T029",
+   "scenario": "QA-T10/tool-lsp_rename/{H,F,A}",
+   "status": "pass: real registered engine H/F/A",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T084",
+   "scenario": "QA-T10/tool-mcp__ast_grep_scan/{H,F,A}",
+   "status": "host argument scope covered by unit guards; scan not run on the real runtime; registered MCP path blocked outside todo 10",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T085",
+   "scenario": "QA-T10/tool-mcp__ast_grep_search/{H,F,A}",
+   "status": "pass on the real restricted launch with pinned ast-grep 0.45.0 (H/F/A); registered MCP path blocked outside todo 10",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "2",
+   "id": "T086",
+   "scenario": "QA-T10/tool-mcp__ast_grep_rewrite/{H,F,A}",
+   "status": "pass on the real restricted launch with pinned ast-grep 0.45.0 (H/F/A); registered MCP path blocked outside todo 10",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "tools-permissions:B-A01",
+   "scenario": "QA-T10/tools-permissions:B-A01/{H,F,A}",
+   "status": "pass: LSP and _ast_grep on the real registered engine from scripted model turns (register, grant, call, result); out-of-scope paths, other agent, read-only target, revoked grant refused with 0 bytes changed",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/A.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "files-data:D19",
+   "scenario": "QA-T10/files-data:D19/{H,F,A}",
+   "status": "pass: LSP and _ast_grep on the real registered engine from scripted model turns (register, grant, call, result); out-of-scope paths, other agent, read-only target, revoked grant refused with 0 bytes changed",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/A.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T024",
+   "scenario": "QA-T10/tool-lsp_diagnostics/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T025",
+   "scenario": "QA-T10/tool-lsp_goto_definition/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T026",
+   "scenario": "QA-T10/tool-lsp_find_references/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T027",
+   "scenario": "QA-T10/tool-lsp_symbols/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T028",
+   "scenario": "QA-T10/tool-lsp_prepare_rename/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T029",
+   "scenario": "QA-T10/tool-lsp_rename/{H,F,A}",
+   "status": "pass: real registered engine, called from a scripted model turn (H/F/A)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T084",
+   "scenario": "QA-T10/tool-mcp__ast_grep_scan/{H,F,A}",
+   "status": "pass: registered MCP path (push, grant, model-turn call, result) with pinned ast-grep 0.45.0; inline rule over the project; another agent's rule file refused",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T085",
+   "scenario": "QA-T10/tool-mcp__ast_grep_search/{H,F,A}",
+   "status": "pass: registered MCP path with pinned ast-grep 0.45.0; another agent's workdir refused; result names the knowledge folder only",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "3",
+   "id": "T086",
+   "scenario": "QA-T10/tool-mcp__ast_grep_rewrite/{H,F,A}",
+   "status": "pass: registered MCP path; read-only target refuses the whole change set (0 bytes); writable set applied as one; outside path refused; revoked grant: not exposed, 0 bytes",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "4",
+   "id": "T085",
+   "scenario": "QA-T10/tool-mcp__ast_grep_search/{H,F,A}",
+   "status": "pass: grants carry the live registration digest from the engine registry; registered path unchanged",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "4",
+   "id": "T086",
+   "scenario": "QA-T10/tool-mcp__ast_grep_rewrite/{H,F,A}",
+   "status": "pass: same with real digests",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/H.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "4",
+   "id": "BC3-tool_changed",
+   "scenario": "QA-T10/mcp-re-registration-and-stale-digest/{F,A}",
+   "status": "pass: a granted MCP tool re-registered with another schema and a grant with a non-matching digest are never offered or run (tool_changed warning); the new registration runs only after the owner grants it; fail-first on attempt-3 code ran the changed tool",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/F.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
+  },
+  {
+   "task": 10,
+   "planTodo": 10,
+   "attempt": "4",
+   "id": "F5-V2",
+   "scenario": "QA-T10/guard-module-no-process",
+   "status": "pass: 0 process starts (attempt 3: 8 /usr/bin/trash); mutation controls 131-262 ms",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/F.md",
+   "worktreeHead": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76"
   }
  ]
 }

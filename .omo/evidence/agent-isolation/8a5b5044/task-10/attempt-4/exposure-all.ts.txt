@@ -1,0 +1,11 @@
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "<worktree>/test/fixtures/mutation.ts";
+import { EXPOSURE_REGIONS } from "<worktree>/test/unit/agent-isolation-t10.guards.ts";
+const spec = { module: join("<worktree>", "test/unit/agent-isolation-t10.guards.ts"), copy: ["src", "host/omo-bridge"], timeoutMs: 20_000 };
+const all = enumerateMutants(EXPOSURE_REGIONS);
+console.log("EXHAUSTIVE candidates=" + all.length);
+await runControl(all[0]!, spec);
+const survivors: string[] = [];
+for (const mutant of all) { const r = await runMutant(mutant, spec); console.log("MUTANT " + JSON.stringify({ file: r.file, line: r.line, operator: r.operator, killedBy: r.killedBy })); if (r.killedBy === null) survivors.push(r.id); }
+console.log("EXHAUSTIVE_RESULT killed=" + (all.length - survivors.length) + "/" + all.length + " survivors=" + JSON.stringify(survivors));
+process.exit(survivors.length === 0 ? 0 : 1);

@@ -1,0 +1,120 @@
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-function l4(e,t){return{...e,async execute(n,r,i,o,a){let s=f4(r)?r:{};return n3(e.name,s,{cwd:t,...void 0===i?{}:{signal:i}})}}}
++function l4(e,t){return{...e,async execute(n,r,i,o,a){let s=f4(r)?r:{};const d=await import(new URL("../../../@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",import.meta.url).href);const session=a?.sessionManager;if(d.restrictedExecutor(session)!==undefined){const run=globalThis[Symbol.for("zgw.agentCodeExecution")]?.get(session);if(!run)throw Error("agent_code_restricted_unavailable");const call={path:"tool",toolName:e.name,toolCallId:n,input:s};return run({kind:"lsp",tool:X2[e.name],args:s,entry:Q2().cliPath,signal:i,authorize:path=>{if(d.checkExternalToolStart(session,call)?.action!=="allow"||d.checkExternalToolResource(session,call,"path:"+path)?.action!=="allow")throw Error("agent_code_scope_denied")}})}return n3(e.name,s,{cwd:t,...void 0===i?{}:{signal:i}})}}}
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js
+@@ -7,1 +7,3 @@
+-import { callMcpToolRequest } from "../tool-client.js";
++import { callMcpToolRequest } from "../tool-client.js";
++import { fileURLToPath } from "node:url";
++import { restrictedExecutor, checkExternalToolStart, checkExternalToolResource } from "../../permission-system/dispatch.js";
+@@ -34,1 +36,18 @@
+-                    const current = prepared?.entry ?? entry;
++                    const current = prepared?.entry ?? entry;
++                    const session = invocation?.context?.sessionManager;
++                    if (current.server === "_ast_grep" && restrictedExecutor(session) !== undefined) {
++                        const run = globalThis[Symbol.for("zgw.agentCodeExecution")]?.get(session);
++                        if (!run) throw new Error("agent_code_restricted_unavailable");
++                        // The authority sees the call as the MCP dispatch it is (dispatch.js externalDispatchCall), so the gateway's MCP grant matches it.
++                        const identity = current.invocation?.identity(current) ?? invocation?.identity;
++                        const call = { path: "mcp", toolName: invocation?.toolName, toolCallId: invocation?.toolCallId, input: args,
++                            ...(identity === undefined ? {} : { identity: { owner: identity.owner, operation: identity.operation } }) };
++                        const result = await run({ kind: "ast", tool: current.tool, args, signal,
++                            entry: fileURLToPath(new URL("../../../../../../../../omo-ai/plugin/runtime/ast-grep-mcp/cli.js", import.meta.url)),
++                            authorize: path => {
++                                if (prepared !== undefined && !prepared.isCurrent()) throw new Error("agent_code_registration_changed");
++                                if (checkExternalToolStart(session, call)?.action !== "allow" ||
++                                    checkExternalToolResource(session, call, "path:" + path)?.action !== "allow") throw new Error("agent_code_scope_denied");
++                            } });
++                        return { kind: "called", entry: current, result };
++                    }
+--- a/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js
++++ b/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js
+@@ -4751,1 +4751,6 @@
+-function findServerForExtension(ext) {
++var agentCodeServer;
++function findServerForExtension(ext) {
++  if (agentCodeServer) {
++    if (!agentCodeServer.extensions.includes(ext)) throw new Error("agent_code_language_unavailable");
++    return { status: "found", server: agentCodeServer };
++  }
+@@ -4848,1 +4853,2 @@
+-function findWorkspaceRoot(filePath) {
++function findWorkspaceRoot(filePath) {
++  if (agentCodeServer) return contextCwd();
+@@ -7658,3 +7664,18 @@
+-// src/cli.ts
+-async function main() {
+-  const [command = "mcp"] = argv.slice(2);
++// src/cli.ts
++async function agentCodeCall() {
++  let input = "";
++  for await (const chunk of process.stdin) input += chunk;
++  const request = JSON.parse(input);
++  agentCodeServer = { id: "typescript", command: request.server.command, extensions: [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts"], priority: 100, initialization: request.server.initialization };
++  const context = { cwd: request.project, projectConfigPaths: [], userConfigPath: request.project + "/.agent-no-config",
++    installDecisionsPath: request.project + "/.agent-no-installs", capabilities: { installDecisionTool: false } };
++  try {
++    const response = await runWithRequestContext(context, () => handleLspMcpRequest({ jsonrpc: "2.0", id: 1, method: "tools/call",
++      params: { name: request.tool, arguments: request.args } }));
++    if (response?.error) throw new Error("agent_code_call_failed");
++    process.stdout.write(JSON.stringify(response.result));
++  } finally { await disposeDefaultLspManager(); }
++}
++async function main() {
++  const [command = "mcp"] = argv.slice(2);
++  if (command === "agent-call") { await agentCodeCall(); return; }
+--- a/omo-ai/plugin/runtime/ast-grep-mcp/cli.js
++++ b/omo-ai/plugin/runtime/ast-grep-mcp/cli.js
+@@ -2443,3 +2443,13 @@
+-// src/cli.ts
+-async function main() {
+-  const [command = "mcp"] = argv.slice(2);
++// src/cli.ts
++async function agentCodeCall() {
++  let input = "";
++  for await (const chunk of process.stdin) input += chunk;
++  const request = JSON.parse(input);
++  const response = await handleAstGrepMcpRequest({ jsonrpc: "2.0", id: 1, method: "tools/call",
++    params: { name: request.tool, arguments: request.args } }, { resolveSgPath: () => request.server.command[0] });
++  if (response?.error) throw new Error("agent_code_call_failed");
++  process.stdout.write(JSON.stringify(response.result));
++}
++async function main() {
++  const [command = "mcp"] = argv.slice(2);
++  if (command === "agent-call") { await agentCodeCall(); return; }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -1,1 +1,2 @@
+-import { createHash } from "node:crypto";
++import { createHash } from "node:crypto";
++import { resolve } from "node:path";
+@@ -601,1 +602,6 @@
+-        return named.length > 0 ? named.includes(resource) : unnamed !== undefined && unnamed(resource, grants);
++        return named.length > 0 ? named.some(have => {
++            if (have === resource) return true;
++            if (!have.startsWith("path:") || !resource.startsWith("path:")) return false;
++            const root = resolve(have.slice(5)), target = resolve(resource.slice(5));
++            return target === root || target.startsWith(root.endsWith("/") ? root : root + "/");
++        }) : unnamed !== undefined && unnamed(resource, grants);
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -4427,2 +4427,6 @@
+     setActiveToolsByName(toolNames) {
++        // Agent isolation todo 10: a registered agent's session control names its whole active set, so no other caller (an MCP
++        // registration, a tool search or lazy activation, a registry refresh) activates a tool that agent may not hold.
++        const agentTools = globalThis[Symbol.for("zgw.agentActiveTools")]?.get(this.sessionManager);
++        if (agentTools !== undefined) toolNames = agentTools();
+         const armed = armedEvalOnlyToolNames(this._evalOnlyToolNames, this._toolRegistry);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js
+@@ -8,3 +8,7 @@
+ export function getDispatchIdentity(parameters, input) {
+     return identities.get(parameters)?.(input);
+ }
++// Agent isolation todo 10: the gateway's agent session control resolves a registered tool to its dispatch identity (an MCP server
++// tool's registered name is the engine's to choose) without importing engine modules. The engine can load this module more than once
++// (native imports and the extension loader); each instance holds its own registrations, so every instance adds its lookup.
++(globalThis[Symbol.for("zgw.toolDispatchIdentity")] ??= new Set()).add(getDispatchIdentity);

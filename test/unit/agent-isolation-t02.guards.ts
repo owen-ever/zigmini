@@ -130,7 +130,7 @@ export async function load(_src: string, root: string): Promise<Modules> {
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-const BINDING = { role: "agent", agentId: "fixture", convId: "conv-1", convEpoch: 1, lifecycleEpoch: 2, durableSessionId: "session-a",
+export const BINDING = { role: "agent", agentId: "fixture", convId: "conv-1", convEpoch: 1, lifecycleEpoch: 2, durableSessionId: "session-a",
 	sessionIncarnation: "inc-1", gatewayGeneration: "gen-1" } as const;
 const POLICY = { revision: 3, missing: "hold" as const, grants: [{ toolName: "edit", resources: [] }, { toolName: "mcp_x", owner: "srv", operation: "q", resources: ["origin:https://a"] }] };
 /** The engine's canonical policy form, written out by hand: revision, missing, then each grant's set fields in a fixed order. */
@@ -157,10 +157,10 @@ const GRANT = { id: "g", agentId: "fixture", incarnation: 2, authorityEpoch: 1, 
 	toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "edit", registrationDigest: "legacy:unbound" } };
 
 type Handler = (data: unknown) => unknown;
-const CONTEXT = { zgw_role: "agent", zgw_agent: "fixture", zgw_conv: "conv-1", zgw_tool_authority: "managed",
+export const CONTEXT = { zgw_role: "agent", zgw_agent: "fixture", zgw_conv: "conv-1", zgw_tool_authority: "managed",
 	zgw_tool_binding: JSON.stringify({ role: "agent", agentId: "fixture", convId: "conv-1" }) };
 /** Like the engine runner, every handler of an event runs (agent-control and its tool binding both listen to session_start). */
-class Api extends FakeExtension {
+export class Api extends FakeExtension {
 	private readonly all = new Map<string, unknown[]>();
 	sessionEntries: { type: string; customType: string; data: Record<string, unknown> }[] = [];
 	override on: FakeExtension["on"] = (event, handler) => { this.all.set(event, [...this.all.get(event) ?? [], handler]); };
@@ -175,7 +175,7 @@ class Api extends FakeExtension {
 	}
 }
 /** A managed agent session inside withAgent's isolated home and definition server, started through agentControl itself. */
-async function managed(m: Modules, home: string, knowledge: string): Promise<Api> {
+export async function managed(m: Pick<Modules, "control">, home: string, knowledge: string): Promise<Api> {
 	const manager = { getSessionId: () => "session-a", getSessionFile: () => join(home, "session-a.jsonl"), getEntries: () => api.sessionEntries };
 	const api: Api = new Api({ cwd: knowledge, sessionManager: manager }, "interactive", CONTEXT);
 	m.control.default(api, async () => fakeSdk);
@@ -183,16 +183,16 @@ async function managed(m: Modules, home: string, knowledge: string): Promise<Api
 	return api;
 }
 /** zgw.agent_tool_bind as the Hub sends it for this open (AgentToolBindings.bind identity). */
-function bind(api: Api, home: string, identity: Record<string, unknown> = {}) {
+export function bind(api: Api, home: string, identity: Record<string, unknown> = {}) {
 	const handler = api.rpcHandlers.get("zgw.agent_tool_bind") as Handler;
 	handler({ secret: "a".repeat(64), identity: { ...BINDING, sessionPath: join(home, "session-a.jsonl"), ...identity } });
 }
-const tools = (api: Api) => api.rpcHandlers.get("zgw.agent_tool_tools") as Handler;
+export const tools = (api: Api) => api.rpcHandlers.get("zgw.agent_tool_tools") as Handler;
 const refused = (run: () => unknown) => { try { run(); return "accepted"; } catch (error) { return error instanceof Error ? error.message : String(error); } };
 /** A getAllTools row as the engine reports it (sourceInfo of the winning registration). */
-const row = (name: string, source: string, path: string, parameters: unknown = { type: "object", properties: {} }) =>
+export const row = (name: string, source: string, path: string, parameters: unknown = { type: "object", properties: {} }) =>
 	({ name, parameters, sourceInfo: { source, path, scope: source === "builtin" ? "system" : "user" } });
-function registry(api: Api, rows: readonly ReturnType<typeof row>[]) {
+export function registry(api: Api, rows: readonly ReturnType<typeof row>[]) {
 	(api as unknown as { getAllTools: () => readonly ReturnType<typeof row>[] }).getAllTools = () => rows;
 }
 const ledgerModules = (m: Modules) => ({ store: m.store, decisions: m.decisions, tools: m.tools });

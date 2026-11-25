@@ -11,18 +11,19 @@
     "omo-5.1.79-agent-isolation-t07.patch",
     "omo-5.1.79-agent-isolation-t08.patch",
     "omo-5.1.79-agent-isolation-t09.patch",
-    "omo-5.1.79-agent-isolation-t11.patch"
+    "omo-5.1.79-agent-isolation-t11.patch",
+    "omo-5.1.79-agent-isolation-t10.patch"
   ],
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "49848b4b0857ba5e9f602ac659981620c0589a3cc84c0052f52e5baf4645258d",
-      "patchedSha256": "ec89dbba5ca138c4a7a11c0d254c48a616dcd0fd558f4d0470742c91b6c3c39f"
+      "patchedSha256": "71e79747de0f153dab9783896bc6da36b7c5004b4201472fd02c922458b10ee1"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
       "originalSha256": "7dc2455df0af34259049419e7f2840926341699ab6575552f5fb609bbc8b6c07",
-      "patchedSha256": "17b38ae00093066d2797e3da270eec30a44f7c186afff102770e9bcb594bd831"
+      "patchedSha256": "e0f0134ce952487143a1bc1b0bb64e4af4b5b0dc16cb1efd0bbc59c35fd59f46"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
@@ -117,7 +118,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8",
-      "patchedSha256": "c5f476464e41d1ec5afdabc4869c9aaaba9b753b09f1d278eea51ba2b3cf5437"
+      "patchedSha256": "afdb912b645adc2e14f0e6bf838197566ac688cc9fe2f8a0e27cebfdd897c81f"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -218,6 +219,26 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
       "originalSha256": "76100e0eb4ffb898cb3c4ce5cb805ed76a5908402ddf4eeae2b8edf2de6bff77",
       "patchedSha256": "469c04cbe78583459942b26f2e80e509d264c0b754e4205eb36adc30552c56d0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+      "originalSha256": "8079b8f024a2a80fa6d052d630084c789c485856b902fcb4ccf4eb111b3b0ec9",
+      "patchedSha256": "fa59a971d1ec6cd98dca14f35b425f5412f7d739936a97fd5b266d85bc2383e8"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+      "originalSha256": "384196c1984ae6183f431402380cdb57507bfe49ef570e7092ab36cd14bdffcc",
+      "patchedSha256": "67ac4659f2c56a13bbd3017f77c642a3be4fed9a03a59a6068d665e3549d1ece"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+      "originalSha256": "1609e7c17c8795d1592c543de57df70ade3dde3e3500808af6910029f481780c",
+      "patchedSha256": "28c1de3320c992398db4b1b8cb974b17d73023bb77ea51395debafd6ab4e1c14"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+      "originalSha256": "c47c4a2ab2d5b90ea3ad03ec8225335f3ef7245eb9447350c077624b0d4e7479",
+      "patchedSha256": "3c10c72b821c5e25b1f49a2043def38bfbf97f0c4873343d2c0145b0560270a3"
     }
   ]
 }

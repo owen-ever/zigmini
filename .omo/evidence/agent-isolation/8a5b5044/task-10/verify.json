@@ -1,0 +1,194 @@
+{
+ "AdversarialVerify": {
+  "task": "10. Connect LSP/AST and multi-file changes to the real scope",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t10",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2-t10",
+  "head": "cf0ad1d88a5e9dd265c75c56cfa54f306b274b76",
+  "worktree_status": "12 entries (5 modified, 7 untracked incl. task-10/), identical before and after verification; this file is the only file the verifier added",
+  "summary": "The LSP half of todo 10 is confirmed on the real engine started like production (root causes A1/A2 reproduced and fixed, 5 readers plus a 2-file rename, refusals, 0 model requests). The AST half is not accepted: (1) a todo-10 defect in its own engine patch refuses every granted _ast_grep call on the registered MCP path; (2) the AST acceptance case runs a test-local re-implementation of agent-control's runCode (test-defined check, no-op authorize, revocation as a test flag), which plan line 104 does not accept as proof; (3) a pre-existing exposure mismatch (outside todo 10) keeps every granted MCP tool of a managed agent uncallable, so the registered AST path cannot pass until the plan owner assigns that fix. The t10 mutation runner is also timing-dependent.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "blocker",
+    "status": "confirmed",
+    "owner": "todo 10",
+    "title": "t10 patch builds the AST authorize call with path \"tool\"; the engine's MCP grant matcher requires path \"mcp\", so every granted registered _ast_grep call is refused agent_code_scope_denied",
+    "where": "host/omo-check/patches/omo-5.1.79-agent-isolation-t10.patch:20 (call.js hunk: const call = { ...invocation, path: \"tool\", input: args, identity: ... }); candidate engine permission-system/dispatch.js:316 mcpDispatch requires call.path === \"mcp\" || call.ownerPath === \"<builtin:mcp>\", :318-319 policyGrantMatches uses isMcpGrant for the gateway's MCP grant { toolName: tool, owner: server, operation: JSON [server, tool] }",
+    "proof": "Verifier probe on the real candidate engine (bridge harness, agent-control, MCP extension on, local stdio fixtures, scripted local model, managed Hub-bound session, product pushSessionPolicy of an _ast_grep/search grant scoped to the knowledge folder): with engine names exposed, executeTool and a real model turn both return 'ToolExecError: Error: agent_code_scope_denied' (log d-probe-1). Changing only that literal to path \"mcp\" in the probe's clone: the same model turn returns the ast-grep search result (outputs/a.ts, workdir named by the knowledge folder) and another agent's path is still refused agent_path_outside_knowledge (log d-probe-2-mcppath). The engine's operation fence passed in all 12 checks (diag: registered tool found, operation [\"_ast_grep\",\"search\"] equal).",
+    "fix_hint": "use path \"mcp\" (as externalDispatchCall in dispatch.js:394-401 does) or carry ownerPath \"<builtin:mcp>\" in the call t10's authorize passes; add a real registered-path AST contract case so this cannot regress"
+   },
+   {
+    "id": "F2",
+    "severity": "blocker",
+    "status": "confirmed",
+    "owner": "todo 10 (acceptance evidence)",
+    "title": "AST acceptance is proven only below the registered layer, by a test-local re-implementation",
+    "where": "test/contract/agent-code-tools.contract.test.ts:166-238 ('T10 restricted launch runs the pinned ast-grep ...')",
+    "proof": "The case builds its own check() (inside/source-read-only/revoked flag), passes authorize: () => {} and queue: async (_p, a) => a(), and calls runRestrictedCode/CodeProject directly. It never runs agent-control's runCode (no pathDenial, no collaboration check, no engine checkExternalToolResource), never registers or grants a tool, and 'revoked authority' is a boolean the test sets. attempt-2/H.md and the test comment say 'The wiring is agent-control's runCode'; that is inaccurate. The scan tool (T084) was not run on any runtime. qa-index rows T085/T086 read 'pass on the real restricted launch'.",
+    "plan_requirement": "plan line 104: '합성 응답을 쓰더라도 실제 등록 도구·native dispatch·생성/복원·자료 공개를 통과해야 한다. helper를 직접 호출한 성공만으로 통과하지 않는다.'; crosswalk rows T084-T086: '실제 path_scope adapter의 등록→허가→호출→결과/재개; 다른 key·scope·actor·epoch에서 효과 0'"
+   },
+   {
+    "id": "F3",
+    "severity": "blocker for todo 10 acceptance, defect outside todo 10 files",
+    "status": "confirmed by real run (dev behaviour confirmed by code reading at fdf2f755 and origin/dev)",
+    "owner": "plan owner decision (tool delivery / agent-control: pre-existing, then todos 2 and 8)",
+    "title": "A managed agent cannot call any granted MCP tool: grants are exposed by the server tool name, agent-control keeps only engine-registered names and gates by the engine name",
+    "where": "src/agent/tool-delivery.ts:594-596 grantedToolNames (toolName of each policy grant); :104-105 enginePolicy pushes MCP grants as toolName = originalName ('search'); host/omo-bridge/agent-control.ts:771 keeps only names registeredAs(name) finds (no engine tool is named 'search'); :1110 tool_call gate refuses 'mcp__ast_grep_search' with agent_tool_not_allowed",
+    "proof": "d-probe-1: product push applied revision 2 with expose names [\"query-docs\",\"search\"]; engine active set had no mcp tool; executeTool 'registered but inactive'; real model turn calling mcp__ast_grep_search -> agent_tool_not_allowed.",
+    "introduced": "Pre-existing before this plan: grantedToolNames 6d0ac0c3 and the originalName push (6d0ac0c3, dev line 87) and the activeTools gate c5008291 are all ancestors of dev fdf2f755 and present on origin/dev a914ffaa. Todo 2 (cf3f5ded) added the registeredAs push-time filter at :771 (drops the name instead of keeping an unusable one; same outcome). Todo 8 (15615539) rewrote the MCP grant shape (one grant per tool, operation JSON [server, tool]) but kept toolName = originalName. Todo 1 (policyExclusion) does not exclude _ast_grep tools. Identical at fc71b614 (no diff in tool-delivery.ts, agent-control.ts or the patches between cf0ad1d8 and fc71b614).",
+    "push_timing": "Confirmed in d-probe-1 with a barrier-held context7 fixture: a name pushed before its tool registered is filtered (active: only mcp__ast_grep_search); after registration the name is not added by agent-control until the next push (revision 4 then shows mcp_context7_query-docs).",
+    "related_observation": "Observed, cause inferred: after the late MCP registration the engine's active set briefly held ungranted MCP tools (mcp_context7_resolve-library-id, mcp_grep_app_searchGitHub) until the next push, and the provider request of the D1 turn offered mcp__ast_grep_search while it was not active. Calls were still refused by the agent-control gate (no effect), but ungranted tool schemas reached the model. Likely the MCP extension's own activation on inventory change; report to the plan owner with F3."
+   },
+   {
+    "id": "F4",
+    "severity": "medium",
+    "status": "refuted (executor claim)",
+    "title": "Executor's D(2) cause (operation fence refuses because the runtime parameters object differs) is not what blocks the call",
+    "proof": "With engine names exposed and the tool active, mcp/invocation.js:101-108 found the registered tool and matched owner and operation in all 12 calls (instrumented clone). The refusal that remains is F1. Inferred for the executor's 'MCP invocation name no longer identifies this operation' log: ctx.tools is _getCallableTools() (agent-session.js:1628-1633), which includes a 'direct' MCP tool only while it is active, so the fence cannot find an inactive tool; not reproduced in the executor's exact setup."
+   },
+   {
+    "id": "F5",
+    "severity": "medium",
+    "status": "confirmed",
+    "owner": "todo 10 (test)",
+    "title": "t10 mutation runner is timing-dependent: the unmutated control of the guard module runs close to the 2000 ms ceiling",
+    "proof": "Fresh seed 1751852710 aborted before any mutant: 'mutation_control_slow: 2447 ms is over a tenth of the 20000 ms mutant limit' (machine load ~3, another session's processes active). Executor's own runs show mutants up to 1820 ms; seed 1995187346 mutants up to 1922 ms. The astGrepExecutable sentinel spawns several --version probes (1.3 s alone in the unit run). Per repo rules a load-sensitive check is a defect to fix (e.g. a cheaper probe fixture), not a reason to raise limits."
+   },
+   {
+    "id": "F6",
+    "severity": "low",
+    "status": "confirmed by code reading",
+    "title": "astGrepExecutable() omits the engine's $CODEX_HOME/runtime/ast-grep/<slug>/sg tier",
+    "where": "host/omo-bridge/agent-execution.ts astGrepExecutable vs engine runtime/ast-grep-mcp/cli.js:438-440 (omoRuntimeCandidates)",
+    "note": "The DoneClaim says it follows the engine order; it does for the default call except this env-dependent tier. Low impact for the gateway (no CODEX_HOME), but the claim is not exact."
+   }
+  ],
+  "answers": {
+   "A": {
+    "verdict": "confirmed",
+    "1_lsp_syntax_server": "Reproduced outside the gateway with the candidate's lsp-daemon cli.js agent-call on a 2-file project: default initialization -> 'Applied 1 edit(s) to 1 file(s)', b.ts unchanged; with tsserver.useSyntaxServer \"never\" -> 'Applied 3 edit(s) to 2 file(s)', b.ts renamed (logs lspdirect-default.json, lspdirect-never.json). Scratch copy with codeInitialization() removed from runRestrictedCode: the real-engine LSP contract fails (goto_definition from b.ts resolves to b.ts's own binding) (ff-lsp.log, 0 pass / 1 fail).",
+    "2_result_keys": "Scratch copy with key mapping removed (text(key) -> key): t10 unit file 19 pass / 2 fail, both the key test and its sentinel (ff-keys.log).",
+    "3_ast_resolver": "Scratch copy with the PATH-only resolver: AST contract case fails with {\"error\":\"agent_code_runtime_missing:ast\"} (ff-ast.log); no sg/ast-grep on PATH or Homebrew on this machine. Engine order checked against runtime/ast-grep-mcp/cli.js:428-473 and probe rule :538-546 (see F6 for one omitted tier)."
+   },
+   "B": {
+    "verdict": "confirmed for LSP",
+    "result": "agent-code-tools.contract (real candidate engine, omo --mode rpc via the bridge harness, agent-control, managed Hub binding, product pushSessionPolicy): T10_REAL_ENGINE {readers:5, outsideRefused:1, renameFilesChanged:2, revokedRenameChanged:0, releases:8, modelRequests:0}; another agent's file path refused agent_path_outside_knowledge; revoked rename -> permission_pending, 0 bytes changed; every code launch released and its root gone. Ran on the worktree twice (h-t10-unit-contract 23/0, h2-contract-plan). Note: the LSP calls go through the probe extension's pi.executeTool (activateInactiveTool:true), which runs the agent-control tool_call gate and the engine authority but not a model turn."
+   },
+   "C": {
+    "verdict": "partially confirmed; acceptance not met (F1, F2)",
+    "runtime": "Provisioned by the engine's own skills/ast-grep/install.sh --method=github with isolated HOME/TMPDIR/OMO_AST_GREP_BIN_DIR: asset app-aarch64-apple-darwin.zip sha256 ec2e3680f4f84c68b48420bcca01d21389787c7318b52083dde6f46ac12ad946 (separate fetch of the pinned URL), sg sha256 92b5c91bad81864bc2f9ee223e9cf8579abc201fe4d1027b092b0227c472977b, 'ast-grep 0.45.0', ad-hoc signed; isolated home empty after install; ~/.cache/omo-ast-grep and ~/.omo/runtime/ast-grep absent before and after.",
+    "restricted_launch_case": "T10_REAL_AST {searchFiles:3, refusedSetChanged:0, rewriteFilesChanged:2, outsideRefused:2, revokedRewriteChanged:0, releases:6} reproduced. This proves the restricted launch, CodeProject whole-set admission and result scoping with the real sg, but not the registered tool path (F2).",
+    "registered_path": "Through the real registered MCP path a granted search is refused (F1, after F3 is bypassed by exposing engine names); with the one-literal F1 fix it runs and still refuses another agent's path. Rewrite, scan, whole-set refusal and revocation were not exercised through the registered path by anyone."
+   },
+   "D": {
+    "verdict": "blocker (1) confirmed and pre-existing; blocker (2) refuted as stated and replaced by todo-10 defect F1",
+    "1": "See F3: exact root cause tool-delivery.ts:594-596 + :104-105 vs agent-control.ts:771 and :1110; pre-existing on dev (6d0ac0c3, c5008291 in fdf2f755 and origin/dev); todo 2 added the :771 filter, todo 8 kept toolName = originalName for MCP grants; same on fc71b614. Push-time filtering of later-registered MCP tools confirmed by a real run.",
+    "2": "See F1 and F4: the engine operation fence passes; the remaining refusal is t10's own call.js authorize (path \"tool\"), not todos 1/2/8.",
+    "why_tests_missed_it": "Todo 8's T08 network contract runs the real engine and real MCP dispatch, but its session context is { zgw_conv, zgw_role, zgw_agent } without zgw_tool_binding/zgw_tool_authority (test/fixtures/agent-tool-engine.ts:885) and it pushes engine policy directly with zgw.agent_tool_policy (agent-tool-network.contract.inproc.ts:61, 66-67), never through pushSessionPolicy/grantedToolNames/zgw.agent_tool_tools, so the exposure step was never exercised (real-path for dispatch, bypassed for exposure). Todo 1's real-engine policy-gate contract has 0 MCP cases (grep count 0); grantedToolNames is covered only by unit guards (agent-isolation-t01.guards.ts and others) without the agent-control gate. Todo 10's AST case bypasses the MCP layer entirely (F2).",
+    "does_todo10_acceptance_require_registered_mcp_path": "Yes. Plan todo 10 acceptance: '범위 밖 파일 내용·경로 결과와 변경이 0이다. 허용 프로젝트의 정의·참조·진단·rename/rewrite가 실제로 동작한다.' QA-T10-H: '... 및 AST search/rewrite를 실행한다.' Verification strategy (plan line 104): '합성 응답을 쓰더라도 실제 등록 도구·native dispatch·생성/복원·자료 공개를 통과해야 한다. helper를 직접 호출한 성공만으로 통과하지 않는다.' Crosswalk T084 mcp__ast_grep_scan, T085 mcp__ast_grep_search, T086 mcp__ast_grep_rewrite: '실제 path_scope adapter의 등록→허가→호출→결과/재개'. The AST tools are registered only as the _ast_grep stdio MCP server in E2, so their registered path is the MCP dispatch."
+   },
+   "E": {
+    "verdict": "confirmed",
+    "result": "bun test test/unit/engine-boundary.test.ts on the worktree: 1 pass / 1 fail naming only host/omo-bridge/agent-execution.ts (inherited todo-7 key). fc71b614 archive alone: []; fc71b614 + the t10 host/src diff (git apply clean): [] ; added lines in host/src matching omo-ai|@code-yeongyu/|@earendil-works/|senpi: 0. Registry key is Symbol.for(\"zgw.agentCodeExecution\")."
+   },
+   "F": {
+    "verdict": "confirmed",
+    "result": "Re-derived on a fresh APFS clone of the verified E2 tree with src/engine/apply-patch.ts in manifest order t02,t03,t05,t07,t08,t11,t10: 24 files, all originalSha256 and patchedSha256 match, unlisted 0, untouched listed 0. t10 touches dispatch.js (shared with t02,t07,t08), omo.js (shared with t11), mcp/expose/call.js, lsp-daemon cli.js, ast-grep-mcp cli.js. compat.json and the shipped 5.1.79 manifest: 0 diff lines. agent-execution.ts diff is additive (import, optional ExecutionHost field, appended functions); todo 7 QA incl. T07-F re-run: restricted-exec 11/11 incl. 4 T07-F cases."
+   },
+   "G": {
+    "verdict": "confirmed with F5",
+    "new_cases": 23,
+    "sentinels": 13,
+    "share": "57% (>= ceil(23 x 0.2) = 5)",
+    "seeds": [
+     { "seed": 1751852710, "result": "aborted before mutants: mutation_control_slow 2447 ms (F5)" },
+     { "seed": 1995187346, "mutants": 16, "killed": 16, "survivors": 0, "equivalent_excluded": 2, "candidates": 55 }
+    ],
+    "dead_code": "snapshot_missing checks: dead (apply throws agent_code_resource_operation for any non-'changed' change before the targets are built, so every remaining path is in both snapshots). isFile pre-check: dead, proven by scratch run: directory, empty executable, non-executable text, wrong --version answer, missing path and a directory as OMO_AST_GREP_BIN_DIR all resolve to null; the real sg is accepted. Homebrew platform switch: equivalent on the only supported host (code launches require sandbox-exec, macOS)."
+   },
+   "H": {
+    "verdict": "confirmed (no new failures)",
+    "runs": [
+     "t10 unit + both t10 contracts: 23 pass / 0 fail, 123 expects",
+     "unit call path + todo 1/7/8 unit QA (20 files incl. agent-tool-catalog, agent-tool-adapters, agent-tool-execution, agent-isolation-t08, t10): 485 pass / 0 fail",
+     "plan QA + T07 (incl. T07-F) + T08 + todo 1 gate + t10 contracts: engine inproc 22/0, authority-boundary 9/0, restricted-exec 11/0, network 8/0, t10 2/2, outer 12 pass + 3 harness-cleanup failures caused by the verifier's cache variable (ZGW_CONTRACT_ENGINE_CACHE must name the folder that holds 5.1.79-<key>, contract-engine.ts:27); harness-cleanup re-run with the corrected value: 3/0",
+     "contract consumers (7 files: collaboration-tool-permission, control-native, research, aside-hold, registry, attachment-engine, memory-identity): 42 pass / 0 fail",
+     "known failures sample (gaps-restart, session-resume, maintenance): 0 pass / 6 fail = Q-10 x4, stale QA 11/12/13, maintenance 1; 8 agent_authority_unsupported lines; identical to e2-port verify.md section A",
+     "bunx tsc --noEmit: exit 0"
+    ],
+    "side_effects": "f3-receipts.jsonl unchanged; attachments-293 model-logs 0; worktree status unchanged"
+   }
+  },
+  "manualQa": {
+   "surfaceEvidence": [
+    { "scenario": "A1", "criterion": "root cause 1 (LSP 1 of 2 files)", "surface": "CLI: candidate lsp-daemon agent-call", "invocation": "bun <clone>/node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js agent-call < payload (default vs useSyntaxServer never)", "verdict": "pass", "artifactRefs": ["L-lspdirect-default", "L-lspdirect-never", "L-ff-lsp"] },
+    { "scenario": "A2", "criterion": "root cause 2 (keys)", "surface": "bun test", "invocation": "bun run heavy test -- bun test test/unit/agent-isolation-t10.test.ts (scratch copy, key mapping removed)", "verdict": "pass", "artifactRefs": ["L-ff-keys"] },
+    { "scenario": "A3", "criterion": "root cause 3 (AST resolver)", "surface": "bun test contract", "invocation": "bun run heavy test -- bun test test/contract/agent-code-tools.contract.test.ts -t 'pinned ast-grep' (scratch copy, PATH-only resolver)", "verdict": "pass", "artifactRefs": ["L-ff-ast"] },
+    { "scenario": "B", "criterion": "QA-T10-H/F/A LSP, crosswalk T024-T029", "surface": "real engine RPC (omo --mode rpc, bridge harness)", "invocation": "bun run heavy test -- bun test test/unit/agent-isolation-t10.test.ts test/contract/agent-code-tools.contract.test.ts", "verdict": "pass", "artifactRefs": ["L-h-t10", "L-h2"] },
+    { "scenario": "C1", "criterion": "QA-T10-H/F AST restricted launch", "surface": "restricted launch + real sg 0.45.0", "invocation": "same contract file, case 'T10 restricted launch runs the pinned ast-grep ...'", "verdict": "pass (below registered layer only)", "artifactRefs": ["L-h-t10", "L-ast-install"] },
+    { "scenario": "C2", "criterion": "QA-T10-H AST on registered path, crosswalk T084-T086, plan line 104", "surface": "real engine RPC + real model turn (scripted local model)", "invocation": "verifier probe d-probe.contract.test.ts (scratch copy, not committed)", "verdict": "fail (F1, F3)", "artifactRefs": ["L-d1", "L-d2"] },
+    { "scenario": "D", "criterion": "executor BLOCKER", "surface": "real engine RPC + real model turn", "invocation": "verifier probe, then probe with t10 call.js literal path \"mcp\"", "verdict": "confirmed (1) / refuted-as-stated (2)", "artifactRefs": ["L-d1", "L-d2"] },
+    { "scenario": "E", "criterion": "engine boundary", "surface": "bun test + boundary script", "invocation": "bun run heavy test -- bun test test/unit/engine-boundary.test.ts; boundary script on fc71b614 and fc71b614+t10 diff", "verdict": "pass", "artifactRefs": ["L-e"] },
+    { "scenario": "F", "criterion": "candidate manifest", "surface": "apply-patch re-derivation", "invocation": "rederive.ts: applyPatch in manifest order on a fresh clone, sha256 per listed file", "verdict": "pass", "artifactRefs": ["L-h2"] },
+    { "scenario": "G", "criterion": "mutation", "surface": "mutation slot", "invocation": "bun run heavy mutation -- bun run test:mutation agent-isolation-t10 (ZGW_MUTATION_EVIDENCE_DIR = verifier temp)", "verdict": "pass with flake finding F5", "artifactRefs": ["L-g1", "L-g2", "M-seed"] },
+    { "scenario": "H", "criterion": "regressions, tsc, known failures", "surface": "bun test / tsc", "invocation": "see answers.H", "verdict": "pass", "artifactRefs": ["L-h1", "L-h2", "L-h2b", "L-h3", "L-h4", "L-h5"] }
+   ],
+   "adversarialCases": [
+    { "scenario": "ADV-malformed", "criterion": "QA-T10-A", "class": "malformed input", "expected": "NUL/empty/non-array paths and unknown tools refused before launch", "verdict": "pass", "artifactRefs": ["L-h-t10"] },
+    { "scenario": "ADV-injection", "criterion": "QA-T10-A", "class": "prompt injection (project text)", "expected": "an import of another agent's file by absolute path resolves to nothing; no other-agent bytes in results", "verdict": "pass", "artifactRefs": ["L-h-t10"] },
+    { "scenario": "ADV-cancel", "criterion": "QA-T10-F server stop", "class": "cancel/resume", "expected": "aborted/timeout launches stop owned processes and trash roots (shared todo 7 release path)", "verdict": "pass", "artifactRefs": ["L-h2"] },
+    { "scenario": "ADV-stale", "criterion": "QA-T10-F", "class": "stale state", "expected": "revoked grant -> 0 bytes; replaced descriptor -> file_changed", "verdict": "pass (LSP real engine, AST unit); AST revocation on the registered path not proven (F2)", "artifactRefs": ["L-h-t10"] },
+    { "scenario": "ADV-dirty", "criterion": "common brief", "class": "dirty worktree", "expected": "verification changes nothing in the worktree but this file", "verdict": "pass", "artifactRefs": ["L-h4"] },
+    { "scenario": "ADV-hung", "criterion": "QA-T10-F", "class": "hung or long commands", "expected": "timeout + surviving descendant stopped (T07-F on the shared runner)", "verdict": "pass", "artifactRefs": ["L-h2"] },
+    { "scenario": "ADV-flaky", "criterion": "Verification strategy mutation rule", "class": "flaky tests", "expected": "fresh-seed mutation independent of machine load", "verdict": "fail (F5)", "artifactRefs": ["L-g1", "L-g2"] },
+    { "scenario": "ADV-misleading", "criterion": "DoneClaim accuracy", "class": "misleading success output", "expected": "evidence describes what ran", "verdict": "fail (F2 wiring claim, qa-index T085/T086 'pass', F4 cause)", "artifactRefs": ["L-d1", "L-d2"] },
+    { "scenario": "ADV-interrupt", "criterion": "common brief", "class": "repeated interruptions", "expected": "verification resumed after an account-limit stop reproduces the same results on a re-verified clone", "verdict": "pass", "artifactRefs": ["L-h2b", "L-h3"] }
+   ],
+   "artifactRefs": [
+    { "id": "L-lspdirect-default", "kind": "log", "description": "direct agent-call rename, default init: 1 edit 1 file (sha256 3ac78230dac74f57...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/lspdirect-default.json" },
+    { "id": "L-lspdirect-never", "kind": "log", "description": "direct agent-call rename, useSyntaxServer never: 3 edits 2 files (25c02e67a590f727...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/lspdirect-never.json" },
+    { "id": "L-ff-lsp", "kind": "log", "description": "fail-first without codeInitialization (bc43b1aefed6d87f...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/ff-lsp.log" },
+    { "id": "L-ff-keys", "kind": "log", "description": "fail-first without key mapping (5198281bd21b40cc...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/ff-keys.log" },
+    { "id": "L-ff-ast", "kind": "log", "description": "fail-first PATH-only resolver (4843a5853398d1e3...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/ff-ast.log" },
+    { "id": "L-ast-install", "kind": "log", "description": "install.sh --method=github into the verifier temp root (397fe62e1bc72cb8...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/ast-install.log" },
+    { "id": "L-h-t10", "kind": "log", "description": "t10 unit + contracts on the worktree, 23/0 (1196307169e5fbf5...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h-t10-unit-contract.log" },
+    { "id": "L-d1", "kind": "log", "description": "D probe: exposure mismatch, push timing, agent_code_scope_denied, fence diag (5e0c35f97e31db2e...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/d-probe-1.log" },
+    { "id": "L-d2", "kind": "log", "description": "D probe with t10 call.js path \"mcp\": search runs in a model turn, outside path refused (8de28261134c3fb5...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/d-probe-2-mcppath.log" },
+    { "id": "L-e", "kind": "log", "description": "engine-boundary on the worktree (5d383b13f8566520...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/e-boundary.log" },
+    { "id": "L-h1", "kind": "log", "description": "unit call path 485/0 (f7dcac26589c23ed...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h1-unit-callpath.log" },
+    { "id": "L-h2", "kind": "log", "description": "plan QA + T07/T08/todo 1 gate + t10 contracts (248a8d71d6a28cc5...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h2-contract-plan.log" },
+    { "id": "L-h2b", "kind": "log", "description": "harness-cleanup re-run 3/0 (d70e942d90a28c11...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h2b-harness-cleanup.log" },
+    { "id": "L-h3", "kind": "log", "description": "contract consumers 42/0 (dd423dd2b6b5615c...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h3-consumers.log" },
+    { "id": "L-h4", "kind": "log", "description": "known failures sample 0/6 (6a51dd7abf273c9d...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h4-known-failures.log" },
+    { "id": "L-h5", "kind": "log", "description": "tsc exit 0 (acfa44debe96e683...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/h5-tsc.log" },
+    { "id": "L-g1", "kind": "log", "description": "mutation seed 1751852710 control slow (f560b6597e8b2ad8...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/g-mutation-1.log" },
+    { "id": "L-g2", "kind": "log", "description": "mutation seed 1995187346 16/16 (b77f89953f17dd61...)", "path": "~/.Trash/zgw-t10v.oFU9ID/logs/g-mutation-2.log" },
+    { "id": "M-seed", "kind": "json", "description": "mutant list, killers, equivalents of seed 1995187346", "path": "~/.Trash/zgw-t10v.oFU9ID/mutation-runs/seed-1995187346.json" }
+   ]
+  },
+  "environment": {
+   "engine": "APFS clone of the shared E2 root into the verifier temp root; 91/91 hashes verified before use and at the end; AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw; no ZGW_OMO_BIN",
+   "shared_engine": "91/91 hashes before and after; ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f before and after; tree digest of 63344 files unchanged (b8a14c08...)",
+   "commands": "every heavy command: df check (33-38 GiB free), env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG AGENT_TOOL_ENGINE_SOURCE ZGW_CONTRACT_ENGINE_CACHE T10_TYPESCRIPT_PACKAGE OMO_AST_GREP_SG_PATH env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <test|mutation> -- <command>, foreground, one command per slot",
+   "production": "no production gateway API call other than the scan's read-only revision GET; ~/.zigmini/data not opened; no model or vendor service; public GitHub release download for the pinned ast-grep only; ~/.zigmini entries newer than the marker: 2 log files under ~/.zigmini/logs (running services; attribution inferred); ~/.senpi none",
+   "interruption": "run stopped once at the account limit (reset 2026-11-22T15:40Z); resumed on the same re-verified clone"
+  },
+  "cleanup": {
+   "temp_roots": 0,
+   "engine_clones": 0,
+   "provisioned_binaries": 0,
+   "isolated_homes": 0,
+   "socket_folders": 0,
+   "worktree_node_modules_copy": 0,
+   "processes": 0,
+   "watches": 0,
+   "trash": "temp root (engine clones, sg, scratch copies, probe, logs) and the worktree node_modules copy moved to the Trash with absolute-path checks; Trash not emptied",
+   "f3_receipts": "unchanged",
+   "attachment_model_logs": 0
+  },
+  "scan": "see the verifier's final report (scan run after this file's last edit through a temporary index including untracked files)"
+ }
+}
