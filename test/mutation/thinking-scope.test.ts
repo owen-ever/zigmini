@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, NUMBER_SHIFT, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { HELPER_REGIONS, ROTATION_REGIONS, WORK_REGIONS } from "../unit/thinking-scope.guards.ts";
+import { FALLBACK_REGIONS, HELPER_REGIONS, ROTATION_REGIONS, WORK_REGIONS } from "../unit/thinking-scope.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
@@ -52,4 +52,8 @@ test("bug 369 guards kill seeded mutants of the rotation level carry (read befor
 
 test("bug 369 guards kill seeded mutants of the level readers (engine state, session file)", async () => {
 	await run("bug 369 level readers (src/thinking-scope.ts)", HELPER_REGIONS, "thinking-scope-helpers");
+}, 210_000);
+
+test("bug 432 guards kill seeded mutants of the fallback rung level read (rotation and work start)", async () => {
+	await run("bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts)", FALLBACK_REGIONS, "thinking-scope-fallback");
 }, 210_000);

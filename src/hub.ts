@@ -31,7 +31,7 @@ import { AgentFileStore } from "./agent/files.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
-import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
+import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
@@ -2159,6 +2159,7 @@ export class Hub {
 				pendingQuestions?: unknown[];
 				thinkingLevel?: unknown;
 				thinkingSelection?: unknown;
+				thinkingLevelSource?: unknown;
 			}>("get_state", { sessionId });
 			const source = this.store.getConversation(convId)?.threadId;
 			if (
@@ -2184,8 +2185,8 @@ export class Hub {
 				throw new Error("session_native_busy");
 			}
 			// Bug 369: the level the next session of this conversation starts at. Read before close; without it, keep the old
-			// session rather than start the next one at another level.
-			const thinkingLevel = requestedThinkingLevel(state);
+			// session rather than start the next one at another level. Bug 432: never a fallback rung's level.
+			const thinkingLevel = sessionThinkingLevel(state, readiness.sessionPath);
 			if (!thinkingLevel) throw new Error("session_thinking_level_unknown");
 			if (
 				generation !== this.generation || this.omoStatus !== "ready" ||

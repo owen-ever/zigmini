@@ -6,7 +6,7 @@ import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
-import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
+import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
 import { say } from "./server-text.ts";
@@ -728,8 +728,9 @@ export class WorkRouter {
 	private async mainThinkingLevel(conv: string, sessionId: string, sessionPath: string): Promise<string> {
 		let cause: string;
 		try {
-			const state = await this.omo.command<{ thinkingLevel?: unknown; thinkingSelection?: unknown }>("get_state", { sessionId });
-			const live = requestedThinkingLevel(state);
+			const state = await this.omo.command<{ thinkingLevel?: unknown; thinkingSelection?: unknown; thinkingLevelSource?: unknown }>("get_state", { sessionId });
+			// Bug 432: while main runs on a fallback rung, main's level is the one its session file recorded.
+			const live = sessionThinkingLevel(state, sessionPath);
 			if (live) return live;
 			cause = "state_without_level";
 		} catch (error) {
