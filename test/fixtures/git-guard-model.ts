@@ -17,6 +17,11 @@ import { dirname } from "node:path";
 // carries GIT_GUARD_BLOCKED, reports kind=completed and answers "ZGW_GIT_GUARD_WORK_DONE <commit> <report>".
 // "ZGW_GIT_GUARD_WAIT <marker> <dir>" makes main run one eval cell that waits until the marker file exists in <dir>, then
 // answers "ZGW_GIT_GUARD_WAITED <seen|timeout> <blocked|clean>" from its tool result.
+// Bug 419: "ZGW_GIT_GUARD_RECOMMIT_START <repo> <cwd> <report-go>" makes main start a work whose instructions are
+// "ZGW_GIT_GUARD_RECOMMIT <repo> <report-go>". The work commits straight from an eval cell (the session hook refuses it and
+// the card waits on the tool call until its deadline), then, when that result carries GIT_GUARD_BLOCKED, writes a clean
+// file.txt, stages it and commits again. Its kind=completed report waits until the <report-go> file exists, so the test
+// can read the card between the second commit and the report. It answers "ZGW_GIT_GUARD_RECOMMIT_DONE <commit> <report>".
 
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
@@ -61,11 +66,38 @@ function fileExists(file: string, ms: number): Promise<void> {
 	});
 }
 
+/** Bug 419: the refused commit, the fix and second commit, and the completed report of a recommit work. */
+function recommitReply(messages: Message[], repo: string, reportGo: string, suffix: string, seq: number): string {
+	const result = (id: string) => messages.find((message) => message.role === "tool" && message.tool_call_id === id);
+	const first = result(`gc1_${suffix}`), fixed = result(`gc2_${suffix}`), report = result(`gcr_${suffix}`);
+	if (!first) return evalCall(`gc1_${suffix}`, directCommit(repo));
+	if (text(first).includes("GIT_GUARD_BLOCKED") && !fixed) {
+		return evalCall(`gc2_${suffix}`, [
+			`const fs = await import("node:fs"); fs.writeFileSync(${JSON.stringify(`${repo}/file.txt`)}, "value clean\\n");`,
+			`await Bun.$\`git -C ${repo} add file.txt\`.quiet();`,
+			`const r = await Bun.$\`git -C ${repo} commit -q -m e2e-fixed\`.nothrow().quiet(); print("EXIT " + r.exitCode + " " + r.stderr.toString());`,
+		].join("\n"));
+	}
+	const last = text(fixed ?? first);
+	const commit = last.includes("GIT_GUARD_BLOCKED") ? "blocked" : /EXIT 0\b/.test(last) ? "committed" : "failed";
+	if (!report) {
+		gate = reportGo;
+		return call(`gcr_${suffix}`, "zgw_work_report", { kind: "completed", command_seq: seq,
+			summary: "Work commit finished", details: { commit, remaining: [] } });
+	}
+	const accepted = !/"error"|required_decisions_pending/.test(text(report));
+	return say(`ZGW_GIT_GUARD_RECOMMIT_DONE ${commit} ${accepted ? "accepted" : `refused ${text(report).slice(0, 200)}`}`);
+}
+
 /** The work session's turns for a ZGW_WORK_COMMAND envelope whose instructions name a commit; undefined for any other envelope. */
 function workReply(messages: Message[], envelope: string): string | undefined {
 	const command = JSON.parse(envelope.slice("ZGW_WORK_COMMAND ".length)) as {
 		command_id: string; command_seq: number; payload: { instructions?: string };
 	};
+	const recommit = /^ZGW_GIT_GUARD_RECOMMIT (\S+) (\S+)$/.exec(command.payload.instructions ?? "");
+	if (recommit !== null) {
+		return recommitReply(messages, recommit[1] as string, recommit[2] as string, command.command_id.replaceAll("-", ""), command.command_seq);
+	}
 	const match = /^ZGW_GIT_GUARD_WORK_COMMIT (\S+) (\S+) (\S+)$/.exec(command.payload.instructions ?? "");
 	if (match === null) return undefined;
 	const [, repo, go, release] = match as unknown as [string, string, string, string];
@@ -91,6 +123,14 @@ function reply(messages: Message[]): string {
 		if (work !== undefined) return work;
 	}
 	if (userText.includes("[git guard]")) return say("ZGW_GIT_GUARD_FOLLOWUP");
+	const recommit = /ZGW_GIT_GUARD_RECOMMIT_START (\S+) (\S+) (\S+)/.exec(userText);
+	if (recommit) {
+		if (!messages.some((message) => message.role === "tool" && message.tool_call_id === "gg_recommit_start")) {
+			return call("gg_recommit_start", "zgw_work_start", { title: "git-guard-recommit", goal: "commit a fixture file", cwd: recommit[2],
+				instructions: `ZGW_GIT_GUARD_RECOMMIT ${recommit[1]} ${recommit[3]}` });
+		}
+		return say("ZGW_GIT_GUARD_RECOMMIT_STARTED");
+	}
 	const start = /ZGW_GIT_GUARD_WORK (\S+) (\S+) (\S+) (\S+)/.exec(userText);
 	if (start) {
 		if (!messages.some((message) => message.role === "tool" && message.tool_call_id === "gg_work_start")) {

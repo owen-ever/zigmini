@@ -256,6 +256,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(en.title.includes("Reason: stalled"));
 		strictEqual(guard.guardCard({ key: "k", mode: "push", repoName: "r", outcome: found, at: 0, sessionFile: null }, "en").title.split("\n")[0], "Git security check: push refused");
 	} },
+	{ name: "bug-381-a-failed-scan-names-its-own-reason", run: ({ guard }) => {
+		const row = (type: string, error: unknown) => JSON.stringify({ type, status: "not_scanned", error });
+		deepStrictEqual(guard.classifyScan(3, `${row("summary", "baseline_probe_failed")}\n`), { kind: "unable", reason: "baseline_probe_failed" });
+		deepStrictEqual(guard.classifyScan(2, `noise\n{not json\n${row("finding", "other_code")}\n${row("summary", "scan_execution_failed")}\n`),
+			{ kind: "unable", reason: "scan_execution_failed" });
+		for (const error of ["Not a code", "x".repeat(65), null, 3]) {
+			deepStrictEqual(guard.classifyScan(3, `${row("summary", error)}\n`), { kind: "unable", reason: "baseline_unavailable" }, String(error));
+		}
+		deepStrictEqual(guard.classifyScan(2, ""), { kind: "unable", reason: "scan_exit_2" });
+		deepStrictEqual(guard.classifyScan(null, `${row("finding", "other_code")}\n`), { kind: "unable", reason: "scan_exit_signal" });
+		deepStrictEqual(guard.classifyScan(3, `${row("summary", "x".repeat(64))}\n`), { kind: "unable", reason: "x".repeat(64) });
+	} },
+	{ name: "bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once", run: ({ guard }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-guard-cards-"));
+		try {
+			let now = 1_000;
+			const state = new guard.GuardState(dir, () => now);
+			const card = (sessionFile: string, repo: string, mode: "commit" | "push", toolCallId: string) =>
+				({ sessionFile, repo, mode, toolCallId, title: "Git security check: commit refused" });
+			const ids = (cards: readonly { toolCallId: string }[]) => cards.map((c) => c.toolCallId).sort();
+			state.recordCard(card("/s/1.jsonl", "/r/a", "commit", "call_a"));
+			state.recordCard(card("/s/1.jsonl", "/r/a", "push", "call_push"));
+			state.recordCard(card("/s/1.jsonl", "/r/b", "commit", "call_b"));
+			state.recordCard(card("/s/2.jsonl", "/r/a", "commit", "call_other"));
+			state.dropCard(state.recordCard(card("/s/1.jsonl", "/r/a", "commit", "call_answered")));
+			deepStrictEqual(state.claimClearedCards(0, "/s/1.jsonl"), []);
+			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/a", mode: "commit", at: 500 });
+			now = 2_000;
+			state.recordPassed({ sessionFile: "/s/2.jsonl", repo: "/r/b", mode: "commit", at: 2_000 });
+			deepStrictEqual(state.claimClearedCards(1_000, "/s/1.jsonl"), [], "a pass before the call or of another session closes nothing");
+			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/a", mode: "commit", at: 2_000 });
+			const cleared = state.claimClearedCards(1_000, "/s/1.jsonl");
+			deepStrictEqual(cleared, [card("/s/1.jsonl", "/r/a", "commit", "call_a")]);
+			deepStrictEqual(state.claimClearedCards(1_000, "/s/1.jsonl"), [], "a pass and a card are used once");
+			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/a", mode: "push", at: 2_000 });
+			deepStrictEqual(ids(state.claimClearedCards(1_000, "/s/1.jsonl")), ["call_push"]);
+			state.recordPassed({ sessionFile: "/s/2.jsonl", repo: "/r/a", mode: "commit", at: 2_000 });
+			deepStrictEqual(ids(state.claimClearedCards(1_000, "/s/2.jsonl")), ["call_other"]);
+			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/b", mode: "commit", at: 2_000 });
+			deepStrictEqual(ids(state.claimClearedCards(2_000, "/s/1.jsonl")), ["call_b"]);
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
 	{ name: "scan-guard-scopes-parse", run: ({ scan }) => {
 		const ok1 = scan.parseScanArgs(["--scope", "range", "--tip", "abc", "--remote", "origin", "--progress"], "/r");
 		ok(typeof ok1 !== "string" && ok1.scope === "range" && ok1.tip === "abc" && ok1.remote === "origin" && ok1.progress === true);
@@ -288,6 +330,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string, sessionFile: string | null): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number, sessionFile: string | null): GuardDenial[] {" },
+	// Bugs 419 and 381: the shared claim, the cards a pass closes, and the scan's own failure reason.
+	{ file: "src/security/git-guard.ts", anchor: "\tprivate claim<T>(" },
+	{ file: "src/security/git-guard.ts", anchor: "\trecordCard(card: GuardCard): string {" },
+	{ file: "src/security/git-guard.ts", anchor: "\tdropCard(name: string): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\trecordPassed(pass: GuardPass): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tclaimClearedCards(since: number, sessionFile: string): GuardCard[] {" },
+	{ file: "src/security/git-guard.ts", anchor: "function scanError(", lines: 12 },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimEngineDenials(): " },
 	{ file: "src/security/git-guard.ts", anchor: "export function hookSessionFile(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardCard(" },

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import * as guard from "../../src/security/git-guard.ts";
 import * as scan from "../../src/cli/scan.ts";
 import { writeVoiceSetting } from "../../src/voice-setting.ts";
@@ -113,7 +113,26 @@ test("a scan that cannot run (no baseline, exit 3) refuses the commit as a faile
 	const result = run(dir, ["commit", "-q", "-m", "x"], guarded({ ZGW_SECURITY_BASELINE_FILE: join(temp, "missing.json") }));
 	expect(result.status).not.toBe(0);
 	expect(result.stderr).toContain("Git security check: check failed");
-	expect(result.stderr).toContain("baseline_unavailable");
+	expect(result.stderr).toContain("Reason: baseline_missing");
+}, 30_000);
+
+test("bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record", async () => {
+	// The gateway answers the revision check with 500, so the real scan CLI ends with exit 3 (baseline_probe_failed).
+	const gateway = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("unavailable", { status: 500 }) });
+	try {
+		const dir = repo();
+		writeFileSync(join(dir, "a.txt"), "clean\n");
+		plainGit(dir, "add", "a.txt");
+		const since = Date.now();
+		const child = Bun.spawn(["git", "commit", "-q", "-m", "x"], { cwd: dir, env: guarded({ ZGW_PORT: String(gateway.port) }), stdout: "pipe", stderr: "pipe" });
+		const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+		expect(code).not.toBe(0);
+		expect(stderr).toContain("Git security check: check failed");
+		expect(stderr).toContain("Reason: baseline_probe_failed");
+		const denial = new guard.GuardState(state).claimDenials(since, null).find((d) => d.repoName === basename(dir));
+		expect(denial?.outcome).toEqual({ kind: "unable", reason: "baseline_probe_failed" });
+		expect(guard.guardCard(denial!, "ko").text).toContain("원인: baseline_probe_failed");
+	} finally { await gateway.stop(true); }
 }, 30_000);
 
 test("a push is refused when a middle commit added a value that the next commit removed", () => {
