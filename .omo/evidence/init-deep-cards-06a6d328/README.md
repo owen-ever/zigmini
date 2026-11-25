@@ -60,3 +60,14 @@ by `uiRequestId` when present and answers the command id.
 
 Bug 429 end to end: no child card appeared in the before run either (the child ran in an isolated copy and finished).
 So the child-card symptom was not reproduced end to end; the fix is covered by the engine guards and their mutants only.
+
+## Final gates (2026-11-25 KST)
+
+| Gate | Tree | Result |
+|---|---|---|
+| test:all, first | 46b44d34 | fail: 9 (hub dialog answer tests, gc reason labels: this work; one attachment WS test under load) |
+| test:all, second | effa5f0f | fail: engine-5179-failover guard replay (this work) |
+| test:all, third | 91c30be1 | fail: git-guard "engine git's sessionless denial" (fails on origin/dev e2009e2d too: fseventsd at 100% CPU delivered no fs.watch events from other processes); engine cache lost its Claude SDK binary |
+| test:all, final (`test-all.log`) | 4660853a (this branch + fix/thinking-rotation-fallback-a5f0edac 62bcaf9a), after fseventsd restart | pass: unit shared=337 alone=4 failed=none, contract shared=97 alone=3 failed=none |
+| merge-check | 4660853a vs origin/dev 051aba2b | exit 0, docs_only (1 file) |
+| full test:mutation | 46b44d34 (`test-mutation-full-46b44d34.log`) | 15 of 271 files failed: 2 by this work (fixed, reruns in `mutation-rerun.log`, 0 survivors), the rest recorded bugs or bug 431 |
