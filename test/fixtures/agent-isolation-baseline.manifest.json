@@ -1,12 +1,12 @@
 {
-  "about": "E2 engine baseline for the agent isolation plan (main decision 2026-11-21, plan line 107, after work 383c012a merged into dev 1562eb52): the shipped manifest revision 1 (14 patches, candidate 5.1.79-zgw). test/fixtures/agent-tool-engine.ts verifies these patched hashes on AGENT_TOOL_ENGINE_SOURCE before it clones, and never re-applies these patches. Copied from host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json at commit 1562eb52 (sha256 6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435).",
+  "about": "E2 engine baseline for the agent isolation plan (main decision 2026-11-21, plan line 107): the shipped manifest revision 3 (15 patches, candidate 5.1.79-zgw.3; revision 1 after work 383c012a, dev 1562eb52, plus the init-deep-advisor patch of bugs 426-430, dev 5a774c7f, merged at the wave-2 landing). test/fixtures/agent-tool-engine.ts verifies these patched hashes on AGENT_TOOL_ENGINE_SOURCE before it clones, and never re-applies these patches. Copied from host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json at commit 5a774c7f (sha256 4bd5aba13b689e013ffd8311159524004395cf84845104edbb4e36576a53a27f).",
   "schema": 1,
-  "revision": 1,
+  "revision": 3,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.3",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -24,7 +24,8 @@
     "omo-5.1.79-compaction-original.patch",
     "omo-5.1.79-compaction-original-payload.patch",
     "omo-5.1.79-settle-order.patch",
-    "omo-5.1.79-restart-contract.patch"
+    "omo-5.1.79-restart-contract.patch",
+    "omo-5.1.79-init-deep-advisor.patch"
   ],
   "files": [
     {
@@ -370,7 +371,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
-      "patchedSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8"
+      "patchedSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",

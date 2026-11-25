@@ -1,7 +1,7 @@
 {
-  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.79-agent-isolation-tNN.patch) applied on top of the E2 baseline (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 1). originalSha256 is the E2 file (revision-1 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
+  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.79-agent-isolation-tNN.patch) applied on top of the E2 baseline (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 3). originalSha256 is the E2 file (revision-3 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -119,8 +119,8 @@
     },
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
-      "originalSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8",
-      "patchedSha256": "afdb912b645adc2e14f0e6bf838197566ac688cc9fe2f8a0e27cebfdd897c81f"
+      "originalSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1",
+      "patchedSha256": "65aa1ccdd3317a4751a4d8bedc1aa092847d3fb8796263ca031c503b06672091"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",

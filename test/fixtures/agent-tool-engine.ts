@@ -47,7 +47,7 @@ export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
 /**
- * E2 (main decision 2026-11-21, plan line 107): the shipped 5.1.79 manifest revision 1 that the 5.1.79-zgw build already carries. Its
+ * E2 (main decision 2026-11-21, plan line 107): the shipped 5.1.79 manifest revision 3 that the 5.1.79-zgw.3 build already carries. Its
  * patched hashes are checked on the source before anything is cloned, and its patches are never applied again.
  */
 export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-baseline.manifest.json");
