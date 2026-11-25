@@ -8,13 +8,20 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.2.0-beta 발행 준비 (2026-11-21)
+## 1.2.1-beta 발행 준비 (2026-11-25)
+
+- 발행할 버전은 `1.2.1-beta`(2026-11-25 운영자 지시 "배포해"), Android `versionCode`는 43입니다. 출하 묶음의 CHANGELOG 항목이 버그 수정과 기록뿐이라 PATCH를 올렸습니다. 개선 422(`/usage`를 엔진 값으로 바꿈)는 배포 전에 버그 433(직접 조회)으로 대체되어 새 기능으로 나가지 않습니다. 엔진은 `5.1.79-zgw`(manifest revision 1)에서 `5.1.79-zgw.3`(manifest revision 3)으로 바뀝니다. OMO 5.1.79와 저장 형식 14는 그대로입니다.
+- 이번 버전에 들어가는 변경은 버그 432(대체 단계의 추론 레벨), 426~430과 343 추가 수정(확장 대화상자 카드, init-deep 실행 하나로 묶기), 433(`/usage` 직접 조회, 개선 422 대체), 419와 381 고칠 방향 1(Git 보안검사 카드 자동 닫힘, scan 실패 이유), 매 요청 규칙(근거 없이 동의하지 않기)입니다. 나머지는 기록(버그 355, 356, 387 재발, 420, 421, 431, 개선 423)입니다. 내용은 CHANGELOG의 1.2.1-beta 절에 있습니다. 출하한 항목(343, 419, 422, 426~430, 432, 433)은 이 문서에서 지웠습니다. 버그 381은 본 원인이 남아 항목을 남겼습니다.
+- 남는 운영 변화: 다음 업데이트 때 설치기가 엔진 `5.1.79-zgw.3`을 `5.1.79-zgw` 옆에 만듭니다. 데이터 이전은 없습니다. 매 요청 규칙은 업데이트 뒤 새 main·작업 세션부터 적용됩니다.
+
+## 1.2.0-beta 발행 완료 (2026-11-21)
 
 - 발행할 버전은 `1.2.0-beta`(2026-11-21 운영자 지시 "그거 남은 검사 패스하고 된다고 가정하고 배포 준비해."), Android `versionCode`는 42입니다. 개선 413(엔진 업데이트, GPT-6.2 추가)이 새 기능이라 MINOR를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)에서 `5.1.79-zgw`(manifest revision 1)로 바뀝니다.
 - 이번 버전에 들어가는 변경은 개선 413(엔진 OMO 5.1.79, 버그 224 거부 문구 인식 포함)과 버그 384·296(시험 픽스처의 휴지통 이동)입니다. 나머지는 기록(버그 414~419)입니다. 내용은 CHANGELOG의 1.2.0-beta 절에 있습니다. 출하한 항목(413, 384, 296)은 이 문서에서 지웠습니다.
 - GPT-6.2 실제 호출 확인은 운영자 결정으로 생략했습니다. 모델 목록 포함(`gpt-6.2-sol`, `gpt-6.2-astra`)은 코드로 확인했습니다(`test/unit/engine-5179-terra.guards.ts:60-61`).
 - 버그 384의 남은 일(결정 후보): 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있습니다. macOS 14 이하 설치에서는 같은 암호 창이 뜰 수 있습니다(추정). 따로 항목을 만들지는 main이 정합니다.
 - 남는 운영 변화: 첫 5.1.79 시작 때 예전 방식 Claude 구독 계정이 로그아웃됩니다(Claude Code CLI로 다시 로그인). 공유 저장소가 형식 10에서 14로 바뀌면 되돌릴 수 없습니다. 자세한 내용은 CHANGELOG의 1.2.0-beta 절과 `docs/releases/1.2.0-beta.ko.md`입니다.
+- 발행 결과(2026-11-21): PR #37 머지(main `4456faae`), 태그 `v1.2.0-beta`, Pre-release, npm 발행(`latest`)은 끝났습니다. 이 맥 게이트웨이는 2026-11-22 08:44 KST에 1.2.0-beta로 업데이트했습니다(`~/.zigmini/logs/updater.log`).
 
 ## 1.1.3-beta 발행 완료 (2026-11-21)
 
@@ -230,18 +237,12 @@
 | 416 | [agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함](#416-agent-collaboration-extension-변이-시험의-원본-대조-실행이-한도-1000ms-근처9791032ms라-맥-부하에-따라-실패함) | 미착수 | 미정 | 미배정 |
 | 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
 | 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
-| 419 | [작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임](#419-작업의-git-보안검사-카드가-답-없이-기한이-지나면-닫을-길이-없어-현재-상황-확인이-400-invalid_decision으로-끝나고-화면은-그대로임) | 수정 완료·배포 대기 | 미정 | 작업 98cad5dd |
 | 420 | [Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음](#420-claude-계정-2개가-모두-막힘으로-판정돼-작업이-멈춤-계정-넘어가기는-동작했고-두-번째-계정도-1850z부터-막혔지만-막힌-이유는-어디에도-남지-않음) | 미착수 | 미정 | 미배정 |
 | 421 | [계정 재시도 시각(21:40Z)이 지나도 작업이 스스로 다시 시작하지 않음: 엔진의 재시도 타이머는 목표가 active일 때만 걸리고, 게이트웨이에는 재시도 시각으로 작업을 깨우는 경로가 없음](#421-계정-재시도-시각2140z이-지나도-작업이-스스로-다시-시작하지-않음-엔진의-재시도-타이머는-목표가-active일-때만-걸리고-게이트웨이에는-재시도-시각으로-작업을-깨우는-경로가-없음) | 미착수 | 미정 | 미배정 |
-| 426 | [작업의 확장 대화상자 카드(Init-deep 등)에 답해도 카드가 "검토 필요"로 남고, 작업은 카드를 닫지도 완료하지도 못함](#426-작업의-확장-대화상자-카드init-deep-등에-답해도-카드가-검토-필요로-남고-작업은-카드를-닫지도-완료하지도-못함) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
-| 427 | [답한 카드가 수신 확인을 기다리는 동안 작업 상태판이 "입력 대기"로 보임](#427-답한-카드가-수신-확인을-기다리는-동안-작업-상태판이-입력-대기로-보임) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
-| 428 | [작업 완료를 막는 카드가 main의 작업 조회(zgw_work_get·zgw_work_list)에 나오지 않음](#428-작업-완료를-막는-카드가-main의-작업-조회zgw_work_getzgw_work_list에-나오지-않음) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
-| 429 | [init-deep이 띄운 하위 세션에서 Init-deep 제안 카드가 다시 뜨고, 답하면 init-deep이 겹쳐 돎](#429-init-deep이-띄운-하위-세션에서-init-deep-제안-카드가-다시-뜨고-답하면-init-deep이-겹쳐-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328 |
-| 430 | [지시로 init-deep을 실행하는 세션에서도 Init-deep 제안이 따로 실행을 예약해 init-deep이 두 번 돎](#430-지시로-init-deep을-실행하는-세션에서도-init-deep-제안이-따로-실행을-예약해-init-deep이-두-번-돎) | 수정 완료·배포 대기 | 미정 | 작업 06a6d328, 754acd35 |
 | 431 | [전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴](#431-전체-뮤테이션-실행작업-06a6d328에서-이번-변경과-무관한-파일의-생존-변이-4개와-release-pack의-npm-경로-실패가-나옴) | 미착수 | 미정 | 미배정 |
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
-| 433 | [`/usage`의 Claude 계정이 늘 "토큰 없음"이고 엔진 값은 11-22부터 멈춤](#433-usage의-claude-계정이-늘-토큰-없음이고-엔진-값은-11-22부터-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 775360ff |
+| 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -446,70 +447,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`.
 
-### 419. 작업의 Git 보안검사 카드가 답 없이 기한이 지나면 닫을 길이 없어, "현재 상황 확인"이 400 invalid_decision으로 끝나고 화면은 그대로임
-
-- **발견:** 2026-11-21 20:04 KST, 운영 1.1.3-beta, 작업 `8a5b5044`의 카드 `172654ed`(제목 "Git 보안검사: 커밋 거부", 선택지 "고친 뒤 다시 시도"/"이번만 그대로 진행", 필수). 운영자 보고, 조사는 작업 `ffc037af`.
-- **운영자 원문:** "'현재 상황 확인' 눌러도 … 대답도 안하고 다른 조치도 안하고 선택지 다시 누를 수 있게 하거나 그런 조치도 없냐고"
-- **증상(확인됨, 운영 로그·작업 세션 기록·main 확인):**
-  1. 17:58 KST 카드가 생겼습니다(기한 18:08). 아무도 답하지 않았습니다.
-  2. 18:08 기한이 지났습니다. git 가드는 "답 없음, 허가하지 않음"으로 커밋 거부를 작업의 도구 호출에 돌려주었습니다. 작업은 파일을 고쳐 18:49에 다시 커밋했습니다(`15615539`).
-  3. 카드는 닫히지 않았습니다. 상태는 `needs_review`, `bindingState` `expired`, 이유 `context_changed`, 답 없음, `answerRoute` `null`입니다. 화면은 원래 선택지 비활성, "기한 만료 · 필수", "질문 이후 새 지시가 추가됐습니다. 현재 상황을 확인해 주세요.", 버튼 "현재 상황 확인"·"삭제"입니다.
-  4. 20:04:25 운영자가 "현재 상황 확인"을 눌렀습니다. 게이트웨이는 재확인 명령(command_seq 54)을 작업에 보냈습니다.
-  5. 20:04:49 작업이 `zgw_work_report`(kind `question`, details `{replaces_decision_id, submission_id, answer_consumed: true}`)로 답했습니다. 게이트웨이는 `work_http_400 {"error":"invalid_decision"}`로 거부했습니다.
-  6. 20:04:55 카드는 다시 `needs_review`/`context_changed`(revision 6)가 되었습니다. 화면은 누르기 전과 같습니다. 운영자에게는 실패 안내가 없었습니다.
-- **원인(확인됨, 코드 흐름·운영 로그·격리 재현):** 파일:줄은 v1.1.3-beta 기준입니다. origin/dev `1562eb52`의 `src/store.ts`, `src/decisions.ts`, `src/work.ts`, `web/decisions.js`는 v1.1.3-beta와 같습니다(`git diff` 결과 없음).
-  1. **400을 낸 검사:** `src/store.ts:4075-4076`(`replaceDecisionFromReport`의 `answer_consumed` 분기)입니다. `consumableDialog(old)`가 거짓이라 `invalid_decision`을 던집니다. `src/work.ts:283-284`가 `invalid_`로 시작하는 오류를 400으로 바꿉니다. 운영 로그(`~/.zigmini/logs/gateway.log` 48284-48374줄)의 오류 2건이 같은 줄(`store.ts:4076:40`)과 이 카드의 값(`answerRoute: null`, `answer: null`, `bindingState: "expired"`)을 보여 줍니다.
-  2. **왜 이 카드를 받지 않나:** `consumableDialog`(`src/store.ts:404-406`)는 `answerRoute`가 `live_response`인 카드만 받습니다. 이 값은 사용자가 실행 중인 대화창에 답했을 때만 생깁니다. 버그 401 수정은 "답이 이미 도구 호출에 간 카드"만 닫게 설계했습니다. 답 없이 끝난 카드는 일부러 거부합니다(시험 `test/unit/work-question-handoff.guards.ts:133` `bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card`, CHANGELOG 1.1.3-beta "never by time").
-  3. **답 없이 끝난 대화창을 게이트웨이가 모름:** `host/omo-bridge/git-guard.ts:100-108`에서 `ctx.ui.select`가 기한에 `undefined`를 돌려주면 가드는 `zgw.git_guard_received`를 보내지 않습니다. 도구 호출에는 "답 `-`, 허가하지 않음"을 돌려줍니다. 게이트웨이의 `refresh`(`src/decisions.ts:655-657`)는 `bindingState`만 `expired`(이유 `timeout`)로 바꾸고 상태는 `pending`으로 둡니다. 그래서 필수 카드가 미해결로 남습니다. 기한 10분은 `src/config.ts:74`(`ZGW_APPROVAL_TIMEOUT_MS` 기본값)입니다.
-  4. **작업이 닫을 다른 길도 없음:** `replaceDecisionFromReport`의 나머지 두 길은 새 질문(`details.replacement`, `src/store.ts:4104-4110` 이후)을 만들거나, 더 새 native 질문(`details.replacement_decision_id`, `:4088-4103`)을 가리켜야 합니다. 이미 끝난 커밋 거부에는 맞는 새 질문이 없습니다. 작업은 거짓 질문을 만들지 않으면 이 카드를 닫지 못합니다.
-  5. **재확인 지시도 길을 알려 주지 않음:** `src/store.ts:3881-3885`는 `consumableDialog`가 거짓이면 `answer_consumed` 안내를 붙이지 않습니다. 명령 54의 지시문에도 없습니다(작업 세션 기록 7047줄). 작업은 `zgw_work_report` 도구 설명의 `answer_consumed` 안내를 보고 그 형식을 골랐습니다(같은 기록 7049줄의 판단). 그 형식은 이 카드에 맞지 않아 400이 났습니다.
-  6. **"현재 상황 확인"만 남는 이유:** `decisionContextReason`(`src/store.ts:3781-3792`)은 카드 뒤에 일반 지시 명령이 있으면 `context_changed`를 돌려줍니다(이 작업은 명령 50~53). 그러면 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:237-239`). 새 지시가 없으면 `resume`("답하고 계속")도 나오지만, 그 답을 기다리는 도구 호출은 이미 끝났습니다.
-- **화면에 안내가 없던 이유(확인됨, 코드 흐름·운영 로그·격리 재현):**
-  1. 거부된 보고는 트랜잭션 안에서 던져집니다(`src/store.ts:4029`). 카드·사건 기록이 바뀌지 않습니다. 게이트웨이는 400을 작업의 도구 호출에만 돌려줍니다(`src/work.ts:283-285`). 화면과 main에 보내는 알림은 없습니다.
-  2. 재확인 접수 30초 뒤(`src/decisions.ts:156` `receiptMs` 30초, `:658-667`) 카드는 `recheck_incomplete`가 됩니다. 다음 `refresh`에서 새 지시가 그대로 있어서 다시 `context_changed`로 덮입니다(`:650-653`). 운영 로그의 카드 `updatedAt` 11:04:55.955Z는 명령 시각 11:04:25.9Z의 30초 뒤입니다. 화면 문구는 누르기 전과 같습니다.
-  3. main은 작업의 별도 진행 보고(update `b4d165dc`, 20:05 KST)로만 실패를 알았습니다. 이것은 작업 모델의 판단입니다. 게이트웨이 동작이 아닙니다.
-- **함께 생기는 문제(확인됨, 코드 흐름·운영 로그·격리 재현):** 복구 읽기(`reconcile`)가 이 보고에서 매번 멈춥니다. `src/work.ts:907-917`의 `readEvidence`는 세션 파일에 남은 `zgw.work_report` 항목을 다시 읽습니다. 건너뛰는 오류 목록(`:914`)에 `DecisionStoreError`가 없어서 다시 던집니다. 읽은 위치(`:921`)를 넘기지 못하고, 작업 상태 관찰(`:922-930`)도 하지 않습니다. 운영 로그의 오류 2건은 모두 이 복구 경로(스택 `readEvidence` `work.ts:910`)에서 남았습니다. 실시간 보고 경로(`src/work.ts:373-382`)는 자기 항목만 읽으므로, 뒤 보고는 받습니다.
-  - 이 막힘 때문에 2026-11-22 작업 8a5b5044의 닿은 명령에 "명령이 닿지 못함"(A3) 알림이 났습니다. 기록은 버그 387의 "재발(2026-11-22)"에 있습니다.
-- **격리 재현(확인됨):** origin/dev `1562eb52`(위 네 파일은 v1.1.3-beta와 같음)의 실제 `Store`, `DecisionService`, `WorkRouter.handleHttp`를 임시 폴더 DB로 돌렸습니다. 작업 세션 쪽은 `test/unit/work.test.ts`의 가짜 OMO 하네스를 그대로 썼습니다. 무거운 명령 슬롯(test)에서 깨끗한 환경으로 한 번 실행했고 종료 코드 0이었습니다. 시험 코드는 커밋하지 않았습니다. 운영 게이트웨이와 운영 DB는 쓰지 않았습니다. 브리지·엔진을 띄운 끝에서 끝 시험은 하지 않았습니다. 기존 끝에서 끝 대본 모델(`test/fixtures/git-guard-model.ts`)에 "답 없음 → 재확인 → 보고" 순서가 없어서입니다. 같은 줄의 거부는 운영 로그에 이미 있습니다.
-
-  | 단계 | 동작 | 카드 상태 (status / bindingState / reason / revision) | 결과 |
-  | --- | --- | --- | --- |
-  | 1 | 작업 가드 카드 생성(select, 필수, 기한 10분) | pending / live / - / 1 | |
-  | 2 | 기한 지남, 답 없음(가드 수신 이벤트 없음) | pending / expired / timeout / 2 | |
-  | 3 | main이 작업에 새 지시 | needs_review / expired / context_changed / 3 | |
-  | 4 | 운영자 "현재 상황 확인"(recheck) | submitted / expired / recheck_requested / 4 | 재확인 명령 지시문에 `answer_consumed` 없음 |
-  | 5 | 작업 보고(kind `question`, `answer_consumed: true`)를 HTTP로 보냄 | 그대로(revision 4) | HTTP 400 `{"error":"invalid_decision"}` |
-  | 6 | 복구 읽기(`reconcile`) 두 번, 사이에 뒤 진행 보고를 HTTP로 보냄 | 그대로 | 두 번 모두 `invalid_decision`으로 실패, 읽은 위치 그대로(`null`). 뒤 진행 보고의 HTTP는 200 |
-  | 7 | 접수 30초 지남 → `refresh` | needs_review / expired / recheck_incomplete / 5 | |
-  | 8 | 다음 `refresh` | needs_review / expired / context_changed / 6 | 누르기 전과 같은 이유. 운영 카드의 revision 6과 같음 |
-- **영향 범위:**
-  - 작업 세션의 Git 보안검사 카드(커밋 거부, push 거부, 검사 못 함)가 답 없이 10분 기한을 넘기면 모두 해당합니다(코드 흐름, 확인됨). 카드는 필수 미해결로 남습니다. 운영자가 할 수 있는 일은 "삭제"뿐입니다.
-  - 그 작업의 완료 보고는 `required_decisions_pending`(`src/store.ts:3532-3536`)으로 막힐 수 있습니다(코드 흐름. 작업 `8a5b5044`는 아직 실행 중이라 이번에는 관찰하지 않음).
-  - main 세션의 가드 카드도 답 없이 끝나면 같은 막힘이 생길 수 있습니다(추정. `consumableDialog`는 `workId`가 없으면 거부함. 재현하지 않음).
-- **담당 / 예정 버전 / 상태:** 작업 98cad5dd / 미정 / 수정 완료·배포 대기.
-- **다시 확인(2026-11-25, 작업 98cad5dd, origin/dev `5797eeae`):**
-  - 원인은 그대로입니다(확인됨, 코드 흐름). 작업 06a6d328(버그 426)은 답한 대화창 카드의 수신 확인만 바꿨습니다. 답 없이 기한이 지난 카드를 닫는 길은 없었습니다. 같은 날 작업 06a6d328 자신도 이 카드를 닫지 못해 재확인(명령 9)에 새 질문을 만들었습니다(그 작업의 세션 기록 2174~2211줄).
-  - 위 "영향 범위"의 완료 막힘은 생기지 않습니다(확인됨, 재현). `requiredWorkDecisionIds`의 `expiredUnansweredQuestion` 조건은 질문뿐 아니라 답 없이 기한이 지난 select 카드도 뺍니다(`src/store.ts:447`). 그래서 완료 보고는 받아들여지고, 카드는 완료 때 `work_completed`로 닫힙니다. 문제는 그때까지 카드가 열려 있고, 운영자가 "현재 상황 확인"을 누르면 400이 나는 것입니다.
-- **고친 방식(작업 98cad5dd):** 고칠 방향 후보 1을 운영자가 기대한 동작에 맞게 바꿨습니다. 시간이 지났다는 이유로는 닫지 않습니다. 같은 세션의 git이 나중에 그 저장소에서 보안검사를 통과했다는 사실로 닫습니다. 보안검사 규칙·기준·허용 목록은 바꾸지 않았습니다.
-  1. git 가드 확장은 카드를 띄울 때 그 카드(도구 호출 ID, 저장소, commit/push, 제목)를 가드 상태 폴더 `cards`에 적습니다(`host/omo-bridge/git-guard.ts` `decide`, `src/security/git-guard.ts` `GuardState.recordCard`). 답이 오면 지웁니다.
-  2. 세션 git 훅은 커밋·push를 통과시킬 때마다 통과 기록(세션, 저장소, 종류)을 `passed`에 적습니다(`runHook`). 깨끗한 검사, 이미 통과한 내용, 한 번 허가 모두 해당합니다.
-  3. 확장은 각 도구 호출이 끝날 때 그 호출 동안의 통과 기록을 가져가고, 같은 세션·저장소·종류의 카드를 찾습니다(`claimClearedCards`). 찾으면 `zgw.git_guard_cleared` 기록을 세션에 남기고 같은 이름의 이벤트를 보냅니다.
-  4. 게이트웨이는 그 세션에서 도구 호출 ID와 제목이 같은, 답 없는 select 카드를 `closed`/`git_guard_cleared`로 닫습니다(`DecisionService.guardCardsCleared`). 답이 전달 중(`submitted`)인 카드는 닫지 않습니다. 대화창이 아직 열려 있으면 함께 취소합니다(`Hub.guardCardsCleared`). 카드 아래 문구는 "작업이 git을 다시 실행해 보안검사를 통과해서 닫았습니다"입니다.
-  5. 이벤트를 놓쳐도 닫히게, 작업의 복구 읽기·실시간 보고 경로(`src/work.ts`)와 main의 원장 읽기(`src/hub.ts` `LEDGER_CUSTOM_TYPES`)가 같은 기록을 읽습니다. 게이트웨이 대화창 카드에 도구 호출 ID를 저장합니다(엔진 요청의 `toolCallId`).
-  6. 아직 열린 가드 카드를 재확인하면, 지시문이 `answer_consumed` 대신 "파일을 고치고 같은 git 명령을 다시 실행하면 카드가 닫힌다"고 안내합니다(`src/store.ts` 재확인 지시문).
-  - 하지 않은 일: 고칠 방향 후보 4(`readEvidence`가 거부된 결정 보고를 건너뜀)는 버그 387의 고칠 방향과 같아서 이 작업에서 하지 않았습니다(운영자 결정: 387은 기록만).
-- **재현 시험(확인됨, 같은 시험이 고치기 전 실패, 고친 뒤 통과):** `test/contract/git-guard-recommit.contract.test.ts`. 실제 게이트웨이·브리지(git 가드 확장, 세션 훅)·엔진과 대본 모델로, 운영과 같은 순서를 씁니다: 작업이 기준 값이 든 파일을 커밋 → 카드 생성 → 답 없이 기한(시험은 15초) 지남 → 파일을 고쳐 다시 커밋 → 완료 보고 전에 카드 상태 확인 → 완료 보고.
-  - 고치기 전(origin/dev `5797eeae` 코드): 다시 커밋한 뒤에도 카드는 `pending`/`expired`/`timeout`이었습니다. 시험은 실패했습니다(종료 1).
-  - 고친 뒤: 다시 커밋한 도구 호출이 끝난 뒤 카드는 `closed`/`git_guard_cleared`였고, 작업 완료 보고는 받아들여졌습니다(종료 0).
-  - 뮤테이션 감시: `test/unit/git-guard.guards.ts`의 `bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once`, `test/unit/work-question-handoff.guards.ts`의 `bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title`.
-- **근거:** 위 파일:줄(v1.1.3-beta, origin/dev `1562eb52`와 같음), 운영 로그 `~/.zigmini/logs/gateway.log` 48284-48374줄, 작업 `8a5b5044`의 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a…0df046.jsonl` 7047줄(명령 54)·7049줄(보고 호출)·7052줄(400 응답)·7056줄(진행 보고), main 확인(`GET /api/decisions`: `needs_review`, `expired`, `context_changed`, 답 없음).
-- **고칠 방향 후보(정하지 않음):**
-  1. git 가드가 답 없이 끝난 대화창도 게이트웨이에 알립니다(예: 수신 이벤트에 "답 없음" 결과를 넣음). 게이트웨이는 그 카드를 "요청 종료(답 없음)"로 닫습니다. 도구 호출이 결과를 이미 받은 사실로 닫으므로, "시간만으로 닫지 않음" 원칙과 맞습니다.
-  2. `answer_consumed`를 답 없이 끝난 작업 대화창 카드에도 받습니다. 조건은 작업의 select, 권한 아님, `bindingState` `expired`, 소유 작업 세션의 재확인입니다. 재확인 지시문(`src/store.ts:3883`)도 같은 조건으로 안내합니다.
-  3. 거부된 재확인 보고를 기록하고 화면과 main에 알립니다. 예: 카드에 "작업이 이 카드를 닫지 못했습니다" 이유를 남기고, `recheck_incomplete`를 `context_changed`로 덮지 않습니다.
-  4. `readEvidence`가 거부된 결정 보고(`DecisionStoreError`)를 실시간 경로처럼 건너뛰게 해서 복구 읽기가 멈추지 않게 합니다.
-  5. 어느 방향이든 이번 순서(답 없음 → 기한 → 새 지시 → 재확인 → `answer_consumed` 보고)를 고치기 전에 실패하는 시험으로 넣습니다.
-
 ### 420. Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음
 
 - **발견:** 2026-11-22 KST, 작업 `52991345`가 운영자 보고를 조사했습니다. 운영자 말: "한도 막힐 일이 없어 어제 내가 클로드 계정 1개 더 추가해놔서 막혀도 바로 다른 계정으로 넘어가서 사용할 수 있었어". 운영자는 2026-11-20 KST에 Claude 구독 계정을 1개 더 추가했습니다.
@@ -553,86 +490,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-20T20:19:26.089Z `update_goal` blocked, 18:51:35Z~18:52:39Z 생애주기 기록, 23:05:44Z `interrupted-run` host_restart); 재현 `.omo/evidence/bug-account-pool-52991345/repro.md`. 엔진 파일 줄 번호는 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/core/` 기준입니다(`goal/…`은 `extensions/builtin/goal/` 아래).
 
-### 426. 작업의 확장 대화상자 카드(Init-deep 등)에 답해도 카드가 "검토 필요"로 남고, 작업은 카드를 닫지도 완료하지도 못함
-
-- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
-- **증상(확인됨, 보고와 재현):** 작업 세션에서 OMO 확장이 띄운 선택 카드(Init-deep)에 운영자가 "Run now"로 답했습니다. 카드는 `needs_review`(`receipt_unknown`)로 남았습니다. 작업이 `answer_consumed`로 카드를 닫으려 하면 409 `decision_conflict`, 완료 보고는 `required_decisions_pending`으로 거절됐습니다. 작업은 `waiting_input`으로 멈췄습니다. 세 작업에서 같은 날 되풀이됐습니다.
-- **원인(확인됨, 코드 흐름):**
-  1. 엔진은 확장 대화상자의 답을 받으면 응답 프레임으로 수신을 알립니다. `settleExtensionUiResponse`가 기다리던 `ctx.ui.select`를 풀고 `{type:"response", command:"extension_ui_response", success:true, disposition:"applied"}`를 돌려줍니다(엔진 `@code-yeongyu/senpi/dist/modes/rpc/extension-ui-response.js`의 `settleExtensionUiResponse`, `session-extension-ui-requests.js`의 `resolve`). 같은 답은 `answerId`로 장부에 남고 `get_state.answeredUiRequests`에도 나옵니다(`ui-answer-ledger.js`).
-  2. 게이트웨이는 대화상자 답을 응답 없이 보냅니다(`src/hub.ts:3349-3356` `onDialogResolved`의 `this.omo?.send`). 엔진의 응답 프레임은 `id`가 기다리는 명령과 맞지 않아 버려집니다(`src/omo/client.ts` `handleLine`의 `unmatchedOpenResponse`). 그래서 게이트웨이는 확장 대화상자의 수신을 알 길이 없습니다.
-  3. 수신 근거가 없는 `submitted` 카드는 30초 뒤나 차례가 끝날 때 `needs_review`/`receipt_unknown`이 됩니다(`src/decisions.ts:655-667`). 작업의 `answer_consumed` 닫기는 운영자의 재확인이 먼저 있어야 해서 `decision_conflict`입니다(`src/store.ts` `replaceDecisionFromReport`). 필수 카드가 남으면 완료가 막힙니다(`src/store.ts:3529-3536`).
-  4. 버그 401은 Git 보안검사 확장에만 전용 수신 이벤트(`zgw.git_guard_received`, `host/omo-bridge/git-guard.ts:102`, `src/hub.ts:3284-3285`, `src/decisions.ts:538-546`)를 붙여 고쳤습니다. OMO 기본 확장(init-deep 제안 등)은 이 이벤트를 내지 않습니다.
-- **재현(확인됨, 격리 스크래치):** 실제 `Store`·`DecisionService`로 v1.2.0-beta와 origin/dev의 src를 돌렸습니다. 두 판 모두 "답함 → needs_review/receipt_unknown → answer_consumed 거절(decision_conflict) → 완료 거절(required_decisions_pending)"이 나왔습니다(작업 dea4a412 조사 증거).
-- **영향 범위:** main과 작업 세션에서 OMO 확장이 띄우는 모든 대화상자 카드(select, confirm, input, editor). 하위 세션이 부모에게 넘긴 카드도 포함합니다.
-- **고칠 방향:** 게이트웨이가 확장 대화상자 답을 엔진 명령으로 보내고(`uiRequestId`, `answerId` = 카드의 submissionId), 엔진의 수신 응답을 받으면 카드를 `delivered`로 바꿉니다. 응답을 잃으면(재연결 등) 작업 정리 때 `get_state.answeredUiRequests`로 같은 답을 확인합니다. 보안검사 전용 이벤트는 이 공통 수신으로 대신하고 지웁니다. 전송 성공, 시간 경과, 제목 일치만으로 `delivered`로 바꾸지 않습니다. `answer_consumed` 조건은 넓히지 않습니다.
-- **버그 419와의 관계(확인됨, 코드):** 419는 답 없이 기한이 지난 카드입니다. 수신할 답이 없으므로 이 수정으로 고쳐지지 않습니다(`host/omo-bridge/git-guard.ts:100-103`에서 답이 없으면 수신도 없음). 419는 범위에 넣지 않습니다.
-- **고친 방식(작업 06a6d328):** `src/hub.ts` `onDialogResolved`가 사람의 답을 엔진 명령 `extension_ui_response`(`uiRequestId`, `answerId` = 카드의 submissionId)로 보냅니다. 엔진의 성공 응답을 받으면 `src/decisions.ts` `dialogAnswersReceived`가 그 요청·그 제출의 카드만 `delivered`(`dialog_receipt`)로 바꿉니다. 응답을 잃으면 작업 정리의 `get_state.answeredUiRequests`(`src/work.ts` `dialogReceipts`, `src/main.ts` `onDialogAnswers`)로 같은 답을 확인합니다. 보안검사 전용 수신 이벤트(`zgw.git_guard_received`)는 지웠습니다. 질문(question)과 권한 카드는 기존 수신 경로를 그대로 씁니다.
-- **원인(확인됨, 끝에서 끝 실행과 코드 흐름, 추가):** 게이트웨이와 엔진 사이 브리지(`host/omo-bridge/bridge.ts` `uiKey`)가 답을 프레임 `id`로만 찾았습니다. 그래서 요청 ID를 `uiRequestId`에 담는 명령 형식의 답은 `unknown_extension_ui_request`로 거절되고, 거절 응답에 `id`도 없었습니다. 브리지가 `uiRequestId`가 있으면 그것으로 찾고 명령 `id`로 답하게 고쳤습니다.
-- **검증:** 단위 시험·감시 시험은 수정 전 실패, 수정 뒤 통과. 격리 게이트웨이 끝에서 끝(`test/contract/init-deep-work.contract.test.ts`)은 수정 전 카드가 `needs_review`/`receipt_unknown`, 수정 뒤 `delivered`/`dialog_receipt`이고 완료 보고가 받아졌습니다(`.omo/evidence/init-deep-cards-06a6d328/`).
-- **남은 일(추정, 범위 밖):** main 대화의 확장 대화상자 카드는 응답을 잃었을 때 장부 확인 경로가 없습니다(응답 경로는 같음). 후속 항목 후보입니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
-- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-1·5-2·5-3절. 관련: 버그 401(1.1.3-beta 출하), 419.
-
-### 427. 답한 카드가 수신 확인을 기다리는 동안 작업 상태판이 "입력 대기"로 보임
-
-- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
-- **증상(확인됨, 보고):** 작업이 하위 작업을 기다리며 돌고 있고, 사람이 답할 질문이 없는데도 작업 상태판이 "입력 대기"로 보였습니다(작업 d402beb7, b9912520).
-- **원인(확인됨, 코드):** 상태판 판정 `judge()`는 남은 카드 수를 다른 신호보다 먼저 봅니다(`src/work-watch.ts:204-206`). 이 수는 `unresolvedWorkDecisions`(`src/store.ts:3323-3325`)이고 `pending`, `submitted`, `needs_review`를 모두 셉니다(`src/store.ts:442`). `submitted`는 사람이 이미 답했고 엔진 수신을 기다리는 상태입니다. 이때 사람이 할 일이 없습니다(`src/decisions.ts` `info()`의 허용 동작이 빈 목록). 버그 426 때문에 답한 카드가 `needs_review`로 남으면 "입력 대기"가 계속됩니다.
-- **영향 범위:** 웹·Android 작업 상태판, main이 받는 작업 감시 판정.
-- **고칠 방향:** 상태판의 "입력 대기"는 사람이 지금 할 일이 있는 카드(`pending`, `needs_review`)만 셉니다. `submitted`는 세지 않습니다. 버그 426의 수정으로 답한 카드가 수신 뒤 `delivered`가 되면 `needs_review`로 남지 않습니다.
-- **고친 방식(작업 06a6d328):** 감시자 판정은 `Store.awaitingWorkDecisions`(`pending`, `needs_review`)로 셉니다. 작업 정리의 보류 조건과 완료 차단은 그대로 미해결 전체를 봅니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
-- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-2·5-3절.
-
-### 428. 작업 완료를 막는 카드가 main의 작업 조회(zgw_work_get·zgw_work_list)에 나오지 않음
-
-- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
-- **증상(확인됨, 보고):** 작업 완료가 `required_decisions_pending`으로 막혔는데, 막는 카드(`e8b68dd2`)가 main의 `zgw_work_get`과 `zgw_work_list`에 나오지 않았습니다. main은 원인을 알 수 없었습니다.
-- **원인(확인됨, 코드):** `zgw_work_get`의 `questions`는 `method === "question"`인 카드만 돌려줍니다(`src/main-question-guard.ts:58-63` `workQuestions`, 호출 `src/work.ts:460`). 확장 대화상자 카드(select 등)는 빠집니다. `zgw_work_list`의 `decisions`는 main 대화 범위(`conv:<대화>`)만 읽습니다(`src/work.ts:434`, `:297-308`). 작업 카드는 `work:<id>` 범위라 빠집니다.
-- **영향 범위:** main의 작업 관리와 완료 차단 진단.
-- **고칠 방향:** `zgw_work_get`이 작업의 모든 사람 카드(질문과 확장 대화상자, 권한 제외)를 같은 상한으로 돌려주고, 카드마다 종류(method), 상태, 이유, 완료를 막는지(필수·미해결)를 씁니다. `zgw_work_list`의 작업 행에는 완료를 막는 카드 수를 씁니다. main은 읽기만 합니다(답은 운영자가 확인함에서 합니다).
-- **고친 방식(작업 06a6d328):** `workQuestions`(`src/main-question-guard.ts`)가 권한을 뺀 모든 카드를 돌려주고, 확장 대화상자는 제목으로 적습니다. 카드마다 `method`, `reason`, `blocks_completion`을 쓰고, 완료를 막는 카드를 먼저 놓습니다. `zgw_work_list` 행에는 완료를 막는 카드 ID(`blocking_decisions`, 최대 10개)를 씁니다. 완료 차단 판정과 같은 `Store.requiredWorkDecisionIds`를 씁니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
-- **근거:** 위 파일:줄(origin/dev e2009e2d). 버그 보고 5-1절.
-
-### 429. init-deep이 띄운 하위 세션에서 Init-deep 제안 카드가 다시 뜨고, 답하면 init-deep이 겹쳐 돎
-
-- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
-- **증상(확인됨, 보고):** 작업 세션이 init-deep을 실행하며 분석용 하위 세션(`scan-c1`~`scan-c4`)을 띄웠습니다. 1초 뒤 `scan-c1: Init-deep` 카드가 확인함에 떴습니다. 운영자가 "Run now"를 고르자 하위 세션이 init-deep을 한 번 더 시작했습니다. 작업이 그 하위 작업을 취소해 AGENTS.md를 쓰기 전에 멈췄습니다.
-- **원인(확인됨, 코드):** OMO의 init-deep 제안 확장은 `session_start`(이유 `startup`)마다 UI가 있고, 끄기 플래그가 없고, Git 저장소이고, 온보딩이 끝났으면 제안을 판단합니다(엔진 `omo-ai/plugin/extensions/omo.js`의 `init-deep-advisor` 등록). 하위 세션인지 보지 않습니다. 같은 파일에 하위 세션 역할 판별(`OMO_SENPI_TASK_RPC_CHILD`, `sessionContext.role`)이 있지만 이 확장은 쓰지 않습니다. 하위 작업 실행기는 하위 세션의 대화상자를 `<이름>: <제목>`으로 부모 UI에 넘깁니다(`omo-task.js`).
-- **원인(추정):** 확장은 저장소(Git 공통 폴더)별로 마지막 제안 HEAD를 기록해 같은 HEAD에 다시 묻지 않습니다(`omo-init-deep-advisor.js`의 `init-deep-advisor-proposals`). 이번에 이 중복 방지가 왜 통하지 않았는지는 그 설치의 하위 세션 기록이 없어 확정하지 못했습니다. 격리 재현에서 상태 폴더가 다르거나 저장소 복제본(다른 Git 공통 폴더)이면 카드가 다시 뜹니다(작업 dea4a412 조사).
-- **영향 범위:** AGENTS.md가 없거나 오래된 저장소에서 하위 세션을 띄우는 모든 세션(init-deep, DAG, task).
-- **고칠 방향:** 엔진 패치로 제안 확장이 하위 세션(엔진의 역할 판별이 child, dag_child, member인 세션)에서는 제안하지 않게 합니다. 기존 엔진 패치 방식(`host/omo-check/patches`의 5.1.79 manifest)을 씁니다. 제안 기능은 끄지 않습니다(2026-11-24 운영자 결정 "그대로 두지만 중복으로 안뜨게 해야됨.").
-- **고친 방식(작업 06a6d328):** 엔진 manifest revision 2(`5.1.79-zgw.2`)의 `omo-5.1.79-init-deep-advisor.patch`. 제안 확장의 `session_start`가 엔진의 역할 판별(`Jk`)이 하위 세션을 말하거나 세션 머리에 `spawnedBy`(in-process 하위 작업)가 있으면 바로 끝납니다.
-- **검증:** 엔진 감시 시험은 수정 전(하위 세션 검사 없는 원래 동작) 실패, 수정 뒤 통과. 끝에서 끝 시험에서는 수정 전에도 격리 하위 작업의 카드가 뜨지 않아 증상을 재현하지 못했습니다. 그래서 이 항목은 코드 흐름으로 확인한 원인(하위 세션 검사 없음)만 고쳤고, 보고서 사례의 재현은 남은 일입니다.
-- **원인(추정, 추가):** 보고서의 `scan-c1`~`scan-c4`는 init-deep 스킬의 DAG 경로 청크 이름(`c1`…)과 같습니다. 하위 작업이 저장소 복제본(격리)에서 돌면 Git 공통 폴더가 달라 중복 방지 키가 다르고 카드가 다시 뜹니다. 끝에서 끝 시험은 이 조건(격리 하위 작업)으로 재현합니다. 그 설치의 실제 격리 여부는 기록이 없어 확인하지 못했습니다.
-- **남은 빈틈(추정):** 자기 승인 방식(ownApprovalMode)을 가진 에이전트의 in-process 하위 세션은 두 표시가 모두 없습니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기.
-- **근거:** 엔진 `~/.zigmini/omo/5.1.79-zgw/node_modules/omo-ai/plugin/extensions/omo.js`, `omo-init-deep-advisor.js`(번들이라 줄 번호 대신 함수 이름으로 적음). 버그 보고 2·3·5-1절.
-
-### 430. 지시로 init-deep을 실행하는 세션에서도 Init-deep 제안이 따로 실행을 예약해 init-deep이 두 번 돎
-
-- **발견:** 2026-11-24 KST. 다른 설치의 main이 쓴 버그 보고(작업 fdb67342·d402beb7·b9912520의 기록, 그 설치에만 있음)와 이 맥의 조사(작업 dea4a412). 운영판 v1.2.0-beta와 origin/dev e2009e2d의 관련 코드는 같습니다.
-- **증상(확인됨, 보고):** 작업 지시가 init-deep 실행인 세션에서, 세션 시작 직후 Init-deep 카드가 떴습니다. 운영자가 "Run now"를 고르자 확장이 자기 실행 메시지(`omo-init-deep-advisor:run`)를 예약했습니다. 그 메시지가 지시로 시작한 init-deep 뒤에 들어와 init-deep이 한 번 더 시작될 뻔했습니다(작업 d402beb7은 main의 지시로 막음, b9912520도 같은 위험).
-- **원인(확인됨, 코드):** 확장은 세션 시작 때(첫 입력 전이나 첫 입력 때) 제안을 판단하고 작업 지시 내용을 모릅니다. "Run now"는 `Read the init-deep skill ... and follow it.` 메시지를 `followUp`으로 보냅니다(`omo-init-deep-advisor.js`). 지시로 시작한 실행과 제안 실행은 서로를 모릅니다. 실행을 기록하는 곳도 없습니다.
-- **영향 범위:** AGENTS.md가 없거나 오래된 저장소에서 init-deep을 지시로 실행하는 세션.
-- **고칠 방향:** 엔진 패치로 init-deep 실행권을 하나로 만듭니다. init-deep 스킬을 읽는 순간을 실행 시작으로 저장소별로 기록합니다. 그 기록이 있으면 같은 저장소·HEAD에서 제안 카드를 띄우지 않습니다. 제안의 실행 메시지로 시작한 차례가 스킬을 읽을 때, 제안 뒤에 다른 실행이 이미 시작됐으면 그 읽기를 막고 다시 실행하지 말라고 알립니다.
-- **고친 방식(작업 06a6d328):** 같은 패치가 `init-deep/SKILL.md` 읽기를 저장소의 제안 기록(`init-deep-advisor-proposals/<키>`)에 실행으로 남깁니다(`lastProposedHead`, `lastRunHead`, `lastRunAt`, `lastRunSource`). 그래서 같은 HEAD에는 카드가 다시 뜨지 않습니다. 제안의 실행 메시지로 시작한 차례(`before_agent_start` trigger `extension`)가 스킬을 읽을 때, 같은 HEAD의 명시 실행이 제안 뒤에 이미 시작됐으면 그 읽기를 막습니다. 명시 실행은 막지 않습니다.
-- **검증:** 엔진 감시 시험은 수정 전 실패, 수정 뒤 통과. 끝에서 끝 시험에서 명시 실행 뒤 "Run now" 차례의 스킬 읽기가 막히고 작업 완료 보고가 받아졌습니다.
-- **남은 문제(작업 06a6d328 뒤):** 제안 실행이 먼저 돌 때 다른 세션에서 온 지시 실행, 서로 다른 세션이 함께 시작한 지시 실행은 그대로 두 번째로 돌았습니다.
-- **원인(확인됨, 코드 흐름과 끝에서 끝 재현):** revision 2의 실행 기록은 "시작함"만 남깁니다. "아직 실행 중" 표시가 없어서, 다른 세션의 스킬 읽기는 막히지 않고 두 번째 실행을 시작합니다. 재현: origin/dev 5797eeae 트리(엔진 `5.1.79-zgw.2`)에서 작업 A의 실행이 진행 중일 때 같은 저장소의 작업 B가 스킬을 읽고 실행을 시작했습니다(지시→지시, 제안 Run now→지시 두 경우 모두).
-- **운영자 결정(확인함 카드 "430 고칠 방향", decision c75567af, 답 "이 방식으로 고침"):** 저장소마다 init-deep 실행권을 하나만 둡니다. 나중 요청(작업 지시, 카드의 Run now 모두)은 기다립니다. 먼저 돈 실행이 끝나면 그 결과(AGENTS.md)를 넘겨받고, 같은 HEAD면 다시 돌지 않습니다. init-deep이 아닌 하위 작업은 막지 않습니다.
-- **고친 방식(작업 754acd35, 엔진 manifest revision 3, `5.1.79-zgw.3`):** 같은 패치 `omo-5.1.79-init-deep-advisor.patch`를 고쳤습니다.
-  - `init-deep/SKILL.md` 읽기는 저장소의 실행권 파일(`init-deep-advisor-runs/<키>.lock`, 키는 제안 기록과 같은 Git 공통 폴더)을 잡습니다. 파일은 임시 파일을 쓴 뒤 `link`로 한 번에 만듭니다. 내용은 프로세스 번호, 토큰, 세션, 작업 트리, HEAD, 시작 시각입니다.
-  - 다른 세션이 잡고 있으면 읽기가 기다립니다. 2초마다 확인하고 최대 30분입니다. 상태 줄에 "Waiting for init-deep in this repository"가 보입니다.
-  - 기다린 읽기의 작업 트리에 AGENTS.md와, 자기 HEAD의 `.omo/init-deep.json` 스냅숏(기다린 실행 또는 자기 세션의 시작 뒤에 씀)이 있으면, 읽기는 "init-deep already finished ... read those AGENTS.md files"로 거절됩니다. 같은 HEAD에서 두 번째 실행은 없습니다. 다른 HEAD나 같은 저장소의 다른 작업 트리(그 결과가 없는 곳)에서 온 읽기는 앞 실행 뒤에 실행권을 받아 실행합니다.
-  - 보유 세션은 결과를 남긴 턴이 끝날 때, 중단된 턴, 마지막 답이 오류인 턴(엔진이 다시 시도할 때는 제외), 세션 종료 때 실행권을 놓습니다. 죽은 프로세스의 실행권, 같은 엔진 프로세스의 닫힌 세션 실행권(토큰이 살아 있지 않음), 깨진 실행권 파일은 바로 넘겨받습니다.
-  - 보유 세션 자신은 실행 중에 스킬을 다시 읽을 수 있습니다. 동시에 읽어도 같은 실행권을 씁니다. revision 2의 "지시 실행 뒤 Run now 차례 거절"은 그대로 둡니다.
-- **검증(작업 754acd35):** 끝에서 끝 시험 `test/contract/init-deep-run-claim.contract.test.ts`는 고치기 전 두 경우 모두 실패(B가 실행 시작, `late: "ran"`), 고친 뒤 모두 통과(B가 기다린 뒤 결과를 넘겨받음, `late: "handover"`). 엔진 감시 시험은 새 8개가 revision 2에서 실패하고 revision 3에서 14개 모두 통과. 증거: `.omo/evidence/init-deep-run-claim-754acd35/`.
-- **결정 후보(main 보고, 작업 754acd35):** 보유 세션이 결과 없이 턴을 정상으로 끝내면 실행권을 계속 잡습니다. init-deep의 DAG 경로는 하위 작업이 도는 동안 main 턴을 끝내므로, 이때 놓으면 두 번째 실행이 생깁니다(엔진은 "하위 작업을 기다리는 중" 상태를 확장에 알려 주지 않음). 그래서 실행을 조용히 그만둔 세션이 닫히기 전까지, 기다리는 읽기는 30분 뒤 "init-deep is still running"으로 거절되고 새로 실행하지 않습니다. 이 동작을 바꿀지는 운영자 결정이 필요합니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328, 754acd35 / 미정 / 수정 완료·배포 대기.
-- **근거:** 엔진 `omo-init-deep-advisor.js`(번들). 버그 보고 5-3·7절. `host/omo-check/patches/README.md` "OMO 5.1.79 revision 3".
-
 ### 431. 전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴
 
 - **발견:** 2026-11-25 KST, 작업 06a6d328의 dev 머지 전 전체 `bun run test:mutation`(깨끗한 `env -i` 환경, 커밋 46b44d34 트리, 2026-11-24 23:24~00:12 KST). 271개 파일 중 15개가 실패했습니다.
@@ -651,35 +508,6 @@
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 해당 시드에서 실패합니다. 제품 동작 영향은 없습니다(추정).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/init-deep-cards-06a6d328/test-mutation-full-46b44d34.log`.
-
-### 432. main 세션 교체 뒤 추론 레벨이 high에서 medium으로 바뀜: 모델 자동 대체(Opus 5.5 → Fable 5.2 medium) 중이면 게이트웨이가 대체 단계의 레벨을 main 레벨로 넘김
-
-- **발견:** 2026-11-25 KST, 운영 1.2.0-beta(엔진 `5.1.79-zgw`). 운영자 보고(확인함 카드 "추론 레벨 버그", 선택 "지금 조사·수정"). 조사와 수정은 작업 `a5f0edac`입니다.
-- **증상(확인됨, main 세션 기록):**
-  1. 세션 `zgw-main-20261124T101414Z-2c470301`은 11-24 19:14 KST에 high로 시작했습니다(2줄 `thinking_level_change`).
-  2. Opus 5.5 한도로 엔진이 모델을 Fable 5.2로 바꿨습니다(19:52, 20:49, 22:43 KST, `model_change` reason `fallback`, 279·341·358줄). 23:02 KST에 Opus로 돌아왔고(`fallback-revert`, 384줄), 23:54 KST에 다시 Fable 5.2로 바꿨습니다(659줄). 세션 끝까지 Opus로 돌아오지 않았습니다. 이 세션에는 2줄 뒤 레벨 기록이 없습니다.
-  3. 11-25 01:14 KST 교체로 새 세션 `zgw-main-20261124T161425Z-f475bbde`가 medium(`source` `explicit`)으로 시작했습니다(2줄). `~/.omo/agent/settings.json`의 `defaultThinkingLevel`은 high입니다.
-  4. 10:08 KST 화면에서 high로 바꿨습니다(63줄). 그 뒤 10:34 KST 교체(`zgw-main-20261125T013427Z-a1f028d6`)는 high로 시작했습니다.
-- **원인(확인됨, 코드 흐름과 실제 엔진 재현):** 엔진 줄 번호는 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/` 기준입니다.
-  1. 엔진의 기본 대체 사슬은 `claude-opus-5-5` → `claude-fable-5-2:medium` → `kimi-k3.1-pro:max`입니다(`core/retry-fallback/settings.js:25`). 대체 단계는 그 단계에 적힌 레벨로 돕니다(`core/retry-fallback/controller.js:453` `selectThinking`).
-  2. 대체 전환(`core/agent-session.js:992` `switchModel`)은 레벨을 `_applyEphemeralThinkingLevel`로만 바꿉니다(`:8072`, `:8153`). 이 함수는 `thinkingSelection`을 지우고, 세션 파일에 레벨 기록을 쓰지 않습니다. `thinkingLevelSource`는 `fallback`이 됩니다(`:8082`, `:8508`). 버그 369 패치의 세션 레벨(`_scopedThinkingLevel`)은 바뀌지 않습니다.
-  3. RPC `get_state`는 적용 레벨(`thinkingLevel`), `thinkingSelection`, `thinkingLevelSource`만 보여 줍니다(`modes/rpc/rpc-session-state.js:55-57`). 세션 레벨은 보여 주지 않습니다.
-  4. 게이트웨이의 main 교체(`src/hub.ts` `rotateSession`)와 새 작업 시작(`src/work.ts` `mainThinkingLevel`)은 `requestedThinkingLevel(get_state)`로 레벨을 읽었습니다. selection이 없으면 적용 레벨을 돌려줍니다. 그래서 대체 단계의 medium을 main 레벨로 다음 세션과 새 작업에 넘겼습니다.
-  - 버그 369 수정 기준과 갈라지는 곳: 369의 시험은 사용자의 모델 전환(`set_model`)만 다뤘습니다. 그 전환은 selection을 남기므로 요청 레벨을 읽습니다. 엔진의 자동 대체는 시험하지 않았습니다.
-  - main 추정("Fable 5.2 상태에서 엔진이 medium으로 답함")은 맞습니다. 다만 모델별 clamp가 아니라 대체 사슬 단계에 적힌 레벨입니다.
-- **다른 교체와 대조(확인됨, 11-22~11-25 main 세션 기록 9개):** 새 세션이 medium으로 시작한 교체는 교체 때 이전 세션이 대체 단계에서 돌던 때입니다(11-23 22:29 KST, 11-25 01:14 KST). 11-23 03:49 KST 교체는 이전 세션의 마지막 모델이 Fable(대체)이었지만 high로 시작했습니다. 그 세션은 교체 직전(11-22 18:49:07Z)에 파일에서 다시 열렸습니다(`pi-rules.scan`, `senpi-memory.session-binding` 기록). 다시 열면 엔진은 파일의 레벨(high)로 돌아가고, 대체 레벨은 메모리에서 사라집니다. 그래서 이 사례도 원인과 맞습니다.
-- **실제 엔진 재현(확인됨):** 계약 시험 `test/contract/thinking-scope.contract.test.ts`의 "a main rotation and a new work keep main's level while a fallback rung runs at its own level". 시험 게이트웨이, 브리지, 빌드한 시험 엔진(5.1.79 패치본)으로 돕니다. main은 high로 fake-1에서 시작합니다. fake-1은 사용 한도 429를 돌려주고(`test/fixtures/thinking-fallback-model.ts`), 엔진은 사슬 `fake/fake-1` → `fake/fake-2:medium`으로 대체합니다. 대체 뒤 `get_state`는 fake-2, medium, `thinkingLevelSource` `fallback`입니다. 그다음 main 교체와 새 작업 시작의 레벨을 봅니다.
-
-  | 실행 | 대체 단계 레벨 | 교체 뒤 main | 새 작업 |
-  | --- | --- | --- | --- |
-  | 고치기 전(origin/dev `e2009e2d`의 src) | medium | medium | medium |
-  | 고친 뒤 | medium | high | high |
-
-- **영향 범위:** main 교체(시간, 크기, 수동 모두 같은 경로)와 대체 중에 만든 새 작업의 시작 레벨입니다. 레벨을 적은 대체 단계가 있는 모든 모델에 해당합니다(기본은 Opus 5.5 → Fable 5.2 medium, Kimi K3.1 Pro max). 대체가 레벨을 올리는 단계(Kimi max)라면 반대로 올라갑니다(코드 흐름, 실행하지 않음). 웹·앱 머리의 레벨 표시(`/api/model`)는 지금 적용 레벨을 보입니다. 대체 중에는 medium이 맞는 표시라서 바꾸지 않았습니다.
-- **고친 방식:** `src/thinking-scope.ts`에 `sessionThinkingLevel`을 두고 교체와 작업 시작이 함께 씁니다. `get_state`의 `thinkingLevelSource`가 `fallback`이면 세션 파일의 마지막 레벨 기록을 세션 레벨로 읽습니다. 이 기록은 엔진이 파일을 다시 열 때 쓰는 레벨이고, 대체는 이 기록을 쓰지 않습니다. 그 밖에는 이전처럼 요청 레벨을 읽습니다. 기록이 없으면 교체는 거부하고 이전 세션을 둡니다(버그 369 규칙). 작업 시작은 `main_thinking_level_unavailable`로 거부합니다. 게이트웨이가 레벨을 따로 저장하거나 나중에 덮어쓰지 않습니다. 엔진 패치는 하지 않았습니다. `get_state`가 이미 대체를 알리고, 세션 파일이 엔진 자신의 레벨 기록이기 때문입니다. 5.1.79 매니페스트는 작업 `06a6d328`이 revision 2로 고치는 중이라 엔진 패치는 그 작업과 겹칩니다.
-- **담당 / 예정 버전 / 상태:** 작업 `a5f0edac` / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 위 세션 기록 줄, 엔진 파일 줄, `src/hub.ts` `rotateSession`("Bug 432" 주석), `src/work.ts` `mainThinkingLevel`, 시험 결과 `.omo/evidence/bug432-thinking-fallback/README.md`.
-
 
 ### 355. 메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음
 
@@ -749,30 +577,32 @@
   3. 어느 방향이든 "4줄 입력 → 보내지 않고 대화 전환 → 빈 입력칸 높이"를 고치기 전에 실패하는 시험으로 넣습니다.
 - **근거:** 위 파일:줄(origin/dev `a914ffaa`), 첨부 이미지 2개(위 증상 목록).
 
-### 433. `/usage`의 Claude 계정이 늘 "토큰 없음"이고 엔진 값은 11-22부터 멈춤
+### 442. 작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림
 
-- **발견:** 2026-11-25 KST, 운영자 보고("사용량 조회"). 운영자 원문: "엔진도 지금 오류 나는게 있는거 같아서 게이트웨이에서 직접 조회하는 방법은 없을까?" 운영자 결정은 "지금 수정"이고, 고칠 방향은 "게이트웨이가 직접 조회"입니다.
-- **증상(확인됨, 실제 데이터, 2026-11-25 KST):**
-  1. 운영 설치 1.2.0-beta의 `src/usage.ts`(개선 422 이전 코드)로 실제 에이전트 폴더를 읽으면 Claude 계정 2개(계정 1, 계정 2)가 "Lookup failed (No token)"입니다. ChatGPT 계정 2개는 정상입니다(`default` 7d, `login-2` 30d).
-  2. dev의 개선 422 코드는 엔진 저장소(RPC `get_subscription_limits`) 값을 씁니다. 그 저장소의 Claude 두 계정 값은 2026-11-22 08:40:38 KST 뒤로 바뀌지 않았습니다(`~/.omo/agent/subscription-usage.json`의 `updatedAt`, `nextAt`만 계속 미뤄짐). 그래서 422를 배포해도 Claude 줄은 3일 전 값입니다.
-- **원인(확인됨, 코드와 실제 데이터):**
-  1. 엔진 5.1.79는 Claude 계정을 Claude CLI 로그인(`store: "claude-cli"`, `dirId`)으로 바꿨습니다. `auth.json`의 그 계정 항목에는 토큰이 없습니다(키 이름만 확인: name, source, store, dirId, signedInAt, profile, check). 옛 코드는 `access`만 읽어서 "토큰 없음"이 됩니다.
-  2. 토큰은 Claude CLI가 계정별 설정 폴더(`~/.omo/agent/anthropic-subscription-claude/<dirId>`)마다 따로 가집니다. macOS에서는 login 키체인에 둡니다. 두 폴더 모두 `.credentials.json`이 없습니다.
-- **엔진 쪽 원인(범위 밖, 기록만):** 엔진의 사용량 폴러는 macOS에서 Claude CLI 계정의 키체인 토큰을 읽지 않습니다(`claude-cli-account-dir.js` `readClaudeCliAccessToken` 설명, 엔진 `CHANGELOG.md:654`). 그래서 엔진 저장소의 Claude 값은 업데이트 전 값에서 멈춥니다. 엔진 저장소에는 `auth.json`에 없는 ChatGPT 기록도 남아 있습니다: `login-4`(2026-11-05, 오류 "auth stale - run /login")와 `login-3`(2026-11-14에 멈춤). 지운 계정의 기록으로 추정합니다. 엔진은 고치지 않습니다.
-- **ChatGPT 오류(재현 못 함):** 2026-11-25 KST에 옛 코드, dev 코드, 고친 코드 모두 ChatGPT 계정 2개가 정상이었습니다. 코드로 확인한 가능한 경로는 다음과 같습니다.
-  - dev 코드(422)는 `auth.json`의 계정 이름으로 엔진 기록을 찾으므로 `login-4`·`login-3` 기록을 보이지 않습니다. 운영자가 본 오류가 엔진의 `/gpt-account` 목록에 남은 `login-4` 오류였을 수 있습니다(추정, 엔진 목록은 열어 보지 않음).
-  - 직접 조회에서 토큰이 만료되면 "토큰 만료", 서버가 거절하면 "조회 실패 (HTTP 401)"처럼 보입니다. 오늘 두 토큰은 약 10일 남았습니다(만료 시각만 확인).
-  - 30d 창은 `spanLabel`이 "30d"로 이름을 붙입니다(정상, guard `codex-windows-sorted-by-span-with-reset-sources`).
-- **직접 조회 방식과 근거(확인됨):**
-  1. Claude CLI 2.1.318 실행 파일은 `CLAUDE_CONFIG_DIR`이 있으면 키체인 서비스 이름을 `Claude Code-credentials-<설정 폴더 경로(NFC)의 SHA-256 앞 8자리>`로, 계정 이름을 `$USER`(없으면 OS 사용자 이름, 허용 글자가 아니면 `claude-code-user`)로 정합니다. 읽기는 `security find-generic-password -a <계정> -w -s <서비스>`입니다. 엔진은 계정마다 `CLAUDE_CONFIG_DIR=<계정 폴더>`로 CLI를 띄웁니다(`claude-cli-environment.js`).
-  2. 이 맥에서 두 계정 폴더의 서비스 이름으로 키체인 항목이 있습니다(속성 조회 종료 코드 0). `/usr/bin/security`로 값을 읽으면 16ms에 끝나고 macOS 허가 창이 뜨지 않았습니다. 값은 출력하지 않고 길이와 만료 여부만 확인했습니다. 이 항목은 Claude CLI가 `/usr/bin/security`로 쓰므로 그 도구는 이미 허용되어 있습니다.
-  3. 그 토큰으로 `api.anthropic.com/api/oauth/usage`에 물으면 두 계정 모두 HTTP 200과 사용량 창을 받습니다.
-- **고친 내용(작업 775360ff):** 개선 422의 엔진 경로를 빼고, `/usage`가 Claude·ChatGPT 사용량 주소에 직접 묻게 되돌렸습니다. Claude CLI 계정은 그 계정 폴더의 CLI 저장소에서 토큰을 읽습니다(macOS는 키체인, 그 밖은 `.credentials.json`). 토큰은 읽기만 하고 새로 고치지 않습니다. 만료면 "토큰 만료"로 보입니다. `dirId`가 32자리 소문자 16진수가 아니면 읽지 않고 "토큰 없음"입니다. 창 이름은 엔진의 `/claude-account` 목록과 같습니다(예: `7d fable`). 엔진 값 줄에만 있던 "읽은 시각", "읽은 뒤 초기화됨", "마지막 확인 실패" 표시는 함께 뺐습니다. `src/usage.ts:135-205`, `:243-262`, `:349-368`, `src/main.ts`.
-- **남은 위험(추정):** 키체인이 잠겨 있으면 `security`가 잠금 해제 창을 띄울 수 있습니다. Claude CLI도 같은 명령을 쓰므로 그때는 CLI 턴도 같은 창을 봅니다. 게이트웨이는 5초 뒤 `security`를 끝냅니다. 잠긴 키체인에서는 시험하지 않았습니다. Claude CLI가 서비스 이름 규칙을 바꾸면 Claude 줄은 다시 "토큰 없음"이 됩니다.
-- **영향 범위:** `/usage`의 Claude 줄 전부(이 맥은 2개). 웹·Android 표시 코드는 그대로입니다.
-- **시험:** 고치기 전에는 재현 시험 2개가 실패하고 고친 뒤에는 통과합니다(`test/unit/usage-command.test.ts`). 실제 계정으로 고친 코드를 돌리면 Claude 계정 1(7d, 7d fable), 계정 2(5h, 7d, 7d fable), ChatGPT `default`(7d), `login-2`(30d) 모두 성공입니다.
-- **담당 / 예정 버전 / 상태:** 작업 775360ff / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/usage-direct-775360ff/`(`repro-before.txt`, `repro-after.txt`, `live-usage.txt`, `report.md`, 뮤테이션 결과). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/`, Claude CLI는 `~/.local/share/claude/versions/2.1.318` 기준입니다.
+- **발견:** 2026-11-25 22:32 KST, 운영자 보고(폰 화면 첨부). 운영자 원문: "야 아까 말했던 노티 또 나왔다 이거 뭐냐". 같은 날 16:51~18:10 KST에도 비슷한 알림을 봤다고 했지만 그 문구는 남아 있지 않습니다.
+- **증상(확인됨, 운영자 화면):** main 채팅에 시스템 줄 "Notice: Background terminal session bash_43 (cd ~/Developer/zgw-release-121b && nohup perl ... bun run heavy test -- bun run test:all > ...) has been running for 10 minutes. Nothing stops it automatically; stop it now with kill_bash({ bash_id: "bash_43" }) if it is no longer needed."가 보였습니다. 이 명령은 main이 아니라 배포 작업 e7cf661c의 전체 시험입니다. 영어 원문이고, 내부 명령 글·bash id·`kill_bash` 안내가 그대로 보입니다. 운영자가 할 일은 없습니다. 어느 작업의 알림인지도 쓰여 있지 않습니다.
+- **원인(확인됨, 코드 흐름과 세션 기록):**
+  1. 엔진(OMO 5.1.79-zgw, senpi 2026.11.18-3)의 터미널 확장은 백그라운드 명령이 10분을 넘으면, 그 뒤로는 30분마다 나이 알림을 냅니다(`terminal/background-age.js:2-3`). 알림 하나로 두 가지를 합니다(`terminal/extension-state.js:105-112`).
+     - 화면용: `ctx.ui.notify(describeBackgroundAge(event), "info")`(108행). 문구는 `terminal/notify.js:41-56`이 만듭니다.
+     - 모델용: `notifier.notifyAge(event)`(111행)가 같은 문구를 `<system-reminder>`로 감싸 세션에 `senpi-terminal:notification` 메시지(`display: false`)로 넣습니다(`notify.js:101-104`, `:11-33`). 작업 세션의 모델은 이 경로로 이미 알림을 받습니다.
+  2. RPC 모드의 `ui.notify`는 extension UI 요청(`method: "notify"`)으로 게이트웨이에 갑니다(`modes/rpc/connection-handler.js:491-500`). 엔진 파일 위치는 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/`입니다.
+  3. 게이트웨이는 작업 세션의 UI 요청을 `src/main.ts:437-441` `onUiEvent` → `hub.handleScopedUiRequest`로 넘깁니다. 작업 세션의 owner.conv는 작업을 만든 대화(`work.ownerConv`, 보통 "main")입니다(`src/work.ts:767-772`).
+  4. `src/hub.ts:3315-3323`은 method "notify"를 거르지 않고 `this.emit(owner.conv, "notice", { message, level })`로 보냅니다. 작업 이름, 작업 id, 알림 종류를 붙이지 않고 글도 바꾸지 않습니다. `emit`은 이 이벤트를 그 대화의 기록에 저장하고 내보냅니다(`src/hub.ts:4265-4270`).
+  5. 웹은 `web/app.js:1467-1470`의 `case "notice"`에서 `chat.notice`("Notice: {message}" / "알림: {message}", `web/i18n/main.js:136`)로 main 채팅에 시스템 줄을 그립니다. Android 앱도 `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:210`에서 같은 줄을 그립니다.
+  6. 세션 기록(확인됨): 작업 e7cf661c의 세션 기록 472행(2026-11-25 22:29:54 KST)에 bash_43의 `senpi-terminal:notification`(`display: false`)이 있습니다. main 세션 기록에는 이 메시지가 없습니다. main 기록에 있는 bash_43 글은 22:34 KST 뒤 main이 이 문제를 조사하며 쓴 도구 결과뿐입니다. 작업 세션 기록의 명령 글은 홈 절대경로를 담고, 게이트웨이는 글을 바꾸지 않으므로 main 채팅 이벤트에도 같은 글이 저장됩니다(코드 흐름으로 확인, 화면 글자는 보지 않음).
+- **16:51~18:10 KST 알림(같은 종류로 추정):** 오늘 작업 세션 기록 6개에 나이 알림 10건이 있습니다. 그 시간대에는 17:05:43 KST, 17:59:44 KST에 두 작업 세션의 "has been running for 10 minutes" 알림이 있습니다(16:49:07 KST에도 1건). 운영자가 본 문구가 남아 있지 않으므로 같은 알림이라고 확정하지 않습니다.
+- **영향 범위:**
+  - 확인됨(코드): 작업 세션의 모든 `ui.notify`가 같은 경로로 main 채팅(작업을 만든 대화)에 보입니다. 엔진의 나이 알림 3종(10분 경과·30분마다 다시, 자동 정리됨, 자동 정리 실패, `notify.js:46-55`), 엔진 터미널의 감시 상태 폴더 삭제 실패 경고(`extension-state.js:43`), 엔진 보안 안내(`connection-handler.js:763-768`, warning), 그 밖에 작업 세션에서 확장이 부르는 `ui.notify` 전부입니다.
+  - 확인됨(코드): main 세션 자신의 백그라운드 명령 알림도 `src/hub.ts:3268-3270` → 같은 3321행으로 main 채팅에 영어 원문으로 보입니다. 이때는 main 자신의 명령이지만, 운영자가 할 일이 없는 것은 같습니다.
+  - 확인됨(코드): 폰 푸시 알림은 생기지 않습니다. 서버가 폰 알림용으로 보내는 것은 `reply.notification`(`src/main.ts:214`)과 `question.notification`(`src/main.ts:540`)뿐이고 "notice"는 그 경로에 없습니다. 앱은 notice를 채팅 시스템 줄로만 그립니다(위 `Chat.kt:210`). 앱 채팅 화면을 보면 보입니다.
+  - 추정: 전체 시험·뮤테이션처럼 10분 넘게 도는 명령을 쓰는 작업마다 알림이 쌓입니다. 오늘만 10건입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 운영자가 고치라고 할 때까지 코드는 고치지 않습니다.
+- **근거:** 위 파일:줄(게이트웨이는 dev `5a774c7f`, 엔진은 운영 설치 `5.1.79-zgw`). 작업 e7cf661c의 세션 기록 472행(22:29:54 KST). 오늘 작업 세션 기록의 나이 알림 10건(조사 작업 b8fa7f78, 기록 시각만 확인).
+- **고칠 방향 후보(정하지 않음):**
+  1. 게이트웨이: 작업 범위(`owner.scope`가 `work:`)의 notify는 main 채팅에 내보내지 않고, 그 작업의 기록이나 작업 카드에만 남깁니다. 장점: 엔진과 확장의 모든 작업 알림에 한 번에 적용되고 엔진 문구가 바뀌어도 그대로입니다. 단점: 보안 안내 같은 경고도 main 채팅에서 빠지므로, warning·error는 작업 이름을 붙여 한국어로 main에 보일지 따로 정해야 합니다.
+  2. 엔진 패치: RPC 모드에서는 나이 알림의 `ui.notify`(108행)를 내지 않습니다. 모델은 `notifyAge`로 계속 받습니다. 장점: 알림이 생기는 곳에서 고칩니다. 단점: 엔진 버전마다 패치를 유지해야 하고, 다른 작업 알림 문제는 남습니다.
+  3. 게이트웨이: 엔진 터미널 나이 알림만 글자로 골라 걸러냅니다. 장점: 변경이 작습니다. 단점: notify에는 종류 필드가 없어 영어 문장 모양으로만 고를 수 있고, 엔진 문구가 바뀌면 다시 보입니다. 다른 작업 알림 문제도 남습니다. 증상만 막는 방법에 가깝습니다.
+  4. 어느 방향이든 main 세션 자신의 나이 알림(영향 범위 두 번째 줄)을 함께 다룰지 정합니다.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -1022,7 +852,7 @@
 - **고친 부분(고칠 방향 1, 작업 98cad5dd):** scan은 실패한 실행의 이유 코드를 보고 요약(`--json` 행과 `SECURITY_SCAN_SUMMARY`)의 `error`에 남깁니다(예: `baseline_probe_failed`, `baseline_missing`, 성공이면 `null`). git 가드는 이 코드를 "검사 못 함" 카드의 원인, 가드 상태의 거부 기록, 도구 결과(세션 기록)에 그대로 씁니다. 영문 소문자·숫자·`_:-`로된 64자 이하의 코드만 받고, 그 밖의 값은 예전 문구(`baseline_unavailable`, `scan_exit_<코드>`)를 씁니다. 1초 개정 확인 예산, 보안검사 규칙·기준·허용 목록은 바꾸지 않았습니다.
   - 재현 시험(확인됨): `test/unit/git-guard.test.ts`의 `bug 381: ...`. 개정 확인에 500을 돌려주는 게이트웨이를 두고 실제 git 훅·실제 scan CLI로 커밋합니다. 고치기 전에는 카드 원인이 `baseline_unavailable`이라 실패, 고친 뒤에는 카드와 거부 기록 모두 `baseline_probe_failed`라 통과합니다. 뮤테이션 감시는 `test/unit/git-guard.guards.ts`의 `bug-381-a-failed-scan-names-its-own-reason`입니다.
   - 남은 일: `probe_failed` 안의 세부(시간 초과, 상태 코드, 오류 코드)와 걸린 시간은 아직 나눠 남기지 않습니다. 본 원인(가끔 1초를 넘는 개정 확인)은 그대로입니다.
-- **담당 / 예정 버전 / 상태:** 미배정(고칠 방향 1은 작업 98cad5dd) / 미정 / 수정 중(고칠 방향 1 수정 완료, 본 원인 남음).
+- **담당 / 예정 버전 / 상태:** 미배정(고칠 방향 1은 작업 98cad5dd) / 고칠 방향 1은 1.2.1-beta에 출하, 본 원인은 미정 / 수정 중(고칠 방향 1 출하, 본 원인 남음).
 - **고칠 방향 후보:**
   1. `probe_failed`의 이유(시간 초과, 상태 코드, 오류 코드)와 걸린 시간을 출력과 요약 줄에 남깁니다. 원인 확인을 먼저 합니다.
   2. `probe_failed`일 때 짧게 한 번만 다시 확인합니다. 기준이 낡음(`stale`)·불일치(`mismatch`)는 다시 확인하지 않습니다.
@@ -1157,75 +987,6 @@
 - **영향 범위:** GitHub CI contract job이 이 시험으로 실패할 수 있습니다. 시험 준비 단계의 실패이므로 제품 동작 영향은 확인되지 않았습니다. 같은 contract job에는 협업 관련 실패 등 다른 실패도 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `gh run view 43347297347 --log-failed`의 contract job 줄(2026-11-13T02:02:53Z, `update-restart-continuity.contract.test.ts:185:38`, `:214:13`), `gh run view 43343905327 --log-failed`의 통과 줄(2026-11-13T01:36:01Z), `gh run view 43198675111 --log-failed`의 통과 줄(2026-11-12T10:36:37Z), `test/contract/update-restart-continuity.contract.test.ts:132-142`, `:183-185`.
-
-### 343. 작업 정리(reconcile)가 백그라운드 대기 중인 작업을 "보고 없이 멈춤"으로 알림
-
-- **증상(확인됨, 2026-11-13 KST):** 배포 작업 84db503b에서 게이트웨이가 두 번 확인 알림을 만들었습니다. 09:41:55(명령 4)와 10:16:38(명령 6)입니다. 알림 문구는 "작업 세션이 명령을 받은 뒤 보고 없이 멈췄습니다"입니다. 두 기록 모두 `reconcile_confirm_no_report`, 행 A2, 명령 종류 instruct, 전달 accepted, 세션 `isStreaming: false`입니다.
-- **증상(main 확인, 이 작업에서는 다시 확인하지 않음):** 알림의 kind는 failed였습니다. 그때 작업 세션 파일은 약 10초 전에 바뀌었고, 세션 상태는 waiting_background(터미널 monitor·eval 셀 대기)였습니다. 작업 상태는 running과 unknown/runtime_not_running 사이를 몇 번 오갔습니다.
-- **원인(확인됨, 코드):** 알림은 작업 감시자의 `judge()`(`src/work-watch.ts`)가 아니라 작업 정리 분류(`src/housekeeping/reconcile/work.ts`)의 A2 행에서 나왔습니다. A2 조건(`:116-117`)은 다음과 같습니다.
-  - 마지막 명령이 accepted이고 cancel이 아닙니다.
-  - 세션 상태를 명령 수락 뒤에 읽었고 `isStreaming`이 false입니다(`idle`, `:101`).
-  - 마지막 명령 번호에 작업의 보고가 없습니다(`reported`, `src/work.ts:900-901`).
-  - 보류 조건(`:64-72`)은 OMO 준비 안 됨, 스트리밍 중, 하위 작업 실행 중, 열린 결정, 전달 중, 끝난 상태 등입니다. 정리 근거(`src/work.ts:904-919`)에는 터미널 monitor·eval 셀 같은 백그라운드 대기를 나타내는 값이 없습니다.
-  - 상태가 오가는 이유: `src/work.ts:704-710`은 세션 상태가 스트리밍이면 running(streaming_state)으로, 스트리밍이 아니면 unknown(runtime_not_running)으로 기록합니다.
-- **원인(추정):** OMO는 세션이 waiting_background일 때 턴이 끝난 것으로 보고 `isStreaming: false`를 줄 수 있습니다. 그러면 백그라운드 결과를 기다리는 작업도 A2 조건을 채웁니다. OMO 소스에서 이 대응은 확인하지 않았습니다. `judge()`의 `stopped_without_report`(`src/work-watch.ts:281-289`)도 "스트리밍 아님"을 멈춤으로 보지만, 이번 알림의 출처는 아닙니다.
-- **영향 범위:** 알림 문구(`RECONCILE_CONFIRM_SUMMARIES`, `src/work-watch.ts:126-138`)는 main에게 운영자에게 취소나 새 지시를 물으라고 합니다. 그래서 main이 멀쩡한 작업을 취소하거나 불필요한 지시를 보낼 수 있습니다. 이번에는 main이 세션 기록을 확인해 막았습니다. 저장된 작업 상태는 이 알림으로 바뀌지 않습니다.
-- **추가 사례(확인됨, 2026-11-19 KST, 작업 52202f08 조사):** 작업 1df10895에서 같은 알림이 다시 나왔습니다. 줄 번호는 dev cbb0f5e5 기준입니다.
-  - 17:11:49 명령 1(start)을 받고 eval 셀 3개(수정, 뮤테이션·Android 시험)를 분리 실행했습니다.
-  - 17:19:15 assistant가 "Waiting for the running cells to report."로 차례를 끝냈습니다.
-  - 17:19:17.408 세션 기록의 `session-lifecycle`이 `waiting_background`가 되었습니다(`waitingOn.background`: senpi-codemode, activeCount 3, children 0).
-  - 17:19:20.916 작업 정리가 A2 `reconcile_confirm_no_report`를 기록했습니다. 근거의 세션 상태는 `isStreaming: false`, `stateReadAt` 17:19:17.606입니다. lifecycle 기록 0.2초 뒤에 읽은 상태입니다.
-  - 같은 시각 뮤테이션 프로세스는 살아서 mutation 슬롯을 기다리고 있었습니다(main 확인, 이 작업에서는 다시 확인하지 않음).
-  - 같은 날 15:16:06 작업 95285872에도 A2 알림이 있었습니다. 그 세션의 마지막 lifecycle도 `waiting_background`(15:18:13, senpi-codemode 알림 대기)입니다.
-- **원인(확인됨, 추가):** A2 근거에는 세션 lifecycle 값이 없습니다. `ReconcileEvidence`(`src/housekeeping/reconcile/work.ts:27-42`)의 `lifecycle`은 `session_closed` 이벤트만 담습니다(`src/work.ts:777`, `:924`). `idle`(`src/housekeeping/reconcile/work.ts:102`)은 `isStreaming === false`만 봅니다. 반면 같은 폴더의 24시간 정체 검사(버그 335, `src/housekeeping/reconcile/stall.ts:102`)는 세션 기록의 마지막 lifecycle을 읽고, `waiting_background`·`waiting_children`를 실행 중(`LIFECYCLE_ACTIVE`, `src/engine/session-record.ts`)으로 보고 정리하지 않습니다. 두 검사가 같은 상태를 다르게 봅니다.
-- **재현(확인됨, 격리 스크래치 시험, 커밋하지 않음):** 이번 근거 값(accepted start, `reported: false`, `isStreaming: false`, children 0)으로 `classify()`를 부르면 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다.
-- **다른 작업의 unknown/runtime_not_running(확인됨: 같은 투영, 추정: 같은 오판):** 작업 19981fd9, afc13590, 7487d263의 마지막 lifecycle은 모두 `waiting_background`였습니다(터미널 백그라운드 세션 1-2개, children 0). `src/work.ts:712-716`은 `isStreaming: false`면 running 작업을 unknown(runtime_not_running)으로 기록합니다. 그래서 시험이 도는 동안에도 카드가 "확인 중"으로 보입니다. 이 세 작업에는 오늘 A2 알림이 없었습니다. 마지막 명령에 이미 보고가 있어서 A2 조건(`!latest.reported`)을 채우지 않은 것으로 추정합니다(명령 목록은 확인하지 않았습니다).
-- **추가 사례(확인됨, 2026-11-19 23시 KST, 작업 4e8fb1c9 조사, 줄 번호는 dev 53756da8 기준):** 한 시간 안에 세 작업에서 같은 알림이 나왔습니다. main은 세 작업 모두 멈추지 않았다고 확인했습니다. 세 건 모두 같은 순서입니다.
-
-  | 작업 | 명령 | 차례 끝(assistant, stop) | `waiting_background` 기록 | 상태 읽기(`stateReadAt`) | A2 알림 | 그때 실행 중이던 것 |
-  |---|---|---|---|---|---|---|
-  | 849797d1 | 1(start) | 23:03:22 | 23:03:24.515 | 23:03:24.554 | 23:03:25.285 | `zigmini scan` eval 셀 1개 |
-  | 9bce158b | 10(instruct) | 23:05:46 | 23:05:48.274 | 23:05:48.310 | 23:05:49.111 | heavy 슬롯 `test:all` eval 셀 등 3개 |
-  | 9bc68e45 | 2(instruct) | 23:25:18 | 23:25:20.291 | 23:25:20.366 | 23:25:20.885 | 커밋·scan eval 셀 1개 |
-
-  - 세 알림 모두 `reconcile_confirm_no_report`, 행 A2, 전달 accepted, `isStreaming: false`, 마지막 명령 보고 없음입니다.
-  - 849797d1은 23:04:37에 다음 명령(2)을 받아 계속 진행했습니다. 9bc68e45는 명령 2를 23:25:14에 실행 중 차례로 받고(steer), "먼저 돌고 있는 커밋·scan 셀이 끝나기를 기다린다"고 쓴 뒤 차례를 끝냈습니다.
-- **원인(확인됨, 기록과 코드 흐름, 위 추정을 대신함):**
-  - OMO는 세션이 `waiting_background`일 때 `get_state`에 `isStreaming: false`를 줍니다. 세 건 모두 상태 읽기가 `waiting_background` 기록 0.04-0.08초 뒤이고, 그 값이 false입니다(세션 기록 `session-lifecycle`, `housekeeping.jsonl` 근거).
-  - 알림은 차례가 끝날 때마다 시간 조건 없이 바로 나옵니다. 흐름: `agent_settled` 이벤트(`src/work.ts:812`) → `reconcile()`가 `get_state`를 읽어 `lastState`에 넣음(`:706`, `:716`) → `schedule()` → `dispatch()`의 `.finally`(`:443`) → `reconcileAfterDispatch()`(`:961`) → `classify()`. `classify()`는 현재 시각을 보지 않습니다(`src/housekeeping/reconcile/work.ts` 머리 설명). 그래서 명령을 받은 차례가 보고 없이 백그라운드 대기로 끝나면 약 1초 안에 A2가 나옵니다. 세 건의 상태 읽기→알림 간격은 0.5-0.8초입니다.
-  - 보류 조건 중 하위 작업 수(`children`)는 senpi-task 작업만 셉니다. eval 셀·bash·monitor 대기는 세지 않아 0입니다.
-- **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/watch-false-stop-4e8fb1c9/repro.ts`):** dev 53756da8의 `classify()`에 세 작업의 근거 값(accepted, `reported: false`, `isStreaming: false`, children 0, 위 `stateReadAt`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `acceptedAt`은 세션 기록의 수락 시각 부근 값을 넣었습니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
-- **추가 사례(확인됨, 2026-11-20 KST, 작업 72047b00 조사, 줄 번호는 dev e6872504 기준):** 작업 세 개에서 같은 알림이 다시 나왔습니다. main은 앞의 두 작업의 백그라운드 프로세스가 살아 있음을 ps로 확인했습니다(이 작업에서는 다시 확인하지 않음).
-
-  | 작업 | 명령 | 차례 끝(assistant, stop) | 명령 수락 기록 `completed` 와 `waiting_background` | 상태 읽기(`stateReadAt`) | A2 알림 | 그때 실행 중이던 것 |
-  |---|---|---|---|---|---|---|
-  | c1f330d6 | 6(instruct) | 11:40:03.592 | 11:40:05.668 | 11:40:05.704 | 11:40:05.946 | 전체 뮤테이션(bash_23)과 그 대기 명령(bash_24) |
-  | 4c643438 | 3(instruct) | 12:01:13.226 | 12:01:15.254-15.255 | 12:01:15.402 | 12:01:16.234 | `zigmini scan` 분리 eval 셀 |
-  | b072ff6e | 4(instruct, main이 "정보(보고 불필요)"로 보냄) | 12:04:36.798 | 12:04:38.874-38.875 | 12:04:38.959 | 12:04:39.155 | 터미널 monitor(origin/dev 감시) |
-
-  - 세 알림 모두 `reconcile_confirm_no_report`, 행 A2, 전달 accepted, `isStreaming: false`, `lifecycle: null`입니다(`housekeeping.jsonl` 36-38행).
-  - b072ff6e는 명령 문구대로 보고를 보내지 않고 차례를 끝냈습니다. 그래도 알림이 나왔습니다.
-  - c1f330d6은 10분 뒤 11:50:06에 명령 7을 받아 진행 보고를 올렸고, 11:51:09에 bash_23이 종료 코드 0으로 끝났습니다. 4c643438은 scan 셀 결과를 기다리던 중이었습니다.
-  - 세션 기록에서는 같은 밀리초에 `rpc_client_message_admission`이 `state: completed`(`outcome.kind: completed`)가 되고 `session-lifecycle`이 `waiting_background`가 됩니다. 엔진은 차례가 끝나면 명령 처리를 completed로 적지만, 작업은 백그라운드 결과를 기다리는 중입니다.
-- **원인(확인됨, 코드, dev e6872504 기준):** 이전 사례의 원인과 같습니다. 현재 줄 번호와 판정에 쓰는 값은 다음과 같습니다.
-  - 상태 변경: `src/work.ts:913-919`는 `get_state`의 `isStreaming`이 false이고 작업이 running(또는 submitted와 마지막 명령 전달 sending·accepted·unknown)이면 작업을 unknown(runtime_not_running)으로 기록합니다. 백그라운드 대기를 따로 보지 않습니다.
-  - 알림 흐름: `agent_settled`(`src/work.ts:986`) → `reconcile()` → `schedule()` → `dispatch()`의 `.finally`(`:610`) → `reconcileAfterDispatch()`(`:1135`) → `classify()`(`:1145`) → `applyVerdict()`(`:1216`) → `recordWatchAlert()`(`:1238`). 문구는 `RECONCILE_CONFIRM_SUMMARIES.reconcile_confirm_no_report`(`src/work-watch.ts:137-140`)입니다. `recordWatchAlert()`(`src/store.ts:3323-3331`)는 kind를 늘 failed로 저장합니다. 저장된 작업 상태는 바꾸지 않습니다.
-  - A2 조건: `src/housekeeping/reconcile/work.ts:102`(`idle`: `isStreaming` false이고 상태를 수락 뒤에 읽음), `:117-118`(accepted, cancel 아님, idle, 보고 없음). 보류 조건(`:65-73`)의 하위 작업 수는 senpi-task 작업만 셉니다.
-  - `lifecycle: null`인 이유: `collect()`(`src/work.ts:1105`)는 `lifecycle`을 `this.lifecycle`에서 읽습니다(`:1127`). 이 값은 `session_closed` 이벤트 때만 채웁니다(`:980`). 세션 기록의 `session-lifecycle` 항목(`waiting_background`)은 읽지 않습니다. 그래서 세션이 열려 있으면 늘 null입니다.
-  - 보고가 필요 없는 명령도 A2 대상입니다: `collect()`는 마지막 명령을 `commands.at(-1)`로 고릅니다(`:1109`). 머지 알림(`payload.notice === "merge"`, `src/merge/notice.ts:9`)도 빼지 않습니다. 반면 감시자 `judge()`는 머지 알림을 빼고 마지막 명령을 고릅니다(`src/work-watch.ts:208`). `ReconcileCommand`(`src/housekeeping/reconcile/work.ts:18`)에는 payload가 없어 `classify()`는 명령 내용을 볼 수 없습니다. main의 "정보(보고 불필요)" 명령은 보통 instruct이고 이를 나타내는 값이 없습니다(b072ff6e 세션 기록의 명령 4 payload는 `instructions`뿐).
-  - 판정에 쓰지 않는 값: 게이트웨이 `src/`에는 `rpc_client_message_admission`을 읽는 코드가 없습니다. `session-lifecycle`은 24시간 정체 검사(`src/housekeeping/reconcile/stall.ts`, `src/engine/session-record.ts:5-8`)에서만 읽습니다. 명령의 disposition(`started`·`queued` 등)은 `src/work.ts`가 전달 기록에 저장하지만 `classify()`는 `delivery === "accepted"`만 봅니다.
-- **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/bug343-72047b00/repro.ts`):** dev e6872504의 `classify()`에 세 사례의 근거 값(instruct, accepted, `reported: false`, `isStreaming: false`, 위 `stateReadAt`, children 0, `lifecycle: null`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `createdAt`·`acceptedAt`은 세션 기록의 명령 도착 시각 부근 값입니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
-- **영향 범위(추가):** main은 이 failed 알림을 받으면 멀쩡한 작업이 멈춘 것으로 운영자에게 잘못 알릴 수 있습니다. 알림 문구가 취소나 새 지시를 물으라고 하므로, 불필요한 취소·재지시로 이어질 수 있습니다. 작업 카드도 시험이 도는 동안 unknown(runtime_not_running)으로 보입니다.
-- **고칠 방향 후보(미결정):**
-  - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
-  - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
-  - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
-  - 보고가 필요 없는 명령을 A2에서 뺍니다. 머지 알림은 `judge()`와 같이 `isMergeNotice()`로 뺍니다. main의 정보 명령에는 머지 알림처럼 기계가 읽는 표시(예: payload의 보고 불필요 표시)를 두는 방안을 검토합니다.
-  - 근거로 세션 기록 대신 엔진의 실시간 lifecycle 값(예: `get_state`에 `waiting_background` 상태와 백그라운드 수)을 받을 수 있는지 확인합니다. 받을 수 있으면 `src/work.ts:913-919`와 A2가 같은 값을 씁니다.
-- **추가 사례(확인됨, 보고, 2026-11-24 KST, 작업 06a6d328):** 다른 설치의 작업 fdb67342가 init-deep 분석 하위 작업 4개를 기다리는 동안(세션 기록 마지막 lifecycle `waiting_children`, OMO 프로세스 실행 중) `zgw_work_list`가 이 작업을 `unknown`/`runtime_not_running`으로 보였습니다. 이유는 위 원인과 같습니다(`src/work.ts:913-919`는 `isStreaming`만 봄).
-- **원인(확인됨, 코드, 추가):** 엔진 5.1.79의 `get_state`는 `lifecycle`(세션 lifecycle 상태와 기다리는 것)을 함께 돌려줍니다(엔진 `modes/rpc/rpc-session-state.js`의 `buildRpcSessionState`, `lifecycle-delivery.js`). 게이트웨이는 같은 응답에서 `isStreaming`만 읽습니다. 그래서 세션 기록을 따로 읽지 않아도 같은 시각의 lifecycle 값을 쓸 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 작업 06a6d328 / 미정 / 수정 완료·배포 대기. 고칠 곳: `src/work.ts`의 상태 기록이 `get_state.lifecycle`이 `waiting_children`·`waiting_background`이면 작업을 running(이유 `session_waiting`)으로 둡니다. 작업 정리의 A2도 같은 값으로 보류합니다.
-- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`. 추가(2026-11-19 23시, dev 53756da8 기준): `housekeeping.jsonl`의 2026-11-19T14:03:25.285Z(작업 849797d1), 14:05:49.111Z(작업 9bce158b), 14:25:20.885Z(작업 9bc68e45) 줄, 세 작업 세션 기록의 `session-lifecycle`(849797d1 seq 3, 9bce158b seq 75, 9bc68e45 seq 4), `src/work.ts:443`, `:706`, `:716`, `:812`, `:961`, `src/housekeeping/reconcile/work.ts:102`, `:118`.
 
 ### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
@@ -2173,7 +1934,6 @@
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
-| 422 | [`/usage`를 엔진의 계정 사용량(RPC `get_subscription_limits`)으로 바꾸기: 엔진 5.1.79 뒤 Claude 계정이 늘 "토큰 없음"](#422-usage를-엔진의-계정-사용량rpc-get_subscription_limits으로-바꾸기-엔진-5179-뒤-claude-계정이-늘-토큰-없음) | 배포 전 버그 433으로 대체 | 다음 배포(433) | 작업 c1c86f69, 775360ff |
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
 | 443 | [정기 버그 수정 예약: Claude 기본 계정 초기화 다음날 작업이 없으면 main에 버그 3개 수정 지시](#443-정기-버그-수정-예약-claude-기본-계정-초기화-다음날-작업이-없으면-main에-버그-3개-수정-지시) | 수정 완료·배포 대기 | 다음 배포 | 작업 6d3ce4ca |
 
@@ -2804,49 +2564,6 @@
 - **시점(권장):** 협업 작업(292, 작업 56c69b17)이 `src/decisions.ts`·`src/store.ts`·`src/hub.ts`를 크게 바꿉니다. 구현은 협업 기능 dev 머지 뒤에 시작하기를 권장합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 버그 329 항목의 사례, 위 2026-11-12 15:24 중복 사례(main·작업 56c69b17 세션 기록), 기록 작업 a17eda2f.
-
-### 422. `/usage`를 엔진의 계정 사용량(RPC `get_subscription_limits`)으로 바꾸기: 엔진 5.1.79 뒤 Claude 계정이 늘 "토큰 없음"
-
-- **요청(2026-11-22 KST, 운영자 원문):** "이제 senpi 업데이트 되면서 omo-usage 방식말고, 엔진 자체에서 제공하는 "/claude-account"랑 "/gpt-account"로 사용량 확인하는 방식으로 변경된것 같다. 토큰 활용 방식이 바뀐거 같은데 이거 확인해서 게이트웨이 "/usage" 명령어에 적용해야할 듯함, 먼저 조사만 진행해."
-- **현재 동작(확인됨, 코드, dev `db50ae46`):**
-  1. 게이트웨이가 `/usage`를 가로채 `notice`(kind `usage`) 한 줄로 답합니다(`src/hub.ts:1614-1615`). 웹(`web/app.js:1467-1470`)과 Android(`android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:210`)는 이 줄을 시스템 줄로만 그립니다. 전용 화면은 없습니다.
-  2. 에이전트 폴더(`~/.omo/agent`)의 `auth.json`에서 계정마다 `access` 토큰을 꺼내(`src/usage.ts:122-145` `readAccounts`, `:356`) 제공자 사용량 API를 직접 부릅니다(`:56-61`). omo-usage 0.1.0 방식입니다(`:5-10`).
-- **결함(확인됨, 코드와 실행):** 엔진 5.1.79는 Claude 계정을 Claude Code CLI 로그인(`store: "claude-cli"`)으로 옮겼습니다. 그 계정 항목에는 `access`가 없습니다. 그래서 `src/usage.ts:278`에서 Claude 계정은 다시 로그인해도 늘 "조회 실패(토큰 없음)"입니다. 원인 조사 작업 e29ecbe7도 같은 결함을 확인했습니다.
-  - 2026-11-22 08:59:52 KST에 운영 설치와 같은 `src/usage.ts`를 읽기 전용으로 실행했습니다. ChatGPT 계정 2개는 7d 남은 %와 초기화 시각이 나왔고, Claude 계정 2개는 "Lookup failed (No token)"였습니다.
-- **엔진에서 바뀐 것(확인됨, 엔진 코드·문서):**
-  - `/claude-account`와 `/gpt-account`는 새 명령이 아닙니다. 5.1.51에도 있었습니다(5.1.51 `anthropic-subscription/account-command.js:66`). 바뀐 것은 Claude 토큰 보관입니다.
-  - 5.1.51: Claude 토큰이 `auth.json`에 있었습니다(업데이트 직전 백업 `auth.json.backup-2026-11-21T23-44-02-894Z`의 키 이름).
-  - 5.1.79: Claude 토큰은 계정 폴더(`<에이전트 폴더>/anthropic-subscription-claude/<dirId>`)마다 Claude CLI가 가집니다. macOS에서는 키체인에 둡니다(`claude-cli-account-dir.js:30-43`). 이 맥의 계정 폴더 2개에 `.credentials.json`이 없습니다. 키체인 항목은 열어 보지 않았습니다(추정).
-  - 두 명령의 사용량은 엔진 프로세스 안 저장소에서 나옵니다(`account-list.js:35`, `gpt-account.js:46`). 같은 저장소를 RPC `get_subscription_limits`가 돌려줍니다(분류 `observe`, `connection-handler.js:1808`, `docs/rpc.md:4984-5006`). 5.1.51에도 같은 RPC가 있습니다.
-  - 엔진 폴러는 Claude 5분, ChatGPT 2.5분마다 사용량을 읽습니다. 그러나 macOS에서는 Claude 토큰을 읽지 않아 Claude 폴링을 건너뜁니다(`usage-accounts.js:28-36`, 엔진 `CHANGELOG.md:654`). macOS의 Claude 값은 Claude 턴의 `rate_limit_event`로만 바뀝니다(`auth-attempt.js:74-81`). 공유 캐시 `subscription-usage.json`의 Claude 항목은 업데이트 전(08:40:38 KST) 값에서 멈춰 있었습니다(09:00 KST 관찰).
-- **RPC 실제 응답(확인됨, 2026-11-22 09:05:47 KST, main 지시):** 운영 브리지에 `get_protocol_info`와 `get_subscription_limits`(`observe: true`)만 보냈습니다.
-  - ChatGPT 2개: 09:04:03 KST에 읽은 새 값(7d)입니다.
-  - Claude 2개: 5h·7d·7d fable 창이 있지만 읽은 시각이 08:40:38 KST(업데이트 전)입니다. 업데이트 전 캐시 값을 엔진이 그대로 넘긴 것입니다(계정 이름이 업데이트 전과 같음).
-  - 이 조사 세션 자체가 Claude(`anthropic-subscription`, `claude-opus-5-5`)로 08:50 KST부터 턴을 돌렸는데도 Claude 값은 바뀌지 않았습니다. 턴 중 `rate_limit_event`가 호스트 저장소를 바꾸지 않는 이유는 모릅니다.
-  - 결론: 이 맥에서 RPC는 Claude 값을 주지만 멈춘 값입니다. 엔진 `CHANGELOG.md:654`(#5627, 배경 senpi#4436·PR #4515, `:1025`)의 "macOS CLI 계정은 폴링된 Claude 값이 없다"와 맞습니다.
-- **영향 범위:** `/usage`의 Claude 줄 전부(이 맥은 2개). ChatGPT 줄은 정상입니다. 웹·Android 표시 코드는 바꿀 필요가 없습니다.
-- **고칠 방향 후보(비교만 함, 결정하지 않음):**
-
-  | 후보 | 방법 | 바뀌는 곳 | 엔진 패치 | 장점 | 단점·위험 |
-  | --- | --- | --- | --- | --- | --- |
-  | A | (단독으로는 macOS Claude 값이 멈춤) RPC `get_subscription_limits`로 계정별 창을 받아 남은 %, 초기화 시각, 읽은 시각, 오류를 보여 줌. 막힘 상태가 필요하면 `get_provider_accounts`도 씀 | `src/usage.ts`, `src/main.ts:281`, 시험, README·사용 설명서(영어·한국어) | 필요 없음 | 공식 경로. 게이트웨이가 토큰을 읽지 않음. `/claude-account`·`/gpt-account`와 같은 값. 5.1.51에도 있음 | macOS Claude 값은 마지막 Claude 턴 때 값. xAI·Kimi는 엔진이 다루지 않음. `get_provider_accounts`는 `device_admin` 분류(게이트웨이 연결이 받는지 모름) |
-  | B | 엔진 공유 캐시 `subscription-usage.json`을 직접 읽음 | `src/usage.ts`, 시험, 문서 | 필요 없음 | RPC 없이 동작 | 엔진 내부 형식. 턴 중 갱신값 없음. macOS Claude 값은 멈춤 |
-  | C | macOS 키체인에서 Claude CLI 토큰을 꺼내 지금처럼 제공자 API를 부름 | `src/usage.ts`, 키체인 읽기 코드, 보안 문서 | 필요 없음 | Claude 값이 늘 새로움 | 게이트웨이가 비밀 값을 읽음. 키체인 허가 창 가능. Claude CLI 내부 이름에 묶임 |
-  | D(A 보강) | 엔진 패치나 상위 요청으로 macOS 폴러가 Claude 사용량을 얻게 함 | 엔진 패치, A의 파일 | 필요 | 턴 전에도 Claude 값이 새로움 | 엔진 교체마다 패치 유지 |
-
-- **권장안(추정, 결정은 운영자):** A를 바탕으로 하고 Claude 값은 D로 새로 얻습니다.
-  - A는 공식 읽기 경로이고, 운영 엔진에서 실제로 답했습니다. 게이트웨이가 토큰을 다루지 않고, 엔진 명령과 같은 값을 보여 줍니다.
-  - A만 넣으면 macOS Claude 줄에 틀릴 수 있는 옛 값이 보입니다. 그때는 줄마다 읽은 시각을 보여 주고, 오래된 값은 "갱신 안 됨", 초기화 시각이 지난 창은 "읽은 뒤 초기화됨"으로 표시해야 합니다(엔진 `limit-summary.js` `describeAccountLimits`와 같은 방식).
-  - Claude 새 값은 D(엔진 패치 또는 상위 요청)를 권합니다. 토큰 처리가 Claude CLI를 이미 다루는 엔진 안에 남기 때문입니다. C는 같은 효과의 게이트웨이 쪽 대안이지만, 비밀 값을 게이트웨이가 다루므로 두 번째입니다. D의 구현 방법은 조사하지 않았습니다. xAI·Kimi 계정이 생기면 그 둘만 직접 호출로 남길지 정합니다(이 맥의 `auth.json`에는 ChatGPT와 Claude만 있음).
-- **모름:** Claude 계정의 "최근 사용"이 나오지 않는 이유. Claude 턴 중 `rate_limit_event`가 호스트 저장소를 바꾸지 않는 이유. D의 구현 방법. 업데이트 뒤 "Claude sign-in changed" 오류의 원인은 작업 e29ecbe7이 맡습니다. 그 결과가 Claude 계정 상태 표시에 영향을 주면 그 결과를 참조합니다(관련 개선 423).
-- **고친 내용(작업 c1c86f69, 운영자 결정: "/claude-account, gpt-account 커맨드 쓰면 사용량 나온다 … usage할 때 그 2개를 조회해서 보여주는것만 기존처럼 보이게끔 수정"):** 후보 A만 넣었습니다. 엔진 패치(D)와 키체인 읽기(C)는 하지 않았습니다.
-  - 계정 줄은 전처럼 `auth.json`의 계정 이름과 고정 여부로 만듭니다. Claude·ChatGPT 계정(`anthropic-subscription`, `claude-sdk-oauth`, `chatgpt-subscription`, `openai-codex`)의 값만 RPC `get_subscription_limits`(`observe: true`)에서 채웁니다. 두 엔진 명령이 읽는 저장소와 같습니다(`limit-summary.js:36-38` `accountLimitsFor`, `connection-handler.js:1808-1809`). 이 계정들의 `access`·`expires`는 읽지 않고, Claude·ChatGPT 사용량 API 직접 호출 코드는 지웠습니다.
-  - xAI·Kimi는 엔진이 다루지 않으므로 전처럼 직접 묻습니다(줄 모양, HTTP 429 처리, 최근 사용 그대로).
-  - 줄 모양은 전과 같습니다. 엔진 값 줄에는 "읽은 시각"을 붙이고, 읽은 뒤 초기화 시각이 지난 창은 "읽은 뒤 초기화됨", 엔진의 마지막 확인이 실패하면 "마지막 확인 실패 (이유)"를 붙입니다. 사용률 반올림은 엔진 목록과 같게 했습니다. 엔진에 값이 없는 계정은 "조회 실패 (엔진에 아직 값 없음)", 엔진 연결이 끊기면 "조회 실패 (엔진 연결 상태 …)", 요청이 실패하면 "조회 실패 (오류 코드)"입니다.
-  - 남은 한계(확인됨, 2026-11-22 13:11:45 KST 운영 브리지): Claude 계정 1은 08:40:38 KST(업데이트 전), 계정 2는 09:17:55 KST 값입니다. macOS에서 엔진이 Claude를 폴링하지 않기 때문입니다. 엔진 명령도 같은 저장소를 읽으므로 같은 값을 보입니다. 새 값이 필요하면 후보 D를 따로 정합니다.
-- **배포 전 대체(2026-11-25 KST, 버그 433):** 이 엔진 경로는 배포 전에 뺐습니다. 엔진 저장소의 macOS Claude 값이 11-22부터 멈춰 있고, 운영자가 게이트웨이 직접 조회를 정했습니다. 게이트웨이가 Claude CLI의 계정별 키체인 토큰을 읽는 후보 C를 넣었습니다([버그 433](#433-usage의-claude-계정이-늘-토큰-없음이고-엔진-값은-11-22부터-멈춤)).
-- **담당 / 예정 버전 / 상태:** 작업 c1c86f69, 775360ff / 다음 배포(433에 포함) / 배포 전 버그 433으로 대체.
-- **근거:** 조사 기록 `.omo/evidence/usage-engine-0ff61019/report.md`(작업 0ff61019), 수정 기록 `.omo/evidence/usage-engine-422-c1c86f69/report.md`(작업 c1c86f69). 엔진 파일은 `~/.zigmini/omo/5.1.79-zgw`와 `~/.zigmini/omo/5.1.51-zgw.8`의 `node_modules/@code-yeongyu/senpi/` 기준입니다.
 
 ## 운영 메모 (제품 버그 아님)
 

@@ -59,6 +59,8 @@ Release 1.1.3-beta (`versionCode` 41) is a gateway release. The app has no behav
 
 Release 1.2.0-beta (`versionCode` 42) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.2.0-beta.md](../docs/releases/1.2.0-beta.md).
 
+Release 1.2.1-beta (`versionCode` 43) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.2.1-beta.md](../docs/releases/1.2.1-beta.md).
+
 ## Build (only inside Docker)
 
 ```sh
