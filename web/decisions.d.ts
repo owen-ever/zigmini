@@ -103,6 +103,7 @@ export interface QuestionParts {
 }
 export function questionParts(q: ResponseRecord): QuestionParts;
 export function questionTitle(q: ResponseRecord): string;
+export function questionInputLock(q: unknown, given: unknown): { readonly choices: boolean; readonly text: boolean };
 export function originalChoices(decision: DecisionInfo): ReadonlyArray<{
 	readonly title: string;
 	/** Only for a question method: the parts its card draws, with the question text as Markdown. */

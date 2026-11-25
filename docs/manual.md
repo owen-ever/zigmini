@@ -240,6 +240,8 @@ You can also answer from the question card in chat. Both places show the same st
 
 A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text. A permission request shows its command as plain text, exactly as written.
 
+Each question on a card takes one of two answers: a picked choice or an answer you type. When you pick a choice, that question's typed-answer box turns off. When you type an answer, that question's choices turn off. Undo the pick or clear the text, and the other way turns back on. A short line under the question tells you why. The note box at the bottom of the card stays on in both cases, so you can always add a note. A question without choices only has the typed-answer box. This works the same on the web and in the Android app.
+
 ### 2.7 Work status view
 
 The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state and time. An empty slot reads "빈 칸".
