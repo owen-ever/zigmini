@@ -367,14 +367,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
 
-### 405. agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀
+### 405. 계약 시험 두 개가 실행마다 저장소의 증거 폴더에 씀 (커밋된 f3-receipts.jsonl을 덮어쓰고, attachments-293 model-logs를 새로 만듦)
 
 - **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 `bun run test:all` 뒤 `git status`.
 - **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
-- **원인(추정):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄은 확인하지 않았습니다.
+- **원인(추정, 2026-11-25 확인됨으로 바뀜):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄과 재현은 아래 "재발과 두 번째 경로"의 원인 1입니다.
 - **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
+- **재발과 두 번째 경로(2026-11-25, 기록 작업 `696c3555`):**
+  - **증상(확인됨):** 질문 카드 작업 `f94a15dd`와 버그 444 작업 `3400566e`가 각자 worktree에서 `test:all`을 돌린 뒤 같은 상태를 보고했습니다. 두 worktree의 `git status`에 ` M …/gaps/read/f3-receipts.jsonl`과 `?? .omo/evidence/attachments-293/runtime/model-logs/`(파일 이름 `host-selector-<임의 6자>-ocr.json`)가 있습니다. 두 작업은 이 파일을 커밋하지 않았습니다.
+  - **원인 1(확인됨, 코드 흐름):** `test/contract/agent-collaboration-read-engine.contract.test.ts:9-10`이 저장소 루트를 시험 파일 위치(`import.meta.url`)로 정하고, 증거 파일 경로를 그 루트 아래 커밋된 파일로 정합니다. 같은 파일 `:93`의 `finally`가 시험의 성공·실패와 관계없이 그 파일을 `writeFileSync`로 덮어씁니다. 그래서 시험을 돌린 checkout(worktree)의 추적 파일이 매번 새 ID로 바뀝니다. cwd가 아니라 시험 파일 위치 기준이라, 어느 폴더에서 돌려도 그 시험 파일이 있는 checkout에 씁니다.
+  - **원인 2(확인됨, 코드 흐름):** `test/contract/attachment-flow.contract.test.ts`의 시나리오(Q01 등)가 `test/fixtures/attachments/runtime/scenarios.ts:22`에서 `RuntimeWorld.start(route, …)`를 부릅니다. Q03이 아닌 실행에서 `stop()`(`test/fixtures/attachments/runtime/world.ts:274-277`)이 `saveModelLog()`(`world.ts:224-229`)를 부르고, 이 함수가 `<저장소 루트>/.omo/evidence/attachments-293/runtime/model-logs/<임시 폴더 이름>-<route>.json`을 만듭니다. 저장소 루트는 `test/fixtures/attachments/host-selector/harness.ts:7`이 시험 파일 위치로 정합니다. 파일 이름에 임시 폴더 이름이 들어가 실행마다 새 파일이 쌓입니다.
+  - **원인 3(확인됨, 설정):** `.gitignore`가 `.omo/*` 다음에 `!.omo/evidence/`를 두어 증거 폴더를 무시하지 않습니다. 그래서 model-logs가 추적 안 된 새 파일로 보입니다. model-logs 아래 파일은 하나도 커밋되어 있지 않습니다(`git ls-files` 0건). 그런데 `.omo/evidence/attachments-293/takeover/final/qa.md:8`은 커밋되지 않은 `runtime/model-logs/host-selector-Jwy6E4-ocr.json`을 증거로 가리킵니다.
+  - **재현(확인됨, 2026-11-26 KST):** origin/dev `9abc94d0`의 깨끗한 임시 worktree에서 두 시험만 heavy test 슬롯과 깨끗한 환경(`env -i`)으로 돌렸습니다. 실행 전 `git status --short`는 비어 있었습니다. `bun test ./test/contract/agent-collaboration-read-engine.contract.test.ts`(1 pass)와 `bun test ./test/contract/attachment-flow.contract.test.ts -t 'Q01 holds'`(1 pass) 뒤에 ` M …/f3-receipts.jsonl`(5줄 바뀜)과 `?? …/model-logs/`(`host-selector-<임의 6자>-ocr.json` 1개)가 생겼습니다. 두 시험은 통과하면서도 checkout을 더렵힙니다. 재현 로그는 커밋하지 않았습니다.
+  - **원래 의도(추정):** 두 경로 모두 개선 292·293의 QA 때 증거를 남기려고 만든 것으로 보입니다. 같은 코드가 일반 계약 시험(`test:all`의 contract 묶음)에서도 돌아, QA가 아닌 실행에도 증거 폴더에 씁니다.
+  - **영향 범위(추정):** `test:all`을 돌린 모든 checkout이 더러워집니다. `git add -A`나 폴더 단위 스테이징을 쓰면 관계없는 증거 변경이 커밋에 섞입니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 때의 기록이 아니라 마지막으로 누가 커밋했는지에 따라 내용이 바뀌어 증거로 믿기 어렵습니다. model-logs 파일은 실행마다 쌓여 디스크를 씁니다. 제품 코드와 운영 설치에는 영향이 없습니다.
+  - **고칠 방향 후보:** (1) 두 시험이 기본으로 임시 폴더에 쓰고, QA 때만 명시한 출력 폴더(인자나 환경 변수)에 쓰게 합니다. QA 픽스처 `test/fixtures/agent-collaboration-*-qa.ts`가 이미 `process.argv[2]`로 출력 폴더를 받는 방식과 같습니다. (2) 재발을 막으려고 `test:all` 앞뒤의 `git status --porcelain`을 비교해, 시험이 추적 파일을 바꾸거나 새 파일을 만들면 실패하게 하는 검사를 둡니다. (3) `.gitignore`에 model-logs를 넣는 방법은 증상만 가리고 `f3-receipts.jsonl` 덮어쓰기는 그대로라 권하지 않습니다. `qa.md:8`이 가리키는 없는 파일은 고칠 때 함께 정리합니다.
+  - **근거:** 위 파일:줄(origin/dev `9abc94d0` 기준), 두 작업 worktree의 `git status --short`(2026-11-25 KST, 읽기만 함).
 
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
