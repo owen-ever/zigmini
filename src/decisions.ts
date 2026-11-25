@@ -76,6 +76,16 @@ export const DISMISSED_REASONS: Readonly<Record<string, Text>> = {
 	user_dismissed: { en: "Deleted from the inbox", ko: "확인함에서 삭제했습니다" },
 };
 
+/** Bug 419: chat card footer of a git guard card closed because the same session's git later went through there. */
+export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and the security check passed", ko: "작업이 git을 다시 실행해 보안검사를 통과해서 닫았습니다" };
+
+/** Bug 419: the cards a `zgw.git_guard_cleared` record names (tool call and card title); anything else names none. */
+export function guardClearedCards(value: unknown): { toolCallId: string; title: string }[] {
+	if (!record(value) || !Array.isArray(value.cards)) return [];
+	return value.cards.flatMap((card) => record(card) && typeof card.toolCallId === "string" && typeof card.title === "string"
+		? [{ toolCallId: card.toolCallId, title: card.title }] : []);
+}
+
 export function parseDecisionDismiss(value: unknown): number {
 	if (!record(value) || Object.keys(value).some((key) => key !== "expectedRevision") ||
 		typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1) {
@@ -591,6 +601,26 @@ export class DecisionService {
 		this.refresh();
 	}
 
+	/**
+	 * Bug 419: the git guard closes its cards whose refused git the same session later ran again with a passing check (it
+	 * fixed the files, or the check works again). A card is the session's unanswered select of that tool call and title;
+	 * an answer on its way (submitted) keeps its receipt path. Returns the closed cards; the caller ends their open dialogs.
+	 */
+	guardCardsCleared(owner: DecisionOwner, value: unknown): Decision[] {
+		if (this.stopped) return [];
+		const cards = guardClearedCards(value);
+		const closed: Decision[] = [];
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			const payload = record(decision.payload) ? decision.payload : {};
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "select" || decision.permission ||
+				!unresolved(decision) || decision.status === "submitted" ||
+				!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;
+			closed.push(this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_cleared" }));
+		}
+		if (closed.length > 0) this.refresh();
+		return closed;
+	}
+
 	syncQuestions(owner: DecisionOwner, ids: ReadonlySet<string>): void {
 		if (this.stopped) return;
 		for (const decision of this.store.allDecisions(owner.scope)) {
@@ -694,7 +724,7 @@ export class DecisionService {
 								// A deleted item the user had answered keeps showing that answer; otherwise it reads as cancelled.
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
-									? { kind: "cancel", reason: decision.reason, supersededBy: decision.supersededBy }
+									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
 						this.options.onHistory?.(event);

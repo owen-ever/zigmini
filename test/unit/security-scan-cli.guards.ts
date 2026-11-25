@@ -116,7 +116,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await scan.runScan(options(scan), h.deps), 0);
 		deepStrictEqual(h.events, ["prepare", "baseline", "revision", "scan", "report"]);
 		deepStrictEqual(h.reports[0], { status: "complete", didScan: true, source: "baseline", revision: 7,
-			freshness: "verified", counts: { total: 0 } });
+			freshness: "verified", counts: { total: 0 }, error: null });
 	} },
 	{ name: "scan-receives-the-selected-target-and-baseline-unchanged", run: async ({ scan }) => {
 		const h = harness(scan);
@@ -153,7 +153,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}), code);
 			deepStrictEqual(h.events, ["prepare", "report"]);
 			deepStrictEqual(h.reports[0], { status: "not_scanned", didScan: false, source: null,
-				revision: null, freshness: null, counts: null });
+				revision: null, freshness: null, counts: null, error: "baseline_invalid" });
 		}
 	} },
 	{ name: "freshness-failures-stop-before-scan", run: async ({ scan }) => {

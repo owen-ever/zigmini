@@ -170,7 +170,7 @@ export const SYNC_GUARDS: readonly Guard<Modules>[] = [
 		const out = join(dir, "report.json"), input = options(scan, [repo, "--sync-hashes", "--json", "--out", out]);
 		const result = await scan.syncHashes(input, scan.prepareScan(input, []), baseline([ELIGIBLE]));
 		const report = { status: "complete", didScan: false, source: "legacy-list", revision: null,
-			freshness: "unchecked_offline", counts: result.counts } as const;
+			freshness: "unchecked_offline", counts: result.counts, error: null } as const;
 		scan.reportScan(report, input, result);
 		strictEqual(JSON.parse(readFileSync(out, "utf8")).sync.exportedHashes, 1);
 		throws(() => scan.reportScan(report, input, result));

@@ -433,6 +433,7 @@ const work = new WorkRouter(store, omo, {
 	},
 	onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 	onDialogAnswers: (owner, receipts) => decisions.dialogAnswersReceived(owner, receipts),
+	onGitGuardCleared: (owner, value) => hub.guardCardsCleared(owner, value),
 	onUiEvent(owner, event) {
 		if (hub.handleScopedNativeEvidence(owner, event)) return;
 		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);

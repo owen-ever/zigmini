@@ -79,6 +79,8 @@ export interface WorkRouterOptions {
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
 	/** Bug 426: the session's answered UI requests, read with its state; a dialog card whose answer reply was lost is delivered here. */
 	onDialogAnswers?(owner: WorkSessionOwner, receipts: readonly { uiRequestId: string; answerId?: string }[]): void;
+	/** Bug 419: a `zgw.git_guard_cleared` record of the session (read with its entries): the git guard cards it names close. */
+	onGitGuardCleared?(owner: WorkSessionOwner, value: unknown): void;
 	/** Bug 236: OMO queued an instruction (not a watcher status request) behind the work's running turn. */
 	onInstructionQueued?(owner: WorkSessionOwner): void;
 	onDecisionsChanged?(): void;
@@ -141,12 +143,13 @@ const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details m
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
 	"or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
 /**
- * The work session events Hub owns: UI requests, question resolutions and the native permission evidence. An extension
- * dialog's receipt is the engine's reply to the answer (bug 426), not an event.
+ * The work session events Hub owns: UI requests, question resolutions, the native permission evidence and the git guard's
+ * cleared cards (bug 419). An extension dialog's receipt is the engine's reply to the answer (bug 426), not an event.
  */
 export function workUiEvent(event: OmoEvent): boolean {
 	return event.type === "extension_ui_request" || event.type === "question_resolved" ||
-		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied"));
+		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied" ||
+			event.name === "zgw.git_guard_cleared"));
 }
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
@@ -404,12 +407,13 @@ export class WorkRouter {
 			if (!entries || !live()) throw new RoutingError("source_session_not_current", 403);
 			const entry = entries.find(reported);
 			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
+			const sessionOwner: WorkSessionOwner = { conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath, sessionId: owner.sessionId };
 			for (const native of entries) {
 				if (native.type === "custom" && (native.customType === "zgw.native_permission_asked" || native.customType === "zgw.native_permission_replied")) {
-					this.store.recordNativePermissionEvidence({
-						conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath,
-					}, native.customType === "zgw.native_permission_asked" ? "asked" : "replied", native.data);
+					this.store.recordNativePermissionEvidence(sessionOwner, native.customType === "zgw.native_permission_asked" ? "asked" : "replied", native.data);
 				}
+				// Bug 419: a card the work's later git settled closes before a completed report is judged.
+				if (native.type === "custom" && native.customType === "zgw.git_guard_cleared") this.options.onGitGuardCleared?.(sessionOwner, native.data);
 			}
 			const update = this.report(owner.work, entry);
 			// The owning worker needs exact durable IDs for an explicit replacement
@@ -920,6 +924,7 @@ export class WorkRouter {
 				this.store.recordNativePermissionEvidence(binding.owner,
 					entry.customType === "zgw.native_permission_asked" ? "asked" : "replied", entry.data);
 			}
+			if (entry.type === "custom" && entry.customType === "zgw.git_guard_cleared") this.options.onGitGuardCleared?.(binding.owner, entry.data);
 		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
 		if (typeof state.isStreaming === "boolean") {
