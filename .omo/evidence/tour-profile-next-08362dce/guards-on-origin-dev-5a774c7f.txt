@@ -1,0 +1,29 @@
+PASS 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser
+FAIL the eight steps keep the operator's order, each with its real element, the way it ends and :: Expected values to be strictly deep-equal:
+PASS the dialogs close outermost first, each by its own close control
+FAIL advance walks the eight steps and finishes after the last; skip ends where it is; an ended :: Expected values to be strictly deep-equal:
+FAIL a click, input or edit step without a usable element falls back to 다음; a 다음 step stays 다음; :: Expected values to be strictly deep-equal:
+PASS a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swa
+FAIL the profile step's keys: Esc and Enter in the open nickname field are the page's (keep or  :: Expected values to be strictly deep-equal:
+PASS the focus cycle wraps both ways and a focus outside it enters at the first or last stop
+FAIL the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Ent :: Expected values to be strictly equal:
+FAIL the sidebar step: the rows get a tab stop and make up the cycle with 다음 and 건너뛰기, the firs :: Expected values to be strictly equal:
+FAIL the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes o :: Expected values to be strictly deep-equal:
+FAIL the profile step: it frames #owner-profile and leaves it usable (no shield, no inert mark) :: Expected values to be strictly deep-equal:
+FAIL the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab :: Expected values to be strictly equal:
+FAIL the header steps: each real button is the first stop of its cycle with no added attributes :: Expected values to be strictly deep-equal:
+PASS Esc skips from any step, also with nothing focused, and removes every tab stop and inert m
+FAIL a step whose element is missing is skipped on the keyboard path too :: Expected values to be strictly deep-equal:
+FAIL on the phone the sidebar step opens the drawer so the rows are shown and focusable, the pr :: Expected values to be strictly deep-equal:
+FAIL T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and  :: Expected values to be strictly deep-equal:
+FAIL T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and  :: Expected values to be strictly deep-equal:
+FAIL T23-B3 sidebar step: rows that arrive late turn the 다음-only step into the row click (다음 st :: Expected values to be strictly deep-equal:
+FAIL 다음 shows on 다음 and profile steps and on the steps marked with it (composer, sidebar), neve :: Expected values to be strictly deep-equal:
+FAIL the step label counts from one of eight :: Expected values to be strictly deep-equal:
+PASS the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare
+PASS the composer sentence takes the agent's name with exactly one particle in Korean and bare 
+PASS the hole is the padded union of the sized target boxes, clamped to the screen
+PASS the four shades leave only the hole open
+PASS the bubble sits below the hole, centred with the gap; above when below does not fit; clamp
+FAIL F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never d :: Expected values to be strictly deep-equal:
+OLD_CODE_FAILS 18 of 28

@@ -126,6 +126,43 @@ export async function withSandbox(options: SandboxOptions, body: (box: Sandbox) 
 
 const mode = (path: string) => statSync(path).mode & 0o777;
 
+/**
+ * A stdin stand-in for linePrompt. `send` hands the reader one chunk and resolves when the reader asks for the next
+ * one, so the chunk has been taken in before the test goes on; `end` closes the input.
+ */
+function fakeInput() {
+	const chunks: { readonly data: Uint8Array | null; readonly taken: () => void }[] = [];
+	let feed: (() => void) | null = null;
+	let delivered: (() => void) | null = null;
+	const stream = new ReadableStream<Uint8Array>({
+		async pull(controller) {
+			const done = delivered;
+			delivered = null;
+			done?.();
+			while (chunks.length === 0) await new Promise<void>((resolve) => { feed = resolve; });
+			const { data, taken } = chunks.shift()!;
+			if (data === null) {
+				controller.close();
+				taken();
+			} else {
+				delivered = taken;
+				controller.enqueue(data);
+			}
+		},
+	}, { highWaterMark: 0 });
+	const push = (data: Uint8Array | null) => new Promise<void>((taken) => {
+		chunks.push({ data, taken });
+		const next = feed;
+		feed = null;
+		next?.();
+	});
+	return {
+		stream,
+		send: (data: string | Uint8Array) => push(typeof data === "string" ? new TextEncoder().encode(data) : data),
+		end: () => push(null),
+	};
+}
+
 export function treeHashes(dir: string, prefix = ""): Record<string, string> {
 	const result: Record<string, string> = {};
 	for (const name of readdirSync(dir).sort()) {
@@ -439,6 +476,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
+	{ name: "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does", run: async ({ setup }) => {
+		const input = fakeInput();
+		const written: string[] = [];
+		let opened = 0;
+		const prompt = setup.linePrompt(() => { opened++; return input.stream; }, (text) => { written.push(text); }, true);
+		strictEqual(opened, 0);
+		const consent = prompt("Q1: ");
+		await input.send("동의\n");
+		strictEqual(await consent, "동의");
+		await input.send("\n");
+		await input.send("\n");
+		await input.send("의");
+		const license = prompt("Q2: ");
+		deepStrictEqual(written, ["Q1: ", "Q2: "]);
+		await input.send("y\n");
+		strictEqual(await license, "y");
+		await input.end();
+		strictEqual(await prompt("Q3: "), null);
+		strictEqual(opened, 1);
+	} },
+	{ name: "bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end", run: async ({ setup }) => {
+		const input = fakeInput();
+		const prompt = setup.linePrompt(() => input.stream, () => {}, false);
+		const first = prompt("Q0: ");
+		await input.send("동의\ny\n\nlast");
+		await input.end();
+		const answers: (string | null)[] = [await first];
+		for (let i = 1; i < 5; i++) answers.push(await prompt(`Q${i}: `));
+		deepStrictEqual(answers, ["동의", "y", "", "last", null]);
+	} },
+	{ name: "bug 441: a Korean answer split inside one character across two reads is read whole", run: async ({ setup }) => {
+		const input = fakeInput();
+		const prompt = setup.linePrompt(() => input.stream, () => {}, true);
+		const answer = prompt("Q: ");
+		const bytes = new TextEncoder().encode("동의\n");
+		await input.send(bytes.slice(0, 4));
+		await input.send(bytes.slice(4));
+		strictEqual(await answer, "동의");
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -455,6 +531,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "async function notionStep(" },
 	{ file: "src/cli/setup.ts", anchor: "export async function runSetup(" },
 	{ file: "src/cli/setup.ts", anchor: "function phoneStep(" },
+	{ file: "src/cli/setup.ts", anchor: "export function linePrompt(" },
 	{ file: "src/model-accounts.ts", anchor: "export function agentDir(" },
 	{ file: "src/model-accounts.ts", anchor: "export function providerCount(" },
 	{ file: "src/model-accounts.ts", anchor: "export function healthProviders(" },

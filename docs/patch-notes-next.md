@@ -243,7 +243,7 @@
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 수정 완료·배포 대기 | 미정 | 작업 0326cf10 |
-| 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 미착수 | 미정 | 미배정 |
+| 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 수정 완료·배포 대기 | 미정 | 작업 3400566e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -367,14 +367,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
 
-### 405. agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀
+### 405. 계약 시험 두 개가 실행마다 저장소의 증거 폴더에 씀 (커밋된 f3-receipts.jsonl을 덮어쓰고, attachments-293 model-logs를 새로 만듦)
 
 - **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 `bun run test:all` 뒤 `git status`.
 - **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
-- **원인(추정):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄은 확인하지 않았습니다.
+- **원인(추정, 2026-11-25 확인됨으로 바뀜):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄과 재현은 아래 "재발과 두 번째 경로"의 원인 1입니다.
 - **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
+- **재발과 두 번째 경로(2026-11-25, 기록 작업 `696c3555`):**
+  - **증상(확인됨):** 질문 카드 작업 `f94a15dd`와 버그 444 작업 `3400566e`가 각자 worktree에서 `test:all`을 돌린 뒤 같은 상태를 보고했습니다. 두 worktree의 `git status`에 ` M …/gaps/read/f3-receipts.jsonl`과 `?? .omo/evidence/attachments-293/runtime/model-logs/`(파일 이름 `host-selector-<임의 6자>-ocr.json`)가 있습니다. 두 작업은 이 파일을 커밋하지 않았습니다.
+  - **원인 1(확인됨, 코드 흐름):** `test/contract/agent-collaboration-read-engine.contract.test.ts:9-10`이 저장소 루트를 시험 파일 위치(`import.meta.url`)로 정하고, 증거 파일 경로를 그 루트 아래 커밋된 파일로 정합니다. 같은 파일 `:93`의 `finally`가 시험의 성공·실패와 관계없이 그 파일을 `writeFileSync`로 덮어씁니다. 그래서 시험을 돌린 checkout(worktree)의 추적 파일이 매번 새 ID로 바뀝니다. cwd가 아니라 시험 파일 위치 기준이라, 어느 폴더에서 돌려도 그 시험 파일이 있는 checkout에 씁니다.
+  - **원인 2(확인됨, 코드 흐름):** `test/contract/attachment-flow.contract.test.ts`의 시나리오(Q01 등)가 `test/fixtures/attachments/runtime/scenarios.ts:22`에서 `RuntimeWorld.start(route, …)`를 부릅니다. Q03이 아닌 실행에서 `stop()`(`test/fixtures/attachments/runtime/world.ts:274-277`)이 `saveModelLog()`(`world.ts:224-229`)를 부르고, 이 함수가 `<저장소 루트>/.omo/evidence/attachments-293/runtime/model-logs/<임시 폴더 이름>-<route>.json`을 만듭니다. 저장소 루트는 `test/fixtures/attachments/host-selector/harness.ts:7`이 시험 파일 위치로 정합니다. 파일 이름에 임시 폴더 이름이 들어가 실행마다 새 파일이 쌓입니다.
+  - **원인 3(확인됨, 설정):** `.gitignore`가 `.omo/*` 다음에 `!.omo/evidence/`를 두어 증거 폴더를 무시하지 않습니다. 그래서 model-logs가 추적 안 된 새 파일로 보입니다. model-logs 아래 파일은 하나도 커밋되어 있지 않습니다(`git ls-files` 0건). 그런데 `.omo/evidence/attachments-293/takeover/final/qa.md:8`은 커밋되지 않은 `runtime/model-logs/host-selector-Jwy6E4-ocr.json`을 증거로 가리킵니다.
+  - **재현(확인됨, 2026-11-26 KST):** origin/dev `9abc94d0`의 깨끗한 임시 worktree에서 두 시험만 heavy test 슬롯과 깨끗한 환경(`env -i`)으로 돌렸습니다. 실행 전 `git status --short`는 비어 있었습니다. `bun test ./test/contract/agent-collaboration-read-engine.contract.test.ts`(1 pass)와 `bun test ./test/contract/attachment-flow.contract.test.ts -t 'Q01 holds'`(1 pass) 뒤에 ` M …/f3-receipts.jsonl`(5줄 바뀜)과 `?? …/model-logs/`(`host-selector-<임의 6자>-ocr.json` 1개)가 생겼습니다. 두 시험은 통과하면서도 checkout을 더렵힙니다. 재현 로그는 커밋하지 않았습니다.
+  - **원래 의도(추정):** 두 경로 모두 개선 292·293의 QA 때 증거를 남기려고 만든 것으로 보입니다. 같은 코드가 일반 계약 시험(`test:all`의 contract 묶음)에서도 돌아, QA가 아닌 실행에도 증거 폴더에 씁니다.
+  - **영향 범위(추정):** `test:all`을 돌린 모든 checkout이 더러워집니다. `git add -A`나 폴더 단위 스테이징을 쓰면 관계없는 증거 변경이 커밋에 섞입니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 때의 기록이 아니라 마지막으로 누가 커밋했는지에 따라 내용이 바뀌어 증거로 믿기 어렵습니다. model-logs 파일은 실행마다 쌓여 디스크를 씁니다. 제품 코드와 운영 설치에는 영향이 없습니다.
+  - **고칠 방향 후보:** (1) 두 시험이 기본으로 임시 폴더에 쓰고, QA 때만 명시한 출력 폴더(인자나 환경 변수)에 쓰게 합니다. QA 픽스처 `test/fixtures/agent-collaboration-*-qa.ts`가 이미 `process.argv[2]`로 출력 폴더를 받는 방식과 같습니다. (2) 재발을 막으려고 `test:all` 앞뒤의 `git status --porcelain`을 비교해, 시험이 추적 파일을 바꾸거나 새 파일을 만들면 실패하게 하는 검사를 둡니다. (3) `.gitignore`에 model-logs를 넣는 방법은 증상만 가리고 `f3-receipts.jsonl` 덮어쓰기는 그대로라 권하지 않습니다. `qa.md:8`이 가리키는 없는 파일은 고칠 때 함께 정리합니다.
+  - **근거:** 위 파일:줄(origin/dev `9abc94d0` 기준), 두 작업 worktree의 `git status --short`(2026-11-25 KST, 읽기만 함).
 
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
@@ -503,7 +513,7 @@
   | `test/mutation/gc.test.ts` | 842751704 | `src/housekeeping/collectors/omo-version.ts` `if (entries === null) return [];` 삭제 |
   | `test/mutation/mutation-runner.test.ts` | 1114122546 | `scripts/mutation-run.ts` `chownSync(temp, process.getuid!(), process.getgid!());`의 `!` 제거(버그 276과 같은 비-null 단언 종류일 수 있음, 추정) |
   | `test/mutation/security-check.test.ts` | 932132840 | `src/security-check.ts` `this.memory.set(record.state.id, record);` 삭제 |
-  | `test/mutation/tour-web.test.ts` | 1860958640 | `web/tour.js` 포커스 순환 조건의 논리 뒤집기 |
+  | `test/mutation/tour-web.test.ts` | 1860958640 | `web/tour.js` 포커스 순환 조건의 논리 뒤집기(`switchMode`의 `&&`→`\|\|`). 작업 08362dce가 감시 가드를 더해 고침: 이 변이를 직접 적용하면 고치기 전 가드는 모두 통과하고, 고친 뒤에는 "T23-B3 sidebar step" 가드가 잡음(확인됨) |
 
 - **release-pack(확인됨, 환경):** `test/mutation/release-pack.test.ts`(시드 1895586028)의 대조 실행이 `Executable not found in $PATH: "npm"`으로 실패했습니다. 합의대로 깨끗한 `env -i` 환경의 PATH(`~/.bun/bin:/usr/bin:/bin:/usr/sbin:/sbin`)로 돌렸고, 이 PATH에는 npm이 없습니다. 같은 시험은 일반 환경의 `test:all`에서는 통과합니다. 뮤테이션 실행 환경의 PATH 규칙을 정할 일입니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 해당 시드에서 실패합니다. 제품 동작 영향은 없습니다(추정).
@@ -578,6 +588,20 @@
   3. 어느 방향이든 "4줄 입력 → 보내지 않고 대화 전환 → 빈 입력칸 높이"를 고치기 전에 실패하는 시험으로 넣습니다.
 - **근거:** 위 파일:줄(origin/dev `a914ffaa`), 첨부 이미지 2개(위 증상 목록).
 
+### 441. setup에서 '동의' 뒤 엔진 라이선스 'y' 질문이 보이자마자 "동의 안 함"으로 끝남
+
+- **발견:** 2026-11-25 KST, 운영자 보고. 운영자 원문: "setup 처음 할 때 동의하는 구간에서 "동의"로 동의하는 내용들 다음에 나오는 "y"로 동의하는거 안보이는데 안했다고 실패한다 케이스 확인필요."
+- **증상(확인됨, 실제 설치본 pty 재현):** 새 임시 홈에 `bun add -g`로 설치한 패키지(origin/dev `5a774c7f`)에서 대화형 `zigmini setup`을 실행했습니다. '동의'를 입력한 뒤 엔진을 처음 내려받는 약 14초 동안 화면에 새 글이 없습니다. 그동안 Enter를 한 번 누르면, 라이선스 질문("엔진 라이선스에 동의하면 y를 입력하세요")과 "엔진 라이선스에 동의하지 않아 설치를 멈췄습니다"가 같은 순간(같은 1ms)에 나오고 setup이 종료 코드 1로 끝납니다. 사용자는 y를 칠 기회가 없습니다. 같은 설치에서 중간 입력 없이 질문 뒤에 y를 치면 정상으로 받아들입니다.
+- **원인(확인됨, 코드 흐름과 재현):** `src/cli/setup.ts`의 `stdinPrompt`는 질문할 때만 터미널 입력을 한 줄 읽었습니다. 그래서 질문 전에 친 입력이 터미널 버퍼에 남아 있다가 다음 질문의 답이 됩니다. '동의' 다음 질문은 엔진 설치(`installStock`의 `bun add`, 안내 없이 진행) 뒤에 나오므로, 그 사이에 누른 Enter가 라이선스 질문의 빈 답이 되어 동의 안 함으로 판정됩니다.
+  - 같은 설명이 다른 입력 순서에도 맞습니다(수정 전 알고리즘에 같은 입력을 넣어 확인): 질문 뒤에 y를 치면 동의함, 대기 중 Enter면 즉시 동의 안 함, 대기 중 y를 미리 치거나 '동의'와 y를 한 번에 붙여 넣으면 질문을 보기 전에 동의함으로 처리, 한글 입력기가 남긴 글자(예: "의")가 있으면 뒤의 y와 붙어 "의y"로 동의 안 함, 파이프 입력(`--non-interactive`, 스크립트)은 줄 순서대로 정상.
+  - 운영자가 실제로 대기 중에 무엇을 쳤는지는 확인하지 못했습니다(추정: 설치가 멈춘 것처럼 보여 Enter를 누름, 또는 입력기가 남긴 입력).
+- **영향:** npm 설치의 첫 대화형 `zigmini setup`. 같은 입력 함수를 쓰는 `zigmini consent`, `zigmini update`의 확인 질문도 같은 방식으로 앞선 입력을 답으로 받았습니다.
+- **수정:** `linePrompt`가 첫 질문부터 입력을 계속 읽습니다(질문이 없는 setup은 입력을 열지 않음). 터미널이면 질문을 보일 때 그 전에 온 입력(완성된 줄과 덜 끝난 글자)을 버리므로, 질문 뒤에 친 줄만 답이 됩니다. 파이프 입력은 모든 줄을 순서대로 둡니다. 판정 규칙(정확히 '동의', 'y')은 바꾸지 않았습니다. 한 글자가 두 번에 나뉘어 들어와도 한글 답을 온전히 읽습니다.
+- **담당 작업:** 64d30bb7, 브랜치 `fix/setup-license-prompt-64d30bb7`.
+- **예정 버전:** 다음 운영 배포.
+- **상태:** 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/setup-license-prompt-64d30bb7/`(수정 전·후 pty 기록, 입력 순서별 비교, 뮤테이션 결과), `src/cli/setup.ts` `linePrompt`, `test/unit/cli-setup.guards.ts`의 bug 441 감시 시험 3개.
+
 ### 442. 작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림
 
 - **발견:** 2026-11-25 22:32 KST, 운영자 보고(폰 화면 첨부). 운영자 원문: "야 아까 말했던 노티 또 나왔다 이거 뭐냐". 같은 날 16:51~18:10 KST에도 비슷한 알림을 봤다고 했지만 그 문구는 남아 있지 않습니다.
@@ -630,8 +654,15 @@
   1. 발행하지 않고 발행 뒤 검사만 다시 도는 옵션(예: `--verify-published`)을 두고, 기다리는 시간이 지나면 이 명령을 안내합니다. 장점: 다시 발행하지 않고 같은 검사를 끝낼 수 있습니다.
   2. 기다리는 시간을 늘립니다(예: 30분). 단점: 반영이 더 늦으면 같은 일이 생깁니다.
   3. 시간이 지나면 종료 코드를 따로 두어(예: "발행됨, 확인 미완료") 발행 실패와 나눕니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `scripts/release-publish.ts:26-27`, `:203-212`(태그 `v1.2.1-beta`), 위 npm 기록, 작업 e7cf661c의 발행 실행 기록과 레지스트리 감시 결과.
+- **더 찾은 원인(확인됨, 단위 재현):** 대기 중 레지스트리 읽기가 예외(네트워크 오류)를 내면 발행 뒤에도 명령이 그 자리에서 끝났습니다(`fetchVersion` 호출에 예외 처리가 없음).
+- **고친 방식(후보 1, 2, 3을 함께 씁니다. 운영자 결정 "지금 고침"):**
+  1. 발행 성공과 레지스트리 반영 확인을 나눕니다. 기다린 뒤에도 버전이 보이지 않으면 종료 코드 3(`registry_pending`)으로 끝내고 "다시 발행하지 마세요"와 다음 명령을 알립니다. `publish.json`의 `registry`는 `state`(`checked`/`pending`), 읽은 횟수를 남기고, `pending`이면 기다린 시간과 마지막 응답도 남깁니다.
+  2. `--verify-published`를 더합니다. 발행하지 않고 발행 뒤 검사만 다시 합니다(tarball sha256 확인 뒤 레지스트리 읽기, 결과는 `verify.json`). 이렇게 하면 반영이 더 늦어도 같은 검사를 끝낼 수 있습니다.
+  3. 기다리는 시간을 15초 간격 80번(약 20분)으로 늘립니다. 근거는 관측한 반영 시간 두 번(0.8.0-beta.3 약 10분, 1.2.1-beta 약 13분 30초)입니다. 흔한 경우는 한 번에 끝나고, 더 늦으면 1과 2가 맡습니다.
+  4. 대기 중 읽기 예외는 "아직 안 보임"으로 보고 계속 기다립니다. 끝까지 실패하면 마지막 응답을 `fetch_error`로 남깁니다.
+  - 바꾸지 않은 것: PUT 실패(`npm_publish_failed`, 종료 1), 발행 전 검사(위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball), 발행 뒤 메타데이터 검사의 규칙.
+- **담당 / 예정 버전 / 상태:** 작업 3400566e / 미정 / 수정 완료·배포 대기.
+- **근거:** `scripts/release-publish.ts:26-27`, `:203-212`(태그 `v1.2.1-beta`), 위 npm 기록, 작업 e7cf661c의 발행 실행 기록과 레지스트리 감시 결과. 고치기 전 재현과 고친 뒤 통과는 `.omo/evidence/bug444-3400566e/`(주입한 시계로 "PUT 성공 → 13분 30초 동안 404 → 반영"을 만든 시험).
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -1970,6 +2001,15 @@
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
+| 443 | [정기 버그 수정 예약: Claude 기본 계정 초기화 다음날 작업이 없으면 main에 버그 3개 수정 지시](#443-정기-버그-수정-예약-claude-기본-계정-초기화-다음날-작업이-없으면-main에-버그-3개-수정-지시) | 수정 완료·배포 대기 | 다음 배포 | 작업 6d3ce4ca |
+
+### 443. 정기 버그 수정 예약: Claude 기본 계정 초기화 다음날 작업이 없으면 main에 버그 3개 수정 지시
+
+- **요청(2026-11-25 KST, 운영자 원문, 계정 표시는 뺨):** "앞으로 클로드 default 계정 리셋된 다음날은 별도의 작업이 없으면 버그 우선순위 높은거 3개씩 수정해라. 내가 말안해도 앞으로 계속해라. 크론잡처럼 이런거 달아둘 수 있냐?" 확인함 답: 방식 "게이트웨이 기능으로", 버그 고르기 "지그가 고름"(운영자가 우선순위 높게 하라고 한 것부터, 없으면 지그 판단).
+- **전에는:** main이 엔진 예약(schedule_prompt)으로 한 번만 걸 수 있었고, main 세션이 바뀌면 예약도 사라집니다.
+- **바뀐 동작:** 게이트웨이가 하루 한 번 Claude 기본 계정(`anthropic-subscription` 칸 `default`)의 다음 7일 초기화 시각을 `/usage`와 같은 읽기 전용 조회(`src/usage.ts` `weeklyReset`)로 읽습니다. 초기화 다음날 10:00 KST에 끝나지 않은 작업이 없으면 main에 지시를 한 번 넣습니다. 작업이 있으면 한 시간마다 다시 확인하고, 23:00에도 남아 있으면 그 주는 건너뛰고 main에 알림을 남깁니다. 조회가 실패하면 지시를 넣지 않고 다음 확인 때 다시 읽으며, 3번 연속 실패하면 알림을 한 번 남깁니다. 상태는 게이트웨이 DB의 settings에 두고, 지시는 주기 표시와 한 거래로 저장해 재시작·main 세션 교체·업데이트 뒤에도 중복이 없습니다. 웹 설정 "메인 대화" 묶음에 "정기 버그 수정" 스위치(기본 켜짐)를 두었습니다. 새 설정 파일·환경 변수는 없습니다.
+- **영향 범위:** main 대화(예약 지시 입력, 건너뜀·실패 알림), 웹 설정. 배포 뒤 main이 2026-12-03 10:00 KST 임시 예약(schedule_prompt)을 끕니다.
+- **근거:** `src/bug-fix-schedule.ts`, `src/usage.ts` `weeklyReset`, `src/store.ts` `writeOnce`·`unfinishedWorkCount`, `src/main.ts`(분 단위 알림 틱과 설정 API), 시험 `test/unit/bug-fix-schedule.guards.ts`·`test/contract/bug-fix-schedule.contract.test.ts`, 증거 `.omo/evidence/bug-fix-schedule-6d3ce4ca/`.
 
 ### 423. 엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함
 

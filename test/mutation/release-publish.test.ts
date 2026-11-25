@@ -22,6 +22,8 @@ const EQUIVALENT: Record<string, string> = {
 		"changes only a digit in the human-readable success line; no machine reads it",
 	"scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"publish.json\"), tildeHome(`${JSON.stringify(report, null, 2)}\\n`));":
 		"changes only the JSON indentation of publish.json; the parsed evidence is the same",
+	"scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"verify.json\"), tildeHome(`${JSON.stringify({ package: PACKAGE_NAME, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\\n`));":
+		"bug 444: changes only the JSON indentation of verify.json; the parsed evidence is the same",
 	"scripts/release-publish.ts#boolean-flip#1#rmSync(scratch, { recursive: true, force: true });":
 		"scratch is made by mkdtempSync just before and always exists, so force has no effect",
 	"scripts/release-publish.ts#number-shift#0#if (Array.isArray(value)) value.forEach((item, index) => leaves.push(...stringLeaves(item, `${path}[${index}]`, depth + 1)));":

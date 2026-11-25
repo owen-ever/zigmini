@@ -6,8 +6,11 @@
 // (3) the captured manifest has no location field, home path, Mac user name or private string, and its attachment is
 // the checked tarball. With --publish it then runs the install and update check (improvement 393, scripts/fresh-install-check.ts
 // --release-gate) on the same tarball, and publishes only when it passes; there is no option to skip it. After the
-// publish it checks the registry's own metadata the same way.
-// Exit codes: 0 checks passed (and published with --publish), 1 a check failed, 2 usage error.
+// publish it checks the registry's own metadata the same way. npm accepting the publish and the registry showing the
+// version are two steps (bug 444): when the registry does not show the version within the wait, the run ends with exit
+// code 3, and --verify-published repeats only this after-publish check later, without publishing again.
+// Exit codes: 0 checks passed (and published with --publish), 1 a check failed or npm refused the publish, 2 usage error,
+// 3 published (or, with --verify-published, checked) but the registry did not show the version within the wait.
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,8 +26,14 @@ export const EVIDENCE_DIR = ".omo/evidence/release";
 export const LOCATION_FIELDS: readonly string[] = ["_resolved", "_from", "_where", "_location"];
 /** Account fields the registry adds itself; they name the public npm account, not the publishing Mac. */
 export const ACCOUNT_FIELDS: readonly string[] = ["_npmUser", "maintainers"];
-/** 40 tries 15 s apart: the registry showed a new version about 10 minutes after the publish of 0.8.0-beta.3. */
-export const REGISTRY_TRIES = 40;
+/**
+ * Registry reads after the publish, 15 s apart (about 20 minutes). The registry showed a new version about 10 minutes after
+ * the publish of 0.8.0-beta.3 and about 13.5 minutes after the publish of 1.2.1-beta (bug 444).
+ */
+export const REGISTRY_TRIES = 80;
+export const REGISTRY_INTERVAL_MS = 15_000;
+/** Bug 444: npm accepted the publish, but the registry did not show the version within the wait. Never publish again. */
+export const EXIT_REGISTRY_PENDING = 3;
 
 export interface Run { readonly code: number; readonly stdout: string; readonly stderr: string }
 /** Async on purpose: the capture registry answers in this process, so a blocking spawn would never get npm's PUT answered. */
@@ -32,10 +41,14 @@ export type Exec = (cmd: readonly string[], cwd: string, env?: Readonly<Record<s
 /** Kill limit of one command (tar or npm publish). */
 export const COMMAND_LIMIT_MS = 10 * 60_000;
 export interface Capture { readonly registry: string; readonly documents: readonly Record<string, unknown>[]; stop(): void }
-export interface Options { readonly publish: boolean; readonly otp: string | null }
+export interface Options { readonly publish: boolean; readonly otp: string | null; readonly verifyPublished: boolean }
 export interface Problem { readonly rule: string; readonly where: string }
 /** Improvement 393: the result of the pre-publish install and update check of one tarball. */
 export interface GateResult { readonly ok: boolean; readonly evidence: string; readonly problems: readonly string[] }
+/** Bug 444: the after-publish check either ran on the registry's metadata or is still waiting for the registry to show it. */
+export type RegistryCheck =
+	| { readonly state: "checked"; readonly tries: number; readonly problems: readonly string[] }
+	| { readonly state: "pending"; readonly tries: number; readonly waitedMs: number; readonly lastStatus: number | "fetch_error"; readonly problems: readonly string[] };
 
 export interface Deps {
 	readonly root: string;
@@ -57,9 +70,11 @@ export interface Deps {
 export function parseArgs(argv: readonly string[]): Options | string {
 	let publish = false;
 	let otp: string | null = null;
+	let verifyPublished = false;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--publish") publish = true;
+		else if (arg === "--verify-published") verifyPublished = true;
 		else if (arg === "--otp") {
 			const value = argv[++i];
 			if (value === undefined || !/^\d{6,8}$/.test(value)) return "--otp 에는 6~8자리 숫자 코드가 필요합니다";
@@ -67,7 +82,8 @@ export function parseArgs(argv: readonly string[]): Options | string {
 		} else return `알 수 없는 인자: ${arg}`;
 	}
 	if (otp !== null && !publish) return "--otp 는 --publish 와 함께만 씁니다";
-	return { publish, otp };
+	if (verifyPublished && publish) return "--verify-published 는 발행 뒤 검사만 합니다. --publish 와 함께 쓰지 않습니다";
+	return { publish, otp, verifyPublished };
 }
 
 export function sha256(bytes: Uint8Array): string {
@@ -152,6 +168,27 @@ function lines(problems: readonly Problem[]): string[] {
 	return problems.map((p) => `${p.rule} ${p.where}`);
 }
 
+/**
+ * Reads the published version until the registry shows it, then checks its metadata and `dist.shasum` (bug 444: a 404 or
+ * a failed read only means "not shown yet"; the result says which one came last and how long it waited by the clock).
+ */
+export async function checkRegistry(deps: Deps, version: string, bytes: Uint8Array, set: PrivateSet): Promise<RegistryCheck> {
+	const started = deps.now().getTime();
+	let lastStatus: number | "fetch_error" = "fetch_error";
+	for (let tries = 1; tries <= REGISTRY_TRIES; tries++) {
+		const response = await deps.fetchVersion(PACKAGE_NAME, version).catch(() => null);
+		if (response?.status === 200) {
+			const problems = manifestProblems(response.body, version, set);
+			const dist = record(response.body) && record(response.body.dist) ? response.body.dist : {};
+			if (dist.shasum !== sha1(bytes)) problems.push({ rule: "registry_shasum_mismatch", where: "$.dist.shasum" });
+			return { state: "checked", tries, problems: lines(problems) };
+		}
+		lastStatus = response?.status ?? "fetch_error";
+		if (tries < REGISTRY_TRIES) await deps.sleep(REGISTRY_INTERVAL_MS);
+	}
+	return { state: "pending", tries: REGISTRY_TRIES, waitedMs: deps.now().getTime() - started, lastStatus, problems: [] };
+}
+
 export async function releasePublish(deps: Deps, options: Options): Promise<number> {
 	const { root, exec, out, err } = deps;
 	const fail = (items: readonly string[]): number => {
@@ -172,6 +209,25 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 	const bytes = readFileSync(tarball);
 	const tarballSha256 = sha256(bytes);
 	if (tarballSha256 !== pack.tarball?.sha256) return fail(["tarball_changed: tarball sha256이 pack.json과 다릅니다"]);
+	/** Bug 444: the after-publish result. Exit 3 keeps "published, not shown yet" apart from a failed publish or check. */
+	const registryOutcome = (check: RegistryCheck, afterPublish: boolean): number => {
+		if (check.state === "pending") {
+			err(`release-publish: ${afterPublish ? "발행은 끝났습니다(npm이 발행을 받아들였습니다). " : ""}레지스트리가 약 ${Math.round(check.waitedMs / 60_000)}분 동안 ${PACKAGE_NAME}@${version}을 보여 주지 않아 발행 뒤 검사를 끝내지 못했습니다(마지막 응답 ${check.lastStatus})`);
+			err("release-publish: registry_pending $");
+			err("release-publish: 다시 발행하지 마세요. 몇 분 뒤 bun scripts/release-publish.ts --verify-published 로 발행 뒤 검사만 다시 하세요");
+			return EXIT_REGISTRY_PENDING;
+		}
+		if (check.problems.length > 0) return fail([afterPublish ? "발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다" : "레지스트리 메타데이터 검사가 실패했습니다", ...check.problems]);
+		out(`release-publish: ${PACKAGE_NAME}@${version} ${afterPublish ? "발행, " : ""}레지스트리 메타데이터 검사 통과`);
+		return 0;
+	};
+	if (options.verifyPublished) {
+		// Bug 444: only the after-publish check; publish.json of the publish run stays as it is.
+		const check = await checkRegistry(deps, version, bytes, set);
+		mkdirSync(evidenceDir, { recursive: true });
+		writeFileSync(join(evidenceDir, "verify.json"), tildeHome(`${JSON.stringify({ package: PACKAGE_NAME, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\n`));
+		return registryOutcome(check, false);
+	}
 
 	const scratch = mkdtempSync(join(tmpdir(), "zgw-release-publish-"));
 	const capture = deps.capture();
@@ -200,21 +256,9 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 		const real = await exec([...npmArgs(deps.registry), ...(options.otp === null ? [] : ["--otp", options.otp])], packageDir);
 		report.published = real.code === 0;
 		if (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split("\n").at(-1) ?? ""}`]);
-		let after: Problem[] = [{ rule: "registry_unavailable", where: "$" }];
-		for (let attempt = 0; attempt < REGISTRY_TRIES; attempt++) {
-			const response = await deps.fetchVersion(PACKAGE_NAME, version);
-			if (response.status === 200) {
-				after = manifestProblems(response.body, version, set);
-				const dist = record(response.body) && record(response.body.dist) ? response.body.dist : {};
-				if (dist.shasum !== sha1(bytes)) after.push({ rule: "registry_shasum_mismatch", where: "$.dist.shasum" });
-				break;
-			}
-			await deps.sleep(15_000);
-		}
-		report.registry = { problems: lines(after) };
-		if (after.length > 0) return fail(["발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다", ...lines(after)]);
-		out(`release-publish: ${PACKAGE_NAME}@${version} 발행, 레지스트리 메타데이터 검사 통과`);
-		return 0;
+		const check = await checkRegistry(deps, version, bytes, set);
+		report.registry = check;
+		return registryOutcome(check, true);
 	} finally {
 		capture.stop();
 		rmSync(scratch, { recursive: true, force: true });
@@ -258,7 +302,7 @@ export function defaultDeps(root: string, env: Env = process.env): Deps {
 if (import.meta.main) {
 	const options = parseArgs(process.argv.slice(2));
 	if (typeof options === "string") {
-		console.error(`release-publish: ${options}\n사용법: bun scripts/release-publish.ts [--publish [--otp <코드>]]`);
+		console.error(`release-publish: ${options}\n사용법: bun scripts/release-publish.ts [--publish [--otp <코드>] | --verify-published]`);
 		process.exit(2);
 	}
 	process.exit(await releasePublish(defaultDeps(join(import.meta.dir, "..")), options));

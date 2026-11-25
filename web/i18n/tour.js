@@ -1,4 +1,4 @@
-// The texts of web/tour.js (plan agent-ux todo 23, the first-run tour): one sentence per step, the bubble's hint line,
+// The texts of web/tour.js (plan agent-ux todo 23, the first-run tour): one sentence per step, the bubble's hint lines,
 // its buttons and the dialog name. The settings section that replays the tour is static in index.html, so its keys live
 // in web/i18n/main.js. `{name}` is the agent's (gateway main's) display name; `{n}` and `{total}` are the step numbers.
 export default {
@@ -9,9 +9,12 @@ export default {
 		"tour.next": "Next",
 		"tour.hint.input": "Type one character or press Next to go on; nothing is sent.",
 		"tour.hint.click": "Click the highlighted part to go on.",
+		"tour.hint.clickNext": "Pick a conversation or press Next to go on.",
+		"tour.hint.edit": "Change the name, then press Next. To keep it, just press Next.",
 		"tour.hint.next": "Press Next; the real button is not pressed now.",
 		"tour.step.input": "Type here and {name} answers.",
 		"tour.step.sidebar": "The list on the left holds the main conversation and the agent conversations.",
+		"tour.step.profile": "Double-click your name to set your nickname. {name} calls you by this name.",
 		"tour.step.newSession": "New session starts a fresh engine session for this conversation.",
 		"tour.step.inbox": "The inbox collects the questions and approval requests waiting for your answer.",
 		"tour.step.agents": "The Agents button creates and manages agents.",
@@ -25,9 +28,12 @@ export default {
 		"tour.next": "다음",
 		"tour.hint.input": "글자를 하나 쓰거나 다음을 누르면 넘어갑니다. 보내지는 않습니다.",
 		"tour.hint.click": "강조된 곳을 누르면 다음으로 넘어갑니다.",
+		"tour.hint.clickNext": "대화를 하나 고르거나 다음을 누르면 넘어갑니다.",
+		"tour.hint.edit": "이름을 바꾼 뒤 다음을 누르세요. 그대로 두려면 바로 다음을 누르세요.",
 		"tour.hint.next": "다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다.",
 		"tour.step.input": "여기에 말을 쓰면 {name} 답합니다.",
 		"tour.step.sidebar": "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.",
+		"tour.step.profile": "내 이름을 두 번 눌러 닉네임을 정하세요. {name} 이 이름으로 부릅니다.",
 		"tour.step.newSession": "새 세션은 이 대화의 엔진 세션을 새로 시작합니다.",
 		"tour.step.inbox": "확인함에는 답을 기다리는 질문과 승인 요청이 모입니다.",
 		"tour.step.agents": "에이전트 버튼에서 에이전트를 만들고 관리합니다.",
