@@ -531,6 +531,34 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-20T20:19:26.089Z `update_goal` blocked, 18:51:35Z~18:52:39Z 생애주기 기록, 23:05:44Z `interrupted-run` host_restart); 재현 `.omo/evidence/bug-account-pool-52991345/repro.md`. 엔진 파일 줄 번호는 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/core/` 기준입니다(`goal/…`은 `extensions/builtin/goal/` 아래).
 
+### 432. main 세션 교체 뒤 추론 레벨이 high에서 medium으로 바뀜: 모델 자동 대체(Opus 5.5 → Fable 5.2 medium) 중이면 게이트웨이가 대체 단계의 레벨을 main 레벨로 넘김
+
+- **발견:** 2026-11-25 KST, 운영 1.2.0-beta(엔진 `5.1.79-zgw`). 운영자 보고(확인함 카드 "추론 레벨 버그", 선택 "지금 조사·수정"). 조사와 수정은 작업 `a5f0edac`입니다.
+- **증상(확인됨, main 세션 기록):**
+  1. 세션 `zgw-main-20261124T101414Z-2c470301`은 11-24 19:14 KST에 high로 시작했습니다(2줄 `thinking_level_change`).
+  2. Opus 5.5 한도로 엔진이 모델을 Fable 5.2로 바꿨습니다(19:52, 20:49, 22:43 KST, `model_change` reason `fallback`, 279·341·358줄). 23:02 KST에 Opus로 돌아왔고(`fallback-revert`, 384줄), 23:54 KST에 다시 Fable 5.2로 바꿨습니다(659줄). 세션 끝까지 Opus로 돌아오지 않았습니다. 이 세션에는 2줄 뒤 레벨 기록이 없습니다.
+  3. 11-25 01:14 KST 교체로 새 세션 `zgw-main-20261124T161425Z-f475bbde`가 medium(`source` `explicit`)으로 시작했습니다(2줄). `~/.omo/agent/settings.json`의 `defaultThinkingLevel`은 high입니다.
+  4. 10:08 KST 화면에서 high로 바꿨습니다(63줄). 그 뒤 10:34 KST 교체(`zgw-main-20261125T013427Z-a1f028d6`)는 high로 시작했습니다.
+- **원인(확인됨, 코드 흐름과 실제 엔진 재현):** 엔진 줄 번호는 `~/.zigmini/omo/5.1.79-zgw/node_modules/@code-yeongyu/senpi/dist/` 기준입니다.
+  1. 엔진의 기본 대체 사슬은 `claude-opus-5-5` → `claude-fable-5-2:medium` → `kimi-k3.1-pro:max`입니다(`core/retry-fallback/settings.js:25`). 대체 단계는 그 단계에 적힌 레벨로 돕니다(`core/retry-fallback/controller.js:453` `selectThinking`).
+  2. 대체 전환(`core/agent-session.js:992` `switchModel`)은 레벨을 `_applyEphemeralThinkingLevel`로만 바꿉니다(`:8072`, `:8153`). 이 함수는 `thinkingSelection`을 지우고, 세션 파일에 레벨 기록을 쓰지 않습니다. `thinkingLevelSource`는 `fallback`이 됩니다(`:8082`, `:8508`). 버그 369 패치의 세션 레벨(`_scopedThinkingLevel`)은 바뀌지 않습니다.
+  3. RPC `get_state`는 적용 레벨(`thinkingLevel`), `thinkingSelection`, `thinkingLevelSource`만 보여 줍니다(`modes/rpc/rpc-session-state.js:55-57`). 세션 레벨은 보여 주지 않습니다.
+  4. 게이트웨이의 main 교체(`src/hub.ts` `rotateSession`)와 새 작업 시작(`src/work.ts` `mainThinkingLevel`)은 `requestedThinkingLevel(get_state)`로 레벨을 읽었습니다. selection이 없으면 적용 레벨을 돌려줍니다. 그래서 대체 단계의 medium을 main 레벨로 다음 세션과 새 작업에 넘겼습니다.
+  - 버그 369 수정 기준과 갈라지는 곳: 369의 시험은 사용자의 모델 전환(`set_model`)만 다뤘습니다. 그 전환은 selection을 남기므로 요청 레벨을 읽습니다. 엔진의 자동 대체는 시험하지 않았습니다.
+  - main 추정("Fable 5.2 상태에서 엔진이 medium으로 답함")은 맞습니다. 다만 모델별 clamp가 아니라 대체 사슬 단계에 적힌 레벨입니다.
+- **다른 교체와 대조(확인됨, 11-22~11-25 main 세션 기록 9개):** 새 세션이 medium으로 시작한 교체는 교체 때 이전 세션이 대체 단계에서 돌던 때입니다(11-23 22:29 KST, 11-25 01:14 KST). 11-23 03:49 KST 교체는 이전 세션의 마지막 모델이 Fable(대체)이었지만 high로 시작했습니다. 그 세션은 교체 직전(11-22 18:49:07Z)에 파일에서 다시 열렸습니다(`pi-rules.scan`, `senpi-memory.session-binding` 기록). 다시 열면 엔진은 파일의 레벨(high)로 돌아가고, 대체 레벨은 메모리에서 사라집니다. 그래서 이 사례도 원인과 맞습니다.
+- **실제 엔진 재현(확인됨):** 계약 시험 `test/contract/thinking-scope.contract.test.ts`의 "a main rotation and a new work keep main's level while a fallback rung runs at its own level". 시험 게이트웨이, 브리지, 빌드한 시험 엔진(5.1.79 패치본)으로 돕니다. main은 high로 fake-1에서 시작합니다. fake-1은 사용 한도 429를 돌려주고(`test/fixtures/thinking-fallback-model.ts`), 엔진은 사슬 `fake/fake-1` → `fake/fake-2:medium`으로 대체합니다. 대체 뒤 `get_state`는 fake-2, medium, `thinkingLevelSource` `fallback`입니다. 그다음 main 교체와 새 작업 시작의 레벨을 봅니다.
+
+  | 실행 | 대체 단계 레벨 | 교체 뒤 main | 새 작업 |
+  | --- | --- | --- | --- |
+  | 고치기 전(origin/dev `e2009e2d`의 src) | medium | medium | medium |
+  | 고친 뒤 | medium | high | high |
+
+- **영향 범위:** main 교체(시간, 크기, 수동 모두 같은 경로)와 대체 중에 만든 새 작업의 시작 레벨입니다. 레벨을 적은 대체 단계가 있는 모든 모델에 해당합니다(기본은 Opus 5.5 → Fable 5.2 medium, Kimi K3.1 Pro max). 대체가 레벨을 올리는 단계(Kimi max)라면 반대로 올라갑니다(코드 흐름, 실행하지 않음). 웹·앱 머리의 레벨 표시(`/api/model`)는 지금 적용 레벨을 보입니다. 대체 중에는 medium이 맞는 표시라서 바꾸지 않았습니다.
+- **고친 방식:** `src/thinking-scope.ts`에 `sessionThinkingLevel`을 두고 교체와 작업 시작이 함께 씁니다. `get_state`의 `thinkingLevelSource`가 `fallback`이면 세션 파일의 마지막 레벨 기록을 세션 레벨로 읽습니다. 이 기록은 엔진이 파일을 다시 열 때 쓰는 레벨이고, 대체는 이 기록을 쓰지 않습니다. 그 밖에는 이전처럼 요청 레벨을 읽습니다. 기록이 없으면 교체는 거부하고 이전 세션을 둡니다(버그 369 규칙). 작업 시작은 `main_thinking_level_unavailable`로 거부합니다. 게이트웨이가 레벨을 따로 저장하거나 나중에 덮어쓰지 않습니다. 엔진 패치는 하지 않았습니다. `get_state`가 이미 대체를 알리고, 세션 파일이 엔진 자신의 레벨 기록이기 때문입니다. 5.1.79 매니페스트는 작업 `06a6d328`이 revision 2로 고치는 중이라 엔진 패치는 그 작업과 겹칩니다.
+- **담당 / 예정 버전 / 상태:** 작업 `a5f0edac` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 세션 기록 줄, 엔진 파일 줄, `src/hub.ts` `rotateSession`("Bug 432" 주석), `src/work.ts` `mainThinkingLevel`, 시험 결과 `.omo/evidence/bug432-thinking-fallback/README.md`.
+
 ### 355. 메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음
 
 - **발견:** 2026-11-15 KST 운영자 보고(웹). 2026-11-23 KST 운영자가 같은 증상을 다시 보고했습니다. 조사는 작업 `4b1ac323`(코드 수정 없음, 기록만)입니다.
