@@ -27,9 +27,14 @@ function rules(problems: readonly Publish.Problem[]): string[] {
 	return problems.map((p) => `${p.rule} ${p.where}`);
 }
 
-type Fake = { root: string; deps: Publish.Deps; calls: string[][]; outs: string[]; errs: string[]; captured: Record<string, unknown>[] };
+type Fake = { root: string; deps: Publish.Deps; calls: string[][]; outs: string[]; errs: string[]; captured: Record<string, unknown>[]; waitedMs: () => number };
 
-function fake(options: { captured?: Record<string, unknown>; registry?: unknown; publishCode?: number; statuses?: number[]; packOk?: boolean; tamper?: boolean; noPrivateList?: boolean; untarStderr?: string; captureStderr?: string; noPack?: boolean; noTarball?: boolean; gate?: Publish.GateResult } = {}): Fake {
+/**
+ * A fake release Mac. Its clock moves only when the script sleeps (bug 444). With `visibleAfterMs` the registry answers 404
+ * until that much clock time has passed since the real publish; otherwise it answers `statuses` in order, then 404.
+ * `fetchErrors` makes that many first registry reads throw, like a network error.
+ */
+function fake(options: { captured?: Record<string, unknown>; registry?: unknown; publishCode?: number; statuses?: number[]; packOk?: boolean; tamper?: boolean; noPrivateList?: boolean; untarStderr?: string; captureStderr?: string; noPack?: boolean; noTarball?: boolean; gate?: Publish.GateResult; visibleAfterMs?: number; fetchErrors?: number } = {}): Fake {
 	const root = mkdtempSync(join(tmpdir(), "zgw-release-publish-guard-"));
 	writeFileSync(join(root, "package.json"), JSON.stringify({ name: "zigmini", version: VERSION }));
 	mkdirSync(join(root, "dist/release"), { recursive: true });
@@ -41,6 +46,10 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 	const errs: string[] = [];
 	const captured: Record<string, unknown>[] = [];
 	const statuses = [...(options.statuses ?? [200])];
+	const start = Date.parse("2026-10-29T00:00:00Z");
+	let clock = start;
+	let publishedAt: number | null = null;
+	let fetchErrors = options.fetchErrors ?? 0;
 	const deps: Publish.Deps = {
 		root,
 		exec: (cmd, cwd, env) => {
@@ -51,6 +60,7 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 				if (options.captured !== undefined) captured.push(options.captured);
 				return { code: 0, stdout: "", stderr: "" };
 			}
+			if (cmd[0] === "npm") publishedAt = clock;
 			return { code: options.publishCode ?? 0, stdout: "", stderr: "npm error E403 forbidden" };
 		},
 		capture: () => ({ registry: "http://127.0.0.1:1/", documents: captured, stop: () => calls.push(["capture-stop"]) }),
@@ -60,16 +70,24 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 		},
 		fetchVersion: async () => {
 			calls.push(["fetch"]);
-			return { status: statuses.shift() ?? 404, body: options.registry ?? manifest() };
+			if (fetchErrors > 0) {
+				fetchErrors--;
+				throw new TypeError("fetch failed");
+			}
+			const status = options.visibleAfterMs === undefined ? statuses.shift() ?? 404
+				: publishedAt !== null && clock - publishedAt >= options.visibleAfterMs ? 200 : 404;
+			return { status, body: options.registry ?? manifest() };
 		},
-		sleep: async () => {},
+		sleep: async (ms) => {
+			clock += ms;
+		},
 		privateSet: options.noPrivateList ? null : SET,
 		registry: null,
-		now: () => new Date("2026-10-29T00:00:00Z"),
+		now: () => new Date(clock),
 		out: (text) => outs.push(text),
 		err: (text) => errs.push(text),
 	};
-	return { root, deps, calls, outs, errs, captured };
+	return { root, deps, calls, outs, errs, captured, waitedMs: () => clock - start };
 }
 
 export const GUARDS: readonly Guard<typeof Publish>[] = [
@@ -114,7 +132,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 				const code = await mod.releasePublish({
 					...deps, exec: () => { throw new Error("unexpected_external_command"); },
 					out: () => {}, err: (text) => errors.push(text),
-				}, { publish: false, otp: null });
+				}, { publish: false, otp: null, verifyPublished: false });
 				// Then: selection preserves the preferred terms and emits exactly one legacy warning.
 				strictEqual(code, 1);
 				const warnings = errors.filter((line) => line.startsWith("release-publish: legacy_private_list:"));
@@ -134,14 +152,19 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 {
 	name: "arguments-allow-check-only-or-publish-with-a-numeric-otp",
 	run: ({ parseArgs }) => {
-		deepStrictEqual(parseArgs([]), { publish: false, otp: null });
-		deepStrictEqual(parseArgs(["--publish"]), { publish: true, otp: null });
-		deepStrictEqual(parseArgs(["--publish", "--otp", "123456"]), { publish: true, otp: "123456" });
+		deepStrictEqual(parseArgs([]), { publish: false, otp: null, verifyPublished: false });
+		deepStrictEqual(parseArgs(["--publish"]), { publish: true, otp: null, verifyPublished: false });
+		deepStrictEqual(parseArgs(["--publish", "--otp", "123456"]), { publish: true, otp: "123456", verifyPublished: false });
+		// Bug 444: the after-publish check alone, never together with a publish or an OTP.
+		deepStrictEqual(parseArgs(["--verify-published"]), { publish: false, otp: null, verifyPublished: true });
+		ok(typeof parseArgs(["--verify-published", "--publish"]) === "string");
+		ok(typeof parseArgs(["--publish", "--verify-published"]) === "string");
+		ok(typeof parseArgs(["--verify-published", "--otp", "123456"]) === "string");
 		ok(typeof parseArgs(["--otp", "123456"]) === "string");
 		ok(typeof parseArgs(["--publish", "--otp", "12a456"]) === "string");
 		ok(typeof parseArgs(["--publish", "--otp", "12345"]) === "string");
 		ok(typeof parseArgs(["--publish", "--otp", "123456789"]) === "string");
-		deepStrictEqual(parseArgs(["--publish", "--otp", "12345678"]), { publish: true, otp: "12345678" });
+		deepStrictEqual(parseArgs(["--publish", "--otp", "12345678"]), { publish: true, otp: "12345678", verifyPublished: false });
 		ok(typeof parseArgs(["--publish", "--otp"]) === "string");
 		ok(typeof parseArgs(["--dry"]) === "string");
 	},
@@ -203,7 +226,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(), noPrivateList: true });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			strictEqual(f.calls.length, 0);
 			ok(f.errs[0]!.startsWith("release-publish: private_list_missing"), f.errs.join(" | "));
 		} finally {
@@ -248,7 +271,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc() });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: false, otp: null }), 0);
+			strictEqual(await releasePublish(f.deps, { publish: false, otp: null, verifyPublished: false }), 0);
 			deepStrictEqual(f.errs, []);
 			ok(!f.calls.some((c) => c[0] === "gate"), "a check-only run never starts the install gate");
 			const npm = f.calls.filter((c) => c[0] === "npm");
@@ -268,7 +291,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(manifest({ _resolved: "file:x.tgz" })) });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: true, otp: "123456" }), 1);
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: "123456", verifyPublished: false }), 1);
 			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 1);
 			deepStrictEqual(f.errs, [`release-publish: location_field $.versions.${VERSION}._resolved`]);
 		} finally {
@@ -281,7 +304,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		for (const [options, code] of [[{ tamper: true, captured: doc() }, "tarball_changed"], [{ packOk: false, captured: doc() }, "pack_not_ok"]] as const) {
 			const f = fake(options);
 			try {
-				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 				strictEqual(f.calls.filter((c) => c[0] === "npm").length, 0);
 				ok(f.errs[0]!.startsWith(`release-publish: ${code}`), f.errs.join(" | "));
 			} finally {
@@ -291,7 +314,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		for (const [options, code] of [[{ noPack: true }, "pack_missing"], [{ noTarball: true }, "tarball_missing"]] as const) {
 			const f = fake({ captured: doc(), ...options });
 			try {
-				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 				strictEqual(f.calls.length, 0);
 				ok(f.errs[0]!.startsWith(`release-publish: ${code}`), f.errs.join(" | "));
 			} finally {
@@ -300,14 +323,14 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		}
 		const refused = fake({ captureStderr: "npm error first\nnpm error code E500\nnpm error last line" });
 		try {
-			strictEqual(await releasePublish(refused.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(refused.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			deepStrictEqual(refused.errs, ["release-publish: capture_publish_failed: npm error last line"]);
 		} finally {
 			rmSync(refused.root, { recursive: true, force: true });
 		}
 		const broken = fake({ captured: doc(), untarStderr: "tar: first line\ntar: second line" });
 		try {
-			strictEqual(await releasePublish(broken.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(broken.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			deepStrictEqual(broken.errs, ["release-publish: untar_failed: tar: first line"]);
 			strictEqual(broken.calls.filter((c) => c[0] === "npm").length, 0);
 		} finally {
@@ -315,7 +338,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		}
 		const none = fake({});
 		try {
-			strictEqual(await releasePublish(none.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(none.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			ok(none.errs[0]!.startsWith("release-publish: capture_publish_failed"));
 			strictEqual(none.calls.filter((c) => c[0] === "npm").length, 1);
 		} finally {
@@ -328,7 +351,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc() });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 0);
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 0);
 			const order = f.calls.filter((c) => c[0] === "npm" || c[0] === "gate").map((c) => c[0] === "gate" ? c.join(":") : c.includes("http://127.0.0.1:1/") ? "npm-capture" : "npm-publish");
 			deepStrictEqual(order, ["npm-capture", "gate:checked-tarball", "npm-publish"]);
 			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
@@ -343,7 +366,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(), gate: { ok: false, evidence: "/tmp/zgw-gate/x.json", problems: ["update update-to-candidate: rolledBack"] } });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 1);
 			ok(f.errs[0]!.startsWith("release-publish: install_gate_failed"), f.errs.join(" | "));
 			deepStrictEqual(f.errs.slice(1), ["release-publish: update update-to-candidate: rolledBack"]);
@@ -358,31 +381,29 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(), statuses: [404, 404, 200] });
 		try {
-			strictEqual(await releasePublish(f.deps, { publish: true, otp: "654321" }), 0);
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: "654321", verifyPublished: false }), 0);
 			const real = f.calls.filter((c) => c[0] === "npm")[1]!;
 			ok(real.includes("cwd=package") && !real.includes("--registry"));
 			deepStrictEqual(real.slice(real.indexOf("--otp"), real.indexOf("--otp") + 2), ["--otp", "654321"]);
 			deepStrictEqual(f.errs, []);
 			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
-			deepStrictEqual([evidence.published, evidence.registry], [true, { problems: [] }]);
+			deepStrictEqual([evidence.published, evidence.registry], [true, { state: "checked", tries: 3, problems: [] }]);
 		} finally {
 			rmSync(f.root, { recursive: true, force: true });
 		}
 	},
 }, {
 	name: "registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish",
-	run: async ({ releasePublish, REGISTRY_TRIES }) => {
+	run: async ({ releasePublish }) => {
 		const cases: [Record<string, unknown>, string][] = [
 			[{ captured: doc(), registry: manifest({ _resolved: `/Users/${SECRET_USER}/z.tgz` }) }, "location_field $._resolved"],
 			[{ captured: doc(), registry: manifest({ dist: { shasum: "0".repeat(40) } }) }, "registry_shasum_mismatch $.dist.shasum"],
 			[{ captured: doc(), registry: { name: "zigmini", version: VERSION } }, "registry_shasum_mismatch $.dist.shasum"],
-			[{ captured: doc(), statuses: [...Array(REGISTRY_TRIES).fill(404), 200] }, "registry_unavailable $"],
 		];
 		for (const [options, expected] of cases) {
 			const f = fake(options);
 			try {
-				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
-				if (expected === "registry_unavailable $") strictEqual(f.calls.filter((c) => c[0] === "fetch").length, REGISTRY_TRIES);
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 				ok(f.errs[0]!.includes("발행은 끝났습니다"));
 				ok(f.errs.includes(`release-publish: ${expected}`), f.errs.join(" | "));
 			} finally {
@@ -391,20 +412,119 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		}
 		const failed = fake({ captured: doc(), publishCode: 1 });
 		try {
-			strictEqual(await releasePublish(failed.deps, { publish: true, otp: null }), 1);
+			strictEqual(await releasePublish(failed.deps, { publish: true, otp: null, verifyPublished: false }), 1);
 			deepStrictEqual(failed.errs, ["release-publish: npm_publish_failed: npm error E403 forbidden"]);
+			strictEqual(failed.calls.filter((c) => c[0] === "fetch").length, 0);
 		} finally {
 			rmSync(failed.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	// Bug 444 (1.2.1-beta): npm accepted the publish (PUT 202) and the registry showed the version about 13.5 minutes later.
+	name: "bug 444: a publish the registry shows 13.5 minutes later passes the after-publish check",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(), visibleAfterMs: 13.5 * 60_000 });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 0, f.errs.join(" | "));
+			deepStrictEqual(f.errs, []);
+			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 2);
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual([evidence.published, evidence.registry.state, evidence.registry.problems], [true, "checked", []]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	// Bug 444: a version that is still missing after the whole wait is "published, check pending" (exit 3), not a failed publish.
+	name: "bug 444: a version still missing after the wait ends with exit 3 and says not to publish again",
+	run: async ({ releasePublish, REGISTRY_TRIES, REGISTRY_INTERVAL_MS }) => {
+		const f = fake({ captured: doc(), statuses: [] });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 3);
+			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 2);
+			strictEqual(f.calls.filter((c) => c[0] === "fetch").length, REGISTRY_TRIES);
+			// It waits between reads and ends right after the last read; the first line says the publish is done and how long it waited.
+			strictEqual(f.waitedMs(), (REGISTRY_TRIES - 1) * REGISTRY_INTERVAL_MS);
+			ok(f.waitedMs() > 13.5 * 60_000, `waited ${f.waitedMs()} ms`);
+			ok(f.errs[0]!.includes("발행은 끝났습니다") && f.errs[0]!.includes(`약 ${Math.round(f.waitedMs() / 60_000)}분`), f.errs.join(" | "));
+			ok(f.errs.includes("release-publish: registry_pending $"), f.errs.join(" | "));
+			ok(!f.errs.some((line) => line.includes("registry_unavailable")), f.errs.join(" | "));
+			ok(f.errs.some((line) => line.includes("다시 발행하지 마세요") && line.includes("bun scripts/release-publish.ts --verify-published")), f.errs.join(" | "));
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual([evidence.published, evidence.registry], [true, { state: "pending", tries: REGISTRY_TRIES, lastStatus: 404, problems: [] }]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	// Bug 444: a failed registry read after a successful publish is "not visible yet", not the end of the command.
+	name: "bug 444: a registry read that throws after the publish keeps waiting",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(), fetchErrors: 2, statuses: [200] });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 0, f.errs.join(" | "));
+			strictEqual(f.calls.filter((c) => c[0] === "fetch").length, 3);
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual(evidence.registry, { state: "checked", tries: 3, problems: [] });
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+		const lost = fake({ captured: doc(), fetchErrors: 1000 });
+		try {
+			strictEqual(await releasePublish(lost.deps, { publish: true, otp: null, verifyPublished: false }), 3);
+			const evidence = JSON.parse(readFileSync(join(lost.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			strictEqual(evidence.registry.lastStatus, "fetch_error");
+		} finally {
+			rmSync(lost.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	// Bug 444: --verify-published finishes the after-publish check later without npm, the install gate or a new publish.
+	name: "bug 444: --verify-published checks the registry only and keeps the publish record",
+	run: async ({ releasePublish }) => {
+		const cases: [Parameters<typeof fake>[0], number, string | null][] = [
+			[{ statuses: [404, 200] }, 0, null],
+			[{ statuses: [200], registry: manifest({ _resolved: "file:x.tgz" }) }, 1, "location_field $._resolved"],
+			[{ statuses: [] }, 3, "registry_pending $"],
+		];
+		for (const [options, code, expected] of cases) {
+			const f = fake(options);
+			const record = join(f.root, `.omo/evidence/release/${VERSION}/publish.json`);
+			writeFileSync(record, "{\"published\":true}\n");
+			try {
+				strictEqual(await releasePublish(f.deps, { publish: false, otp: null, verifyPublished: true }), code, f.errs.join(" | "));
+				ok(f.calls.every((c) => c[0] === "fetch"), JSON.stringify(f.calls));
+				if (expected !== null) ok(f.errs.includes(`release-publish: ${expected}`), f.errs.join(" | "));
+				else deepStrictEqual(f.errs, []);
+				// A check-only run never claims that it published.
+				ok(![...f.errs, ...f.outs].some((line) => line.includes("발행은 끝났습니다") || line.includes("발행, ")), [...f.errs, ...f.outs].join(" | "));
+				if (code === 1) strictEqual(f.errs[0], "release-publish: 레지스트리 메타데이터 검사가 실패했습니다");
+				if (code === 0) ok(f.outs.at(-1)!.endsWith("레지스트리 메타데이터 검사 통과"), f.outs.join(" | "));
+				strictEqual(readFileSync(record, "utf8"), "{\"published\":true}\n");
+				const verify = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/verify.json`), "utf8"));
+				strictEqual(verify.registry.state, code === 3 ? "pending" : "checked");
+			} finally {
+				rmSync(f.root, { recursive: true, force: true });
+			}
+		}
+		const changed = fake({ tamper: true });
+		try {
+			strictEqual(await releasePublish(changed.deps, { publish: false, otp: null, verifyPublished: true }), 1);
+			strictEqual(changed.calls.length, 0);
+			ok(changed.errs[0]!.startsWith("release-publish: tarball_changed"), changed.errs.join(" | "));
+		} finally {
+			rmSync(changed.root, { recursive: true, force: true });
 		}
 	},
 }];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "scripts/release-publish.ts", anchor: "export function parseArgs(", lines: 15 },
+	{ file: "scripts/release-publish.ts", anchor: "export function parseArgs(" },
 	{ file: "scripts/release-publish.ts", anchor: "export function stringLeaves(", lines: 12 },
 	{ file: "scripts/release-publish.ts", anchor: "export function manifestProblems(", lines: 10 },
 	{ file: "scripts/release-publish.ts", anchor: "export function publishDocumentProblems(", lines: 19 },
-	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(", lines: 69 },
+	{ file: "scripts/release-publish.ts", anchor: "export async function checkRegistry(" },
+	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(" },
 	{ file: "scripts/release-publish.ts", anchor: "export async function defaultExec(", lines: 5 },
 	{ file: "scripts/release-publish.ts", anchor: "export function defaultDeps(" },
 ];

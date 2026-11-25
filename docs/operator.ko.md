@@ -346,7 +346,11 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
         - 직전 정상 버전은 npm `latest` 태그부터 내려가며 새 버전보다 낮고 `scripts/release-broken-versions.json`에 없는 가장 높은 발행 버전입니다. 발행한 버전이 고장으로 확인되면 버그 번호와 함께 이 파일에 넣습니다.
         - 하나라도 실패하면 발행하지 않고 종료 코드 1로 끝납니다. 결과는 `.omo/evidence/release-gate/<버전>/`에 있습니다(요약 1개와 검사별 파일, 실패한 검사는 업데이트 로그와 오류 로그 줄 포함). `publish.json`의 `installGate`에도 적습니다.
         - tarball 하나에 이 검사만 하려면 `bun scripts/fresh-install-check.ts --release-gate --candidate <tgz>`를 실행합니다.
-      - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 읽어(최대 10분) 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
+      - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 15초마다 최대 약 20분 동안 읽어, 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
+      - npm이 발행을 받아들이는 것과 레지스트리에 버전이 보이는 것은 다른 단계입니다(버그 444). 1.2.1-beta는 발행 뒤 약 13분 30초 만에 레지스트리에 보였습니다. 기다린 뒤에도 레지스트리에 버전이 보이지 않으면 스크립트는 종료 코드 3(`registry_pending`)으로 끝납니다. 발행은 끝났고 발행 뒤 검사만 끝나지 않은 상태입니다. 다시 발행하지 않습니다.
+        - 몇 분 뒤 `bun scripts/release-publish.ts --verify-published`를 실행합니다. 이 명령은 발행 뒤 검사만 합니다. npm을 부르지 않고 설치 검사도 하지 않습니다. 결과는 `publish.json` 옆의 `verify.json`에 쓰고, `publish.json`은 그대로 둡니다.
+        - 종료 코드는 0(검사 통과), 1(검사 실패), 3(아직 보이지 않음, 나중에 다시 실행)입니다.
+        - "발행은 끝났습니다" 뒤의 종료 코드 1도 발행은 끝났다는 뜻입니다. 이때도 다시 발행하지 않습니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
    5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
