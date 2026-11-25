@@ -9,7 +9,7 @@ import { tildeHome } from "../../src/security/terms.ts";
  * breaks the security check of test:all. test/preload.ts wraps Bun.spawn and Bun.spawnSync with guardSpawn for every
  * `bun test` run, so such a spawn throws before the child starts.
  */
-export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts"] as const;
+export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts", "test/fixtures/bug-fix-schedule-gateway.ts"] as const;
 
 /** The account's home from the user database, which a test's HOME variable cannot change. */
 export function accountHome(): string {

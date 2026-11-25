@@ -325,7 +325,11 @@ Each production deployment (npm publication and update after the `main` merge, o
         - The previous good version is the newest published version, counting down from the npm `latest` tag, that is lower than the new version and is not in `scripts/release-broken-versions.json`. When a published version turns out to be broken, add it to that file with its bug number.
         - If a part fails, the script does not publish and ends with exit code 1. The results are in `.omo/evidence/release-gate/<버전>/` (one summary and one file per part, with the update and error log lines of a failed part), and `publish.json` lists them under `installGate`.
         - To run only this check on a tarball, run `bun scripts/fresh-install-check.ts --release-gate --candidate <tgz>`.
-      - After the publish, it reads `zigmini@<버전>` from the registry (up to 10 minutes) and checks the same fields and the `dist.shasum`. It writes the results to `.omo/evidence/release/<버전>/publish.json`.
+      - After the publish, it reads `zigmini@<버전>` from the registry every 15 seconds for up to about 20 minutes, and checks the same fields and the `dist.shasum`. It writes the results to `.omo/evidence/release/<버전>/publish.json`.
+      - npm accepting the publish and the registry showing the version are two steps (bug 444). The registry showed 1.2.1-beta about 13.5 minutes after the publish. If the registry still doesn't show the version after the wait, the script ends with exit code 3 (`registry_pending`). The publish is done, but the after-publish check isn't. Do not publish again.
+        - A few minutes later, run `bun scripts/release-publish.ts --verify-published`. It runs only the after-publish check: no npm call and no install check. It writes `verify.json` next to `publish.json` and keeps `publish.json` as it is.
+        - It ends with exit code 0 (check passed), 1 (a check failed) or 3 (still not shown; run it again later).
+        - Exit code 1 after "발행은 끝났습니다" (the publish is done) also means that the publish is done. Do not publish again there either.
       - To run only the checks (no publish), run `bun scripts/release-publish.ts` without arguments.
    4. Check that `npm view zigmini@<버전> version` prints the new version.
    5. Attach the same APK (`assets/android/zigmini.apk`) to the GitHub Pre-release `v<버전>`.

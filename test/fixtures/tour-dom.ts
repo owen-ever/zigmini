@@ -3,7 +3,9 @@
  * browser - a selector matcher for the selectors the tour uses, capture/bubble dispatch, focus with the inert and
  * disabled rules, rect-based elementFromPoint with stacking, and queued timers and frames the test flushes by hand.
  * tourPage() builds the parts of web/index.html the tour touches with app-like handlers: a click on #rotate-session
- * counts as the risky action, Enter in #input counts as a send, a sidebar row click re-draws the rows like app.js.
+ * counts as the risky action, Enter in #input counts as a send, a sidebar row click re-draws the rows like app.js, and a
+ * double-click on #owner-profile opens the nickname field like web/profile.js editNickname (Enter or leaving it saves,
+ * Escape keeps the old name). On the phone the sidebar foot shows only in the drawer of the profile step, as in style.css.
  */
 export type Rect = { left: number; top: number; right: number; bottom: number };
 export type Listener = (event: FakeEvent) => void;
@@ -346,6 +348,10 @@ export function press(doc: FakeDocument, el: FakeEl, key: string, shift = false)
 	return { down, up };
 }
 
+export function dblclick(doc: FakeDocument, el: FakeEl): FakeEvent {
+	return doc.dispatch(el, new FakeEvent("dblclick"));
+}
+
 export function typeText(doc: FakeDocument, el: FakeEl, text: string): FakeEvent {
 	el.value += text;
 	return doc.dispatch(el, new FakeEvent("input"));
@@ -364,11 +370,13 @@ export interface TourPage {
 	readonly agents: FakeEl;
 	readonly settings: FakeEl;
 	readonly inbox: FakeEl;
+	readonly ownerProfile: FakeEl;
 	readonly rows: () => FakeEl[];
 	readonly rotated: () => number;
 	readonly sent: () => string[];
 	readonly selected: () => string[];
 	readonly editorOpened: () => number;
+	readonly nicknames: () => string[];
 }
 
 const box = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
@@ -387,7 +395,7 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 		if (text) el.text = text;
 		return el;
 	};
-	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0 };
+	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0, nicknames: [] as string[] };
 
 	const app = make("div", "", "app dev-hidden", full);
 	const sidebar = make("aside", "", "sidebar", phone ? box(0, 0, 320, 500) : box(0, 0, 512, 900));
@@ -413,7 +421,36 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	agentGroup.append(make("div", "", "section-label", null, "에이전트"), agentList);
 	section.append(convList, agentGroup);
 	const foot = make("footer", "", "sidebar-foot", phone ? box(0, 440, 320, 500) : box(0, 820, 512, 900));
-	foot.append(make("div", "", "me-name agent-name", box(300, 840, 400, 860), "Zig"));
+	if (phone) foot.visibleIf = () => doc.body.getAttribute("data-tour-step") === "profile";
+	const ownerProfile = make("div", "owner-profile", "me", phone ? box(8, 444, 160, 496) : box(8, 828, 256, 892));
+	const ownerName = make("div", "", "me-name", phone ? box(48, 450, 150, 470) : box(56, 836, 250, 856), "Me");
+	ownerProfile.append(ownerName);
+	let nickname = "Me";
+	ownerProfile.addEventListener("dblclick", () => {
+		if (ownerName.querySelector("input")) return;
+		const field = make("input", "", "me-name-input", ownerName.rect);
+		field.value = nickname;
+		let done = false;
+		const finish = (save: boolean) => {
+			if (done) return;
+			done = true;
+			if (save) {
+				nickname = field.value;
+				counters.nicknames.push(nickname);
+			}
+			ownerName.replaceChildren();
+			ownerName.text = nickname;
+		};
+		field.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") { event.preventDefault(); finish(true); }
+			else if (event.key === "Escape") { event.preventDefault(); finish(false); }
+		});
+		field.addEventListener("focusout", () => finish(true));
+		ownerName.text = "";
+		ownerName.replaceChildren(field);
+		field.focus();
+	});
+	foot.append(ownerProfile, make("div", "", "me-name agent-name", box(300, 840, 400, 860), "Zig"));
 	const status = make("section", "work-status", "work-status", null);
 	status.append(make("button", "status-back", "ws-back", null, "back"));
 	sidebar.append(section, status, foot);
@@ -482,8 +519,9 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	app.append(sidebar, chat, inbox, settings, agents, manual);
 	doc.body.append(app);
 	return {
-		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, toggleSettings, agents, settings, inbox,
+		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, toggleSettings, agents, settings, inbox, ownerProfile,
 		rows: () => doc.querySelectorAll("#conv-list li, #agent-list li[data-conv]"),
 		rotated: () => counters.rotated, sent: () => [...counters.sent], selected: () => [...counters.selected], editorOpened: () => counters.editorOpened,
+		nicknames: () => [...counters.nicknames],
 	};
 }

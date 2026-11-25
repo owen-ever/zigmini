@@ -71,7 +71,8 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport } from "./usage.ts";
+import { createUsageReport, weeklyReset } from "./usage.ts";
+import { BUG_FIX_ACCOUNT, BUG_FIX_SCHEDULE_PATH, BugFixSchedule } from "./bug-fix-schedule.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts";
@@ -452,6 +453,13 @@ const omoCheck = new OmoCheckScheduler(store, {
 	sessionDir: config.omoSessionDir,
 	token: omoToken,
 	dispatch: (id) => { void work.dispatch(id).catch((error) => console.error("omo check dispatch:", error)); },
+});
+const bugFixSchedule = new BugFixSchedule({
+	store,
+	timeZone: config.timeZone,
+	weeklyReset: (now) => weeklyReset({ dir: agentDir() }, BUG_FIX_ACCOUNT.provider, BUG_FIX_ACCOUNT.name, now),
+	deliver: (input) => hub.dispatchDecisionMain(input),
+	publish: (event) => hub.publishStored(event),
 });
 const decisions = new DecisionService(store, {
 	liveBinding: (decision) => hub.decisionLiveBinding(decision),
@@ -924,6 +932,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}));
 		if (response) return response;
 	}
+	if (url.pathname === BUG_FIX_SCHEDULE_PATH) {
+		const response = await bugFixSchedule.handle(req, trusted, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "bug-fix-schedule.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
 	if (url.pathname === MAIN_GOAL_PATH) {
 		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
 			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
@@ -1246,6 +1260,7 @@ function tickReminders(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
+	void bugFixSchedule.tick(Date.now()).catch((error) => console.error("bug-fix schedule:", error));
 }
 const reminderTick = setInterval(tickReminders, config.reminderTickMs);
 tickReminders();

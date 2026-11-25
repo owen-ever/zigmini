@@ -223,6 +223,8 @@ const STRINGS = [
 	["approval.multiSelect", " (multiple choices allowed)", " (여러 개 선택 가능)"],
 	["approval.otherPlaceholder", "Type your own (optional)", "직접 입력 (선택)"],
 	["approval.otherFor", "{question} – type your own", "{question} 직접 입력"],
+	["approval.lockedByChoice", "A choice is picked, so you can't type your own answer. You can still add a note.", "선택지를 골라서 직접 입력은 막혔습니다. 덧붙일 말은 쓸 수 있습니다."],
+	["approval.lockedByText", "You typed your own answer, so the choices are off. Clear it to pick a choice.", "직접 입력을 써서 선택지는 막혔습니다. 입력을 지우면 다시 고를 수 있습니다."],
 	["approval.commentPlaceholder", "Anything to add (optional)", "덧붙일 말 (선택)"],
 	["approval.comment", "Anything to add", "덧붙일 말"],
 	["approval.answerInput", "Answer", "답변 입력"],
@@ -455,6 +457,9 @@ const STRINGS = [
 	["settings.mainGoal.title", "Automatic continuation (goal)", "자동 계속(goal)"],
 	["settings.mainGoal.summary", "When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.",
 		"켜면 메인이 목표(goal)를 정하고 입력 없이 이어서 일할 수 있습니다. 끄면 메인은 목표를 정하거나 바꾸지 못하고, 긴 일은 작업으로 넘깁니다. 작업은 어느 쪽이든 목표를 씁니다."],
+	["settings.bugFixSchedule.title", "Scheduled bug fixes", "정기 버그 수정"],
+	["settings.bugFixSchedule.summary", "When on, on the day after the Claude default account's weekly usage resets, the gateway asks main at 10:00 to fix the three most important bugs, if no work is running. While works run, it checks every hour until 23:00, then skips that week.",
+		"켜면 Claude 기본 계정의 주간 사용량이 초기화된 다음날 10:00에, 진행 중인 작업이 없을 때 게이트웨이가 메인에게 중요한 버그 3개를 고치라고 지시합니다. 작업이 있으면 23:00까지 한 시간마다 다시 확인하고, 그래도 남아 있으면 그 주는 건너뜁니다."],
 	["settings.gc.title", "Cleanup", "정리"],
 	["settings.gc.selectAll", "Select all", "전체 선택"],
 	["settings.gc.list.label", "Cleanup candidates", "정리 후보"],
@@ -467,7 +472,7 @@ const STRINGS = [
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in seven steps.", "앱의 주요 기능을 7단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again in eight steps.", "앱의 주요 기능을 8단계로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)
