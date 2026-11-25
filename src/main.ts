@@ -278,7 +278,7 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv"), omo: () => omo }),
+		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },

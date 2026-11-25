@@ -1,0 +1,41 @@
+# bun test test/unit/usage-command.test.ts -t 'bug 433|off macOS' on origin/dev e2009e2d src/usage.ts (before the fix), clean env
+TypeError: deps.omo is not a function. (In 'deps.omo()', 'deps.omo' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/usage-direct-775360ff/src/usage.ts:378:56)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/usage-direct-775360ff/test/unit/usage-command.test.ts:144:22)
+(fail) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [1.49ms]
+158 | 		const dir = agentDir(AUTH_CLI);
+159 | 		mkdirSync(join(dir, "anthropic-subscription-claude", DIR_1), { recursive: true });
+160 | 		writeFileSync(join(dir, "anthropic-subscription-claude", DIR_1, ".credentials.json"), cliSecret(CLAUDE_TOKEN, NOW + 60_000));
+161 | 		const store = keychain({});
+162 | 		const rows = await collectUsage(AUTH_CLI, null, NOW, { dir, endpoints, platform: "linux", keychain: store.read });
+163 | 		expect(rows.map((row) => [row.slot, row.status, row.detail ?? null])).toEqual([["work", "ok", null], ["home", "failed", "토큰 없음"]]);
+                                                                              ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+      "work",
+-     "ok",
+-     null,
++     "failed",
++     "알 수 없음",
+    ],
+    [
+      "home",
+      "failed",
+-     "토큰 없음",
++     "알 수 없음",
+    ],
+  ]
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/usage-direct-775360ff/test/unit/usage-command.test.ts:163:73)
+(fail) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [0.68ms]
+
+ 0 pass
+ 19 filtered out
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [20.00ms]
