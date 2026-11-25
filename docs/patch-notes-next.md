@@ -502,7 +502,7 @@
   | `test/mutation/gc.test.ts` | 842751704 | `src/housekeeping/collectors/omo-version.ts` `if (entries === null) return [];` 삭제 |
   | `test/mutation/mutation-runner.test.ts` | 1114122546 | `scripts/mutation-run.ts` `chownSync(temp, process.getuid!(), process.getgid!());`의 `!` 제거(버그 276과 같은 비-null 단언 종류일 수 있음, 추정) |
   | `test/mutation/security-check.test.ts` | 932132840 | `src/security-check.ts` `this.memory.set(record.state.id, record);` 삭제 |
-  | `test/mutation/tour-web.test.ts` | 1860958640 | `web/tour.js` 포커스 순환 조건의 논리 뒤집기 |
+  | `test/mutation/tour-web.test.ts` | 1860958640 | `web/tour.js` 포커스 순환 조건의 논리 뒤집기(`switchMode`의 `&&`→`\|\|`). 작업 08362dce가 감시 가드를 더해 고침: 이 변이를 직접 적용하면 고치기 전 가드는 모두 통과하고, 고친 뒤에는 "T23-B3 sidebar step" 가드가 잡음(확인됨) |
 
 - **release-pack(확인됨, 환경):** `test/mutation/release-pack.test.ts`(시드 1895586028)의 대조 실행이 `Executable not found in $PATH: "npm"`으로 실패했습니다. 합의대로 깨끗한 `env -i` 환경의 PATH(`~/.bun/bin:/usr/bin:/bin:/usr/sbin:/sbin`)로 돌렸고, 이 PATH에는 npm이 없습니다. 같은 시험은 일반 환경의 `test:all`에서는 통과합니다. 뮤테이션 실행 환경의 PATH 규칙을 정할 일입니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 해당 시드에서 실패합니다. 제품 동작 영향은 없습니다(추정).

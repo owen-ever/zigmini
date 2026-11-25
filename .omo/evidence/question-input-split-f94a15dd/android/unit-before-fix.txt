@@ -1,0 +1,4 @@
+QuestionInputSplitGuardTest > chatCardSplitsChoicesFromTheTypedAnswerPerQuestion FAILED
+QuestionInputSplitGuardTest > inboxAnswerFieldsFollowTheSameSplit FAILED
+QuestionInputSplitGuardTest > sendingKeepsTheAnswerShape FAILED
+6 tests completed, 3 failed
