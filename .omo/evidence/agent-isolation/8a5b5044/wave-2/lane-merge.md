@@ -202,3 +202,77 @@ Run on HEAD 6c9a677a plus this file, and again on its final text before the comm
   housekeeping log, the running gateway's own data files, and git-guard pass records of this session's git commands); none is a test
   home. No file under ~/.zigmini/data was opened.
 - `.omo/evidence/agent-collaboration-292/**/f3-receipts.jsonl`: unchanged (git status clean apart from this file); no attachment model-logs.
+
+## Semantic conflict 2: resolution (QA-T09-H/F Anthropic Messages deferred tool)
+
+Start HEAD `4d43e982`, clean. Engine: the same candidate manifest at HEAD (sha256 `f7083597...`, order t02, t03, t05, t07, t08, t09, t11,
+t10, t13), built by `buildEngineClone` on an owned APFS clone (`cp -cR`) of the shared E2 engine (the shared folder was only read).
+No engine patch and no manifest changed in this step.
+
+### Evidence on the merged engine (probe suite, not committed)
+
+A temporary suite with the same setup as `agent-tool-provider.contract.inproc.ts` (copied, then moved out of the worktree and trashed) ran
+`h.session.executeTool(<deferred>, {}, { activateInactiveTool: true })` for each case. Run 1 failed only in case (b), at the test's own
+`grant()` (`tool_request_invalid`: `get_goal` is not in `CARD_OPERATIONS`, so the card had no operation; the catalog row's operation is `self`).
+Run 2 (that operation supplied) passed 3/3:
+
+| Case | Session | Grant of the deferred tool | Result | Ran | Active after |
+| --- | --- | --- | --- | --- | --- |
+| a | registered agent (governed) | none | `inactive_tool:Tool get_goal is registered but inactive` | no | no |
+| b | registered agent (governed) | owner grant (catalog operation `self`) pushed by the Hub | lazily activated and ran (`{"goal": null}`); also declared on the wire | yes | yes |
+| main | `zgw_role: main`, no external authority | n/a | ran | yes | yes |
+| work | `zgw_role: work`, no external authority | n/a | ran | yes | yes |
+
+Confirmed (by the runs and the traced path `executeTool` -> `_activateLazyTool` -> `setActiveToolsByName`, t10 hunk -> agent-control
+`installActiveTools(..., () => activeTools())`, where `activeTools()` = base tools + `grantedNames()` + `requestable()`):
+a granted deferred tool is still lazily activated and run; an ungranted one is refused before any execution. So todo 10 has no
+regression here, and the t10 activation fence and the t09 permission gate enforce the same invariant (no run without the grant). Only
+the refusal point differs: on the merged engine the agent's own active set refuses first.
+
+### Plan acceptance (quoted from `.omo/plans/agent-isolation-review-20261114.md`)
+
+- Todo 9 acceptance: "grant 없는 native search/image declaration·암묵적 검색 요청·host 저장이 없다. 거부 오류가 wire 송신 0으로 이어진다.
+  metadata discovery는 실행 권한을 만들지 않는다."
+- QA-T09-H: "허가된 OpenAI/Anthropic 및 opt-in provider payload를 실제 runner+scripted transport에서 확인한다."
+- QA-T09-F: "tools 빈 목록, model switch/fallback, hook 오류, revoke 직전 송신, image 저장 실패를 주입한다."
+- QA-T09-A: "Google config.tools, OpenRouter/Moonshot/Z.ai, native tool search, opt-in bash 변환으로 로컬 active 필터를 우회하지 못한다. ..."
+- BC6 provider: "... native 변형은 coverage P01~P10의 정확한 논리 등록에 결속한다. 분리할 수 없는 intrinsic 검색은 권한 없을 때 명시적으로
+  거부하며 모델을 교체하지 않는다. ..."
+
+None of these names the permission gate as the required refusal point. They require that discovery creates no execution authority and
+that native tool search cannot get around the local active filter. On the merged engine the local active filter is exactly what refuses
+the ungranted deferred tool. So the plan requires the invariant "not run without the grant", not the permission-gate path. This is not
+an operator decision.
+
+### Test change (`test/contract/agent-tool-provider.contract.inproc.ts`)
+
+- The ungranted deferred tool must be refused before any execution, at either gate: `inactive_tool:` (t10 active set) or
+  `blocked:...(permission_pending|agent_tool_denied)` (permission gate), and it must not be in `getActiveToolNames()` afterwards.
+- New, so the case is not weaker: the owner grants that same tool and the Hub pushes the policy; it must then run (`"ran"`). The owner
+  revokes it and the Hub pushes again; it must be refused again before execution and be inactive.
+- `grant()` takes the catalog operation (`CATALOG` builtin row, first operation) for a card tool not in `CARD_OPERATIONS`; the listed
+  values are unchanged.
+- Fail-first: the old assertion fails on the merged engine with identical inputs (runs 1 and 2 above in this file); the new one passes on
+  it. No production code changed, so there is no production fail-first pair.
+
+### Re-runs (clean env -i, heavy slot, foreground, perl alarm; engine env as above)
+
+| Command | Result |
+| --- | --- |
+| `bun test test/contract/agent-tool-engine.contract.test.ts` | exit 0; outer 5 pass; inner engine 22/22, authority boundary 9/9, restricted exec 11/11, network 8/8, provider 6/6. Provider evidence `QA-T09-H/F/P02-P09-P10`: deferred `get_goal`, deferredRun `inactive_tool`, grantedDeferredRun `ran` |
+| `bun test test/contract/agent-code-tools.contract.test.ts` (T10_TYPESCRIPT_PACKAGE: APFS copy of Bun cache typescript 6.0.3; T10_AST_GREP_SG: ast-grep 0.45.0 by the clone's skill install.sh `--method=github` in an isolated home, sg sha256 `92b5c91b...`, same as the t10 lane; short TMPDIR) | 3 pass; T10_REAL_ENGINE readers 5, outsideRefused 1, releases 8; T10_REAL_AST searchFiles 3, outsideRefused 3, ungrantedRefused 2, releases 7; T10_TOOL_CHANGED changedRuns 0, staleRuns 0, regrantedRuns 1 |
+| `bun test test/contract/agent-terminal-handles.contract.test.ts` | 8 pass |
+| `bun test test/unit/agent-isolation-t09.test.ts test/unit/agent-isolation-t10.test.ts test/unit/engine-boundary.test.ts` (guards load through them) | 40 pass, 0 fail |
+| `bunx tsc --noEmit` (TypeScript 7.0.2 from the APFS copy of the main checkout's node_modules, same bun.lock) | exit 0 |
+| `bun run test:mutation agent-isolation-t10` (fresh random seed) | seed 1255088511, sample 24 (candidates 56 code + 25 exposure), killed 24/24, survivors 0; 8 mutants in `host/omo-bridge/agent-control.ts` (the agent active-set fence). Evidence `wave-2/mutation-runs/seed-1255088511.json` |
+
+Free disk before each heavy command 40-51 GiB; fseventsd RSS 5-12 MB.
+
+### Cleanup receipt (this step)
+
+- Trashed: the owned temp root under `$TMPDIR` (engine clone, probe suite, logs, scan index), the owned short root under `/tmp`
+  (TMPDIR of the T10 run, TypeScript copy, ast-grep install home and sg), and the APFS copy of node_modules in the worktree. Left: 0.
+- Processes left: 0. Launchd test labels: 0.
+- `~/.zigmini` files newer than the run marker, heavy-slots excluded: 8, all production or session state written by the running gateway
+  and this session (gateway, bridge and housekeeping logs, the gateway's own data files, git-guard state). None is a test home. Listed by
+  name only; nothing under `~/.zigmini/data` was opened.

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { agentToolKey } from "../../src/agent/tool-catalog.ts";
+import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
 import { boundEngineCommand, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
 import { guardedFetch, object, OWNER, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
 import { nativeEntries, PNG_BYTES, startProviderCapture, type ProviderCapture } from "../fixtures/provider-capture.ts";
@@ -40,8 +40,9 @@ const CARD_OPERATIONS: Record<string, string> = { generate_image: "generate", ba
 function grant(tool: string): void {
 	const known = agentToolKey(tool);
 	if (known) { h.store.toolPermissions.ownerGrant(AGENT, { operationId: randomUUID(), toolName: tool, operations: [...known.operations] }, OWNER); return; }
+	const operation = CARD_OPERATIONS[tool] ?? CATALOG.find((entry) => entry.exposedName === tool && entry.sourceKind === "builtin")?.operations[0];
 	const request = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: "t09-card",
-		logicalCallId: `t09-${tool}-${randomUUID()}`, sourceToolCallId: `t09-${tool}`, operation: CARD_OPERATIONS[tool]!, args: { tool }, scope: null,
+		logicalCallId: `t09-${tool}-${randomUUID()}`, sourceToolCallId: `t09-${tool}`, operation: operation!, args: { tool }, scope: null,
 		toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: tool, registrationDigest: "legacy:unbound" } });
 	h.store.answerAgentToolDecision(request.decisionId, { expectedRevision: h.store.getDecision(request.decisionId)!.revision, submissionId: randomUUID(), mode: "answer",
 		response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
@@ -199,13 +200,25 @@ test("QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants f
 		expect(declared.filter((type) => type.startsWith("web_search_"))).toEqual(["web_search_20250305"]);
 		expect(declared.filter((type) => type.startsWith("bash_"))).toEqual(["bash_20250124"]);
 		expect(declared.filter((type) => type.startsWith("tool_search_tool_"))).toEqual(["tool_search_tool_bm25_20251119"]);
-		// Discovery is not execution: a deferred schema the native search can find still runs only under its own grant.
+		// Discovery is not execution: a deferred schema the native search can find still runs only under its own grant (todo 9 acceptance:
+		// metadata discovery creates no execution authority). Without the grant, lazy activation is refused before any execution: by the
+		// agent's own active set (todo 10) or, on an engine without that fence, at the permission gate. With the grant it activates and runs.
 		const deferred = (all.sent[0]!.tools as Json[]).find((tool) => tool.defer_loading === true && typeof tool.name === "string"
 			&& ((object(tool.input_schema).required as unknown[] | undefined) ?? []).length === 0);
 		expect(deferred).toBeDefined();
-		const discovered = await h.session.executeTool(String(deferred!.name), {}, { activateInactiveTool: true }).then(() => "ran", (error: { code?: string; message?: string }) =>
+		const name = String(deferred!.name);
+		const start = () => h.session.executeTool(name, {}, { activateInactiveTool: true }).then(() => "ran", (error: { code?: string; message?: string }) =>
 			`${error.code}:${error.message}`);
-		expect(discovered).toMatch(/^blocked:.*(permission_pending|agent_tool_denied)/);
+		const discovered = await start();
+		expect(discovered).toMatch(/^(inactive_tool:|blocked:.*(permission_pending|agent_tool_denied))/);
+		expect(h.session.getActiveToolNames()).not.toContain(name);
+		grant(name);
+		await push();
+		expect(await start()).toBe("ran");
+		revoke(name);
+		await push();
+		expect(await start()).toMatch(/^(inactive_tool:|blocked:.*(permission_pending|agent_tool_denied))/);
+		expect(h.session.getActiveToolNames()).not.toContain(name);
 		// Only web_search granted: the other two are gone; nothing granted: none.
 		revoke("bash");
 		revoke("tool_search");
@@ -214,7 +227,7 @@ test("QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants f
 		revoke("web_search");
 		await push();
 		expect(nativeEntries((await turn()).sent[0]!)).toEqual([]);
-		evidence.push({ id: "QA-T09-H/F/P02-P09-P10", granted: declared, deferredRun: discovered.split(":")[0], afterRevoke: [] });
+		evidence.push({ id: "QA-T09-H/F/P02-P09-P10", granted: declared, deferred: name, deferredRun: discovered.split(":")[0], grantedDeferredRun: "ran", afterRevoke: [] });
 	} finally { delete process.env.PI_ANTHROPIC_BASH; }
 }, 180_000);
 
