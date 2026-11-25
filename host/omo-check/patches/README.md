@@ -1,5 +1,35 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 3: one init-deep run claim per repository (bug 430, work 754acd35)
+
+Manifest revision 3 builds `5.1.79-zgw.3` from the same pins. Only `omo-5.1.79-init-deep-advisor.patch` changes (still one
+replace block in `omo-ai/plugin/extensions/omo.js`), so only that file's patched hash changes.
+
+- Cause (CONFIRMED by code flow and the end to end test below): the revision 2 run record only said that a run had
+  started. Nothing marked a run as still in progress, so a read of the init-deep skill in another session (an explicit
+  run after the advisor's Run now, or two explicit runs) went ahead and started a second run.
+- Fix (operator decision c75567af): every read of `init-deep/SKILL.md` takes the repository's run claim, a lock file
+  `init-deep-advisor-runs/<key>.lock` in the advisor state folder (same key as the proposal record: the Git common
+  folder). It is created atomically (written to a temp file, then `link`ed) and holds the process id, a token, the
+  session id, the working tree, the HEAD and the start time. While another live session holds it, the read waits
+  (status line "Waiting for init-deep in this repository"), at most 30 minutes, checked every 2 seconds.
+- Handover: when the working tree of the waiting read has AGENTS.md and an `.omo/init-deep.json` snapshot of its own
+  HEAD written at or after the start of the run it waited for (or of its own session), the read is refused with
+  "init-deep already finished ... read those AGENTS.md files". No second run starts for the same HEAD. A waiting read
+  at another HEAD, or in another working tree of the same repository (where that result is not present), takes the
+  claim after the holder and runs.
+- Release: the holder releases at the end of a turn that left the result, at an aborted turn or a turn whose last
+  answer is an error (not when the engine retries), and at session shutdown. A claim of a dead process, or of a closed
+  session of the same engine process (its token is not live), or a broken claim file is taken over at once. A normal
+  turn end without the result keeps the claim, because the init-deep DAG path ends the main turn while its child tasks
+  still run; such a waiter stops at the time limit with "init-deep is still running" and starts nothing.
+- The holding session itself may read the skill again during its run (parallel reads share the claim). The revision 2
+  refusal of the advisor's Run now turn after an explicit run of the same HEAD stays.
+
+Guards: the same files as revision 2 (`test/unit/engine-5179-init-deep-advisor.guards.ts`, its mutation suite with 35
+named mutants). End to end: `test/contract/init-deep-run-claim.contract.test.ts` (explicit run then explicit run, and
+the advisor's Run now run then an explicit run, in two works of one repository).
+
 ## OMO 5.1.79 revision 2: init-deep advisor in child sessions and run record (bugs 429, 430, work 06a6d328)
 
 Manifest revision 2 builds `5.1.79-zgw.2` from the same pins (OMO `5.1.79`, senpi `2026.11.18-3`, thread schema 14).
