@@ -1,0 +1,9 @@
+# bun test test/unit/usage-command.test.ts -t 'bug 433|off macOS' after the fix, clean env
+(pass) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [6.01ms]
+(pass) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [1.15ms]
+
+ 2 pass
+ 23 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 2 tests across 1 file. [32.00ms]
