@@ -32,6 +32,9 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		{ name: "sync-prune-invert", pattern: /options\.prune \? \[\] : existing/g, replace: () => "options.prune ? existing : []" },
 		{ name: "sync-length-change", pattern: /length < 8|length < 10/g,
 			replace: (value) => value === "length < 8" ? "length < 7" : "length < 9" },
+		// Bug 381: back to one second for the answer of a gateway that took the connection, and raw error text in the trace.
+		{ name: "probe-budget-revert", pattern: /connected \? ANSWER_MS : CONNECT_MS/g, replace: () => "CONNECT_MS" },
+		{ name: "probe-code-filter-bypass", pattern: /\/\^\[A-Z\]\[A-Z0-9_\]\{0,31\}\$\/\.test\(code\)/g, replace: () => "true" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
 	const critical = candidates.filter(({ operator, before }) =>
 		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
@@ -39,14 +42,15 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		|| (operator === "permission-change" && before.includes("opened.mode"))
 		|| (operator === "exit-code-change" && before.includes('result.error === "empty"'))
 		|| (operator === "relational-flip" && (before.includes("input.revision > file.revision")
-			|| before.includes("clock.now() - started < 1000")))
+			|| before.includes("clock.now() - started < budget()")))
 		|| (operator === "negation-removal" && before.includes("const offline = !connected"))
 		|| (operator === "equality-flip" && before.includes('throw new ScanError(error.code === "ENOENT"'))
 		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;'))
 		|| (operator === "logical-flip" && before.includes('|| !("baselineId" in input)'))
 		|| operator === "repo-allow-bypass" || operator === "redaction-bypass" || operator === "out-overwrite"
 		|| (operator === "negation-removal" && before.includes("didScan: !options.syncHashes"))
-		|| operator === "sync-prune-invert" || operator === "sync-length-change");
+		|| operator === "sync-prune-invert" || operator === "sync-length-change"
+		|| operator === "probe-budget-revert" || operator === "probe-code-filter-bypass");
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));
