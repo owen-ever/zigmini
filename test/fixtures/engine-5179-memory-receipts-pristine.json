@@ -6,7 +6,7 @@
   "target": {
     "path": "omo-ai/plugin/extensions/omo.js",
     "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
-    "patchedSha256": "e1b0d4ef19dbd60e8efe1d27a7c42d56d4e88b8fedb715d5a9085dbbdfaaa9e8",
+    "patchedSha256": "81eb7d73090dc7daf60ae84051a95fd842ff02f786f5c4f88bb1f5a29e101fd1",
     "estimateSha256": "67f1aaf2caa6f2c255c7a997b43017eab6c4ace31e399935e4718be7a2a9d406"
   },
   "receiptSource": "var MW=\"\\x3c!-- agreement-event:\",RW=/^<!-- agreement-event: ([0-9a-f]{64}) -->$/;function NW(e){if(e.startsWith(MW))return RW.exec(e)?.[1]}"

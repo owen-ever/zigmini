@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 web/voice.js",
+  "seed": 1694223020,
+  "count": 16,
+  "candidates": 33,
+  "excluded": {},
+  "ms": 678,
+  "results": [
+    {
+      "id": "web/voice.js#negation-removal#0#if (!res.ok) return true;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\t\tif (!res.ok) return true;",
+      "after": "\t\tif (res.ok) return true;",
+      "killedBy": "ok-read-applies-the-body: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "negation-removal",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn (body !== null && typeof body === \"object\" && body.enabled === false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (!command) return false;",
+      "file": "web/voice.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (!command) return false;",
+      "after": "",
+      "killedBy": "voice-status-devices-and-nothing-do-not-need-voice: null is not an object (evaluating 'command.kind')",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body === null && typeof body === \"object\" && body.enabled === false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "file": "web/voice.js",
+      "line": 90,
+      "operator": "negation-removal",
+      "before": "\tif (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "after": "\tif (voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "killedBy": "status-line-reports-voice-first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/voice.js#logical-flip#1#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body !== null && typeof body === \"object\" || body.enabled === false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#equality-flip#1#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body !== null && typeof body !== \"object\" && body.enabled === false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#return true;",
+      "file": "web/voice.js",
+      "line": 40,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "failed-read-keeps-voice-on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return true;",
+      "file": "web/voice.js",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "failed-read-keeps-voice-on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === true);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#equality-flip#1#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) !== \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return voiceEnabledFrom(await res.json());",
+      "file": "web/voice.js",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\t\treturn voiceEnabledFrom(await res.json());",
+      "after": "",
+      "killedBy": "ok-read-applies-the-body: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (!res.ok) return true;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!res.ok) return true;",
+      "after": "",
+      "killedBy": "failed-read-keeps-voice-on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (!res.ok) return true;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!res.ok) return true;",
+      "after": "\t\tif (!res.ok) return false;",
+      "killedBy": "failed-read-keeps-voice-on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (!command) return false;",
+      "file": "web/voice.js",
+      "line": 52,
+      "operator": "boolean-flip",
+      "before": "\tif (!command) return false;",
+      "after": "\tif (!command) return true;",
+      "killedBy": "voice-status-devices-and-nothing-do-not-need-voice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#if (!command) return false;",
+      "file": "web/voice.js",
+      "line": 52,
+      "operator": "negation-removal",
+      "before": "\tif (!command) return false;",
+      "after": "\tif (command) return false;",
+      "killedBy": "tts-wake-clap-and-read-need-voice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    }
+  ],
+  "survivors": []
+}

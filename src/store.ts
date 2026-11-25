@@ -3325,6 +3325,20 @@ export class Store {
 	}
 
 	/**
+	 * Bug 427: decisions of one work that need a person now: unanswered (pending) or answered but not confirmed (needs_review).
+	 * A submitted decision was answered and waits for the engine's receipt; nobody can act on it.
+	 */
+	awaitingWorkDecisions(workId: string): number {
+		return this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')").get(workId)?.n ?? 0;
+	}
+
+	/** The decisions that hold back a work's completion: required, unresolved, not an expired unanswered question (bug 428). */
+	requiredWorkDecisionIds(workId: string): string[] {
+		return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)
+			.all(workId).map((row) => row.id);
+	}
+
+	/**
 	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
 	 */
@@ -3527,13 +3541,13 @@ export class Store {
 				throw new WorkStoreError("question_without_decision", [workId]);
 			}
 			if (status === "completed" && status !== work.status) {
-				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`).all(workId);
+				const required = this.requiredWorkDecisionIds(workId);
 				if (required.length > 0) {
 					this.db.query("UPDATE work_items SET status = 'waiting_input', status_reason = 'required_decisions_pending', updated_at = ? WHERE id = ?")
 						.run(new Date().toISOString(), workId);
 					// Commit the positive receipt and waiting_input, but not completion or its cursor.
 					// Throw only after the transaction commits, as for unresolved commands below.
-					return new WorkStoreError("required_decisions_pending", required.map((decision) => decision.id));
+					return new WorkStoreError("required_decisions_pending", required);
 				}
 			}
 			if (accepted && report.kind === "completed" && current) {

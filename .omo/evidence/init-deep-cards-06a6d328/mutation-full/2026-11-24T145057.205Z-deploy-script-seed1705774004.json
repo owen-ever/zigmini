@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 1705774004,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 42881,
+  "results": [
+    {
+      "id": "deploy.sh#statement-deletion#bun run typecheck",
+      "file": "deploy.sh",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "bun run typecheck",
+      "after": ":",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "file": "deploy.sh",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tlsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#echo \"  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다.\" >&2",
+      "file": "deploy.sh",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\techo \"  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다.\" >&2",
+      "after": "\t:",
+      "killedBy": "failed-install-stops-before-checks-and-docker"
+    },
+    {
+      "id": "deploy.sh#constant-change#if healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "file": "deploy.sh",
+      "line": 130,
+      "operator": "constant-change",
+      "before": "\tif healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "after": "\tif healthy 60; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#relational-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "relational-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -gt \"$1\" ]; then return 1; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#constant-change#if [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "file": "deploy.sh",
+      "line": 54,
+      "operator": "constant-change",
+      "before": "\t\tif [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "after": "\t\tif [ $((waited / 60)) -gt \"$shown\" ]; then",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    }
+  ],
+  "survivors": []
+}

@@ -45,8 +45,11 @@ export interface WorkQuestionSummary {
 	readonly questions: string[];
 }
 
+/** A question card lists its question texts; an extension dialog card (select, confirm, input, editor) its title. */
 export function summarizeQuestion(decision: Decision): WorkQuestionSummary {
-	const questions = record(decision.payload) && Array.isArray(decision.payload.questions) ? decision.payload.questions : [];
+	const payload = record(decision.payload) ? decision.payload : null;
+	const questions = Array.isArray(payload?.questions) ? payload.questions
+		: decision.method !== "question" && typeof payload?.title === "string" ? [{ question: payload.title }] : [];
 	return {
 		decision_id: decision.id, work_id: decision.workId ?? "", status: decision.status,
 		questions: questions.slice(0, MAX_LISTED).map((q: QuestionLike) => clip(typeof q?.question === "string" ? q.question : String(q?.header ?? ""))),
@@ -56,11 +59,15 @@ export function summarizeQuestion(decision: Decision): WorkQuestionSummary {
 /**
  * Bug 368: the questions field of zgw_work_get. Main sees each question the work asked, whether it is still open, and
  * the user's answer, newest first and size-capped so a long work does not grow the tool result without limit.
+ * Bug 428: extension dialog cards (Init-deep, git guard, ...) are listed too, with their method and reason, and a card
+ * that holds back the work's completion (`blocking`, the store's required unresolved ids) is always listed first.
  */
-export function workQuestions(decisions: readonly Decision[]): Array<WorkQuestionSummary & { answer: string | null }> {
-	return decisions.filter((d) => d.method === "question" && !d.permission)
-		.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_LISTED)
-		.map((d) => ({ ...summarizeQuestion(d), answer: d.answer === null || d.answer === undefined ? null : clip(JSON.stringify(d.answer)) }));
+export function workQuestions(decisions: readonly Decision[], blocking: ReadonlySet<string> = new Set()):
+	Array<WorkQuestionSummary & { method: string; reason: string | null; blocks_completion: boolean; answer: string | null }> {
+	return decisions.filter((d) => !d.permission)
+		.sort((a, b) => Number(blocking.has(b.id)) - Number(blocking.has(a.id)) || b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_LISTED)
+		.map((d) => ({ ...summarizeQuestion(d), method: d.method, reason: d.reason, blocks_completion: blocking.has(d.id),
+			answer: d.answer === null || d.answer === undefined ? null : clip(JSON.stringify(d.answer)) }));
 }
 
 export type MainQuestionVerdict =

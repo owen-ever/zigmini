@@ -1,0 +1,237 @@
+{
+  "target": "agent tool aside (src/agent/aside-targets.ts, host/omo-bridge/agent-aside.ts)",
+  "seed": 541019286,
+  "count": 20,
+  "candidates": 171,
+  "excluded": {
+    "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);": "verify(): the first-branch delete runs only after registry.suspend(target); resolve() then refuses every later call with target_suspended before the snapshot map is read, and no API returns a suspended target to active, so the stale entry is unreachable.",
+    "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!line) return { out: \"aside_output_invalid\", session };": "execWith(): without the early return, line.slice() on undefined throws inside the following try, whose catch returns the same aside_output_invalid with the same session."
+  },
+  "ms": 2209,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (check !== \"ok\") {",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 368,
+      "operator": "equality-flip",
+      "before": "\t\tif (check !== \"ok\") {",
+      "after": "\t\tif (check === \"ok\") {",
+      "killedBy": "list_tabs suspends a known tab after an origin change and binds a new handle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (\"refused\" in request) return refuse(request.refused);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 377,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"refused\" in request) return refuse(request.refused);",
+      "after": "",
+      "killedBy": "Q15: click acts on the first element; a moved tab, missing output pre or CLI failure never acts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/aside-targets.ts#equality-flip#0#if (target.state === \"closed\") return { refused: \"target_closed\" };",
+      "file": "src/agent/aside-targets.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\t\tif (target.state === \"closed\") return { refused: \"target_closed\" };",
+      "after": "\t\tif (target.state !== \"closed\") return { refused: \"target_closed\" };",
+      "killedBy": "list_tabs suspends a known tab after an origin change and binds a new handle: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#negation-removal#0#if (!tab || typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 411,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!tab || typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "after": "\t\t\tif (tab || typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "killedBy": "list_tabs accepts no fields and uses the fixed read-authorized account script: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#logical-flip#0#if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 413,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;",
+      "after": "\t\t\tif (origin === null && isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 78
+    },
+    {
+      "id": "src/agent/aside-targets.ts#equality-flip#1#if (target.state === \"active\" && target.account === input.account && target.targetId === input.targetId &&",
+      "file": "src/agent/aside-targets.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (target.state === \"active\" && target.account === input.account && target.targetId === input.targetId &&",
+      "after": "\t\t\tif (target.state === \"active\" && target.account !== input.account && target.targetId === input.targetId &&",
+      "killedBy": "list_tabs keeps known handles on the same origin and lists owned tabs as owned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#return { out: \"aside_failed\", session };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 342,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { out: \"aside_failed\", session };",
+      "after": "",
+      "killedBy": "D5: shutdown closes the owned tabs through the live session, ends it, and starts no new one: undefined is not an object (evaluating 'result.code')",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/agent/aside-targets.ts#number-shift#2#if (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";",
+      "file": "src/agent/aside-targets.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\tif (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";",
+      "after": "\tif (/^f\\d{1,5}e\\d{2,5}$/.test(ref)) return \"frame\";",
+      "killedBy": "refs: only host main-document refs; frame refs and others are distinguished: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#logical-flip#0#if (!tab || typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 411,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!tab || typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "after": "\t\t\tif (!tab && typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "killedBy": "list_tabs skips malformed entries and falls back for missing or non-string titles: null is not an object (evaluating 'tab.targetId')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (request.operation === \"list_tabs\") return this.listTabs(ctx);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 378,
+      "operator": "equality-flip",
+      "before": "\t\tif (request.operation === \"list_tabs\") return this.listTabs(ctx);",
+      "after": "\t\tif (request.operation !== \"list_tabs\") return this.listTabs(ctx);",
+      "killedBy": "list_tabs accepts no fields and uses the fixed read-authorized account script: false == true",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#logical-flip#1#if (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 497,
+      "operator": "logical-flip",
+      "before": "\t\tif (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "after": "\t\tif (kind !== \"main\" || !snapshot && snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "killedBy": "Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#const index = snapshot.items.findIndex((item) => item.ref === request.ref);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 498,
+      "operator": "equality-flip",
+      "before": "\t\tconst index = snapshot.items.findIndex((item) => item.ref === request.ref);",
+      "after": "\t\tconst index = snapshot.items.findIndex((item) => item.ref !== request.ref);",
+      "killedBy": "Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (this.stopped) throw new Error(\"aside_adapter_stopped\");",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 301,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.stopped) throw new Error(\"aside_adapter_stopped\");",
+      "after": "",
+      "killedBy": "D5: shutdown closes the owned tabs through the live session, ends it, and starts no new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#1#if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 383,
+      "operator": "equality-flip",
+      "before": "\t\tif ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "after": "\t\tif ((request.operation === \"navigate_owned\" || request.operation !== \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "killedBy": "Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.sessionEnded(current);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 305,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.sessionEnded(current);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#const text = request.operation === \"fill\" ? request.text : null;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 495,
+      "operator": "equality-flip",
+      "before": "\t\tconst text = request.operation === \"fill\" ? request.text : null;",
+      "after": "\t\tconst text = request.operation !== \"fill\" ? request.text : null;",
+      "killedBy": "Q15: any held tool operation permits click and fill without tickets; no grant denies control: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.deps.registry.suspend(target);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 363,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.registry.suspend(target);",
+      "after": "",
+      "killedBy": "Q14: a tab replaced between check and read returns no content and suspends: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#negation-removal#0#if (!Array.isArray(out.tabs)) return refuse(\"aside_output_invalid\");",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 407,
+      "operator": "negation-removal",
+      "before": "\t\tif (!Array.isArray(out.tabs)) return refuse(\"aside_output_invalid\");",
+      "after": "\t\tif (Array.isArray(out.tabs)) return refuse(\"aside_output_invalid\");",
+      "killedBy": "list_tabs accepts no fields and uses the fixed read-authorized account script: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#return \"ok\";",
+      "file": "src/agent/aside-targets.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn \"ok\";",
+      "after": "",
+      "killedBy": "Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#return { out: parsed && typeof parsed === \"object\" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : \"aside_output_invalid\", session };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 349,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { out: parsed && typeof parsed === \"object\" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : \"aside_output_invalid\", session };",
+      "after": "\t\t\treturn { out: parsed && typeof parsed !== \"object\" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : \"aside_output_invalid\", session };",
+      "killedBy": "list_tabs accepts no fields and uses the fixed read-authorized account script: false == true",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-aside.ts#logical-flip#0#if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;",
+    "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.sessionEnded(current);"
+  ]
+}

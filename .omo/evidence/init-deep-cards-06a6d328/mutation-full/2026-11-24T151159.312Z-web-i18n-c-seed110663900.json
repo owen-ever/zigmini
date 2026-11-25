@@ -1,0 +1,187 @@
+{
+  "target": "English/Korean text of the web modules commands, wake, lastsent, workid, voice",
+  "seed": 110663900,
+  "count": 16,
+  "candidates": 53,
+  "excluded": {},
+  "ms": 1014,
+  "results": [
+    {
+      "id": "web/workid.js#statement-deletion#0#return ok ? ID_COPIED : `${ID_COPY_FAILED}: ${id}`;",
+      "file": "web/workid.js",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\treturn ok ? ID_COPIED : `${ID_COPY_FAILED}: ${id}`;",
+      "after": "",
+      "killedBy": "work-id-copy-toast-follows-the-ui-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/commands.js#statement-deletion#0#if (STATUS.has(s)) return { kind: \"status\" };",
+      "file": "web/commands.js",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\tif (STATUS.has(s)) return { kind: \"status\" };",
+      "after": "",
+      "killedBy": "commands-english-names-of-the-status-devices-and-read-commands: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "file": "web/voice.js",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "after": "\tif (status !== null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/voice.js#boolean-flip#1#return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "file": "web/voice.js",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "\treturn { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "after": "\treturn { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: true };",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };",
+      "file": "web/voice.js",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\tif (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };",
+      "after": "",
+      "killedBy": "voice-install-progress-and-retry-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "file": "web/voice.js",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\treturn { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "after": "",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/voice.js#logical-flip#2#if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "file": "web/voice.js",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "after": "\tif (status === null || typeof status !== \"object\" || status.installable !== true && status.installed === true) {",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "file": "web/voice.js",
+      "line": 73,
+      "operator": "boolean-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "after": "\tif (status === null || typeof status !== \"object\" || status.installable !== false || status.installed === true) {",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/lastsent.js#negation-removal#0#if (!rec) return \"\";",
+      "file": "web/lastsent.js",
+      "line": 28,
+      "operator": "negation-removal",
+      "before": "\tif (!rec) return \"\";",
+      "after": "\tif (rec) return \"\";",
+      "killedBy": "last-sent-strip-follows-the-ui-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/commands.js#boolean-flip#0#if (OFF.has(rest)) return { kind: \"voice\", value: false };",
+      "file": "web/commands.js",
+      "line": 42,
+      "operator": "boolean-flip",
+      "before": "\t\tif (OFF.has(rest)) return { kind: \"voice\", value: false };",
+      "after": "\t\tif (OFF.has(rest)) return { kind: \"voice\", value: true };",
+      "killedBy": "commands-english-names-of-the-status-devices-and-read-commands: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#return { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "file": "web/voice.js",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "\treturn { hidden: false, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "after": "\treturn { hidden: true, text: t(progress.state === \"failed\" ? \"voice.install.retry\" : \"voice.install.start\", { size }), disabled: false };",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return { hidden: true, text: \"\", disabled: true };",
+      "file": "web/voice.js",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { hidden: true, text: \"\", disabled: true };",
+      "after": "",
+      "killedBy": "voice-texts-follow-the-ui-language: null is not an object (evaluating 'status.progress')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/voice.js#boolean-flip#1#if (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };",
+      "file": "web/voice.js",
+      "line": 77,
+      "operator": "boolean-flip",
+      "before": "\tif (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };",
+      "after": "\tif (progress.state === \"running\") return { hidden: false, text: t(\"voice.install.running\", { index: progress.index, total: progress.total, message: progress.message }), disabled: false };",
+      "killedBy": "voice-install-progress-and-retry-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/voice.js#equality-flip#1#if (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "file": "web/voice.js",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || status.installable !== true || status.installed === true) {",
+      "after": "\tif (status === null || typeof status === \"object\" || status.installable !== true || status.installed === true) {",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return { text: enabled ? t(\"voice.toggle.on\") : t(\"voice.toggle.off\"), pressed: enabled };",
+      "file": "web/voice.js",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: enabled ? t(\"voice.toggle.on\") : t(\"voice.toggle.off\"), pressed: enabled };",
+      "after": "",
+      "killedBy": "voice-texts-follow-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/commands.js#return-change#0#return null;",
+      "file": "web/commands.js",
+      "line": 44,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "commands-leave-ordinary-chat-alone: devices",
+      "verdict": "killed",
+      "ms": 33
+    }
+  ],
+  "survivors": []
+}

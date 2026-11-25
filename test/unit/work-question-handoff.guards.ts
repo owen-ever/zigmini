@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as DecisionsModule from "../../src/decisions.ts";
+import type { DecisionInfo } from "../../src/protocol.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as WorkModule from "../../src/work.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -18,6 +19,7 @@ const ANSWER = { answers: { install: { selected: ["Yes"] } } };
 
 function setup(m: Modules, live = false) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-bug127-guard-"));
+	const published: DecisionInfo[] = [];
 	const store = new m.store.Store(dir);
 	store.createConversation("main", "main");
 	const mainPath = join(dir, "main.jsonl");
@@ -31,7 +33,7 @@ function setup(m: Modules, live = false) {
 		liveBinding: (decision) => live && decision.bindingState === "live" && decision.sourceSessionPath
 			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
 		sendLive: () => live, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
-	}, () => {}, { onError: () => {} });
+	}, (data) => published.push(data.decision), { onError: () => {} });
 	const ask = (requestId: string, over: { detached?: boolean; toolCallId?: string; questions?: unknown } = {}) => service.observe(owner, {
 		actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false,
 		payload: { title: "Install", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q",
@@ -50,7 +52,7 @@ function setup(m: Modules, live = false) {
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { store, service, work, owner, ask, resolved, post, newCommands, done };
+	return { store, service, work, owner, ask, resolved, post, newCommands, done, published };
 }
 
 async function within(m: Modules, fn: (s: ReturnType<typeof setup>) => void | Promise<void>, live = false): Promise<void> {
@@ -102,6 +104,30 @@ function rechecked(s: Setup, over: { method?: "select" | "question"; permission?
 	return { decision, command, submissionId: claim.operation!.data.request.submissionId };
 }
 
+/**
+ * Bug 426: a work's extension dialog card (Init-deep, git guard, ...) answered by the user. `live: false` answers it by a
+ * resumed follow-up command; `answered: false` leaves it unanswered.
+ */
+function dialogCard(s: Setup, requestId: string, over: { method?: "select" | "question"; permission?: boolean; answered?: boolean; live?: boolean; sessionPath?: string } = {}) {
+	const live = over.live !== false;
+	const question = over.method === "question";
+	const sourceSessionPath = over.sessionPath ?? s.work.sessionPath;
+	let decision = s.store.createDecision({
+		ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath, sourceRequestId: requestId,
+		sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: over.method ?? "select", permission: over.permission ?? false,
+		required: true, payload: question ? { title: "Install", questions: QUESTIONS } : { title: "Init-deep", options: ["Run now", "Skip this time"] },
+		bindingState: live ? "live" : "expired", deadlineAt: null,
+	});
+	if (over.answered === false) return decision;
+	decision = s.store.submitDecision(decision.id, {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: live ? "answer" : "resume",
+		response: question ? ANSWER : { value: "Run now" },
+		...(live ? { liveBinding: { sourceSessionPath, sourceRequestId: requestId } } : {}),
+	});
+	return decision;
+}
+const statusOf = (s: Setup, id: string) => { const d = s.store.getDecision(id)!; return [d.status, d.reason]; };
+
 function consumedReport(s: Setup, card: ReturnType<typeof rechecked>, kind: "completed" | "progress" = "progress", extra: Record<string, unknown> = {}) {
 	return s.store.recordWorkUpdate(s.work.id, {
 		sourceKey: crypto.randomUUID(), kind, commandSeq: card.command.seq, summary: "The dialog already received the answer",
@@ -151,9 +177,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const status of ["delivered", "closed"] as const) {
 			const card = rechecked(s);
 			const current = s.store.getDecision(card.decision.id)!;
-			s.store.transitionDecision(current.id, current.revision, { status, reason: "extension_dialog_receipt" });
+			s.store.transitionDecision(current.id, current.revision, { status, reason: "dialog_receipt" });
 			throws(() => consumedReport(s, card), { code: "decision_conflict" });
-			deepStrictEqual([s.store.getDecision(card.decision.id)!.status, s.store.getDecision(card.decision.id)!.reason], [status, "extension_dialog_receipt"]);
+			deepStrictEqual([s.store.getDecision(card.decision.id)!.status, s.store.getDecision(card.decision.id)!.reason], [status, "dialog_receipt"]);
 		}
 	}) },
 	{ name: "bug-401-answer-consumed-is-refused-for-a-main-conversation-card", run: (m) => within(m, (s) => {
@@ -171,7 +197,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			details: { replaces_decision_id: decision.id, submission_id: submissionId, answer_consumed: true } }), { code: "invalid_decision" });
 		strictEqual(s.store.getDecision(decision.id)!.status, "submitted");
 	}) },
-	{ name: "bug-401-a-work-session-forwards-the-git-guard-receipt-with-its-ui-events-only", run: (m) => {
+	{ name: "bug-426-a-work-session-forwards-its-ui-events-and-native-permission-evidence-only", run: (m) => {
 		const forwarded = (event: Record<string, unknown>) => m.work.workUiEvent({ sessionId: "w", ...event } as never);
 		deepStrictEqual([
 			forwarded({ type: "extension_event", name: "zgw.git_guard_received" }),
@@ -181,7 +207,60 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			forwarded({ type: "question_resolved" }),
 			forwarded({ type: "extension_event", name: "zgw.other" }),
 			forwarded({ type: "entry_appended", name: "zgw.git_guard_received" }),
-		], [true, true, true, true, true, false, false]);
+		], [false, true, true, true, true, false, false]);
+	} },
+	{ name: "bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission", run: (m) => within(m, (s) => {
+		const card = dialogCard(s, "r1");
+		const other = dialogCard(s, "r2");
+		deepStrictEqual([card.status, card.answerRoute], ["submitted", "live_response"]);
+		s.service.dialogAnswersReceived(s.owner, [{ uiRequestId: "r1", answerId: other.submissionId! }, { uiRequestId: "r1" }, { uiRequestId: "r3", answerId: card.submissionId! }]);
+		s.service.dialogAnswersReceived({ ...s.owner, sessionPath: `${s.work.sessionPath}.other` }, [{ uiRequestId: "r1", answerId: card.submissionId! }]);
+		deepStrictEqual(statusOf(s, card.id), ["submitted", null]);
+		s.service.dialogAnswersReceived(s.owner, [{ uiRequestId: "r1", answerId: card.submissionId! }]);
+		deepStrictEqual(statusOf(s, card.id), ["delivered", "dialog_receipt"]);
+		deepStrictEqual(statusOf(s, other.id), ["submitted", null]);
+		// The inbox hears the delivery at once, not at some later refresh.
+		strictEqual(s.published.some((d) => d.id === card.id && d.status === "delivered"), true);
+	}) },
+	{ name: "bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume", run: (m) => within(m, (s) => {
+		const review = (card: ReturnType<typeof dialogCard>, reason: string) => s.store.transitionDecision(card.id, card.revision, { status: "needs_review", reason });
+		const lost = review(dialogCard(s, "lost"), "receipt_unknown");
+		const recheck = review(dialogCard(s, "recheck"), "recheck_incomplete");
+		const question = dialogCard(s, "question", { method: "question" });
+		const permission = dialogCard(s, "permission", { permission: true });
+		const resumed = dialogCard(s, "resumed", { live: false });
+		const unanswered = dialogCard(s, "unanswered", { answered: false });
+		s.service.dialogAnswersReceived(s.owner, [lost, recheck, question, permission, resumed, unanswered]
+			.map((d) => ({ uiRequestId: d.sourceRequestId, ...(d.submissionId === null ? {} : { answerId: d.submissionId }) })));
+		deepStrictEqual(statusOf(s, lost.id), ["delivered", "dialog_receipt"]);
+		deepStrictEqual(statusOf(s, recheck.id), ["needs_review", "recheck_incomplete"]);
+		deepStrictEqual([statusOf(s, question.id)[0], statusOf(s, permission.id)[0], statusOf(s, resumed.id)[0], statusOf(s, unanswered.id)[0]],
+			["submitted", "submitted", "submitted", "pending"]);
+	}) },
+	{ name: "bug-426-an-answered-dialog-card-holds-back-completion-until-the-engine-receipt", run: (m) => within(m, (s) => {
+		const card = dialogCard(s, "r1");
+		const first = s.store.listWorkCommands(s.work.id)[0]!;
+		s.store.setWorkCommandDelivery(first.id, "accepted", { disposition: "guard" });
+		const complete = () => s.store.recordWorkUpdate(s.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: first.seq, summary: "Done", details: {} });
+		throws(complete, { code: "required_decisions_pending" });
+		deepStrictEqual(s.store.requiredWorkDecisionIds(s.work.id), [card.id]);
+		s.service.dialogAnswersReceived(s.owner, [{ uiRequestId: "r1", answerId: card.submissionId! }]);
+		deepStrictEqual(s.store.requiredWorkDecisionIds(s.work.id), []);
+		complete();
+		strictEqual(s.store.getWork(s.work.id)!.status, "completed");
+	}) },
+	{ name: "bug-426-dialog-receipts-read-the-engine-answer-ledger", run: (m) => {
+		deepStrictEqual(m.work.dialogReceipts(null), []);
+		deepStrictEqual(m.work.dialogReceipts({ uiRequestId: "a" }), []);
+		deepStrictEqual(m.work.dialogReceipts([{ uiRequestId: "a", answerId: "s1" }, { uiRequestId: "b" }, { uiRequestId: 3 }, "c", { uiRequestId: "d", answerId: 4 }]),
+			[{ uiRequestId: "a", answerId: "s1" }, { uiRequestId: "b" }, { uiRequestId: "d" }]);
+	} },
+	{ name: "bug-343-a-session-waits-only-for-its-children-or-background-work", run: (m) => {
+		const waits = (state: unknown) => m.work.sessionWaiting({ isStreaming: false, lifecycle: { state } });
+		deepStrictEqual(["waiting_children", "waiting_background", "running", "waiting_human", "done", "paused", undefined].map(waits),
+			[true, true, false, false, false, false, false]);
+		strictEqual(m.work.sessionWaiting({ isStreaming: false }), false);
+		strictEqual(m.work.sessionWaiting({ isStreaming: false, lifecycle: null }), false);
 	} },
 	{ name: "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer", run: (m) => within(m, (s) => {
 		const first = s.ask("r1");
@@ -326,6 +405,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (details.answer_consumed !== undefined) {", lines: 18 },
 	{ file: "src/store.ts", anchor: "function consumableDialog(" },
 	{ file: "src/work.ts", anchor: "export function workUiEvent(" },
+	// Bug 426: the engine's dialog receipt; bug 343: the session lifecycle wait.
+	{ file: "src/decisions.ts", anchor: "dialogAnswersReceived(owner: DecisionOwner" },
+	{ file: "src/work.ts", anchor: "export function dialogReceipts(" },
+	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
+	{ file: "src/store.ts", anchor: "requiredWorkDecisionIds(workId: string)" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
