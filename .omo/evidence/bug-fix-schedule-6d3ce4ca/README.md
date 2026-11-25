@@ -46,6 +46,25 @@
 - 1회차: (a)의 확인 방법이 틀려 실패했습니다. 작업 완료 알림으로 열린 main 턴의 끝(turn.completed)을 지시 턴의 끝으로 잘못 기다렸습니다(로그에서 sent seq 17 확인, 시험 코드 결함). 가짜 모델 기록에서 지시가 든 main 호출을 직접 기다리게 고쳤습니다.
 - 2회차: 통과(9.0초).
 
-## 남은 확인
+## 최종 시험과 보안검사
 
-- 웹 설정 화면의 스위치 화면 확인: 격리 게이트웨이를 test 슬롯으로 띄우려 했으나 다른 작업이 슬롯 2개를 15분 넘게 써서 시간 상한(900초)에 걸렸습니다. 스위치는 기존 "자동 계속(goal)" 스위치와 같은 setupSwitch·마크업을 쓰고, 웹 i18n 시험(settings-i18n-web, web-i18n-c)은 통과했습니다.
+| 대상 트리 | 명령 | 결과 |
+| --- | --- | --- |
+| c2469f26 (기능 + origin/dev 2ad99a27) | `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` | 통과: unit shared 338 alone 4, contract shared 100 alone 3, failed none |
+| 8118bcbe (+ origin/dev 6f2a83e2, CHANGELOG 충돌만 풂) | 같은 명령 | 통과: unit shared 339 alone 4, contract shared 100 alone 3, failed none |
+| 8118bcbe | `zigmini scan` | 종료 0, didScan true, total 0, revision 6 |
+
+- 작업 3400566e(버그 444)가 이 브랜치의 8118bcbe를 자기 브랜치에 합쳐 c3b4a638로 시험한 뒤 dev에 머지했습니다(origin/dev 9abc94d0). 그래서 기능 코드는 9abc94d0으로 dev에 들어갔습니다.
+- `zigmini merge-check --tested 8118bcbe --target origin/dev`: 종료 1(투어·setup 코드가 바뀜). `zigmini merge-check --tested c3b4a638 --target origin/dev`: 종료 0(같음). 그래서 test:all을 다시 돌리지 않고, c3b4a638의 test:all 통과(unit shared 339 alone 4, contract shared 100 alone 3, failed none; dev 머지 커밋 9abc94d0 메시지)를 출처로 씁니다.
+- 운영 홈 확인: 시험 전후 `~/.zigmini`(data, logs, heavy-slots, run 제외) 새 파일은 운영 Git 보안검사 가드의 통과 기록(`git-guard/state/pass/*`) 25개뿐입니다. 시험이 만든 파일은 없습니다.
+
+## 웹 설정 화면 확인 (main 지시 4)
+
+- 방식: 1순위 Aside CLI(`aside repl`). 작업이 연 탭 하나만 쓰고 닫았습니다. 격리 시험 게이트웨이(엔진 없음, 임시 홈, 포트 격리, 빈 에이전트 폴더)를 test 슬롯으로 띄웠습니다. 9abc94d0 트리입니다.
+- 캡처 PNG는 `.gitignore`가 이미지 증거를 빼므로 저장소에 넣지 않고 작업 worktree의 같은 폴더에만 둡니다.
+- 데스크톱 1440×900: "메인 대화" 묶음의 "자동 계속(goal)" 아래에 "Scheduled bug fixes" 스위치가 켜짐으로 보임. 캡처 `settings-switch-desktop-1440.png`.
+- 모바일 390×844: 가로 넘침 없음(문서 폭 390), 스위치는 x 338-374, 설명은 줄바꿈됨. 캡처 `settings-switch-mobile-390.png`.
+- 저장 확인: 스위치를 끄면 `aria-checked` false, `GET /api/settings/bug-fix-schedule`의 enabled false. 새로 고친 뒤에도 꺼짐 유지. 다시 켜면 true와 enabled true.
+- 화면 흉내(뷰포트)는 작업 탭에만 걸었고, 닫기 전에 원래 크기 1440×900으로 되돌린 것을 확인했습니다(CDP 초기화 함수는 Aside에 없음).
+- 격리 게이트웨이의 시작 tick은 auth.json이 없어 조회 실패 1회로 기록됐습니다(실패 때 지시 없음과 같은 동작).
+- 처음 두 번의 영역 캡처는 Aside의 요소·clip 캡처가 좌표를 따르지 않아 다른 영역(시험 홈 경로와 계정 이름이 보이는 보안검사 목록)이 찍혔습니다. 이 파일은 저장소에 넣지 않고 휴지통으로 옮겼습니다. 최종 캡처는 전체 화면을 받아 스위치 영역만 잘랐습니다.
