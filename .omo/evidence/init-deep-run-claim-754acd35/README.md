@@ -30,3 +30,18 @@ The default 300 s file limit was raised for this run because three named mutants
 swallowed, status never updated) make a guard hang until the 30 s mutant limit. A first run with the default limit was
 stopped by this work after 5 mutants (all killed) to raise the limit; it is not used. No mutant is listed as equivalent.
 Replay: `ZGW_MUTATION_SEED=243351747` with the same command.
+
+## Final gates (2026-11-25 KST)
+
+| Gate | Tree | Result |
+|---|---|---|
+| tsc --noEmit | a508da9b | pass (exit 0) |
+| test:all, first | 69eeb0cd (this branch + origin/dev 7a6169a8 + b542b70d of work 98cad5dd) | fail: 12 tests that need `npm` (npm pack, release-pack, packed-file privacy check); `Executable not found in $PATH: "npm"`. Cause: this run's clean PATH had no npm (environment, as in bug 431). |
+| test:all, second | 69eeb0cd, clean env with the node folder on PATH | pass: unit shared=337 alone=4 failed=none, contract shared=99 alone=3 failed=none |
+| merge-check | 69eeb0cd vs origin/dev 7a159e9a | exit 3, conflict in CHANGELOG.md (work 98cad5dd's final line) |
+| test:all, final | da9bfa9a (after merging origin/dev 7a159e9a; merge-check had found `test/unit/git-guard.guards.ts` changed) | pass: unit shared=337 alone=4 failed=none, contract shared=99 alone=3 failed=none |
+| merge-check | da9bfa9a vs origin/dev 7a159e9a | exit 0, same |
+
+Production home: after the runs, the only new files under `~/.zigmini` (outside `heavy-slots`) are the running
+production gateway's logs, transcripts and database and 14 `git-guard/state` files; no test wrote there (the tests use
+isolated temp homes).
