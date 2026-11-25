@@ -28,6 +28,7 @@ import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition 
 import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
@@ -520,12 +521,14 @@ interface OmoModel {
 	provider: string;
 	id: string;
 	name?: string;
+	api?: string;
 }
 
 export interface ModelChoice {
 	provider: string;
 	id: string;
 	name: string;
+	readonly agentUnavailable?: "agent_model_lane_unsupported";
 }
 
 export interface ModelInfo {
@@ -581,10 +584,29 @@ const MODEL_SETTING = "omo.model";
 const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
 /** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
 const FOLLOW_GLOBAL_SETTING = "omo.model.followGlobal:";
+/** D1-1: the engine's model registry (provider, id, api) as last read, kept so a gateway restart with no open session still judges by api. */
+const MODEL_REGISTRY_SETTING = "omo.modelRegistry";
+
+/**
+ * D1-1: the kept registry as stored. An unreadable or wrongly shaped value counts as none kept, so ids decide as on a fresh install (the
+ * engine still refuses the lane at its send) until the next live read rewrites it.
+ */
+function keptModelRegistry(text: string | null): readonly RegisteredModel[] {
+	let value: unknown;
+	try { value = JSON.parse(text ?? "[]"); } catch { return []; }
+	return Array.isArray(value) && value.every(isRegisteredModel) ? value : [];
+}
+
+function isRegisteredModel(entry: unknown): entry is RegisteredModel {
+	if (typeof entry !== "object" || entry === null) return false;
+	const { provider, id, api } = entry as Record<string, unknown>;
+	return typeof provider === "string" && typeof id === "string" && (api === undefined || typeof api === "string");
+}
 const DATED_MODEL_ID = /-\d{8}$/;
 
 function modelChoice(m: OmoModel): ModelChoice {
-	return { provider: m.provider, id: m.id, name: m.name || m.id };
+	const unavailable = agentModelLaneIn(m, []);
+	return { provider: m.provider, id: m.id, name: m.name || m.id, ...(unavailable ? { agentUnavailable: unavailable } : {}) };
 }
 
 /** omo's list without dated snapshots (claude-haiku-4-5-20251001) whose undated alias is also offered. */
@@ -1287,6 +1309,7 @@ export class Hub {
 			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
 			omo.command<{ model?: OmoModel | null; thinkingLevel?: string; pendingModelSwitch?: { provider: string; id: string } | null }>("get_state", { sessionId }),
 		]);
+		this.recordModelRegistry(available.models ?? []);
 		const options = modelOptions(available.models ?? []);
 		for (const option of options) this.knownModels.add(`${option.provider}/${option.id}`);
 		const held = state.pendingModelSwitch;
@@ -1310,11 +1333,14 @@ export class Hub {
 		try {
 			const offered = await this.models("main");
 			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
+			// A global model may remain usable for main/work while it is refused for registered agents (their sessions keep their model).
+			const refusedForAgents = await this.agentModelLane({ provider, modelId }) !== null;
 			this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
 			this.modelRevision += 1;
 			const omo = this.requireOmo();
 			for (const [conv, rt] of this.runtime) {
 				if (conv !== "main" && rt.modelOrigin.source !== "global") continue;
+				if (conv !== "main" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;
 				// N4: a designation added while the session is open takes it out of global changes from now on.
 				const designated = conv === "main" ? null : this.currentDesignation(conv);
 				if (designated?.source === "dedicated") {
@@ -1334,6 +1360,7 @@ export class Hub {
 	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */
 	async setConversationModel(convId: string, provider: string, modelId: string): Promise<ModelInfo> {
 		this.requireUndesignatedAgent(convId);
+		if (await this.agentModelLane({ provider, modelId }) !== null) throw new AgentModelLaneError();
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
 		try {
@@ -1358,12 +1385,13 @@ export class Hub {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
 		try {
+			const global = await this.globalModel();
+			if (await this.agentModelLane(global) !== null) throw new AgentModelLaneError();
 			this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
 			this.modelRevision += 1;
 			const rt = this.rt(convId);
 			if (rt.sessionId) {
 				rt.modelOrigin = { source: "global", dedicated: null };
-				const global = await this.globalModel();
 				if (global) await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: global });
 			} else {
 				// F1: a closed session's file keeps its old model, so the next open applies global once (survives a restart).
@@ -1429,6 +1457,45 @@ export class Hub {
 			this.emit("*", "model.changed", await this.models("main"), false);
 		} catch (error) {
 			console.error("pending model refresh:", error);
+		}
+	}
+
+	/** The engine's model registry as last read: each model's provider, id and api (its connection kind). */
+	private modelRegistry: readonly RegisteredModel[] | undefined;
+
+	/**
+	 * D1-1: the lane decision (agentModelLaneIn) for a registered agent's model, against the engine's registry, so a user provider on a
+	 * refused connection kind is judged by its api, not only its id. No model, nothing to read.
+	 */
+	async agentModelLane(model: unknown): Promise<typeof AGENT_MODEL_LANE_UNSUPPORTED | null> {
+		if (model === null || model === undefined) return null;
+		await this.readModelRegistry();
+		return agentModelLaneIn(model, this.registry());
+	}
+
+	private registry(): readonly RegisteredModel[] {
+		if (this.modelRegistry === undefined) this.modelRegistry = keptModelRegistry(this.store.getSetting(MODEL_REGISTRY_SETTING));
+		return this.modelRegistry;
+	}
+
+	private recordModelRegistry(models: readonly OmoModel[]): void {
+		const registry = models.map(({ provider, id, api }) => ({ provider, id, ...(api === undefined ? {} : { api }) }));
+		const text = JSON.stringify(registry);
+		if (text !== this.store.getSetting(MODEL_REGISTRY_SETTING)) this.store.setSetting(MODEL_REGISTRY_SETTING, text);
+		this.modelRegistry = registry;
+	}
+
+	/**
+	 * Reads the registry again through a session that is already open (main first): the engine answers it per session, and an agent's open
+	 * never opens main. With none open, or a failed read, the last read stays in use; the engine still refuses the lane at its switch and send.
+	 */
+	private async readModelRegistry(): Promise<void> {
+		const sessionId = this.runtime.get("main")?.sessionId ?? [...this.runtime.values()].find((rt) => rt.sessionId)?.sessionId;
+		if (!sessionId || this.omoStatus !== "ready") return;
+		try {
+			this.recordModelRegistry((await this.requireOmo().command<{ models?: OmoModel[] }>("get_available_models", { sessionId })).models ?? []);
+		} catch (error) {
+			console.error(`model registry read failed, using the last read: ${errorMessage(error)}`);
 		}
 	}
 
@@ -3911,6 +3978,12 @@ export class Hub {
 				throw new AgentSessionError();
 			}
 		}
+		// ensureSession read the registry just before this open.
+		if (conv.agentId && agentModelLaneIn(model, this.registry()) !== null) {
+			this.emit(conv.id, "error", { kind: "agent-model", code: "agent_model_lane_unsupported",
+				message: `${model?.provider}/${model?.modelId}: ${agentModelLaneMessage()}` });
+			throw new AgentModelLaneError();
+		}
 		const resumed = existsSync(sessionPath);
 		// Bug 369: a new session file starts at the conversation's carried level (the level of the session it replaced).
 		const carried = !resumed && typeof agent?.fields.thinking !== "string" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;
@@ -3992,6 +4065,8 @@ export class Hub {
 	}
 
 	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
+		// D1-1: an agent's open decides its model lane against the engine registry, so read that first; the checks below then run after the read.
+		if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		if (!duringRotation) this.requireVisibleAgent(conv.id);
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");

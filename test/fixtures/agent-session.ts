@@ -6,7 +6,7 @@ export const MODEL_FIXTURES = [
 	{ provider: "provider-b", id: "model-x", name: "Model X B" },
 	{ provider: "provider-a", id: "model-y", name: "Model Y A" },
 ];
-type FixtureModel = { provider: string; id: string; name: string };
+type FixtureModel = { provider: string; id: string; name: string; api?: string };
 type Session = {
 	sessionId: string; sessionPath: string;
 	model: FixtureModel | null; pendingModelSwitch: FixtureModel | null;
@@ -17,6 +17,8 @@ export function startSessionRpc() {
 	const peers = new Set<ServerWebSocket<undefined>>();
 	const calls: Record<string, unknown>[] = [];
 	const sessions = new Map<string, Session>();
+	/** The engine's model registry this double reports: MODEL_FIXTURES plus what a test adds (addModels), e.g. a user provider on another API. */
+	const models: FixtureModel[] = [...MODEL_FIXTURES];
 	const switching = new Map<string, "apply" | "pending" | "reject">();
 	const failedReads = new Set<string>();
 	const statePauses = new Map<string, {
@@ -62,7 +64,7 @@ export function startSessionRpc() {
 						if (onOpen) applied.set(sessionId, await onOpen(frame));
 						const previous = sessions.get(sessionId);
 						const model = typeof frame.provider === "string" && typeof frame.modelId === "string"
-							? MODEL_FIXTURES.find(m => m.provider === frame.provider && m.id === frame.modelId) ??
+							? models.find(m => m.provider === frame.provider && m.id === frame.modelId) ??
 								{ provider: frame.provider, id: frame.modelId, name: frame.modelId }
 							: MODEL_FIXTURES[0] ?? null;
 						if (!previous || (attached !== true && previous.sessionPath !== frame.sessionPath)) {
@@ -74,7 +76,7 @@ export function startSessionRpc() {
 					case "get_entries": data = { entries: [], leafId: null }; break;
 					case "get_commands": data = { commands: [] }; break;
 					case "prompt": data = { disposition: "started" }; break;
-					case "get_available_models": data = { models: MODEL_FIXTURES }; break;
+					case "get_available_models": data = { models }; break;
 					case "get_state":
 						{
 							const pause = statePauses.get(String(frame.sessionId));
@@ -95,7 +97,7 @@ export function startSessionRpc() {
 						if (frame.name === "zgw.set_model") {
 							const requested = frame.data;
 							const target = typeof requested === "object" && requested !== null && "provider" in requested && "modelId" in requested
-								? MODEL_FIXTURES.find(m => m.provider === requested.provider && m.id === requested.modelId) : undefined;
+								? models.find(m => m.provider === requested.provider && m.id === requested.modelId) : undefined;
 							if (!target || !session || switching.get(session.sessionId) === "reject") {
 								ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: target ? "auth_rejected" : "unknown_model" }));
 								return;
@@ -145,6 +147,7 @@ export function startSessionRpc() {
 			return { entered: pause.entered.promise, release: () => pause.released.resolve() };
 		},
 		attach(value: boolean) { attached = value; },
+		addModels(...added: FixtureModel[]) { models.push(...added); },
 		rejectOpen() { failOpen = true; },
 		rejectWarnings(value = true) { failWarnings = value; },
 		pauseNextWarnings() {

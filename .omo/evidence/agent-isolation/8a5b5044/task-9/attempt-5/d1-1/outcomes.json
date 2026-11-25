@@ -1,0 +1,80 @@
+{
+ "before": {
+  "display": {
+   "relay-a": "agent_model_lane_unsupported",
+   "relay-b": "available",
+   "relay-c": "available",
+   "relay-d": "available"
+  },
+  "saveNew": "201",
+  "saveEdit": "200",
+  "saveDefaults": "200",
+  "preview": "valid",
+  "storedStart": "opened(1)",
+  "otherLanes": {
+   "relay-b": "201/relay-b",
+   "relay-c": "201/relay-c",
+   "relay-d": "201/relay-d"
+  },
+  "globalSwitch": {
+   "main": "relay-a",
+   "openAgentBefore": "provider-a",
+   "openAgentAfter": "relay-a"
+  },
+  "headerSwitch": "refused:agent_model_lane_unsupported",
+  "followGlobal": "accepted",
+  "followerStart": {
+   "en": {
+    "result": "opened(1) on relay-a",
+    "event": null
+   },
+   "ko": {
+    "result": "opened(1) on relay-a",
+    "event": null
+   }
+  }
+ },
+ "after": {
+  "display": {
+   "relay-a": "agent_model_lane_unsupported",
+   "relay-b": "available",
+   "relay-c": "available",
+   "relay-d": "available"
+  },
+  "saveNew": "400:agent_model_lane_unsupported",
+  "saveEdit": "400:agent_model_lane_unsupported",
+  "saveDefaults": "400:agent_model_lane_unsupported",
+  "preview": "invalid:agent_model_lane_unsupported",
+  "storedStart": "refused:agent_model_lane_unsupported",
+  "otherLanes": {
+   "relay-b": "201/relay-b",
+   "relay-c": "201/relay-c",
+   "relay-d": "201/relay-d"
+  },
+  "globalSwitch": {
+   "main": "relay-a",
+   "openAgentBefore": "provider-a",
+   "openAgentAfter": "provider-a"
+  },
+  "headerSwitch": "refused:agent_model_lane_unsupported",
+  "followGlobal": "refused:agent_model_lane_unsupported",
+  "followerStart": {
+   "en": {
+    "result": "refused:agent_model_lane_unsupported",
+    "event": {
+     "kind": "agent-model",
+     "code": "agent_model_lane_unsupported",
+     "message": "relay-a/relay-model: This model runs its own tools outside the gateway's permission checks. Choose another model for this agent. The saved model has not been changed."
+    }
+   },
+   "ko": {
+    "result": "refused:agent_model_lane_unsupported",
+    "event": {
+     "kind": "agent-model",
+     "code": "agent_model_lane_unsupported",
+     "message": "relay-a/relay-model: 이 모델은 게이트웨이의 권한 검사를 거치지 않고 자체 도구를 실행합니다. 이 에이전트에 다른 모델을 선택해 주세요. 저장된 모델은 변경하지 않았습니다."
+    }
+   }
+  }
+ }
+}

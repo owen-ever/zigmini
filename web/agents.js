@@ -7,6 +7,7 @@
 import { formatBytes } from "./gc.js";
 import strings from "./i18n/agents.js";
 import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { agentModelLaneError } from "./agent-model-lanes.js";
 
 registerStrings(strings);
 
@@ -737,7 +738,8 @@ function modelOptions(options) {
  * it against ("saved") are one selected, disabled entry named after what is saved. `value` is the select's value.
  */
 export function modelSelection(row, options, status = "ready") {
-	const list = modelOptions(options);
+	const all = modelOptions(options);
+	const list = all.filter((option) => !option.agentUnavailable && !agentModelLaneError(option));
 	const state = status === "ready" ? (list.length === 0 ? "empty" : "ready") : status === "failed" ? "failed" : "loading";
 	const groups = [];
 	for (const option of list) {
@@ -753,8 +755,10 @@ export function modelSelection(row, options, status = "ready") {
 	const modelId = typeof pair.modelId === "string" && pair.modelId.trim() !== "" ? pair.modelId : null;
 	let current = null;
 	if (provider !== null || modelId !== null) {
+		const unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);
 		const listed = provider !== null && modelId !== null ? list.find((option) => option.provider === provider && option.id === modelId) : undefined;
-		if (listed) current = { kind: "listed", key: modelOptionKey(listed), label: typeof listed.name === "string" && listed.name !== "" ? listed.name : listed.id, provider, modelId };
+		if (unavailable) current = { kind: "unavailable", key: SAVED_MODEL_KEY, label: t("agents.model.unavailable", { model: `${provider}/${modelId}` }), provider, modelId };
+		else if (listed) current = { kind: "listed", key: modelOptionKey(listed), label: typeof listed.name === "string" && listed.name !== "" ? listed.name : listed.id, provider, modelId };
 		else if (provider === null || modelId === null) current = { kind: "partial", key: SAVED_MODEL_KEY, label: t("agents.model.partial", { model: `${provider ?? "?"}/${modelId ?? "?"}` }), provider, modelId };
 		else if (state === "ready") current = { kind: "unknown", key: SAVED_MODEL_KEY, label: t("agents.model.outside", { model: `${provider}/${modelId}` }), provider, modelId };
 		else current = { kind: "saved", key: SAVED_MODEL_KEY, label: `${provider}/${modelId}`, provider, modelId };
@@ -770,7 +774,7 @@ export function modelSelection(row, options, status = "ready") {
 export function modelSelectValue(options, key) {
 	if (key === "") return { value: undefined };
 	if (typeof key !== "string") return { error: t("agents.error.model.option") };
-	const hits = modelOptions(options).filter((option) => modelOptionKey(option) === key);
+	const hits = modelOptions(options).filter((option) => !option.agentUnavailable && !agentModelLaneError(option) && modelOptionKey(option) === key);
 	if (hits.length !== 1) return { error: t("agents.error.model.option") };
 	return { value: { provider: hits[0].provider, modelId: hits[0].id } };
 }
@@ -1271,6 +1275,7 @@ export function applyLine(result) {
 }
 
 const SAVE_ERROR_LINES = Object.freeze({
+	agent_model_lane_unsupported: "agents.model.unavailableHelp",
 	agent_busy: "agents.error.save.agent_busy",
 	exists: "agents.error.save.exists",
 	file_exists: "agents.error.save.file_exists",
@@ -1297,6 +1302,7 @@ export function saveErrorLine(error, fields = []) {
 }
 
 const ERROR_LINES = Object.freeze({
+	agent_model_lane_unsupported: "agents.model.unavailableHelp",
 	name_mismatch: "agents.error.name_mismatch",
 	draft_closed: "agents.error.draft_closed",
 	agent_busy: "agents.error.agent_busy",
