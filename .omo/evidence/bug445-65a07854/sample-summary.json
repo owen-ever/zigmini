@@ -1,0 +1,43 @@
+{
+ "tool": "/usr/bin/sample <pid> 5 (1 ms interval), main thread only; counts are samples",
+ "prod_1.2.1-beta_0750_KST": {
+  "files": [
+   "sample-2026-11-25T225024.131Z.txt",
+   "sample-2026-11-25T225029.400Z.txt",
+   "sample-2026-11-25T225034.661Z.txt",
+   "sample-2026-11-25T225039.925Z.txt",
+   "sample-2026-11-25T225045.192Z.txt"
+  ],
+  "mainThreadSamples": 14000,
+  "inSqlite3Step": 13742,
+  "preadBy": {
+   "tableScan_BtreeNext": 8631,
+   "indexSeek_FinishMoveto": 477,
+   "other": 76
+  }
+ },
+ "isolated_before_07d0de4d": {
+  "files": [
+   "iso2-before-1.sample.txt"
+  ],
+  "mainThreadSamples": 2735,
+  "inSqlite3Step": 2655,
+  "preadBy": {
+   "tableScan_BtreeNext": 662,
+   "indexSeek_FinishMoveto": 291,
+   "other": 1080
+  }
+ },
+ "isolated_after_fix": {
+  "files": [
+   "iso2-after-1.sample.txt"
+  ],
+  "mainThreadSamples": 4181,
+  "inSqlite3Step": 212,
+  "preadBy": {
+   "tableScan_BtreeNext": 0,
+   "indexSeek_FinishMoveto": 0,
+   "other": 0
+  }
+ }
+}
