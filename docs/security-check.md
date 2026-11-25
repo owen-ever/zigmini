@@ -59,11 +59,13 @@ zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-di
 
 ### 개정 확인
 
-`zigmini scan`은 검사 전에 돌고 있는 게이트웨이에 `GET /api/settings/security-check/baseline/revision`을 한 번 보냅니다. 인증 없는 읽기 전용 요청이고, 응답은 `revision`과 `baselineId`뿐입니다. 상한은 1초입니다.
+`zigmini scan`은 검사 전에 돌고 있는 게이트웨이에 `GET /api/settings/security-check/baseline/revision`을 한 번 보냅니다. 인증 없는 읽기 전용 요청이고, 응답은 `revision`과 `baselineId`뿐입니다. 연결 상한은 1초입니다. 연결된 뒤에는 응답을 30초까지 기다립니다(버그 381). 게이트웨이는 연결을 바로 받아도, 부하가 클 때 처리가 몇 초 멈춘 뒤에 바른 답을 줄 수 있기 때문입니다. 30초는 git 가드가 scan을 멈춘 것으로 보는 60초보다 짧습니다.
+
+보고 요약(`--json` 행과 `SECURITY_SCAN_SUMMARY`)의 `probe`에는 확인이 끝난 이유(`reason`: `answered`, `timeout`, `http_status`, `content_type`, `body_too_large`, `body_invalid`, `connection_error`)와 상태 코드, 오류 코드, 시작 시각(`startMs`, scan 프로세스가 뜬 뒤 걸린 시간), 연결·응답·끝까지 걸린 시간(ms)이 남습니다. 응답 본문이나 경로는 남기지 않습니다. 확인을 하지 않은 실행이면 `null`입니다.
 
 - 같으면 `verified`입니다. 검사합니다.
 - 연결이 거부되면 `unchecked_offline`입니다. 파일로 검사합니다. 게이트웨이가 꺼져 있으면 파일이 낡았는지 알 수 없습니다. 이것이 오프라인의 한계입니다.
-- 게이트웨이 개정이 더 크면 `stale`, ID가 다르거나 개정이 더 작으면 `mismatch`, 연결 뒤 응답이 잘못되면 `probe_failed`, 옛 평문 목록으로 읽었으면 `legacy_unverifiable`입니다. 이 넷은 종료 코드 3입니다.
+- 게이트웨이 개정이 더 크면 `stale`, ID가 다르거나 개정이 더 작으면 `mismatch`, 연결 뒤 응답이 잘못되거나 30초 안에 오지 않으면 `probe_failed`, 옛 평문 목록으로 읽었으면 `legacy_unverifiable`입니다. 이 넷은 종료 코드 3입니다.
 
 작업 세션(에이전트)에도 이 개정 경로의 읽기 전용 GET을 허용합니다. 다른 운영 API 호출은 그대로 금지입니다.
 

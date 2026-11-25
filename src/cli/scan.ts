@@ -7,6 +7,7 @@ import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
 import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
+import type { RevisionResult, RevisionTrace } from "../security/revision-probe.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
@@ -330,6 +331,8 @@ export interface ScanReport {
 	readonly counts: ScanResult["counts"] | null;
 	/** Bug 381: why a run failed (a ScanError code such as baseline_probe_failed, never a value or path); null otherwise. */
 	readonly error: string | null;
+	/** Bug 381: how the revision check ended (reason code and milliseconds); null when no check ran. */
+	readonly probe: RevisionTrace | null;
 }
 
 /** Remove complete values before escaping terminal controls; never leave a value prefix. */
@@ -380,7 +383,7 @@ export interface ScanDeps<B extends ScanBaseline = ScanBaseline, R extends ScanR
 	readonly err: (text: string) => void;
 	readonly prepare: (options: ScanOptions) => ScanTarget | Promise<ScanTarget>;
 	readonly baseline: (options: ScanOptions, target: ScanTarget) => B | Promise<B>;
-	readonly revision: (baseline: B) => Promise<ScanFreshness>;
+	readonly revision: (baseline: B) => Promise<RevisionResult>;
 	readonly scan: (options: ScanOptions, target: ScanTarget, baseline: B) => Promise<R>;
 	readonly syncHashes: (options: ScanOptions, target: ScanTarget, baseline: B) => Promise<R>;
 	readonly report: (report: ScanReport, options: ScanOptions, result: R | null) => void | Promise<void>;
@@ -395,7 +398,7 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 		if (typeof options === "string") { deps.err(`${options}\n${scanHelp(deps.lang)}`); return 2; }
 		if (options.help) { deps.out(scanHelp(deps.lang)); return 0; }
 		let phase: "input" | "baseline" | "revision" | "execution" = "input";
-		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null, error: null };
+		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null, error: null, probe: null };
 		let result: R | null = null;
 		let code: ScanExitCode;
 		try {
@@ -404,8 +407,8 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 			const baseline = await deps.baseline(options, target);
 			report = { ...report, source: baseline.source, revision: baseline.revision };
 			phase = "revision";
-			const freshness = await deps.revision(baseline);
-			report = { ...report, freshness };
+			const { freshness, trace } = await deps.revision(baseline);
+			report = { ...report, freshness, probe: trace };
 			if (freshness !== "verified" && freshness !== "unchecked_offline") throw new ScanError(`baseline_${freshness}`, 3);
 			phase = "execution";
 			report = { ...report, status: "incomplete", didScan: !options.syncHashes };
