@@ -179,8 +179,10 @@ export async function runAgentEval(input: {
  * what it did. The profile never lets a launch remove, rename or recreate its root, so after the release nothing of the launch is left
  * and its root cannot come back. Nothing is ever run outside a launch. An "image" launch (agent isolation todo 9) runs no command: the
  * engine writes a native image a reply carried under its outputs/ and releases it, so the image is published through the same file adapter.
+ * A "media" launch (agent isolation todo 12) runs no command either: look_at, read_video, generate_image and show_html_page read their
+ * input files from its knowledge copy and write their outputs under its outputs/, which the release publishes.
  */
-export type ExecKind = "bash" | "powershell" | "monitor" | "rpc" | "image";
+export type ExecKind = "bash" | "powershell" | "monitor" | "rpc" | "image" | "media";
 export interface ExecRelease {
 	readonly note: string;
 	readonly stopped: number;

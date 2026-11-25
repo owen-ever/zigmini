@@ -4242,6 +4242,69 @@
    "worktreeHead": "fc71b61438f0b4243a7744cade03e11027c740cc (uncommitted)",
    "qaCommand": "bun test test/unit/agent-isolation-t13.test.ts test/contract/agent-terminal-handles.contract.test.ts; plan QA bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts",
    "candidateEngine": "E2 ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1, 91 hashes verified) + candidate t02, t03, t05, t07, t08, t11, t13"
+  },
+  {
+   "task": 12,
+   "id": "tools-permissions:B-A05",
+   "scenario": "QA-T12/tools-permissions:B-A05/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "tools-permissions:B-A06",
+   "scenario": "QA-T12/tools-permissions:B-A06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/A.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "files-data:D19",
+   "scenario": "QA-T12/files-data:D19/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/F.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "T020",
+   "scenario": "QA-T12/tool-generate_image/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "T021",
+   "scenario": "QA-T12/tool-read_video/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "T022",
+   "scenario": "QA-T12/tool-look_at/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
+  },
+  {
+   "task": 12,
+   "id": "T023",
+   "scenario": "QA-T12/tool-show_html_page/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   "worktreeHead": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+   "qaCommand": "bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts; bun test test/contract/agent-media-tools.contract.test.ts test/unit/agent-isolation-t12.test.ts",
+   "candidateEngine": "agent-isolation-candidate.manifest.json sha256 7b2503ab47950a6a57a7a7c9c462ea4bb121efb2659ec891993e14073c45c09f"
   }
  ]
 }

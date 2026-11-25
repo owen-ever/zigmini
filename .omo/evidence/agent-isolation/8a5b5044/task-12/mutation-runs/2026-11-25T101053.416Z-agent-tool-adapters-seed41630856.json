@@ -1,0 +1,234 @@
+{
+  "target": "agent tool adapters (host/omo-bridge/agent-tool-adapters.ts)",
+  "seed": 41630856,
+  "count": 20,
+  "candidates": 172,
+  "excluded": {},
+  "ms": 1850,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "after": "\t\t\t\tif (str(a.query ?? a.libraryName ?? a.libraryId) !== null) return { deny: \"invalid_target\" };",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (outcome.decision === \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 520,
+      "operator": "equality-flip",
+      "before": "\t\tif (outcome.decision === \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "after": "\t\tif (outcome.decision !== \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:grant_not_active",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 424,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { deny: d.adapterReady ? \"adapter_elsewhere\" : \"adapter_not_ready\" };",
+      "after": "",
+      "killedBy": "metadata, own history and self state tools need their grant and nothing else: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const scope = outcome.grantId === null ? null : effective.find((g) => g.id === outcome.grantId) ?? null;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 523,
+      "operator": "equality-flip",
+      "before": "\t\tconst scope = outcome.grantId === null ? null : effective.find((g) => g.id === outcome.grantId) ?? null;",
+      "after": "\t\tconst scope = outcome.grantId !== null ? null : effective.find((g) => g.id === outcome.grantId) ?? null;",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#return servers.length === 0 ? { deny: \"scope_not_granted\" } : { resources: servers };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 374,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\treturn servers.length === 0 ? { deny: \"scope_not_granted\" } : { resources: servers };",
+      "after": "\t\t\t\t\treturn servers.length === 1 ? { deny: \"scope_not_granted\" } : { resources: servers };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const effective = ctx.ceiling === null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 476,
+      "operator": "equality-flip",
+      "before": "\t\tconst effective = ctx.ceiling === null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);",
+      "after": "\t\tconst effective = ctx.ceiling !== null ? ctx.grants : intersectGrants(ctx.grants, ctx.ceiling);",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: null is not an object (evaluating 'limit of ceiling')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 410,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "after": "\t\t\t\tif (name !== \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "killedBy": "monitor checks a path watch as a file read, and exec tools ignore a path argument: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#2#if (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 396,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "after": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === true || a.permission !== \"full-access\") return { deny: \"full_access_child\" };",
+      "killedBy": "a child spawns without full access and inherits only the parent grant intersection: agent_tool_denied:full_access_child",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const candidates = effective.filter((g) => g.toolKey.sourceKind === descriptor.key.sourceKind && g.toolKey.ownerId === descriptor.key.ownerId",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 477,
+      "operator": "equality-flip",
+      "before": "\t\tconst candidates = effective.filter((g) => g.toolKey.sourceKind === descriptor.key.sourceKind && g.toolKey.ownerId === descriptor.key.ownerId",
+      "after": "\t\tconst candidates = effective.filter((g) => g.toolKey.sourceKind !== descriptor.key.sourceKind && g.toolKey.ownerId === descriptor.key.ownerId",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:no_grant",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#1#if (match?.[1]) out.push(match[1].trim());",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 174,
+      "operator": "number-shift",
+      "before": "\t\tif (match?.[1]) out.push(match[1].trim());",
+      "after": "\t\tif (match?.[1]) out.push(match[2].trim());",
+      "killedBy": "apply_patch needs every target path inside the write grant: undefined is not an object (evaluating 'match[2].trim')",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!sameKey(grant, limit)) continue;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 149,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!sameKey(grant, limit)) continue;",
+      "after": "\t\t\tif (sameKey(grant, limit)) continue;",
+      "killedBy": "a child spawns without full access and inherits only the parent grant intersection: agent_tool_denied:no_grant",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#1#if (name === \"monitor\" && a.target !== undefined) return this.rpcTarget(ctx, a.target);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 411,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"monitor\" && a.target !== undefined) return this.rpcTarget(ctx, a.target);",
+      "after": "\t\t\t\tif (name === \"monitor\" && a.target === undefined) return this.rpcTarget(ctx, a.target);",
+      "killedBy": "monitor checks a path watch as a file read, and exec tools ignore a path argument: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (value === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 261,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === null) return { deny: \"invalid_target\" };",
+      "after": "\t\tif (value !== null) return { deny: \"invalid_target\" };",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:invalid_target",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#1#if (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(5), have.slice(5));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 136,
+      "operator": "number-shift",
+      "before": "\tif (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(5), have.slice(5));",
+      "after": "\tif (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(5), have.slice(6));",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (depth > MAX_DEPTH) return { decision: \"deny\", reason: \"nesting_too_deep\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 464,
+      "operator": "statement-deletion",
+      "before": "\t\tif (depth > MAX_DEPTH) return { decision: \"deny\", reason: \"nesting_too_deep\" };",
+      "after": "",
+      "killedBy": "MCP proxy chains are allowed up to the nesting limit and refused one level deeper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return [...new Set([...attributes, ...srcset, ...css])];",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 189,
+      "operator": "statement-deletion",
+      "before": "\treturn [...new Set([...attributes, ...srcset, ...css])];",
+      "after": "",
+      "killedBy": "show_html_page: no embed is fine, a single outside embed is refused: undefined is not an object (evaluating 'embedded.length')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (scope === null || !this.grantCovers(ctx, descriptor, scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 529,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (scope === null || !this.grantCovers(ctx, descriptor, scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "after": "\t\t\t\tif (scope === null || this.grantCovers(ctx, descriptor, scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#1#if (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 410,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "after": "\t\t\t\tif (name === \"monitor\" && a.path === undefined) return this.path(ctx, a.path);",
+      "killedBy": "monitor checks a path watch as a file read, and exec tools ignore a path argument: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#boolean-flip#0#if (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 396,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "after": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === false || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "killedBy": "every full-access spelling is refused and a child id is required for control: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"monitor\" && a.target !== undefined) return this.rpcTarget(ctx, a.target);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 411,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (name === \"monitor\" && a.target !== undefined) return this.rpcTarget(ctx, a.target);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 57
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#return servers.length === 0 ? { deny: \"scope_not_granted\" } : { resources: servers };",
+    "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"monitor\" && a.target !== undefined) return this.rpcTarget(ctx, a.target);"
+  ]
+}

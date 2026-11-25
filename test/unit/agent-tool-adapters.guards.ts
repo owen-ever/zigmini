@@ -23,6 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "\tauthorize(ctx: AdapterContext" },
 	{ file: FILE, anchor: "\tprivate attachment(" },
 	{ file: FILE, anchor: "\tasync run<T>(" },
+	{ file: FILE, anchor: "export function htmlPaths(" },
 ];
 
 export const meta = (name: string, sourceKind: ToolSourceKind = "builtin", ownerId = "engine", originalName = name): RegisteredToolMeta =>
@@ -380,6 +381,69 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.adapters.covers("path:/a/b", "path:/a/bc"), false);
 		strictEqual(m.adapters.covers("exec:/a", "path:/a/b"), false);
 		strictEqual(m.adapters.covers("path:/a", "exec:/a/b"), false);
+	} },
+	{ name: "T12 media_io checks every engine argument name: look_at file_paths, generate_image references, mask and output_path", run: (m) => {
+		const s = setup(m);
+		const look = s.ctx([s.grant(meta("look_at"), ["inspect"], [`path:${join(s.root, "notes")}`, "provider:engine/look_at"])]);
+		const lookAt = (args: Record<string, unknown>) => reason(s.adapters.authorize(look, { tool: meta("look_at"), operation: "inspect", args }));
+		strictEqual(lookAt({ file_paths: ["notes/a.md", "notes/b.md"] }), "allow");
+		strictEqual(lookAt({ file_paths: ["notes/a.md", "other/b.md"] }), "scope_not_granted");
+		const image = s.ctx([s.grant(meta("generate_image"), ["generate"], [`path:${join(s.root, "notes")}`, `path:${join(s.root, "outputs")}`, "provider:engine/generate_image"])]);
+		const generate = (args: Record<string, unknown>) => reason(s.adapters.authorize(image, { tool: meta("generate_image"), operation: "generate", args }));
+		strictEqual(generate({ prompt: "x", reference_image_paths: ["notes/a.png"], mask_image_path: "notes/m.png", output_path: "outputs/r.png" }), "allow");
+		strictEqual(generate({ prompt: "x", reference_image_paths: ["other/a.png"] }), "scope_not_granted");
+		strictEqual(generate({ prompt: "x", mask_image_path: "other/m.png" }), "scope_not_granted");
+		strictEqual(generate({ prompt: "x", output_path: "other/r.png" }), "scope_not_granted");
+		strictEqual(generate({ prompt: "x", output_path: join(s.protectedRoot, "r.png") }), "protected_path");
+	} },
+	{ name: "T12 show_html_page embeds by srcset, poster, href and CSS url() are scope checked; a protocol-relative URL is no path", run: (m) => {
+		const embeds = m.adapters.htmlPaths(`<img srcset="/k/a.png 1x, /k/b.png 2x, //cdn.example/y.png 3x"><video poster='/k/p.png'></video><link href=/k/s.css><div style="background:url( '/k/c.png' )"></div><img src="//cdn.example/x.png">`);
+		strictEqual(JSON.stringify([...embeds].sort()), JSON.stringify(["/k/a.png", "/k/b.png", "/k/c.png", "/k/p.png", "/k/s.css"]));
+		const s = setup(m);
+		const ctx = s.ctx([s.grant(meta("show_html_page"), ["display"], ["display:self", `path:${join(s.root, "notes")}`])]);
+		const show = (html: string) => reason(s.adapters.authorize(ctx, { tool: meta("show_html_page"), operation: "display", args: { html } }));
+		strictEqual(show(`<div style="background:url(${join(s.root, "notes", "a.png")})"></div>`), "allow");
+		strictEqual(show(`<div style="background:url('${join(s.root, "other", "b.png")}')"></div>`), "scope_not_granted");
+		strictEqual(show(`<img srcset="${join(s.root, "notes", "a.png")} 1x, ${join(s.protectedRoot, "x.png")} 2x">`), "protected_path");
+	} },
+	{ name: "web URLs: user info in either part is invalid, and each protected kind alone (gateway origin, loopback, credential path) is refused", run: (m) => {
+		const s = setup(m);
+		const ctx = s.ctx([s.grant(meta("webfetch"), ["fetch"], ["origin:https://docs.example", "origin:http://gw.example:8700", "origin:http://127.0.0.1", "origin:http://192.0.2.10"])]);
+		const fetch = (url: string) => reason(s.adapters.authorize(ctx, { tool: meta("webfetch"), operation: "fetch", args: { url } }));
+		strictEqual(fetch("https://docs.example/x"), "allow");
+		// User info is joined at run time so no address-shaped literal sits in the file.
+		strictEqual(fetch(["https://u", "docs.example/x"].join("@")), "invalid_target");
+		strictEqual(fetch(["https://:p", "docs.example/x"].join("@")), "invalid_target");
+		strictEqual(fetch("http://gw.example:8700/x"), "protected_origin");
+		strictEqual(fetch("http://127.0.0.1/x"), "protected_origin");
+		// A reserved address that only the host table refuses (not a gateway or loopback origin).
+		strictEqual(fetch("http://192.0.2.10/x"), "protected_origin");
+		strictEqual(fetch("https://docs.example/login"), "protected_origin");
+	} },
+	{ name: "mcp_list_resources without a server lists exactly the granted servers, and none without one", run: (m) => {
+		const s = setup(m);
+		const list = (ctx: Adapters.AdapterContext, args: Record<string, unknown>) => s.adapters.authorize(ctx, { tool: meta("mcp_list_resources"), operation: "read", args });
+		const one = s.ctx([s.grant(meta("mcp_list_resources"), ["read"], ["mcp:context7"])]);
+		const listed = list(one, {});
+		strictEqual(JSON.stringify(listed.decision === "allow" ? listed.resources : reason(listed)), JSON.stringify(["mcp:context7"]));
+		strictEqual(reason(list(one, { server: "context7" })), "allow");
+		strictEqual(reason(list(s.ctx([s.grant(meta("mcp_list_resources"), ["read"], [])]), {})), "scope_not_granted");
+	} },
+	{ name: "monitor rpc targets and rearm, and kill_bash all, resolve to owned handles only", run: (m) => {
+		const s = setup(m);
+		const handle = "exec-handle:bash-1";
+		const monitor = s.ctx([s.grant(meta("monitor"), ["execute"], [`exec:${s.root}`, handle])]);
+		const watch = (args: Record<string, unknown>) => reason(s.adapters.authorize(monitor, { tool: meta("monitor"), operation: "execute", args }));
+		strictEqual(watch({ target: "all" }), "not_owned");
+		strictEqual(watch({ action: "rearm", bash_id: "bash-1" }), "allow");
+		strictEqual(watch({ action: "rearm", bash_id: "bash-2" }), "not_owned");
+		strictEqual(watch({ action: "rearm" }), "allow");
+		strictEqual(watch({ command: "ls" }), "allow");
+		const control = s.ctx([s.grant(meta("kill_bash"), ["control_owned"], [handle]), s.grant(meta("bash_input"), ["control_owned"], [handle])]);
+		const run = (tool: string, args: Record<string, unknown>) => reason(s.adapters.authorize(control, { tool: meta(tool), operation: "control_owned", args }));
+		strictEqual(run("kill_bash", { all: true }), "allow");
+		strictEqual(run("kill_bash", { bash_id: "bash-2" }), "not_owned");
+		strictEqual(run("bash_input", { bash_id: "bash-2", all: true, input: "x" }), "not_owned");
 	} },
 ];
 
