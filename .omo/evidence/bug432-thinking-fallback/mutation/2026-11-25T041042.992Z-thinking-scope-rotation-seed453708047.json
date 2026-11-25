@@ -1,0 +1,145 @@
+{
+  "target": "bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts)",
+  "seed": 453708047,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {
+    "src/thinking-scope.ts#statement-deletion#0#if (!path) return null;": "readFileSync on a null or empty path throws, and the catch right below returns null, so the result is null either way."
+  },
+  "ms": 1687,
+  "results": [
+    {
+      "id": "src/thinking-scope.ts#number-shift#1#for (let index = lines.length - 1; index >= 0; index--) {",
+      "file": "src/thinking-scope.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\tfor (let index = lines.length - 1; index >= 0; index--) {",
+      "after": "\tfor (let index = lines.length - 1; index >= 1; index--) {",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/thinking-scope.ts#negation-removal#0#if (!line.includes(\"\\\"thinking_level_change\\\"\")) continue;",
+      "file": "src/thinking-scope.ts",
+      "line": 51,
+      "operator": "negation-removal",
+      "before": "\t\tif (!line.includes(\"\\\"thinking_level_change\\\"\")) continue;",
+      "after": "\t\tif (line.includes(\"\\\"thinking_level_change\\\"\")) continue;",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "file": "src/hub.ts",
+      "line": 3900,
+      "operator": "equality-flip",
+      "before": "\t\tconst carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "after": "\t\tconst carried = !resumed && typeof agent?.fields.thinking === \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#if (level) return level;",
+      "file": "src/thinking-scope.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (level) return level;",
+      "after": "",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "file": "src/hub.ts",
+      "line": 2190,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "after": "",
+      "killedBy": "a rotation whose level cannot be read is refused and keeps the old session: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/thinking-scope.ts#return-change#0#return null;",
+      "file": "src/thinking-scope.ts",
+      "line": 46,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "file": "src/hub.ts",
+      "line": 2190,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "after": "\t\t\tif (thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: session_thinking_level_unknown",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (level) return level;",
+      "file": "src/hub.ts",
+      "line": 2401,
+      "operator": "statement-deletion",
+      "before": "\t\tif (level) return level;",
+      "after": "",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/hub.ts#return-change#0#return null;",
+      "file": "src/hub.ts",
+      "line": 2404,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a close record without a level takes the retired session file's level, and with neither the conversation is told: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/thinking-scope.ts#return-change#0#if (!path) return null;",
+      "file": "src/thinking-scope.ts",
+      "line": 41,
+      "operator": "return-change",
+      "before": "\tif (!path) return null;",
+      "after": "\tif (!path) return \"context_changed\";",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/thinking-scope.ts#negation-removal#0#if (!path) return null;",
+      "file": "src/thinking-scope.ts",
+      "line": 41,
+      "operator": "negation-removal",
+      "before": "\tif (!path) return null;",
+      "after": "\tif (path) return null;",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/thinking-scope.ts#number-shift#0#for (let index = lines.length - 1; index >= 0; index--) {",
+      "file": "src/thinking-scope.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\tfor (let index = lines.length - 1; index >= 0; index--) {",
+      "after": "\tfor (let index = lines.length - 2; index >= 0; index--) {",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

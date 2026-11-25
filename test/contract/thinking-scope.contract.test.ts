@@ -6,7 +6,7 @@ import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
 import { FAKE_MODEL, FAKE_PROVIDER, startHarness } from "./harness.ts";
 
-type State = { thinkingLevel: string; model: { id: string } };
+type State = { thinkingLevel: string; thinkingLevelSource?: string; model: { id: string }; sessionFile: string };
 
 // Bug 369, D1: a new session of the gateway's engine host starts at the configured default, ahead of the model's own
 // default and never at the shared remembered level.
@@ -105,5 +105,60 @@ test("gateway conversations keep their own thinking level, apart from the shared
 		expect((await state(await workSession())).thinkingLevel).toBe("medium");
 		expect(sharedMemory()).toBe(memory);
 		console.log("THINKING_SCOPE", JSON.stringify({ created: "high", afterSwitch: "high", rotated: "medium", work: "medium", sharedMemoryUnchanged: true }));
+	} finally { await server.stop(); }
+}, 180_000);
+
+// Bug 432, real flow: main runs at high on fake-1, which is out of its usage limit, so the engine moves the turn to the
+// chain's next rung (fake-2 at medium, like Opus 5.5 to Fable 5.2 at medium). That rung's level is not main's level: a
+// main rotation and a new work created while the rung runs must both start at high.
+test("a main rotation and a new work keep main's level while a fallback rung runs at its own level", async () => {
+	const server = await startInboxServer({
+		modelFixture: join(import.meta.dir, "../fixtures/thinking-fallback-model.ts"),
+		prepare(h, dataDir) {
+			const settingsPath = join(h.agentDir, "settings.json");
+			writeFileSync(settingsPath, JSON.stringify({ ...JSON.parse(readFileSync(settingsPath, "utf8")), defaultThinkingLevel: "high",
+				retry: { modelFallback: true, fallbackChains: { "fake/fake-1": ["fake/fake-2:medium"] } } }));
+			const store = new Store(dataDir);
+			try { store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "fake-1" })); } finally { store.close(); }
+		},
+	});
+	const h = server.harness;
+	const request = (path: string, init: RequestInit = {}) => fetch(`${server.webUrl}${path}`, { ...init, signal: AbortSignal.timeout(30_000) });
+	const state = (sessionId: string) => h.omo.command<State>("get_state", { sessionId });
+	const mainLevel = async () => ((await (await request("/api/model")).json()) as { thinkingLevel: string }).thinkingLevel;
+	const onFallbackRung = async (sessionId: string) => {
+		const idle = h.waitForEvent("main turn settled", (event) => event.type === "agent_idle" && event.sessionId === sessionId, 60_000);
+		await h.omo.command("prompt", { sessionId, message: "hello" });
+		await idle;
+		expect(await state(sessionId)).toMatchObject({ model: { id: "fake-2" }, thinkingLevel: "medium", thinkingLevelSource: "fallback" });
+	};
+	try {
+		const first = server.mainSessionId;
+		if (first === null) throw new TypeError("main session missing");
+		expect(await state(first)).toMatchObject({ model: { id: "fake-1" }, thinkingLevel: "high" });
+		await onFallbackRung(first);
+
+		const device = await server.pair();
+		const socket = await device.connect();
+		const rotated = socket.wait((event) => event.conv === "main" && event.type === "session.rotated");
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
+		const to = ((await rotated).data as { to: string }).to;
+		await socket.close();
+		const rotatedLevel = await mainLevel();
+
+		const { sessions } = await h.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", {});
+		const second = sessions.find((session) => session.sessionPath === to)?.sessionId;
+		if (!second) throw new Error("rotated main session missing");
+		await onFallbackRung(second);
+		const started = await request("/internal/work", {
+			method: "POST", headers: { authorization: `Bearer ${h.token}`, "content-type": "application/json" },
+			body: JSON.stringify({ operation: "start", sourceSessionPath: to, requestKey: JSON.stringify([to, "thinking-fallback-work"]),
+				payload: { title: "thinking fallback", goal: "keep main's level", cwd: h.workDir, instructions: "reply" } }),
+		});
+		expect(started.status).toBe(200);
+		const { work } = await started.json() as { work: { thinkingLevel: string } };
+
+		expect({ rotated: rotatedLevel, work: work.thinkingLevel }).toEqual({ rotated: "high", work: "high" });
+		console.log("THINKING_FALLBACK", JSON.stringify({ rung: "medium", rotated: rotatedLevel, work: work.thinkingLevel }));
 	} finally { await server.stop(); }
 }, 180_000);
