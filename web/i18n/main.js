@@ -467,7 +467,7 @@ const STRINGS = [
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in seven steps.", "앱의 주요 기능을 7단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again in eight steps.", "앱의 주요 기능을 8단계로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)

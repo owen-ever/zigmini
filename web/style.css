@@ -990,8 +990,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Plan agent-ux todo 23: the first-run tour (web/tour.js). Four shade panels dim the page and leave a hole over the
    step's element, so only that element takes clicks; the ring frames the hole and the bubble below or above it carries
-   the sentence, the hint, n/7, 다음 (only where the real click is risky) and 건너뛰기. The phone, whose sidebar is never
-   shown, gets the sidebar as a drawer for that step only. Above every dialog (z-index 30), below the page tooltip (10000). */
+   the sentence, the hint, n/8, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
+   drawer for the sidebar and profile steps only, with its foot (the user's name) shown only for the profile step. Above every dialog (z-index 30), below the page tooltip (10000). */
 .tour { position: fixed; inset: 0; z-index: 9500; pointer-events: none; }
 .tour[hidden] { display: none; }
 .tour-shade { position: fixed; background: rgba(0, 0, 0, 0.6); pointer-events: auto; }
@@ -1013,6 +1013,7 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.tour-bubble .text-btn { min-height: 44px; }
 	.app.tour-drawer .sidebar { display: flex; position: fixed; top: 0; left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 	.app.tour-drawer .work-status, .app.tour-drawer .sidebar-foot { display: none; }
+	body[data-tour-step="profile"] .app.tour-drawer .sidebar-foot { display: grid; }
 }
 
 /* Plan 294 item 9: agent tool permissions. The inbox grant card (its rows in the inbox-meta look, the two design notes, the
