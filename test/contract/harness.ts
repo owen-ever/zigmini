@@ -57,6 +57,8 @@ export interface HarnessOptions {
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
+	/** Input kinds the fake models declare (default: the engine's, text only), for media tool contracts. */
+	readonly modelInput?: readonly ("text" | "image" | "video")[];
 	readonly compactionSettings?: Readonly<Record<string, unknown>>;
 	/** Explicit old generation for a package-transition fixture. */
 	readonly omoBin?: string;
@@ -187,6 +189,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
 					}),
 					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
+					...(options.modelInput === undefined ? {} : { input: options.modelInput }),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
 					...(options.modelDefaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.modelDefaultThinkingLevel }),
 				})),

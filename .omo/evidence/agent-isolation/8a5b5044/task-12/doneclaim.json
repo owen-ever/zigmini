@@ -1,0 +1,94 @@
+{
+ "DoneClaim": {
+  "task": "12. 미디어 입력·송신·출력과 HTML 표시 경계 연결",
+  "status": "done",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t12",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2-t12",
+  "head": "3c48443221b6314ceb551bb2bbf99c54a0c750ac",
+  "committed": false,
+  "root_causes": [
+   "Confirmed (code flow, and fail-first on the real engine): look_at (look-at/image-input.js loadPathInput), read_video (video-in/index.js), generate_image references and mask (imagegen/reference-images.js) and show_html_page images (html-render/images.js) read any host path with readFile/open, never through the gateway's file boundary; the gateway's filesystem policy is only consulted by read/write/edit/grep/find/ls cores.",
+   "Confirmed: generate_image saved to <cwd>/generated-images or any output_path by path (saved-images.js writeImages), and show_html_page wrote <cwd>/.senpi/html-pages by path: outside the agent's write area and the host's publish.",
+   "Confirmed: a routed host tool (host-tools.js attachHostTools) would run show_html_page in another process (another surface, its own disk access).",
+   "Confirmed: the adapter model (agent-tool-adapters.ts) missed look_at file_paths, generate_image reference_image_paths/mask_image_path/output_path and every html embed but src=\"/...\" (fail-first 2 guards)."
+  ],
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t12.patch (new; 9 engine files: permission-system/dispatch.js, look-at/image-input.js, look-at/runner.js, video-in/index.js, imagegen/reference-images.js, imagegen/tool.js, html-render/images.js, html-render/tool.js, host-tools.js)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (t12 appended; 7 new file entries; shared entries changed: see shared-file edits)",
+   "host/omo-bridge/agent-execution.ts (ExecKind \"media\", type and doc only)",
+   "host/omo-bridge/agent-tool-adapters.ts (media_io engine argument names, htmlPaths loading contexts)",
+   "test/contract/harness.ts (opt-in modelInput option; default unchanged)",
+   "test/contract/agent-media-tools.contract.test.ts (new)",
+   "test/fixtures/agent-media-model.ts (new)",
+   "test/fixtures/agent-media-probe.ts (new)",
+   "test/unit/agent-isolation-t12.guards.ts (new)",
+   "test/unit/agent-isolation-t12.test.ts (new)",
+   "test/mutation/agent-isolation-t12.test.ts (new)",
+   "test/unit/agent-tool-adapters.guards.ts (5 guards and 1 region appended)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/ and qa-index.json (7 rows appended)"
+  ],
+  "shared-file edits": [
+   "candidate manifest dispatch.js patchedSha256 49f1c209... -> 7b0951f7... (t12 appends agentMediaScope and agentHostRouteAllowed after t13's hunks and widens two imports)",
+   "candidate manifest imagegen/tool.js patchedSha256 92d9f7fd... -> de48ae71... (t09 file; t12 wraps the execute tail in the media scope)",
+   "test/contract/harness.ts: one option field and one spread added, nothing reordered",
+   "test/unit/agent-tool-adapters.guards.ts: appended only: 2 todo-12 guards, 1 MUTATION_REGIONS entry (htmlPaths), and 3 coverage guards killing 16 survivors in todo 8/13 adapter code (URL user info, each protected-origin kind, mcp_list_resources without a server, monitor rearm/rpc target, kill_bash all); test-only, no product line changed"
+  ],
+  "tests": [
+   "fail-first: HEAD product files (manifest, adapters, agent-execution at HEAD, no t12 patch) with the new tests: bun test test/unit/agent-isolation-t12.test.ts test/unit/agent-tool-adapters.test.ts test/contract/agent-media-tools.contract.test.ts -> exit 1, 53 pass / 10 fail (7 engine guards, 2 adapter guards, the contract: HEAD look_at read the host file by path, no media launch) (logs/failfirst-head.err)",
+   "green: same three files on the worktree -> unit 8/8 (logs/unit-3.err), contract 1/1 (logs/contract-8.log), adapters in qa-plan",
+   "plan QA: bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, 62 pass; inner engine 22, authority boundary 9, restricted exec 11, network 8, provider 6 (logs/qa-plan.err)",
+   "units on the call path (16 files: t03, t04, t05, t08, t09, t10, t11, t12, t13, agent-tool-execution, agent-tool-catalog, agent-tool-permissions, agent-tool-packaging, agent-tool-request, agent-files, engine-boundary) -> exit 0, 345 pass (logs/units.err)",
+   "contracts on the call path (15 files incl. provider-process, terminal-handles, memory-identity, tool-isolation, history, policy-gate, registry, collaboration baseline/tool-permission, aside-hold, races, resume, migration, harness-isolation, agent-media-tools) -> 34 pass / 1 fail: agent-tool-provider-process (todo 9) one extra main-stream Claude SDK send in its hostAllowedAfter turn; reproduced on the HEAD product tree (logs/head-provider-process-2.err, same diff) and passed on the worktree in a re-run (logs/provider-process-3.log): pre-existing race, not caused by todo 12",
+   "todo 10: bun test test/contract/agent-code-tools.contract.test.ts with T10_TYPESCRIPT_PACKAGE (APFS copy of the Bun cache typescript 6.0.3) -> 2 pass (T10_REAL_ENGINE readers 5, outsideRefused 1, renameFilesChanged 2, releases 8; T10_TOOL_CHANGED changedRuns 0), 1 fail: T10_AST_GREP_SG unset (no local ast-grep; not downloaded)",
+   "engine-boundary.test.ts in the unit batch: pass (no engine identifier added to host/)",
+   "bunx tsc --noEmit -> exit 0 (resume, run before and again after the guard additions; logs/resume/tsc.log, tsc-2.log)",
+   "known failures + todo-4 plan QA in one run: bun test agent-api, agent-collaboration-gaps-restart, agent-maintenance, agent-session-resume, attachment-flow, agent-control-native contracts -> 11 pass / 19 fail, exactly e2-port/verify.md section A: agent-api 8 (the todo-4 known HTTP 503 set), gaps-restart Q-10 x4, agent-maintenance 1, agent-session-resume 1 (stale QA 11/12/13), attachment-flow 5 (Q06, J01-ux/isolation/traversal/revoke); 13 agent_authority_unsupported lines (as E1); agent-control-native all pass (logs/resume/known-failures.err)",
+   "bun test test/unit/agent-tool-adapters.test.ts -> 57 pass after the appended guards (logs/resume/adapters-unit-2.err)",
+   "after the scan fix (user-info URLs joined at run time): adapters unit 57 pass, adapters full sweep seed 590094264 172/172, bunx tsc --noEmit exit 0 (logs/resume/adapters-unit-3.err, mutation-adapters-full-4.log, tsc-3.log)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/A.md"
+  ],
+  "mutation": {
+   "new_cases": 14,
+   "sentinels": 12,
+   "seed": 524588985,
+   "mutants": 16,
+   "survivors": 0,
+   "equivalent": 0,
+   "full_sweep_seed": 193833268,
+   "full_sweep": "67/67",
+   "adapters_seed": 590094264,
+   "adapters": "172/172",
+   "earlier_failed_seeds": [
+    69608898,
+    41630856,
+    126985315,
+    1782290074
+   ]
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-12/cleanup.md",
+   "9 attachment model-logs written by the attachment-flow run moved to the Trash; owned temp roots, node_modules copies and scan index roots moved to the Trash; left 0"
+  ],
+  "risks": [
+   "read_video of a registered agent is limited by the descriptor copy to MEDIA_MAX_BYTES (10 MiB) instead of the engine's 100 MB; larger files are refused as not readable.",
+   "Each media call copies the knowledge folder under the read grant (the todo 7 executor's copyIn, as todo 9's image launch does); a folder over SCAN_LIMITS refuses the call (agent_scan_too_large). Media input needs the read grant and outputs need the write grant (files-data:D19: a media grant does not widen file scope).",
+   "The CSP of a handed page blocks network loads; top-level navigation by a script is left to the renderer's frame sandbox (no gateway renderer shows details.html today).",
+   "Pre-existing, not mine: agent-tool-provider-process.contract (todo 9) races (extra main SDK send); agent-code-tools AST case needs a pinned ast-grep not present on this Mac.",
+   "Other works' runs wrote ~/.senpi/agent/cache/extension-modules (207 entries at 17:43:35 naming the shared $TMPDIR/zgw-contract-engine cache, before my first heavy run); none names my roots."
+  ],
+  "resumed": {
+   "at": "2026-11-25 (free disk 76.6-85.8 GiB, fseventsd 6-10 MB)",
+   "engine": "fresh owned APFS clone of the shared E2 root, 91/91 verified",
+   "ran": [
+    "tsc",
+    "known failures + todo-4 contracts (one run)",
+    "adapters mutation suite",
+    "agent-isolation-t12 default mutation sample"
+   ]
+  }
+ }
+}

@@ -176,9 +176,17 @@ export function patchPaths(input: string): string[] {
 	return out;
 }
 
-/** Local file paths a show_html_page document embeds. */
+/**
+ * Local file paths a show_html_page document loads, as the engine's html-render reads them (todo 12): an absolute path (never a
+ * protocol-relative `//` URL) in a src, poster, href, data or background attribute, each srcset candidate, and a CSS url().
+ */
 export function htmlPaths(html: string): string[] {
-	return [...html.matchAll(/\bsrc\s*=\s*["'](\/[^"']+)["']/g)].map((match) => match[1] as string);
+	const attributes = [...html.matchAll(/\b(?:src|poster|href|xlink:href|data|background)\s*=\s*["']?(\/(?!\/)[^"'\s>]+)/gi)].map((match) => match[1] as string);
+	const srcset = [...html.matchAll(/\bsrcset\s*=\s*["']([^"']*)["']/gi)]
+		.flatMap((match) => (match[1] as string).split(",").map((candidate) => candidate.trim().split(/\s+/)[0] ?? ""))
+		.filter((path) => path.startsWith("/") && !path.startsWith("//"));
+	const css = [...html.matchAll(/url\(\s*["']?(\/(?!\/)[^"')\s]+)["']?\s*\)/gi)].map((match) => match[1] as string);
+	return [...new Set([...attributes, ...srcset, ...css])];
 }
 
 /** Protected IPv4 ranges as numeric octets of the base address and the prefix length (compared as numbers, like src/enroll.ts). */
@@ -340,13 +348,15 @@ export class AgentToolAdapters {
 			}
 			case "media_io": {
 				const resources: string[] = [];
-				for (const raw of [...list(a.path), ...list(a.paths), ...list(a.image), ...list(a.images), ...list(a.file_path)]) {
+				// The engine's argument names too (todo 12): look_at file_paths, generate_image reference_image_paths, mask_image_path, output_path.
+				for (const raw of [...list(a.path), ...list(a.paths), ...list(a.image), ...list(a.images), ...list(a.file_path), ...list(a.file_paths),
+					...list(a.reference_image_paths), ...list(a.mask_image_path)]) {
 					const one = typeof raw === "string" && /^https?:/i.test(raw) ? this.url(raw) : this.path(ctx, raw);
 					if ("deny" in one) return one;
 					resources.push(...one.resources);
 				}
-				if (a.output !== undefined) {
-					const out = this.path(ctx, a.output);
+				if ((a.output ?? a.output_path) !== undefined) {
+					const out = this.path(ctx, a.output ?? a.output_path);
 					if ("deny" in out) return out;
 					resources.push(...out.resources);
 				}
