@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
+import { isatty } from "node:tty";
 import { dirname, join, resolve } from "node:path";
 import { engine, ENGINE_PACKAGE } from "../engine/index.ts";
 import { installEngine } from "../engine/install.ts";
@@ -400,26 +401,53 @@ function phoneStep(access: AccessRecord | null, deps: SetupDeps): void {
 	deps.out(message(lang, "webQrGuide", { port: deps.paths.ports.web }));
 }
 
-async function* stdinLines(): AsyncGenerator<string> {
-	let buffered = "";
-	for await (const chunk of Bun.stdin.stream()) {
-		buffered += new TextDecoder().decode(chunk);
-		let newline: number;
-		while ((newline = buffered.indexOf("\n")) !== -1) {
-			yield buffered.slice(0, newline);
-			buffered = buffered.slice(newline + 1);
+/**
+ * Answers questions with lines of `input`, which is read from the start as it arrives. Bug 441: on a
+ * terminal, text typed before a question was shown (an Enter pressed during the silent engine install, a paste of
+ * several answers) is dropped when the question is written, so only a line typed after the question answers it.
+ * Piped input (`--non-interactive`, scripts) keeps every line in order. Returns null at the end of input.
+ */
+export function linePrompt(input: ReadableStream<Uint8Array>, write: (text: string) => void, terminal: boolean): (question: string) => Promise<string | null> {
+	const lines: string[] = [];
+	let partial = "";
+	let ended = false;
+	let waiting: (() => void) | null = null;
+	const wake = () => {
+		const resolve = waiting;
+		waiting = null;
+		resolve?.();
+	};
+	const read = async () => {
+		const decoder = new TextDecoder();
+		for await (const chunk of input) {
+			partial += decoder.decode(chunk, { stream: true });
+			let newline: number;
+			while ((newline = partial.indexOf("\n")) !== -1) {
+				lines.push(partial.slice(0, newline));
+				partial = partial.slice(newline + 1);
+			}
+			wake();
 		}
-	}
-	if (buffered !== "") yield buffered;
+		partial += decoder.decode();
+		if (partial !== "") lines.push(partial);
+		partial = "";
+		ended = true;
+		wake();
+	};
+	void read();
+	return async (question) => {
+		if (terminal) {
+			lines.length = 0;
+			partial = "";
+		}
+		write(question);
+		while (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });
+		return lines.shift() ?? null;
+	};
 }
 
 export function stdinPrompt(): (question: string) => Promise<string | null> {
-	const lines = stdinLines();
-	return async (question) => {
-		process.stdout.write(question);
-		const next = await lines.next();
-		return next.done ? null : next.value;
-	};
+	return linePrompt(Bun.stdin.stream(), (text) => { process.stdout.write(text); }, isatty(0));
 }
 
 export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
