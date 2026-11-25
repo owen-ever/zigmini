@@ -1,8 +1,8 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
@@ -12,8 +12,8 @@ import { meta, setup } from "./agent-tool-adapters.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 13 (terminal handles and monitors bound to the managed binding that started them).
 // The modules are parameters so the mutation run loads mutated copies of host/omo-bridge/agent-tool-adapters.ts and of the t13 engine
-// patch. ENGINE_GUARDS import the E2 dispatch.js with the candidate's dispatch sections (t02, t07, t08, t13) applied by the gateway's own
-// applier, in the candidate manifest's order. No guard starts a process.
+// patch. ENGINE_GUARDS import the E2 dispatch.js with the candidate's dispatch sections applied by the gateway's own applier, in the
+// candidate manifest's order, next to the modules it imports (patched the same way, or linked to the E2 file). No guard starts a process.
 export interface Modules {
 	readonly root: string;
 	readonly adapters: typeof Adapters;
@@ -25,8 +25,10 @@ export interface Modules {
 const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch";
 const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
-/** The candidate patches that change dispatch.js, in the candidate manifest's order. */
-const DISPATCH_PATCHES = ["t02", "t07", "t08", "t13"].map((todo) => `host/omo-check/patches/omo-5.1.79-agent-isolation-${todo}.patch`);
+/** The files the guards build from the candidate patches: dispatch.js and the patched module it imports (t09). */
+const PATCHED = [DISPATCH, "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js"];
+/** The unpatched modules dispatch.js imports, linked to the E2 file so their own imports resolve in the E2 source (read only). */
+const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.js", "@code-yeongyu/senpi/dist/core/turn-retry-eligibility.js"];
 
 /** Gateway regions killed by GUARDS: the owned-handle, all-handles and rpc-target resolution of the adapters. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -68,32 +70,44 @@ export interface EngineT13 {
 	agentWatchPathDecision(session: unknown, canonicalPath: string): Promise<Decision>;
 }
 
-/** Only one patch's dispatch.js section: its other files apply on top of other candidate patches, which these guards do not load. */
-function dispatchSection(text: string): string {
-	const start = text.indexOf(`--- a/${DISPATCH}\n`);
-	if (start < 0) throw new Error("dispatch_section_missing");
+/** One patch's section for `path`, or undefined: its other files apply on top of other candidate patches, which these guards do not load. */
+function fileSection(text: string, path: string): string | undefined {
+	const start = text.indexOf(`--- a/${path}\n`);
+	if (start < 0) return undefined;
 	const end = text.indexOf("\n--- a/", start + 1);
 	return text.slice(start, end < 0 ? undefined : end + 1);
 }
 
-/** E2 dispatch.js with `root`'s dispatch sections applied in order, after the E2 file hash matches the candidate's original hash. */
+/**
+ * E2 dispatch.js (and the patched module it imports) with `root`'s sections of the candidate patches applied in the manifest's order,
+ * after each E2 file hash matches the candidate's original hash; the t13 patch must change dispatch.js.
+ */
 async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineT13> {
 	const source = engineSource();
 	const candidate = JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as
-		{ files: { path: string; originalSha256: string }[] };
-	const base = readFileSync(join(source, "node_modules", DISPATCH), "utf8");
-	strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${DISPATCH}`)?.originalSha256, "E2 dispatch.js");
-	let text = base;
-	for (const patch of DISPATCH_PATCHES) {
-		const next = applier.applyPatch(dispatchSection(readFileSync(join(root, patch), "utf8")), () => text).get(DISPATCH);
-		if (next === undefined) throw new Error(`dispatch_patch_missing:${patch}`);
-		text = next;
-	}
+		{ patches: string[]; files: { path: string; originalSha256: string }[] };
+	if (fileSection(readFileSync(join(root, PATCH), "utf8"), DISPATCH) === undefined) throw new Error("dispatch_section_missing");
 	const temp = mkdtempSync(join(tmpdir(), "zgw-t13-engine-"));
 	GUARD_TEMPS.push(temp);
-	writeFileSync(join(temp, "dispatch.js"), text);
-	copyFileSync(join(source, "node_modules", DISPATCH, "../types.js"), join(temp, "types.js"));
-	return await import(join(temp, "dispatch.js")) as EngineT13;
+	for (const path of PATCHED) {
+		const base = readFileSync(join(source, "node_modules", path), "utf8");
+		strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${path}`)?.originalSha256, `E2 ${path}`);
+		let text = base;
+		for (const patch of candidate.patches) {
+			const section = fileSection(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), path);
+			if (section === undefined) continue;
+			const next = applier.applyPatch(section, () => text).get(path);
+			if (next === undefined) throw new Error(`patch_section_missing:${patch}:${path}`);
+			text = next;
+		}
+		mkdirSync(dirname(join(temp, path)), { recursive: true });
+		writeFileSync(join(temp, path), text);
+	}
+	for (const path of LINKED) {
+		mkdirSync(dirname(join(temp, path)), { recursive: true });
+		symlinkSync(join(source, "node_modules", path), join(temp, path));
+	}
+	return await import(join(temp, DISPATCH)) as EngineT13;
 }
 
 export async function load(_src: string, root: string): Promise<Modules> {
