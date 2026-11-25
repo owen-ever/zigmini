@@ -537,16 +537,14 @@ export class DecisionService {
 	 */
 	dialogAnswersReceived(owner: DecisionOwner, receipts: readonly { readonly uiRequestId: string; readonly answerId?: string }[]): void {
 		if (this.stopped) return;
-		let changed = false;
 		for (const receipt of receipts) {
 			const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: receipt.uiRequestId });
 			if (!decision || decision.method === "question" || decision.permission || decision.answerRoute !== "live_response" ||
 				decision.submissionId === null || decision.submissionId !== receipt.answerId ||
 				!(decision.status === "submitted" || (decision.status === "needs_review" && decision.reason === "receipt_unknown"))) continue;
 			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "dialog_receipt" });
-			changed = true;
 		}
-		if (changed) this.refresh();
+		this.refresh();
 	}
 
 	/** Only an owning source/request answered event with the persisted full answer is receipt. */
