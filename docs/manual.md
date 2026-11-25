@@ -596,6 +596,8 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
 
+A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
+
 ### 5.2 Questions and approvals
 
 1. Zig or a work asks you a question or requests approval.
