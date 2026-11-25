@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 442 in `docs/patch-notes-next.md`; no code changed. When a work's background command runs past 10 minutes (then every 30 minutes), the engine's terminal extension sends a screen notice through `ui.notify`, and the gateway shows every `notify` of a work session as a system line in the chat of the conversation that made the work (`src/hub.ts:3315-3323`). So main's chat shows the raw English notice ("Background terminal session bash_43 ... stop it now with kill_bash(...)") with the command text and no work name, although the work's model already gets the same text and the operator has nothing to do. The web and the app chat show it; no phone push notification is sent. The note lists fix candidates (keep work notices on the work, an engine patch for RPC mode, or a text filter) and leaves the choice to the operator.
+
 ## 1.2.1-beta - 2026-11-25
 
 Release scope: **1.2.1-beta** (PATCH by semantic versioning: the bundle has bug fixes and records only; improvement 422 was replaced by bug 433 before release, so it doesn't ship as a new feature; operator instruction "배포해"), Android versionCode **43**. Engine changes from `5.1.79-zgw` (manifest revision 1) to `5.1.79-zgw.3` (manifest revision 3, adds `omo-5.1.79-init-deep-advisor.patch`); OMO 5.1.79 / senpi 2026.11.18-3 and `src/engine/compat.json` (thread schema 14) are unchanged.
