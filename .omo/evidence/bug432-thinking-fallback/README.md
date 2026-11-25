@@ -25,4 +25,25 @@ After the fix (2026-11-25 KST): the whole file passed, 3 pass 0 fail, line
 Unit guards after the fix: `bun test test/unit/thinking-scope.test.ts` 14 pass 0 fail (4 new bug 432 guards).
 Type check: `bunx tsc --noEmit` exit 0.
 
-Final tree results and the mutation run are added below.
+## Mutation run (local, fresh random seeds, tree `c28baf92`)
+
+Command: `bun run heavy mutation -- bun run test:mutation thinking-scope.test` (clean environment,
+`ZGW_MUTATION_EVIDENCE_DIR` = `mutation/` here). 2026-11-25 13:10 KST. Result line:
+`MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=14`. The filter also ran
+`test/mutation/engine-5151-thinking-scope.test.ts` (bug 369 engine patch, unchanged here).
+
+| Target | Seed | Mutants | Survivors |
+| --- | --- | --- | --- |
+| engine settings-manager.js (bug 369) | 1503724147 | 8 | 0 |
+| engine agent-session.js (bug 369) | 512478236 | 8 | 0 |
+| work start level (src/work.ts, src/thinking-scope.ts) | 1528849248 | 12 | 0 |
+| rotation level carry (src/hub.ts, src/thinking-scope.ts) | 453708047 | 12 | 0 |
+| level readers (src/thinking-scope.ts) | 106592300 | 12 | 0 |
+| bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) | 1381463760 | 2 (all candidates) | 0 |
+
+The bug 432 region has two candidates: the `=== "fallback"` equality flip and the deletion of the return of
+`sessionThinkingLevel` (`src/thinking-scope.ts:36`). The one-line call regions in `src/hub.ts` and `src/work.ts` give
+no candidate under the runner's operators. Each JSON file in `mutation/` lists the mutants and the guard that killed
+them. No equivalent mutant was added.
+
+New tests: 1 real-flow contract test, 4 unit guards (also the mutation guards), 1 mutation test entry.
