@@ -23,6 +23,19 @@ export function requestedThinkingLevel(state: { readonly thinkingLevel?: unknown
 	return typeof state.thinkingLevel === "string" && state.thinkingLevel ? state.thinkingLevel : null;
 }
 
+/**
+ * Bug 432: the level a live session belongs at, read from its engine state (`get_state`) and its session file.
+ *
+ * A model fallback (for example Opus 5.5 to the chain rung `claude-fable-5-2:medium`) runs the turn at the rung's own
+ * level. The engine applies that level without a selection (`thinkingLevelSource` "fallback") and never records it in
+ * the session file, and its own session level stays as it was. So the live level then is the rung's, and the session's
+ * level is the last one its file recorded (the level the engine itself restores when it reopens the file).
+ */
+export function sessionThinkingLevel(state: { readonly thinkingLevel?: unknown; readonly thinkingSelection?: unknown;
+	readonly thinkingLevelSource?: unknown }, sessionPath: string): string | null {
+	return state.thinkingLevelSource === "fallback" ? sessionFileThinkingLevel(sessionPath) : requestedThinkingLevel(state);
+}
+
 /** The last thinking level recorded in a session file, or null when the file or a level entry is missing. */
 export function sessionFileThinkingLevel(path: string | null): string | null {
 	if (!path) return null;
