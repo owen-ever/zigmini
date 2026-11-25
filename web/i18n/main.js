@@ -223,6 +223,8 @@ const STRINGS = [
 	["approval.multiSelect", " (multiple choices allowed)", " (여러 개 선택 가능)"],
 	["approval.otherPlaceholder", "Type your own (optional)", "직접 입력 (선택)"],
 	["approval.otherFor", "{question} – type your own", "{question} 직접 입력"],
+	["approval.lockedByChoice", "A choice is picked, so you can't type your own answer. You can still add a note.", "선택지를 골라서 직접 입력은 막혔습니다. 덧붙일 말은 쓸 수 있습니다."],
+	["approval.lockedByText", "You typed your own answer, so the choices are off. Clear it to pick a choice.", "직접 입력을 써서 선택지는 막혔습니다. 입력을 지우면 다시 고를 수 있습니다."],
 	["approval.commentPlaceholder", "Anything to add (optional)", "덧붙일 말 (선택)"],
 	["approval.comment", "Anything to add", "덧붙일 말"],
 	["approval.answerInput", "Answer", "답변 입력"],

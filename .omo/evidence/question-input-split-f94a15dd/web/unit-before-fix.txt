@@ -1,0 +1,12 @@
+# test/unit/question-input-split-web.test.ts run against origin/dev 5a774c7f web code (before the fix)
+TypeError: m.decisions.questionInputLock is not a function. (In 'm.decisions.questionInputLock(q, given)', 'm.decisions.questionInputLock' is undefined)
+(fail) guard: the lock rule handles blank, conflicting, missing and malformed input [0.21ms]
+(fail) guard: picking then unpicking a single choice locks only its text field and leaves the note editable [0.95ms]
+(fail) guard: nonblank text blocks real choice clicks until cleared and whitespace locks nothing [0.54ms]
+(fail) guard: two questions and a second surface have independent controls and unique hint IDs [0.52ms]
+(fail) guard: multiselect keeps all choices operable until every pick is removed [0.47ms]
+(fail) guard: text-only questions never show a lock hint, even with a stale selection [0.46ms]
+(fail) guard: restored picks win without erasing text and a whole-card lock disables all controls [0.48ms]
+(fail) guard: legacy cards apply the same lock, retain it after card unlock and send the original payload [0.49ms]
+ 0 pass
+ 8 fail
