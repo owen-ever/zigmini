@@ -102,6 +102,8 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.card.closed" to ("{reason}. You can no longer answer." to "{reason}. 더 이상 답할 수 없습니다."),
     "screens.answer.direct" to ("Type an answer (optional)" to "직접 입력 (선택)"),
     "screens.answer.comment" to ("Add a note (optional)" to "덧붙일 말 (선택)"),
+    "screens.answer.lockedByChoice" to ("A choice is picked, so you can't type your own answer. You can still add a note." to "선택지를 골라서 직접 입력은 막혔습니다. 덧붙일 말은 쓸 수 있습니다."),
+    "screens.answer.lockedByText" to ("You typed your own answer, so the choices are off. Clear it to pick a choice." to "직접 입력을 써서 선택지는 막혔습니다. 입력을 지우면 다시 고를 수 있습니다."),
     "screens.answer.input" to ("Type an answer" to "답변 입력"),
 
     "screens.primary.answer" to ("Send the answer" to "답변 보내기"),

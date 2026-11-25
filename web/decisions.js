@@ -399,6 +399,18 @@ export function questionParts(q) {
 	};
 }
 
+/**
+ * Which answer way of one question is turned off: a picked choice turns off the typed answer (`text`), a non-blank typed
+ * answer turns off the choices (`choices`). A picked choice wins in a restored draft; a question without choices keeps its
+ * typed answer.
+ */
+export function questionInputLock(q, given) {
+	if (!Array.isArray(q?.options) || q.options.length === 0) return { choices: false, text: false };
+	const picked = Array.isArray(given?.selected) && given.selected.length > 0;
+	const typed = typeof given?.text === "string" && given.text.trim().length > 0;
+	return { choices: !picked && typed, text: picked };
+}
+
 /** One question's line in the inbox: its header, text and the multi-select / optional hints. */
 export function questionTitle(q) {
 	const { header, text, hints } = questionParts(q);

@@ -210,6 +210,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .approval-detail { font-family: ui-monospace, monospace; font-size: 13px; background: #1e1f22; padding: 8px; border-radius: 4px; white-space: pre-wrap; }
 .approval-meta { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .approval-input { width: 100%; margin-top: 8px; background: #1e1f22; color: var(--text); border: 1px solid #4e5058; border-radius: 4px; font: inherit; padding: 6px; }
+.approval-question .approval-input:disabled { opacity: 0.5; cursor: not-allowed; }
+.approval-lock-hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 .approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .approval-question { margin-top: 10px; }
 .approval-qtitle { font-weight: 600; }
