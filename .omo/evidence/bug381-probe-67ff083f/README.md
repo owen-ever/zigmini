@@ -69,6 +69,13 @@ scan 프로세스가 뜬 뒤 개정 확인을 시작하기까지(`startMs`)는 6
 
 - 운영 게이트웨이의 멈춤 원인 코드 확정: 버그 445로 넘겼습니다.
 
+## 시험 결과
+
+- 뮤테이션(로컬, 새 무작위 시드): `bun run test:mutation security-scan-cli`, 시드 1501485279, 후보 287개 중 표본 32개(핵심 25개 포함), 32개 모두 잡힘, 살아남은 변이 0, 동등 변이 제외 0. 버그 381 핵심 변이 3개(연결 뒤 예산 되돌림 `probe-budget-revert`, 예산 비교 반전, 오류 코드 필터 우회 `probe-code-filter-bypass`)도 잡혔습니다. 증거: `.omo/evidence/mutation/2026-11-25T164128.731Z-security-scan-cli-seed1501485279.json`.
+  - 첫 실행(같은 날)은 핵심 변이가 25개로 늘었는데 표본이 24개여서 변이를 돌리기 전에 실패했습니다. 표본 기본값을 32로 올렸습니다(`test/mutation/security-scan-cli.test.ts`).
+- 새 시험 3개는 모두 뮤테이션 감시 묶음(`PROBE_GUARDS`)에 있습니다(3/3).
+- `test:all`(`env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all`, 작업 브랜치 `ced71771`, origin/dev `9abc94d0`을 합친 트리): tsc 통과, unit shared 339 alone 4, contract shared 100 alone 3, 실패 없음.
+
 ## 운영 게이트웨이에 한 일
 
 - `GET /api/settings/security-check/baseline/revision`, `GET /api/health`만 불렀습니다.
