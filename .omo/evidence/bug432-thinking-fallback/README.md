@@ -47,3 +47,14 @@ no candidate under the runner's operators. Each JSON file in `mutation/` lists t
 them. No equivalent mutant was added.
 
 New tests: 1 real-flow contract test, 4 unit guards (also the mutation guards), 1 mutation test entry.
+
+## Final tree test:all (tree `62bcaf9a`, contains origin/dev `e2009e2d`)
+
+Command: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` in a clean environment, 2026-11-25
+16:04-16:2x KST, after main's fseventsd recovery notice (command 3). Exit 0. `tsc --noEmit` passed. Unit:
+`TEST_SPLIT result shared=336 alone=4 failed=none`. Contract: `TEST_SPLIT result shared=96 alone=3 failed=none`
+(built test engine 5.1.79-zgw). All files together: 5936 pass, 0 fail, 1 skip. fseventsd stayed normal during the run
+(a watch on CPU above 80% or memory above 1 GB never fired).
+
+Security check before the merge: `zigmini scan` exit 0,
+`didScan` true, `counts.total` 0, baseline revision 6.
