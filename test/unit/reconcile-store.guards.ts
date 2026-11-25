@@ -11,6 +11,8 @@ export interface Modules { readonly store: typeof import("../../src/store.ts") }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "closeByReconcile(workId: string, expectedSeq: number" },
+	{ file: "src/store.ts", anchor: "awaitingWorkDecisions(workId: string)" },
+	{ file: "src/store.ts", anchor: "requiredWorkDecisionIds(workId: string)" },
 ];
 
 const EVIDENCE = { row: "D1", session: "readable" };
@@ -48,6 +50,27 @@ async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => void | Pr
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-427-428-a-person-acts-on-pending-and-review-cards-and-required-unresolved-cards-block-completion", run: (m) => withRig(m, (t) => {
+		const id = t.start();
+		const card = (requestId: string, over: { required?: boolean; method?: "select" | "question"; expired?: boolean } = {}) => t.store.createDecision({
+			ownerConv: "main", scope: `work:${id}`, workId: id, sourceSessionPath: "/sessions/w.jsonl", sourceRequestId: requestId,
+			method: over.method ?? "select", required: over.required ?? true, payload: { title: requestId, options: ["A"] },
+			bindingState: over.expired ? "expired" : "live" });
+		const answer = (d: ReturnType<typeof card>) => t.store.submitDecision(d.id, { expectedRevision: d.revision, submissionId: crypto.randomUUID(),
+			mode: "answer", response: { value: "A" }, liveBinding: { sourceSessionPath: "/sessions/w.jsonl", sourceRequestId: d.sourceRequestId } });
+		strictEqual(t.store.awaitingWorkDecisions(id), 0);
+		const pending = card("pending");
+		const submitted = answer(card("submitted"));
+		const review = answer(card("review"));
+		t.store.transitionDecision(review.id, review.revision, { status: "needs_review", reason: "receipt_unknown" });
+		const delivered = answer(card("delivered"));
+		t.store.transitionDecision(delivered.id, delivered.revision, { status: "delivered", reason: "dialog_receipt" });
+		card("optional", { required: false });
+		card("expired-question", { method: "question", expired: true });
+		strictEqual(t.store.awaitingWorkDecisions(id), 4);
+		strictEqual(t.store.unresolvedWorkDecisions(id), 5);
+		deepStrictEqual(t.store.requiredWorkDecisionIds(id), [pending.id, submitted.id, review.id].sort());
+	}) },
 	{ name: "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once", run: (m) => withRig(m, (t) => {
 		const id = t.start();
 		const pending = t.add(id, "instruct");

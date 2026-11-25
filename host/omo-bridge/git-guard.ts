@@ -89,8 +89,8 @@ export default function gitGuard(pi: ExtensionApi): void {
 	/**
 	 * Show the card. A work waits for the answer, as with any required question; main never pauses on a question, so it is
 	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message (not for engine
-	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399) and is
-	 * recorded before the card is reported as received.
+	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399). The
+	 * gateway takes the engine's reply to its answer as the card's receipt (bug 426).
 	 */
 	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string | undefined): Promise<{ approved: boolean; note: string }> => {
 		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
@@ -99,7 +99,6 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const ask = async () => {
 			const answer = await ctx.ui.select(card.title, [...card.options], toolCallId === undefined ? undefined : { toolCallId });
 			if (answer === proceedLabel(language)) state.approve(denial.key, denial.sessionFile);
-			if (answer !== undefined) pi.rpc.emit("zgw.git_guard_received", { title });
 			return answer;
 		};
 		if (isWork) {

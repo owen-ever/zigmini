@@ -1,5 +1,31 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 2: init-deep advisor in child sessions and run record (bugs 429, 430, work 06a6d328)
+
+Manifest revision 2 builds `5.1.79-zgw.2` from the same pins (OMO `5.1.79`, senpi `2026.11.18-3`, thread schema 14).
+The 14 revision 1 patches are unchanged; `omo-5.1.79-init-deep-advisor.patch` comes last. It has one replace block in
+`omo-ai/plugin/extensions/omo.js` (a file only `memory-receipts` patched before), so only that file's patched hash
+changes. The advisor runtime `omo-init-deep-advisor.js` stays stock.
+
+- Bug 429 (CONFIRMED by code flow): the advisor's `session_start` handler proposed in every startup session with a UI,
+  child sessions included; a child's card reaches the parent as `<name>: Init-deep`. The patch returns early when the
+  engine's own role helper (`Jk`: `sessionContext.role` child, dag_child or member, `SENPI_TASK_MEMBER`,
+  `OMO_SENPI_TASK_RPC_CHILD`) names a child, or when the session header has `spawnedBy` (an in-process child task).
+  Remaining gap (ESTIMATED): an in-process child of an agent with its own approval mode gets neither marker.
+- Bug 430 (CONFIRMED by code flow): the advisor decides at session start and cannot see the work's instruction, and its
+  "Run now" sends its own follow-up message, so an explicit init-deep run and the proposal could both run. The patch
+  records every read of an `init-deep/SKILL.md` in the advisor's own proposal record of the repository
+  (`init-deep-advisor-proposals/<key>`): `lastProposedHead` becomes the current HEAD (the stock advisor then shows no
+  card for that HEAD), plus `lastRunHead`, `lastRunAt` and `lastRunSource` (`explicit`, or `advisor` when the turn was
+  started by the advisor's own message, seen through `before_agent_start` trigger `extension`). A read in the advisor's
+  turn is refused when an explicit run of the same HEAD started at or after the proposal. An explicit read is never
+  refused.
+
+Guards: `test/unit/engine-5179-init-deep-advisor.guards.ts` runs the patched advisor block with the engine's own role
+helpers and the stock advisor runtime of the built contract engine; `test/mutation/engine-5179-init-deep-advisor.test.ts`
+runs every named mutant of the patch and a seeded sample of the generic ones. End to end:
+`test/contract/init-deep-work.contract.test.ts`.
+
 ## OMO 5.1.79 revision 1: port to OMO 5.1.79 / senpi 2026.11.18-3 (work 383c012a)
 
 The compatibility pin moves to OMO `5.1.79`, senpi `2026.11.18-3` and thread schema **14** (was 10). Manifest

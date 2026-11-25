@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 1593875420,
+  "count": 10,
+  "candidates": 147,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "claimDenials: the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition"
+  },
+  "ms": 2760,
+  "results": [
+    {
+      "id": "src/cli/scan.ts#statement-deletion#0#if (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "file": "src/cli/scan.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\tif (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "after": "",
+      "killedBy": "scan-guard-scopes-parse: --scope staged --dev-ref dev",
+      "verdict": "killed",
+      "ms": 352
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return copy;",
+      "file": "src/security/git-guard.ts",
+      "line": 562,
+      "operator": "statement-deletion",
+      "before": "\treturn copy;",
+      "after": "",
+      "killedBy": "session-git-environment-round-trips: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if ((denial.sessionFile ?? null) !== sessionFile) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 174,
+      "operator": "equality-flip",
+      "before": "\t\t\tif ((denial.sessionFile ?? null) !== sessionFile) continue;",
+      "after": "\t\t\tif ((denial.sessionFile ?? null) === sessionFile) continue;",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 417
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#0#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined && (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: --scope range --tip a",
+      "verdict": "killed",
+      "ms": 356
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (/core\\.hookspath/i.test(code)) return \"hooks_path_override\";",
+      "file": "src/security/git-guard.ts",
+      "line": 397,
+      "operator": "statement-deletion",
+      "before": "\tif (/core\\.hookspath/i.test(code)) return \"hooks_path_override\";",
+      "after": "",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#if (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "file": "src/security/git-guard.ts",
+      "line": 384,
+      "operator": "logical-flip",
+      "before": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "after": "\t\tif (call.envReset && (call.sub === \"commit\" && call.sub === \"push\")) return \"git_environment_reset\";",
+      "killedBy": "bypass-commands-are-refused: env -i PATH=/usr/bin git commit -m x",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (GIT_ENV.test(code)) return \"git_config_environment\";",
+      "file": "src/security/git-guard.ts",
+      "line": 394,
+      "operator": "statement-deletion",
+      "before": "\tif (GIT_ENV.test(code)) return \"git_config_environment\";",
+      "after": "",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (letter === \"a\") { all = true; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 432,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"a\") { all = true; continue; }",
+      "after": "\t\t\t\t\tif (letter !== \"a\") { all = true; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (override !== undefined && override.trim() !== \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "file": "src/security/git-guard.ts",
+      "line": 512,
+      "operator": "equality-flip",
+      "before": "\tif (override !== undefined && override.trim() !== \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "after": "\tif (override !== undefined && override.trim() === \"\") return isAbsolute(override) ? resolve(override) : null;",
+      "killedBy": "engine-memory-root-follows-the-engine-environment: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#1#if (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "file": "src/cli/scan.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tif (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "after": "\tif (guardScope && (values.has(\"--dev-ref\") && values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "killedBy": "scan-guard-scopes-parse: --scope staged --dev-ref dev",
+      "verdict": "killed",
+      "ms": 401
+    }
+  ],
+  "survivors": []
+}

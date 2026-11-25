@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 voice setting (src/voice-setting.ts, src/voice-api.ts)",
+  "seed": 1278973471,
+  "count": 16,
+  "candidates": 69,
+  "excluded": {},
+  "ms": 1380,
+  "results": [
+    {
+      "id": "src/voice-api.ts#return-change#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 45,
+      "operator": "return-change",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method !== \"PUT\") return \"context_changed\";",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/voice-setting.ts#logical-flip#0#return this.installedFile === null || existsSync(this.installedFile);",
+      "file": "src/voice-setting.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\t\treturn this.installedFile === null || existsSync(this.installedFile);",
+      "after": "\t\treturn this.installedFile === null && existsSync(this.installedFile);",
+      "killedBy": "gate-answers-503-only-for-the-four-posts-while-off: on /api/tts/summary",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#return Response.json({ error: \"voice_disabled\" }, { status: 503 });",
+      "file": "src/voice-api.ts",
+      "line": 30,
+      "operator": "number-shift",
+      "before": "\treturn Response.json({ error: \"voice_disabled\" }, { status: 503 });",
+      "after": "\treturn Response.json({ error: \"voice_disabled\" }, { status: 504 });",
+      "killedBy": "gate-answers-503-only-for-the-four-posts-while-off: off /api/tts/summary",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (url.pathname === \"/api/transcribe\") {",
+      "file": "src/voice-api.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\tif (url.pathname === \"/api/transcribe\") {",
+      "after": "\tif (url.pathname !== \"/api/transcribe\") {",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/voice-setting.ts#logical-flip#0#return readVoiceSetting(this.file) && this.installed();",
+      "file": "src/voice-setting.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\t\treturn readVoiceSetting(this.file) && this.installed();",
+      "after": "\t\treturn readVoiceSetting(this.file) || this.installed();",
+      "killedBy": "write-is-atomic-and-round-trips: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#const text = typeof body?.text === \"string\" ? body.text.trim() : \"\";",
+      "file": "src/voice-api.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\tconst text = typeof body?.text === \"string\" ? body.text.trim() : \"\";",
+      "after": "\t\tconst text = typeof body?.text !== \"string\" ? body.text.trim() : \"\";",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts/summary {\"text\":\"  \"}",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#return { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.updated\", data: { enabled } };",
+      "file": "src/voice-api.ts",
+      "line": 34,
+      "operator": "number-shift",
+      "before": "\treturn { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.updated\", data: { enabled } };",
+      "after": "\treturn { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(37)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.updated\", data: { enabled } };",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: toString() radix argument must be between 2 and 36",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/voice-api.ts#logical-flip#0#const filename = audio instanceof File && audio.name ? audio.name : \"voice.wav\";",
+      "file": "src/voice-api.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst filename = audio instanceof File && audio.name ? audio.name : \"voice.wav\";",
+      "after": "\t\t\tconst filename = audio instanceof File || audio.name ? audio.name : \"voice.wav\";",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: {}",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/voice-api.ts#negation-removal#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 78,
+      "operator": "negation-removal",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "\t\tif (text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/voice-api.ts#logical-flip#1#if (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname) || setting.enabled()) return null;",
+      "file": "src/voice-api.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\tif (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname) || setting.enabled()) return null;",
+      "after": "\tif (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname) && setting.enabled()) return null;",
+      "killedBy": "gate-answers-503-only-for-the-four-posts-while-off: on /api/tts/summary",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "file": "src/voice-api.ts",
+      "line": 82,
+      "operator": "number-shift",
+      "before": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });",
+      "after": "\t\t\treturn Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts/summary",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (req.method === \"GET\") return Response.json({ enabled: setting.enabled() });",
+      "file": "src/voice-api.ts",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") return Response.json({ enabled: setting.enabled() });",
+      "after": "\tif (req.method !== \"GET\") return Response.json({ enabled: setting.enabled() });",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: null is not an object (evaluating '(await call(\"GET\", trusted)).json')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method === \"PUT\") return null;",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: null is not an object (evaluating 'lan.status')",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

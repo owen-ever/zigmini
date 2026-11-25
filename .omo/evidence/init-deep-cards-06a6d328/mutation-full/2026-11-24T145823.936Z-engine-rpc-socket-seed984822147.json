@@ -1,0 +1,119 @@
+{
+  "target": "engine-rpc-socket",
+  "seed": 984822147,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "after": "\t\tif (typeof auth.connectAuthenticatedRpcSocket === \"function\") {",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: engine_rpc_auth_module_invalid",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#auth-key-root#0#const result: unknown = await auth.connectAuthenticatedRpcSocket(options.socketPath, undefined, { keyRoot: options.agentDir });",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 21,
+      "operator": "auth-key-root",
+      "before": "\t\tconst result: unknown = await auth.connectAuthenticatedRpcSocket(options.socketPath, undefined, { keyRoot: options.agentDir });",
+      "after": "\t\tconst result: unknown = await auth.connectAuthenticatedRpcSocket(options.socketPath, undefined, { keyRoot: options.socketPath });",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: wrong_key_root",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#1#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result === null && !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "invalid-auth-result-is-not-forwarded-as-a-socket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#1#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result !== null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: engine_rpc_auth_socket_invalid",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#negation-removal#1#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || (result.socket instanceof Socket)) {",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: engine_rpc_auth_socket_invalid",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#negation-removal#0#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result === null || (\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: engine_rpc_auth_socket_invalid",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#return result.socket;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\t\treturn result.socket;",
+      "after": "",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: The operation was aborted",
+      "verdict": "killed",
+      "ms": 2058
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#0#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" && result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "invalid-auth-result-is-not-forwarded-as-a-socket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result === \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "selected-engine-delegates-auth-with-the-explicit-agent-root: engine_rpc_auth_socket_invalid",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#2#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) && !(result.socket instanceof Socket)) {",
+      "killedBy": "invalid-auth-result-is-not-forwarded-as-a-socket: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 80
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

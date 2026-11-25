@@ -12,7 +12,11 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Bug 427: an aggregate COUNT(*) without GROUP BY always returns exactly one row with a number, so the `?? 0` fallback
+	// of awaitingWorkDecisions is never reached and no input can observe a changed fallback value.
+	"src/store.ts#number-shift#0#return this.db.query<{ n: number }, [string]>(\"SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')\").get(workId)?.n ?? 0;": "COUNT(*) always yields one row; the ?? fallback is unreachable",
+};
 
 test("bug 282 closeByReconcile guard tests kill a seeded sample of store mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

@@ -33,7 +33,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const compat: Compat = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8"));
 	const { upstream, target, receiptSource }: { upstream: Compat; target: Target; receiptSource: string } =
 		JSON.parse(readFileSync(join(root, FIXTURE), "utf8"));
-	const manifest: { readonly upstream: Compat; readonly candidate: string; readonly patches: readonly string[];
+	const manifest: { readonly upstream: Compat; readonly revision: number; readonly candidate: string; readonly patches: readonly string[];
 		readonly files: readonly { readonly path: string; readonly originalSha256: string; readonly patchedSha256: string }[] } =
 		JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
 	const patch = readFileSync(join(root, PATCH), "utf8");
@@ -55,7 +55,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 			strictEqual(upstream.omo, compat.omo);
 			strictEqual(upstream.senpi, compat.senpi);
 			strictEqual(manifest.upstream.omo, compat.omo);
-			strictEqual(manifest.candidate, `<zigmini home>/omo/${compat.omo}-zgw`);
+			strictEqual(manifest.candidate, `<zigmini home>/omo/${compat.omo}-zgw${manifest.revision > 1 ? `.${manifest.revision}` : ""}`);
 			// Listed exactly once; its place follows the manifest order (engine-5179-failover binds the patches before it).
 			strictEqual(manifest.patches.filter((name) => name === PATCH.split("/").at(-1)).length, 1);
 			const file = manifest.files.find((entry) => entry.path === `node_modules/${target.path}`);

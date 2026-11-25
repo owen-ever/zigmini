@@ -1,0 +1,99 @@
+{
+  "seed": 915456488,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 16863,
+  "results": [
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "file": "src/hub.ts",
+      "line": 2312,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "after": "\t\tif (this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 3/4",
+      "verdict": "killed",
+      "ms": 5188
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "\tif (typeof value === \"object\" || value === null) return false;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 2314,
+      "operator": "logical-flip",
+      "before": "\t\tconst fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "after": "\t\tconst fields = typeof fallback === \"object\" || fallback !== null ? fallback as Record<string, unknown> : {};",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 3/4",
+      "verdict": "killed",
+      "ms": 5236
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "file": "src/work.ts",
+      "line": 160,
+      "operator": "negation-removal",
+      "before": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "after": "\tif (protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "file": "src/work.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\treturn originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "file": "src/hub.ts",
+      "line": 3218,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "after": "\t\t\t\t\t\tif (event.fallback === undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 1/4",
+      "verdict": "killed",
+      "ms": 5203
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#if (fields.text === \"\") return null;",
+      "file": "src/engine/original-input.ts",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\tif (fields.text === \"\") return null;",
+      "after": "\tif (fields.text !== \"\") return null;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 2314,
+      "operator": "equality-flip",
+      "before": "\t\tconst fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "after": "\t\tconst fields = typeof fallback !== \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    }
+  ],
+  "survivors": []
+}

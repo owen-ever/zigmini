@@ -1,0 +1,231 @@
+{
+  "target": "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)",
+  "seed": 180131722,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 1657,
+  "results": [
+    {
+      "id": "src/cli/rotate-main.ts#relational-flip#0#if (parkedBefore.length > 0) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 239,
+      "operator": "relational-flip",
+      "before": "\tif (parkedBefore.length > 0) {",
+      "after": "\tif (parkedBefore.length >= 0) {",
+      "killedBy": "restart-runs-every-step-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#else if (arg === \"--foreground\" && !foreground) foreground = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 57,
+      "operator": "negation-removal",
+      "before": "\t\telse if (arg === \"--foreground\" && !foreground) foreground = true;",
+      "after": "\t\telse if (arg === \"--foreground\" && foreground) foreground = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (!options.restart) return await rotateWhenIdle(deps, options, deadline);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 234,
+      "operator": "negation-removal",
+      "before": "\tif (!options.restart) return await rotateWhenIdle(deps, options, deadline);",
+      "after": "\tif (options.restart) return await rotateWhenIdle(deps, options, deadline);",
+      "killedBy": "basic-rotates-at-once-when-free: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 56,
+      "operator": "negation-removal",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg === \"--restart\" && restart) restart = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg !== \"--restart\" && !restart) restart = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/rotate-main.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 90,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return problems;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "rotation-problems-check-every-field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (outcome.kind === \"timeout\") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1000}초 안에 session.rotated 이벤트가 오지 않았습니다`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 202,
+      "operator": "number-shift",
+      "before": "\t\tif (outcome.kind === \"timeout\") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1000}초 안에 session.rotated 이벤트가 오지 않았습니다`);",
+      "after": "\t\tif (outcome.kind === \"timeout\") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1001}초 안에 session.rotated 이벤트가 오지 않았습니다`);",
+      "killedBy": "held-rotation-waits-again-and-other-outcomes-fail: FAILED 119.88011988011988초 안에 session.rotated 이벤트가 오지 않았습니다",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#else if (arg === \"--wait\" && i + 1 < args.length) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\telse if (arg === \"--wait\" && i + 1 < args.length) {",
+      "after": "\t\telse if (arg !== \"--wait\" && i + 1 < args.length) {",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#for (let i = 0; i < args.length; i++) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < args.length; i++) {",
+      "after": "\tfor (let i = 1; i < args.length; i++) {",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 60,
+      "operator": "number-shift",
+      "before": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "after": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 2 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#deps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1000}s`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 232,
+      "operator": "number-shift",
+      "before": "\tdeps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1000}s`);",
+      "after": "\tdeps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1001}s`);",
+      "killedBy": "basic-rotates-at-once-when-free: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (code !== 0) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 224,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) {",
+      "after": "\tif (code === 0) {",
+      "killedBy": "restart-failed-stop-or-lingering-process-starts-again-without-rotating: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#0#else if (arg === \"--foreground\" && !foreground) foreground = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\t\telse if (arg === \"--foreground\" && !foreground) foreground = true;",
+      "after": "\t\telse if (arg === \"--foreground\" || !foreground) foreground = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/rotate-main.ts#boolean-flip#0#let restart = false;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 51,
+      "operator": "boolean-flip",
+      "before": "\tlet restart = false;",
+      "after": "\tlet restart = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (parked.length > 0) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 250,
+      "operator": "number-shift",
+      "before": "\tif (parked.length > 0) {",
+      "after": "\tif (parked.length > 1) {",
+      "killedBy": "restart-parked-main-after-stop-stays-stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#return [ROTATE_RUN_COMMAND, ...(options.restart ? [\"--restart\"] : []), \"--wait\", String(options.waitMs / 1000)];",
+      "file": "src/cli/rotate-main.ts",
+      "line": 69,
+      "operator": "number-shift",
+      "before": "\treturn [ROTATE_RUN_COMMAND, ...(options.restart ? [\"--restart\"] : []), \"--wait\", String(options.waitMs / 1000)];",
+      "after": "\treturn [ROTATE_RUN_COMMAND, ...(options.restart ? [\"--restart\"] : []), \"--wait\", String(options.waitMs / 1001)];",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (waited.kind === \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\tif (waited.kind === \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "after": "\tif (waited.kind !== \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "killedBy": "basic-wait-has-an-upper-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/rotate-main.ts#boolean-flip#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 56,
+      "operator": "boolean-flip",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg === \"--restart\" && !restart) restart = false;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}
