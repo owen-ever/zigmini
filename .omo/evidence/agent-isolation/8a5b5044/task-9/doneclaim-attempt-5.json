@@ -1,0 +1,89 @@
+{
+ "DoneClaim": {
+  "task": "9. provider-native tools and image save final fence (attempt 5: V9-3-N1 narrow finish)",
+  "attempt": 5,
+  "status": "done",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "committed": false
+  },
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch (dispatch.js: nativeRequestTool, new claudeSdkToolList, providerNativeUses; hunk header)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (dispatch.js patchedSha256 only)",
+   "test/unit/agent-isolation-t09.guards.ts (one ENGINE_GUARDS entry V9-3-N1; mutation region claudeSdkToolList)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (attempt-5 rows)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/**, task-9/doneclaim-attempt-5.json"
+  ],
+  "shared_file_edits": {
+   "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js": "patchedSha256 6d6f7c3f0d33 (attempt 4) -> 763c70c25cb4f646315f6325ffb7af5848e2afca8c20dd17d6c2a81c0f7fc4cc"
+  },
+  "candidate_engine": {
+   "manifest_sha256": "1687d3a4d67db6c697ce18ba00b64d7a1eab937bfe0740635572a4753c59928c",
+   "t09_patch_sha256": "899937e5a2932edcc9dcc8941d2fb6914e9bf390793714230f16022b240f9ec7",
+   "files": 40,
+   "applier": "src/engine/apply-patch.ts t02,t03,t05,t07,t08,t09 touched 5,2,5,8,7,22; 0 mismatches, 0 unlisted",
+   "compat_json_changed": false,
+   "shipped_manifest_changed": false,
+   "after_d1": {
+    "note": "D-1 (d1/) later changed assertAgentProviderModel in the same patch; final hashes",
+    "t09_patch_sha256": "59fbb9a2052c94752e973fd5484721b2cee62f860aac3d46ad3e79d5353ce1e0",
+    "manifest_sha256": "083fdd3edb88a2be1774e300718dc1139a5ac163215154fdcc636e3ed3591958"
+   }
+  },
+  "root_cause": "The SDK sends each tool list as list.join(\",\") (each entry's toString); the governed check took any mcp__custom-tools__-prefixed string as one host tool (commas included), treated every non-string entry on the Claude lane as a client declaration, and did not check the list form (own join, array-like or string allowedTools).",
+  "fix": "On the claude-sdk-oauth lane only a primitive string with no comma or whitespace is read as a tool name; anything else is native:none and refused before send (no retry, no fallback). tools must be, and allowedTools if present must be, an array whose own keys are exactly its indices.",
+  "tests": [
+   "fail-first real engine, same inputs, one-shot and resident: attempt 4 spawned Claude Code with WebSearch/WebFetch/Task in --tools/--allowedTools for 8 forms -> attempt 5 refused native:none with 0 spawns (attempt-5/H.md, probe-summary.json)",
+   "fail-first unit: attempt-4 tree 12 pass 1 fail -> worktree 13/13 (logs/unit-red.log, unit-green.log)",
+   "plan QA outer 8/8, inner 22, 9, 11, 8, 6 (logs/planqa.log)",
+   "t09 real process + isolation 6/6 (logs/process-iso.log)",
+   "unit call path 12 files: 253 pass, 1 fail = inherited engine-boundary host/omo-bridge/agent-execution.ts (logs/unit-callpath.log)",
+   "bunx tsc --noEmit exit 0 (logs/tsc.log)",
+   "contract sweep: 19 known agent_authority_unsupported unchanged; other failures pre-existing on the attempt-4 tree or timing (H.md table)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/probe-summary.json"
+  ],
+  "mutation": {
+   "new_cases": 1,
+   "sentinels": 1,
+   "share": "100%",
+   "seeds": {
+    "replay": {
+     "seed": 1311813693,
+     "engine": "14/14",
+     "lanes": "10/10"
+    },
+    "fresh": [
+     {
+      "engine_seed": 1967968582,
+      "engine": "14/14",
+      "lanes_seed": 862087331,
+      "lanes": "10/10"
+     },
+     {
+      "engine_seed": 1537454669,
+      "engine": "64/64 (ZGW_MUTATION_COUNT=60)",
+      "lanes_seed": 513334551,
+      "lanes": "10/10"
+     }
+    ]
+   },
+   "mutants": 122,
+   "survivors": 0,
+   "equivalent": {}
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-5/cleanup.md"
+  ],
+  "risks": [
+   "agent-tool-provider-process.contract fails on this machine now on both the attempt-4 and attempt-5 trees: an extra plain host-capture send tagged streamKind main lands in the turn window (assertion area F-H1, not fixed as instructed); the request itself is correct",
+   "git-guard-work and git-guard contracts fail on both trees (fs.watch / inbox watch not confirmed): pre-existing, not this todo",
+   "Q-09 collaboration chain: one descendant-drain timeout, passes on re-run",
+   "Object.prototype pollution (V9-3b-P1), todo-1 fs.watch waits, N-1, N-2, timing-sensitive.json untouched as instructed; D-1 handled as a separate operator-scoped step (attempt-5/d1/)"
+  ]
+ }
+}

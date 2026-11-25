@@ -174,9 +174,10 @@ export async function runAgentEval(input: {
  * by working folder or parent: see ownedProcesses) and waits until they exited, publishes the new or changed single-link regular files under
  * the root's outputs/ through `publish` (the file adapter, which also checks the write authority), moves the root to the Trash and reports
  * what it did. The profile never lets a launch remove, rename or recreate its root, so after the release nothing of the launch is left
- * and its root cannot come back. Nothing is ever run outside a launch.
+ * and its root cannot come back. Nothing is ever run outside a launch. An "image" launch (agent isolation todo 9) runs no command: the
+ * engine writes a native image a reply carried under its outputs/ and releases it, so the image is published through the same file adapter.
  */
-export type ExecKind = "bash" | "powershell" | "monitor" | "rpc";
+export type ExecKind = "bash" | "powershell" | "monitor" | "rpc" | "image";
 export interface ExecRelease {
 	readonly note: string;
 	readonly stopped: number;

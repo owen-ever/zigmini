@@ -6293,13 +6293,13 @@ function renderEditorRow(row) {
 			apply(chosen.error ? input.value : chosen.value ?? "");
 		});
 		line.append(input);
-		if (view.state !== "ready") {
+		if (view.state !== "ready" || view.current?.kind === "unavailable") {
 			const status = document.createElement("p");
 			status.className = "pe-skills-status";
 			status.id = `${id}-status`;
 			status.setAttribute("role", "status");
-			status.append(peSpan("", t(`agents.model.${view.state}`)));
-			if (view.state !== "loading") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
+			status.append(peSpan("", t(view.current?.kind === "unavailable" ? "agents.model.unavailableHelp" : `agents.model.${view.state}`)));
+			if (view.state !== "loading" && view.current?.kind !== "unavailable") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
 			input.setAttribute("aria-describedby", status.id);
 			line.append(status);
 		}

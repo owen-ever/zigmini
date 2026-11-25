@@ -246,10 +246,10 @@ export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<str
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
 /** A model-list entry's identity; names are optional because the select falls back to the id. */
-export interface ModelOption { readonly provider: string; readonly id: string; readonly name?: string }
+export interface ModelOption { readonly provider: string; readonly id: string; readonly name?: string; readonly agentUnavailable?: string }
 export interface ModelSelectOption { readonly key: string; readonly provider: string; readonly id: string; readonly name: string }
 export type ModelSelectionCurrent =
-	| { readonly kind: "listed" | "unknown" | "saved"; readonly key: string; readonly label: string; readonly provider: string; readonly modelId: string }
+	| { readonly kind: "listed" | "unknown" | "saved" | "unavailable"; readonly key: string; readonly label: string; readonly provider: string; readonly modelId: string }
 	| { readonly kind: "partial"; readonly key: string; readonly label: string; readonly provider: string | null; readonly modelId: string | null };
 export interface ModelSelection {
 	readonly state: "ready" | "loading" | "failed" | "empty";

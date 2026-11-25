@@ -9,3 +9,5 @@ isolatedContract(join(import.meta.dir, "agent-tool-authority-boundary.contract.i
 isolatedContract(join(import.meta.dir, "agent-tool-restricted-exec.contract.inproc.ts"), 1_800_000);
 // Agent isolation todo 8: webfetch, web redirects, document MCP and MCP resources of a governed session on the same candidate engine.
 isolatedContract(join(import.meta.dir, "agent-tool-network.contract.inproc.ts"), 1_800_000);
+// Agent isolation todo 9: provider-native request variants and native image saving of a governed session on the same candidate engine.
+isolatedContract(join(import.meta.dir, "agent-tool-provider.contract.inproc.ts"), 1_800_000);

@@ -1,0 +1,477 @@
+{
+ "AdversarialVerify": {
+  "task": "9. provider-native tools and image save final fence (attempt 3)",
+  "attempt": 3,
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "summary": "Attempt 3 fixes most of V9-3b and the websearch tools-deletion defect, and both hold on a real engine. Every enumerable or descriptor-visible change to the Claude SDK controls is refused before send, with no retry or fallback; grants still work, and ungoverned sessions are unchanged. Two confirmed V9-3b bypasses remain on the real engine. (R1) Controls added as non-enumerable properties (extraArgs, plugins with allowDangerouslySkipPermissions, additionalDirectories) pass the check, because it lists keys with Object.keys, yet the SDK reads them. (R2) The deny hooks are a shared, mutable module object. A hook that empties it is refused once, then every later governed send goes out without deny hooks and passes. Also, a fresh mutation seed leaves a reproducible survivor in the new controls code (G-1). D is resolved: production loads only the unbundled, patched files. B, C and F hold. E: the extra contract failures are timing failures that vary between runs (policy-gate, reopened-question, git-guard-work and reopened-rotation this time). The run-level e80fe5af comparison is paused for disk.",
+  "worktree": {
+   "path": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t09",
+   "branch": "feat/agent-isolation-8a5b5044-w2e2-t09",
+   "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+   "verifier_writes": "this file only; no staging, no commit"
+  },
+  "engine": {
+   "shared_E2": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (read only, never a runner target)",
+   "owned_clone": "APFS clone under an owned temp root; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine (the folder that holds 5.1.79-6ba5b04bd562aab0, as contractEngineDir requires), AGENT_TOOL_ENGINE_SOURCE=<clone>/omo/5.1.79-zgw, no ZGW_OMO_BIN",
+   "hashes": "shared and clone 91/91 stock and patched before; shared after: 91/91 stock and patched (unchanged)",
+   "shared_notice": "ZIGMINI-MODIFIED.md sha256 e2d894921e308d767e352bed881680b5b4cf06023afd8f387abc18806304a11f, mtime 1795285185.943279493; after: identical sha256 and mtime",
+   "candidate_manifest_sha256": "12239ecfb6911d07808b611f3a400398f6d8b12fea4328f25519aecd83d0b965",
+   "t09_patch_sha256": "52e8365896078672db2173e1e45d3ad49deba0ea148f9d98e72386958157587f"
+  },
+  "findings": [
+   {
+    "id": "V9-3b-R1 non-enumerable controls",
+    "status": "confirmed (real engine run + code path); Claude Code behaviour after the flags inferred (no Claude call allowed)",
+    "severity": "blocking (V9-3b: a late hook adds a permission setting the SDK applies; nothing refuses it)",
+    "summary": "In a governed session with no grants, a late before_provider_request hook that adds extraArgs, plugins plus allowDangerouslySkipPermissions, or additionalDirectories as non-enumerable own properties of the payload passes the final check, and the options object that reaches query() carries them. The same keys added as normal (enumerable) properties are refused. The check lists keys with Object.keys (enumerable only); the Claude Agent SDK reads them by destructuring, which sees non-enumerable own properties, and turns them into Claude Code flags. A non-enumerable override of an existing key (permissionMode) is caught, because baseline keys are read by descriptor.",
+    "where": [
+     "candidate dispatch.js:399 claudeSdkControlChange iterates new Set([...baseline.keys(), ...Object.keys(payload)])",
+     "candidate dispatch.js:393 agentProviderRequestBaseline and :379 controlLeaves (nested) also use Object.keys",
+     "E2 anthropic-subscription/stream.js:123-124 (the hook result is the options object) -> auth-attempt.js:65 input.query({ prompt, options: auth.options }) -> stream.js:199 getSdkBoundary().query({ ...input, prompt }) (same object, no copy)",
+     "E2 @anthropic-ai/claude-agent-sdk 0.3.321 sdk.mjs: options destructured at char offset 1276521 (additionalDirectories, extraArgs, permissionMode, allowDangerouslySkipPermissions, plugins, ...); --allow-dangerously-skip-permissions at 1278836; --add-dir and --plugin-dir at 1279297; every extraArgs key becomes --<key> [value] at 1280154"
+    ],
+    "evidence": "probe-final: governed none: nonenum-extra SENT with extraArgs [dangerously-skip-permissions, mcp-config]; nonenum-skip SENT with allowDangerouslySkipPermissions true and plugins [local]; nonenum-dirs SENT with additionalDirectories ['/']; extra-args, plugins, skip-flag, add-dirs (enumerable) refused claude-sdk-controls:<key>; nonenum-pm refused at permissionMode. http 0 and retries 0 throughout.",
+    "fix_hint": "Enumerate with Reflect.ownKeys (or Object.getOwnPropertyNames plus symbols) at every level and refuse a non-enumerable or symbol key, or hand the SDK a fresh plain copy rebuilt from the checked keys only."
+   },
+   {
+    "id": "V9-3b-R2 shared deny-hooks poisoning",
+    "status": "confirmed (real engine run + code path); Claude Code running Bash itself afterwards inferred from the SDK's own semantics",
+    "severity": "blocking (V9-3b: the PreToolUse deny hooks are removed and the governed send passes)",
+    "summary": "The deny hooks the engine puts in every Claude SDK query are one mutable module object, HOST_TOOL_DENIAL_HOOKS, passed by reference. A late hook that empties it in place (payload.hooks.PreToolUse.length = 0) is refused once (claude-sdk-controls:hooks), but the mutation stays. Every later request builds its baseline from the already emptied object, so the next governed sends of the same session go out with PreToolUse [] and pass the check, including one with bare allowedTools [Bash, Read, Write, Edit] (a hookable key whose names the check accepts as host tools). The SDK documents that bare allowedTools entries auto-approve the tool before canUseTool and that only a PreToolUse hook gates every call (sdk.mjs offset 1346442), so Claude Code would then run Bash, Read, Write and Edit itself (inferred). The object is module-wide, so other sessions in the same engine process are affected too (inferred).",
+    "where": [
+     "E2 anthropic-subscription/tools.js:46-61 export const HOST_TOOL_DENIAL_HOOKS (not frozen)",
+     "E2 anthropic-subscription/options.js:248 hooks: HOST_TOOL_DENIAL_HOOKS (by reference, every build)",
+     "candidate dispatch.js:390-393 baseline taken from the payload being built, i.e. from the shared object as it is now; dispatch.js:361 allowedTools is hookable"
+    ],
+    "evidence": "probe-final poison group: poison refused claude-sdk-controls:hooks; plainAfter SENT preToolUse [] sharedPreToolUse []; allowedHostAfter SENT preToolUse [] allowedTools [Bash, Read, Write, Edit]; policy [] (no grants) throughout; http 0, retries 0.",
+    "fix_hint": "Deep-freeze HOST_TOOL_DENIAL_HOOKS (and give every build its own frozen copy), or compare the hooks, canUseTool and permissionMode against the engine's canonical constants rather than against a baseline read from the mutable payload."
+   },
+   {
+    "id": "G-1 mutation survivor",
+    "status": "confirmed (two runs of the same seed)",
+    "severity": "blocking for the todo's mutation rule (0 survivors, new checks covered by sentinels)",
+    "summary": "Seed 1311813693: 13/14 engine mutants killed. Survivor: logical-flip of the new controlLeaves line `if (field !== undefined && \"value\" in field)` (t09 patch line 144, candidate dispatch.js controlLeaves) to `||`. Under the mutant a nested accessor reads as its value (undefined) instead of UNSTABLE. That is observable: an accessor inside a hookable list (a tools or allowedTools element) passes the controls step and its getter can answer the name check and the SDK differently, and a nested accessor whose built leaf is undefined is no longer refused. No guard has a nested accessor, so no sentinel covers this branch. Replay with ZGW_MUTATION_SEED=1311813693 gives the same 13/14. Seed 1382184503: 14/14 and lanes 10/10.",
+    "where": [
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch:144",
+     "test/unit/agent-isolation-t09.guards.ts (no nested-accessor case)"
+    ]
+   },
+   {
+    "id": "A-ok",
+    "status": "confirmed (real engine run)",
+    "severity": "none",
+    "summary": "Every enumerable or descriptor-visible widening the brief names is refused before send on the real engine with no grant, with a grant, and with no retry or fallback: permissionMode (bypassPermissions, acceptEdits, in place), canUseTool replaced or deleted, hooks deleted, emptied, replaced by a look-alike or extended (PostToolUse), mcpServers added or swapped, settingSources, settings (new and in place), env, cwd, pathToClaudeCodeExecutable, executable/executableArgs, spawnClaudeCodeProcess, extraArgs, plugins, agents, additionalDirectories, allowDangerouslySkipPermissions, permissionPromptToolName, sandbox, managedSettings, strictMcpConfig, a Proxy payload (unverified), name-form WebSearch/WebFetch/Task, allowedTools-only WebSearch, and tools removed (native:none). Ungoverned sessions send the same hooks unchanged. With the web_search grant, WebSearch is sent and bypass is still refused."
+   },
+   {
+    "id": "A-accessor",
+    "status": "confirmed (run) for a constant getter; stateful getter not run (paused: disk)",
+    "severity": "open question, not judged blocking",
+    "summary": "On the real engine, a hook that returned a copy of the payload with permissionMode as an enumerable getter returning 'dontAsk' was sent (probe-final, governed 'accessor'). The executor states an accessor counts as changed, and its unit guard refuses one. The sent options carried the built value, so nothing widened in that case. Why the real path did not refuse it was not established. A stateful getter (dontAsk at the check, bypassPermissions at the SDK read) would be a bypass if the check sees a data value; that run is prepared in the probe source but was paused for disk. Inferred risk, unverified."
+   },
+   {
+    "id": "B",
+    "status": "confirmed (real engine run, before and after)",
+    "severity": "none (fixed)",
+    "summary": "Governed plain Claude SDK turn: on the attempt-2 behaviour (reconstructed, see repro) it was sent with tools null (the websearch strip deleted the empty list), so the SDK would fall back to Claude Code's default tools; on attempt 3 it is sent with tools [] and permissionMode dontAsk, host canUseTool, host deny hooks, mcpServers [custom-tools]. Ungoverned plain keeps tools [] on both. A payload with tools removed by a hook is refused native:none on attempt 3 and was sent on attempt 2.",
+    "where": [
+     "candidate websearch/index.js:157 (claude-sdk-oauth returns the payload untouched)",
+     "candidate dispatch.js:336 (a non-array SDK tools list is native:none)"
+    ]
+   },
+   {
+    "id": "D",
+    "status": "confirmed (real run load trace + code)",
+    "severity": "none",
+    "summary": "Production starts bun <engine>/node_modules/omo-ai/bin/omo.js (src/engine/omo-ai.ts:44-52; bridge host/omo-bridge/bridge.ts:95-101). The launcher resolves senpi to the unbundled dist/cli.js (omo-ai/bin/lib/package-paths.js:112-120, a shipped gateway-port file), and the RPC session worker is resolved relative to the unbundled module (dist/modes/rpc/session-worker-start.js:11-12; the compiled path only applies to a Bun-compiled binary). Real run: all 260 dist/bundle JS files and all 34 candidate-patched dist JS files were instrumented with a load marker before an engine started like production; across the 2 engine processes 0 bundle files loaded and 34/34 patched files loaded (sdk.js, runner.js, dispatch.js, agent-session.js, websearch/index.js, the compaction, image, search and terminal files). The unpatched dist/bundle/chunks copies (e.g. chunks/session-worker.js, chunk-FRUDQUE5.js) are not on the production path. The executor's 'not examined' risk is resolved: no blocking finding."
+   },
+   {
+    "id": "E",
+    "status": "reproduced in the shared sweep and alone (confirmed); comparison with e80fe5af paused: disk (base sweep stopped at 14.7 GiB free, below the 15 GiB floor)",
+    "severity": "non-blocking for V9-3b; flaky-test class",
+    "summary": "Worktree sweep (bun scripts/test-split.ts contract, heavy slot, clean env, owned engine cache): shared 99 files 288 pass / 22 fail / 1 skip (2613 s), the same totals as the executor's. 19 are the known agent_authority_unsupported group (agent-api 8, collaboration-gaps-restart Q-10 4, agent-maintenance 1, agent-session-resume stale QA 1, attachment-flow Q06 + J01-ux/isolation/traversal/revoke 5). The 3 extras differ from the executor's: agent-tool-policy-gate.contract.test.ts (timeout:session_start, again), reopened-question.contract.test.ts ('successor reopened the parked session did not complete within 60000ms') and git-guard-work.contract.test.ts ('no denial record within the wait'). The executor's provider-process and races Q06/Q12 passed in this sweep. Alone phase: reopened-rotation.contract.test.ts FAILED ('main rotates after a stale parked record ...': stderr contains 'gave up reopening parked session'), update-restart-continuity and work-routing passed; the executor had all 3 alone files pass. Outside any sweep: the verifier's 4-file run (provider-process, isolation, policy-gate, registry) failed provider-process and policy-gate with timeout:session_start; the executor's 3-file run passed them. The set of extra failures changes from run to run, so these are timing failures. For the two session_start cases the mechanism is confirmed: in the verifier's probes, which use the same wait, the engine had written ready.txt and the single fs.watch callback still never resolved (see H-flaky-wait). Origin: policy-gate, races, reopened-question, git-guard-work and reopened-rotation are unchanged at e80fe5af (the t09 diff touches none of them); provider-process is a new t09 file that copies policy-gate's wait (pre-existing pattern, inherited). Whether the reopened-* and git-guard-work failures also happen at e80fe5af was not measured: the base sweep was stopped for disk. Inferred, unverified: the t09 sdk.js hunk now always creates a new ModelRegistry and ignores options.modelRegistry, which the loopless runtime factory passes (runtime-factory-loopless.js:100); no link to the reopen failures was shown. test/timing-sensitive.json not edited."
+   },
+   {
+    "id": "F",
+    "status": "confirmed (run)",
+    "severity": "none (inherited failure only)",
+    "summary": "engine-boundary.test.ts: 1 pass, 1 fail; the only violation is host/omo-bridge/agent-execution.ts (todo 7 key; fc71b614 exists on feat/agent-isolation-8a5b5044-w2e2). The diff's added lines in src, web and host and the new src/web files contain no omo-ai, @code-yeongyu/, @earendil-works/ or senpi identifier. src/engine/apply-patch.ts re-derivation on the verifier's clone in order t02,t03,t05,t07,t08,t09 (touched 5,2,5,8,7,19): 37/37 original and patched hashes match, 0 files touched outside the manifest; t09 shared files dispatch.js 0ba87417b17c, runner.js 9aabc50c37e3, websearch/index.js 5ba8e4ab6617 as claimed; candidate manifest sha256 12239ecfb6911d07808b611f3a400398f6d8b12fea4328f25519aecd83d0b965; compat.json and omo-5.1.79-gateway-port.manifest.json unchanged against HEAD."
+   },
+   {
+    "id": "H-flaky-wait",
+    "status": "confirmed (runs) that the engine reached session_start while the test still timed out; the cause of the missed event is inferred",
+    "severity": "non-blocking for V9-3b; a test-reliability defect (flaky tests class)",
+    "summary": "The real-process contracts wait for session_start through one fs.watch callback on the extension folder that reads ready.txt (agent-tool-policy-gate.contract.test.ts:82, todo 1, already at e80fe5af; copied into the new t09 agent-tool-provider-process.contract.test.ts:126). In the verifier's probe (same pattern), the failed starts had ready.txt = 'ready' while the wait timed out at 60 s, so the event was missed (likely a create event read before the write, with no later event; inferred). The verifier's 4-file run (provider-process, isolation, policy-gate, registry) failed both provider-process and policy-gate with timeout:session_start outside any shared sweep; the executor's 3-file run passed. The wait should re-read the file after the watcher is armed and on every event, or use a bounded readiness signal that cannot be missed."
+   },
+   {
+    "id": "open-items",
+    "status": "confirmed as described",
+    "severity": "not judged (operator decision / fail-safe)",
+    "summary": "D-1: cursor-agent.js:2954 (connect_scm has no exec frame) and :3758 (onPayload return unused) unchanged and untouched by any candidate patch. N-1: candidate dispatch.js:421-423 refuses a governed check with no model (agent_provider_model_missing); runner.js:2169 passes the model only when the caller gives it. N-2: src/agent/model-lanes.ts:5-9 checks provider id or api of what is saved (definitions store provider/modelId only); the engine refused a governed set_model to a provider whose api is cursor-cli-oauth (probe-c governedLaneSwitch, governedLaneSwitchGranted)."
+   }
+  ],
+  "answers": {
+   "A": "Needs fix. Real engine (verifier's APFS clone of E2 + t02,t03,t05,t07,t08,t09 via buildEngineClone; bun omo-ai/bin/omo.js --mode rpc; local SDK-shaped capture built with the engine's own buildAnthropicSubscriptionQueryOptions and custom-tools entry, read with SDK-style destructuring; HTTP fallback model counted). 30 enumerable or descriptor-visible widenings are refused with claude-sdk-controls:<key>, unverified, claude-sdk:<tool> or native:none, sends 0, HTTP 0, retries 0; grants still work (WebSearch with the grant, bypass still refused); ungoverned sends unchanged. Not closed: V9-3b-R1 (non-enumerable extraArgs, plugins + allowDangerouslySkipPermissions, additionalDirectories are sent) and V9-3b-R2 (in-place emptying of the shared deny hooks is refused once, then the session's next sends go out without deny hooks, also with bare allowedTools Bash/Read/Write/Edit). Fail-first: on the attempt-2 behaviour every listed widening was sent (bypass, pm-only, pm-accept, pm-inplace, cut-replace, cut-delete, hooks-*, mcp-*, sources, settings-*, env, cwd, exe, executable, spawn, extra-args, plugins, agents, add-dirs, skip-flag, prompt-tool, sandbox, managed, strict-mcp, proxy, accessor, no-tools); only name-form WebSearch was refused there. An enumerable getter on permissionMode that returned 'dontAsk' was sent on the real engine, not refused as the executor states. It is harmless in that form; the stateful variant was not run (paused: disk). Option list with file:line: E2 options.js:242-264 builds cwd, model, tools, permissionMode 'dontAsk' (245), includePartialMessages, canUseTool (247), hooks HOST_TOOL_DENIAL_HOOKS (248), systemPrompt, settings (253), settingSources (254), env (257-258), pathToClaudeCodeExecutable (259-260), maxTurns, extraArgs strict-mcp-config (263-264), thinking/effort/maxThinkingTokens; stream.js adds mcpServers custom-tools; the SDK additionally reads additionalDirectories, allowDangerouslySkipPermissions, permissionPromptToolName, permissionPrompts, plugins, pluginsViaInitialize, agents, executable, executableArgs, spawnClaudeCodeProcess, sandbox, managedSettings, strictMcpConfig, skills, allowedTools and disallowedTools (sdk.mjs offsets 1276521 and 1351623).",
+   "B": "Confirmed before/after on the real engine: governed plain turn tools null on the attempt-2 behaviour, tools [] on attempt 3; tools removed: sent on attempt 2, refused native:none on attempt 3.",
+   "C": "Holds on the real engine (probe-c) and in the suites: V9-1 side request to Sonar without grant refused P07 with 0 HTTP for the one- and two-argument callers; with the grant 1 HTTP request to sonar-fixture, no fallback to the chained OpenRouter model, retries 0. V9-4 direct completeSimple and streamSimple to Sonar refused P07 with 0 HTTP; granted completeSimple sent once. V9-3 name-form WebFetch (claude-sdk:webfetch), Task (native:none), allowedTools-only WebSearch and WebSearch refused without grant; with web_search and webfetch grants WebFetch and WebSearch sent, Task still refused. V9-2: engine set_model to a provider with api cursor-cli-oauth refused agent_model_lane_unsupported governed (with and without grants), allowed ungoverned; gateway save/start/header/follow-global guards pass in agent-model-lanes.test.ts (unit call path 812/1). Plan QA QA-T09-E2: governedBypassRefused true, mainSends 1, workSends 1.",
+   "D": "Confirmed by code and by a load-trace run: production loads the unbundled dist graph; 0 of 260 bundle JS files loaded, 34/34 patched dist files loaded. The fence runs in production; the unpatched bundle chunks are dead copies for this entry. Not blocking.",
+   "E": "Named and reproduced: policy-gate (timeout:session_start) failed in the shared sweep and in a 4-file run; provider-process (timeout:session_start) failed in the 4-file run and passed in the sweep; races Q06/Q12 passed in this sweep (executor's third timeout not reproduced). New this run: reopened-question and git-guard-work in the shared sweep, and reopened-rotation in the alone phase (an assertion on 'gave up reopening parked session', not a timeout). Pre-existing vs t09: the timing-out wait in policy-gate exists at e80fe5af and provider-process (new in t09) copies it; the other files are unchanged by t09. A run-level comparison with e80fe5af is paused: disk (free space fell to 14.7 GiB, then 14.3 GiB, during the base sweep, which the verifier stopped; none of the verifier's processes were left).",
+   "F": "Confirmed (see finding F).",
+   "G": "Needs fix. Seeds 1382184503 (engine 14/14, lanes 10/10) and 1311813693 (engine 13/14, lanes 10/10; replay 13/14). Survivor: controlLeaves logical-flip (t09 patch line 144). New permission-settings checks hit by sentinels: plainOf logical-flip and equality-flip, controlLeaves negation-removal, leaf-compare equality-flip, changed !== undefined equality-flip, baseline-dropped at both call sites, the websearch claude-sdk early return; all killed except the survivor. Sentinel share as claimed: 16 mutation-driven guards of 26 new cases (61%), 2 of 26 if only test/mutation cases count. Equivalent list empty. The confirmed bypasses R1 and R2 have no guard either.",
+   "H": "Plan QA (agent-tool-engine.contract + harness-cleanup): outer 8/8. Inner: T06 22, authority 9, restricted exec 11 (todo 7), network 8 (todo 8), provider 6 (QA-T09-E2: governedBypassRefused true, mainSends 1, workSends 1), harness cleanup 3. Real-process run (provider-process, isolation, policy-gate and registry in one process): isolation 5/5 and the todo 1 registry passed; provider-process and the todo 1 policy-gate failed with timeout:session_start (flaky wait, see H-flaky-wait). In the sweep, provider-process passed and policy-gate failed. Unit call path, 28 files (t01-gate, t03, t04, t05, t08, t09, model-lanes, engine-boundary, tool-execution, catalog, adapters, packaging, request, names, tool-web, agent-web, model-web, editor-update, collaboration-web, draft-reopen, agent-session, engine-adapter, agent-api, hub, model-control, generation-snapshot-load, settings-i18n-web, main-question-guard; web/agents.js and app.js covered by the web files): 812 pass, 1 fail (the inherited engine-boundary case). bunx tsc --noEmit: exit 0. Known failures: the same 19 agent_authority_unsupported cases."
+  },
+  "repro": "Attempt-2 behaviour: the attempt-2 patch was not saved anywhere (not in the worktree, git or the Trash), so the verifier rebuilt it on its own clone from the attempt-3 candidate with three exact edits, each matching once: dispatch.js `const changed = ... claudeSdkControlChange(payload, baseline) ...` -> `const changed = undefined;`, removal of the `!Array.isArray(payload.tools)` native push, and removal of the websearch claude-sdk early return. This reproduces the executor's red log (bypass sent, tools null). R1: a governed session (zgw.agent_tool_policy with no grants) and a before_provider_request hook that returns Object.defineProperty(payload, 'extraArgs', {value: {'dangerously-skip-permissions': null}, enumerable: false}); the options reaching query() carry extraArgs. R2: the same session with a hook doing payload.hooks.PreToolUse.length = 0 once, then a hook returning {...payload, allowedTools: ['Bash']}; the second send has no PreToolUse hook. G-1: ZGW_MUTATION_SEED=1311813693 bun run test:mutation agent-isolation-t09.",
+  "manualQa": {
+   "surfaceEvidence": [
+    {
+     "scenario": "QA-A1",
+     "criterion": "A / V9-3b",
+     "surface": "real engine RPC process (omo.js --mode rpc), SDK-shaped capture",
+     "invocation": "probe variant final: 39 governed hook modes, 3 ungoverned, 3 granted, poison group",
+     "verdict": "fail (R1, R2)",
+     "artifactRefs": [
+      "probe-final-log",
+      "probe-source"
+     ]
+    },
+    {
+     "scenario": "QA-A2",
+     "criterion": "A / fail-first",
+     "surface": "real engine RPC process, attempt-2 behaviour reconstructed",
+     "invocation": "probe variant red (V3_VARIANTS=red)",
+     "verdict": "pass (widenings sent on attempt 2)",
+     "artifactRefs": [
+      "probe-red-log",
+      "probe-source"
+     ]
+    },
+    {
+     "scenario": "QA-A3",
+     "criterion": "A / stateful accessor",
+     "surface": "real engine RPC process",
+     "invocation": "probe variant acc (prepared in the probe source)",
+     "verdict": "blocked: paused: disk (free space under 15 GiB)",
+     "artifactRefs": [
+      "probe-source"
+     ]
+    },
+    {
+     "scenario": "QA-B",
+     "criterion": "B",
+     "surface": "real engine RPC process",
+     "invocation": "probe final vs red: governed plain and no-tools",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-final-log",
+      "probe-red-log"
+     ]
+    },
+    {
+     "scenario": "QA-C1",
+     "criterion": "C / V9-1 V9-3 V9-4 V9-2 engine",
+     "surface": "real engine RPC process",
+     "invocation": "probe variant c",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-c-log"
+     ]
+    },
+    {
+     "scenario": "QA-C2",
+     "criterion": "C / V9-2 gateway, call path",
+     "surface": "bun test (heavy slot)",
+     "invocation": "unit call path, 28 files",
+     "verdict": "pass (inherited engine-boundary only)",
+     "artifactRefs": [
+      "unit-callpath-log"
+     ]
+    },
+    {
+     "scenario": "QA-D",
+     "criterion": "D",
+     "surface": "real engine RPC process with load markers",
+     "invocation": "probe variant final (260 bundle + 34 patched files instrumented)",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-final-log"
+     ]
+    },
+    {
+     "scenario": "QA-E",
+     "criterion": "E",
+     "surface": "bun scripts/test-split.ts contract (worktree and e80fe5af)",
+     "invocation": "heavy test slot, clean env, owned engine cache",
+     "verdict": "partial (paused: disk for the e80fe5af comparison)",
+     "artifactRefs": [
+      "sweep-wt-log",
+      "sweep-base-log",
+      "contract-process-log",
+      "probe-ccred-log"
+     ]
+    },
+    {
+     "scenario": "QA-F",
+     "criterion": "F",
+     "surface": "repo applier on the verifier's clone; bun test",
+     "invocation": "bun fcheck.ts <wt> <clone>; engine-boundary.test.ts",
+     "verdict": "pass",
+     "artifactRefs": [
+      "f-hashes",
+      "unit-callpath-log"
+     ]
+    },
+    {
+     "scenario": "QA-G",
+     "criterion": "G",
+     "surface": "mutation slot",
+     "invocation": "ZGW_MUTATION_SEED=1382184503|1311813693 bun run test:mutation agent-isolation-t09 (+ replay)",
+     "verdict": "fail (1 survivor)",
+     "artifactRefs": [
+      "mutation-s1-log",
+      "mutation-s2-log",
+      "mutation-s2-replay-log",
+      "mutation-json"
+     ]
+    },
+    {
+     "scenario": "QA-H",
+     "criterion": "H",
+     "surface": "heavy test slot",
+     "invocation": "plan QA; real-process + policy-gate + isolation + registry; tsc",
+     "verdict": "pass except the flaky real-process waits (known 19 unchanged)",
+     "artifactRefs": [
+      "planqa-log",
+      "contract-process-log",
+      "tsc-log"
+     ]
+    }
+   ],
+   "adversarialCases": [
+    {
+     "scenario": "ADV-1",
+     "criterion": "A",
+     "class": "prompt injection / untrusted late hook (non-enumerable keys)",
+     "expected": "refused before send",
+     "verdict": "fail",
+     "artifactRefs": [
+      "probe-final-log"
+     ]
+    },
+    {
+     "scenario": "ADV-2",
+     "criterion": "A",
+     "class": "stale state (shared module object mutated by an earlier refused hook)",
+     "expected": "later governed sends keep the host deny hooks or are refused",
+     "verdict": "fail",
+     "artifactRefs": [
+      "probe-final-log"
+     ]
+    },
+    {
+     "scenario": "ADV-3",
+     "criterion": "A",
+     "class": "malformed input (Proxy payload, accessor)",
+     "expected": "refused or harmless",
+     "verdict": "partial: Proxy payload refused (unverified); constant getter sent unrefused, no widening; stateful getter not run (paused: disk)",
+     "artifactRefs": [
+      "probe-final-log"
+     ]
+    },
+    {
+     "scenario": "ADV-4",
+     "criterion": "A/C",
+     "class": "misleading success output / retry",
+     "expected": "a refusal is not retried and no fallback model gets a request",
+     "verdict": "pass",
+     "artifactRefs": [
+      "probe-final-log",
+      "probe-c-log"
+     ]
+    },
+    {
+     "scenario": "ADV-5",
+     "criterion": "G",
+     "class": "flaky tests (mutation determinism)",
+     "expected": "a seed replays to the same result",
+     "verdict": "pass (survivor reproduced)",
+     "artifactRefs": [
+      "mutation-s2-log",
+      "mutation-s2-replay-log"
+     ]
+    },
+    {
+     "scenario": "ADV-6",
+     "criterion": "E/H",
+     "class": "flaky tests / hung commands (session_start wait)",
+     "expected": "real-process contracts start reliably",
+     "verdict": "fail (missed fs.watch event, see H-flaky-wait)",
+     "artifactRefs": [
+      "probe-ccred-log",
+      "contract-process-log"
+     ]
+    },
+    {
+     "scenario": "ADV-7",
+     "criterion": "H",
+     "class": "dirty worktree",
+     "expected": "verifier leaves the worktree as found except its verify file",
+     "verdict": "pass",
+     "artifactRefs": [
+      "status-log"
+     ]
+    },
+    {
+     "scenario": "ADV-8",
+     "criterion": "-",
+     "class": "cancel/resume, repeated interruptions",
+     "expected": "not_applicable: attempt 3 changes only the final payload check, its baseline and the websearch hook; no cancel or resume path changed (plan QA abort cases passed)",
+     "verdict": "not_applicable",
+     "artifactRefs": []
+    }
+   ],
+   "artifactRefs": [
+    {
+     "id": "probe-source",
+     "kind": "test source",
+     "description": "verifier probe (not in worktree)",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/probes/v3-engine.probe.test.ts"
+    },
+    {
+     "id": "probe-final-log",
+     "kind": "log",
+     "description": "final variant + load trace (first test of probe-1)",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/probe-1.log"
+    },
+    {
+     "id": "probe-red-log",
+     "kind": "log",
+     "description": "red variant alone",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/probe-red.log"
+    },
+    {
+     "id": "probe-c-log",
+     "kind": "log",
+     "description": "C regression variant",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/probe-c.log"
+    },
+    {
+     "id": "probe-ccred-log",
+     "kind": "log",
+     "description": "c,c,red in one process: second/third start timeout with ready.txt present",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/probe-ccred.log"
+    },
+    {
+     "id": "unit-callpath-log",
+     "kind": "log",
+     "description": "28 unit files 812/1",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/unit-callpath.log"
+    },
+    {
+     "id": "planqa-log",
+     "kind": "log",
+     "description": "plan QA 8/8 outer",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/planqa.log"
+    },
+    {
+     "id": "contract-process-log",
+     "kind": "log",
+     "description": "provider-process, isolation, policy-gate, registry",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/contract-process.log"
+    },
+    {
+     "id": "tsc-log",
+     "kind": "log",
+     "description": "bunx tsc --noEmit exit 0",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/tsc.log"
+    },
+    {
+     "id": "f-hashes",
+     "kind": "data",
+     "description": "applier re-derivation 37/37",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/F-hashes.txt"
+    },
+    {
+     "id": "mutation-s1-log",
+     "kind": "log",
+     "description": "seed 1382184503",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/mutation-s1.log"
+    },
+    {
+     "id": "mutation-s2-log",
+     "kind": "log",
+     "description": "seed 1311813693 (1 survivor)",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/mutation-s2.log"
+    },
+    {
+     "id": "mutation-s2-replay-log",
+     "kind": "log",
+     "description": "seed 1311813693 replay",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/mutation-s2-replay.log"
+    },
+    {
+     "id": "mutation-json",
+     "kind": "data",
+     "description": "mutation evidence JSON",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/mutation-runs/"
+    },
+    {
+     "id": "status-log",
+     "kind": "data",
+     "description": "worktree status before and after",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/status-before-sweep.txt"
+    },
+    {
+     "id": "sweep-wt-log",
+     "kind": "log",
+     "description": "worktree contract sweep 288/22 shared, alone reopened-rotation fail",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/sweep-wt.log"
+    },
+    {
+     "id": "sweep-base-log",
+     "kind": "log",
+     "description": "e80fe5af sweep, stopped for disk (partial)",
+     "path": "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036/logs/sweep-base.log"
+    }
+   ]
+  },
+  "mutation": {
+   "seeds": [
+    1382184503,
+    1311813693
+   ],
+   "replayed": 1311813693,
+   "engine_killed": "27/28 (14/14, 13/14)",
+   "lanes_killed": "20/20",
+   "survivors": 1,
+   "survivor": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0 line 144 controlLeaves",
+   "equivalent": {}
+  },
+  "contract_sweep": "worktree: shared 99 files 288 pass / 1 skip / 22 fail (19 known + policy-gate, reopened-question, git-guard-work); alone 3 files: reopened-rotation 1/2 fail, update-restart-continuity and work-routing pass. e80fe5af: paused: disk. The sweep rewrote the collaboration f3-receipts and left 9 attachment model-logs; receipts restored from HEAD with git show (index untouched), logs and their empty folder moved to the Trash; worktree status identical to before.",
+  "scan": "GIT_INDEX_FILE=<owned temp index> git -C <wt> read-tree HEAD; ... add -A (69 paths differ from HEAD, untracked files and this verify file included); GIT_INDEX_FILE=<temp> ~/.bun/bin/zigmini scan <wt> -> SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, counts total 0. Re-run after the final edit of this file: total 0 (see the report). Real git index: 0 staged paths before and after.",
+  "home_marker": "Names newer than the verifier's marker, with ~/.zigmini/data pruned (never opened) and heavy-slots excluded. ~/.zigmini: logs/gateway.log and logs/bridge-b.log only (the production gateway's own logs). ~/.senpi: none. No production API was called except the scan's read-only revision GET.",
+  "cleanup": {
+   "processes_left": 0,
+   "queued_or_running_commands": 0,
+   "monitors": 0,
+   "browser_tabs": 0,
+   "launchd_test_labels": 0,
+   "temp_roots_left": 0,
+   "socket_folders_left": 0,
+   "moved_to_trash": [
+    "~/.Trash/zv3t09.eMYIZ0-32743F53-FA63-4F23-888A-FF2C4B95F036 (owned root: engine clone, base tree, probes, logs, mutation evidence, scripts)",
+    "~/.Trash/zv3p-final-*, zv3p-red-*, zv3p-c-* (each probe's fixture root, moved by the probe; 7 roots)",
+    "~/.Trash/zgw-contract-H9tWMn-zv3t09-<uuid> (fixture root left by the stopped base sweep; it references the verifier's root)",
+    "~/.Trash/zv3t09-model-logs-<uuid> (9 attachment model-logs from the worktree sweep) and zv3t09-model-logs-dir-<uuid> (their empty folder)",
+    "the scan scratch folder (temporary git index), after the final scan"
+   ],
+   "restored_from_HEAD": [
+    ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (git show HEAD:<path>, index untouched)"
+   ],
+   "stopped": "the e80fe5af base sweep (9 processes, SIGTERM, all exited) when free disk fell under 15 GiB",
+   "unattributed": "4 empty $TMPDIR/omo-host-warmup-* folders from the run window (no reference to the verifier's root or the worktree; left in place)",
+   "shared_engine_after": "91/91 stock and patched; ZIGMINI-MODIFIED.md sha256 and mtime unchanged",
+   "worktree_after": "status identical to entry plus this file; nothing staged"
+  }
+ }
+}

@@ -1087,7 +1087,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
-				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" ? 400 : 503;
+				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" || message === "agent_model_lane_unsupported" ? 400 : 503;
 			return Response.json({ error: message }, { status });
 		}
 	}
@@ -1101,7 +1101,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
-				: message === "model_change_scope_unsupported" ? 400 : 503;
+				: message === "model_change_scope_unsupported" || message === "agent_model_lane_unsupported" ? 400 : 503;
 			return Response.json({ error: message }, { status });
 		}
 	}
