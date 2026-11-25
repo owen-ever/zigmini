@@ -1818,6 +1818,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "main-goal.updated":
 			mainGoal.apply(e.data);
 			return;
+		case "bug-fix-schedule.updated":
+			bugFixSchedule.apply(e.data);
+			return;
 		case "formal-verification.updated":
 			applyFormal(e.data);
 			return;
@@ -2290,6 +2293,7 @@ function connect() {
 		void readSecuritySetting();
 		void repoSecurity.read();
 		void mainGoal.read();
+		void bugFixSchedule.read();
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
@@ -3363,6 +3367,7 @@ async function setSecurityEnabled(enabled) {
 // ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
 const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });
+const bugFixSchedule = setupSwitch({ path: "/api/settings/bug-fix-schedule", button: $("toggle-bug-fix-schedule"), nameKey: "settings.bugFixSchedule.title" });
 
 /** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
 function setupSwitch({ path, button, nameKey }) {
@@ -8012,6 +8017,7 @@ function rerenderLanguage() {
 	renderSecurityToggle();
 	repoSecurity.render();
 	mainGoal.render();
+	bugFixSchedule.render();
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();

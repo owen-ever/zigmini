@@ -425,6 +425,24 @@ function readJson(path: string): { value: unknown } | { missing: true } | { brok
 	}
 }
 
+export type WeeklyReset = { readonly ok: true; readonly resetsAt: number } | { readonly ok: false; readonly reason: string };
+
+/**
+ * The 7-day window's next reset of one account (improvement 443, the bug-fix schedule): the same read-only token read
+ * and usage API call `/usage` makes for that one slot. `reason` names the failure with a fixed phrase, never a value.
+ */
+export async function weeklyReset(deps: UsageDeps & { dir: string }, provider: string, name: string, now: number): Promise<WeeklyReset> {
+	const auth = readJson(join(deps.dir, "auth.json"));
+	if ("missing" in auth) return { ok: false, reason: "auth.json missing" };
+	if ("broken" in auth) return { ok: false, reason: "auth.json invalid" };
+	const account = readAccounts(auth.value, deps.dir).find((entry) => entry.provider === provider && entry.name === name);
+	if (!account) return { ok: false, reason: `no ${provider} ${name} account` };
+	const row = await lookup(account, now, deps);
+	if (row.status !== "ok") return { ok: false, reason: row.detail === undefined ? row.status : `${row.status} (${row.detail})` };
+	const resetsAt = row.windows.find((window) => window.label === "7d")?.resetsAt ?? null;
+	return resetsAt === null ? { ok: false, reason: "no 7d reset time" } : { ok: true, resetsAt };
+}
+
 export function createUsageReport(deps: UsageDeps & { dir: string; inContainer: boolean; now?: () => number; timeZone?: string }): () => Promise<string> {
 	const last = new Map<string, readonly UsageWindow[]>();
 	return async () => {
