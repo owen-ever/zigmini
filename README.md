@@ -233,6 +233,8 @@ Release 1.1.3-beta (2026-11-21 KST, Android `versionCode` 41) is a hotfix for th
 
 Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine to OMO 5.1.79 (`5.1.79-zgw`), which adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions (improvement 413). At the first start, Claude subscription accounts from the old sign-in must sign in again through the Claude Code CLI, and the shared thread store moves to schema 14 for good. Notes: [docs/releases/1.2.0-beta.md](docs/releases/1.2.0-beta.md).
 
+Release 1.2.1-beta (2026-11-25 KST, Android `versionCode` 43) is a bug fix release with engine `5.1.79-zgw.3`. An answered Init-deep card no longer blocks a work, and init-deep runs once per repository (bugs 426-430). `/usage` shows Claude usage again (bug 433). Main keeps its thinking level on a fallback model (bug 432), and an unanswered git guard card closes by itself (bug 419). Notes: [docs/releases/1.2.1-beta.md](docs/releases/1.2.1-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.

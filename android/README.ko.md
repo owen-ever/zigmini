@@ -59,6 +59,8 @@
 
 1.2.0-beta(`versionCode` 42)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.2.0-beta.ko.md](../docs/releases/1.2.0-beta.ko.md).
 
+1.2.1-beta(`versionCode` 43)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.2.1-beta.ko.md](../docs/releases/1.2.1-beta.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh
