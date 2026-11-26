@@ -153,6 +153,10 @@ type Link = {
 	readonly nativeGeneration: string;
 	readonly pending: Map<string, number>;
 	readonly pendingUiWrites: Map<string, UiFrame | undefined>;
+	/** Bug 453: session state reads in flight on this link: request id to the session handle (null: open_session names it). */
+	readonly stateReads: Map<string, string | null>;
+	/** Bug 453: the session handles the gateway opened on this link; the dialog feed reaches the gateway only for these. */
+	readonly sessions: Set<string>;
 	untrackedWrite: boolean;
 	readonly identity: string | null;
 	readonly epoch: string;
@@ -196,6 +200,17 @@ maintenance = new BridgeMaintenance(paths.maintenanceFile,
 		await waitForSocket(omo);
 	});
 const dialogMethods = new Set(["select", "confirm", "input", "editor", "question"]);
+/** Bug 453: the dialogs the engine sends only to the connection whose command raised them (docs/rpc.md: requester-only). */
+const targetedDialogMethods = new Set(["select", "confirm", "input", "editor"]);
+/**
+ * Bug 453: the bridge's own subscription on each identified link's engine connection. With `dialogs` (capability
+ * `dialog_observer`) it gets `ui_request_pending` and `ui_request_settled` for every dialog of a loaded session, also
+ * after the connection that raised it is gone. Its records and reply are the bridge's own and never reach the gateway.
+ */
+const DIALOG_FEED_ID = "zgw-bridge-dialog-feed";
+const DIALOG_FEED = JSON.stringify({ id: DIALOG_FEED_ID, type: "subscribe_sessions", sessions: "all", include_workers: true,
+	mirror: ["ui_request_pending"], dialogs: true });
+const DIALOG_FEED_RECORDS = new Set(["session_status", "ui_request_pending", "ui_request_settled"]);
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -245,8 +260,43 @@ function fail(link: Link, reason: string): void {
 	link.frontendBlocked = false;
 	link.ui.clear();
 	link.uiBytes = 0;
+	link.stateReads.clear();
+	link.sessions.clear();
 	link.buffer = [];
 	if (!link.identity) links.delete(link);
+}
+
+function retain(link: Link, frame: Record<string, unknown>, line: string): boolean {
+	if (link.ui.size >= MAX_UI || link.uiBytes + Buffer.byteLength(line) > MAX_BYTES) {
+		fail(link, "gateway_pending_ui_overflow");
+		return false;
+	}
+	const deadline = typeof frame.deadlineAtMs === "number" ? frame.deadlineAtMs
+		: typeof frame.timeout === "number" && frame.timeout > 0 ? Date.now() + frame.timeout : null;
+	link.ui.set(uiKey(frame), { frame, line, deadline });
+	link.uiBytes += Buffer.byteLength(line);
+	return true;
+}
+
+/**
+ * Bug 453: a session state read (`open_session`, `get_state`) lists the session's open dialogs (`pendingDialogs`). A dialog
+ * raised while no link was attached to the session (the engine replays no frame) reaches this link only there. The link
+ * keeps it like a frame it forwarded: the gateway gets it as that frame (at resume, or now on a resumed link), and its
+ * answer is accepted. A dialog whose answer this link already wrote is not learned again from a read the engine answered
+ * before it took that answer. Returns the lines of the dialogs it learned.
+ */
+function learnDialogs(link: Link, sessionId: unknown, dialogs: unknown): string[] {
+	if (typeof sessionId !== "string" || !Array.isArray(dialogs)) return [];
+	const learned: string[] = [];
+	for (const dialog of dialogs) {
+		if (!record(dialog) || typeof dialog.id !== "string" || !targetedDialogMethods.has(String(dialog.method))) continue;
+		const frame = { ...dialog, type: "extension_ui_request", sessionId };
+		if (link.ui.has(uiKey(frame)) || link.pendingUiWrites.has(uiKey(frame))) continue;
+		const line = JSON.stringify(frame);
+		if (!retain(link, frame, line)) return [];
+		learned.push(line);
+	}
+	return learned;
 }
 
 function flushFrontend(link: Link): void {
@@ -326,9 +376,36 @@ function receive(link: Link, line: string): void {
 		return;
 	}
 	expire(link);
+	if (frame.type === "response" && frame.id === DIALOG_FEED_ID) {
+		if (frame.success !== true) logBridgeError(`omo bridge: requester ${link.epoch} dialog feed refused: ${String(frame.error ?? "unknown")}`);
+		return;
+	}
+	if (DIALOG_FEED_RECORDS.has(String(frame.type))) {
+		if (typeof frame.sessionId !== "string" || !link.sessions.has(frame.sessionId) || typeof frame.uiRequestId !== "string") return;
+		if (frame.type === "ui_request_settled") forget(link, uiKey({ sessionId: frame.sessionId, id: frame.uiRequestId }));
+		else if (frame.type === "ui_request_pending") {
+			const learned = learnDialogs(link, frame.sessionId, [frame.request]);
+			if (link.ready) for (const dialog of learned) deliver(link, dialog);
+		}
+		return;
+	}
+	if (frame.type === "response" && frame.command === "open_session" && frame.success === true && record(frame.data) &&
+		typeof frame.data.sessionId === "string") link.sessions.add(frame.data.sessionId);
+	let learned: string[] = [];
+	if (frame.type === "response" && typeof frame.id === "string" && link.stateReads.has(frame.id)) {
+		const handle = link.stateReads.get(frame.id);
+		link.stateReads.delete(frame.id);
+		if (frame.success === true && record(frame.data)) {
+			learned = frame.command === "open_session"
+				? learnDialogs(link, frame.data.sessionId, record(frame.data.state) ? frame.data.state.pendingDialogs : undefined)
+				: learnDialogs(link, handle, frame.data.pendingDialogs);
+			if (link.failure) return;
+		}
+	}
 	if (frame.type === "question_resolved") forget(link, uiKey(frame));
 	if (frame.type === "session_closed" || frame.type === "session_parked") {
 		for (const [key, ui] of link.ui) if (ui.frame.sessionId === frame.sessionId) forget(link, key);
+		if (typeof frame.sessionId === "string") link.sessions.delete(frame.sessionId);
 	}
 	if (frame.type === "extension_event" && frame.name === "zgw.native_permission_replied" && record(frame.data)) {
 		for (const [key, ui] of link.ui) {
@@ -340,20 +417,14 @@ function receive(link: Link, line: string): void {
 	}
 	if (frame.type === "extension_ui_request") {
 		if (typeof frame.id === "string" && typeof frame.sessionId === "string" && dialogMethods.has(String(frame.method))) {
-			const key = uiKey(frame);
-			if (link.ui.has(key)) return;
-			if (link.ui.size >= MAX_UI || link.uiBytes + Buffer.byteLength(line) > MAX_BYTES) {
-				fail(link, "gateway_pending_ui_overflow");
-				return;
-			}
-			const deadline = typeof frame.deadlineAtMs === "number" ? frame.deadlineAtMs
-				: typeof frame.timeout === "number" && frame.timeout > 0 ? Date.now() + frame.timeout : null;
-			link.ui.set(key, { frame, line, deadline });
-			link.uiBytes += Buffer.byteLength(line);
+			if (link.ui.has(uiKey(frame))) return;
+			if (!retain(link, frame, line)) return;
 		}
 		if (!link.ready) return;
 	}
 	deliver(link, line);
+	// After the reply that listed them, so the gateway knows the session before the dialog arrives.
+	if (link.ready) for (const dialog of learned) deliver(link, dialog);
 }
 
 const encoder = new TextEncoder();
@@ -443,6 +514,8 @@ const server = Bun.serve<Link>({
 			nativeGeneration,
 			pending: new Map(),
 			pendingUiWrites: new Map(),
+			stateReads: new Map(),
+			sessions: new Set(),
 			untrackedWrite: false,
 			identity,
 			epoch: randomUUID(),
@@ -514,6 +587,7 @@ const server = Bun.serve<Link>({
 				upstream.on("close", () => fail(link, "omo_requester_disconnected"));
 				upstream.on("error", () => fail(link, "omo_requester_error"));
 				link.upstream = upstream;
+				if (link.identity) forward(link, DIALOG_FEED);
 				flush(link);
 			} catch (error) {
 				const code = error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : null;
@@ -603,6 +677,9 @@ const server = Bun.serve<Link>({
 						if (typeof request.uiRequestId === "string" && typeof request.id === "string") link.pending.set(request.id, (link.pending.get(request.id) ?? 0) + 1);
 					} else if (typeof request.id === "string") {
 						link.pending.set(request.id, (link.pending.get(request.id) ?? 0) + 1);
+						if (link.identity && (request.type === "open_session" || request.type === "get_state")) {
+							link.stateReads.set(request.id, request.type === "get_state" && typeof request.sessionId === "string" ? request.sessionId : null);
+						}
 					} else {
 						link.untrackedWrite = true;
 					}

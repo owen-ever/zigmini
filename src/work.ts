@@ -29,6 +29,8 @@ type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
 	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
+	/** The session's open select, confirm, input and editor dialogs (bug 453); absent on an engine that does not list them. */
+	pendingDialogs?: OmoEvent[];
 	originalInputProtectionVersion?: unknown;
 	/** The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...). */
 	lifecycle?: { state?: unknown } | null;
@@ -74,6 +76,10 @@ export interface WorkRouterOptions {
 	onError?(error: unknown): void;
 	/** Synchronous: bind acknowledged authority, then sync this snapshot before replayed UI is forwarded. */
 	onBound?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[]): void;
+	/** Bug 453: the waiting questions and dialogs of a bound session's state read (null: the engine did not list them). */
+	onPendingUi?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[] | null, pendingDialogs: readonly OmoEvent[] | null): void;
+	/** Bug 453: an interrupt was sent; the work's open dialogs end with it. */
+	onInterrupted?(owner: WorkSessionOwner): void;
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
@@ -703,6 +709,7 @@ export class WorkRouter {
 			});
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
+				this.options.onInterrupted?.(binding.owner);
 				this.store.recordWorkUpdate(workId, { sourceKey: `interrupt:${command.id}`, kind: "observation", commandSeq: command.seq,
 					summary: "Turn interruption requested; child cleanup is unconfirmed", details: { command_id: command.id, cleanupConfirmed: false } });
 				this.store.observeWork(workId, "unknown", "interrupt_unconfirmed");
@@ -936,6 +943,8 @@ export class WorkRouter {
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
+		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
+			Array.isArray(state.pendingDialogs) ? state.pendingDialogs : null);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
 				this.store.recordNativePermissionEvidence(binding.owner,
