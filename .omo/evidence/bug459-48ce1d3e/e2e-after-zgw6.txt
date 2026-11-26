@@ -1,0 +1,14 @@
+# engine 5.1.79-zgw.6 (revision 6), all four modes
+test/contract/resume-release-barrier.contract.test.ts:
+RESUME459_EVIDENCE {"mode":"repause","executionMode":"process","steps":["run Resume","child summary request held","second Stop","held summary request aborted by the second Stop","second run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"secondStopHolds":["session_hold:3","run_fence:task:st_01a21865"],"secondResume":{"resumed":true,"pauseSeq":4,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"releasedBySecondResume":[["session_hold:1","run_fence:task:st_01a21865"],["session_hold:3","run_fence:task:st_01a21865"]],"statuses":["pending","running","running","running","running","paused","running","running","completed"],"send":{"kind":"revived","task_id":"st_01a21865","run_epoch":1}}
+(pass) 459 a second Resume right after a second Stop releases the new holds and the child returns its result [26096.80ms]
+RESUME459_EVIDENCE {"mode":"repause-late","executionMode":"process","steps":["run Resume","child summary request held","second Stop","held summary request aborted by the second Stop","parent's first resume turn settled","second run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"secondStopHolds":["session_hold:3","run_fence:task:st_01a21866"],"secondResume":{"resumed":true,"pauseSeq":4,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"releasedBySecondResume":[["session_hold:1","run_fence:task:st_01a21866"],["session_hold:3","run_fence:task:st_01a21866"]],"statuses":["pending","running","running","running","paused","running","completed"],"send":{"kind":"revived","task_id":"st_01a21866","run_epoch":1}}
+(pass) 459 a second Resume after the parent's first resume turn settled still returns the child's result [29375.75ms]
+RESUME459_EVIDENCE {"mode":"compaction","executionMode":"process","steps":["run Resume","child summary request held"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"statuses":["pending","running","running","running","running","paused","running","running","completed"],"send":{"kind":"revived","task_id":"st_01a21866","run_epoch":1}}
+(pass) 459 a run Resume whose child turn waits behind a compaction still returns the child's result [27374.31ms]
+RESUME459_EVIDENCE {"mode":"plain","executionMode":"process","steps":["run Resume"],"firstResume":{"resumed":true,"pauseSeq":2,"turnStarted":true,"deliveredNotices":0,"deliveredHeldInputs":0},"statuses":["pending","running","running","running","paused","running","completed"],"send":{"kind":"revived","task_id":"st_01a21866","run_epoch":1}}
+(pass) 459 a plain run Resume still unpauses the child and returns its result [22500.47ms]
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [105.41s]
+EXIT=0

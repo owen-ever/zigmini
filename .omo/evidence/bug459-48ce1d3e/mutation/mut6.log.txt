@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "PATH=~/.omo/agent/kill-guard/2026.11.18-3:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=$TMPDIR/" "LANG=en_US.UTF-8" "ZGW_MUTATION_SLICE=1/1" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-bug459-resume-barrier-48ce1d3e/.omo/evidence/bug459-48ce1d3e/mutation" bun run test:mutation "engine-5179-resume-release-barrier"
+$ bun scripts/mutation-run.ts "engine-5179-resume-release-barrier"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=26699
+MUTATION_RUN contract engine $DARWIN_USER_CACHE_DIR/zgw-contract-engine/5.1.79-820acd332a79d313/omo/5.1.79-zgw.6/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-resume-release-barrier.test.ts:
+MUTATION_CONTROL ms=81 limit=30000
+MUTATION_SEED seed=1315776621 sample=9 candidates=9
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#barrier-kept-up#0#+        this.releaseBarrier = false;","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":46,"operator":"barrier-kept-up","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly deep-equal:","verdict":"killed","ms":79}
+(pass) 5179 resume-release-barrier sentinel 1/9 kills a seeded mutant of the Resume wait [122.81ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":53,"operator":"settle-point-skips-signal","killedBy":"5179 releaseSettled is pending while a release is in flight and settles at each settle point: abandonRelease","verdict":"killed","ms":84}
+(pass) 5179 resume-release-barrier sentinel 2/9 kills a seeded mutant of the Resume wait [126.27ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-skipped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":10,"operator":"wait-skipped","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:","verdict":"killed","ms":78}
+(pass) 5179 resume-release-barrier sentinel 3/9 kills a seeded mutant of the Resume wait [119.32ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#logical-flip#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":10,"operator":"logical-flip","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly deep-equal:","verdict":"killed","ms":76}
+(pass) 5179 resume-release-barrier sentinel 4/9 kills a seeded mutant of the Resume wait [116.06ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-created#0#+        this.barrierLowered = Promise.withResolvers();","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":30,"operator":"signal-not-created","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:","verdict":"killed","ms":76}
+(pass) 5179 resume-release-barrier sentinel 5/9 kills a seeded mutant of the Resume wait [116.96ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-resolved#0#+        this.barrierLowered?.resolve();","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":47,"operator":"signal-not-resolved","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:","verdict":"killed","ms":75}
+(pass) 5179 resume-release-barrier sentinel 6/9 kills a seeded mutant of the Resume wait [115.99ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#+        this.releaseBarrier = false;","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":46,"operator":"boolean-flip","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly deep-equal:","verdict":"killed","ms":78}
+(pass) 5179 resume-release-barrier sentinel 7/9 kills a seeded mutant of the Resume wait [118.81ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-replaced-by-break#0#+            await this._engineTurnHold.releaseSettled();","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":11,"operator":"wait-replaced-by-break","killedBy":"5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:","verdict":"killed","ms":74}
+(pass) 5179 resume-release-barrier sentinel 8/9 kills a seeded mutant of the Resume wait [114.98ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#newer-hold-check-dropped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)","file":"host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch","line":10,"operator":"newer-hold-check-dropped","killedBy":"5179 a Resume during a release with no newer hold does not wait (it joins that release as before): Expected values to be strictly equal:","verdict":"killed","ms":77}
+(pass) 5179 resume-release-barrier sentinel 9/9 kills a seeded mutant of the Resume wait [117.44ms]
+MUTATION_RESULT seed=1315776621 killed=9/9
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [1212.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+EXIT=0
