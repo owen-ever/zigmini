@@ -58,6 +58,11 @@ import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkItemKind
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
+import dev.zigmini.core.WorkModel
+import dev.zigmini.core.WorkModelEntry
+import dev.zigmini.core.WorkModelReason
+import dev.zigmini.core.UiLanguage
+import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
 import android.content.ClipboardManager
@@ -132,6 +137,74 @@ class WorkStatusScreenTest {
     private fun frame(rev: Long, vararg list: String) = parseEnvelope(
         """{"v":1,"id":"f","ts":"2026-10-03T00:00:00.000Z","conv":"*","type":"work.status","data":{"rev":$rev,"items":[${list.joinToString(",")}]}}""",
     )!!
+
+    private val currentModel = WorkModel("test-provider", "claude-opus-5-5", "high", "2026-10-01T03:14:00Z")
+
+    private fun showModelWorks(lang: UiLanguage = UiLanguage.EN, load: suspend (String) -> List<WorkModelEntry> = { emptyList() }) {
+        val work = WorkStatusItem(WorkItemKind.Work, "recorded", "main", "Recorded work", WorkItemState.Running, ago(3), model = currentModel)
+        val legacy = work.copy(id = "legacy", title = "Legacy work", model = null)
+        rule.setContent {
+            ZigTheme {
+                ZigApp(
+                    UiState(screen = Screen.Chat, statusOpen = true, workStatus = WorkStatus(1, listOf(work, legacy)), uiLanguage = lang),
+                    AppActions(loadWorkModelHistory = load),
+                )
+            }
+        }
+    }
+
+    private fun openModelDetail(index: Int) =
+        rule.onAllNodesWithTag("work-status-item")[index].performTouchInput { longClick() }
+
+    @Test
+    fun cardsShowTheirRecordedModelOrNoRecordWithoutFetching() {
+        val requested = mutableListOf<String>()
+        showModelWorks { requested += it; emptyList() }
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        cards[0].assertTextContains("claude-opus-5-5").assertTextContains(" · high")
+        cards[1].assertTextContains("No record")
+        assertTrue(requested.isEmpty())
+        shoot("work-model-349-cards")
+    }
+
+    @Test
+    fun openingDetailFetchesThatWorkAndShowsLocalTimesAndReasons() {
+        val first = WorkModel("test-provider", "initial-model", null, "2026-10-01T01:13:00Z")
+        val requested = mutableListOf<String>()
+        showModelWorks { id ->
+            requested += id
+            listOf(WorkModelEntry(first, WorkModelReason.Start), WorkModelEntry(currentModel, WorkModelReason.Fallback))
+        }
+        openModelDetail(0)
+        rule.onNodeWithTag("work-status-model-detail").assertTextEquals(
+            "Current model", "claude-opus-5-5 · high", "Model history",
+            dev.zigmini.app.ui.DATE_TIME.format(Instant.parse(first.at)), "initial-model", "Work started",
+            dev.zigmini.app.ui.DATE_TIME.format(Instant.parse(currentModel.at)), "claude-opus-5-5 · high", "Switched to a fallback model",
+        )
+        assertEquals(listOf("recorded"), requested)
+        shoot("work-model-349-history")
+    }
+
+    @Test
+    fun detailShowsNoRecordForLegacyWorkInKorean() {
+        showModelWorks(UiLanguage.KO)
+        openModelDetail(1)
+        rule.onNodeWithTag("work-status-model-detail").assertTextEquals("현재 모델", "기록 없음", "모델 이력", "기록 없음")
+        shoot("work-model-349-empty-ko")
+    }
+
+    @Test
+    fun detailShowsLoadingThenFailureRatherThanNoRecord() {
+        val result = CompletableDeferred<List<WorkModelEntry>>()
+        showModelWorks { result.await() }
+        openModelDetail(0)
+        val detail = rule.onNodeWithTag("work-status-model-detail")
+        detail.assertTextContains("Loading model history…")
+        shoot("work-model-349-loading")
+        result.completeExceptionally(java.io.IOException("fixture failure"))
+        detail.assertTextEquals("Current model", "claude-opus-5-5 · high", "Model history", "Could not load model history.")
+        shoot("work-model-349-error")
+    }
 
     @Test
     fun theListFollowsThisConnectionsSnapshotAndOnlyNewerFrames() {

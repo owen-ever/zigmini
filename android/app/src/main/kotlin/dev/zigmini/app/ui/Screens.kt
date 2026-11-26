@@ -264,6 +264,7 @@ class AppActions(
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
     val setStatusOpen: (Boolean) -> Unit = {},
     val dismissWorkSlot: (String) -> Unit = {},
+    val loadWorkModelHistory: suspend (String) -> List<dev.zigmini.core.WorkModelEntry> = { emptyList() },
     /** The connection screen's "매뉴얼" button and the manual's language switch: `GET /api/manual?lang=`. */
     val openManual: (ManualLang) -> Unit = {},
     val closeManual: () -> Unit = {},
@@ -693,7 +694,13 @@ fun ChatScreen(
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
             StatusGatewayList(state, actions.selectGateway)
-            WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
+            androidx.compose.runtime.key(state.activeGateway) {
+                WorkStatusPanel(
+                    state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot,
+                    userMessageSignal = state.userMessageSignal, userName = state.nickname,
+                    loadModelHistory = actions.loadWorkModelHistory,
+                )
+            }
             return@Column
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {

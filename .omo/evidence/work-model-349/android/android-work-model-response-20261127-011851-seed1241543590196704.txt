@@ -1,0 +1,6 @@
+seed=1241543590196704
+out-of-scope workModelHistoryOf#2:id names a Kotlin null-check parameter
+candidates=2 excluded=0
+workModelHistoryOf#39:models->mutant_1344867971 killed: AssertionError
+workModelHistoryOf#28:id->mutant_909159193 killed: AssertionError
+survivors=0
