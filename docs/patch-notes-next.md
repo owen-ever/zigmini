@@ -255,7 +255,7 @@
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
-| 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 미착수 | 미정 | 미배정 |
+| 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 수정 완료·배포 대기 | 미정 | 작업 e9b1f4d2 |
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -887,8 +887,13 @@
   2. 엔진 패치로 rpc 모드에서 tps를 내장 확장으로 등록합니다.
   3. shim을 게이트웨이 엔진 경로로 다시 씁니다(증상만 막음, 비권장).
   - 어느 방법이든 "다른 설치가 만든 shim이 이미 있는 agent 폴더" 조건에서 고치기 전에는 실패하는 재현 시험을 함께 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 원인 조사 작업 `6c514121` 보고; `src/engine/omo-ai.ts:68`, `src/model-accounts.ts:7-9`; 운영 엔진 `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/`의 `core/extensions/builtin/index.js:58`, `core/extensions/builtin/tps.js:43`·`:128`, `core/generated-shim-banner.js`, `core/resource-loader.js:138-139`·`:267-275`·`:637-640`, `modes/rpc/host-supervisor-entry.js:65-66`; 전역 senpi 2026.11.18-3의 `dist/core/extensions/builtin/tps.js`(발신 코드 0건, `:96`); shim 파일 `~/.omo/agent/extensions/tps.js`(수정 2026-10-04 20:55); 개선 183 항목.
+- **수정(작업 `e9b1f4d2`, 후보 1):**
+  - 게이트웨이 소유 확장 `host/omo-bridge/turn-stats.ts`가 통계를 보냅니다. 브리지가 엔진을 띄울 때 `-e`로 직접 싣습니다(`host/omo-bridge/bridge.ts`의 확장 목록). 측정 규칙은 패치한 엔진 tps와 같습니다. 공유 폴더의 shim이나 전역 omo 설치는 이제 통계에 영향을 주지 않습니다. `~/.omo/agent`의 파일은 고치지 않습니다.
+  - 이벤트 이름은 `zgw.gateway_turn_started`·`zgw.gateway_turn_stats`(`src/turn-stats.ts`)이고, 허브(`src/hub.ts`)는 이 이름만 받습니다. 이유(확인됨, 코드 흐름): 엔진이 자기 shim을 쓴 보통 경로에서는 `resource-loader.js`의 `resolveGeneratedGlobalDefaultExtensionFactory`가 패치한 내장 tps를 실어 옛 `zgw.turn_*`을 계속 보냅니다. 같은 이름이면 허브의 `statsTurnId`가 다른 턴 ID로 바뀌고 같은 답에 두 번째 통계가 붙을 수 있습니다. 원본 tps는 rpc 모드에서 아무것도 보내지 않습니다(`ctx.mode !== "tui"`).
+  - 재현(확인됨): 고치기 전 트리(origin/dev `fbff062e` + 새 시험 파일)에서 계약 시험 "bug 457"이 `web_stats_missing_after_completed_turn`으로 실패했습니다. 턴은 끝났지만 통계가 오지 않았습니다. 같은 실행에서 shim이 없는 보통 경로 두 시험은 통과했습니다. 허브 시험은 옛 이름의 턴 ID(`engine-turn`)를 붙여 실패했습니다. 고친 뒤 같은 조건에서 세 계약 시험과 허브 통계 시험 7개가 모두 통과했습니다(증거 `.omo/evidence/bug457-turn-stats-e9b1f4d2/`).
+  - 후속(미배정): 엔진 패치 `omo-5.1.79-provider-port.patch`의 tps.js 부분은 이제 허브가 무시하는 이벤트만 보냅니다. 지우려면 manifest revision을 올려 엔진을 다시 빌드해야 합니다. 같은 manifest를 고치는 격리 작업 `8a5b5044`와 겹치므로 다음 엔진 패치 개정 때 지웁니다.
+- **담당 / 예정 버전 / 상태:** 작업 `e9b1f4d2` / 미정 / 수정 완료·배포 대기.
+- **근거:** 수정 브랜치 `fix/bug457-turn-stats-ext-e9b1f4d2`; 원인 조사 작업 `6c514121` 보고; `src/engine/omo-ai.ts:68`, `src/model-accounts.ts:7-9`; 운영 엔진 `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/`의 `core/extensions/builtin/index.js:58`, `core/extensions/builtin/tps.js:43`·`:128`, `core/generated-shim-banner.js`, `core/resource-loader.js:138-139`·`:267-275`·`:637-640`, `modes/rpc/host-supervisor-entry.js:65-66`; 전역 senpi 2026.11.18-3의 `dist/core/extensions/builtin/tps.js`(발신 코드 0건, `:96`); shim 파일 `~/.omo/agent/extensions/tps.js`(수정 2026-10-04 20:55); 개선 183 항목.
 
 ### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
 

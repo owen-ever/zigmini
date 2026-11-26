@@ -425,8 +425,12 @@ The native helpers ship prebuilt in `assets/document-reader/` with `manifest.jso
 
 ### Completed-turn statistics
 
-The engine sends structured `zgw.turn_started` and `zgw.turn_stats` RPC extension
-events. The gateway accepts only a registered current session and matches the
+The gateway's own engine extension (`host/omo-bridge/turn-stats.ts`, loaded by the
+bridge with `-e`) sends structured `zgw.gateway_turn_started` and
+`zgw.gateway_turn_stats` RPC extension events. It doesn't depend on the engine's
+`tps` default extension, which the shared agent folder can point at another
+install's copy (bug 457). The gateway ignores the older `zgw.turn_*` events that a
+patched engine `tps` may still send, so one answer never gets two rows. The gateway accepts only a registered current session and matches the
 native turn, durable session, final assistant timestamp and assistant position
 within the turn. The position disambiguates same-millisecond responses. It saves one
 `message.stats` event with the answer item ID and event sequence. History and

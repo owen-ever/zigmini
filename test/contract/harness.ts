@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03-env.ts";
@@ -68,6 +68,8 @@ export interface HarnessOptions {
 	readonly modelDefaultThinkingLevel?: string;
 	readonly defaultThinkingLevel?: string;
 	readonly agentState?: Readonly<Record<string, unknown>>;
+	/** Bug 457: files another install already left in the agent folder (relative path to content), written before the host starts. */
+	readonly agentFiles?: Readonly<Record<string, string>>;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -220,6 +222,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
 	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
+	for (const [path, content] of Object.entries(options.agentFiles ?? {})) {
+		mkdirSync(dirname(join(agentDir, path)), { recursive: true });
+		writeFileSync(join(agentDir, path), content);
+	}
 	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
 	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);

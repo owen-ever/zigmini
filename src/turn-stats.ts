@@ -1,5 +1,9 @@
 import type { TurnStats } from "./protocol.ts";
 
+/** Sent by the gateway's own extension (host/omo-bridge/turn-stats.ts). The engine tps's `zgw.turn_*` events are ignored (bug 457). */
+export const TURN_STARTED_EVENT = "zgw.gateway_turn_started";
+export const TURN_STATS_EVENT = "zgw.gateway_turn_stats";
+
 export interface NativeTurnStats {
 	readonly version: 1;
 	readonly turnId: string;
