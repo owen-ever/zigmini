@@ -1138,6 +1138,7 @@
   - 확인됨(운영 프로세스, 22:5x KST 읽기 전용 `ps`): 브리지가 띄운 엔진(`cli.js --mode rpc`) 아래 하위 호스트 `host-lifecycle.js`와 `cli-main.js --mode rpc --multi-session`의 시작 환경에 `NODE_COMPILE_CACHE`가 없습니다. 둘 다 묶음(bundle)이 아닌 `dist/modes/rpc` 파일을 씁니다.
 - **수정(작업 08439a9d):** 엔진 패치 `omo-5.1.79-compile-cache-env.patch`가 허용 목록에 정확한 이름 `NODE_COMPILE_CACHE` 하나만 더합니다(폴더 경로, 비밀 값 아님). 비슷한 이름(`NODE_COMPILE_CACHE_DIR`, `NODE_OPTIONS` 등)은 그대로 버립니다. manifest는 revision 5(`5.1.79-zgw.5`)입니다. revision 4는 보존 중인 버그 448 브랜치가 다른 내용으로 쓰므로 건너뜁니다. 배포(업데이트)하면 설치가 `5.1.79-zgw.5`를 새로 만들고, 그 뒤 하위 호스트도 브리지가 준 `<홈>/cache/node-compile-cache`(버그 451의 정리 대상)를 씁니다.
 - **확인(작업 08439a9d):** 엔진의 `host ensure`(하위 작업과 같은 하위 호스트 실행 경로)로 하위 호스트 하나를 격리 HOME·TMPDIR·캐시 폴더에서 띄우고 멈췄습니다. 고치기 전(revision 3): 하위 호스트 프로세스 0개가 변수를 받았고, 시험 `$TMPDIR/node-compile-cache`에 2,937개가 생겼습니다. 고친 뒤(revision 5): 2개 모두 받았고, 그 폴더는 0개입니다. 계약 시험 `test/contract/daemon-compile-cache.contract.test.ts`는 revision 3에서 실패하고 revision 5에서 통과합니다. 증거: `.omo/evidence/bug452-08439a9d/`.
+- **dev 머지 조건(작업 08439a9d):** 최종 `test:all`(`a8247b57`)은 버그 344 시험 1개만 실패했고(같은 파일 단독 재실행은 revision 5·3 모두 통과), 운영자 예외 결정으로 머지했습니다. 버그 344는 별도 작업이 고칩니다.
 - **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js`(허용 목록), `host-spawn-environment.js`, `host-ensure-start.js`, `host-successor.js`. 재현 증거 `.omo/evidence/bug451-38287806/`, `.omo/evidence/bug452-08439a9d/`.
 
 ### 453. 엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림
