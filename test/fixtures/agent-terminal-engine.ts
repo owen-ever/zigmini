@@ -68,7 +68,7 @@ export function processesNaming(marker: string): number[] {
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
 export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>) => Response | Promise<Response>; readonly extraModels?: readonly string[];
-	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>> } = {}) {
+	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>; readonly definition?: string | (() => string) } = {}) {
 	// A short root: the engine's Unix socket path must stay under 104 bytes.
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t13-")));
 	const dirs = { home: join(temp, "home"), agentDir: join(temp, "agent"), sessions: join(temp, "sessions"), ext: join(temp, "ext"), tmp: join(temp, "tmp"),
@@ -92,13 +92,14 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		throw Object.assign(error as Error, { temp });
 	}
 	const bindings = new AgentToolBindings();
-	const agentDefinition = definition();
+	// Read at every fetch, so a test can change the applied skills between session starts.
+	const currentDefinition = () => definition(typeof options.definition === "function" ? options.definition() : options.definition);
 	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 		const path = new URL(request.url).pathname;
 		if (path === "/api/profile") return Response.json({ nickname: "Fixture", agentName: "Fixture main" });
 		if (AgentToolInternalApi.route(path)) return new AgentToolInternalApi({ store: store!, resolver: bindings.resolver, omoToken: token, changed: () => {}, policy: enginePolicy }).handle(request, true);
 		if (request.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
-		if (path === `/internal/agent/${encodeURIComponent(agentId)}`) return Response.json(agentDefinition);
+		if (path === `/internal/agent/${encodeURIComponent(agentId)}`) return Response.json(currentDefinition());
 		return new Response("not found", { status: 404 });
 	} });
 	servers.push(gateway);

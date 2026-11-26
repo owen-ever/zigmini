@@ -1,0 +1,49 @@
+{
+ "DoneClaim": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결 (work 8a5b5044), attempt 2",
+  "status": "done; uncommitted",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t15",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t15.patch (6 replace hunks; shared zgwSkillCheck used by P6 and the workflow materializer; sha256 f6db85ce5a92360736d96e73a8d7acdc1b109ee695621e2f47276051bf9450dd)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (omo-task.js 0915aea2 -> 88246bc1, re-derived on a fresh clone; sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2)",
+   "test/fixtures/agent-terminal-engine.ts (optional agent definition extra, additive)",
+   "test/contract/agent-subtask-inheritance.contract.test.ts (request recorders, two skill cases, H-team member ceiling)",
+   "test/unit/agent-isolation-t15.guards.ts (3 guards: shared skill check, materializer refusal/allow, loader options; region for the materializer line)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/, qa-index.json rows"
+  ],
+  "tests": [
+   "contract: after 18/0, before 16/2 (the two skill cases)",
+   "guards: after 9/0, before 6/3",
+   "verifier V15-A4/A4q: after 2/0, before 0/2",
+   "plan QA A 65/0",
+   "call-path + todo 13/14 (35 files + t15 unit) 723/0",
+   "contracts B 52/1 then the failing file rerun 1/0 (todo 9 timing defect, out of scope)",
+   "known failures D 11/19, the 19 names identical to todo 14's set",
+   "bunx tsc --noEmit exit 0"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md"
+  ],
+  "mutation": {
+   "new_cases_total": 27,
+   "sentinels_total": 9,
+   "ratio": "33%",
+   "seed": 1622384825,
+   "mutants": 15,
+   "survivors": 0,
+   "equivalent": 0
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/cleanup.md"
+  ],
+  "risks": [
+   "Legacy runs: a workflow run checkpointed before this change keeps its stored effectivePrompt; retrying such a node is not re-materialized (inferred).",
+   "Out-of-scope flaky test: agent-tool-provider-process.contract.test.ts (todo 9) once sent a second Claude SDK query for one plain turn; passed on rerun.",
+   "Unchanged notes: eval helpers absent in governed QuickJS cells (plan owner); process workpool workers on the host runner get no yield tool (upstream)."
+  ]
+ }
+}
