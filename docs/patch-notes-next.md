@@ -1381,9 +1381,16 @@
 - **원인(추정):** 브리지의 짧게 사는 자식 프로세스가 `ps` 뒤, SIGSTOP 전에 끝났을 수 있습니다. 같은 실행의 브리지 로그에 `senpi rpc host stall: event loop blocked 892ms`가 있어, CI 부하에서 시간 차가 커졌을 수 있습니다. 둘 다 확인하지 않았습니다. 시간에 따라 결과가 바뀌는 시험으로 봅니다. 버그 264(같은 파일, 이전 브리지 종료 30초 대기)와는 실패 위치가 다릅니다.
 - **재발(확인됨, 2026-11-26 KST, 작업 `665a4559`):** 로컬 `test:all`(트리 `3beffad7`)의 단독 실행 묶음에서 같은 시험이 같은 오류(`kill() failed: ESRCH`, `:185:38`, `:214:13`)로 실패했습니다. 로컬에서 본 첫 사례입니다. 같은 파일만 다시 돌리면 `3beffad7`과 origin/dev `71e25e6f`에서 각각 한 번 모두 통과했습니다(2 pass, 0 fail).
 - **재발(확인됨, 2026-11-26 23:3x KST, 작업 `08439a9d`):** 로컬 `test:all`(트리 `a8247b57`, 계약 엔진 `5.1.79-zgw.5`)의 단독 실행에서 같은 시험이 같은 오류(`kill() failed: ESRCH`, `:187:38`)로 실패했습니다. 다른 작업의 무거운 시험이 같은 때 돌고 있었습니다. 같은 파일만 다시 돌리면 엔진 `5.1.79-zgw.5`와 `5.1.79-zgw.3`에서 각각 한 번 모두 통과했습니다(2 pass, 0 fail). 로컬에서 두 번째 사례입니다.
+- **원인(확인됨, 2026-11-27 KST, 작업 `e7e4dd6b`):** 사라진 프로세스는 OMO 호스트(브리지의 자식 `senpi dist/cli.js --mode rpc`)와 그 아래 엔진 데몬이 계속 띄우는 짧은 `ps`입니다. 시험의 `ps` 한 번과 SIGSTOP 사이에, 아직 멈추지 않은 부모가 이 `ps`를 거두면 그 PID가 없어져 ESRCH가 납니다. 위의 "브리지의 짧게 사는 자식" 추정은 이것으로 바뀝니다. 부하는 이 시간 차를 키울 뿐이고, 부하 없이도 납니다.
+  - 재현: 고치기 전 코드 경로(`ps` 한 번 → 목록 전체에 SIGSTOP → SIGCONT)를 시험의 SIGSTOP 시점에서 실제 브리지·OMO 트리에 반복했습니다. 두 번 돌려 각각 152회 중 2회, 1회 ESRCH가 났습니다. 첫 실패는 1회차, 곧 원래 시험이 SIGSTOP하는 바로 그 시점입니다. 사라진 프로세스는 모두 명령 `(ps)`이고, 부모는 OMO 호스트 또는 그 아래 데몬입니다.
+  - macOS에서 좀비 프로세스에 SIGSTOP을 보내면 성공합니다(확인함). 그래서 ESRCH는 부모가 이미 거둔 경우에만 납니다.
+  - 제품 코드(게이트웨이·브리지)의 결함이 아닙니다. 엔진이 프로세스 확인에 `ps`를 쓰는 것은 정상 흐름입니다.
+- **수정(작업 `e7e4dd6b`):** 시험이 브리지의 `/internal/generation`(action `status`)에서 브리지가 띄운 OMO 호스트 PID(`omoPid`)를 받고, 그 PID가 pid 파일의 브리지 것인지 확인합니다. 그다음 `test/fixtures/freeze-tree.ts`의 `freezeTree`로 호스트를 먼저 멈추고, 각 프로세스를 멈춘 뒤에만 그 자식 목록을 읽어 자식을 멈춥니다. 멈춘 부모는 자식을 거둘 수 없으므로, 목록에 든 자식은 살아 있거나 PID를 지닌 좀비로 남습니다. 그래서 SIGSTOP이 ESRCH로 실패하지 않고, 다시 쓰인 PID(다른 프로세스)에 신호가 가지도 않습니다. 시험이 확인하는 성질(옛 호스트가 세션을 쥔 동안 재시작한 게이트웨이가 기다림)은 바뀌지 않습니다.
+  - 같은 조건에서 새 방식을 두 번 돌려 각각 550회 모두 실패 0이었고, 고친 계약 시험 파일을 세 번 돌려 모두 통과했습니다(2 pass, 0 fail).
+  - 새 시험 `test/unit/freeze-tree.test.ts`(guard 5개, 실제 셸 1개)는 옛 방식에서 guard 3개가 실패하고 실제 셸 시험은 20회 중 15회 ESRCH가 납니다. 뮤테이션 감시 `test/mutation/freeze-tree.test.ts`는 시드 3562088931에서 8개 중 8개를 잡았습니다.
 - **영향 범위:** GitHub CI contract job이 이 시험으로 실패할 수 있습니다. 시험 준비 단계의 실패이므로 제품 동작 영향은 확인되지 않았습니다. 같은 contract job에는 협업 관련 실패 등 다른 실패도 있습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `gh run view 43347297347 --log-failed`의 contract job 줄(2026-11-13T02:02:53Z, `update-restart-continuity.contract.test.ts:185:38`, `:214:13`), `gh run view 43343905327 --log-failed`의 통과 줄(2026-11-13T01:36:01Z), `gh run view 43198675111 --log-failed`의 통과 줄(2026-11-12T10:36:37Z), `test/contract/update-restart-continuity.contract.test.ts:132-142`, `:183-185`.
+- **담당 / 예정 버전 / 상태:** 작업 `e7e4dd6b` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug344-e7e4dd6b/`(재현 프로브, 결과, 뮤테이션). `gh run view 43347297347 --log-failed`의 contract job 줄(2026-11-13T02:02:53Z, `update-restart-continuity.contract.test.ts:185:38`, `:214:13`), `gh run view 43343905327 --log-failed`의 통과 줄(2026-11-13T01:36:01Z), `gh run view 43198675111 --log-failed`의 통과 줄(2026-11-12T10:36:37Z), `test/contract/update-restart-continuity.contract.test.ts:132-142`, `:183-185`.
 
 ### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
