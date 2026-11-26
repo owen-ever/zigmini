@@ -257,7 +257,7 @@
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 수정 완료·배포 대기 | 미정 | 작업 e9b1f4d2 |
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
-| 459 | [Stop·Resume을 빠르게 두 번 하면 두 번째 Resume이 보류를 풀지 않고도 `resumed: true`로 답해 하위 작업이 멈춤](#459-stopresume을-빠르게-두-번-하면-두-번째-resume이-보류를-풀지-않고도-resumed-true로-답해-하위-작업이-멈춤) | 미착수 | 미정 | 미배정 |
+| 459 | [Stop·Resume을 빠르게 두 번 하면 두 번째 Resume이 보류를 풀지 않고도 `resumed: true`로 답해 하위 작업이 멈춤](#459-stopresume을-빠르게-두-번-하면-두-번째-resume이-보류를-풀지-않고도-resumed-true로-답해-하위-작업이-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 48ce1d3e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -967,18 +967,21 @@
   - 확인됨(코드 흐름): `_resumeAfterStop`은 `releaseAll`의 결과를 보지 않고 재개 차례를 시작합니다(`agent-session.js:6306-6309`). `_resumeOnce`는 그 결과를 `{resumed: true, turnStarted}`로 답합니다(`:6268-6273`). 풀지 못한 Resume도 성공으로 답하는 이유입니다.
   - 확인됨(기록과 코드): 보류 해제는 늘 `release()`가 `session-hold` `op: "release"` 기록을 남깁니다(`engine-turn-hold.js:160-172`). 두 번째 Resume에는 이 기록이 없고, 그때 `session_hold:3`이 남아 있었습니다. 응답의 `turnStarted: true`와 `deliveredNotices: 0`은 `_resumeAfterStop` 갈래에서만 나옵니다(다른 갈래는 `turnStarted`가 `deliveredNotices > 0`이거나 false). 그래서 두 번째 Resume은 `releaseAll`의 `releaseBarrier` 갈래로 빈 해제를 했습니다.
   - 추정: 두 번째 Stop은 첫 해제 24ms 뒤에 왔습니다. 첫 재개 차례의 마무리가 두 번째 Resume보다 늦게 끝났다고 봅니다. 마무리 시각은 기록에 없어서 확인하지 못했습니다. 세 번째 Resume이 두 보류를 풀었으므로, 그때는 `releaseBarrier`가 내려가 있었습니다.
+  - 확인됨(재현, 작업 48ce1d3e): dev 엔진 5.1.79-zgw.5에서 같은 5단계를 두 번 돌렸습니다. 두 번 모두 두 번째 Resume이 `{resumed: true, pauseSeq: 4, turnStarted: true}`로 답했고, `session_hold:3`과 run 펜스의 해제 기록은 60초 동안 없었습니다. 하위 작업은 끝나지 않았습니다. 장벽만 기다리게 고친 엔진(5.1.79-zgw.6)에서는 같은 순서에서 두 번째 Resume이 두 보류를 풀었습니다. 그래서 두 번째 Resume이 `releaseBarrier` 때문에 아무것도 풀지 못한 것이 원인입니다.
   - 확인됨(파일 비교): `core/engine-turn-hold.js`는 5.1.79 원본과 5.1.79-zgw.3이 같은 파일입니다. 448 rev 4 패치(`host/omo-check/patches/omo-5.1.79-run-resume-deferred-turn.patch`, 448 단위 브랜치 커밋 `50b6be3e`에만 있음)는 `omo-ai/plugin/extensions/omo-task.js`만 바꿉니다. 그래서 고친 엔진(zgw.4)도 이 흐름이 같습니다. 고친 엔진의 같은 재현(`e2e-after-repause.txt`)도 끝 상태 `paused`, `task_send` `held`로 같은 시험에서 실패했습니다.
 - **버그 448과의 관계(기록 대조로 확인됨):** 448 사고에서는 하위 작업의 상속 보류 해제(`run_resume`)가 두 번 일어났고, `task_send`는 "paused and can no longer be continued"로 거부됐습니다. 이 재현에서는 부모 보류 자체가 풀리지 않고, `task_send`는 `held`입니다. 그래서 448 사고의 원인이 아닌 별도 결함으로 적습니다. 448 항목에 이 항목을 가리키는 줄을 넣었습니다.
 - **영향 범위:** 부모 세션에서 Stop과 Resume을 빠르게 두 번 하면(두 번째 Resume이 첫 재개 차례가 끝나기 전에 오면) 하위 작업이 멈춥니다. 사용자의 Stop 흐름과 무중단 업데이트 흐름(부모를 다시 열 때 보류와 run 펜스로 하위 작업을 멈추고 Resume으로 푸는 흐름)에서 생길 수 있습니다(추정, 운영 발생 기록은 아직 없음). 생기면 하위 작업은 다음 Resume까지 멈추고, 부모 기록은 `paused`, `task_send`는 `held`입니다. Resume이 성공으로 답하므로 부르는 쪽(게이트웨이, 사람)은 다시 Resume해야 한다는 것을 모릅니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **고칠 방향 후보(결정 아님):**
-  1. 엔진: `releaseAll`이 `releaseBarrier` 때문에 풀지 못하면, 직전 재개 차례의 마무리 뒤에 해제를 이어 붙입니다.
-  2. 엔진: 풀지 못한 Resume은 `resumed: false`와 이유로 답합니다. 부르는 쪽은 그 답을 보고 다시 시도합니다.
-  3. 재현: 위 5단계로 고치기 전 실패를 보이고, 고친 뒤 두 번째 Resume의 해제 기록과 하위 작업의 끝을 확인합니다. 엔진 패치는 `host/omo-check/patches` 절차를 따릅니다.
+- **수정(작업 48ce1d3e, 엔진 패치 manifest revision 6 = 5.1.79-zgw.6):** 새 패치 `host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch`입니다.
+  - `core/engine-turn-hold.js`: 해제 장벽에 끝남 신호를 둡니다. `releaseAll`이 신호를 만들고, 장벽을 내리는 세 곳(`abandonRelease`, `rejectInput`, `finish`)은 모두 `lowerBarrier`를 거쳐 신호를 보냅니다. `releaseSettled()`가 그 신호를 돌려줍니다.
+  - `core/agent-session.js` `beginResume`: 해제가 진행 중이고 그 뒤에 새 보류(새 Stop)가 있으면, 앞선 해제가 끝날 때까지 기다린 뒤 원래 흐름으로 갑니다. 그러면 `releaseAll`이 새 Stop의 보류를 풉니다. 새 보류가 없으면 기다리지 않습니다(전과 같음).
+  - 고른 이유: 장벽은 해제를 한 번에 하나씩 하도록 줄 세우는 장치입니다(`EngineTurnRelease.resume`, `EngineTurnInput.begin`도 장벽 중에는 새 해제를 하지 않음). 앞선 해제는 새 Stop이 그 차례를 끊으므로 반드시 끝납니다. 엔진은 알린 보류를 그 Resume으로 풀 수 있어야 한다고 적습니다(senpi#6900). 그래서 '기다린 뒤 이어서 해제'를 골랐습니다. `resumed: false`로 답하는 방법은 부르는 쪽(게이트웨이, 사람)이 다시 보내야 하므로 고르지 않았습니다.
+  - 운영 적용: 다음 배포의 엔진 갱신(5.1.79-zgw.6)부터입니다. 사용자나 운영자가 할 일은 없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 48ce1d3e / 다음 배포 / 수정 완료·배포 대기.
 - **근거:**
   - 엔진 원본(읽기만): `~/.zigmini/omo/5.1.79/node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js:160-172`(`release`), `:215-226`(`releaseAll`), `:231`, `:238`, `:262`(`releaseBarrier = false`); `core/agent-session.js:6232-6304`(`_resumeOnce`), `:6306-6320`(`_resumeAfterStop`). 5.1.79-zgw.3에서는 `agent-session.js:6477`(`_resumeOnce`), `:6551-6553`(`_resumeAfterStop`)이고, `engine-turn-hold.js`는 같은 파일입니다.
   - 증거(448 작업이 커밋함): `.omo/evidence/bug448-05933237/e2e-before-repause-diag.txt`(고치기 전, `RESUME448_EVIDENCE` 줄의 `firstResume`·`secondResume`·`thirdResume`·`send`·`parentEntries`), `e2e-after-repause.txt`(고친 엔진, 끝 상태와 `send`). [버그 448](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함)의 재현 조사 표도 이 순서를 적습니다.
   - 재현 시험: 448 단위 브랜치 `fix/bug448-paused-child-resume-05933237`(커밋 `50b6be3e`)의 `test/contract/run-resume-deferred-turn.contract.test.ts`("a second Stop while the resumed child compacts ..."). dev에는 없습니다.
+  - 수정 시험(작업 48ce1d3e): `test/contract/resume-release-barrier.contract.test.ts`(버그 순서, 첫 재개 차례가 끝난 뒤의 두 번째 Resume, 압축만, 보통 재개). zgw.5에서 버그 순서가 실패하고 zgw.6에서 네 경우 모두 통과합니다(`.omo/evidence/bug459-48ce1d3e/e2e-before-zgw5-repause.txt`, `e2e-after-zgw6.txt`). 가드 `test/unit/engine-5179-resume-release-barrier.guards.ts`, 뮤테이션 `test/mutation/engine-5179-resume-release-barrier.test.ts`(결과 `.omo/evidence/bug459-48ce1d3e/mutation/`).
 
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
