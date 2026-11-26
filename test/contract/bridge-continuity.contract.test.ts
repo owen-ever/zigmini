@@ -10,9 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect as connectTcp, createServer, type Socket as TcpSocket } from "node:net";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import { frontendProxy, type FrontendProxy } from "../fixtures/frontend-proxy.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 type Probe = { peer: number; commands: Record<string, unknown>[] };
@@ -26,58 +26,6 @@ type WireState = {
 		readonly writeCalls: number;
 	}[];
 };
-type ProxyPair = { readonly downstream: TcpSocket; readonly upstream: TcpSocket };
-type FrontendProxy = {
-	readonly url: string;
-	readonly pause: () => void;
-	readonly resume: () => void;
-	readonly stop: () => Promise<void>;
-};
-
-async function frontendProxy(targetPort: number): Promise<FrontendProxy> {
-	const pairs = new Set<ProxyPair>();
-	const server = createServer((downstream) => {
-		const upstream = connectTcp({ host: "127.0.0.1", port: targetPort });
-		const pair = { downstream, upstream };
-		pairs.add(pair);
-		downstream.pipe(upstream);
-		upstream.pipe(downstream);
-		downstream.once("close", () => {
-			upstream.destroy();
-			pairs.delete(pair);
-		});
-		upstream.once("close", () => {
-			downstream.destroy();
-			pairs.delete(pair);
-		});
-	});
-	await new Promise<void>((resolve, reject) => {
-		server.once("listening", resolve);
-		server.once("error", reject);
-		server.listen(0, "127.0.0.1");
-	});
-	const address = server.address();
-	if (!address || typeof address === "string") throw new Error("frontend_proxy_address_missing");
-	return {
-		url: `ws://127.0.0.1:${address.port}`,
-		pause: () => {
-			for (const { upstream } of pairs) upstream.pause();
-		},
-		resume: () => {
-			for (const { upstream } of pairs) upstream.resume();
-		},
-		stop: async () => {
-			for (const { downstream, upstream } of pairs) {
-				downstream.destroy();
-				upstream.destroy();
-			}
-			await new Promise<void>((resolve, reject) => {
-				server.close((error) => error ? reject(error) : resolve());
-			});
-		},
-	};
-}
-
 function freePort(): number {
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
 	const port = server.port as number;
