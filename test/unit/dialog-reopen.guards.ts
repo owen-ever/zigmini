@@ -51,13 +51,16 @@ async function rig(m: Modules, run: (t: { hub: Hub; native: Native; events: Even
 	const store = new m.store.Store(dir);
 	const native = new Native();
 	const events: Event[] = [];
-	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
+	const gate = new m.approvals.DialogGate(60_000);
+	const hub = new m.hub.Hub(store, gate, { name: "fake", transcribe: async () => "" },
 		{ cwd: dir, sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko" }, (event) => events.push(event as Event));
 	hub.attachOmo(native as never);
 	await hub.onOmoStatus("ready");
 	try {
 		await run({ hub, native, events });
 	} finally {
+		// Work-scope dialogs outlive a disconnect by design; end them so no deadline timer fires after the store closes.
+		for (const dialog of gate.list()) gate.cancel(dialog.actionId, "guard_done");
 		await hub.onOmoStatus("disconnected");
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
