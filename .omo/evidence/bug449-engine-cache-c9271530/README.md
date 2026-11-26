@@ -105,6 +105,20 @@ exact message): the test gateways run with an isolated HOME, so they do not writ
 private-data check knows the real user name; an engine path under the real home in a scanned message opens a
 security decision and the init-deep flow waits. `$TMPDIR` and `C/` paths hold no user name.
 
+## Later final tests and the final one
+
+- 820fd78d (this work with bugs 405 and 450 and release 1.3.0-beta merged in before they reached dev): only
+  `J01-revoke` failed (`attachment_trash_failed`). Cause (code flow): bug 450's `test/preload.ts` set `ZGW_TRASH_BIN`
+  to a refusing script and the contract harness passed it to the test gateway. Bug 450 fixed it (a2facc5f).
+- 621aa60a: `J01-revoke` and the init-deep tests passed; 4 Q-10 restart tests failed on bug 450's spawn guard
+  (`test_real_trash`, a gateway child without `ZGW_TRASH_BIN`), fixed by bug 450 in 89f6fb99, and the bug 118 restart
+  test failed once with `kill() failed: ESRCH` (bug 450 ran that file alone 10 times, all passed).
+- The branch was then rebuilt without bug 405, which merges after this work: `fix/bug449-engine-cache-c9271530-v2`
+  = origin/dev 9114edd4 (bug 450 merged) + this work's commits only. Code files are the same as on the earlier branch.
+- Final: `test:all` on e616a57c passed: unit `shared=340 alone=5 failed=none`, contract `shared=101 alone=3
+  failed=none`, `TEST_ALL_EXIT=0`. The contract stage reused the engine in `/var/folders/<id>/C/zgw-contract-engine`
+  (no rebuild line), and the init-deep real-gateway tests passed with it.
+
 ## Tests
 
 - `test/unit/contract-engine.guards.ts`: 24 guards; 17 are new or rewritten for bug 449 and replace the 3 of bug 367.
