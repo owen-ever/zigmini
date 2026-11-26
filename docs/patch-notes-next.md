@@ -253,6 +253,7 @@
 | 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 미착수 | 미정 | 미배정 |
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
+| 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1011,6 +1012,61 @@
   5. 사람의 답을 기다리는 세션에도 interrupt와 cooperative cancel이 닿게 합니다. 이번에는 둘 다 `ack_timeout`이었습니다. 왜 답이 없었는지는 따로 확인해야 합니다.
   6. 게이트웨이 상태창이 엔진의 `waiting_human`을 보여 주게 합니다. 카드가 없는데 사람을 기다리는 경우는 "답할 카드 없음"으로 따로 보여 줍니다.
 - **근거:** `~/.zigmini/logs/bridge.log`(08:05:49.160 `lost: gateway_frontend_backpressure`, 새 requester `fc34e794` 08:06:30), `~/.zigmini/logs/gateway.log`(`zgw.native_lifecycle` 08:05:58·08:06:10·08:06:24, `zgw.recovery_receipt` `open_session` 08:06:40.873/.898, `session_output_overflow` 08:06:52), 작업 e3080065 세션 기록 670~714행, 작업 8e872f51 세션 기록. 코드는 origin/dev 3f3cff00 기준: `src/work.ts:797-798`, `src/main.ts:427-429`, `src/hub.ts:3503-3505`, `:3984-3987`, `:4114`, `src/approvals.ts:47-50`, `host/omo-bridge/git-guard.ts:103`, `host/omo-bridge/bridge.ts:165`, `:217-235`, `:534-541`, `:607-616`. 엔진(`~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi`): `docs/rpc.md` 829-834·6902·8187행, `dist/modes/rpc/rpc-session-state.js:46`, `dist/modes/rpc/session-extension-ui-requests.js`, `dist/modes/rpc/session-router-attachments.js:153-157`, `dist/modes/rpc/connection-handler.js:410-447`, `:1206-1208`.
+
+### 455. zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀
+
+- **발견:** 2026-11-26 10:35~11:07 KST. main이 다른 저장소(ux-control-tower)의 dev 머지 전 검사에서 발견했습니다. 운영자가 자료를 드라이브에 올렸고, 작업 04b1753f가 이 항목을 기록했습니다(코드 수정 없음).
+- **증상(확인됨, main 관찰과 sample 자료):**
+  - 명령은 `zigmini scan ~/Documents/owen-ever/ux-control-tower`(기본 범위 `all`)입니다. 실행기는 설치본 `zigmini` 1.2.1-beta입니다. 저장소는 main `315f03f`, 폴더 11GB입니다. 추적되는 `.omo` 파일이 약 3,966개이고, 가장 큰 추적 파일은 약 72MB zip입니다(작업 세션 보고).
+  - main이 본 프로세스 상태는 다음과 같습니다.
+
+    | 시각(KST) | 실행 시간 | CPU | RSS |
+    | --- | --- | --- | --- |
+    | 10:47 | 11분 | 약 100% | 약 2.9GB |
+    | 11:06 | 31분 | 100% | 약 5.9GB |
+
+  - 11:06에 저장소 안에서 열린 파일은 1개였습니다(lsof).
+  - 11:06:50 KST macOS `sample`(2초): physical footprint 11.5G, 최대 19.3G입니다. 메인 스레드는 표본 1,627개 모두 JS를 실행 중이었습니다. Heap Helper Thread(가비지 수거) 6개가 각각 표본 683개(약 42%) 동안 일했습니다.
+  - 11:07:11에 SIGTERM으로 끝냈습니다(종료 코드 143, 끝나기 직전 RSS 약 4.3GB, 작업 세션 보고).
+  - 대조: 같은 저장소의 `--scope staged`(AGENTS.md 19개)는 종료 0으로 끝났습니다. oneway 저장소 3개는 전체 범위도 끝났습니다(종료 1, 발견 있음, 이 항목과 별개).
+- **원인(확인됨, 코드):** `all` 범위는 같은 내용을 여러 번, 큰 덩어리로 메모리에 올려 검사합니다. 설치본 1.2.1-beta와 origin/dev `daf6d241`의 `src/security/repo-scan.ts`·`src/security/terms.ts`·`src/security/dex-strings.ts`는 같은 파일입니다(파일 비교). `src/cli/scan.ts`의 차이는 개정 확인 추적(버그 381)뿐입니다.
+  1. 작업 복사본 검사: `scanTracked`는 추적 파일마다 파일 전체를 읽어 검사합니다(`src/security/repo-scan.ts:261`, `readFileSync`).
+  2. Git 객체 검사: `scanGitObjects`는 HEAD, dev, origin/dev, 모든 태그에서 닿는 모든 객체를 `git cat-file --batch` 한 번으로 읽습니다. 출력 전체를 버퍼 하나로 받습니다(`:373`, 출력 한도 1GiB `:177`). 그래서 파일의 예전 판도 모두 읽고, 작업 복사본에 있는 파일도 다시 검사합니다. `all` 범위는 1과 2를 모두 돌리므로 HEAD의 파일을 두 번 검사합니다(`src/cli/scan.ts:313-318`).
+  3. zip은 모든 항목을 한꺼번에 풀어 배열에 담은 뒤 검사합니다(`repo-scan.ts:195-218`, `:215`).
+  4. 이진 파일은 전체를 UTF-8로 한 번, UTF-16LE로 두 번 문자열로 바꾸고, 이어 붙인 한 문자열로 검사합니다(`:180-190`, `scanBytes` `:232-258`).
+  5. 글 파일은 줄마다 `findPrivate`를 부릅니다(`:253`). 이 함수는 줄의 낱말 후보마다 SHA-256 객체를 새로 만듭니다(`src/security/terms.ts:51`, `:87-89`).
+  6. 진행 출력(`--progress`)은 `staged`·`range` 범위에만 있습니다(`src/cli/scan.ts:312-314`). `all` 범위는 끝날 때까지 아무것도 내지 않습니다. 그래서 멈춤과 느림을 구별할 수 없습니다.
+- **측정(확인됨, 이 맥, 12:5x KST):** 커밋하지 않은 임시 스크립트로 `scanBytes`를 직접 불렀습니다(origin/dev `daf6d241`, 기준은 저장소의 해시 파일만 씀).
+
+  | 입력 | 크기 | 시간 | 처리 속도 | RSS 증가 |
+  | --- | --- | --- | --- | --- |
+  | 글(한 줄 약 90자) | 4MiB | 747ms | 5.4MiB/s | 45MiB |
+  | 글(한 줄 약 90자) | 32MiB | 4,625ms | 6.9MiB/s | 149MiB |
+  | 무작위 이진 | 4MiB | 220ms | 18MiB/s | 141MiB |
+  | 무작위 이진 | 32MiB | 1,735ms | 18MiB/s | 923MiB |
+
+  - 이진 자료는 크기의 약 29~35배 메모리를 씁니다. 32MiB 실행 전체의 최대 RSS는 1.40GB였습니다(`/usr/bin/time -l`).
+  - 글은 초당 약 6MiB를 처리합니다. 31분이면 약 11GiB를 처리하는 시간입니다.
+- **원인(추정):** 이번 실행은 끝없는 반복이 아니라 매우 느린 검사로 봅니다. 큰 zip·이진 파일과 그 예전 판, 그리고 이력 전체를 메모리에 올리는 처리 때문에 메모리가 늘고, 가비지 수거가 CPU를 씁니다. ux-control-tower의 추적 파일 크기와 이력 객체 크기는 재지 못했습니다. 그 저장소는 지금 이 맥의 같은 경로에 없습니다(12:5x KST 확인). 이력 객체가 1GiB를 넘으면 `cat-file` 단계는 끝없이 돌지 않고 출력 한도 오류(종료 2)로 끝나야 합니다. 이번 실행이 어느 단계에 있었는지는 모릅니다(진행 출력 없음).
+- **영향 범위:**
+  - 큰 파일이나 긴 이력이 있는 저장소의 `zigmini scan` 기본 범위입니다. 그런 저장소에서는 실행마다 일어납니다.
+  - 저장소 규칙(AGENTS.md)상 다른 저장소의 dev 머지 전 검사는 이 명령이 종료 0이어야 합니다. 그래서 그런 저장소는 머지 전 검사를 끝낼 수 없고, 작업이 멈춥니다.
+  - 실행 하나가 수 GB(이번에는 최대 19.3G)의 메모리를 씁니다. 같은 맥의 운영 게이트웨이와 다른 작업에도 부담이 됩니다.
+  - Git 보안검사(커밋·push)는 `staged`·`range` 범위만 쓰므로 해당하지 않습니다. 이 저장소의 `test:all` 개인정보 검사도 같은 함수를 씁니다(`test/unit/private-strings.test.ts:91`, `:102`). 지금 크기에서는 끝납니다.
+  - 검사가 끝나지 않을 뿐, 결과를 "깨끗함"으로 잘못 내지는 않습니다. 데이터 손실과 보안 누출은 없습니다.
+- **우선순위: 높음.** 이유:
+  - 큰 저장소의 필수 dev 머지 전 검사를 끝낼 수 없어 작업이 멈춥니다(기준의 "작업 멈춤").
+  - 한 번에 수 GB의 메모리를 써서 같은 맥의 운영 게이트웨이에 영향을 줄 수 있습니다.
+  - 우회 수단이 없습니다. `--scope staged`는 머지 전 검사의 범위(작업 브랜치와 dev 전체)를 대신하지 못합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보(미결정):**
+  1. Git 객체를 스트림으로 읽어 하나씩 검사하고 버립니다(`cat-file --batch`를 버퍼 하나가 아닌 스트림으로 읽음).
+  2. `all` 범위에서 HEAD의 blob과 내용이 같은 작업 복사본 파일은 한 번만 검사합니다.
+  3. zip 항목을 하나씩 풀어 검사하고 버립니다. 이진 파일은 정한 크기 단위(경계 겹침 포함)로 나눠 문자열을 만듭니다.
+  4. 실행 하나 동안 낱말 후보의 해시 결과를 기억해 같은 낱말을 다시 해시하지 않습니다.
+  5. `all` 범위에도 진행 출력(단계, 객체 수, 읽은 바이트)을 냅니다.
+  6. 고친 뒤 확인: 큰 zip과 긴 이력이 있는 시험 저장소를 만들고, 시간과 최대 메모리에 한도를 둡니다. 고치기 전 실패, 고친 뒤 통과를 보입니다.
+- **근거:** 드라이브 팀 폴더 `zigmini-resource`의 운영자 전달 폴더 `bug/20261126/`: `zigmini-scan-hang-README.md`(1,183바이트, main 관찰 기록), `zigmini-scan-hang-sample.txt`(166,439바이트, 11:06:50 KST macOS `sample`, README에는 `uxct-scan-sample.txt`로 적힘). 코드는 origin/dev `daf6d241` 기준 위 파일:줄입니다. 측정 스크립트와 출력은 `~/Documents/zigmini-output/tmp/scan-bench-04b1753f/`에 있습니다(임시, 커밋하지 않음).
 
 ### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
 
