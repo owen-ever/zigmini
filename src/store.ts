@@ -561,6 +561,9 @@ export class Store {
 				ts TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS events_conv ON events(conv, seq);
+			-- Bug 445: lookups by event type (decision operations, native permission evidence, collaboration reads) read only
+			-- that type's rows. Without it each one read the whole table on the gateway's one thread.
+			CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);
 			CREATE TABLE IF NOT EXISTS devices (
 				id TEXT PRIMARY KEY,
 				name TEXT NOT NULL,
@@ -724,6 +727,8 @@ export class Store {
 					CREATE INDEX IF NOT EXISTS decisions_inbox ON decisions(created_at DESC, id DESC) WHERE ${unresolvedDecisions};
 					CREATE INDEX IF NOT EXISTS decisions_work ON decisions(work_id, required, status);
 					CREATE UNIQUE INDEX IF NOT EXISTS decision_operation_submission ON events(json_extract(data, '$.request.submissionId'))
+						WHERE type = 'decision.operation';
+					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
 						WHERE type = 'decision.operation';
 				`);
 				this.backfillDecisions();

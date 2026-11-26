@@ -244,6 +244,7 @@
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 수정 완료·배포 대기 | 미정 | 작업 0326cf10 |
 | 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 수정 완료·배포 대기 | 미정 | 작업 3400566e |
+| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -938,21 +939,136 @@
   3. 게이트웨이 쪽에서 이 경로의 느린 응답(예: 500ms 넘음)을 로그에 남깁니다.
 - **근거:** 위 파일:줄(dev `88268720` 기준), 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/models/manifest.md:82`, `models/task5-int-rerun-gate.json:31`, dev `.omo/evidence/formal-hide-1df10895/zigmini-scan.txt`.
 
+### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
+
+- **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
+- **증상(확인됨):** unit 공유 묶음의 `test/unit/engine-compaction-original-claude.test.ts`가 "Unhandled error between tests"로 실패했습니다. 오류는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 OS 임시 폴더의 공용 시험 엔진 캐시(`$TMPDIR/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules`)입니다. 다른 시험 5,593개는 모두 통과했습니다.
+- **원인:**
+  - 확인됨(파일): 그 캐시의 원본(`5.1.79`)과 패치본(`5.1.79-zgw.3`) 모두에서 `claude-agent-sdk-darwin-arm64` 폴더에 `LICENSE.md`, `README.md`, `package.json`만 있고 실행 파일 `claude`가 없습니다. 두 폴더의 수정 시각은 2026-11-26 03:37입니다. 캐시는 2026-11-25 17:26에 만들어졌습니다.
+  - 확인됨(코드): 버그 367의 캐시 점검(`test/fixtures/contract-engine.ts`의 `staleContractEngine`)은 `omo-ai/bin/omo.js`와 패치 목록의 해시만 봅니다. SDK 실행 파일이 없어져도 캐시를 다시 만들지 않습니다.
+  - 추정: macOS의 임시 폴더 정리가 03:3x에 오래된 파일을 지웠습니다(버그 367과 같은 원인). 패키지 파일의 시각은 발행 시각(11-21)으로 남아 있습니다. 누가 지웠는지는 기록이 없어 확인하지 못했습니다.
+- **영향 범위:** 이 캐시를 쓰는 모든 작업의 test:all과 계약 시험. 캐시를 지우거나 다른 캐시 위치(`ZGW_CONTRACT_ENGINE_CACHE`)를 쓰면 다시 받습니다. 운영에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:** 캐시 점검이 패키지 잠금에 적힌 실행 파일(예: SDK의 플랫폼 실행 파일)까지 있는지 보고, 없으면 캐시를 다시 만듭니다.
+- **근거:** 작업 65a07854의 test:all 기록(`unit shared files=341 exit=1`), 위 캐시 폴더의 파일 목록과 시각, `test/fixtures/contract-engine.ts` `staleContractEngine`.
+
 ### 445. 운영 게이트웨이의 이벤트 루프가 작업이 바쁠 때 수 초(10초 넘게도) 멈춤
 
 - **발견:** 2026-11-25 23:25 KST, 작업 67ff083f(버그 381 조사)의 측정. 운영자는 아직 모릅니다.
 - **증상(확인됨, 측정):** 운영 게이트웨이(1.2.0-beta)에 개정 경로를 250ms마다 불렀습니다. 23:25~23:36 KST에 1초 넘는 응답이 2,656건 중 362건이었고, 10초 안에 답이 없던 요청이 42건이었습니다. 한도를 60초로 늘린 23:36~23:45 측정에서는 모두 답했고, 가장 늦은 답은 12,308ms였습니다. 23:42~23:43 KST에도 2~4.5초 멈춤이 세 번 있었습니다. 그동안 TCP 연결은 0.3~28ms로 바로 됐습니다. 250ms 간격 요청이 같은 순간에 함께 끝나는 계단 모양이었습니다. 같은 시각 `/api/health`도 함께 늦었습니다. 그러므로 한 경로가 아니라 게이트웨이 전체가 멈춥니다. 웹 화면, 앱, 작업 보고, scan 개정 확인(버그 381)이 모두 그만큼 늦습니다.
 - **원인:**
-  - 확인됨: 멈춘 동안 게이트웨이 메인 스레드는 상태 R이었고, CPU를 멈춘 시간의 약 50~85% 썼습니다(약 0.25초마다 `ps -M`, 0.5~0.9초 멈춤 5건). 즉 이벤트 루프가 동기 작업으로 막힙니다. 맥 전체가 느려서 생긴 일이 아닙니다(관측 프로세스의 타이머 지연은 최대 61ms). 같은 맥 부하에서 띄운 빈 격리 게이트웨이는 scan 300번 모두 13ms 안에 답했습니다(2026-11-26 00:08).
-  - 확인됨: 10초 스택 표본(`sample`)에서 메인 스레드는 JS 코드 안의 `sqlite3_step` → 페이지 읽기(`pread`)에 있었습니다. 동기 SQLite 조회가 디스크에서 페이지를 읽는 동안 이벤트 루프가 멈춥니다. JS 함수 이름은 표본에 나오지 않아 어느 코드인지는 모릅니다.
-  - 추정: 멈춤은 여러 작업에 머지 알림·작업 명령이 한꺼번에 갈 때 몰렸습니다(housekeeping 기록의 작업 정리 시각 23:26:19, 23:28:02, 23:32:36과 다른 작업 머지 23:42~23:43). 작업 명령마다 `WorkService.readEvidence`(`src/work.ts:905-960`)가 돌며, 세션 기록 항목 × 작업 명령마다 봉투 JSON을 해석하고 같은 조회(`listWorkCommands`)를 되풀이합니다. 이것이 동기 작업의 후보입니다. 같은 맥에서 전체 시험이 여러 개 돌아 메모리 압박(스왑 약 7GB 사용)으로 SQLite 페이지가 디스크에서 다시 읽히는 것도 후보입니다.
-  - 모름: 어느 JS 함수가 시간을 쓰는지. 운영 게이트웨이에는 프로파일러를 붙일 수 없어서(재시작 필요) 확인하지 못했습니다.
-- **영향 범위:** 운영 게이트웨이의 모든 HTTP·WebSocket 응답. 작업이 많고 같은 맥이 바쁠 때 생깁니다. scan 개정 확인은 버그 381에서 연결 뒤 30초까지 기다리게 고쳐서 더는 "검사 못 함"이 되지 않습니다.
+  - 확인됨(표본, 1.2.1-beta 07:50 KST): 멈춘 동안 메인 스레드 표본 14,000개 중 13,742개(98%)가 `sqlite3_step` 안이었고, 디스크 읽기 9,184개 중 8,631개가 `sqlite3BtreeNext > moveToChild > readDbPage > pread`였습니다. 색인으로 몇 행을 찾은 것이 아니라 큰 표를 차례로 끝까지 읽었습니다. 앞의 23:29 표본(`sqlite3_step` → `pread`)과 같은 모양입니다.
+  - 확인됨(실행 계획): `src`의 `events` 조회 42개 중 21~22개가 `SCAN events`였습니다. 모두 `conv` 없이 `type`(+`json_extract`)으로 찾는 조회입니다. `events`에는 `(conv, seq)` 색인만 있었습니다. 결정 쪽은 `latestDecisionOperation`, `hasNativePermissionAsked`, 권한 기록 중복 확인, 교체 보고·답 소비 확인이고, 협업 reader 조회 두 개는 표 전체 읽기 안에서 다시 표 전체를 읽었습니다.
+  - 확인됨(코드 흐름): 결정 새로고침(`DecisionService.refresh`)은 작업 알림마다 돕니다(머지 알림 하나도 `sendNotices` → `notify` → `onDecisionsChanged`). 새로고침 한 번이 답한 권한 카드마다 `hasNativePermissionAsked`를, 받는 중인 카드마다 `latestDecisionOperation`을 부르고, main 차례 끝의 대조는 열린 main 카드마다 `latestDecisionOperation`을 부릅니다. 그래서 멈춤이 알림 수 × 카드 수 × 표 크기(운영 약 350MB)로 늘어납니다. 빈 시험 게이트웨이는 표가 작아 멈추지 않았습니다.
+  - 확인됨(재현): 운영과 비슷한 크기의 합성 DB(약 364MB)로 띄운 격리 게이트웨이에 결정 새로고침(`GET /api/decisions`) 20번을 보내자 `/api/health`가 중앙값 2,654ms, 최대 5,368ms였고 메인 스레드의 97%가 `sqlite3_step` 안이었습니다.
+  - 추정: 07:50:13 KST에 작업들에 머지 알림이 갔고 약 10초 뒤 50초 멈춤이 시작했습니다(한 번의 시각 일치). 운영 표본에 JS 이름이 없어 그 순간 어느 함수가 표 전체 읽기를 불렀는지는 모릅니다. 앞에 후보로 적은 `readEvidence`의 JSON 해석은 표본에서 주된 시간이 아니었습니다.
+- **영향 범위:** 운영 게이트웨이의 모든 HTTP·WebSocket 응답. 작업과 열린 카드가 많을수록, DB가 클수록 길어집니다. scan 개정 확인은 버그 381에서 연결 뒤 30초까지 기다리게 고쳐서 더는 "검사 못 함"이 되지 않습니다.
+- **고친 부분(작업 65a07854):** `src/store.ts`에 `events_type ON events(type, seq)`와 `decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq) WHERE type = 'decision.operation'` 색인을 더했습니다. 42개 조회 모두 색인을 씁니다. 같은 합성 DB·같은 부하에서 `/api/health`는 중앙값 2ms, 최대 50ms, 1초 넘음 0건이 됐습니다. 색인은 DB를 처음 열 때 한 번 만듭니다(합성 DB 1.7초). 조회 문장과 동작은 바꾸지 않았습니다. 시험: `test/unit/event-type-index.guards.ts`(고치기 전 코드에서 3개 모두 실패, 고친 뒤 통과), 뮤테이션 `test/mutation/event-type-index.test.ts`.
+- **담당 / 예정 버전 / 상태:** 작업 65a07854 / 다음 배포 / 수정 완료·배포 대기.
+- **남은 일:** 결정 새로고침이 알림마다 도는 구조와, 열린 main 카드마다 뒤의 이벤트를 읽는 `eventsAfter` 경로(운영 표본의 약 3%)는 그대로입니다. 버그 381 고칠 방향 3(느린 응답 기록)도 하지 않았습니다.
+- **근거:** `.omo/evidence/bug445-65a07854/README.md`(운영 지연·표본 요약, 실행 계획 전후, 격리 재현 전후, 재현 도구), `.omo/evidence/bug381-probe-67ff083f/README.md`(첫 측정), 수정 커밋은 브랜치 `fix/bug445-event-loop-stall-65a07854`.
+
+### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
+
+- **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
+- **증상(확인됨, 기록):** 운영자가 07:37:56 KST에 확인함 업데이트로 1.2.0-beta(엔진 5.1.79-zgw)를 1.2.1-beta(엔진 5.1.79-zgw.3)로 바꿨습니다. 같은 부모 세션(작업 8a5b5044, 세션 `01a1f7e7-3178-7072-b548-ceee896b5433`)의 두 하위 작업 결과가 갈렸습니다.
+  - st_01a21433(작업 15 실행자): 07:40:40 `task_output`이 `completed`였고, 07:41:00 `task_send`가 "Revived st_01a21433 (run epoch 2)."로 이어졌습니다.
+  - st_01a21434(작업 16 실행자): 07:40:40과 07:41:16 `task_output`이 `paused`("lease: held, resuming (run_paused)")였고, 07:41:00 `task_send`가 "Task st_01a21434 is paused and can no longer be continued. Use task_output to read the final result."로 거부됐습니다. 작업은 같은 worktree에 새 실행자 st_01a214e7을 띄웠습니다.
+  - 그런데 st_01a21434의 자식 세션은 멈추지 않았습니다. 07:40:34에 하던 일을 이어 07:42:48에 마지막 답("READY_FOR_UPDATE")을 냈습니다. 부모의 task 기록만 `paused`로 남았고, 끝 알림도 부모에 가지 않았습니다.
+- **흐름(확인됨, 기록):** 시각은 KST입니다.
+
+  | 시각 | 부모 세션(새 세대 OMO, pid 12245) | st_01a21433 자식 | st_01a21434 자식 |
+  | --- | --- | --- | --- |
+  | 07:38:01.9 | 슬롯 a 승격, 슬롯 b 배수 시작 | 차례 중(안전 지점 요청 처리) | 차례 중(시험 명령을 전경에서 기다림) |
+  | 07:38:52.6~07:38:53.4 | 다시 열림(`pi-rules.scan` reason `resume`), `unattended` 보류(pauseSeq 11), run 펜스 추가(st_01a21433 pauseSeq 13, st_01a21434 pauseSeq 14), `runPaused: true` | | |
+  | 07:38:57.99 / 07:38:58.07 | | 상속 보류 추가 / 해제(`run_resume`) | |
+  | 07:38:58.25 | | `session-resumed`, 재개 차례 바로 시작 | |
+  | 07:38:58.32 / 07:38:58.40 | | | 상속 보류 추가 / 해제(`run_resume`) |
+  | 07:38:58.41 | | | 재개 차례 전에 자동 압축 시작(331,697 토큰), 07:39:30에 취소, 다시 시작해 07:40:17.9에 완료 |
+  | 07:39:03.45 | 일시정지 기록(pauseSeq 14, resumeId `parent-resume:14`): st_01a21433 `resumed`(resumeTurnId 3), st_01a21434 `lost` "resume failed: child st_01a21434 refused the run Resume: not_held" | | |
+  | 07:39:28~07:39:29.3 | 게이트웨이 `open_session`으로 다시 열림, 펜스 해제 | | |
+  | 07:39:30 | | 상속 보류 추가·해제 | 상속 보류 추가·해제 |
+  | 07:40:18 | | | `session-resumed`(압축 뒤) |
+
+  - st_01a21433의 task 로그는 매 일시정지 뒤 `running`/`resident` 전이(unpause)가 있습니다. st_01a21434의 task 로그는 첫 일시정지 뒤 `paused`/`rpc_detached`, `suspended quit`만 있고 unpause 전이가 없습니다.
+  - st_01a21434의 지금 기록: `status: running` + `paused: true`(읽을 때 `paused`), `residency_state: resident`, `host_pid` 12245, `run_pause.parent_pause_seq` 14, `suspension_reason: session_quit`, `updated_at` 07:39:03.449. 그 뒤로 바뀌지 않았습니다.
+  - 두 하위 작업은 같은 RPC 호스트 데몬(엔진 5.1.79-zgw, pid 32796/32799, 04:34 시작)에서 돕니다. 부모는 새 세대 엔진(5.1.79-zgw.3)입니다. 업데이트기는 이 데몬을 남겼습니다(updater.log 07:46:02 "유지 5.1.79-zgw pid 32796").
+- **원인:**
+  - 확인됨(코드 흐름): 거부 문구는 omo-ai `omo-task.js`의 task_send 판정에서 나옵니다. 기록이 `paused`이면 판정 함수(`qw`)가 조건 없이 "not-continuable"을 돌려줍니다. 되살림 판정(`OV`)은 `resident` 기록에 거짓입니다. 그래서 거부 문구 함수(`VO`)의 마지막 갈래 "Task X is paused and can no longer be continued."가 나옵니다. main이 찾은 `session-writer-claims.js`의 "can no longer"는 이 거부의 출처가 아닙니다.
+  - 확인됨(코드 흐름): 부모의 run Resume(`resumePausedTask`)은 자식에 `resume_for_run`을 보내 상속 보류를 먼저 풉니다. 그 뒤에 부모 기록을 `unpause`로 바꿉니다. 이 사이에서 실패하면 자식은 풀려 돌지만 기록은 `paused`로 남습니다. 그 뒤 재시도(lost 참여자 재개, `resumeLostTask` → `resumePausedTask`)는 `resume_for_run`을 다시 보냅니다. 자식에는 이미 보류가 없어서 `releaseInherited`가 `not_held`를 돌려줍니다(senpi `core/run-holds.js:69-72`, 두 엔진 버전 파일이 같음). 부모는 이를 거절(`native_resume_refused`)로 보고 `lost`로 적습니다. "이미 풀린 자식"을 받아들이는 갈래가 없으므로 기록은 영원히 `paused`이고, task_send는 계속 거부됩니다.
+  - 확인됨(코드 흐름): 첫 실패의 이유는 어디에도 남지 않습니다. 진단 함수 `cv`가 빈 함수이고, 재시도가 `lostReason`을 덮어씁니다. 지금 보이는 `not_held`는 재시도의 결과입니다.
+  - 확인됨(기록): 두 하위 작업의 차이는 엔진 버전이 아닙니다. 둘 다 같은 데몬, 같은 부모, 같은 run Resume에 있었습니다. writer claim(세션 쓰기 권한)도 거부 경로에 쓰이지 않습니다.
+  - 추정: 첫 재개가 st_01a21434에서만 실패한 이유는 자동 압축입니다. 자식의 `resumeForRun`은 보류를 푼 뒤 재개 차례가 시작될 때까지 기다리고(`core/agent-session.js:6734-6741`, `_startResumeTurn`), st_01a21434는 보류 해제 0.01초 뒤 압축을 시작해 재개 차례가 80초 늦었습니다. st_01a21433은 압축 없이 바로 재개했습니다. 부모 쪽 응답 시간 한도와 재시도 시점은 확인하지 못했습니다. 07:38:58.40 해제와 07:39:03.45 기록 사이 약 5초는 lost 재시도 간격(5초)과 맞지만, 한 번의 시각 일치입니다.
+  - 추정: 다른 후보는 재개 중 기록 변경입니다. st_01a21434 task 로그의 두 번째 `paused`/`rpc_detached`와 `suspended quit`은 부모 세션 종료(quit)가 자식을 다시 떼어 낸 흔적입니다. 이것이 `resumePausedTask`의 재확인("paused task changed while resuming")을 실패시켰을 수 있습니다.
+  - 정상 기준과 갈라지는 곳(확인됨, 기록): 개선 77의 0단계 실험 E3(엔진 5.1.30-zgw, `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`)은 "부모 park 동안 자식이 running/resident로 계속 돌고 B에서 끝 알림을 받음"만 확인했습니다. 부모를 다시 열 때 `unattended` 보류와 run 펜스로 자식을 일시정지했다가 run Resume으로 푸는 흐름은 E3에 없습니다. 이번에는 다시 연 부모가 이 흐름을 탔고, 그 안에서 갈라졌습니다.
+  - 모름: 첫 재개 실패의 실제 오류. 격리 환경에서 재현하지 않았습니다.
+- **영향 범위:** 무중단 업데이트로 부모가 park되고 다시 열릴 때 돌고 있던 host-session 하위 작업. 재개 직후 압축처럼 재개 차례를 늦추는 일이 있으면 생길 수 있습니다(추정). 생기면 부모는 그 하위 작업에 지시를 보내지 못하고 끝 알림도 받지 못합니다. 자식은 따로 돌아 끝나지만 결과를 넘기지 못합니다. 작업은 새 하위 작업을 띄워 이어 가야 하고, 그동안의 비용과 시간이 듭니다. `task_output`은 "resuming (run_paused)"라고 보여 주지만 실제로는 다시 이어지지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **조사 방향:**
-  1. 격리 게이트웨이에 작업 여러 개와 큰 세션 기록을 만들고, 머지 알림을 한꺼번에 보내며 JS 프로파일(`bun --inspect` 또는 `--cpu-prof`)을 뜹니다. 판정: 멈춘 동안의 상위 함수.
-  2. 게이트웨이에 이벤트 루프 지연(예: 500ms 넘음)과 느린 요청을 시각과 함께 남기는 기록을 둡니다(버그 381의 고칠 방향 3).
-- **근거:** `.omo/evidence/bug381-probe-67ff083f/README.md`(관측·A/B·스레드 기록의 요약과 원자료), `src/work.ts:905-960`(origin/dev `2ad99a27`).
+- **고칠 방향 후보:**
+  1. 엔진(senpi-task): `resume_for_run`이 `not_held`를 돌려주고 부모 기록이 아직 `paused`이면, 자식의 실제 상태를 읽어 이미 풀린 자식을 `unpause`로 받아들입니다. 또는 자식이 같은 `resumeId`로 이미 푼 경우 `released: true`를 다시 돌려주게 합니다(같은 Resume을 두 번 받아도 같은 결과).
+  2. 엔진: run Resume 실패 이유를 세션 로그에 남기고, 첫 `lostReason`을 덮어쓰지 않습니다.
+  3. 엔진: 끝내 받아들일 수 없는 `paused` 기록은 `endLostPausedTask`로 끝내 부모에 끝 알림을 보냅니다. `task_output`과 `task_send`가 같은 상태를 말하게 합니다.
+  4. 재현: 격리 게이트웨이 2세대에서 부모 + host-session 하위 작업을 띄웁니다. 하위 작업을 자동 압축 직전 크기로 만들고 차례 중에 업데이트합니다. 판정: 고치기 전 `task_send` 거부, 고친 뒤 이어짐. 엔진 패치는 `host/omo-check/patches` 절차를 따릅니다.
+  5. 게이트웨이: 업데이트 뒤 점검([개선 447](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기))에 "부모 run이 풀렸는데 `paused`인 하위 작업"을 넣어 main에 알립니다.
+- **근거:**
+  - 엔진 코드: `~/.zigmini/omo/5.1.79-zgw.3/node_modules/omo-ai/plugin/extensions/omo-task.js`(한 줄 번들, 문자 위치 약 321,700 `qw`, 409,500 `VO`, 605,600 `native_resume_refused`, 678,958 `OV`, 698,861 task_send 판정, 758,200~762,900 `resumePausedTask`, 1,150,664 run Resume 참여자 처리, 248,144 빈 `cv`). senpi `dist/core/run-holds.js:69-72`, `dist/core/agent-session.js:6734-6741`(5.1.79-zgw).
+  - 기록: main 체크아웃의 `.omo/senpi-task/tasks/st_01a21434.json`, `tasks/st_01a21433.json`, `logs/st_01a21434.jsonl`, `logs/st_01a21433.jsonl`, `pause/01a1f7e7-3178-7072-b548-ceee896b5433.json`, 두 자식 세션 파일(`children/st_01a2143{3,4}/sessions/...`).
+  - 부모 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-25T22:38:52~22:41:16Z), `~/.omo/agent/logs/session.log`(22:38:58.409Z `compaction_start`), `~/.zigmini/logs/updater.log:194-208`, `~/.zigmini/logs/gateway.log:67114-67121`(07:39:28~29 `open_session`).
+  - 정상 기준: `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`, `.omo/plans/gateway-zero-downtime-upgrade.md:76`.
+
+### 450. 시험이 만든 임시 폴더를 실제 휴지통(`~/.Trash`)으로 옮겨, test:all 한 번에 약 7.4GiB·파일 32만 개가 휴지통에 쌓임
+
+- **발견:** 2026-11-26 08시 KST, 디스크 정리 작업 8fadee32의 보고. 작업 b387dae6이 코드를 다시 확인하고 양을 재습니다. 운영자는 아직 모릅니다.
+- **증상:**
+  - 확인됨(작업 8fadee32 보고): 06:01 KST에 휴지통을 비운 뒤 디스크 여유가 60.7GiB에서 08:22 15GiB로 줄었습니다. 08:23~08:45에 휴지통을 다시 비우자 여유가 14.5GiB에서 50.0GiB로 늘었고(35.5GiB), 사용 inode는 약 2,400만 개에서 1,100만 개로 줄었습니다. 휴지통 비우기에 20분 넘게 걸렸고 그동안 Finder가 바빴습니다.
+  - 확인됨(측정, 2026-11-26 08:53~09:32 KST, origin/dev `51db60c1`): 가짜 HOME(작업이 소유한 임시 폴더, 그 안에 `.Trash`)으로 test:all을 한 번 돌려, 휴지통으로 가는 양을 재습니다. 크기는 `du` 기준입니다.
+
+    | 묶음 | 휴지통 항목 | 파일 | 크기 | 큰 항목 |
+    | --- | --- | --- | --- | --- |
+    | unit(`test-split unit`) | 225 | 2,220 | 1.10GiB | `document-reader-t4-*` 3개(각 약 305MiB), `host-selector-*`(113MiB), `attachment-api-*` 109개(각 1MiB 아래) |
+    | contract(`test-split contract`) | 53 | 320,240 | 6.27GiB | 엔진 복제본 9개(`agent-tool-*`, 각 약 563MiB·파일 29,690~29,910개), `document-reader-t4-*` 2개, `zgw-contract-*` 9개(각 약 64MiB) |
+    | 합계 | 278 | 322,460 | 약 7.4GiB | |
+
+    가짜 HOME 때문에 unit 20개, contract 2개 시험이 실패했습니다(보안 기준·git 설정을 못 찾음). 실패한 시험도 정리 단계는 돌지만, 실제 양은 이보다 조금 클 수 있습니다.
+- **원인:**
+  - 확인됨(코드): 시험 픽스처가 자기 임시 폴더를 지우지 않고 `renameSync`로 `join(homedir(), ".Trash", …)`에 옮깁니다. 시험이 HOME을 바꾸지 않으면 이곳은 운영자의 실제 휴지통입니다. 예: 엔진 복제본을 만드는 `test/fixtures/agent-tool-engine.ts:43`(`cp -cR`), `:143`(임시 폴더), `:364-365`(휴지통으로 rename). 같은 방식: `test/fixtures/owned-trash.ts:45-61`(버그 384 도우미, `:55`가 `~/.Trash`), `test/fixtures/attachments/engine/runtime.ts:254-256`, `test/fixtures/attachments/api/world.ts:23-26`, `test/fixtures/attachments/documents/native-harness.ts:107`, `test/fixtures/attachments/host-selector/harness.ts:101`, `test/contract/agent-tool-aside-hold.contract.test.ts:159,259`, `test/contract/agent-tool-engine.contract.inproc.ts:203-204`, `test/contract/agent-tool-migration.contract.inproc.ts:207-208`, `test/contract/agent-tool-resume.contract.inproc.ts:283-284`. 협업 시험 픽스처는 `/usr/bin/trash`를 부릅니다(예: `test/fixtures/agent-collaboration-chain.ts:59`, `test/contract/agent-collaboration-flow.contract.test.ts:37`). `test`·`scripts` 아래 101개 파일이 `.Trash`, `/usr/bin/trash`, `owned-trash` 중 하나를 씁니다(가드·도우미 빼고 87개).
+  - 확인됨(기록): 이 방식은 버그 384·296 수정(1.2.0-beta 출하, CHANGELOG 1.2.0-beta 절)에서 정했습니다. 그 수정은 Finder AppleScript 암호 창을 없앤 것이고, 휴지통에 쌓이는 양은 다루지 않았습니다. 운영 규칙 "지울 때는 휴지통으로 옮김"이 시험이 만든 일회용 자료에도 그대로 적용된 것입니다. 같은 원인의 열린 항목은 없습니다.
+  - 추정: 06:00 뒤 test:all을 돌린 작업 7개(세션 22e93237, 02278ae5, a8891f0c, f7abc1de, e839629b, 53763790, 84658fdf)가 2시간 20분 동안 휴지통을 채웠습니다. 7번 × 약 7.4GiB = 약 52GiB(`du` 기준), 파일 약 226만 개입니다.
+  - 모름: 35.5GiB 전부가 시험에서 왔는지. 엔진 복제본은 APFS 복제(`cp -cR`)라서 원본(`~/.zigmini/omo/5.1.51-zgw.4`)과 디스크 블록을 나눠 씁니다. 그래서 비울 때 실제로 돌아오는 양은 `du`보다 작을 수 있습니다. 줄어든 inode 약 1,300만 개는 시험 7번의 파일 수(약 226만)보다 훨씬 많습니다. 휴지통에 다른 것도 있었다고 봅니다. 셸에서는 `~/.Trash`를 읽을 권한이 없어 내용을 확인하지 못했습니다.
+  - 모름: 2026-11-23에 시험이 `/usr/bin/trash`로 분당 최대 177개를 휴지통에 넣었다는 기록은 이 노트와 작업 기억에서 찾지 못했습니다. 기억에는 같은 날 운영자 결정(격리 작업 todo 10의 V2: 가드 시험이 정리 때 trash 프로세스를 띄우지 않게 함)만 있습니다.
+- **영향 범위:** test:all과 계약·뮤테이션 시험을 도는 모든 작업. 같은 맥에서 작업이 많을수록 디스크가 빨리 차고, 작업 규칙의 15GiB 하한에 걸려 무거운 명령이 멈춥니다. 운영자는 휴지통을 자주 비워야 하고, 비우기에 20분 넘게 걸리며 그동안 Finder가 바빠집니다. 휴지통을 비우는 동안에는 Finder를 쓰는 정리가 늦어질 수 있습니다(버그 384의 알려진 예외 참고). 제품 동작과 운영 게이트웨이에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 시험 실행기(`scripts/test-split.ts`)가 실행마다 자기 임시 루트를 만들고, 시험 픽스처는 그 안에만 임시 폴더를 만듭니다. 시험이 끝나면 실행기가 그 루트를 한 번에 지웁니다. 시험이 만든 일회용 자료는 운영자의 자료가 아니므로 휴지통 규칙의 대상에서 빼는 것을 운영자가 정합니다(규칙 변경 필요).
+  2. 휴지통 규칙을 유지하려면, 픽스처가 실제 `~/.Trash` 대신 실행기가 정한 시험 전용 휴지통 폴더(임시 폴더 안)로 옮기고, 실행기가 끝날 때 그 폴더를 정리합니다. `owned-trash.ts`는 이미 `trashDir` 옵션이 있습니다(`:18`).
+  3. 엔진 복제본(9개, 각 약 563MiB)은 실행마다 만들지 않고, 내용 해시로 확인하는 공용 캐시 하나를 씁니다(계약 시험 엔진 캐시 `test/fixtures/contract-engine.ts`와 같은 방식).
+  4. 어느 방식이든 가드 시험을 둡니다: 시험 코드가 `homedir()`의 `.Trash`나 `/usr/bin/trash`를 직접 쓰면 실패합니다(버그 384의 Finder 금지 가드와 같은 자리).
+- **근거:** 위 파일:줄(origin/dev `51db60c1`). 측정: 작업 b387dae6이 2026-11-26 08:53~09:01(unit, 504초)과 09:02~09:32(contract, 1,815초) KST에 `bun run heavy test`로 실행하고, 가짜 HOME의 `.Trash`를 `du`·`find`로 재었습니다. 디스크 수치는 디스크 정리 작업 8fadee32의 보고입니다. CHANGELOG 1.2.0-beta 절(버그 384·296).
+
+### 451. 엔진의 컴파일 캐시(`$TMPDIR/node-compile-cache`)가 정리 없이 쌓여 약 30GiB를 차지함
+
+- **발견:** 2026-11-26 08시 KST, 디스크 정리 작업 8fadee32의 보고. 작업 b387dae6이 다시 확인했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 2026-11-26 08:52~08:55 KST 측정):** OS 임시 폴더의 `node-compile-cache/v1.4.2-aarch64-744846f84-501` 한 폴더에 파일 2,112,618개, 31.89GiB(디스크 할당 기준, 파일 크기 합 27.74GiB)가 있습니다. 파일 이름은 16자리 해시이고 하위 폴더가 없습니다.
+
+  | 수정 날짜 | 11-20 | 11-21 | 11-22 | 11-23 | 11-24 | 11-25 | 11-26(08:55까지) |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 파일 수 | 3,432 | 8,311 | 4,571 | 421,616 | 162,821 | 807,521 | 704,346 |
+  | GiB | 0.05 | 0.13 | 0.16 | 6.54 | 2.44 | 12.13 | 10.44 |
+
+  11-26 06:00 뒤에만 353,308개, 5.19GiB가 늘었습니다. 하루에 많게는 12GiB가 새로 생깁니다. 작업 규칙의 디스크 하한(15GiB)에 빨리 닿게 하는 원인 중 하나입니다.
+- **원인:**
+  - 확인됨(코드): 엔진(senpi) `dist/compile-cache.js:17-75`의 `enableStartupCompileCache()`가 `module.enableCompileCache()`로 캐시를 켜고, 그 폴더를 `process.env.NODE_COMPILE_CACHE`에 넣습니다(66-71행). 주석(3-7행)대로 자식 프로세스도 같은 캐시를 쓰게 하려는 것입니다. `dist/cli.js:138`과 `dist/cli-main.js:24`가 시작할 때 부릅니다. 엔진(senpi `dist`, omo-ai)에는 이 캐시를 지우거나 크기를 줄이는 코드가 없습니다(`NODE_COMPILE_CACHE`·`node-compile-cache` 검색, 5.1.79-zgw.3).
+  - 확인됨(환경, 08:4x KST): 실행 중인 엔진 프로세스 24개의 환경에 `NODE_COMPILE_CACHE=$TMPDIR/node-compile-cache`가 있습니다. 작업 세션의 셸 명령도 같은 값을 물려받습니다(작업 b387dae6의 셸에서 확인). 그래서 작업이 돌리는 `bun run test:all`과 그 자식 `bun test`도 이 캐시에 씁니다.
+  - 확인됨(실험, Bun 1.4.2): `NODE_COMPILE_CACHE`를 준 실행은 소스 파일 경로마다 항목 하나를 만듭니다. 같은 내용의 파일을 다른 경로에서 실행하면 새 항목이 생깁니다. 같은 경로의 내용을 바꾸면 같은 항목을 덮어씁니다. 다시 실행하면 항목의 접근 시각(atime)만 바뀝니다.
+  - 추정: worktree와 시험 임시 폴더(엔진 복제본, 계약 시험 엔진 캐시, 격리 홈)는 작업과 실행마다 경로가 다릅니다. 그래서 같은 코드라도 실행마다 새 항목이 쌓입니다. 경로별로 몇 개가 생기는지는 세지 않았습니다.
+  - 버그 449와의 관계(일부 확인, 나머지 추정): macOS의 임시 폴더 정리(`/usr/libexec/dirhelper`, `/System/Library/LaunchDaemons/com.apple.bsd.dirhelper.plist`)는 매일 03:35에 돌고 `CLEAN_FILES_OLDER_THAN_DAYS=3`입니다(확인됨, 설정 파일). 이 캐시에서 접근 시각이 11-23 03:35(오늘 정리 기준 3일 전)보다 오래된 파일은 1,141개(0.06GiB)뿐입니다. 수정 시각이 그보다 오래된 파일은 16,314개이고 대부분 그 뒤에 다시 읽혔습니다. 11-22 이전 날짜 파일도 적습니다. 그러므로 dirhelper가 3일 동안 읽히지 않은 항목을 지우고 있다고 봅니다(추정, 지운 기록은 시스템 로그에서 찾지 못함). 즉 캐시는 끝없이 늘지 않고 "최근 3일 동안 새로 생긴 항목" 크기(지금 약 30GiB)에서 머뭅니다. 같은 정리가 버그 449에서는 필요한 시험 엔진 파일을 지워 문제를 만들고, 여기서는 쌓임을 3일치로만 줄입니다.
+- **영향 범위:** 이 맥의 디스크. 엔진을 쓰는 모든 세션(main, 작업, 하위 작업)과 그 셸 명령, 특히 worktree마다 도는 test:all. 운영 게이트웨이의 동작에는 영향이 없습니다(캐시는 시작 속도용). 다른 설치에서도 같은 엔진이면 같은 방식으로 쌓입니다(추정, 작업 수에 따라 크기가 다름).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 게이트웨이 시험 실행기(`scripts/test-split.ts`, `bun run heavy`): 실행마다 자기 임시 폴더 안을 `NODE_COMPILE_CACHE`(와 `BUN_RUNTIME_TRANSPILER_CACHE_PATH`)로 주고 끝나면 정리합니다. 이미 일부 계약 시험(`test/contract/agent-collaboration-extension.contract.test.ts:27`, `test/fixtures/schema-update-environment.ts:16`)이 이렇게 합니다.
+  2. 게이트웨이 정리 기능(housekeeping)에 이 캐시 수집기를 더합니다. 크기 상한을 넘거나 오래 읽히지 않은 항목을 후보로 냅니다.
+  3. 엔진 패치: 캐시를 엔진이 직접 띄우는 엔진 자식에만 주고, 셸 명령 환경에는 넣지 않습니다. `host/omo-check/patches` 절차를 따릅니다.
+- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/compile-cache.js:3-16,17-75`, `dist/cli.js:138`, `dist/cli-main.js:24`. 캐시 폴더 파일 목록·크기·시각(2026-11-26 08:52~08:59 KST, 작업 b387dae6 측정), 실행 중 엔진 프로세스 환경(08:4x KST), `com.apple.bsd.dirhelper.plist`. 디스크 정리 작업 8fadee32의 보고(전체 30G, 06:00 뒤 +3.41GiB).
 
 ### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
 
