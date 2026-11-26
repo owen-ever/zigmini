@@ -158,13 +158,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(message.startsWith("omo_under_test_missing"), true);
 		strictEqual(message.includes("/h/.cache/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo"), true);
 	} },
-	{ name: "bug 449: the inventory lists every regular file with its size, in nested folders, not folders or links", run: (m) => withCache((c) => {
+	{ name: "bug 449: the inventory lists every regular file, in nested folders, not folders or links", run: (m) => withCache((c) => {
 		mkdirSync(join(c.root, "t/sub/deep"), { recursive: true });
 		mkdirSync(join(c.root, "t/empty"));
 		writeFileSync(join(c.root, "t/a"), "abc");
 		writeFileSync(join(c.root, "t/sub/deep/b"), "");
 		symlinkSync("a", join(c.root, "t/link"));
-		deepStrictEqual(m.engine.inventoryOf(join(c.root, "t")).sort(), [["a", 3], ["sub/deep/b", 0]]);
+		deepStrictEqual(m.engine.inventoryOf(join(c.root, "t")).sort(), ["a", "sub/deep/b"]);
 	}) },
 	{ name: "bug 449: an absent cache, or a tree without an inventory (the layout before bug 449), is not ready", run: (m) => withCache(async (c) => {
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", null), false);
@@ -183,10 +183,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST), false);
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", null), false);
 	}) },
-	{ name: "bug 449: a cache file with another size, or a manifest file with another hash, is not ready", run: (m) => withCache(async (c) => {
+	// The omo-ai launcher rewrites files of its engine at the first start (bin/lib/engine-prepare.js), so sizes may change.
+	{ name: "bug 449: a rewritten cache file keeps the cache ready; a file turned into a folder, or a manifest file with another hash, does not", run: (m) => withCache(async (c) => {
 		await m.engine.ensureContractEngine(c.dir, "1.0.0", MANIFEST, c.build);
-		writeFileSync(join(c.dir, "omo/1.0.0", SDK), "binary-longer");
+		writeFileSync(join(c.dir, "omo/1.0.0", SDK), "binary, prepared by the launcher");
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST), true);
+		rmSync(join(c.dir, "omo/1.0.0", SDK));
+		mkdirSync(join(c.dir, "omo/1.0.0", SDK));
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", null), false);
+		rmSync(join(c.dir, "omo/1.0.0", SDK), { recursive: true });
 		writeFileSync(join(c.dir, "omo/1.0.0", SDK), "binary");
 		writeFileSync(join(c.dir, "omo/1.0.0-zgw.2", FILE), "neW\n");
 		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", null), true);

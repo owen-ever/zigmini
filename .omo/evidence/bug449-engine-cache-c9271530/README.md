@@ -38,9 +38,9 @@ So dirhelper deleted exactly the files that met its rule and that no run had rea
 
 - The default cache moves from `$TMPDIR/zgw-contract-engine` to `zgw-contract-engine` in the user cache folder
   (`$XDG_CACHE_HOME`, else `~/.cache`). `ZGW_CONTRACT_ENGINE_CACHE` still wins.
-- A build writes `inventory.json` (every regular file with its size). Before reuse, any missing file, any other size, or
-  a manifest hash mismatch makes the cache "damaged" and it is built again. This also covers an explicit cache in a temp
-  folder.
+- A build writes `inventory.json` (every regular file). Before reuse, a listed file that is gone or no longer a regular
+  file, or a manifest hash mismatch, makes the cache "damaged" and it is built again. This also covers an explicit cache
+  in a temp folder. Sizes are not compared (see "First final test" below).
 - `<cache>/<version>-<key>` is a link to a generation folder `<version>-<key>.gen-*`. A rebuild runs under a lock file
   (`<version>-<key>.lock`, taken over when its owner process is gone), builds a new generation, and switches the link
   with one rename. The old generation keeps its files and gets a `retired` mark.
@@ -71,6 +71,17 @@ After (this branch, `ZGW_CONTRACT_ENGINE_CACHE=<repro>/after/zgw-contract-engine
 
 Two processes at once on an empty cache (`<repro>/concurrent`, one heavy slot running both): both exit 0 with the same
 engine path, and the root holds one generation, so it was built once.
+
+## First final test (66e7da3b, stopped)
+
+The first version also compared file sizes. `test:all` on 66e7da3b passed the unit stage (`shared=340 alone=4
+failed=none`), but the contract stage started with `CONTRACT_ENGINE damaged cache rebuilt`. Cause (confirmed): the only
+listed file with another size was `5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-mode.js`
+(13,694 -> 14,179 bytes, changed 2 s after the inventory). The omo-ai launcher does this on purpose at the first engine
+start: `bin/lib/launcher.js` calls `ensureEnginePrepared` (`bin/lib/engine-prepare.js`), which rewrites senpi's
+`rpc-mode.js` (`rpc-stream-errors.js`, a guarded serializer), may change more files (`compile-safe-engine.js`), and
+writes `.omo-engine-prepared`. So every stage would have rebuilt the cache. The check now compares presence only; the
+run was stopped, the cache built with the old inventory format was moved to the Trash, and the final test ran again.
 
 ## Tests
 

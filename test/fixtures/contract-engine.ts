@@ -64,14 +64,14 @@ export function omoUnderTest(): string {
 	return contractEngineOmo(process.env, contractEngineInputs(repository));
 }
 
-/** Bug 449: every regular file under `root` with its size, paths relative to `root`. */
-export function inventoryOf(root: string): [string, number][] {
-	const files: [string, number][] = [];
+/** Bug 449: every regular file under `root`, relative to `root`. */
+export function inventoryOf(root: string): string[] {
+	const files: string[] = [];
 	const walk = (relative: string): void => {
 		for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
 			const path = join(relative, entry.name);
 			if (entry.isDirectory()) walk(path);
-			if (entry.isFile()) files.push([path, lstatSync(join(root, path)).size]);
+			if (entry.isFile()) files.push(path);
 		}
 	};
 	walk("");
@@ -79,19 +79,20 @@ export function inventoryOf(root: string): [string, number][] {
 }
 
 /**
- * Bug 449: true when `dir` holds a finished build: its inventory lists every regular file the build wrote, each is still
- * there with the same size, and the manifest files keep their hashes. Bug 367 checked only omo.js and the manifest
- * hashes, so a tree that lost the Claude SDK executable (or any other file) passed as finished.
+ * Bug 449: true when `dir` holds a finished build: every regular file its inventory lists is still a regular file, and
+ * the manifest files keep their hashes. Bug 367 checked only omo.js and the manifest hashes, so a tree that lost the
+ * Claude SDK executable (or any other file) passed as finished. Sizes are not compared: the omo-ai launcher prepares
+ * its engine at the first start (bin/lib/engine-prepare.js rewrites senpi's rpc-mode.js and stamps the tree).
  */
 export function contractEngineReady(dir: string, version: string, manifest: PatchManifest | null): boolean {
-	let files: [string, number][];
+	let files: string[];
 	try {
-		files = (JSON.parse(readFileSync(join(dir, INVENTORY), "utf8")) as { files: [string, number][] }).files;
+		files = (JSON.parse(readFileSync(join(dir, INVENTORY), "utf8")) as { files: string[] }).files;
 	} catch {
 		return false;
 	}
-	for (const [path, size] of files) {
-		if (lstatSync(join(dir, "omo", path), { throwIfNoEntry: false })?.size !== size) return false;
+	for (const path of files) {
+		if (lstatSync(join(dir, "omo", path), { throwIfNoEntry: false })?.isFile() !== true) return false;
 	}
 	if (manifest === null) return true;
 	try {
