@@ -1044,12 +1044,34 @@
   - 추정: worktree와 시험 임시 폴더(엔진 복제본, 계약 시험 엔진 캐시, 격리 홈)는 작업과 실행마다 경로가 다릅니다. 그래서 같은 코드라도 실행마다 새 항목이 쌓입니다. 경로별로 몇 개가 생기는지는 세지 않았습니다.
   - 버그 449와의 관계(일부 확인, 나머지 추정): macOS의 임시 폴더 정리(`/usr/libexec/dirhelper`, `/System/Library/LaunchDaemons/com.apple.bsd.dirhelper.plist`)는 매일 03:35에 돌고 `CLEAN_FILES_OLDER_THAN_DAYS=3`입니다(확인됨, 설정 파일). 이 캐시에서 접근 시각이 11-23 03:35(오늘 정리 기준 3일 전)보다 오래된 파일은 1,141개(0.06GiB)뿐입니다. 수정 시각이 그보다 오래된 파일은 16,314개이고 대부분 그 뒤에 다시 읽혔습니다. 11-22 이전 날짜 파일도 적습니다. 그러므로 dirhelper가 3일 동안 읽히지 않은 항목을 지우고 있다고 봅니다(추정, 지운 기록은 시스템 로그에서 찾지 못함). 즉 캐시는 끝없이 늘지 않고 "최근 3일 동안 새로 생긴 항목" 크기(지금 약 30GiB)에서 머뭅니다. 같은 정리가 버그 449에서는 필요한 시험 엔진 파일을 지워 문제를 만들고, 여기서는 쌓임을 3일치로만 줄입니다.
 - **영향 범위:** 이 맥의 디스크. 엔진을 쓰는 모든 세션(main, 작업, 하위 작업)과 그 셸 명령, 특히 worktree마다 도는 test:all. 운영 게이트웨이의 동작에는 영향이 없습니다(캐시는 시작 속도용). 다른 설치에서도 같은 엔진이면 같은 방식으로 쌓입니다(추정, 작업 수에 따라 크기가 다름).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **고칠 방향 후보:**
+- **담당 / 예정 버전 / 상태:** 작업 38287806 / 다음 배포 / 수정 완료·배포 대기(근거 커밋: 브랜치 `fix/bug451-compile-cache-38287806`의 버그 451 커밋).
+- **원인 확정(2026-11-26, 작업 38287806):**
+  - 확인됨(표본): 운영 캐시 폴더를 읽기 순서대로 2만 개 읽어 항목 안의 소스 주소(`file://…`)로 나눴습니다. 93.6%(18,722개)가 시험이 실행마다 새 임시 폴더에 복제한 엔진(`$TMPDIR/<이름>-XXXXXX/engine/node_modules/…`, 예: `d2b-engine-`, `agent-tool-registry-`, `q07p-engine-`)의 파일입니다. 계약 시험 엔진 캐시는 5.0%, 엔진 설치본(`~/.zigmini/omo`)은 0.4%, worktree 소스·시험은 0.3%입니다.
+  - 확인됨(실험, Bun 1.4.2): `NODE_COMPILE_CACHE`가 없으면 bun은 캐시를 쓰지 않습니다. 엔진의 `enableStartupCompileCache()`만 캐시를 켜고, 환경에 이미 `NODE_COMPILE_CACHE`가 있으면 그 폴더를 씁니다(`enableCompileCache()` 결과 status 2). `bun test`도 이 값을 받으면 캐시를 씁니다. `Bun.spawn`·`Bun.spawnSync`의 기본 자식 환경은 프로세스가 시작할 때의 환경이고, 실행 중에 바꾼 `process.env`는 들어가지 않습니다(`node:child_process`는 들어감).
+  - 확인됨(운영 프로세스, 10:5x KST): 게이트웨이 엔진 호스트는 브리지가 직접 띄운 자식(`cli.js --mode rpc`)이고, 그 아래 셸·도구 프로세스가 `NODE_COMPILE_CACHE=$TMPDIR/node-compile-cache`를 받습니다.
+  - 확인됨(재현, 고치기 전 `1ad33b11`): 엔진을 복제하는 계약 시험(`agent-collaboration-baseline`)을 worktree 복제본 두 곳에서 두 번씩, 엔진 세션의 셸처럼 `NODE_COMPILE_CACHE`를 준 채 돌렸습니다. 상속 캐시가 3,605 → 7,123 → 10,728 → 14,246개(51.6 → 99.6 → 151.1 → 199.1MiB)로 실행마다 약 3,500개씩 늘었고, 그중 14,072개가 엔진 복제본 항목입니다. 같은 worktree에서 다시 돌려도 늘었습니다(엔진 복제 경로가 실행마다 다름).
+- **수정(작업 38287806):**
+  1. 시험: `bun test` 프로세스마다 시험 사전 로드(`test/preload.ts`, `test/fixtures/test-compile-cache.ts`)가 자식용 캐시 폴더(`$TMPDIR/zgw-compile-cache-XXXXXX`)를 만들어 `NODE_COMPILE_CACHE`로 주고, 마지막 시험 뒤(전역 `afterAll`; `bun test`는 프로세스 `exit` 처리기를 부르지 않음, 실험으로 확인) 지웁니다. 시간 초과나 취소로 SIGTERM·SIGINT·SIGHUP을 받아도 폴더를 지운 뒤 같은 신호로 끝납니다(최종 시험 중 중단한 실행 2번이 폴더를 남긴 것을 보고 더함. 고치기 전 코드에서는 새 시험이 실패하고 고친 뒤 통과). 시험이 띄운 `bun test`는 부모의 폴더를 그대로 씁니다. 시험의 `Bun.spawn` 감싸개(`test/fixtures/isolated-home.ts`의 `guardSpawn`)는 `env` 없는 자식에 지금 `process.env`의 사본을 줍니다. 그래서 엔진 복제본, 시험 게이트웨이, 뮤테이션 사본이 만든 항목은 실행이 끝나면 함께 사라집니다.
+  2. 운영: 브리지가 엔진에 `NODE_COMPILE_CACHE=<홈>/cache/node-compile-cache`를 줍니다(`src/runtime/compile-cache.ts`). 엔진은 이미 있는 값을 그대로 쓰므로 엔진 패치가 필요 없습니다. 브리지는 시작할 때와 6시간마다 이 폴더를 정리합니다. 7일 동안 쓰지 않은 항목을 지우고, 2GiB를 넘으면 가장 오래 쓰지 않은 항목부터 지웁니다. 1시간 안에 쓴 항목(접근·수정 시각 중 늦은 것)은 지우지 않습니다. 슬롯 a·b 두 브리지가 함께 정리해도 이미 지워진 파일은 건너뜁니다. 정리 기능(housekeeping)에 넣지 않은 이유: 그 기능은 운영자가 고른 후보를 휴지통으로 옮기는 방식이라, 다시 만들 수 있는 캐시 파일 수십만 개에는 맞지 않습니다.
+  3. 지금 쌓인 `$TMPDIR/node-compile-cache`는 고치지 않습니다(다른 프로세스가 씀). 수정이 배포되면 게이트웨이 세션의 새 항목은 그곳에 쌓이지 않습니다. 남은 항목은 macOS 임시 폴더 정리가 3일 동안 쓰지 않은 것부터 지웁니다(설정 확인됨, 지운 기록은 못 찾음).
+- **확인(작업 38287806):** 같은 재현을 고친 코드의 worktree 복제본 두 곳에서 두 번씩 돌렸습니다. 상속 캐시는 84 → 84 → 168 → 168개(3.4 → 3.4 → 6.8 → 6.8MiB)이고 엔진 복제본 항목은 0개입니다. 늘어난 84개는 새 worktree의 `src`·`test` 파일이고 worktree 하나에 한 번만 생깁니다. 시험별 캐시 폴더는 실행 뒤 남지 않았습니다. 엔진 하위 호스트의 기본 캐시 항목(실행마다 88개)은 버그 452로 따로 적었습니다. 증거: `.omo/evidence/bug451-38287806/`.
+- **처음 적은 고칠 방향 후보(참고):**
   1. 게이트웨이 시험 실행기(`scripts/test-split.ts`, `bun run heavy`): 실행마다 자기 임시 폴더 안을 `NODE_COMPILE_CACHE`(와 `BUN_RUNTIME_TRANSPILER_CACHE_PATH`)로 주고 끝나면 정리합니다. 이미 일부 계약 시험(`test/contract/agent-collaboration-extension.contract.test.ts:27`, `test/fixtures/schema-update-environment.ts:16`)이 이렇게 합니다.
   2. 게이트웨이 정리 기능(housekeeping)에 이 캐시 수집기를 더합니다. 크기 상한을 넘거나 오래 읽히지 않은 항목을 후보로 냅니다.
   3. 엔진 패치: 캐시를 엔진이 직접 띄우는 엔진 자식에만 주고, 셸 명령 환경에는 넣지 않습니다. `host/omo-check/patches` 절차를 따릅니다.
 - **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/compile-cache.js:3-16,17-75`, `dist/cli.js:138`, `dist/cli-main.js:24`. 캐시 폴더 파일 목록·크기·시각(2026-11-26 08:52~08:59 KST, 작업 b387dae6 측정), 실행 중 엔진 프로세스 환경(08:4x KST), `com.apple.bsd.dirhelper.plist`. 디스크 정리 작업 8fadee32의 보고(전체 30G, 06:00 뒤 +3.41GiB).
+
+### 452. 엔진의 하위 호스트(하위 작업·관리 에이전트용)는 `NODE_COMPILE_CACHE`를 받지 못해 계속 `$TMPDIR/node-compile-cache`에 씀
+
+- **발견:** 2026-11-26 KST, 버그 451 수정 작업 38287806의 재현에서 찾았습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** 버그 451을 고친 코드로 엔진을 복제하는 계약 시험을 돌리면, 엔진 복제본 항목은 상속 캐시에 더 생기지 않습니다. 그런데 시험의 `TMPDIR` 아래 `node-compile-cache`에는 실행마다 88개(엔진 `dist/modes/rpc` 78개, `dist/core/session-move` 10개)가 새로 생깁니다. 시험을 실제 `$TMPDIR`로 돌리면 이 항목은 운영 캐시 폴더에 쌓입니다(추정, 같은 경로 규칙).
+- **원인(확인됨, 코드와 운영 프로세스):** 엔진은 하위 호스트(`dist/modes/rpc/host-lifecycle.js` → `cli-main.js --mode rpc --multi-session`)를 띄울 때 허용 목록의 환경 변수만 넘깁니다(`dist/modes/rpc/host-daemon-env.js:21` `ALLOWED_ENV_NAMES`, `:139` `daemonEnvironment`; 호출 `host-spawn-environment.js`, `host-ensure-start.js:104-115`, `host-successor.js:111-123`). `NODE_COMPILE_CACHE`는 목록에 없습니다. 그래서 하위 호스트는 캐시 폴더 없이 시작하고, `enableStartupCompileCache()`가 자기 `TMPDIR`의 기본 폴더를 켜서 자식에게 퍼뜨립니다. 운영에서도 하위 호스트(예: `~/.omo/agent/rpc/shards/…` 소켓의 `host-lifecycle.js`와 그 `cli-main.js`)의 시작 환경에는 이 변수가 없고, 그 자식들은 `$TMPDIR/node-compile-cache`를 받습니다(10:5x KST `ps`로 확인). 엔진 5.1.79-zgw.3 기준입니다.
+- **영향 범위:** 하위 작업(task)과 관리 에이전트가 쓰는 엔진 하위 호스트와 그 셸. 버그 451 수정 뒤에는 시험 엔진 복제본 항목이 사라지므로, 남는 양은 하위 호스트 자신의 모듈과 그 셸이 실행하는 파일 항목뿐입니다. 재현에서 고치기 전 항목 수의 약 2.5%입니다. macOS 임시 폴더 정리(3일 동안 쓰지 않은 파일)가 이 항목을 지운다고 봅니다(추정, 버그 451과 같음).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 엔진 패치: 하위 호스트 허용 목록에 `NODE_COMPILE_CACHE`를 넣습니다. 그러면 브리지가 준 게이트웨이 소유 폴더(버그 451)를 하위 호스트도 씁니다. `host/omo-check/patches` 절차와 manifest·compat 규칙을 따릅니다.
+  2. 엔진 제작자에게 같은 변경을 요청합니다.
+- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js`(허용 목록), `host-spawn-environment.js`, `host-ensure-start.js`, `host-successor.js`. 재현 증거 `.omo/evidence/bug451-38287806/`.
 
 ### 453. 엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림
 

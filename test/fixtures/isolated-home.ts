@@ -65,8 +65,9 @@ export function assertTestTrash(command: readonly string[], env: Env): void {
 type SpawnOptions = { readonly cmd?: readonly string[]; readonly env?: Env } | undefined;
 
 /**
- * Wraps Bun.spawn or Bun.spawnSync. Both take `(command, options)` or `({ cmd, ...options })`; a child without `env`
- * inherits the test process environment.
+ * Wraps Bun.spawn or Bun.spawnSync. Both take `(command, options)` or `({ cmd, ...options })`. A child without `env` gets a
+ * copy of process.env: Bun's own default is the environment the test process started with, so the changes test/preload.ts
+ * makes (bugs 306/309/451) would not reach it.
  */
 export function guardSpawn<F extends (...args: never[]) => unknown>(original: F, userHome: string = accountHome(),
 	inherited: () => Env = () => process.env): F {
@@ -74,9 +75,11 @@ export function guardSpawn<F extends (...args: never[]) => unknown>(original: F,
 		const first = args[0] as unknown;
 		const options = (Array.isArray(first) ? args[1] : first) as SpawnOptions;
 		const command = Array.isArray(first) ? first as readonly unknown[] : options?.cmd ?? [];
-		const argv = command.map(String), env = options?.env ?? inherited();
+		const argv = command.map(String), env = options?.env ?? { ...inherited() };
 		assertIsolatedChild(argv, env, userHome);
 		assertTestTrash(argv, env);
-		return original(...args);
+		if (options?.env !== undefined) return original(...args);
+		const withEnv = { ...options, env };
+		return original(...(Array.isArray(first) ? [first, withEnv] : [withEnv]) as never[]);
 	}) as F;
 }
