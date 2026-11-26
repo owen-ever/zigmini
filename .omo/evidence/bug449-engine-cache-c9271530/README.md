@@ -36,8 +36,11 @@ So dirhelper deleted exactly the files that met its rule and that no run had rea
 
 ## Fix
 
-- The default cache moves from `$TMPDIR/zgw-contract-engine` to `zgw-contract-engine` in the user cache folder
-  (`$XDG_CACHE_HOME`, else `~/.cache`). `ZGW_CONTRACT_ENGINE_CACHE` still wins.
+- On macOS the default cache moves from `$TMPDIR/zgw-contract-engine` (`/var/folders/<id>/T/`) to `zgw-contract-engine`
+  in the user's cache folder (`getconf DARWIN_USER_CACHE_DIR`, `/var/folders/<id>/C/`). dirhelper cleans `T/` daily
+  and wipes it at every boot; it cleans `C/` only at a safe boot (dirhelper.c `main`: the periodic and boot lists).
+  Elsewhere the default stays in the OS temp dir. `ZGW_CONTRACT_ENGINE_CACHE` still wins. Not `~/.cache`: see
+  "Second final test" below.
 - A build writes `inventory.json` (every regular file). Before reuse, a listed file that is gone or no longer a regular
   file, or a manifest hash mismatch, makes the cache "damaged" and it is built again. This also covers an explicit cache
   in a temp folder. Sizes are not compared (see "First final test" below).
@@ -83,11 +86,30 @@ start: `bin/lib/launcher.js` calls `ensureEnginePrepared` (`bin/lib/engine-prepa
 writes `.omo-engine-prepared`. So every stage would have rebuilt the cache. The check now compares presence only; the
 run was stopped, the cache built with the old inventory format was moved to the Trash, and the final test ran again.
 
+## Second final test (17054ca2, stopped)
+
+The second version put the cache in `~/.cache/zgw-contract-engine`. `test:all` on 17054ca2 passed the unit stage
+(`shared=340 alone=5 failed=none`) and reused the cache at the contract stage (no rebuild, so the presence check
+works with a used engine), but 4 contract tests failed: the two `init-deep-run-claim` runs and
+`init-deep-work` ended with `INIT_DEEP_..._E2E_FAILURE {"decisions":[{"scope":"security:main","status":"pending"...}]}`,
+and one more failed in its cleanup after them. Probe (`probe-path-username.log`, local), same test file
+`test/contract/init-deep-run-claim.contract.test.ts`, only `ZGW_OMO_BIN` changed:
+
+| Engine | Result |
+| --- | --- |
+| built in `/var/folders/<id>/C/zgw-contract-engine-bug449-probe` | 2 pass, 0 fail |
+| `~/.cache/zgw-contract-engine` | 0 pass, 2 fail, each with `INIT_DEEP_RUN_CLAIM_E2E_FAILURE` and a pending `security:main` decision |
+
+Confirmed by this probe: the failure depends only on where the engine lives. Mechanism (likely, not traced to the
+exact message): the test gateways run with an isolated HOME, so they do not write the real home as `~`, while their
+private-data check knows the real user name; an engine path under the real home in a scanned message opens a
+security decision and the init-deep flow waits. `$TMPDIR` and `C/` paths hold no user name.
+
 ## Tests
 
-- `test/unit/contract-engine.guards.ts`: 22 guards; 15 are new for bug 449 and replace the 3 of bug 367. All of them also
-  run against seeded code mutants (`test/mutation/contract-engine.test.ts`), so every new guard is a mutation guard.
-  `bun test ./test/unit/contract-engine.test.ts`: 22 pass.
+- `test/unit/contract-engine.guards.ts`: 24 guards; 17 are new or rewritten for bug 449 and replace the 3 of bug 367.
+  All of them also run against seeded code mutants (`test/mutation/contract-engine.test.ts`), so every new guard is a
+  mutation guard. `bun test ./test/unit/contract-engine.test.ts`: 24 pass.
 - Mutation runs (`bun run heavy mutation -- bun scripts/mutation-run.ts contract-engine`, `ZGW_MUTATION_COUNT=64`, random
   seed each run; `contract-engine-seed*.json` in this folder hold seed, mutants and survivors; the `*.log` files stay local):
 
@@ -96,8 +118,12 @@ run was stopped, the cache built with the old inventory format was moved to the 
 | 1 | 240411801 | 42/48 killed, 6 survived | guards for an EPERM owner (pid 1), an unreadable lock (EISDIR), an old generation of a key without a link; `link` rethrows other errors in the `throw` form; `force` removed where the path must exist |
 | 2 | 1308169281 | 62/64 killed, 2 survived (key detection of `.link-` temp links) | guard: a publisher's temp link and generation under its held lock stay untouched |
 | 4 | 1452691733 | 64/64 killed, 0 survived (all 64 candidates) | none |
+| 5 | 915678408 | 64/64 killed, 0 survived (presence check, after the first final test) | none |
+| 7 | 1406366009 | 64/64 killed, 0 survived of 70 candidates (final code: `C/` default root) | none |
 
-  Run 3 (replay of 1308169281) was stopped while it waited for the mutation slot; run 4 covered every candidate.
+  Run 3 (replay of 1308169281) was stopped while it waited for the mutation slot; run 4 covered every candidate. Run 6
+  hit its own time limit while it waited for the mutation slot (exit 142, no mutant ran); run 7 repeated it with a longer
+  limit.
   Excluded as not observable (1): the stale-lock `rmSync(lock, { force: true })` in `acquireEngineLock`; only another
   process taking the same stale lock over between the read and that line can remove it first. The rethrow of a non
   EEXIST `link` error has no guard: it needs a file system without hard links.

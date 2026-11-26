@@ -12,6 +12,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 const ENGINE = "test/fixtures/contract-engine.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "export function contractEngineInputs" },
+	{ file: ENGINE, anchor: "export function darwinUserCacheDir" },
+	{ file: ENGINE, anchor: "export function defaultCacheRoot" },
 	{ file: ENGINE, anchor: "export function contractEngineDir" },
 	{ file: ENGINE, anchor: "export function contractEngineOmo" },
 	{ file: "scripts/test-split.ts", anchor: "export function needsContractEngine" },
@@ -126,13 +128,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(inputs(m, "9.8.7", "abc"), { version: "9.8.7", manifestText: "abc" });
 		deepStrictEqual(inputs(m, "9.8.7", null), { version: "9.8.7", manifestText: null });
 	} },
-	{ name: "bug 449: keys the cache by version and manifest hash in the user cache folder, not the OS temp dir", run: (m) => {
-		strictEqual(m.engine.contractEngineDir({ HOME: "/h" }, { version: "1.2.3", manifestText: "abc" }), `/h/.cache/zgw-contract-engine/1.2.3-${SHA_OF_ABC}`);
-		strictEqual(m.engine.contractEngineDir({ HOME: "/h", ZGW_CONTRACT_ENGINE_CACHE: "" }, { version: "1.2.3", manifestText: null }), "/h/.cache/zgw-contract-engine/1.2.3-stock");
-		strictEqual(m.engine.contractEngineDir({ HOME: "/h", XDG_CACHE_HOME: "/x" }, { version: "1.2.3", manifestText: null }), "/x/zgw-contract-engine/1.2.3-stock");
+	{ name: "bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir", run: (m) => {
+		strictEqual(m.engine.defaultCacheRoot("darwin", () => "/C", () => "/t"), "/C");
+		strictEqual(m.engine.defaultCacheRoot("linux", () => { throw new Error("getconf_called"); }, () => "/t"), "/t");
 	} },
-	{ name: "an explicit cache folder wins over the user cache folder", run: (m) =>
-		strictEqual(m.engine.contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: "/c", HOME: "/h", XDG_CACHE_HOME: "/x" }, { version: "1.2.3", manifestText: "abc" }), `/c/1.2.3-${SHA_OF_ABC}`) },
+	{ name: "bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error", run: (m) => {
+		strictEqual(m.engine.darwinUserCacheDir(["printf", " /C/\n"]), "/C/");
+		for (const command of [["false"], ["true"]]) {
+			let message = "";
+			try { m.engine.darwinUserCacheDir(command); } catch (error) { message = error instanceof Error ? error.message : String(error); }
+			strictEqual(message.startsWith("contract_engine_cache_dir_unknown"), true);
+		}
+	} },
+	{ name: "keys the cache by version and manifest hash under the default root", run: (m) => {
+		const root = join(m.engine.defaultCacheRoot(), "zgw-contract-engine");
+		strictEqual(m.engine.contractEngineDir({}, { version: "1.2.3", manifestText: "abc" }), join(root, `1.2.3-${SHA_OF_ABC}`));
+		strictEqual(m.engine.contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: "" }, { version: "1.2.3", manifestText: null }), join(root, "1.2.3-stock"));
+	} },
+	{ name: "an explicit cache folder wins over the default root", run: (m) =>
+		strictEqual(m.engine.contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: "abc" }), `/c/1.2.3-${SHA_OF_ABC}`) },
 	// Bug 339: unit files (attachment-api, harness-mcp-isolation, agent-collaboration-gaps-*) start the contract harness too.
 	{ name: "test-split builds the engine for every suite without ZGW_OMO_BIN", run: (m) => {
 		strictEqual(m.split.needsContractEngine({}), true);
@@ -148,15 +162,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: "{\"revision\":3}" }, exists),
 			`/c/1.2.3-${sha("{\"revision\":3}").slice(0, 16)}/omo/1.2.3-zgw.3/node_modules/.bin/omo`);
 		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: "{}" }, exists).includes("/omo/1.2.3-zgw/node_modules/.bin/omo"), true);
-		strictEqual(m.engine.contractEngineOmo({ HOME: "/h" }, { version: "1.2.3", manifestText: null }, exists), "/h/.cache/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo");
+		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: null }, exists), "/c/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo");
 		deepStrictEqual(seen.length, 3);
 	} },
 	{ name: "a missing engine fails with a visible cause instead of a bare omo", run: (m) => {
 		let message = "";
-		try { m.engine.contractEngineOmo({ HOME: "/h" }, { version: "1.2.3", manifestText: null }, () => false); }
+		try { m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: null }, () => false); }
 		catch (error) { message = error instanceof Error ? error.message : String(error); }
 		strictEqual(message.startsWith("omo_under_test_missing"), true);
-		strictEqual(message.includes("/h/.cache/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo"), true);
+		strictEqual(message.includes("/c/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo"), true);
 	} },
 	{ name: "bug 449: the inventory lists every regular file, in nested folders, not folders or links", run: (m) => withCache((c) => {
 		mkdirSync(join(c.root, "t/sub/deep"), { recursive: true });

@@ -2,7 +2,7 @@
 // the stock omo-ai of src/engine/compat.json from the npm registry, patched by host/omo-check/patches when that version
 // has a manifest. The tree lives in a cache outside the repository, keyed by the version and the manifest hash.
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { buildPatched, candidateExecutable, installStock, manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
@@ -31,16 +31,29 @@ export function contractEngineInputs(root: string): ContractEngineInputs {
 	return { version, manifestText: existsSync(manifest) ? readFileSync(manifest, "utf8") : null };
 }
 
+export function darwinUserCacheDir(command: readonly string[] = ["getconf", "DARWIN_USER_CACHE_DIR"]): string {
+	const result = Bun.spawnSync([...command], { stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+	const dir = result.stdout.toString().trim();
+	if (result.exitCode !== 0 || dir === "") throw new Error("contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR");
+	return dir;
+}
+
 /**
- * ZGW_CONTRACT_ENGINE_CACHE, else zgw-contract-engine in the user cache folder (XDG_CACHE_HOME or ~/.cache); one folder per
- * compat version and manifest content. Bug 449: not the OS temp dir. The macOS temp cleaner (dirhelper, daily at 03:35)
- * deletes the files there whose birth and access times are both over 3 days old, and bun installs clones of its package
- * cache that keep those old times, so a cache built the day before lost every file no test had read yet.
+ * Bug 449: where the default cache lives. On macOS the user's cache folder in /var/folders (`getconf DARWIN_USER_CACHE_DIR`),
+ * not the temp folder next to it: the temp cleaner (dirhelper, daily at 03:35) deletes the files of T/ whose birth and
+ * access times are both over 3 days old, and bun installs clones of its package cache that keep those old times, so a cache
+ * built the day before lost every file no test had read yet. dirhelper cleans C/ only at a safe boot. The folder is not under
+ * the home folder on purpose: the test gateways run with another HOME, so an engine path with the real user name in a test
+ * message trips their private-data check. Elsewhere the OS temp dir, as before.
  */
+export function defaultCacheRoot(platform: string = process.platform, darwin: () => string = () => darwinUserCacheDir(), temp: () => string = tmpdir): string {
+	return platform === "darwin" ? darwin() : temp();
+}
+
+/** ZGW_CONTRACT_ENGINE_CACHE, else zgw-contract-engine in defaultCacheRoot(); one folder per compat version and manifest content. */
 export function contractEngineDir(env: Readonly<Record<string, string | undefined>>, inputs: ContractEngineInputs): string {
 	const key = inputs.manifestText === null ? "stock" : new Bun.CryptoHasher("sha256").update(inputs.manifestText).digest("hex").slice(0, 16);
-	const root = env.ZGW_CONTRACT_ENGINE_CACHE || join(env.XDG_CACHE_HOME || join(env.HOME || homedir(), ".cache"), "zgw-contract-engine");
-	return join(root, `${inputs.version}-${key}`);
+	return join(env.ZGW_CONTRACT_ENGINE_CACHE || join(defaultCacheRoot(), "zgw-contract-engine"), `${inputs.version}-${key}`);
 }
 
 /**
@@ -224,7 +237,7 @@ function builderAlive(generation: string): boolean {
 }
 
 /**
- * Bug 449: the cache is outside the OS temp dir, so nothing else removes old trees. For each cache in `root` whose lock is
+ * Bug 449: on macOS the cache is outside the OS temp dir, so nothing else removes old trees. For each cache in `root` whose lock is
  * free: a link unused for UNUSED_MS is removed, and so is a generation no link points to once unused that long, or at once
  * when its build never finished and its builder process is gone.
  */
