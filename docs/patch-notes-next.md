@@ -233,7 +233,7 @@
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 | 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 미착수 | 미정 | 미배정 |
+| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 수정 완료·배포 대기 | 다음 beta | 작업 665a4559 (e3080065에서 이어받음) |
 | 406 | [main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함](#406-main이-이번만-그대로-진행-뒤-같은-커밋을-bash-도구로-다시-실행하면-확장의-사전-검사가-허가를-보지-않고-다시-거부함) | 미착수 | 미정 | 미배정 |
 | 407 | [정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침](#407-정리-기능의-worktree-후보가-오래된-로컬-dev로-머지-여부를-판정해-머지된-worktree를-후보에서-놓침) | 미착수 | 미정 | 미배정 |
 | 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
@@ -249,9 +249,13 @@
 | 431 | [전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴](#431-전체-뮤테이션-실행작업-06a6d328에서-이번-변경과-무관한-파일의-생존-변이-4개와-release-pack의-npm-경로-실패가-나옴) | 미착수 | 미정 | 미배정 |
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
-| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 |
+| 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
+| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 수정 완료·배포 대기 | 미정 | 작업 9cb33c88 |
+| 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
+| 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
+| 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -381,7 +385,7 @@
 - **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
 - **원인(추정, 2026-11-25 확인됨으로 바뀜):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄과 재현은 아래 "재발과 두 번째 경로"의 원인 1입니다.
 - **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 `665a4559`(작업 `e3080065`이 수정 커밋 `c9122a11`까지 하고 멈춰 이어받음) / 다음 beta / 수정 완료·배포 대기. 수정 내용과 근거는 아래 "수정"입니다.
 - **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
 - **재발과 두 번째 경로(2026-11-25, 기록 작업 `696c3555`):**
   - **증상(확인됨):** 질문 카드 작업 `f94a15dd`와 버그 444 작업 `3400566e`가 각자 worktree에서 `test:all`을 돌린 뒤 같은 상태를 보고했습니다. 두 worktree의 `git status`에 ` M …/gaps/read/f3-receipts.jsonl`과 `?? .omo/evidence/attachments-293/runtime/model-logs/`(파일 이름 `host-selector-<임의 6자>-ocr.json`)가 있습니다. 두 작업은 이 파일을 커밋하지 않았습니다.
@@ -393,6 +397,12 @@
   - **영향 범위(추정):** `test:all`을 돌린 모든 checkout이 더러워집니다. `git add -A`나 폴더 단위 스테이징을 쓰면 관계없는 증거 변경이 커밋에 섞입니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 때의 기록이 아니라 마지막으로 누가 커밋했는지에 따라 내용이 바뀌어 증거로 믿기 어렵습니다. model-logs 파일은 실행마다 쌓여 디스크를 씁니다. 제품 코드와 운영 설치에는 영향이 없습니다.
   - **고칠 방향 후보:** (1) 두 시험이 기본으로 임시 폴더에 쓰고, QA 때만 명시한 출력 폴더(인자나 환경 변수)에 쓰게 합니다. QA 픽스처 `test/fixtures/agent-collaboration-*-qa.ts`가 이미 `process.argv[2]`로 출력 폴더를 받는 방식과 같습니다. (2) 재발을 막으려고 `test:all` 앞뒤의 `git status --porcelain`을 비교해, 시험이 추적 파일을 바꾸거나 새 파일을 만들면 실패하게 하는 검사를 둡니다. (3) `.gitignore`에 model-logs를 넣는 방법은 증상만 가리고 `f3-receipts.jsonl` 덮어쓰기는 그대로라 권하지 않습니다. `qa.md:8`이 가리키는 없는 파일은 고칠 때 함께 정리합니다.
   - **근거:** 위 파일:줄(origin/dev `9abc94d0` 기준), 두 작업 worktree의 `git status --short`(2026-11-25 KST, 읽기만 함).
+- **수정(커밋 `c9122a11`, 작업 `e3080065`; dev 머지는 작업 `665a4559`):**
+  - 원인 1: `test/contract/agent-collaboration-read-engine.contract.test.ts`의 `finally`가 영수증을 시험 장치의 임시 홈에 씁니다. `ZGW_TEST_EVIDENCE_DIR`가 폴더를 정할 때만 그 폴더의 `f3-receipts.jsonl`에 씁니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 기록으로 남습니다.
+  - 원인 2: `test/fixtures/attachments/runtime/world.ts`의 `saveModelLog()`가 기록을 그 시험 세계의 임시 폴더에 씁니다. `ZGW_TEST_EVIDENCE_DIR`가 있으면 `<그 폴더>/model-logs`에 씁니다. `qa.md:8`에는 그 기록이 커밋되지 않았다는 덧붙임을 적었습니다.
+  - 원인 3과 재발 방지: `.gitignore`는 바꾸지 않았습니다. 대신 `bun run test:all`이 단계 전체를 `scripts/tree-check.ts`로 감쌉니다. 이 스크립트는 앞뒤의 `git status`와 나열된 파일 내용(sha256)을 비교합니다. 추적 파일이 바뀌거나, 새 추적 안 된 파일이 생기거나, 이미 바뀐 파일의 내용이 또 바뀌면 `TREE_CHECK changed <경로>` 줄을 쓰고 종료 코드 1로 끝납니다. 무시 파일은 세지 않습니다.
+  - 검증(확인됨): 고치기 전 깨끗한 origin/dev `07d0de4d`에서 두 시험은 통과하고 새 검사는 두 경로를 잡아 종료 코드 1을 냈습니다. 고친 뒤 같은 명령은 `TREE_CHECK result clean`, 종료 코드 0입니다. QA 모드(`ZGW_TEST_EVIDENCE_DIR`)에서는 두 파일이 그 폴더에만 생겼습니다. 뮤테이션 감시 시험은 시드 `1615607914`에서 후보 38개 중 16개를 모두 잡았습니다(살아남은 변이 0).
+  - 근거: `.omo/evidence/bug405-e3080065/README.md`, `.omo/evidence/mutation/2026-11-25T225241.548Z-tree-check-seed1615607914.json`, `test/unit/tree-check.guards.ts`, `test/mutation/tree-check.test.ts`. 최종 `test:all` 결과는 dev 머지 커밋 메시지에 적습니다.
 
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
@@ -816,6 +826,69 @@
   3. 선택창에 `title`로 전체 글을 줍니다(보조 수단).
 - **근거:** 위 파일:줄, 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/final/F3-qa.md:67`, `final/F3/A/A-report.json:388`(`selectedText`).
 
+### 446. 뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음
+
+- **발견:** 2026-11-26 KST, 작업 `e3080065`(버그 405)이 뮤테이션 시험을 준비하면서 코드를 읽음. 기록은 이어받은 작업 `665a4559`가 함. 운영자는 아직 모릅니다.
+- **증상(확인됨, 코드 흐름):** `bun run test:mutation`(`scripts/mutation-run.ts`)이 실행마다 `/tmp/zgw-heavy.lock`(`ZGW_HEAVY_LOCK`로 바꿀 수 있음)을 잡습니다(`scripts/mutation-run.ts:25`, `:65-91` `acquireLock`, `:147`). heavy 슬롯(`bun run heavy mutation -- …`) 안에서 돌아도 이 잠금을 또 잡습니다. 다른 소유자가 있으면 15초마다 다시 봅니다(`:29`).
+- **원인(확인됨):** 2026-10-20 운영자 결정으로 무거운 명령은 heavy 슬롯(`host/heavy-slot.ts`, 개선 40)으로 옮겼고 옛 공용 잠금은 쓰지 않습니다. 그런데 뮤테이션 실행기의 잠금 코드는 그대로 남았습니다. 저장소 코드에서 이 잠금을 쓰는 곳은 이 파일 하나입니다(`.omo/evidence` 아래 옛 스크립트 제외).
+- **영향 범위(추정):** 뮤테이션 실행이 heavy 슬롯과 이 잠금 두 곳에서 기다릴 수 있습니다. 이 잠금은 heavy 슬롯 밖에서 도는 옛 스크립트와도 서로 막습니다. 제품 코드와 운영 설치에는 영향이 없습니다. 작업 `e3080065`은 이번 뮤테이션 시험을 heavy mutation 슬롯 안에서 `bun test`로 직접 돌려 이 잠금을 피했습니다.
+- **고칠 방향 후보:** 잠금 코드를 빼고 heavy 슬롯만 씁니다. 슬롯 밖에서 부르면 heavy 슬롯을 잡게 하거나 안내합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(작업 `665a4559` 브랜치, origin/dev `3f3cff00` 포함), `AGENTS.md`의 heavy 명령 규칙.
+
+### 454. contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨
+
+- **발견:** 2026-11-26 KST, 작업 `665a4559`(버그 405 이어받기)의 최종 `test:all`(커밋 `e85bb6c6`, origin/dev `3f3cff00` 포함). 운영자는 아직 모릅니다.
+- **증상(확인됨):** contract 공유 묶음(101개 파일)에서 `test/contract/agent-collaboration-flow.contract.test.ts`의 Q-06 하나만 실패했습니다(307 pass, 1 fail). 주인이 확인함 경로(`/api/decisions/<id>/answer`, mode `resume`)로 답한 뒤 "A consumed the reply"를 120초 기다리다 시간이 넘었습니다(시험 시간 125.7초). 시험이 남긴 `Q06_FAILURE` 기록은 다음과 같습니다.
+  - 요청 상태: `running` → `waiting_owner` → `running` → `interrupted`. `agent.collaboration.final_reply`는 `state: interrupted`, `reason: result_missing`입니다.
+  - B 대화의 질문 결정은 `needs_review`(`receipt_unknown`)이고, 확인 결정 하나가 `pending`(`agent_tool_migration`)으로 남았습니다.
+  - 가짜 모델 기록: B(actor 1)의 요청은 `phase: request`가 두 번(ordinal 0, 1)이고 `phase: answer`는 없습니다. 재개된 B 턴이 주인의 답을 받은 답 단계로 보이지 않았습니다.
+  - 시험이 모은 오류 목록(`errors`)은 비어 있습니다.
+- **같은 파일 단독 실행(확인됨):** 같은 작업의 트리 `c8719c91`(위 트리와 문서만 다름)에서 이 파일만 heavy test 슬롯으로 돌리면 Q-06은 13.6초에 통과했습니다.
+- **원인:** 확인하지 않았습니다.
+  - 확인됨(코드): `src/decisions.ts:376-379`의 `dispatch()`는 보낸 작업(협업 대화 깨우기 `dispatchCollaboration`)이 실패하면 결정을 `receipt_unknown`으로 돌립니다. 질문 결정이 이 상태이므로 협업 대화 깨우기가 실패했을 가능성이 있습니다. 실패 이유는 기록에 없습니다.
+  - 추정: 같은 맥에서 다른 작업의 전체 시험이 돌던 부하에서 재개 순서가 바뀌어, B의 재개 턴이 답 없이 시작됐을 수 있습니다. 단독 실행 한 번의 통과만으로는 시간 한도 문제(버그 270 유형)로 정하지 않습니다. 상태가 `interrupted`로 끝나는 것은 느림만으로 설명되지 않습니다.
+- **영향 범위(추정):** 이 시험이 실패하면 `test:all`이 실패해 dev 머지가 늦어집니다. 같은 경쟁이 제품 코드에 있다면, 운영에서도 협업 요청이 주인의 답 뒤에 결과 없이 `interrupted`로 끝날 수 있습니다. 운영에서 본 사례는 아직 없습니다.
+- **고칠 방향 후보:** 공유 묶음에서 실패를 재현하고, 재개 때 B의 세션에 들어간 입력과 `dispatchCollaboration`의 실패 이유를 기록해 원인을 찾습니다. 시간 민감 목록(`test/timing-sensitive.json`)에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`.
+
+### 456. turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함
+
+- **발견:** 2026-11-26 KST, 작업 `665a4559`(버그 405 이어받기)의 test:all 5회차(커밋 `ea7eedd6`, origin/dev `9114edd4` 포함). 운영자는 아직 모릅니다.
+- **증상(확인됨):** contract 공유 묶음(101개 파일)에서 `test/contract/turn-stats.contract.test.ts`의 "engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer" 하나만 실패했습니다(307 pass, 1 fail, 15104.69ms). 오류는 `TypeError: The socket connection was closed unexpectedly`, `code: "ECONNRESET"`, 요청 `http://127.0.0.1:<포트>/api/commands?conv=main`입니다. 위치는 `test/fixtures/inbox-server.ts:362`(`startInboxServer`, `:368`)이고, 시험의 `:23`에서 불렀습니다. 시험 게이트웨이가 `omo.status ready`를 보낸 뒤 첫 HTTP 요청에서 연결이 끊겼습니다.
+- **같은 날 다른 실행(확인됨):** 같은 작업의 test:all 1·4회차(커밋 `e85bb6c6`, `3beffad7`)에서는 이 시험이 통과했습니다. 두 트리에는 버그 450 머지(`a2facc5f`가 `test/fixtures/inbox-server.ts`를 마지막으로 바꿈)가 없었습니다. 5회차 트리에는 있습니다.
+- **원인:** 확인하지 않았습니다. 이 작업의 브랜치는 이 시험과 `test/fixtures/inbox-server.ts`를 바꾸지 않았습니다(`git diff origin/dev HEAD` 0줄). 버그 450 변경과의 관계, 게이트웨이 쪽 연결 끊김 이유는 확인하지 않았습니다(추정도 하지 않음).
+- **영향 범위(추정):** 이 시험이 실패하면 test:all이 실패해 dev 머지가 늦어집니다. 제품 영향은 확인되지 않았습니다.
+- **고칠 방향 후보:** 같은 파일을 단독으로 돌려 재현하고, 실패할 때 시험 게이트웨이 로그에서 연결을 끊은 쪽과 이유를 확인합니다. 시간 민감 목록에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `665a4559`의 test:all 5회차 로그(커밋하지 않음), `test/fixtures/inbox-server.ts:357-368`, `test/contract/turn-stats.contract.test.ts:23`, `git log -2 origin/dev -- test/fixtures/inbox-server.ts`(`a2facc5f`).
+
+### 457. 운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴
+
+- **발견:** 2026-11-26 KST. 운영자가 "앱에서 안보이는데 확인시켜보고"라고 요청했고, 원인 조사 작업 `6c514121`이 원인을 찾았습니다. 운영자는 증상만 알았고 원인은 몰랐습니다.
+- **증상(확인됨, 작업 `6c514121`):** 앱과 웹의 답 아래 답변 통계 줄(개선 183: tok/s, 모델 처리 시간, 캐시 적중)이 운영에서 나오지 않습니다. 웹에서 확인한 답 44개 중 `.turn-stats` 요소는 0개였습니다.
+- **원인(확인됨, 코드 흐름):** 운영 엔진의 통계 발신 코드가 실리지 않고, 발신 코드가 없는 전역 senpi의 원본 tps가 대신 실립니다. 흐름은 다음과 같습니다.
+  1. 게이트웨이는 엔진 rpc 프로세스에 agent 폴더를 `OMO_CODING_AGENT_DIR`로 넘깁니다(`src/engine/omo-ai.ts:68`). 기본값은 공유 폴더 `~/.omo/agent`입니다(`src/model-accounts.ts:7-9`).
+  2. 엔진은 `tps`를 내장 확장 목록(`builtinExtensions`)에 넣지 않고 `globalDefaultExtensionIds`에만 둡니다(엔진 `dist/core/extensions/builtin/index.js:58`, `:65` 이하). 그래서 tps는 agent 폴더의 shim 파일 `extensions/tps.js`로만 실립니다.
+  3. 운영 agent 폴더의 shim(`~/.omo/agent/extensions/tps.js`, 수정 2026-10-04 20:55)은 배너가 `// Generated by omo.`이고, 전역 bun 설치 senpi(`~/.bun/install/global/node_modules/@code-yeongyu/senpi`, 2026.11.18-3)의 `dist/core/extensions/builtin/tps.js`를 export합니다.
+  4. 그 원본 tps에는 `zgw.turn_started`·`zgw.turn_stats` 발신 코드가 0건입니다. 운영 엔진(`5.1.79-zgw.3`)의 tps에는 있습니다(`dist/core/extensions/builtin/tps.js:43`, `:128`).
+  5. 엔진은 자기 브랜드 배너와 옛 배너(`Generated by senpi`, `Generated by pi-coding-agent`)만 생성 shim으로 봅니다(`dist/core/generated-shim-banner.js`, `dist/core/resource-loader.js:138-139`). rpc 프로세스는 브랜드가 omo가 아니어서(`dist/modes/rpc/host-supervisor-entry.js:65-66`, 작업 `6c514121`: `SENPI_BRAND` 없음) `Generated by omo` shim을 사용자 파일로 봅니다.
+  6. 그래서 엔진은 이 shim을 다시 쓰지 않고(`resource-loader.js:637-640`), 내장 tps로 바꾸지도 않습니다(`resource-loader.js:267-275`, 기대한 shim과 내용이 다르면 `undefined`). shim은 보통 확장으로 import되고, 전역 senpi의 원본 tps가 실립니다.
+- **재현(확인됨, 작업 `6c514121` 격리 재현):** 운영 shim 복사본을 둔 agent 폴더에서는 발신 이벤트가 `[]`입니다. shim이 없는 agent 폴더에서는 엔진이 shim을 새로 쓰고 `[zgw.turn_started, zgw.turn_stats]`을 보냅니다.
+- **추정:**
+  - shim(2026-10-04)이 기능 출시(0.8.0-beta.7, 2026-10-23)보다 먼저 있었습니다. 그래서 운영에서는 처음부터 통계가 안 보였을 가능성이 큽니다.
+  - 계약 시험(`test/contract/turn-stats.contract.test.ts`)은 빈 격리 agent 폴더를 씁니다. 엔진이 shim을 새로 만들어 통과하므로, "다른 설치가 만든 shim이 이미 있는 agent 폴더" 조건을 시험하지 않습니다(시험 빈틈).
+- **원인이 아닌 것(확인됨, 작업 `6c514121`):** 앱·게이트웨이의 표시 경로(`Chat.kt:176`, `TurnStats.kt:34`, `Screens.kt:1169`).
+- **영향 범위:** 공유 agent 폴더에 다른 설치가 만든 tps shim이 있는 설치의 모든 main·작업 답에서 통계가 빠집니다(앱·웹). 답 본문과 다른 기능에는 영향이 확인되지 않았습니다.
+- **고칠 방향 후보:**
+  1. 통계 발신을 게이트웨이 소유 확장으로 옮기고 launchArgs의 `-e`로 싣습니다(권장). 원본 tps는 rpc 모드에서 알림을 보내지 않아 함께 실려도 문제가 없습니다(전역 senpi `tps.js:96`의 `ctx.mode !== "tui"`).
+  2. 엔진 패치로 rpc 모드에서 tps를 내장 확장으로 등록합니다.
+  3. shim을 게이트웨이 엔진 경로로 다시 씁니다(증상만 막음, 비권장).
+  - 어느 방법이든 "다른 설치가 만든 shim이 이미 있는 agent 폴더" 조건에서 고치기 전에는 실패하는 재현 시험을 함께 넣습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 원인 조사 작업 `6c514121` 보고; `src/engine/omo-ai.ts:68`, `src/model-accounts.ts:7-9`; 운영 엔진 `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/`의 `core/extensions/builtin/index.js:58`, `core/extensions/builtin/tps.js:43`·`:128`, `core/generated-shim-banner.js`, `core/resource-loader.js:138-139`·`:267-275`·`:637-640`, `modes/rpc/host-supervisor-entry.js:65-66`; 전역 senpi 2026.11.18-3의 `dist/core/extensions/builtin/tps.js`(발신 코드 0건, `:96`); shim 파일 `~/.omo/agent/extensions/tps.js`(수정 2026-10-04 20:55); 개선 183 항목.
+
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
 - **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
@@ -1170,6 +1243,7 @@
 - **재현(확인됨):** 같은 트리의 PR CI(run 43343905327, 5d92cda7)에서는 통과했습니다(10:36:01 KST, 10701.30ms). 1.1.0-beta.1 PR CI(run 43198675111, b119f0cd)에서도 통과했습니다. 로컬에서는 다시 돌려 보지 않았습니다.
 - **원인(일부 확인됨):** 시험은 `descendants()`(132-142행)로 `ps` 한 번의 결과에서 브리지의 자식 PID 목록을 만듭니다. 그 뒤 185행에서 목록의 모든 PID에 SIGSTOP을 보냅니다. 그 사이에 목록의 프로세스 하나가 이미 없어서 ESRCH가 났습니다(스택으로 확인됨).
 - **원인(추정):** 브리지의 짧게 사는 자식 프로세스가 `ps` 뒤, SIGSTOP 전에 끝났을 수 있습니다. 같은 실행의 브리지 로그에 `senpi rpc host stall: event loop blocked 892ms`가 있어, CI 부하에서 시간 차가 커졌을 수 있습니다. 둘 다 확인하지 않았습니다. 시간에 따라 결과가 바뀌는 시험으로 봅니다. 버그 264(같은 파일, 이전 브리지 종료 30초 대기)와는 실패 위치가 다릅니다.
+- **재발(확인됨, 2026-11-26 KST, 작업 `665a4559`):** 로컬 `test:all`(트리 `3beffad7`)의 단독 실행 묶음에서 같은 시험이 같은 오류(`kill() failed: ESRCH`, `:185:38`, `:214:13`)로 실패했습니다. 로컬에서 본 첫 사례입니다. 같은 파일만 다시 돌리면 `3beffad7`과 origin/dev `71e25e6f`에서 각각 한 번 모두 통과했습니다(2 pass, 0 fail).
 - **영향 범위:** GitHub CI contract job이 이 시험으로 실패할 수 있습니다. 시험 준비 단계의 실패이므로 제품 동작 영향은 확인되지 않았습니다. 같은 contract job에는 협업 관련 실패 등 다른 실패도 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `gh run view 43347297347 --log-failed`의 contract job 줄(2026-11-13T02:02:53Z, `update-restart-continuity.contract.test.ts:185:38`, `:214:13`), `gh run view 43343905327 --log-failed`의 통과 줄(2026-11-13T01:36:01Z), `gh run view 43198675111 --log-failed`의 통과 줄(2026-11-12T10:36:37Z), `test/contract/update-restart-continuity.contract.test.ts:132-142`, `:183-185`.

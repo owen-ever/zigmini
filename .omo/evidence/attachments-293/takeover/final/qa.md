@@ -5,7 +5,7 @@
 ## 3차 실행 (f6b1bd9a) — D5·D6 재검증과 스모크
 
 - 트리 HEAD `f6b1bd9a`(시작·종료 동일). 검토 파일 9개(web/attachments.js, web/style.css, web/i18n/attachments.js, src/attachments/service.ts, host/document-reader/DocumentRead.swift, assets/document-reader/manifest.json, runtime/{browser-world,world,model}.ts)의 sha256이 검토 중 바뀌지 않았고, 제품·시험 경로는 `git status`에서 깨끗했습니다(다른 작업이 만든 `test/fixtures/engine/*/evidence` 미추적 시드 파일은 제외, CONFIRMED). 검증자 경로 PI_PROVIDER=`anthropic-subscription`, PI_MODEL=`claude-fable-5-1`(eval, CONFIRMED).
-- 격리 게이트웨이 `http://127.0.0.1:50166`(`final/qa/run3-f6b1bd9a/state.json`), `/api/health` 200·omo ready. 선택기 루트 `host-selector-Jwy6E4`. 입력은 2차와 같고 `four.pdf`는 이번 코퍼스의 `all.pdf`(sha256 `03dac7e0…f747`). 브라우저는 `aside repl`(1순위), 제 탭만 열고 닫음. 증거 폴더 `final/qa/run3-f6b1bd9a/`, 공급자 기록 `runtime/model-logs/host-selector-Jwy6E4-ocr.json`.
+- 격리 게이트웨이 `http://127.0.0.1:50166`(`final/qa/run3-f6b1bd9a/state.json`), `/api/health` 200·omo ready. 선택기 루트 `host-selector-Jwy6E4`. 입력은 2차와 같고 `four.pdf`는 이번 코퍼스의 `all.pdf`(sha256 `03dac7e0…f747`). 브라우저는 `aside repl`(1순위), 제 탭만 열고 닫음. 증거 폴더 `final/qa/run3-f6b1bd9a/`, 공급자 기록 `runtime/model-logs/host-selector-Jwy6E4-ocr.json`. (덧붙임, 버그 405: 이 공급자 기록은 QA worktree에만 있었고 커밋되지 않았습니다. 지금은 보통 시험이 이 폴더에 쓰지 않고, QA에서 `ZGW_TEST_EVIDENCE_DIR=.omo/evidence/attachments-293/runtime`을 주면 같은 `model-logs` 폴더에 씁니다.)
 
 | 항목 | 관찰 결과 | 증거 |
 | --- | --- | --- |
