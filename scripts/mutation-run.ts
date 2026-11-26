@@ -145,7 +145,7 @@ async function main(): Promise<number> {
 		return 1;
 	}
 	await acquireLock();
-	// Bug 339: each file runs with its own TMPDIR, so it cannot find the engine cache of os.tmpdir(); pass the built one.
+	// Bug 339: pass the built engine, so the files (each with its own TMPDIR) do not look it up themselves.
 	if (needsContractEngine(process.env)) {
 		process.env.ZGW_OMO_BIN = await buildContractEngine();
 		console.log(`MUTATION_RUN contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);
