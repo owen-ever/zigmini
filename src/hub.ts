@@ -3519,6 +3519,23 @@ export class Hub {
 		}
 	}
 
+	/** Bug 453: the requests of `pending` (the engine's waiting questions and dialogs) that have no open card in the gateway. */
+	uncardedRequests(owner: ScopedUiOwner, pending: readonly OmoEvent[]): string[] {
+		const bound = this.isCurrentScopedUiOwner(owner);
+		return pending.flatMap((frame) => {
+			if (typeof frame.id !== "string") return [];
+			const actionId = scopedActionId(owner.scope, frame.id);
+			const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));
+			return carded ? [] : [frame.id];
+		});
+	}
+
+	/** Bug 453: interrupting a work ends its open dialogs in the engine and in the inbox, as stopping main does for main's. */
+	cancelScopedDialogs(owner: ScopedUiOwner): void {
+		if (!this.isCurrentScopedUiOwner(owner)) return;
+		this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.userStopped));
+	}
+
 	/** ids of question cards in the conversation history that have no action.resolved yet. */
 	private openQuestionCards(conv: string, scope: string): Set<string> {
 		const open = new Set<string>();
