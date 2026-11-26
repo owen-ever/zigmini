@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 3,
+	revision: 5,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -47,8 +47,9 @@ const PINNED = {
 		"omo-5.1.79-settle-order.patch": "1919a53e5d9fdb415211392689ac7f2d14526885a1b4d689c9cd068a35831a2e",
 		"omo-5.1.79-restart-contract.patch": "827f7200e617e2dc8ef196fc90184a4ddb85fcf5e3cd485677dc50c60751c974",
 		"omo-5.1.79-init-deep-advisor.patch": "97fa47314636c421272133d06b329db17a8b190ba5653096d71d443f029d42de",
+		"omo-5.1.79-compile-cache-env.patch": "1b0da7e3049c2a05cfa64ac064d27b29e2147f829335fb8ad0ddccc8d3459c22",
 	} as Record<string, string>,
-	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js"],
+	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js"],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */
 const BUILD = engineBuildId(PIN, PINNED.revision);
