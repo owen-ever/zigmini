@@ -250,13 +250,14 @@
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
-| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
+| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 조사 중단(운영자 결정) | 미정 | 미배정 |
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 수정 완료·배포 대기 | 미정 | 작업 9cb33c88 |
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 수정 완료·배포 대기 | 미정 | 작업 e9b1f4d2 |
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
+| 459 | [Stop·Resume을 빠르게 두 번 하면 두 번째 Resume이 보류를 풀지 않고도 `resumed: true`로 답해 하위 작업이 멈춤](#459-stopresume을-빠르게-두-번-하면-두-번째-resume이-보류를-풀지-않고도-resumed-true로-답해-하위-작업이-멈춤) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -939,6 +940,46 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** GitHub Actions run 45752932742의 unit job(139684750099)과 contract job(139684750433) 로그, run 43415697999의 unit job 로그, run 39066171900(모두 `gh run view`로 읽기만 함, 2026-11-26 KST). 위 파일:줄(커밋 `9e7ea02a`, origin/dev `f1727a7b`). 조사 작업 `76e34a3c`의 보고서 `.omo/research/linux-support-20261126/report.md`(git 무시 대상, 커밋하지 않음).
 
+### 459. Stop·Resume을 빠르게 두 번 하면 두 번째 Resume이 보류를 풀지 않고도 `resumed: true`로 답해 하위 작업이 멈춤
+
+- **발견:** 2026-11-26 22:18 KST. 버그 448 수정 작업 `05933237`이 사고 순서를 격리 계약 시험으로 재현하다가 찾았습니다. 기록 작업 `0653d7b9`가 엔진 원본으로 코드 흐름을 다시 확인했습니다. 운영자는 아직 모릅니다.
+- **재현 순서(확인됨, 격리 계약 시험):** 고치기 전 엔진 5.1.79-zgw.3, 하위 작업 `execution_mode: process`.
+  1. 하위 작업이 모델을 부르는 동안 부모를 Stop 합니다.
+  2. 부모를 Resume 합니다.
+  3. 하위 작업이 압축을 시작합니다. 시험은 요약 요청을 붙잡아 둡니다.
+  4. 부모를 다시 Stop 합니다.
+  5. 부모를 다시 Resume 합니다.
+- **증상(확인됨, 증거 로그):** 시각은 KST입니다. 보류 기록은 부모 세션의 `session-hold` 항목입니다.
+
+  | 시각 | 단계 | 부모 보류 기록 | Resume 응답 |
+  | --- | --- | --- | --- |
+  | 22:16:22.012 / .015 | 첫 Stop | `session_hold:1`(pauseSeq 1), `run_fence:task:<하위 작업>`(pauseSeq 2) 추가 | |
+  | 22:16:22.034 | 첫 Resume | 두 보류 해제(`cause: resume_session`) | `{resumed: true, pauseSeq: 2, turnStarted: true}` |
+  | 22:16:22.058 / .059 | 두 번째 Stop | `session_hold:3`(pauseSeq 3), `run_fence`(pauseSeq 4) 추가 | |
+  | (기록 없음) | 두 번째 Resume | 해제 기록 없음 | `{resumed: true, pauseSeq: 4, turnStarted: true}` |
+  | 22:17:52.153 | 세 번째 Resume(약 90초 뒤, 같은 요청) | 두 보류 해제 | `{resumed: true, pauseSeq: 4, turnStarted: true}` |
+
+  - 두 번째 Resume 뒤에도 부모 보류와 run 펜스가 남았습니다. 하위 작업은 풀리지 않았고, 부모의 하위 작업 기록은 `paused`로 남았습니다. 그동안 `task_send`는 거부가 아니라 `kind: "held"`(pause_seq 3)로 돌아왔습니다.
+  - 모든 Resume 응답이 `resumed: true`입니다. 부르는 쪽은 두 번째 Resume이 아무것도 풀지 않은 것을 알 수 없습니다.
+- **원인:**
+  - 확인됨(코드 흐름, 엔진 원본 읽기만): Stop 뒤 부모의 Resume은 `core/agent-session.js`의 `_resumeOnce`가 `_resumeAfterStop`을 부르고, `_resumeAfterStop`은 `core/engine-turn-hold.js`의 `releaseAll("resume_session")`을 부릅니다.
+  - 확인됨(코드 흐름): `releaseAll`은 `releaseBarrier`가 true이면 아무것도 풀지 않고 빈 객체를 돌려줍니다(`engine-turn-hold.js:215-218`). `releaseBarrier`는 `releaseAll`이 풀 때 true가 됩니다(`:222`). 그 재개 차례의 마무리(`abandonRelease`, `rejectInput`, `finish`)에서만 false가 됩니다(`:231`, `:238`, `:262`). 그래서 직전 재개 차례가 끝나기 전에 온 Resume은 보류를 풀지 못합니다.
+  - 확인됨(코드 흐름): `_resumeAfterStop`은 `releaseAll`의 결과를 보지 않고 재개 차례를 시작합니다(`agent-session.js:6306-6309`). `_resumeOnce`는 그 결과를 `{resumed: true, turnStarted}`로 답합니다(`:6268-6273`). 풀지 못한 Resume도 성공으로 답하는 이유입니다.
+  - 확인됨(기록과 코드): 보류 해제는 늘 `release()`가 `session-hold` `op: "release"` 기록을 남깁니다(`engine-turn-hold.js:160-172`). 두 번째 Resume에는 이 기록이 없고, 그때 `session_hold:3`이 남아 있었습니다. 응답의 `turnStarted: true`와 `deliveredNotices: 0`은 `_resumeAfterStop` 갈래에서만 나옵니다(다른 갈래는 `turnStarted`가 `deliveredNotices > 0`이거나 false). 그래서 두 번째 Resume은 `releaseAll`의 `releaseBarrier` 갈래로 빈 해제를 했습니다.
+  - 추정: 두 번째 Stop은 첫 해제 24ms 뒤에 왔습니다. 첫 재개 차례의 마무리가 두 번째 Resume보다 늦게 끝났다고 봅니다. 마무리 시각은 기록에 없어서 확인하지 못했습니다. 세 번째 Resume이 두 보류를 풀었으므로, 그때는 `releaseBarrier`가 내려가 있었습니다.
+  - 확인됨(파일 비교): `core/engine-turn-hold.js`는 5.1.79 원본과 5.1.79-zgw.3이 같은 파일입니다. 448 rev 4 패치(`host/omo-check/patches/omo-5.1.79-run-resume-deferred-turn.patch`, 448 단위 브랜치 커밋 `50b6be3e`에만 있음)는 `omo-ai/plugin/extensions/omo-task.js`만 바꿉니다. 그래서 고친 엔진(zgw.4)도 이 흐름이 같습니다. 고친 엔진의 같은 재현(`e2e-after-repause.txt`)도 끝 상태 `paused`, `task_send` `held`로 같은 시험에서 실패했습니다.
+- **버그 448과의 관계(기록 대조로 확인됨):** 448 사고에서는 하위 작업의 상속 보류 해제(`run_resume`)가 두 번 일어났고, `task_send`는 "paused and can no longer be continued"로 거부됐습니다. 이 재현에서는 부모 보류 자체가 풀리지 않고, `task_send`는 `held`입니다. 그래서 448 사고의 원인이 아닌 별도 결함으로 적습니다. 448 항목에 이 항목을 가리키는 줄을 넣었습니다.
+- **영향 범위:** 부모 세션에서 Stop과 Resume을 빠르게 두 번 하면(두 번째 Resume이 첫 재개 차례가 끝나기 전에 오면) 하위 작업이 멈춥니다. 사용자의 Stop 흐름과 무중단 업데이트 흐름(부모를 다시 열 때 보류와 run 펜스로 하위 작업을 멈추고 Resume으로 푸는 흐름)에서 생길 수 있습니다(추정, 운영 발생 기록은 아직 없음). 생기면 하위 작업은 다음 Resume까지 멈추고, 부모 기록은 `paused`, `task_send`는 `held`입니다. Resume이 성공으로 답하므로 부르는 쪽(게이트웨이, 사람)은 다시 Resume해야 한다는 것을 모릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보(결정 아님):**
+  1. 엔진: `releaseAll`이 `releaseBarrier` 때문에 풀지 못하면, 직전 재개 차례의 마무리 뒤에 해제를 이어 붙입니다.
+  2. 엔진: 풀지 못한 Resume은 `resumed: false`와 이유로 답합니다. 부르는 쪽은 그 답을 보고 다시 시도합니다.
+  3. 재현: 위 5단계로 고치기 전 실패를 보이고, 고친 뒤 두 번째 Resume의 해제 기록과 하위 작업의 끝을 확인합니다. 엔진 패치는 `host/omo-check/patches` 절차를 따릅니다.
+- **근거:**
+  - 엔진 원본(읽기만): `~/.zigmini/omo/5.1.79/node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js:160-172`(`release`), `:215-226`(`releaseAll`), `:231`, `:238`, `:262`(`releaseBarrier = false`); `core/agent-session.js:6232-6304`(`_resumeOnce`), `:6306-6320`(`_resumeAfterStop`). 5.1.79-zgw.3에서는 `agent-session.js:6477`(`_resumeOnce`), `:6551-6553`(`_resumeAfterStop`)이고, `engine-turn-hold.js`는 같은 파일입니다.
+  - 증거(448 작업이 커밋함): `.omo/evidence/bug448-05933237/e2e-before-repause-diag.txt`(고치기 전, `RESUME448_EVIDENCE` 줄의 `firstResume`·`secondResume`·`thirdResume`·`send`·`parentEntries`), `e2e-after-repause.txt`(고친 엔진, 끝 상태와 `send`). [버그 448](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함)의 재현 조사 표도 이 순서를 적습니다.
+  - 재현 시험: 448 단위 브랜치 `fix/bug448-paused-child-resume-05933237`(커밋 `50b6be3e`)의 `test/contract/run-resume-deferred-turn.contract.test.ts`("a second Stop while the resumed child compacts ..."). dev에는 없습니다.
+
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
 - **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
@@ -987,8 +1028,25 @@
   - 추정: 다른 후보는 재개 중 기록 변경입니다. st_01a21434 task 로그의 두 번째 `paused`/`rpc_detached`와 `suspended quit`은 부모 세션 종료(quit)가 자식을 다시 떼어 낸 흔적입니다. 이것이 `resumePausedTask`의 재확인("paused task changed while resuming")을 실패시켰을 수 있습니다.
   - 정상 기준과 갈라지는 곳(확인됨, 기록): 개선 77의 0단계 실험 E3(엔진 5.1.30-zgw, `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`)은 "부모 park 동안 자식이 running/resident로 계속 돌고 B에서 끝 알림을 받음"만 확인했습니다. 부모를 다시 열 때 `unattended` 보류와 run 펜스로 자식을 일시정지했다가 run Resume으로 푸는 흐름은 E3에 없습니다. 이번에는 다시 연 부모가 이 흐름을 탔고, 그 안에서 갈라졌습니다.
   - 모름: 첫 재개 실패의 실제 오류. 격리 환경에서 재현하지 않았습니다.
+- **재현 조사(작업 05933237, 2026-11-26, 운영자 결정으로 중단):**
+  - 시험과 보존 위치: 계약 시험 `test/contract/run-resume-deferred-turn.contract.test.ts`와 가짜 모델 `test/fixtures/run-resume-model.ts`는 단위 브랜치 `fix/bug448-paused-child-resume-05933237`(커밋 50b6be3e)에만 있습니다. dev에는 넣지 않았습니다. 고치기 전 엔진은 dev의 manifest revision 3 빌드(5.1.79-zgw.3)입니다. 실행 기록은 `.omo/evidence/bug448-05933237/`에 있습니다.
+  - 확인됨(엔진 코드, `e2e-output.txt`): `omo-task.js`의 내장 하위 에이전트 7개(explore, librarian 등)는 `executionMode: "in-process"`로 고정돼 있습니다. 엔진은 이 값을 자동 판정보다 먼저 써서, 계약 하네스의 explore 자식은 in-process로만 떴습니다. category 하위 작업은 고정값이 없어 자동 판정으로 host-session(`execution_mode: process`)이 됩니다. 시험은 `category: "quick"`으로 띄우고, 시험 전용 하네스 옵션 `omoConfig`로 엔진 시작 전에 `omo.json`에 category 모델을 씁니다. 하네스 호스트는 `session_context`와 `generation_handoff`를 알립니다(`e2e-protocol.txt`).
+  - 시험한 순서와 결과(확인됨, host-session 자식, 고치기 전 엔진):
+
+    | 순서 | 결과 | 사고 증상(거부, 부모 기록만 paused) | 근거 |
+    | --- | --- | --- | --- |
+    | Stop → Resume, 재개 직후 자식 압축 | 압축 동안 `paused`, 압축 뒤 `completed`, task_send 이어짐(`revived`) | 없음 | `e2e-before.txt` |
+    | 위와 같고, 압축 중 부모를 다른 연결에서 다시 엶 | 같음 | 없음 | `e2e-before.txt` |
+    | 압축 중 두 번째 Stop, 첫 재개 차례가 끝나기 전 두 번째 Resume | 두 번째 Resume이 보류를 풀지 않고 `resumed: true`로 답함, 기록 90초 넘게 `paused`, task_send `held`, 세 번째 Resume이 풂 | 다름(거부 아님) → 버그 459 | `e2e-before-repause-diag.txt`, `e2e-before-repause.txt`, `e2e-after-repause.txt` |
+    | 압축 중 두 번째 Stop, 첫 재개 차례가 끝난 뒤 두 번째 Resume(자식 보류 두 번 해제, 압축 다시 시작) | `completed`, task_send 이어짐 | 없음 | `e2e-before-late.txt` |
+    | 보통 재개(압축 없음) | `completed`, task_send 이어짐 | 없음 | `e2e-before.txt` |
+
+    in-process 자식으로 돌린 앞선 시험도 압축 동안만 `paused`였고 압축 뒤 `completed`였습니다.
+  - 확인됨(코드 흐름과 엔진 코드 재생, 사고 경로로는 미입증): `omo-task.js`의 run pause 감싸개(`YG`와 in-process 감싸개)는 자식이 "풀렸지만 아직 차례 없음"(turnId 없음)으로 답하면 "다른 보류가 살아 있음"과 같게 보고, 부모 기록을 `paused`로 둡니다. 단위 브랜치의 엔진 패치 후보(manifest revision 4, `omo-5.1.79-run-resume-deferred-turn.patch`)가 이 잠재 결함을 막고, 가드 시험으로 확인했습니다. 하지만 끝에서 끝 시험에서는 이 경로가 일어나지 않았고, revision 4 엔진에서도 결과가 같았습니다. 사고가 이 경로를 탔다는 입증은 없습니다.
+  - 추정: 사고와 시험의 남은 차이는 세대 교체입니다. 사고 때는 게이트웨이 세대 교체(옛 세대 배수, 새 세대에서 부모 다시 열기)와 옛 엔진(5.1.79-zgw)의 호스트 데몬이 자식을 들고 있는 상태가 겹쳤습니다. 시험은 한 호스트 안에서만 돌았습니다.
+  - 다음에 이어 갈 방법: 단위 브랜치의 시험에 세대 교체를 넣습니다. generation-handoff 계약 시험처럼 슬롯 a에서 부모와 category 자식을 띄우고, 자식 압축 중에 슬롯 b를 승격하고 a를 배수한 뒤 b에서 부모를 다시 엽니다. 판정은 사고 증상(task_send 거부, 자식은 풀렸는데 부모 기록만 `paused`)으로 합니다.
 - **영향 범위:** 무중단 업데이트로 부모가 park되고 다시 열릴 때 돌고 있던 host-session 하위 작업. 재개 직후 압축처럼 재개 차례를 늦추는 일이 있으면 생길 수 있습니다(추정). 생기면 부모는 그 하위 작업에 지시를 보내지 못하고 끝 알림도 받지 못합니다. 자식은 따로 돌아 끝나지만 결과를 넘기지 못합니다. 작업은 새 하위 작업을 띄워 이어 가야 하고, 그동안의 비용과 시간이 듭니다. `task_output`은 "resuming (run_paused)"라고 보여 주지만 실제로는 다시 이어지지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 조사 중단(운영자 결정, 2026-11-26). 원인을 입증하지 못해 고친 코드는 dev에 넣지 않았습니다.
 - **고칠 방향 후보:**
   1. 엔진(senpi-task): `resume_for_run`이 `not_held`를 돌려주고 부모 기록이 아직 `paused`이면, 자식의 실제 상태를 읽어 이미 풀린 자식을 `unpause`로 받아들입니다. 또는 자식이 같은 `resumeId`로 이미 푼 경우 `released: true`를 다시 돌려주게 합니다(같은 Resume을 두 번 받아도 같은 결과).
   2. 엔진: run Resume 실패 이유를 세션 로그에 남기고, 첫 `lostReason`을 덮어쓰지 않습니다.
@@ -1000,6 +1058,7 @@
   - 기록: main 체크아웃의 `.omo/senpi-task/tasks/st_01a21434.json`, `tasks/st_01a21433.json`, `logs/st_01a21434.jsonl`, `logs/st_01a21433.jsonl`, `pause/01a1f7e7-3178-7072-b548-ceee896b5433.json`, 두 자식 세션 파일(`children/st_01a2143{3,4}/sessions/...`).
   - 부모 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-25T22:38:52~22:41:16Z), `~/.omo/agent/logs/session.log`(22:38:58.409Z `compaction_start`), `~/.zigmini/logs/updater.log:194-208`, `~/.zigmini/logs/gateway.log:67114-67121`(07:39:28~29 `open_session`).
   - 정상 기준: `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`, `.omo/plans/gateway-zero-downtime-upgrade.md:76`.
+- **버그 459와의 관계:** 448 수정 작업 `05933237`이 재현 중에 찾은 다른 엔진 결함(두 번째 Resume이 부모 보류를 풀지 않고 `resumed: true`로 답함)은 이 사고의 원인이 아닙니다. [버그 459](#459-stopresume을-빠르게-두-번-하면-두-번째-resume이-보류를-풀지-않고도-resumed-true로-답해-하위-작업이-멈춤)로 따로 적었습니다.
 
 ### 450. 시험이 만든 임시 폴더를 실제 휴지통(`~/.Trash`)으로 옮겨, test:all 한 번에 약 7.4GiB·파일 32만 개가 휴지통에 쌓임
 
