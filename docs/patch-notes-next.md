@@ -247,6 +247,7 @@
 | 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
 | 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 미착수 | 미정 | 미배정 |
+| 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -956,6 +957,23 @@
 - **고칠 방향 후보:** 잠금 코드를 빼고 heavy 슬롯만 씁니다. 슬롯 밖에서 부르면 heavy 슬롯을 잡게 하거나 안내합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(작업 `665a4559` 브랜치, origin/dev `3f3cff00` 포함), `AGENTS.md`의 heavy 명령 규칙.
+
+### 454. contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨
+
+- **발견:** 2026-11-26 KST, 작업 `665a4559`(버그 405 이어받기)의 최종 `test:all`(커밋 `e85bb6c6`, origin/dev `3f3cff00` 포함). 운영자는 아직 모릅니다.
+- **증상(확인됨):** contract 공유 묶음(101개 파일)에서 `test/contract/agent-collaboration-flow.contract.test.ts`의 Q-06 하나만 실패했습니다(307 pass, 1 fail). 주인이 확인함 경로(`/api/decisions/<id>/answer`, mode `resume`)로 답한 뒤 "A consumed the reply"를 120초 기다리다 시간이 넘었습니다(시험 시간 125.7초). 시험이 남긴 `Q06_FAILURE` 기록은 다음과 같습니다.
+  - 요청 상태: `running` → `waiting_owner` → `running` → `interrupted`. `agent.collaboration.final_reply`는 `state: interrupted`, `reason: result_missing`입니다.
+  - B 대화의 질문 결정은 `needs_review`(`receipt_unknown`)이고, 확인 결정 하나가 `pending`(`agent_tool_migration`)으로 남았습니다.
+  - 가짜 모델 기록: B(actor 1)의 요청은 `phase: request`가 두 번(ordinal 0, 1)이고 `phase: answer`는 없습니다. 재개된 B 턴이 주인의 답을 받은 답 단계로 보이지 않았습니다.
+  - 시험이 모은 오류 목록(`errors`)은 비어 있습니다.
+- **같은 파일 단독 실행(확인됨):** 같은 작업의 트리 `c8719c91`(위 트리와 문서만 다름)에서 이 파일만 heavy test 슬롯으로 돌리면 Q-06은 13.6초에 통과했습니다.
+- **원인:** 확인하지 않았습니다.
+  - 확인됨(코드): `src/decisions.ts:376-379`의 `dispatch()`는 보낸 작업(협업 대화 깨우기 `dispatchCollaboration`)이 실패하면 결정을 `receipt_unknown`으로 돌립니다. 질문 결정이 이 상태이므로 협업 대화 깨우기가 실패했을 가능성이 있습니다. 실패 이유는 기록에 없습니다.
+  - 추정: 같은 맥에서 다른 작업의 전체 시험이 돌던 부하에서 재개 순서가 바뀌어, B의 재개 턴이 답 없이 시작됐을 수 있습니다. 단독 실행 한 번의 통과만으로는 시간 한도 문제(버그 270 유형)로 정하지 않습니다. 상태가 `interrupted`로 끝나는 것은 느림만으로 설명되지 않습니다.
+- **영향 범위(추정):** 이 시험이 실패하면 `test:all`이 실패해 dev 머지가 늦어집니다. 같은 경쟁이 제품 코드에 있다면, 운영에서도 협업 요청이 주인의 답 뒤에 결과 없이 `interrupted`로 끝날 수 있습니다. 운영에서 본 사례는 아직 없습니다.
+- **고칠 방향 후보:** 공유 묶음에서 실패를 재현하고, 재개 때 B의 세션에 들어간 입력과 `dispatchCollaboration`의 실패 이유를 기록해 원인을 찾습니다. 시간 민감 목록(`test/timing-sensitive.json`)에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`.
 
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
