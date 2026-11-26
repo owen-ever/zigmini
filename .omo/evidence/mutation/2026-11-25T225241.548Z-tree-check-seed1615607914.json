@@ -1,0 +1,187 @@
+{
+  "target": "bug 405 scripts/tree-check.ts",
+  "seed": 1615607914,
+  "count": 16,
+  "candidates": 38,
+  "excluded": {},
+  "ms": 1640,
+  "results": [
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#if (command !== 0) return command;",
+      "file": "scripts/tree-check.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (command !== 0) return command;",
+      "after": "",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return snapshot(parseStatus(out), (path) => digest(root, path));",
+      "file": "scripts/tree-check.ts",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\treturn snapshot(parseStatus(out), (path) => digest(root, path));",
+      "after": "",
+      "killedBy": "a snapshot lists changed tracked and new untracked files one by one, not ignored ones, and needs a repository: undefined is not an object (evaluating '(await m.take(root)).size')",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#2#return changed.length === 0 ? 0 : 1;",
+      "file": "scripts/tree-check.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\treturn changed.length === 0 ? 0 : 1;",
+      "after": "\treturn changed.length === 0 ? 0 : 2;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#return changed.length === 0 ? 0 : 1;",
+      "file": "scripts/tree-check.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn changed.length === 0 ? 0 : 1;",
+      "after": "\treturn changed.length !== 0 ? 0 : 1;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#if (entry === \"\") continue;",
+      "file": "scripts/tree-check.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry === \"\") continue;",
+      "after": "\t\tif (entry !== \"\") continue;",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#1#rows.push({ code: entry.slice(0, 2), path: entry.slice(3) });",
+      "file": "scripts/tree-check.ts",
+      "line": 24,
+      "operator": "number-shift",
+      "before": "\t\trows.push({ code: entry.slice(0, 2), path: entry.slice(3) });",
+      "after": "\t\trows.push({ code: entry.slice(0, 3), path: entry.slice(3) });",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#if (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "after": "\tif (code === 0) throw new Error(`tree_check_git_failed:${code}:${err.trim()}`);",
+      "killedBy": "a snapshot lists changed tracked and new untracked files one by one, not ignored ones, and needs a repository: tree_check_git_failed:0:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#0#return changed.length === 0 ? 0 : 1;",
+      "file": "scripts/tree-check.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\treturn changed.length === 0 ? 0 : 1;",
+      "after": "\treturn changed.length === 1 ? 0 : 1;",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "scripts/tree-check.ts#equality-flip#0#lines.push(changed.length === 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tlines.push(changed.length === 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "after": "\tlines.push(changed.length !== 0 ? \"TREE_CHECK result clean\" : `TREE_CHECK result changed=${changed.length}`);",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return new Map(rows.map((row) => [row.path, `${row.code} ${digest(row.path)}`]));",
+      "file": "scripts/tree-check.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn new Map(rows.map((row) => [row.path, `${row.code} ${digest(row.path)}`]));",
+      "after": "",
+      "killedBy": "a run that adds, removes, restages or rewrites a listed file is a change, an unchanged checkout is not: undefined is not an object (evaluating 'before.keys')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "scripts/tree-check.ts#number-shift#1#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length < 4 || entry[3] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid: M a.ts",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#if (code === \"ENOENT\" || code === \"EISDIR\") return code.toLowerCase();",
+      "file": "scripts/tree-check.ts",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\t\tif (code === \"ENOENT\" || code === \"EISDIR\") return code.toLowerCase();",
+      "after": "",
+      "killedBy": "a file's digest is its sha256, a missing path or a directory has a marker, and another read error fails: ENOENT: no such file or directory, open '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-dsc8fE/zgw-tree-check-BhmkUV/missing'",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return createHash(\"sha256\").update(readFileSync(join(root, path))).digest(\"hex\");",
+      "file": "scripts/tree-check.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\treturn createHash(\"sha256\").update(readFileSync(join(root, path))).digest(\"hex\");",
+      "after": "",
+      "killedBy": "a file's digest is its sha256, a missing path or a directory has a marker, and another read error fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "scripts/tree-check.ts#logical-flip#0#if (code === \"ENOENT\" || code === \"EISDIR\") return code.toLowerCase();",
+      "file": "scripts/tree-check.ts",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\t\tif (code === \"ENOENT\" || code === \"EISDIR\") return code.toLowerCase();",
+      "after": "\t\tif (code === \"ENOENT\" && code === \"EISDIR\") return code.toLowerCase();",
+      "killedBy": "a file's digest is its sha256, a missing path or a directory has a marker, and another read error fails: ENOENT: no such file or directory, open '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-lVZaLX/zgw-tree-check-zhRCjf/missing'",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "scripts/tree-check.ts#relational-flip#0#if (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "file": "scripts/tree-check.ts",
+      "line": 23,
+      "operator": "relational-flip",
+      "before": "\t\tif (entry.length < 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "after": "\t\tif (entry.length <= 4 || entry[2] !== \" \") throw new Error(`tree_check_status_invalid:${entry}`);",
+      "killedBy": "status rows keep the two letters and the whole path, and a malformed row fails: tree_check_status_invalid:?? b",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/tree-check.ts#statement-deletion#0#return lines;",
+      "file": "scripts/tree-check.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\treturn lines;",
+      "after": "",
+      "killedBy": "the report names every changed path with its state before and after, and only a clean passing run exits 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}
