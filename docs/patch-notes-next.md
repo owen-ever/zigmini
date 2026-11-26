@@ -256,6 +256,7 @@
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 미착수 | 미정 | 미배정 |
+| 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -889,6 +890,50 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 원인 조사 작업 `6c514121` 보고; `src/engine/omo-ai.ts:68`, `src/model-accounts.ts:7-9`; 운영 엔진 `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/`의 `core/extensions/builtin/index.js:58`, `core/extensions/builtin/tps.js:43`·`:128`, `core/generated-shim-banner.js`, `core/resource-loader.js:138-139`·`:267-275`·`:637-640`, `modes/rpc/host-supervisor-entry.js:65-66`; 전역 senpi 2026.11.18-3의 `dist/core/extensions/builtin/tps.js`(발신 코드 0건, `:96`); shim 파일 `~/.omo/agent/extensions/tps.js`(수정 2026-10-04 20:55); 개선 183 항목.
 
+### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
+
+- **발견:** 2026-11-26 KST. 운영자가 "리눅스 지원 검토해"를 지시했고, 조사 작업 `76e34a3c`가 원인을 찾았습니다. 기록 작업 `5648e188`이 CI 로그와 코드로 숫자와 위치를 다시 확인했습니다. 운영자는 이 원인을 몰랐습니다.
+- **증상(확인됨, GitHub Actions run 45752932742, `ubuntu-latest`, 2026-11-26 13:05 KST, 브랜치 `release/1.3.0-beta` 커밋 `9e7ea02a`):**
+  - unit job이 실패했습니다. 공유 묶음(340개 파일)은 5,412 통과, 78 실패입니다. 단독으로 돌리는 파일 2개가 실패했습니다(3건, 1건). 실패한 시험 이름은 모두 81개입니다.
+  - contract job은 30분 상한(`.github/workflows/ci.yml:39`의 `timeout-minutes: 30`)에서 취소됐습니다(04:05:09Z~04:35:23Z). 취소 전까지 요약 줄 합계는 255 통과, 67 실패이고, 실패한 시험 이름은 60개입니다.
+  - android job은 통과했습니다.
+  - 로그의 오류 문자열(줄 수)과 그 오류로 실패한 시험 수입니다. 시험 수는 각 시험의 첫 실패 출력에서 셉니다. 한 시험에 여러 문자열이 있으면 표의 위쪽 줄에 셉니다.
+
+    | 오류 문자열 | unit 줄 | unit 시험 | contract 줄 | contract 시험 |
+    | --- | --- | --- | --- | --- |
+    | `posix_spawn '/usr/bin/trash'`(ENOENT) | 44 | 44 | 37 | 36 |
+    | `private_scan_baseline_missing` | 22 | 8 | 0 | 0 |
+    | `native_reader_unavailable` | 18 | 4 | 0 | 0 |
+    | `CommandLineTools`(python3) | 4 | 2 | 0 | 0 |
+    | `/private/tmp` | 6 | 1 | 0 | 0 |
+    | `invalid option -- 'c'`(`cp -c`) | 0 | 0 | 9 | 6 |
+    | `sandbox-exec` | 2 | 0 | 4 | 2 |
+    | 위 문자열 없음 | | 22 | | 16 |
+
+  - `/usr/bin/trash`는 오류 하나마다 세 줄(코드 줄, ENOENT 줄, `path:` 줄)에 나옵니다. 그래서 문자열이 든 줄은 unit 132줄, contract 111줄이고, ENOENT 줄이 위 표의 44, 37입니다.
+  - 조사 작업 `76e34a3c`의 숫자와 다른 점: 그 보고의 CommandLineTools 2회, `/private/tmp` 1회, sandbox-exec 2회는 위 표의 시험 수와 같습니다. 그 보고의 contract "145 실패"는 위 계산(요약 줄 합계 67, 이름 60)과 맞지 않습니다. 그 계산 방법은 확인하지 않았습니다.
+  - 11-13 CI(run 43415697999, 버그 353이 원인 미확인으로 적은 unit 91개)에도 같은 오류가 있습니다(확인됨). 실패한 시험 이름 91개 중 44개가 `/usr/bin/trash` ENOENT, 8개가 `private_scan_baseline_missing`, 4개가 `native_reader_unavailable`, 2개가 CommandLineTools이고, 33개는 위 문자열이 없습니다.
+  - 마지막 CI 성공은 run 39066171900입니다(main push, 2026-10-17 20:18Z, 커밋 `ed27e4c1`).
+- **원인:**
+  - 확인됨(코드·로그): 가장 큰 실패 묶음은 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부르는 것입니다. 우분투에는 이 명령이 없습니다. 그래서 `Bun.spawn`이 `ENOENT`로 실패하고, 정리 단계의 오류로 그 시험이 실패합니다. 커밋 `9e7ea02a`의 시험 코드에는 이런 호출이 41곳(36개 파일) 있습니다. 예: `test/fixtures/agent-collaboration-gaps-rig.ts:74`(`cleanupRoot`), `test/unit/hub-collaboration-closed.guards.ts:38`(`finally`). `test/unit/housekeeping-api.test.ts:26`과 `test/unit/housekeeping-engine.test.ts:16-17`은 `existsSync`로 먼저 확인합니다.
+  - 확인됨(코드): origin/dev(`f1727a7b`)에서는 버그 450 수정(dev 머지 `9114edd4`)이 이 호출을 시험 도우미 `test/fixtures/owned-temp.ts`(임시 루트 안에서 `rmSync`로 지움)로 바꿨습니다. 시험 코드에 남은 직접 호출은 수동 브라우저 QA 도우미 `test/fixtures/agent-collaboration-web-qa.ts:495` 하나입니다. 가드 시험 `test/unit/no-real-trash.test.ts:25`가 이 파일을 예외로 둡니다. `src/housekeeping/trash.ts:11`의 `/usr/bin/trash`는 제품 경로입니다. run 45752932742의 커밋 `9e7ea02a`에는 버그 450 수정이 없습니다(`git merge-base --is-ancestor`로 확인).
+  - 추정: 버그 450 수정이 든 dev에서는 이 묶음(unit 44, contract 36)이 우분투 CI에서도 없어집니다. CI를 다시 돌리지 않았으므로(GitHub Actions 과금 금지) 확인하지 않았습니다. contract job은 취소 전에 다 돌지 못했으므로, 남은 시험의 실패 여부도 모릅니다.
+  - 확인됨(로그): 나머지 실패에도 macOS 전용 전제가 있습니다. 확인한 위치만 씁니다(origin/dev 기준).
+    - `cp -cR`(contract 6개): 버그 353. `test/fixtures/agent-tool-engine.ts:44`.
+    - CommandLineTools python3(unit 2개)와 `/usr/bin/sandbox-exec`(contract 2개): `test/contract/harness.ts:399,453`, `test/fixtures/attachments/runtime/live-q03-spawn.ts:51,94`.
+    - `private_scan_baseline_missing`(unit 8개): CI 기계에 보안 기준 파일이 없습니다. 버그 278과의 관계는 확인하지 않았습니다.
+    - 위 문자열이 없는 실패의 오류: `zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다`(버그 392 가드), `'linux' !== 'darwin'` 단언(F16 계약 시험 2개), `fixture_source_sha_unavailable`(T1 계약 시험 3개), 저장소 개인정보 검사 3개, voice-host 동시 apply 1개. 개인정보 검사는 버그 279, voice-host는 버그 280과 같은 실패로 봅니다(추정). 문서 읽기(native reader) 시험과 `fixture_source_sha_unavailable`의 원인은 확인하지 않았습니다.
+- **버그 353과의 관계:** 353의 주원인은 `cp -c`(contract)입니다. 이 항목의 주원인(`/usr/bin/trash`)과 다르므로 새 번호로 적습니다. 353이 원인 미확인으로 남긴 unit 91개 중 44개는 이 항목의 원인입니다(위 11-13 CI 확인). 353 항목에 이 항목을 가리키는 줄을 넣었습니다.
+- **버그 450과의 관계:** 450은 같은 정리 코드가 운영자의 휴지통을 채운 문제입니다. 450 수정이 이 항목의 주원인 코드도 바꿨습니다. 우분투 CI에서 이 묶음이 없어졌는지는 아직 확인하지 않았습니다.
+- **영향 범위:** 제품 동작 영향은 없습니다. 지금 게이트웨이 배포 절차는 CI 결과를 쓰지 않습니다(2026-11-20 운영자 결정). 그래서 영향은 두 가지입니다. dev→main PR의 CI가 늘 실패로 보입니다. 향후 리눅스 지원을 하려면 리눅스에서 시험을 돌릴 수 없습니다.
+- **고칠 방향 후보:**
+  1. 버그 450 수정이 든 dev로 CI를 한 번 돌려 남은 실패를 다시 셉니다(수동 실행, 운영자 허가 필요).
+  2. 시험 정리 코드는 `test/fixtures/owned-temp.ts`나 `src/housekeeping/trash.ts` 같은 공용 경로만 쓰게 합니다. 가드 시험 `test/unit/no-real-trash.test.ts`가 직접 호출을 막는 것을 유지합니다.
+  3. 남은 macOS 전용 시험(`cp -c`, `sandbox-exec`, CommandLineTools python3, native reader, arm64 검사, darwin 단언)은 맥 전용 시험으로 구분합니다. 리눅스에서는 이유를 표시하고 건너뛰거나, 플랫폼에 맞는 대체 경로를 씁니다(예: `cp -cR` 대신 그 플랫폼의 복사).
+  4. CI 기계에 보안 기준이 없을 때의 동작은 버그 278과 함께 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** GitHub Actions run 45752932742의 unit job(139684750099)과 contract job(139684750433) 로그, run 43415697999의 unit job 로그, run 39066171900(모두 `gh run view`로 읽기만 함, 2026-11-26 KST). 위 파일:줄(커밋 `9e7ea02a`, origin/dev `f1727a7b`). 조사 작업 `76e34a3c`의 보고서 `.omo/research/linux-support-20261126/report.md`(git 무시 대상, 커밋하지 않음).
+
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
 - **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
@@ -1240,6 +1285,7 @@
 - **원인(확인됨, 코드·로그):** 시험 도구 `buildEngineClone`(`test/fixtures/agent-tool-engine.ts:43`)이 엔진을 `cp -cR`로 복사합니다. `-c`는 macOS cp의 APFS 복제 옵션입니다. GitHub CI의 Linux(GNU cp)에는 이 옵션이 없어서 cp가 바로 실패하고, 시험은 엔진을 만들기 전에 끝납니다. 같은 `cp -cR`를 `test/mutation/attachment-engine.test.ts:98`도 씁니다. 이 뮤테이션 시험은 CI의 기본 job에서 돌지 않으므로 이번 실패와는 관계가 없습니다. CI 뮤테이션 job(수동 실행)에서 같은 오류가 나는지는 확인하지 않았습니다.
 - **영향 범위:** 제품 동작 영향은 없습니다. GitHub CI의 contract job이 이 시험 도구를 쓰는 시험마다 실패합니다.
 - **관련 사실(확인됨, 원인 미확인):** 같은 CI들의 unit job에서 시험 91개가 실패합니다. 세 실행(43415697999, 43419102450, 43343905327)의 실패 이름 91개가 모두 같습니다. 이 91개를 한데 적은 항목은 이 노트에 없습니다. CI에서만 나는 unit 실패의 기존 기록은 버그 278~280입니다. 91개의 원인은 확인하지 않았습니다.
+- **추가 확인(2026-11-26):** 위 91개 중 44개는 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 불러 우분투에서 ENOENT로 실패한 것입니다(run 43415697999 로그로 확인). 자세한 내용은 [버그 458](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름)입니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 1.1.0-beta.4 배포 작업) / 미정 / 미착수.
 - **근거:** `test/fixtures/agent-tool-engine.ts:43`(dev fad22c01), `test/mutation/attachment-engine.test.ts:98`, GitHub Actions 실행 43415697999·43419102450·43343905327의 contract job 실패 로그(`engine_clone_failed:cp: invalid option -- 'c'`)와 unit job 실패 로그.
 
