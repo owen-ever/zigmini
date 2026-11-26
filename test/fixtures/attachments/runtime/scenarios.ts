@@ -1,9 +1,10 @@
 import { strict as assert } from "node:assert";
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync, linkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { $ } from "bun";
 import { ledger, RuntimeWorld, safe, sha, type Route, type StartOptions } from "./world.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export type Outcome = { status: "passed"; proof: Record<string, unknown> } | { status: "failed" | "unexercised"; reason: string; proof?: Record<string, unknown> };
 export type Trace = (row: Record<string, unknown>) => void;
@@ -114,9 +115,8 @@ async function buildCorpus(): Promise<string> {
 }
 export function releaseCorpus(): void {
 	if (!corpusRoot || process.env.ATTACHMENT_KEEP_CORPUS === "1") return;
-	const destination = join(homedir(), ".Trash", `${basename(corpusRoot)}-${Date.now()}`);
-	renameSync(corpusRoot, destination);
-	ledger.resources.push({ kind: "pdf-corpus", path: safe(corpusRoot), state: `trashed:${safe(destination)}` });
+	removeOwnedTemp(corpusRoot);
+	ledger.resources.push({ kind: "pdf-corpus", path: safe(corpusRoot), state: "removed" });
 	corpusRoot = undefined;
 	corpusBuild = undefined;
 }

@@ -1,6 +1,5 @@
 import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { DRAFT, ORIGIN, sha, world, type Modules } from "../fixtures/attachments/api/world.ts";
 
@@ -395,13 +394,23 @@ export const GUARDS = [
 		assert.throws(() => w.store.attachments.discard(w.store.attachments.ownedScope(b.attachmentId, w.principal()), b.attachmentId, q(w, "SELECT revision r FROM attachments WHERE id=?", b.attachmentId).r, w.service.gate), refused("attachment_tombstoned"));
 		await assert.rejects(() => w.send({ attachments: [b.attachmentId] }), refused("attachment_revoked"));
 	}),
-	scenario("Q16 the real macOS Trash receives exactly the owned attachment folder", async w => {
-		const b = await bound(w);
-		revoke(w, b);
-		const receipt: any = await (await cleanup(w, b.attachmentId)).json();
-		assert.equal(receipt.tombstone.trashed, true);
-		assert.equal(existsSync(dir(w, b.attachmentId)), false);
-		assert(statSync(join(homedir(), ".Trash", b.attachmentId)).isDirectory());
+	scenario("Q16 without an injected trash the product Trash command receives exactly the owned attachment folder", async w => {
+		// Bug 450: the product's own trash seam (ZGW_TRASH_BIN) points at a folder in this world, never at the operator's Trash.
+		const bin = join(w.root, "Trash"), program = join(w.root, "fake-trash.sh");
+		mkdirSync(bin);
+		writeFileSync(program, `#!/bin/sh\nexec mv "$1" ${JSON.stringify(bin)}/\n`, { mode: 0o755 });
+		const saved = process.env.ZGW_TRASH_BIN;
+		process.env.ZGW_TRASH_BIN = program;
+		try {
+			const b = await bound(w);
+			revoke(w, b);
+			const receipt: any = await (await cleanup(w, b.attachmentId)).json();
+			assert.equal(receipt.tombstone.trashed, true);
+			assert.equal(existsSync(dir(w, b.attachmentId)), false);
+			assert(statSync(join(bin, b.attachmentId)).isDirectory());
+		} finally {
+			if (saved === undefined) delete process.env.ZGW_TRASH_BIN; else process.env.ZGW_TRASH_BIN = saved;
+		}
 	}),
 	scenario("Q16 housekeeping lists busy counts, never acts on a scan and cleans only selected ids", async (w, m) => {
 		const trash = fakeTrash(w), busy = await bound(w), free = await bound(w, "b.txt");

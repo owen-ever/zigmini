@@ -7,6 +7,7 @@ import * as devices from "../../src/devices.ts";
 import * as enroll from "../../src/enroll.ts";
 import * as store from "../../src/store.ts";
 import { GUARDS } from "./enroll.guards.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
 for (const guard of GUARDS) test(`todo 14 guard: ${guard.name}`, () => guard.run({ enroll, devices, store }));
@@ -65,6 +66,7 @@ beforeAll(async () => {
 			PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: root, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_DATA_DIR: data,
 			ZGW_PORT: String(port), ZGW_LAN_PORT: String(lanPort), ZGW_LAN_HOST: "127.0.0.1",
 			ZGW_OMO_URL: `ws://127.0.0.1:${freePort()}`, ZGW_HEAVY_SLOTS: "off", ZGW_REMINDER_TICK_MS: "3600000",
+			...testTrashEnv(join(root, "test-trash")),
 		},
 	});
 	const { promise, resolve, reject } = Promise.withResolvers<void>();

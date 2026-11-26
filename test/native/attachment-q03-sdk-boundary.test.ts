@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import { ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, realpathSync, renameSync } from "node:fs";
+import { mkdtempSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { installQ03Bindings } from "../fixtures/attachments/runtime/live-q03-bootstrap.ts";
 import { createQ03Relay } from "../fixtures/attachments/runtime/live-q03-relay.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 candidate SDK boundary routes sandboxed child calls through a bounded local relay", async () => {
 	const root = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
@@ -68,6 +69,6 @@ test("Q03 candidate SDK boundary routes sandboxed child calls through a bounded 
 		}
 		if (binding) binding.restore(); else sdk.resetSdkBoundary();
 		relay.close();
-		renameSync(temp, join(home, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 60_000);

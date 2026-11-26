@@ -8,9 +8,9 @@
  * (test/fixtures/agent-tool-aside-model.ts). Every wait is an exact event with a bounded timeout.
  */
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { DecisionService } from "../../src/decisions.ts";
@@ -21,6 +21,7 @@ import { ASIDE_PARAMETERS } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { definition as agentDefinition } from "../fixtures/agent-control.ts";
 import { startHarness } from "./harness.ts";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
@@ -156,7 +157,7 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 			writeFileSync(join(out, preset === "full-access" ? "aside-hold-contract.json" : `aside-hold-contract-${preset}.json`), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts",
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)", evidence }, null, 2)}\n`);
 		}
-		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));
+		removeOwnedTemp(temp);
 	}
 }, 300_000);
 
@@ -256,7 +257,7 @@ async function asideWorld(name: string, tabs: Record<string, string>, scenario: 
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, manifest patches applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
 				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
 		}
-		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));
+		removeOwnedTemp(temp);
 	}
 }
 

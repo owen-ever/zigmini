@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("configured Q03 reports an unverified host as blocked", async () => {
 	const root = mkdtempSync(join(tmpdir(), "q03-cli-block-"));
 	const candidate = join(root, "candidate");
 	const authDirectory = join(root, "not-a-credential");
 	const evidence = join(root, "evidence");
-	const trash = join(homedir(), ".Trash");
 	try {
 		const cli = join(candidate, "node_modules/@code-yeongyu/senpi/dist");
 		mkdirSync(cli, { recursive: true });
@@ -39,7 +39,6 @@ test("configured Q03 reports an unverified host as blocked", async () => {
 		const coverage: unknown = await Bun.file(join(evidence, record, "coverage.json")).json();
 		expect(coverage).toEqual({ Q03: { status: "blocked", reason: "host_network_unverified" } });
 	} finally {
-		mkdirSync(trash, { recursive: true });
-		renameSync(root, join(trash, basename(root)));
+		removeOwnedTemp(root);
 	}
 });

@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import { ChildProcess, spawn as spawnChild } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, copyFileSync, mkdtempSync, realpathSync, renameSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdtempSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createQ03Relay } from "../fixtures/attachments/runtime/live-q03-relay.ts";
 import { restrictQ03Sdk } from "../fixtures/attachments/runtime/live-q03-sdk.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function queryHandle(value: unknown): value is AsyncIterable<unknown> & { close(): void } {
 	return value !== null && typeof value === "object" &&
@@ -122,6 +123,6 @@ test("Q03 actual SDK starts its sandboxed child against a synthetic local provid
 		}
 		relay?.close();
 		if (oldHome === undefined) delete process.env.HOME; else process.env.HOME = oldHome;
-		renameSync(temp, join(actualHome, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 70_000);

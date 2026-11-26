@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { Database } from "bun:sqlite";
 import type { Store } from "../../../../src/store.ts";
 import type { AttachmentAdmission, AttachmentGate, AttachmentScope } from "../../../../src/attachments/types.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const sha = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
 export const scope: AttachmentScope = {
@@ -19,9 +20,8 @@ export type Modules = {
 export function trash(root: string): void {
 	const exact = realpathSync(root);
 	assert(exact.startsWith(`${realpathSync(tmpdir())}/attachment-store-`));
-	const destination = join(homedir(), ".Trash", basename(exact));
-	console.log("ATTACHMENT_CLEANUP", JSON.stringify({ source: exact, destination: `~/.Trash/${basename(exact)}` }));
-	renameSync(exact, destination);
+	console.log("ATTACHMENT_CLEANUP", JSON.stringify({ source: basename(exact), action: "remove" }));
+	removeOwnedTemp(exact);
 }
 export function world(m: Modules, existing?: string) {
 	const root = existing ?? mkdtempSync(join(tmpdir(), "attachment-store-"));

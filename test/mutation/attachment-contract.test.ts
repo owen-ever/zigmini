@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { AssertionError } from "node:assert";
 import { randomInt } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { AUTHORITY_GUARDS as GUARDS, REPAIR_GUARDS, load, MUTATION_REGIONS } from "../unit/attachment-contract.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("attachment schema watchers kill actual extra-field acceptance code mutation", async () => {
 	// Given: the existing local enumerator and a fresh, replayable seed choose one bounded actual-code mutant.
@@ -45,9 +46,8 @@ test("attachment schema watchers kill actual extra-field acceptance code mutatio
 		if (!exact.startsWith(`${realpathSync(tmpdir())}/`) || !basename(exact).startsWith("attachment-contract-mutant-")) {
 			throw new RangeError("attachment_mutation_cleanup_refused");
 		}
-		const trash = join(homedir(), ".Trash", basename(exact));
-		console.log(`ATTACHMENT_CLEANUP ${JSON.stringify({ action: "move-to-trash", source: exact, destination: `~/.Trash/${basename(exact)}` })}`);
-		renameSync(exact, trash);
+		console.log(`ATTACHMENT_CLEANUP ${JSON.stringify({ action: "remove", source: basename(exact) })}`);
+		removeOwnedTemp(exact);
 	}
 }, 10_000);
 
@@ -89,9 +89,8 @@ test("status lifecycle watchers kill null and ready revision source mutations", 
 		} finally {
 			const exact = realpathSync(temp);
 			if (!exact.startsWith(`${realpathSync(tmpdir())}/attachment-contract-mutant-`)) throw new RangeError("mutation_cleanup_refused");
-			const destination = join(homedir(), ".Trash", basename(exact));
-			console.log("ATTACHMENT_CLEANUP", JSON.stringify({ source: exact.replaceAll(homedir(), "~"), destination: `~/.Trash/${basename(exact)}` }));
-			renameSync(exact, destination);
+			console.log("ATTACHMENT_CLEANUP", JSON.stringify({ source: exact.replaceAll(homedir(), "~"), action: "remove" }));
+			removeOwnedTemp(exact);
 		}
 	}
 });

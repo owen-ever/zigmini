@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { startInboxServer, type InboxServer } from "./inbox-server.ts";
-import { moveOwnedTempToTrash } from "./owned-trash.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 /**
  * T18-B7 / F4-B1 / IS-6 / IS-26: real UI, tab-local rejected PUT, real draft storage.
@@ -32,8 +32,8 @@ function artifact(name: string, kind: string, description: string, data: string 
 
 async function trash(root: string) {
 	console.log(`CLEANUP_ROOT ${clean(root)}`);
-	const target = moveOwnedTempToTrash(root);
-	cleanup.push(`Trash ${clean(root)} -> ${clean(target)}`);
+	removeOwnedTemp(root);
+	cleanup.push(`Removed ${clean(root)}`);
 }
 
 // HTTP-shaped setup and storage verification retain curl -i headers, payload and exact argv.
