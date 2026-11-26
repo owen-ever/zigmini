@@ -246,6 +246,7 @@
 | 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 수정 완료·배포 대기 | 미정 | 작업 3400566e |
 | 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
 | 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
+| 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1086,6 +1087,53 @@
   2. 게이트웨이 정리 기능(housekeeping)에 이 캐시 수집기를 더합니다. 크기 상한을 넘거나 오래 읽히지 않은 항목을 후보로 냅니다.
   3. 엔진 패치: 캐시를 엔진이 직접 띄우는 엔진 자식에만 주고, 셸 명령 환경에는 넣지 않습니다. `host/omo-check/patches` 절차를 따릅니다.
 - **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/compile-cache.js:3-16,17-75`, `dist/cli.js:138`, `dist/cli-main.js:24`. 캐시 폴더 파일 목록·크기·시각(2026-11-26 08:52~08:59 KST, 작업 b387dae6 측정), 실행 중 엔진 프로세스 환경(08:4x KST), `com.apple.bsd.dirhelper.plist`. 디스크 정리 작업 8fadee32의 보고(전체 30G, 06:00 뒤 +3.41GiB).
+
+### 453. 엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림
+
+- **발견:** 2026-11-26 11시 KST, main이 발견했습니다. 운영자는 아직 모릅니다. main은 운영자에게 확인함에 없는 카드에 답해 달라고 여러 번 잘못 요청했습니다. 조사는 작업 a219ce64가 했습니다(코드 수정 없음).
+- **증상(확인됨, 운영 1.2.1-beta, 게이트웨이 pid 12440, 엔진 5.1.79-zgw.3):**
+  1. 08:05:49.160 KST bridge가 게이트웨이 연결을 끊었습니다(`~/.zigmini/logs/bridge.log`: `requester b9515263… lost: gateway_frontend_backpressure`). 게이트웨이가 bridge의 프레임을 제때 읽지 않아 bridge의 보낼 버퍼가 상한을 넘었습니다(직전 기록 `frontend backpressure applied: buffered=` 최대 약 16MB, `host/omo-bridge/bridge.ts:165` 상한 8MiB). 08:05:58 KST에 게이트웨이가 연결이 끊긴 것을 기록했습니다(`~/.zigmini/logs/gateway.log`의 `zgw.native_lifecycle` `disconnected`, 연결 세대 1). 08:06:10에 다시 연결을 시작했고(세대 2 `connecting`), 08:06:24에 handshake가 끝났습니다. 같은 때 작업 5개가 `omo_disconnected`가 되었습니다.
+  2. 08:06:32 작업 e3080065의 머지 커밋을 Git 보안검사가 "검사 못 함(`baseline_probe_failed`)"으로 막았습니다. 작업 세션 기록(`~/.zigmini-gateway/omo-agent/sessions/zgw-work-02278ae5….jsonl`) 672행에 보안검사의 작업 보고(`git-guard:…:1795647992087`)가 있고, 673행부터 `session-lifecycle`이 `waiting_human`, `waitingOn.human`이 요청 `89c07efa-04d1-4e0c-9740-ed6355f886ce`입니다.
+  3. 게이트웨이에는 이 카드가 없습니다. `zgw_work_get(e3080065)`의 `questions`가 `[]`이고 main의 결정 목록에도 없습니다. `gateway.log`에 `89c07efa`가 없습니다(검색 0건).
+  4. 작업은 11:40까지 같은 상태였습니다. 그동안 머지 예고·정보 지시 8개가 엔진에 `queued`로 쌓였습니다(세션 기록 675~713행).
+  5. 11:40 main이 `zgw_work_cancel`(mode `interrupt`)로 차례를 끊고 이어 가기 지시를 보냈습니다. interrupt(명령 16)의 결과는 `turn_aborted_cleanup_unconfirmed`였습니다(main 확인). 그 뒤에도 풀리지 않았습니다. 세션 기록 714행(11:40:37, lifecycle seq 87)도 `waiting_human` `89c07efa`, `interrupted: false`, `runActive: true`이고, 11:48까지 새 기록이 없습니다(main과 이 기록 작업이 따로 확인). 다음 지시(명령 17)는 전달 `unknown`, 오류 `ack_timeout`입니다(main 확인).
+  6. 풀 방법이 없어서 main은 11:48에 작업 e3080065를 cooperative cancel하고, 새 작업이 그 브랜치를 이어받게 했습니다. 이 cancel(명령 18)도 전달 `unknown`, 오류 `ack_timeout`입니다. 11:53에도 세션은 `waiting_human`(`89c07efa`, `runActive: true`)이었습니다(main 확인).
+  7. 게이트웨이 상태창은 이 작업을 `running`/`streaming_state`로 보여 줍니다(main 확인, 11:53). 실제 엔진 상태(사람의 답을 기다림)와 다릅니다. 이 표시가 왜 다른지는 확인하지 않았습니다.
+- **정상 기준(main 확인):** 같은 1.2.1-beta에서 배포 작업 826be9c6의 보안검사 카드 5fa7365e는 기한이 지나 `needs_review`(binding `expired`, `context_changed`)가 되었습니다. 커밋 명령은 종료 1로 끝났고 작업은 다시 진행했습니다. 작업 ccb09c87·b387dae6의 카드는 운영자 답으로 풀렸습니다. 이 카드들은 게이트웨이가 연결된 동안 생겼습니다.
+- **원인(확인됨, 코드와 기록):**
+  1. bridge가 연결을 실패로 끊으면(`fail()`, `host/omo-bridge/bridge.ts:217-235`) 그 연결의 엔진 쪽 연결을 닫고(`:222`) 보관하던 창 프레임(`link.ui`)도 지웁니다(`:232`). 그래서 엔진은 이 연결에 붙은 세션을 모두 놓습니다. 게이트웨이가 보통으로 닫힐 때(재시작 등)는 다릅니다. 식별된 연결은 엔진 쪽 연결과 `link.ui`를 그대로 두고(`:607-616`), 게이트웨이가 다시 붙으면 보관한 창을 다시 보냅니다(`:534-541`). 이번 끊김은 앞의 실패 경로였습니다(bridge.log). 그 뒤 새 연결(epoch `fc34e794`)에는 보관한 창이 없습니다.
+  2. 창이 생긴 때 게이트웨이는 이 세션에 붙어 있지 않았습니다. 다시 연결한 게이트웨이는 작업 세션을 하나씩 다시 엽니다(`open_session`). e3080065 세션(엔진 `rpc-137`)의 `open_session`은 08:06:40.873에 요청, 08:06:40.898에 응답했습니다(`gateway.log`의 `zgw.recovery_receipt`, 세션 경로의 SHA-256으로 대조). 창은 그보다 8.6초 앞인 08:06:32.259에 생겼습니다(세션 기록 673행).
+  3. 엔진은 붙은 연결이 없는 세션의 기록을 나중에 다시 보내지 않습니다(엔진 `docs/rpc.md`의 "Events are not replayed"). 그래서 `extension_ui_request`(select) 프레임은 게이트웨이에 닿지 않았습니다.
+  4. 엔진은 열린 창을 연결이 아닌 세션의 것으로 보관합니다(`senpi/dist/modes/rpc/session-router-attachments.js:153-157`). 이 창은 `open_session`·`get_state` 응답의 `state.pendingDialogs`에 들어 있습니다(`senpi/dist/modes/rpc/rpc-session-state.js:46`). 엔진 문서는 다시 붙은 클라이언트가 `pendingDialogs`를 읽어 select·confirm·input·editor 창을 되살리라고 하고, 이것이 `pendingQuestions`와 다르다고 씁니다(`docs/rpc.md` 829-834행, 8187행).
+  5. 게이트웨이는 `pendingDialogs`를 읽지 않습니다(`src/`·`host/` 검색 0건, 엔진 패치 파일 제외). 작업 세션을 다시 열면 `src/work.ts:797`이 `pendingQuestions`만 `onBound`로 넘기고, `src/main.ts:427-429` → `src/hub.ts:3503` `syncScopedQuestions`가 질문(`question`)만 다시 엽니다. main 세션을 다시 붙일 때(`src/hub.ts:3984-3987`, `:4114`)도 같습니다. `src/work.ts:798`의 `pendingUi` 되풀이는 이 연결로 받은 프레임만 다룹니다.
+  6. 카드 기한 타이머는 프레임을 받을 때 `DialogGate.open()`에서만 시작합니다(`src/approvals.ts:47-50`). 기한이 지나면 엔진에 취소를 보내 select가 끝나고, 커밋이 종료 1로 끝납니다. 이것이 826be9c6의 정상 흐름입니다. 이번에는 프레임이 없어서 타이머도 없습니다.
+  7. 보안검사 확장의 select는 시간 제한과 중단 신호가 없습니다(`host/omo-bridge/git-guard.ts:103`, 옵션은 `toolCallId`뿐). 엔진의 창 대기(`connection-handler.js:410-447`)는 `timeout`이나 `signal`이 있을 때만 스스로 끝납니다. 그래서 엔진 쪽에서도 끝나지 않습니다.
+  8. 엔진의 `interrupt`는 `session.abort()`만 부릅니다(`connection-handler.js:1206-1208`). 열린 창은 세션이 닫힐 때(`cancelPendingExtensionUiRequests`, `session-router-attachments.js:157` 등)만 취소됩니다. 그래서 11:40의 interrupt로는 풀리지 않았습니다.
+- **원인(추정):**
+  - 게이트웨이가 bridge 프레임을 제때 읽지 못한 이유는 게이트웨이 이벤트 루프가 멈춘 때문으로 봅니다(버그 445, 수정은 dev에만 있고 운영 1.2.1-beta에는 없음). bridge가 끊은 때(08:05:49.160)와 게이트웨이가 기록한 때(08:05:58.393) 사이가 9.2초입니다. 이 간격은 이 추정과 맞지만, 멈춤 자체는 확인하지 않았습니다.
+  - 08:06:32의 `baseline_probe_failed`는 게이트웨이가 다시 연결하며 바쁜 때라 보안 기준 확인이 1초 안에 끝나지 않은 것으로 봅니다(버그 381의 원인과 같은 꼴). 확인하지 않았습니다.
+- **재현(격리 게이트웨이, 커밋하지 않은 임시 시험, 2026-11-26 12:10 KST):** 운영과 같은 실패 경로는 재현하지 못했습니다. 확인한 것과 못 한 것은 다음과 같습니다.
+  - 시험: `test/fixtures/inbox-server.ts`(실제 게이트웨이, bridge, 엔진, 가짜 모델)와 `test/fixtures/git-guard-model.ts`로 작업의 커밋을 보안검사가 막게 했습니다. 두 경우를 돌렸습니다. 대조군은 게이트웨이가 연결된 채로 창이 생기는 경우입니다. 다른 하나는 `restart()`로 게이트웨이를 멈춘 동안 창이 생기는 경우입니다. 멈춘 동안의 창은 세션 기록의 `waiting_human`으로 확인했습니다.
+  - 확인됨: 두 경우 모두 엔진 `get_state`의 `pendingDialogs`에 보안검사 select(제목 "Git security check: commit refused") 하나가 있었습니다. `pendingQuestions`는 0개였습니다. 보안검사 카드는 게이트웨이가 다시 붙을 때 읽는 `pendingQuestions`가 아니라 `pendingDialogs`에만 있습니다.
+  - 확인됨: 게이트웨이를 보통으로 멈추고 다시 띄우면 카드가 나타났습니다(상태 `pending`, binding `live`). 이 경우 bridge는 연결을 실패로 끊지 않고, 보관한 창을 다시 보냅니다(위 원인 1의 보통 경로). 운영에서는 bridge가 `gateway_frontend_backpressure`로 연결을 실패 처리했으므로 이 복구가 일어나지 않았습니다.
+  - 재현하지 못함: bridge의 실패 끊김(`gateway_frontend_backpressure`) 뒤에 창이 생기는 경우. 이 시험 도구는 게이트웨이와 bridge 사이에 시험 프록시를 둡니다. 프록시가 bridge 프레임을 다 읽어 두므로, 게이트웨이를 멈춰도 bridge에 backpressure가 생기지 않습니다. bridge 쪽 실패 처리 자체는 `test/contract/bridge-continuity.contract.test.ts`(가짜 엔진)가 이미 확인합니다. 새 연결에 이전 프레임이 다시 오지 않는지도 그 시험이 확인합니다.
+  - 대조군에서 카드 기한 만료는 확인하지 못했습니다. 시험에 준 짧은 기한(`ZGW_APPROVAL_TIMEOUT_MS=20000`)이 적용되지 않은 것으로 보이며, 확인하지 않았습니다.
+  - 시험 파일과 출력: `~/Documents/zigmini-output/tmp/a219ce64/guard-disconnect.repro.test.ts`, `repro.log`(`A219_REPRO` 줄).
+- **기존 항목과의 관계:**
+  - 버그 419(답 없는 보안검사 카드가 남음, 수정 배포됨): 카드가 게이트웨이에 있을 때의 문제입니다. 이번은 카드가 처음부터 게이트웨이에 없습니다. 다른 원인입니다.
+  - 버그 387(세션 읽기 실패로 A3 알림): 다른 원인입니다. 이번 세션 읽기 실패는 기록에 없습니다.
+  - 버그 448(업데이트 뒤 하위 작업 `paused`), 개선 447(업데이트 뒤 점검): 이번 끊김은 업데이트(07:37~07:46) 뒤 따로 일어났습니다. 원인이 다릅니다. 다만 개선 447의 "다시 붙은 뒤 끝나지 않은 작업 점검"이 생기면 이런 작업도 찾을 수 있습니다.
+  - 작업 8e872f51이 08:05 끊김 뒤 3시간 넘게 `omo_disconnected`로 남은 일은 다른 원인입니다(확인됨): 그 세션(`zgw-work-ea9177ca….jsonl`, 엔진 `rpc-140`)의 `open_session`이 08:06:52 `session_output_overflow`(엔진 동작 `unload_and_reopen`)로 실패했습니다(`gateway.log` 같은 시각). 세션을 다시 열지 못해 묶이지 않은 것입니다. 질문 창과는 관계없습니다.
+- **영향 범위:** 게이트웨이와 엔진의 연결이 끊긴 때부터 그 세션을 다시 열 때까지 생긴 모든 선택 창(select·confirm·input·editor). 보안검사 카드가 가장 흔합니다. 작업 세션은 그 도구 호출에서 끝없이 기다리고, 뒤의 지시는 모두 쌓입니다. 지금은 복구 수단이 없습니다: 운영자는 답할 카드가 없고, main의 interrupt도 cooperative cancel도 세션에 닿지 않거나(`ack_timeout`) 창을 닫지 못합니다. 작업 세션은 계속 살아 있고, 새 작업이 브랜치를 이어받는 방법뿐입니다. 게이트웨이 상태창도 이 작업을 "실행 중"으로 보여 주어, main과 운영자가 멈춘 것을 알기 어렵습니다. main은 없는 카드에 답해 달라고 운영자에게 잘못 요청하게 됩니다. main 세션도 같은 경로입니다(코드로 확인, 운영 사례는 확인하지 않음). 질문(`ask_user_question`)은 `pendingQuestions`로 되살아나므로 해당하지 않습니다. 같은 엔진을 쓰는 모든 설치에 해당합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보(미결정):**
+  1. 세션을 다시 열거나 다시 붙일 때 `state.pendingDialogs`를 읽어 카드를 다시 엽니다. 엔진 상태에 없는 카드는 닫습니다(엔진 문서의 권장 절차). `pendingQuestions`와 같은 자리(`src/work.ts:797`, `src/hub.ts:3984-3987`, `:4114`)에서 다룹니다. 카드 기한은 원래 생긴 시각을 기준으로 할지 다시 연 시각을 기준으로 할지 정해야 합니다.
+  2. 보안검사 확장의 select에 시간 제한(카드 기한과 같은 값)을 줍니다. 게이트웨이가 창을 놓쳐도 엔진 쪽에서 끝나고, 커밋이 "허가 안 함"으로 끝나 작업이 다시 진행합니다. 1을 대신하지 않고 1과 함께 씁니다.
+  3. 작업 감시자나 개선 447의 점검이 "엔진은 사람을 기다리는데 게이트웨이에 열린 카드가 없는" 작업(`waitingOn.human`의 요청이 결정 목록에 없음)을 찾아 main에 알립니다.
+  4. main의 interrupt가 그 차례의 열린 창도 닫게 합니다(엔진 패치 또는 게이트웨이가 창에 취소 답을 보냄). 지금은 새 작업으로 이어받는 것 말고 복구 수단이 없습니다.
+  5. 사람의 답을 기다리는 세션에도 interrupt와 cooperative cancel이 닿게 합니다. 이번에는 둘 다 `ack_timeout`이었습니다. 왜 답이 없었는지는 따로 확인해야 합니다.
+  6. 게이트웨이 상태창이 엔진의 `waiting_human`을 보여 주게 합니다. 카드가 없는데 사람을 기다리는 경우는 "답할 카드 없음"으로 따로 보여 줍니다.
+- **근거:** `~/.zigmini/logs/bridge.log`(08:05:49.160 `lost: gateway_frontend_backpressure`, 새 requester `fc34e794` 08:06:30), `~/.zigmini/logs/gateway.log`(`zgw.native_lifecycle` 08:05:58·08:06:10·08:06:24, `zgw.recovery_receipt` `open_session` 08:06:40.873/.898, `session_output_overflow` 08:06:52), 작업 e3080065 세션 기록 670~714행, 작업 8e872f51 세션 기록. 코드는 origin/dev 3f3cff00 기준: `src/work.ts:797-798`, `src/main.ts:427-429`, `src/hub.ts:3503-3505`, `:3984-3987`, `:4114`, `src/approvals.ts:47-50`, `host/omo-bridge/git-guard.ts:103`, `host/omo-bridge/bridge.ts:165`, `:217-235`, `:534-541`, `:607-616`. 엔진(`~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi`): `docs/rpc.md` 829-834·6902·8187행, `dist/modes/rpc/rpc-session-state.js:46`, `dist/modes/rpc/session-extension-ui-requests.js`, `dist/modes/rpc/session-router-attachments.js:153-157`, `dist/modes/rpc/connection-handler.js:410-447`, `:1206-1208`.
 
 ### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
 
