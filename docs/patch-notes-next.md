@@ -254,6 +254,7 @@
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 미착수 | 미정 | 미배정 |
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
+| 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -850,6 +851,17 @@
 - **고칠 방향 후보:** 공유 묶음에서 실패를 재현하고, 재개 때 B의 세션에 들어간 입력과 `dispatchCollaboration`의 실패 이유를 기록해 원인을 찾습니다. 시간 민감 목록(`test/timing-sensitive.json`)에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`.
+
+### 456. turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함
+
+- **발견:** 2026-11-26 KST, 작업 `665a4559`(버그 405 이어받기)의 test:all 5회차(커밋 `ea7eedd6`, origin/dev `9114edd4` 포함). 운영자는 아직 모릅니다.
+- **증상(확인됨):** contract 공유 묶음(101개 파일)에서 `test/contract/turn-stats.contract.test.ts`의 "engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer" 하나만 실패했습니다(307 pass, 1 fail, 15104.69ms). 오류는 `TypeError: The socket connection was closed unexpectedly`, `code: "ECONNRESET"`, 요청 `http://127.0.0.1:<포트>/api/commands?conv=main`입니다. 위치는 `test/fixtures/inbox-server.ts:362`(`startInboxServer`, `:368`)이고, 시험의 `:23`에서 불렀습니다. 시험 게이트웨이가 `omo.status ready`를 보낸 뒤 첫 HTTP 요청에서 연결이 끊겼습니다.
+- **같은 날 다른 실행(확인됨):** 같은 작업의 test:all 1·4회차(커밋 `e85bb6c6`, `3beffad7`)에서는 이 시험이 통과했습니다. 두 트리에는 버그 450 머지(`a2facc5f`가 `test/fixtures/inbox-server.ts`를 마지막으로 바꿈)가 없었습니다. 5회차 트리에는 있습니다.
+- **원인:** 확인하지 않았습니다. 이 작업의 브랜치는 이 시험과 `test/fixtures/inbox-server.ts`를 바꾸지 않았습니다(`git diff origin/dev HEAD` 0줄). 버그 450 변경과의 관계, 게이트웨이 쪽 연결 끊김 이유는 확인하지 않았습니다(추정도 하지 않음).
+- **영향 범위(추정):** 이 시험이 실패하면 test:all이 실패해 dev 머지가 늦어집니다. 제품 영향은 확인되지 않았습니다.
+- **고칠 방향 후보:** 같은 파일을 단독으로 돌려 재현하고, 실패할 때 시험 게이트웨이 로그에서 연결을 끊은 쪽과 이유를 확인합니다. 시간 민감 목록에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `665a4559`의 test:all 5회차 로그(커밋하지 않음), `test/fixtures/inbox-server.ts:357-368`, `test/contract/turn-stats.contract.test.ts:23`, `git log -2 origin/dev -- test/fixtures/inbox-server.ts`(`a2facc5f`).
 
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
