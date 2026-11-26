@@ -137,6 +137,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.live()?.uncardedHuman, null);
 		strictEqual(t.live()?.uncardedSeen, null);
 	} },
+	{ name: "each state read makes the watcher judge the works again, also when nothing is waiting", run: (m) => {
+		const t = watcher(m);
+		let judged = 0;
+		t.w.schedule = () => { judged++; };
+		t.w.humanRequests("w", ["guard-select"]);
+		t.w.humanRequests("w", ["guard-select"]);
+		t.w.humanRequests("w", []);
+		strictEqual(judged, 3);
+	} },
 	{ name: "a different request in the next read starts over", run: (m) => {
 		const t = watcher(m);
 		t.w.humanRequests("w", ["first"]);
