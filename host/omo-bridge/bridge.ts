@@ -14,6 +14,7 @@ import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
+import { COMPILE_CACHE_PRUNE_EVERY_MS, compileCacheDir, pruneCompileCache } from "../../src/runtime/compile-cache.ts";
 import { engineMemoryRoot, guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
 
 const paths = runtimePaths();
@@ -65,6 +66,8 @@ writeGuardHooks(gitGuard.hooks, process.execPath, join(import.meta.dir, "..", "g
 mkdirSync(gitGuard.state, { recursive: true, mode: 0o700 });
 if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("hex"), { mode: 0o600 });
 const token = readFileSync(tokenFile, "utf8").trim();
+// Bug 451: the engine and everything it starts write Bun's compile cache here (src/runtime/compile-cache.ts).
+const compileCache = compileCacheDir(home);
 
 // The gateway runs its own pinned omo (installed by ./check-omo.sh --accept into <home>/omo/<version>, with
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
@@ -87,7 +90,7 @@ function logBridgeError(message: string): void {
  * (improvement 398: the engine's memory store is not checked).
  */
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
-	const env = { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
+	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
 	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env)) };
 }
 
@@ -131,8 +134,19 @@ async function waitForSocket(child: Subprocess): Promise<void> {
 	throw new Error("omo rpc socket did not appear within 60s");
 }
 
+async function pruneCompileCacheLogged(): Promise<void> {
+	try {
+		const result = await pruneCompileCache(compileCache, Date.now());
+		if (result.removed > 0) console.log(`omo bridge: compile cache pruned removed=${result.removed} removedBytes=${result.removedBytes} entries=${result.entries} bytes=${result.bytes}`);
+	} catch (error) {
+		logBridgeError(`omo bridge: compile cache prune failed: ${String(error)}`);
+	}
+}
+
 let omo = spawnOmo();
 await waitForSocket(omo);
+void pruneCompileCacheLogged();
+setInterval(() => void pruneCompileCacheLogged(), COMPILE_CACHE_PRUNE_EVERY_MS).unref();
 
 type UiFrame = { readonly frame: Record<string, unknown>; readonly line: string; readonly deadline: number | null };
 type FrontendFrame = { readonly line: string; readonly bytes: number };

@@ -256,6 +256,7 @@
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 457 | [운영에서 답변 통계 줄(개선 183)이 나오지 않음: 공유 agent 폴더의 tps shim이 전역 senpi 원본 tps를 불러옴](#457-운영에서-답변-통계-줄개선-183이-나오지-않음-공유-agent-폴더의-tps-shim이-전역-senpi-원본-tps를-불러옴) | 수정 완료·배포 대기 | 미정 | 작업 e9b1f4d2 |
+| 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -894,6 +895,50 @@
 - **담당 / 예정 버전 / 상태:** 작업 `e9b1f4d2` / 미정 / 수정 완료·배포 대기.
 - **근거:** 수정 브랜치 `fix/bug457-turn-stats-ext-e9b1f4d2`; 원인 조사 작업 `6c514121` 보고; `src/engine/omo-ai.ts:68`, `src/model-accounts.ts:7-9`; 운영 엔진 `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/`의 `core/extensions/builtin/index.js:58`, `core/extensions/builtin/tps.js:43`·`:128`, `core/generated-shim-banner.js`, `core/resource-loader.js:138-139`·`:267-275`·`:637-640`, `modes/rpc/host-supervisor-entry.js:65-66`; 전역 senpi 2026.11.18-3의 `dist/core/extensions/builtin/tps.js`(발신 코드 0건, `:96`); shim 파일 `~/.omo/agent/extensions/tps.js`(수정 2026-10-04 20:55); 개선 183 항목.
 
+### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
+
+- **발견:** 2026-11-26 KST. 운영자가 "리눅스 지원 검토해"를 지시했고, 조사 작업 `76e34a3c`가 원인을 찾았습니다. 기록 작업 `5648e188`이 CI 로그와 코드로 숫자와 위치를 다시 확인했습니다. 운영자는 이 원인을 몰랐습니다.
+- **증상(확인됨, GitHub Actions run 45752932742, `ubuntu-latest`, 2026-11-26 13:05 KST, 브랜치 `release/1.3.0-beta` 커밋 `9e7ea02a`):**
+  - unit job이 실패했습니다. 공유 묶음(340개 파일)은 5,412 통과, 78 실패입니다. 단독으로 돌리는 파일 2개가 실패했습니다(3건, 1건). 실패한 시험 이름은 모두 81개입니다.
+  - contract job은 30분 상한(`.github/workflows/ci.yml:39`의 `timeout-minutes: 30`)에서 취소됐습니다(04:05:09Z~04:35:23Z). 취소 전까지 요약 줄 합계는 255 통과, 67 실패이고, 실패한 시험 이름은 60개입니다.
+  - android job은 통과했습니다.
+  - 로그의 오류 문자열(줄 수)과 그 오류로 실패한 시험 수입니다. 시험 수는 각 시험의 첫 실패 출력에서 셉니다. 한 시험에 여러 문자열이 있으면 표의 위쪽 줄에 셉니다.
+
+    | 오류 문자열 | unit 줄 | unit 시험 | contract 줄 | contract 시험 |
+    | --- | --- | --- | --- | --- |
+    | `posix_spawn '/usr/bin/trash'`(ENOENT) | 44 | 44 | 37 | 36 |
+    | `private_scan_baseline_missing` | 22 | 8 | 0 | 0 |
+    | `native_reader_unavailable` | 18 | 4 | 0 | 0 |
+    | `CommandLineTools`(python3) | 4 | 2 | 0 | 0 |
+    | `/private/tmp` | 6 | 1 | 0 | 0 |
+    | `invalid option -- 'c'`(`cp -c`) | 0 | 0 | 9 | 6 |
+    | `sandbox-exec` | 2 | 0 | 4 | 2 |
+    | 위 문자열 없음 | | 22 | | 16 |
+
+  - `/usr/bin/trash`는 오류 하나마다 세 줄(코드 줄, ENOENT 줄, `path:` 줄)에 나옵니다. 그래서 문자열이 든 줄은 unit 132줄, contract 111줄이고, ENOENT 줄이 위 표의 44, 37입니다.
+  - 조사 작업 `76e34a3c`의 숫자와 다른 점: 그 보고의 CommandLineTools 2회, `/private/tmp` 1회, sandbox-exec 2회는 위 표의 시험 수와 같습니다. 그 보고의 contract "145 실패"는 위 계산(요약 줄 합계 67, 이름 60)과 맞지 않습니다. 그 계산 방법은 확인하지 않았습니다.
+  - 11-13 CI(run 43415697999, 버그 353이 원인 미확인으로 적은 unit 91개)에도 같은 오류가 있습니다(확인됨). 실패한 시험 이름 91개 중 44개가 `/usr/bin/trash` ENOENT, 8개가 `private_scan_baseline_missing`, 4개가 `native_reader_unavailable`, 2개가 CommandLineTools이고, 33개는 위 문자열이 없습니다.
+  - 마지막 CI 성공은 run 39066171900입니다(main push, 2026-10-17 20:18Z, 커밋 `ed27e4c1`).
+- **원인:**
+  - 확인됨(코드·로그): 가장 큰 실패 묶음은 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부르는 것입니다. 우분투에는 이 명령이 없습니다. 그래서 `Bun.spawn`이 `ENOENT`로 실패하고, 정리 단계의 오류로 그 시험이 실패합니다. 커밋 `9e7ea02a`의 시험 코드에는 이런 호출이 41곳(36개 파일) 있습니다. 예: `test/fixtures/agent-collaboration-gaps-rig.ts:74`(`cleanupRoot`), `test/unit/hub-collaboration-closed.guards.ts:38`(`finally`). `test/unit/housekeeping-api.test.ts:26`과 `test/unit/housekeeping-engine.test.ts:16-17`은 `existsSync`로 먼저 확인합니다.
+  - 확인됨(코드): origin/dev(`f1727a7b`)에서는 버그 450 수정(dev 머지 `9114edd4`)이 이 호출을 시험 도우미 `test/fixtures/owned-temp.ts`(임시 루트 안에서 `rmSync`로 지움)로 바꿨습니다. 시험 코드에 남은 직접 호출은 수동 브라우저 QA 도우미 `test/fixtures/agent-collaboration-web-qa.ts:495` 하나입니다. 가드 시험 `test/unit/no-real-trash.test.ts:25`가 이 파일을 예외로 둡니다. `src/housekeeping/trash.ts:11`의 `/usr/bin/trash`는 제품 경로입니다. run 45752932742의 커밋 `9e7ea02a`에는 버그 450 수정이 없습니다(`git merge-base --is-ancestor`로 확인).
+  - 추정: 버그 450 수정이 든 dev에서는 이 묶음(unit 44, contract 36)이 우분투 CI에서도 없어집니다. CI를 다시 돌리지 않았으므로(GitHub Actions 과금 금지) 확인하지 않았습니다. contract job은 취소 전에 다 돌지 못했으므로, 남은 시험의 실패 여부도 모릅니다.
+  - 확인됨(로그): 나머지 실패에도 macOS 전용 전제가 있습니다. 확인한 위치만 씁니다(origin/dev 기준).
+    - `cp -cR`(contract 6개): 버그 353. `test/fixtures/agent-tool-engine.ts:44`.
+    - CommandLineTools python3(unit 2개)와 `/usr/bin/sandbox-exec`(contract 2개): `test/contract/harness.ts:399,453`, `test/fixtures/attachments/runtime/live-q03-spawn.ts:51,94`.
+    - `private_scan_baseline_missing`(unit 8개): CI 기계에 보안 기준 파일이 없습니다. 버그 278과의 관계는 확인하지 않았습니다.
+    - 위 문자열이 없는 실패의 오류: `zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다`(버그 392 가드), `'linux' !== 'darwin'` 단언(F16 계약 시험 2개), `fixture_source_sha_unavailable`(T1 계약 시험 3개), 저장소 개인정보 검사 3개, voice-host 동시 apply 1개. 개인정보 검사는 버그 279, voice-host는 버그 280과 같은 실패로 봅니다(추정). 문서 읽기(native reader) 시험과 `fixture_source_sha_unavailable`의 원인은 확인하지 않았습니다.
+- **버그 353과의 관계:** 353의 주원인은 `cp -c`(contract)입니다. 이 항목의 주원인(`/usr/bin/trash`)과 다르므로 새 번호로 적습니다. 353이 원인 미확인으로 남긴 unit 91개 중 44개는 이 항목의 원인입니다(위 11-13 CI 확인). 353 항목에 이 항목을 가리키는 줄을 넣었습니다.
+- **버그 450과의 관계:** 450은 같은 정리 코드가 운영자의 휴지통을 채운 문제입니다. 450 수정이 이 항목의 주원인 코드도 바꿨습니다. 우분투 CI에서 이 묶음이 없어졌는지는 아직 확인하지 않았습니다.
+- **영향 범위:** 제품 동작 영향은 없습니다. 지금 게이트웨이 배포 절차는 CI 결과를 쓰지 않습니다(2026-11-20 운영자 결정). 그래서 영향은 두 가지입니다. dev→main PR의 CI가 늘 실패로 보입니다. 향후 리눅스 지원을 하려면 리눅스에서 시험을 돌릴 수 없습니다.
+- **고칠 방향 후보:**
+  1. 버그 450 수정이 든 dev로 CI를 한 번 돌려 남은 실패를 다시 셉니다(수동 실행, 운영자 허가 필요).
+  2. 시험 정리 코드는 `test/fixtures/owned-temp.ts`나 `src/housekeeping/trash.ts` 같은 공용 경로만 쓰게 합니다. 가드 시험 `test/unit/no-real-trash.test.ts`가 직접 호출을 막는 것을 유지합니다.
+  3. 남은 macOS 전용 시험(`cp -c`, `sandbox-exec`, CommandLineTools python3, native reader, arm64 검사, darwin 단언)은 맥 전용 시험으로 구분합니다. 리눅스에서는 이유를 표시하고 건너뛰거나, 플랫폼에 맞는 대체 경로를 씁니다(예: `cp -cR` 대신 그 플랫폼의 복사).
+  4. CI 기계에 보안 기준이 없을 때의 동작은 버그 278과 함께 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** GitHub Actions run 45752932742의 unit job(139684750099)과 contract job(139684750433) 로그, run 43415697999의 unit job 로그, run 39066171900(모두 `gh run view`로 읽기만 함, 2026-11-26 KST). 위 파일:줄(커밋 `9e7ea02a`, origin/dev `f1727a7b`). 조사 작업 `76e34a3c`의 보고서 `.omo/research/linux-support-20261126/report.md`(git 무시 대상, 커밋하지 않음).
+
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
 - **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
@@ -1004,12 +1049,34 @@
   - 추정: worktree와 시험 임시 폴더(엔진 복제본, 계약 시험 엔진 캐시, 격리 홈)는 작업과 실행마다 경로가 다릅니다. 그래서 같은 코드라도 실행마다 새 항목이 쌓입니다. 경로별로 몇 개가 생기는지는 세지 않았습니다.
   - 버그 449와의 관계(일부 확인, 나머지 추정): macOS의 임시 폴더 정리(`/usr/libexec/dirhelper`, `/System/Library/LaunchDaemons/com.apple.bsd.dirhelper.plist`)는 매일 03:35에 돌고 `CLEAN_FILES_OLDER_THAN_DAYS=3`입니다(확인됨, 설정 파일). 이 캐시에서 접근 시각이 11-23 03:35(오늘 정리 기준 3일 전)보다 오래된 파일은 1,141개(0.06GiB)뿐입니다. 수정 시각이 그보다 오래된 파일은 16,314개이고 대부분 그 뒤에 다시 읽혔습니다. 11-22 이전 날짜 파일도 적습니다. 그러므로 dirhelper가 3일 동안 읽히지 않은 항목을 지우고 있다고 봅니다(추정, 지운 기록은 시스템 로그에서 찾지 못함). 즉 캐시는 끝없이 늘지 않고 "최근 3일 동안 새로 생긴 항목" 크기(지금 약 30GiB)에서 머뭅니다. 같은 정리가 버그 449에서는 필요한 시험 엔진 파일을 지워 문제를 만들고, 여기서는 쌓임을 3일치로만 줄입니다.
 - **영향 범위:** 이 맥의 디스크. 엔진을 쓰는 모든 세션(main, 작업, 하위 작업)과 그 셸 명령, 특히 worktree마다 도는 test:all. 운영 게이트웨이의 동작에는 영향이 없습니다(캐시는 시작 속도용). 다른 설치에서도 같은 엔진이면 같은 방식으로 쌓입니다(추정, 작업 수에 따라 크기가 다름).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **고칠 방향 후보:**
+- **담당 / 예정 버전 / 상태:** 작업 38287806 / 다음 배포 / 수정 완료·배포 대기(근거 커밋: 브랜치 `fix/bug451-compile-cache-38287806`의 버그 451 커밋).
+- **원인 확정(2026-11-26, 작업 38287806):**
+  - 확인됨(표본): 운영 캐시 폴더를 읽기 순서대로 2만 개 읽어 항목 안의 소스 주소(`file://…`)로 나눴습니다. 93.6%(18,722개)가 시험이 실행마다 새 임시 폴더에 복제한 엔진(`$TMPDIR/<이름>-XXXXXX/engine/node_modules/…`, 예: `d2b-engine-`, `agent-tool-registry-`, `q07p-engine-`)의 파일입니다. 계약 시험 엔진 캐시는 5.0%, 엔진 설치본(`~/.zigmini/omo`)은 0.4%, worktree 소스·시험은 0.3%입니다.
+  - 확인됨(실험, Bun 1.4.2): `NODE_COMPILE_CACHE`가 없으면 bun은 캐시를 쓰지 않습니다. 엔진의 `enableStartupCompileCache()`만 캐시를 켜고, 환경에 이미 `NODE_COMPILE_CACHE`가 있으면 그 폴더를 씁니다(`enableCompileCache()` 결과 status 2). `bun test`도 이 값을 받으면 캐시를 씁니다. `Bun.spawn`·`Bun.spawnSync`의 기본 자식 환경은 프로세스가 시작할 때의 환경이고, 실행 중에 바꾼 `process.env`는 들어가지 않습니다(`node:child_process`는 들어감).
+  - 확인됨(운영 프로세스, 10:5x KST): 게이트웨이 엔진 호스트는 브리지가 직접 띄운 자식(`cli.js --mode rpc`)이고, 그 아래 셸·도구 프로세스가 `NODE_COMPILE_CACHE=$TMPDIR/node-compile-cache`를 받습니다.
+  - 확인됨(재현, 고치기 전 `1ad33b11`): 엔진을 복제하는 계약 시험(`agent-collaboration-baseline`)을 worktree 복제본 두 곳에서 두 번씩, 엔진 세션의 셸처럼 `NODE_COMPILE_CACHE`를 준 채 돌렸습니다. 상속 캐시가 3,605 → 7,123 → 10,728 → 14,246개(51.6 → 99.6 → 151.1 → 199.1MiB)로 실행마다 약 3,500개씩 늘었고, 그중 14,072개가 엔진 복제본 항목입니다. 같은 worktree에서 다시 돌려도 늘었습니다(엔진 복제 경로가 실행마다 다름).
+- **수정(작업 38287806):**
+  1. 시험: `bun test` 프로세스마다 시험 사전 로드(`test/preload.ts`, `test/fixtures/test-compile-cache.ts`)가 자식용 캐시 폴더(`$TMPDIR/zgw-compile-cache-XXXXXX`)를 만들어 `NODE_COMPILE_CACHE`로 주고, 마지막 시험 뒤(전역 `afterAll`; `bun test`는 프로세스 `exit` 처리기를 부르지 않음, 실험으로 확인) 지웁니다. 시간 초과나 취소로 SIGTERM·SIGINT·SIGHUP을 받아도 폴더를 지운 뒤 같은 신호로 끝납니다(최종 시험 중 중단한 실행 2번이 폴더를 남긴 것을 보고 더함. 고치기 전 코드에서는 새 시험이 실패하고 고친 뒤 통과). 시험이 띄운 `bun test`는 부모의 폴더를 그대로 씁니다. 시험의 `Bun.spawn` 감싸개(`test/fixtures/isolated-home.ts`의 `guardSpawn`)는 `env` 없는 자식에 지금 `process.env`의 사본을 줍니다. 그래서 엔진 복제본, 시험 게이트웨이, 뮤테이션 사본이 만든 항목은 실행이 끝나면 함께 사라집니다.
+  2. 운영: 브리지가 엔진에 `NODE_COMPILE_CACHE=<홈>/cache/node-compile-cache`를 줍니다(`src/runtime/compile-cache.ts`). 엔진은 이미 있는 값을 그대로 쓰므로 엔진 패치가 필요 없습니다. 브리지는 시작할 때와 6시간마다 이 폴더를 정리합니다. 7일 동안 쓰지 않은 항목을 지우고, 2GiB를 넘으면 가장 오래 쓰지 않은 항목부터 지웁니다. 1시간 안에 쓴 항목(접근·수정 시각 중 늦은 것)은 지우지 않습니다. 슬롯 a·b 두 브리지가 함께 정리해도 이미 지워진 파일은 건너뜁니다. 정리 기능(housekeeping)에 넣지 않은 이유: 그 기능은 운영자가 고른 후보를 휴지통으로 옮기는 방식이라, 다시 만들 수 있는 캐시 파일 수십만 개에는 맞지 않습니다.
+  3. 지금 쌓인 `$TMPDIR/node-compile-cache`는 고치지 않습니다(다른 프로세스가 씀). 수정이 배포되면 게이트웨이 세션의 새 항목은 그곳에 쌓이지 않습니다. 남은 항목은 macOS 임시 폴더 정리가 3일 동안 쓰지 않은 것부터 지웁니다(설정 확인됨, 지운 기록은 못 찾음).
+- **확인(작업 38287806):** 같은 재현을 고친 코드의 worktree 복제본 두 곳에서 두 번씩 돌렸습니다. 상속 캐시는 84 → 84 → 168 → 168개(3.4 → 3.4 → 6.8 → 6.8MiB)이고 엔진 복제본 항목은 0개입니다. 늘어난 84개는 새 worktree의 `src`·`test` 파일이고 worktree 하나에 한 번만 생깁니다. 시험별 캐시 폴더는 실행 뒤 남지 않았습니다. 엔진 하위 호스트의 기본 캐시 항목(실행마다 88개)은 버그 452로 따로 적었습니다. 증거: `.omo/evidence/bug451-38287806/`.
+- **처음 적은 고칠 방향 후보(참고):**
   1. 게이트웨이 시험 실행기(`scripts/test-split.ts`, `bun run heavy`): 실행마다 자기 임시 폴더 안을 `NODE_COMPILE_CACHE`(와 `BUN_RUNTIME_TRANSPILER_CACHE_PATH`)로 주고 끝나면 정리합니다. 이미 일부 계약 시험(`test/contract/agent-collaboration-extension.contract.test.ts:27`, `test/fixtures/schema-update-environment.ts:16`)이 이렇게 합니다.
   2. 게이트웨이 정리 기능(housekeeping)에 이 캐시 수집기를 더합니다. 크기 상한을 넘거나 오래 읽히지 않은 항목을 후보로 냅니다.
   3. 엔진 패치: 캐시를 엔진이 직접 띄우는 엔진 자식에만 주고, 셸 명령 환경에는 넣지 않습니다. `host/omo-check/patches` 절차를 따릅니다.
 - **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/compile-cache.js:3-16,17-75`, `dist/cli.js:138`, `dist/cli-main.js:24`. 캐시 폴더 파일 목록·크기·시각(2026-11-26 08:52~08:59 KST, 작업 b387dae6 측정), 실행 중 엔진 프로세스 환경(08:4x KST), `com.apple.bsd.dirhelper.plist`. 디스크 정리 작업 8fadee32의 보고(전체 30G, 06:00 뒤 +3.41GiB).
+
+### 452. 엔진의 하위 호스트(하위 작업·관리 에이전트용)는 `NODE_COMPILE_CACHE`를 받지 못해 계속 `$TMPDIR/node-compile-cache`에 씀
+
+- **발견:** 2026-11-26 KST, 버그 451 수정 작업 38287806의 재현에서 찾았습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨):** 버그 451을 고친 코드로 엔진을 복제하는 계약 시험을 돌리면, 엔진 복제본 항목은 상속 캐시에 더 생기지 않습니다. 그런데 시험의 `TMPDIR` 아래 `node-compile-cache`에는 실행마다 88개(엔진 `dist/modes/rpc` 78개, `dist/core/session-move` 10개)가 새로 생깁니다. 시험을 실제 `$TMPDIR`로 돌리면 이 항목은 운영 캐시 폴더에 쌓입니다(추정, 같은 경로 규칙).
+- **원인(확인됨, 코드와 운영 프로세스):** 엔진은 하위 호스트(`dist/modes/rpc/host-lifecycle.js` → `cli-main.js --mode rpc --multi-session`)를 띄울 때 허용 목록의 환경 변수만 넘깁니다(`dist/modes/rpc/host-daemon-env.js:21` `ALLOWED_ENV_NAMES`, `:139` `daemonEnvironment`; 호출 `host-spawn-environment.js`, `host-ensure-start.js:104-115`, `host-successor.js:111-123`). `NODE_COMPILE_CACHE`는 목록에 없습니다. 그래서 하위 호스트는 캐시 폴더 없이 시작하고, `enableStartupCompileCache()`가 자기 `TMPDIR`의 기본 폴더를 켜서 자식에게 퍼뜨립니다. 운영에서도 하위 호스트(예: `~/.omo/agent/rpc/shards/…` 소켓의 `host-lifecycle.js`와 그 `cli-main.js`)의 시작 환경에는 이 변수가 없고, 그 자식들은 `$TMPDIR/node-compile-cache`를 받습니다(10:5x KST `ps`로 확인). 엔진 5.1.79-zgw.3 기준입니다.
+- **영향 범위:** 하위 작업(task)과 관리 에이전트가 쓰는 엔진 하위 호스트와 그 셸. 버그 451 수정 뒤에는 시험 엔진 복제본 항목이 사라지므로, 남는 양은 하위 호스트 자신의 모듈과 그 셸이 실행하는 파일 항목뿐입니다. 재현에서 고치기 전 항목 수의 약 2.5%입니다. macOS 임시 폴더 정리(3일 동안 쓰지 않은 파일)가 이 항목을 지운다고 봅니다(추정, 버그 451과 같음).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 엔진 패치: 하위 호스트 허용 목록에 `NODE_COMPILE_CACHE`를 넣습니다. 그러면 브리지가 준 게이트웨이 소유 폴더(버그 451)를 하위 호스트도 씁니다. `host/omo-check/patches` 절차와 manifest·compat 규칙을 따릅니다.
+  2. 엔진 제작자에게 같은 변경을 요청합니다.
+- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js`(허용 목록), `host-spawn-environment.js`, `host-ensure-start.js`, `host-successor.js`. 재현 증거 `.omo/evidence/bug451-38287806/`.
 
 ### 453. 엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림
 
@@ -1223,6 +1290,7 @@
 - **원인(확인됨, 코드·로그):** 시험 도구 `buildEngineClone`(`test/fixtures/agent-tool-engine.ts:43`)이 엔진을 `cp -cR`로 복사합니다. `-c`는 macOS cp의 APFS 복제 옵션입니다. GitHub CI의 Linux(GNU cp)에는 이 옵션이 없어서 cp가 바로 실패하고, 시험은 엔진을 만들기 전에 끝납니다. 같은 `cp -cR`를 `test/mutation/attachment-engine.test.ts:98`도 씁니다. 이 뮤테이션 시험은 CI의 기본 job에서 돌지 않으므로 이번 실패와는 관계가 없습니다. CI 뮤테이션 job(수동 실행)에서 같은 오류가 나는지는 확인하지 않았습니다.
 - **영향 범위:** 제품 동작 영향은 없습니다. GitHub CI의 contract job이 이 시험 도구를 쓰는 시험마다 실패합니다.
 - **관련 사실(확인됨, 원인 미확인):** 같은 CI들의 unit job에서 시험 91개가 실패합니다. 세 실행(43415697999, 43419102450, 43343905327)의 실패 이름 91개가 모두 같습니다. 이 91개를 한데 적은 항목은 이 노트에 없습니다. CI에서만 나는 unit 실패의 기존 기록은 버그 278~280입니다. 91개의 원인은 확인하지 않았습니다.
+- **추가 확인(2026-11-26):** 위 91개 중 44개는 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 불러 우분투에서 ENOENT로 실패한 것입니다(run 43415697999 로그로 확인). 자세한 내용은 [버그 458](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름)입니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 1.1.0-beta.4 배포 작업) / 미정 / 미착수.
 - **근거:** `test/fixtures/agent-tool-engine.ts:43`(dev fad22c01), `test/mutation/attachment-engine.test.ts:98`, GitHub Actions 실행 43415697999·43419102450·43343905327의 contract job 실패 로그(`engine_clone_failed:cp: invalid option -- 'c'`)와 unit job 실패 로그.
 

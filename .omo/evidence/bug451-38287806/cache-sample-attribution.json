@@ -1,0 +1,172 @@
+{
+ "scanned": 20000,
+ "sampled": 20000,
+ "noUrl": 0,
+ "categories": [
+  {
+   "category": "other temp",
+   "entries": 18722,
+   "share": 0.936,
+   "MiB": 244.6
+  },
+  {
+   "category": "contract engine cache",
+   "entries": 1001,
+   "share": 0.05,
+   "MiB": 14
+  },
+  {
+   "category": "other",
+   "entries": 99,
+   "share": 0.005,
+   "MiB": 2.3
+  },
+  {
+   "category": "worktree tests (zgw-wt)",
+   "entries": 34,
+   "share": 0.002,
+   "MiB": 1
+  },
+  {
+   "category": "other ~/Developer",
+   "entries": 44,
+   "share": 0.002,
+   "MiB": 0.9
+  },
+  {
+   "category": "engine install (~/.zigmini/omo)",
+   "entries": 85,
+   "share": 0.004,
+   "MiB": 0.7
+  },
+  {
+   "category": "worktree source (zgw-wt)",
+   "entries": 13,
+   "share": 0.001,
+   "MiB": 0.2
+  },
+  {
+   "category": "gateway generation (~/.zigmini/generations)",
+   "entries": 1,
+   "share": 0,
+   "MiB": 0
+  },
+  {
+   "category": "mutation copies (zgw-mutant-*)",
+   "entries": 1,
+   "share": 0,
+   "MiB": 0
+  }
+ ],
+ "topPrefixes": [
+  [
+   "~/Documents/zigmini-output/tmp",
+   75
+  ],
+  [
+   "~/.zigmini/qa/zigmini-qa-32-20261125140857",
+   66
+  ],
+  [
+   "~/.cache/zgw-contract-engine/5.1.79-4bd5aba13b689e01.gen-XXXXXX",
+   55
+  ],
+  [
+   "$TMPDIR/zgw-t09-zv6-d1-pred1-auto-YCGzF3/engine/node_modules",
+   53
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-provider-process-8IWMjy/engine/node_modules",
+   52
+  ],
+  [
+   "$TMPDIR/q07p-engine-X9uM0K/engine/node_modules",
+   51
+  ],
+  [
+   "$TMPDIR/d2b-engine-UGi2IO/engine/node_modules",
+   51
+  ],
+  [
+   "$TMPDIR/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo",
+   50
+  ],
+  [
+   "$TMPDIR/f41-engine-wFB6wB/engine/node_modules",
+   50
+  ],
+  [
+   "$TMPDIR/zgw-t09-zv5-v-cur-off-lOI0mp/engine/node_modules",
+   50
+  ],
+  [
+   "/tmp/zgw-consent-64d30bb7/home",
+   49
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-registry-yEOjvH/engine/node_modules",
+   49
+  ],
+  [
+   "$TMPDIR/agent-tool-aside-hold-McFAO3/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/agent-tool-aside-hold-JKH8qJ/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/d2b-engine-73fON4/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/q07n-engine-zIvWrA/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/q07n-engine-dbCMeg/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/f41-engine-LueTpj/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/q07p-engine-dda4VI/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-policy-gate-vwZqHi/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-registry-lWdLvi/engine/node_modules",
+   48
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-provider-process-UsW0N4/engine/node_modules",
+   47
+  ],
+  [
+   "$TMPDIR/zgw-agent-tool-registry-YhNtHL/engine/node_modules",
+   47
+  ],
+  [
+   "$TMPDIR/agent-tool-aside-hold-EOWccH/engine/node_modules",
+   47
+  ],
+  [
+   "$TMPDIR/agent-tool-aside-act-OR42QX/engine/node_modules",
+   47
+  ]
+ ],
+ "mtimeDaysKst": {
+  "2026-11-20": 25,
+  "2026-11-21": 72,
+  "2026-11-22": 32,
+  "2026-11-23": 3809,
+  "2026-11-24": 1512,
+  "2026-11-25": 7097,
+  "2026-11-26": 7453
+ }
+}
