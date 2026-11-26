@@ -61,6 +61,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const inheritedTemp = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
 		strictEqual(inheritedTemp(GATEWAY), "child");
 	} },
+	{ name: "a-child-without-env-gets-a-copy-of-the-current-environment", run: (m) => {
+		// Bug 451: Bun's default child environment is the one the test process started with, not process.env.
+		const calls: unknown[][] = [];
+		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
+		const current: Record<string, string> = { HOME: "/tmp/t", NODE_COMPILE_CACHE: "/tmp/c" };
+		const spawn = m.guardSpawn(original, USER, () => current);
+		spawn(["true"]);
+		spawn(["true"], { stdout: "pipe" });
+		spawn({ cmd: ["true"], stdout: "pipe" });
+		const explicit = { cmd: ["true"], env: { HOME: "/tmp/x" } };
+		spawn(explicit);
+		current.NODE_COMPILE_CACHE = "/tmp/changed";
+		const env = { HOME: "/tmp/t", NODE_COMPILE_CACHE: "/tmp/c" };
+		deepStrictEqual(calls, [[["true"], { env }], [["true"], { stdout: "pipe", env }], [{ cmd: ["true"], stdout: "pipe", env }], [explicit]]);
+		strictEqual(calls[3]![0], explicit);
+	} },
 	{ name: "the-refusal-names-the-entry-and-writes-the-home-with-a-tilde", run: (m) => {
 		try {
 			m.assertIsolatedChild(GATEWAY, { HOME: USER }, USER);
