@@ -1,0 +1,2 @@
+RESULT before-rev3 ensure=0 stop=0 leftProcesses=0 daemonProcessesWithCache=0 givenCache=3763 tmpdirDefaultCache=2937
+RESULT after-rev5 ensure=0 stop=0 leftProcesses=0 daemonProcessesWithCache=2 givenCache=3977 tmpdirDefaultCache=0
