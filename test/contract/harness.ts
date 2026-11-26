@@ -58,6 +58,8 @@ export interface HarnessOptions {
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	readonly compactionSettings?: Readonly<Record<string, unknown>>;
+	/** OMO config (`<user home>/.omo/omo.json`), written before the engine starts: the engine reads it once at start. */
+	readonly omoConfig?: Readonly<Record<string, unknown>>;
 	/** Explicit old generation for a package-transition fixture. */
 	readonly omoBin?: string;
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
@@ -168,6 +170,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	const fakeModelLog = join(root, "fake-model.jsonl");
 	// gateway-data/ marks ZGW_HOME as a legacy-layout home (src/runtime/paths.ts), so the bridge keeps omo-agent/sessions.
 	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome, join(home, "gateway-data")]) mkdirSync(dir, { recursive: true });
+	if (options.omoConfig !== undefined) {
+		mkdirSync(join(userHome, ".omo"), { recursive: true });
+		writeFileSync(join(userHome, ".omo", "omo.json"), JSON.stringify(options.omoConfig));
+	}
 
 	const modelPort = freePort();
 	const canonicalModels = JSON.stringify(options.q03 ? { providers: {} } : {

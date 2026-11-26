@@ -1,5 +1,34 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 4: a run Resume whose child turn waits behind a compaction (bug 448, work 05933237)
+
+Parked, not in dev: the end-to-end reproduction did not show that the bug 448 incident goes through this path
+(docs/patch-notes-next.md, bug 448). The work stopped by the operator's decision; this branch keeps the patch for later.
+
+Manifest revision 4 builds `5.1.79-zgw.4` from the same pins. `omo-5.1.79-run-resume-deferred-turn.patch` comes last. It
+has four replace blocks in `omo-ai/plugin/extensions/omo-task.js`, a file no earlier patch changes, so the manifest gains
+one entry for it. It changes only the run Resume path (the run pause wrappers, the child pause port and the lost-participant
+retry), not the spawn, authority or skill paths.
+
+- Latent defect (confirmed by code flow and a replay of the engine's own parent code against a child built from the engine's
+  `RunHolds`, `startRunResumeTurn` and `AgentSession.resumeForRun`): the child releases the parent's inherited hold and sends
+  its resume turn. When a compaction is running or admitted at that moment, the send returns at once (`agent-session.js`
+  `_deliverCustomMessage`, the `releasedWake` branch) and the turn starts after the compaction, so the child answers
+  `released` without a turn id. The parent's run pause wrapper (`YG`, and the in-process wrapper) read "no turn id" as
+  "another hold is live", so `resumePausedTask` returned without `unpause`: the task record stayed `paused` while the child
+  ran. Every later Resume got `not_held` and marked the child lost; `endLostPausedTask` does not end a record with a live
+  handle, and `task_send` refuses every `paused` record.
+- Fix: only `otherHoldLive: true` means another hold. A child released without a turn id is a resumed child whose turn is
+  deferred: the wrapper keeps the turn claim (the deferred turn is not reported as the child resuming on its own), the
+  child pause port (`VG.resumeTurn`) tracks the outcome of the next turn that starts (not the settled outcome of the paused
+  turn), and the record is unpaused. The lost-participant retry keeps the first `lostReason`, so the cause of the first
+  failure is no longer replaced by the retry's `not_held`.
+
+Guards: `test/unit/engine-5179-run-resume.guards.ts` runs the patched pieces of omo-task.js (wrappers, child pause port,
+paused-child manager, `task_send` verdict, run pause controller) against that child; its mutation suite is
+`test/mutation/engine-5179-run-resume.test.ts`. End to end: `test/contract/run-resume-deferred-turn.contract.test.ts` (a
+parent Stop and Resume with the child's resume turn behind a held compaction, and a plain Resume).
+
 ## OMO 5.1.79 revision 3: one init-deep run claim per repository (bug 430, work 754acd35)
 
 Manifest revision 3 builds `5.1.79-zgw.3` from the same pins. Only `omo-5.1.79-init-deep-advisor.patch` changes (still one

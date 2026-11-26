@@ -1,0 +1,14 @@
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-return i.released?!0===i.otherHoldLive||void 0===i.turnId?(r(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:i.turnId,outcome:e.currentOutcome()}:(r(),i)
++return i.released?!0===i.otherHoldLive?(r(),{released:!0,otherHoldLive:!0}):void 0===i.turnId?{released:!0,turnDeferred:!0}:{released:!0,turnId:i.turnId,outcome:e.currentOutcome()}:(r(),i)
+@@ replace @@
+-return t.released?void 0===t.turnId?(i.cancel(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:t.turnId,outcome:i.outcome}:(i.cancel(),{released:!1,reason:t.reason})
++return t.released?!0===t.otherHoldLive?(i.cancel(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:t.turnId,outcome:i.outcome}:(i.cancel(),{released:!1,reason:t.reason})
+@@ replace @@
+-async resumeTurn(e,t){let n=await ZG(e).resumeForRun({parentSessionId:t.parentSessionId,parentPauseSeq:t.parentPauseSeq,resumeId:t.resumeId,childSeqCutoff:t.childSeqCutoff});if(!n.released)throw new JG(e.task_id,n.reason);return"otherHoldLive"in n?{otherHoldLive:!0}:{turnId:n.turnId,outcome:n.outcome}}
++async resumeTurn(e,t){let zgwOff,zgwStarted=Promise.withResolvers();zgwOff=e.subscribe?.(e=>{"agent_start"===e.type&&(zgwOff?.(),zgwStarted.resolve())});let n;try{n=await ZG(e).resumeForRun({parentSessionId:t.parentSessionId,parentPauseSeq:t.parentPauseSeq,resumeId:t.resumeId,childSeqCutoff:t.childSeqCutoff})}catch(e){throw zgwOff?.(),e}if(!n.released)throw zgwOff?.(),new JG(e.task_id,n.reason);return!0===n.turnDeferred&&void 0===n.outcome?{turnId:void 0,outcome:zgwStarted.promise.then(()=>e.waitForOutcome())}:(zgwOff?.(),"otherHoldLive"in n?{otherHoldLive:!0}:{turnId:n.turnId,outcome:n.outcome})}
+@@ replace @@
+-this.registry.update(e,t,r.key,{state:"lost",lostReason:i}),s()?{key:r.key,reason:i}:"superseded"
++this.registry.update(e,t,r.key,{state:"lost",lostReason:r.lostReason??i}),s()?{key:r.key,reason:i}:"superseded"

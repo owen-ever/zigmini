@@ -29,8 +29,10 @@ const FAILOVER = `${SUB}failover.js`;
 // The memory token estimate target (one 1.5 MB minified line) has its own guards in engine-5179-memory-receipts.
 const RECEIPTS_PATCH = `omo-${PIN.omo}-memory-receipts.patch`;
 const RECEIPTS_TARGET = "omo-ai/plugin/extensions/omo.js";
-/** Patches whose only target is the plugin bundle outside this fixture (memory receipts, the bug 429/430 init-deep advisor). */
-const PLUGIN_PATCHES = new Set([RECEIPTS_PATCH, `omo-${PIN.omo}-init-deep-advisor.patch`]);
+/** Plugin bundles outside this fixture: omo.js, and omo-task.js of the bug 448 run Resume patch (its own guards). */
+const PLUGIN_TARGETS = [RECEIPTS_TARGET, "omo-ai/plugin/extensions/omo-task.js"];
+/** Patches whose only targets are those plugin bundles (memory receipts, the bug 429/430 init-deep advisor, bug 448). */
+const PLUGIN_PATCHES = new Set([RECEIPTS_PATCH, `omo-${PIN.omo}-init-deep-advisor.patch`, `omo-${PIN.omo}-run-resume-deferred-turn.patch`]);
 // The guards replay PATCHES by position (stage 6 = before long context), so the manifest must start with them; the
 // patches after them (memory receipts, then the later gateway patches with their own guards) follow the manifest.
 
@@ -655,7 +657,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 				.split("\n").filter((line) => line.startsWith("+++ b/")).map((line) => line.slice(6))));
 			deepStrictEqual([...touched].sort(), manifest.files.map((file) => file.path.replace(/^node_modules\//, "")).sort());
 			const outside = manifest.files.map((file) => file.path.replace(/^node_modules\//, "")).filter((path) => !originals.has(path));
-			deepStrictEqual(outside, [RECEIPTS_TARGET]);
+			deepStrictEqual(outside, PLUGIN_TARGETS);
 			// The dropped failover.js hunk: no patch binds the file, and it stays byte-for-byte stock after the replay.
 			strictEqual(manifest.files.some((file) => file.path === `node_modules/${FAILOVER}`), false);
 			ok(FAILOVER in fixture.dependencyHashes);
@@ -668,14 +670,14 @@ export async function load(src: string, root: string): Promise<Modules> {
 			let bound = 0;
 			for (const file of manifest.files) {
 				const path = file.path.replace(/^node_modules\//, "");
-				if (path === RECEIPTS_TARGET) continue;
+				if (PLUGIN_TARGETS.includes(path)) continue;
 				const original = originals.get(path), patched = sources.get(path);
 				if (original === undefined || patched === undefined) throw new Error(`engine_5179_binding_missing:${path}`);
 				strictEqual(hash(original), file.originalSha256, path);
 				strictEqual(hash(patched), file.patchedSha256, path);
 				bound++;
 			}
-			strictEqual(bound, manifest.files.length - 1);
+			strictEqual(bound, manifest.files.length - PLUGIN_TARGETS.length);
 		},
 	};
 }
