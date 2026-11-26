@@ -3,11 +3,13 @@ package dev.zigmini.core
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.intOrNull
 import dev.zigmini.core.strings.WorkStatusStrings
 import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** One row of the gateway's work status (gateway src/work-status.ts WorkStatusItem): a conversation's main session or a delegated work. */
 enum class WorkItemKind { Session, Work }
@@ -25,7 +27,56 @@ data class WorkStatusItem(
     val reported: Long = 0,
     val waitingFor: String? = null,
     val note: String? = null,
+    val model: WorkModel? = null,
 )
+
+/** Improvement 349: the model the engine actually applied, not the requested model. */
+data class WorkModel(val provider: String, val id: String, val thinkingLevel: String?, val at: String)
+
+enum class WorkModelReason { Start, Fallback, FallbackRevert, Changed }
+
+data class WorkModelEntry(val model: WorkModel, val reason: WorkModelReason?)
+
+private fun JsonObject.modelString(key: String): String? =
+    this[key].nonBlankString()
+
+private fun JsonElement?.nonBlankString(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotBlank() }?.content
+
+private fun workModelOf(element: JsonElement?): WorkModel? {
+    val model = element as? JsonObject ?: return null
+    val provider = model.modelString("provider") ?: return null
+    val id = model.modelString("id") ?: return null
+    val thinkingLevel = when (val level = model["thinkingLevel"]) {
+        JsonNull -> null
+        else -> level.nonBlankString() ?: return null
+    }
+    val at = model.modelString("at") ?: return null
+    try {
+        Instant.parse(at)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    return WorkModel(provider, id, thinkingLevel, at)
+}
+
+internal fun workModelHistoryOf(element: JsonElement?, id: String): List<WorkModelEntry>? {
+    val history = element as? JsonObject ?: return null
+    if (history.modelString("id") != id) return null
+    val models = history["models"] as? JsonArray ?: return null
+    return models.mapNotNull { element ->
+        val row = element as? JsonObject ?: return@mapNotNull null
+        val model = workModelOf(row) ?: return@mapNotNull null
+        val reason = when (row.modelString("reason")) {
+            "start" -> WorkModelReason.Start
+            "fallback" -> WorkModelReason.Fallback
+            "fallback_revert" -> WorkModelReason.FallbackRevert
+            "changed" -> WorkModelReason.Changed
+            else -> null
+        }
+        WorkModelEntry(model, reason)
+    }
+}
 
 /** The gateway's ordered list (running first) at revision [rev]; only a larger rev from the same connection replaces it. */
 const val WORK_SLOTS = 6
@@ -63,7 +114,8 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     val note = if (kind == WorkItemKind.Work) {
         (o["note"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     } else null
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note)
+    val model = if (kind == WorkItemKind.Work) workModelOf(o["model"]) else null
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model)
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */

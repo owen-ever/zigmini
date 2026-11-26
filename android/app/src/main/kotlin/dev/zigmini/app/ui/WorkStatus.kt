@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -76,17 +77,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
 import dev.zigmini.core.WorkItemState
+import dev.zigmini.core.WorkModel
+import dev.zigmini.core.WorkModelEntry
+import dev.zigmini.core.WorkModelReason
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WORK_SLOTS
 import dev.zigmini.core.relativeTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.defaultUserName
 import dev.zigmini.core.strings.WorkStatusUiStrings
+import java.time.Instant
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
@@ -263,7 +269,14 @@ private fun rememberNow(): Long {
  * (animator duration scale 0) the packet lands at once. [status] is null before this connection's snapshot or offline.
  */
 @Composable
-internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier, onDismiss: (String) -> Unit = {}, userMessageSignal: Long = 0, userName: String? = null) {
+internal fun WorkStatusPanel(
+    status: WorkStatus?,
+    modifier: Modifier = Modifier,
+    onDismiss: (String) -> Unit = {},
+    userMessageSignal: Long = 0,
+    userName: String? = null,
+    loadModelHistory: suspend (String) -> List<WorkModelEntry> = { emptyList() },
+) {
     val now = rememberNow()
     val items = status?.items.orEmpty()
     val main = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" }
@@ -397,7 +410,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                     onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
                 )
                 geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
-                    NameBubble(node, width) { nameKey = null }
+                    NameBubble(node, width, geo.chipW, loadModelHistory) { nameKey = null }
                 }
             }
         }
@@ -576,7 +589,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
             .semantics { node.item.note?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (finished(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
                 Text(
@@ -605,6 +618,21 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                 modifier = Modifier.testTag("work-status-chip"),
             )
             Text(relativeTime(node.item.updatedAt, now, LocalUiLanguage.current), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
+            // Improvement 349: keep the compact card to one model line; the bubble shows the full id.
+            val model = node.item.model
+            Row(modifier = Modifier.testTag("work-status-model")) {
+                Text(
+                    model?.id ?: tr(WorkStatusUiStrings, "ws.noModelRecord"),
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                model?.thinkingLevel?.let {
+                    Text(
+                        " · $it", modifier = Modifier.widthIn(max = 42.dp),
+                        color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (finished(state)) Text(tr(WorkStatusUiStrings, "ws.tapToClear"), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
         }
     }
@@ -636,11 +664,13 @@ private fun CopyIdButton(id: String) {
 }
 
 @Composable
-private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
-    val bubbleW = min(300f, width - 8f)
+private fun NameBubble(node: NodeGeo, width: Float, chipW: Float, loadModelHistory: suspend (String) -> List<WorkModelEntry>, onHide: () -> Unit) {
+    // The taller model detail can overlap a later row. Leave the opposite column's card centers tappable.
+    val sideInset = chipW / 2 + 4f
+    val bubbleW = min(300f, width - sideInset - 4f)
     val density = LocalDensity.current
     var height by remember(node.key) { mutableStateOf(0f) }
-    val x = (node.x + CHIP_W / 2 - bubbleW / 2).coerceIn(4f, width - bubbleW - 4f)
+    val x = if (node.x == 0f) 4f else width - bubbleW - 4f
     val above = node.y - height - 6f
     val y = (if (above >= 4f) above else node.y + CHIP_H + 6f).coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
     Column(
@@ -657,6 +687,53 @@ private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
         }
         node.item.note?.let { note ->
             Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
+        }
+        Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
+            WorkModelDetail(node.item, loadModelHistory)
+        }
+    }
+}
+
+private fun WorkModel.label(): String = thinkingLevel?.let { "$id · $it" } ?: id
+
+@Composable
+private fun WorkModelDetail(item: WorkStatusItem, loadModelHistory: suspend (String) -> List<WorkModelEntry>) {
+    // Improvement 349: fetch only while this detail is open, and discard it when switching cards.
+    var history by remember(item.id) { mutableStateOf<Result<List<WorkModelEntry>>?>(null) }
+    LaunchedEffect(item.id) {
+        history = try {
+            Result.success(loadModelHistory(item.id))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    val noRecord = tr(WorkStatusUiStrings, "ws.noModelRecord")
+    Text(tr(WorkStatusUiStrings, "ws.currentModel"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Text(item.model?.label() ?: noRecord, color = Zig.muted, fontSize = 12.sp)
+    Text(tr(WorkStatusUiStrings, "ws.modelHistory"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val result = history
+    when {
+        result == null -> Text(tr(WorkStatusUiStrings, "ws.modelLoading"), color = Zig.muted, fontSize = 12.sp)
+        result.isFailure -> Text(tr(WorkStatusUiStrings, "ws.modelLoadFailed"), color = Zig.danger, fontSize = 12.sp)
+        else -> {
+            val entries = result.getOrThrow()
+            if (entries.isEmpty()) Text(noRecord, color = Zig.muted, fontSize = 12.sp)
+            for ((model, reason) in entries) {
+                Column {
+                    Text(DATE_TIME.format(Instant.parse(model.at)), color = Zig.muted, fontSize = 11.sp)
+                    Text(model.label(), color = Zig.text, fontSize = 12.sp)
+                    val reasonText = when (reason) {
+                        WorkModelReason.Start -> tr(WorkStatusUiStrings, "ws.reason.start")
+                        WorkModelReason.Fallback -> tr(WorkStatusUiStrings, "ws.reason.fallback")
+                        WorkModelReason.FallbackRevert -> tr(WorkStatusUiStrings, "ws.reason.fallbackRevert")
+                        WorkModelReason.Changed -> tr(WorkStatusUiStrings, "ws.reason.changed")
+                        null -> null
+                    }
+                    reasonText?.let { Text(it, color = Zig.muted, fontSize = 11.sp) }
+                }
+            }
         }
     }
 }
