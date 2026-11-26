@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
 import { nativeManagedCall } from "../fixtures/managed-call-native.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("actual installed native context signs only its trusted current instance", async () => {
 	if (process.env.ZGW_MANAGED_NATIVE_CHILD === "1") {
@@ -49,9 +50,7 @@ test("actual installed native context signs only its trusted current instance", 
 	} finally {
 		console.log("MANAGED_NATIVE_OWNED_ROOT_CLEANUP", root);
 		if (process.platform === "darwin") {
-			const cleanup = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([cleanup.exited, new Response(cleanup.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			removeOwnedTemp(root);
 		} else {
 			// Linux contract CI has no macOS Trash; this root was created by this test.
 			rmSync(root, { recursive: true });

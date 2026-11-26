@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type { Subprocess } from "bun";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 preload binds the real candidate inside a sandboxed child", async () => {
 	const root = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
@@ -59,6 +60,6 @@ test("Q03 preload binds the real candidate inside a sandboxed child", async () =
 			child.kill("SIGKILL");
 			await child.exited;
 		}
-		renameSync(temp, join(actualHome, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 30_000);

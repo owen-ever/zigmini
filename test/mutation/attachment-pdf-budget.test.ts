@@ -1,10 +1,11 @@
 import { test } from "bun:test";
 import { strict as assert } from "node:assert";
 import { randomInt } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { build, cleanup, sharedBuild } from "../fixtures/attachments/documents/native-harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const native = process.platform === "darwin" && process.arch === "arm64";
 const repo = resolve(import.meta.dir, "../..");
@@ -92,8 +93,7 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 		console.log("PDF_BUDGET_MUTATION_JSON", JSON.stringify({ seed, control: "passed", mutants: results.length, survivors: 0, equivalents: [], mutations: results }));
 	} finally {
 		await cleanup();
-		const destination = join(homedir(), ".Trash", basename(root));
-		console.log("PDF_BUDGET_MUTATION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"), destination: destination.replaceAll(homedir(), "~") }));
-		renameSync(root, destination);
+		console.log("PDF_BUDGET_MUTATION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"), action: "remove" }));
+		removeOwnedTemp(root);
 	}
 }, 290_000);

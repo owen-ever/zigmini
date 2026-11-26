@@ -1,9 +1,10 @@
 import { afterAll, expect, test } from "bun:test";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
 import { GUARD_TEMPS, GUARDS } from "./agent-tool-execution.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
-afterAll(async () => {
-	for (const dir of GUARD_TEMPS.splice(0)) await execution.moveToTrash(dir);
+afterAll(() => {
+	for (const dir of GUARD_TEMPS.splice(0)) removeOwnedTemp(dir);
 });
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(execution));

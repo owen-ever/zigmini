@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-notice.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 type Target = { readonly file: string; readonly anchor: string; readonly match: RegExp; readonly values: readonly [string, string]; readonly guard: string };
 
@@ -101,8 +102,6 @@ for (const [regionIndex, region] of REGIONS.entries()) test(`C-4 fallback notice
 		console.log("NOTICE_MUTATION_JSON", JSON.stringify({ region: region.name, seed, created: results.length, killed: results.length, survivors: 0, watchers: REGIONS.length, newCases: NEW_CASES, results }));
 	} finally {
 		console.log("NOTICE_MUTATION_ATTEMPT", JSON.stringify({ region: region.name, seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 600000);

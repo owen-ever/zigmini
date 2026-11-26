@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const repository = resolve(import.meta.dir, "../..");
 
 async function run(args: string[], prepare?: (temp: string) => Record<string, string>) {
-	const actualHome = homedir();
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-q03-cli-")));
 	try {
 		const child = Bun.spawn([process.execPath, join(repository, "scripts/check-attachments.ts"), ...args], {
@@ -20,7 +20,7 @@ async function run(args: string[], prepare?: (temp: string) => Record<string, st
 		]);
 		return { exit, output: stdout + stderr };
 	} finally {
-		renameSync(temp, join(actualHome, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }
 
@@ -63,7 +63,6 @@ test("fixture provider still rejects unknown scenarios", async () => {
 });
 
 test("configured Q03 records blocked attempts separately from earlier success evidence", async () => {
-	const home = homedir();
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-q03-cli-evidence-")));
 	const evidence = join(temp, "evidence");
 	const previous = JSON.stringify({ Q03: { status: "passed" } });
@@ -88,5 +87,5 @@ test("configured Q03 records blocked attempts separately from earlier success ev
 			const q03: unknown = result !== null && typeof result === "object" ? Reflect.get(result, "Q03") : undefined;
 			expect(q03 !== null && typeof q03 === "object" ? Reflect.get(q03, "status") : undefined).toBe("blocked");
 		}
-	} finally { renameSync(temp, join(home, ".Trash", `${basename(temp)}-${Date.now()}`)); }
+	} finally { removeOwnedTemp(temp); }
 });
