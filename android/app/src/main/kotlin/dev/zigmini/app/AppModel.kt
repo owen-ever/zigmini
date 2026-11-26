@@ -1115,6 +1115,8 @@ class AppModel internal constructor(
 
     fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
 
+    suspend fun loadWorkModelHistory(id: String) = remote { workModelHistory(id) }
+
     /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
     fun openManual(lang: ManualLang) {
         val gateway = _ui.value.activeGateway

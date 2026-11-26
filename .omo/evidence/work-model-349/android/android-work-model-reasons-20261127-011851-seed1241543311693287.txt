@@ -1,0 +1,8 @@
+seed=1241543311693287
+candidates=5 excluded=0
+workModelHistoryOf#170:start->mutant_147434391 killed: AssertionError
+workModelHistoryOf#163:fallback_revert->mutant_244760396 killed: AssertionError
+workModelHistoryOf#184:changed->mutant_1813431852 killed: AssertionError
+workModelHistoryOf#152:reason->mutant_3056914118 killed: AssertionError
+workModelHistoryOf#177:fallback->mutant_3607709847 killed: AssertionError
+survivors=0
