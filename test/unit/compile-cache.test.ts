@@ -55,6 +55,38 @@ test("bug 451: a bun test process gives its children a cache of its own, removes
 	}
 }, 30_000);
 
+test("bug 451: a bun test process stopped by SIGTERM still removes its children's cache folder and ends by that signal", async () => {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-b451-stop-")));
+	try {
+		mkdirSync(join(root, "tmp"));
+		writeFileSync(join(root, "waits.test.ts"), `import { test } from "bun:test";\n`
+			+ `test("waits", async () => { process.stdout.write(\`READY \${process.env.NODE_COMPILE_CACHE}\\n\`); await new Promise(() => {}); }, 60_000);\n`);
+		const env: Record<string, string | undefined> = { ...process.env, TMPDIR: join(root, "tmp"), NODE_COMPILE_CACHE: join(root, "inherited-cache") };
+		delete env[testCache.OWNER_ENV];
+		const run = Bun.spawn([process.execPath, "test", join(root, "waits.test.ts")], { cwd: REPO, env, stdout: "pipe", stderr: "ignore" });
+		const reader = run.stdout.getReader();
+		const decoder = new TextDecoder();
+		let out = "";
+		const ready = (async () => {
+			while (!/READY (\S+)\n/.test(out)) {
+				const chunk = await reader.read();
+				if (chunk.done) throw new Error(`bun test ended before READY: ${out}`);
+				out += decoder.decode(chunk.value, { stream: true });
+			}
+			return /READY (\S+)\n/.exec(out)![1]!;
+		})();
+		const own = await within(ready, "waiting test ready", 20_000);
+		expect(own.startsWith(join(root, "tmp", "zgw-compile-cache-"))).toBe(true);
+		expect(existsSync(own)).toBe(true);
+		run.kill("SIGTERM");
+		await within(run.exited, "stopped bun test exit", 20_000);
+		expect(run.signalCode).toBe("SIGTERM");
+		expect(existsSync(own)).toBe(false);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+}, 45_000);
+
 test("bug 451: the bridge starts the engine with its own compile cache folder and prunes old entries at start", async () => {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-b451-bridge-")));
 	let bridge: Subprocess | undefined;
