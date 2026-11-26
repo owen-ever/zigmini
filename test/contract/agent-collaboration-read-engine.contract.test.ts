@@ -7,7 +7,6 @@ import { gapsRig, record } from "../fixtures/agent-collaboration-gaps-rig.ts";
 import { textPdf } from "../fixtures/collaboration-pdf.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
-const RECEIPTS = join(ROOT, ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl");
 const MARK = ["HOLD", "MARK", "482913"].join("");
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 function packagedReader(home: string) {
@@ -90,7 +89,11 @@ test("F3 a peer's PDF text read is held, settles exactly, the owner allows it, a
 		receipt("pdf_text_delivered", { view: delivered.view, originalSha256: delivered.sha256, text: delivered.content?.[0]?.text, readStarts: readRows.filter(row => row.ordinal === 0).length,
 			releases: releases().map(e => e.data), decision: rig.store.getDecision(holdId)?.status });
 	} finally {
-		writeFileSync(RECEIPTS, receipts.map(row => JSON.stringify(row)).join("\n") + (receipts.length ? "\n" : ""));
+		// Bug 405: the receipts go to the rig's own temp home unless ZGW_TEST_EVIDENCE_DIR names a QA evidence folder. The committed
+		// .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl stays the original 292 QA record.
+		const dir = process.env.ZGW_TEST_EVIDENCE_DIR ?? rig.h.home;
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(join(dir, "f3-receipts.jsonl"), receipts.map(row => JSON.stringify(row)).join("\n") + (receipts.length ? "\n" : ""));
 		await rig.stop();
 	}
 }, 300000);
