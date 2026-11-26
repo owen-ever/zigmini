@@ -1,0 +1,73 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -6451,6 +6451,11 @@
+      */
+     async beginResume(request) {
+         this._humanInputAdmitted("resume");
++        // zigmini bug 459: a Resume that comes while an earlier release is still settling, for holds added after that
++        // release (a newer Stop), waits for that release to settle and then releases them. Without the wait it released
++        // nothing (releaseAll returns early while the barrier is up) and still answered resumed: true.
++        while (this._engineTurnHold.releasing && this._engineTurnHold.held)
++            await this._engineTurnHold.releaseSettled();
+         const replayed = request.effectId === undefined ? undefined : this._resumeEffects.get(request.effectId);
+         if (replayed !== undefined)
+             return { answer: { ...replayed, replayed: true }, settled: Promise.resolve() };
+--- a/@code-yeongyu/senpi/dist/core/engine-turn-hold.js
++++ b/@code-yeongyu/senpi/dist/core/engine-turn-hold.js
+@@ -27,6 +27,8 @@
+         this.announcedSeq = 0;
+         this.released = [];
+         this.releaseBarrier = false;
++        /** zigmini bug 459: settles when the release in flight lowers its barrier (see releaseSettled). */
++        this.barrierLowered = undefined;
+         this.goalDeferred = false;
+         this.generationValue = 0;
+         this.attended = !unattended;
+@@ -220,22 +222,36 @@
+         if (this.isHeld())
+             this.released = this.holds;
+         this.releaseBarrier = true;
++        this.barrierLowered = Promise.withResolvers();
+         this.goalDeferred = (sources.goal ?? 0) > 0;
+         // Neither human input nor resume_session releases a run-owned hold: only the parent's run Resume does (senpi#3811).
+         const keys = [...this.records.values()].filter((hold) => hold.kind !== "inherited_hold");
+         this.release(keys.map((hold) => hold.key), cause);
+         return sources;
++    }
++    /**
++     * zigmini bug 459: settles once the release in flight lowers its barrier (abandonRelease, rejectInput or finish).
++     * The barrier lets one release run at a time, so a Resume for holds added after that release (a newer Stop) waits
++     * here and then releases them; releaseAll would release nothing while the barrier is up.
++     */
++    releaseSettled() {
++        return this.barrierLowered?.promise ?? Promise.resolve();
++    }
++    lowerBarrier() {
++        this.releaseBarrier = false;
++        this.barrierLowered?.resolve();
++        this.barrierLowered = undefined;
+     }
+     /** Undo a release whose input never reached admission: lower the barrier and keep every held wake held. */
+     abandonRelease() {
+-        this.releaseBarrier = false;
++        this.lowerBarrier();
+         this.goalDeferred = false;
+         for (const { kind, key, data } of this.released)
+             this.addHold(kind, { key, data });
+         this.released = [];
+     }
+     rejectInput() {
+-        this.releaseBarrier = false;
++        this.lowerBarrier();
+         this.goalDeferred = false;
+         if (!this.attended)
+             for (const { kind, key, data } of this.released)
+@@ -259,7 +275,7 @@
+         }
+         this.consume("goal");
+         this.goalDeferred = false;
+-        this.releaseBarrier = false;
++        this.lowerBarrier();
+         this.released = [];
+         return sources;
+     }
