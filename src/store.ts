@@ -561,6 +561,9 @@ export class Store {
 				ts TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS events_conv ON events(conv, seq);
+			-- Bug 445: lookups by event type (decision operations, native permission evidence, collaboration reads) read only
+			-- that type's rows. Without it each one read the whole table on the gateway's one thread.
+			CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);
 			CREATE TABLE IF NOT EXISTS devices (
 				id TEXT PRIMARY KEY,
 				name TEXT NOT NULL,
@@ -724,6 +727,8 @@ export class Store {
 					CREATE INDEX IF NOT EXISTS decisions_inbox ON decisions(created_at DESC, id DESC) WHERE ${unresolvedDecisions};
 					CREATE INDEX IF NOT EXISTS decisions_work ON decisions(work_id, required, status);
 					CREATE UNIQUE INDEX IF NOT EXISTS decision_operation_submission ON events(json_extract(data, '$.request.submissionId'))
+						WHERE type = 'decision.operation';
+					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
 						WHERE type = 'decision.operation';
 				`);
 				this.backfillDecisions();
@@ -3101,6 +3106,20 @@ export class Store {
 		this.db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 	}
 
+	/**
+	 * Improvement 443: one event per `onceKey`, committed with the settings that record it, so a restart or a second
+	 * caller never writes it twice. Null when the key was already used.
+	 */
+	writeOnce(onceKey: string, settings: Readonly<Record<string, string>>, write: () => StoredEvent): StoredEvent | null {
+		return this.db.transaction(() => {
+			if (this.getSetting(onceKey) !== null) return null;
+			const event = write();
+			this.setSetting(onceKey, String(event.seq));
+			for (const [key, value] of Object.entries(settings)) this.setSetting(key, value);
+			return event;
+		}).immediate();
+	}
+
 	deleteSetting(key: string): void {
 		this.db.query("DELETE FROM settings WHERE key = ?").run(key);
 	}
@@ -3240,6 +3259,11 @@ export class Store {
 
 	setWorkEntryCursor(workId: string, entryId: string): void {
 		this.db.query("UPDATE work_items SET entry_cursor = ? WHERE id = ?").run(entryId, workId);
+	}
+
+	/** Improvement 443: works of every owner that have not ended (completed, failed or cancelled). */
+	unfinishedWorkCount(): number {
+		return this.db.query<{ n: number }, []>("SELECT COUNT(*) AS n FROM work_items WHERE status NOT IN ('completed', 'failed', 'cancelled')").get()?.n ?? 0;
 	}
 
 	listWorks(ownerConv: string): WorkItem[] {

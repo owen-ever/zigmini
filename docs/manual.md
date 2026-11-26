@@ -240,6 +240,8 @@ You can also answer from the question card in chat. Both places show the same st
 
 A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text. A permission request shows its command as plain text, exactly as written.
 
+Each question on a card takes one of two answers: a picked choice or an answer you type. When you pick a choice, that question's typed-answer box turns off. When you type an answer, that question's choices turn off. Undo the pick or clear the text, and the other way turns back on. A short line under the question tells you why. The note box at the bottom of the card stays on in both cases, so you can always add a note. A question without choices only has the typed-answer box. This works the same on the web and in the Android app.
+
 ### 2.7 Work status view
 
 The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state and time. An empty slot reads "빈 칸".
@@ -360,6 +362,18 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 
 The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
+#### Scheduled bug fixes
+
+The "Scheduled bug fixes" switch is in the "Main conversation" group. It is on by default. While it is on, the gateway does this:
+
+1. Once a day, it reads when the 7-day usage of the Claude default account (`anthropic-subscription`, slot `default`) resets next. It reads it the same way `/usage` does and changes nothing.
+2. On the day after a reset, at 10:00 local time, it checks for unfinished works.
+3. With no unfinished work, it gives main one instruction. Main picks the three most important bugs: first the bugs you called high priority, then by its own judgment (data loss, security or stopped work, then wrong display, then inconvenience). Bugs put off for later count; bugs you said to only record don't. Main starts one work per bug. Each work goes up to the dev merge and doesn't deploy.
+4. While works are unfinished, it checks again every hour. When works still remain at 23:00, it skips that week and posts a notice in main.
+5. When it can't read the usage, it sends nothing and tries again at the next check. After three failures in a row, it posts one notice in main.
+
+Each reset gets the instruction at most once, also after a gateway restart, a new main session or an update. The gateway only gives the instruction; main picks the bugs. Turn the switch off to stop the checks.
+
 #### Voice settings
 
 Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.
@@ -417,7 +431,7 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 - **Deleting files.** **Delete** on a file in `source/` or `outputs/` moves it to **Deleted files ({count})**, where **Restore** brings it back for 30 days. After that, **Cleanup** in Settings lists it as a candidate, and it goes to the macOS Trash only after you confirm there. There's no replace button: delete the old file and upload the new one.
 - **Duplicate.** **Duplicate** copies the definition, source files and MEMORY.md into a new agent named "<name> copy". The conversation isn't copied.
 - **Delete and restore.** To delete, type the agent's exact name. The conversation is hidden, and the definition and knowledge move to **Archive** for 30 days. After that, **Cleanup** in Settings offers them for the macOS Trash. You can't delete during a running turn or an open question. **Restore** in **Archive** brings the conversation back. If an agent with the same ID already exists (the same agent was deleted twice and one copy was restored), the row explains the conflict and offers **Restore under a new ID**, which keeps both. An existing agent is never overwritten.
-- **Tour.** On first use, a short tour walks through the input box, the sidebar, **New session**, the inbox, **Agents**, **+ Agent** and Settings. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The input box step also shows **Next**. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
+- **Tour.** On first use, a short tour walks through the input box, the sidebar, your name (profile), **New session**, the inbox, **Agents**, **+ Agent** and Settings. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The input box and sidebar steps also show **Next**, so you can go on without typing or picking a conversation. The profile step frames your name at the bottom of the sidebar: double-click it to set your nickname (Enter saves, Esc keeps the old name), then press **Next**. On a phone the tour shows the sidebar for this step. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
 - **Default agent.** Zig can list agents (name, purpose, link) and can send them collaboration requests (see 2.13). Trashed agents aren't listed.
 - **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
@@ -593,6 +607,8 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 ### 5.1 Giving work to Zig
 
 Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is done, tap or click the slot to clear it.
+
+A work's own engine notices, like "this background command has run for 10 minutes", stay in that work's record. They don't show up as notice lines in your chat. If you want them, ask Zig about the work and Zig reads its record. Zig's own notices and the gateway's notices (for example `/version`) still show in the chat.
 
 ### 5.2 Questions and approvals
 

@@ -151,6 +151,23 @@ export function workUiEvent(event: OmoEvent): boolean {
 		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied" ||
 			event.name === "zgw.git_guard_cleared"));
 }
+
+/**
+ * Bug 442: a work session's native notice (`ui.notify`, such as the engine terminal's background-command age notice) belongs
+ * to that work's record, never to its owner's chat, where it showed as an unattributed engine line. Only a scheduled OMO
+ * check's error stays an alert, so main still passes it on. Null for any other frame.
+ */
+export function workNativeNotice(event: OmoEvent, omoCheck: () => boolean):
+	{ readonly sourceKey: string; readonly summary: string; readonly details: { origin: "native_notice"; level: unknown }; readonly alert: boolean } | null {
+	if (event.type !== "extension_ui_request" || event.method !== "notify") return null;
+	const level = event.notifyType ?? "info";
+	return {
+		sourceKey: `native-notice:${typeof event.id === "string" ? event.id : crypto.randomUUID()}`,
+		summary: typeof event.message === "string" ? event.message : "Native OMO notice",
+		details: { origin: "native_notice", level },
+		alert: level === "error" && omoCheck(),
+	};
+}
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
@@ -989,12 +1006,10 @@ export class WorkRouter {
 			if (entry) this.options.replies.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title },
 				[entry], this.options.replies.revision());
 		}
-		if (event.type === "extension_ui_request" && event.method === "notify" && this.store.isOmoCheckWork(workId)) {
-			// Preserve attribution before Hub turns the frame into an unattributed main-chat notice.
-			const sourceKey = `omo-check-notice:${typeof event.id === "string" ? event.id : crypto.randomUUID()}`;
-			const summary = typeof event.message === "string" ? event.message : "Native OMO notice";
-			const details = { origin: "native_notice", level: event.notifyType ?? "info" };
-			if (event.notifyType === "error") {
+		const notice = workNativeNotice(event, () => this.store.isOmoCheckWork(workId));
+		if (notice) {
+			const { sourceKey, summary, details } = notice;
+			if (notice.alert) {
 				// This is an alert, not command receipt or proof the whole verification failed.
 				const update = this.store.recordWatchAlert(workId, { sourceKey, commandSeq: null, summary,
 					details: { ...details, requiresUserAction: true } });

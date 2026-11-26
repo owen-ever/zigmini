@@ -485,7 +485,9 @@ test.each([
 	{ scheduled: true, level: "info" },
 	{ scheduled: true, level: "error" },
 	{ scheduled: false, level: "info" },
-])("native notice policy preserves work identity for %j", async ({ scheduled, level }) => {
+	{ scheduled: false, level: "warning" },
+	{ scheduled: false, level: "error" },
+])("native notice of a work stays in the work's record, never main's chat (bug 442), for %j", async ({ scheduled, level }) => {
 	const h = setup(30_000, true);
 	await h.mainReady;
 	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T04:00:00+09:00"));
@@ -504,18 +506,17 @@ test.each([
 			id: "native-notice", message: "fixture native notice", notifyType: level };
 		expect(h.router.onEvent(frame)).toBe(true);
 		await h.hub?.notifyWorkUpdates("main");
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 		expect(h.omo.count("send_custom_message")).toBe(0);
-		if (scheduled) {
-			expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "omo-check-notice:native-notice"))
-				.toMatchObject([{ kind: level === "error" ? "failed" : "observation", commandSeq: null }]);
-		}
+		expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "native-notice:native-notice")).toMatchObject([{
+			kind: scheduled && level === "error" ? "failed" : "observation", commandSeq: null, summary: "fixture native notice",
+			details: { origin: "native_notice", level } }]);
 		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
 		expect(h.store.getWork(id)?.status).toBe(work.status);
 		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
 		await h.hub?.notifyWorkUpdates("main");
 		expect(h.omo.count("send_custom_message")).toBe(scheduled && level === "error" ? 1 : 0);
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 	} finally { clock.mockRestore(); }
 });
 

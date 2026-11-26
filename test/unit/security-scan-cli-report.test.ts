@@ -5,7 +5,7 @@ import * as scan from "../../src/cli/scan.ts";
 import { writeBaselineAtomic } from "../../src/security/baseline.ts";
 import { ALLOW_MACHINE } from "./security-scan-repo-allow.guards.ts";
 import { allowBaseline, withAllowRepo } from "./security-scan-cli-allow.guards.ts";
-import { harness, options } from "./security-scan-cli.guards.ts";
+import { harness, options, revised } from "./security-scan-cli.guards.ts";
 import { REPORT_GUARDS } from "./security-scan-cli-report.guards.ts";
 
 for (const guard of REPORT_GUARDS) test(`scan report guard: ${guard.name}`, () => guard.run({ scan }));
@@ -26,7 +26,7 @@ for (const json of [false, true]) test(`real repository report hides values in $
 			prepare: (selected) => scan.prepareScan(selected, [baselinePath]),
 			baseline: (selected) => scan.resolveScanBaseline(selected, { machine: ALLOW_MACHINE,
 				env: { HOME: dir, ZGW_PORT: "18659" }, err: h.deps.err }),
-			revision: async () => "unchecked_offline", scan: scan.scanRepository,
+			revision: async () => revised("unchecked_offline"), scan: scan.scanRepository,
 			report: (report, selected, result) => scan.reportScan(report, selected, result, (text) => { printed.push(text); }),
 		});
 		// Then: counts agree, the complete report contains no value, and no injected line survives.

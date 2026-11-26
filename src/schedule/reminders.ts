@@ -88,7 +88,7 @@ export interface Routine {
 
 const ROUTINE_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-function localDay(ms: number, timeZone: string): string {
+export function localDay(ms: number, timeZone: string): string {
 	return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(ms);
 }
 

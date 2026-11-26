@@ -235,6 +235,8 @@ Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine t
 
 Release 1.2.1-beta (2026-11-25 KST, Android `versionCode` 43) is a bug fix release with engine `5.1.79-zgw.3`. An answered Init-deep card no longer blocks a work, and init-deep runs once per repository (bugs 426-430). `/usage` shows Claude usage again (bug 433). Main keeps its thinking level on a fallback model (bug 432), and an unanswered git guard card closes by itself (bug 419). Notes: [docs/releases/1.2.1-beta.md](docs/releases/1.2.1-beta.md).
 
+Release 1.3.0-beta (2026-11-26 KST, Android `versionCode` 44) adds scheduled bug fixes (improvement 443), a question card that takes either a choice or a typed answer, and an eight-step first-run tour with a nickname step. The gateway no longer stops answering for seconds when many works are busy (bug 445), and work notices stay out of main's chat (bug 442). Engine `5.1.79-zgw.3` is unchanged. Notes: [docs/releases/1.3.0-beta.md](docs/releases/1.3.0-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.

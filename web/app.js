@@ -10,7 +10,7 @@ import {
 	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionParts, reference,
+	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionInputLock, questionParts, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, clientExpired, composeToolGrantResponse, featureHeaders, interpretClientIssue,
@@ -878,7 +878,7 @@ function cardsOf(decision) {
 /** Legacy or still-loading card bodies: controls on or off plus one status line, optionally with a retry control. */
 function setCardState(card, { disabled, note, retry }) {
 	if (!card.classList.contains("resolved")) {
-		for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = disabled;
+		for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = disabled || el.dataset.questionInputLock === "true";
 	}
 	let state = card.querySelector(".approval-state");
 	if (!note) {
@@ -1031,6 +1031,12 @@ function renderLegacyBody(card, req) {
 			opts.className = "approval-options";
 			const chosen = new Set();
 			picked.set(q.id, chosen);
+			const other = document.createElement("input");
+			other.className = "approval-input";
+			other.placeholder = t("approval.otherPlaceholder");
+			const hint = makeQuestionLockHint();
+			const controls = { opts, other, hint };
+			const refreshLock = () => syncQuestionLock(controls, questionInputLock(q, { selected: [...chosen], text: other.value }));
 			for (const o of q.options) {
 				const b = button(o.label, "neutral", () => {
 					if (chosen.has(o.label)) chosen.delete(o.label);
@@ -1039,16 +1045,16 @@ function renderLegacyBody(card, req) {
 						chosen.add(o.label);
 					}
 					for (const el of opts.children) el.classList.toggle("picked", chosen.has(el.dataset.label));
+					refreshLock();
 				});
 				b.dataset.label = o.label;
 				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
-			const other = document.createElement("input");
-			other.className = "approval-input";
-			other.placeholder = t("approval.otherPlaceholder");
+			other.oninput = refreshLock;
+			refreshLock();
 			texts.set(q.id, other);
-			block.append(head, opts, other);
+			block.append(head, opts, other, hint);
 			card.append(block);
 		}
 		const comment = document.createElement("textarea");
@@ -1812,6 +1818,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "main-goal.updated":
 			mainGoal.apply(e.data);
 			return;
+		case "bug-fix-schedule.updated":
+			bugFixSchedule.apply(e.data);
+			return;
 		case "formal-verification.updated":
 			applyFormal(e.data);
 			return;
@@ -2284,6 +2293,7 @@ function connect() {
 		void readSecuritySetting();
 		void repoSecurity.read();
 		void mainGoal.read();
+		void bugFixSchedule.read();
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
@@ -3357,6 +3367,7 @@ async function setSecurityEnabled(enabled) {
 // ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
 const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });
+const bugFixSchedule = setupSwitch({ path: "/api/settings/bug-fix-schedule", button: $("toggle-bug-fix-schedule"), nameKey: "settings.bugFixSchedule.title" });
 
 /** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
 function setupSwitch({ path, button, nameKey }) {
@@ -4124,6 +4135,30 @@ function noteFor(id, text, error = false) {
 	else inbox.notes.delete(id);
 }
 
+let questionLockHintId = 0;
+
+function makeQuestionLockHint() {
+	const hint = make("p", "approval-lock-hint");
+	hint.id = `approval-lock-${++questionLockHintId}`;
+	hint.setAttribute("aria-live", "polite");
+	return hint;
+}
+
+function syncQuestionLock({ opts, other, hint }, lock, locked = false) {
+	hint.hidden = !(lock.choices || lock.text);
+	hint.textContent = hint.hidden ? "" : t(lock.text ? "approval.lockedByChoice" : "approval.lockedByText");
+	for (const [control, ruleLocked] of [[other, lock.text], ...Array.from(opts.children, (button) => [button, lock.choices])]) {
+		control.disabled = locked || ruleLocked;
+		if (ruleLocked) {
+			control.setAttribute("aria-describedby", hint.id);
+			control.dataset.questionInputLock = "true";
+		} else {
+			control.removeAttribute("aria-describedby");
+			delete control.dataset.questionInputLock;
+		}
+	}
+}
+
 /** The method-specific answer fields over one shared draft; `onEdit` lets the other surface follow the same draft. */
 function renderAnswerFields(decision, form, locked, onEdit) {
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
@@ -4187,6 +4222,10 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 			block.append(questionHead(questionParts(q)));
 			const opts = make("div", "approval-options");
 			const chosen = new Set(given.selected);
+			const other = make("input", "approval-input");
+			const hint = makeQuestionLockHint();
+			const controls = { opts, other, hint };
+			const refreshLock = () => syncQuestionLock(controls, questionInputLock(q, given), locked);
 			for (const o of Array.isArray(q.options) ? q.options : []) {
 				const b = button(o.label, "neutral", () => {
 					if (chosen.has(o.label)) chosen.delete(o.label);
@@ -4196,6 +4235,7 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 					}
 					given.selected = [...chosen];
 					pickOptions(opts, chosen);
+					refreshLock();
 					onEdit();
 				});
 				b.dataset.label = o.label;
@@ -4204,16 +4244,16 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
-			const other = make("input", "approval-input");
 			other.placeholder = t("approval.otherPlaceholder");
 			other.value = given.text;
-			other.disabled = locked;
 			other.setAttribute("aria-label", t("approval.otherFor", { question: q.question }));
 			other.oninput = () => {
 				given.text = other.value;
+				refreshLock();
 				onEdit();
 			};
-			block.append(opts, other);
+			refreshLock();
+			block.append(opts, other, hint);
 			nodes.push(block);
 		}
 		const comment = make("textarea", "approval-input");
@@ -7977,6 +8017,7 @@ function rerenderLanguage() {
 	renderSecurityToggle();
 	repoSecurity.render();
 	mainGoal.render();
+	bugFixSchedule.render();
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();
