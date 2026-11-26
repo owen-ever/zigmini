@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 455 in `docs/patch-notes-next.md` (priority high); no code changed. `zigmini scan` with the default scope (`all`) didn't finish on a large repository: after 31 minutes it still used 100% CPU and about 5.9 GB RSS (peak footprint 19.3 GB), mostly in garbage collection. The code reads every Git object in one `git cat-file --batch` buffer, inflates every zip entry at once, turns each binary into three full strings, scans the working copy and HEAD's blobs twice, and prints no progress for this scope. A blocked scan stops the required pre-merge check of large repositories; the Git guard (`staged`/`range`) isn't affected.
 - Docs: recorded bug 453 in `docs/patch-notes-next.md`; no code changed. A Git security check card (an engine select dialog) that a work raises after the bridge dropped the gateway's connection (`gateway_frontend_backpressure`) and before the gateway reopens that session never reaches the inbox: the bridge cleared its stored dialogs, the engine does not replay the frame, and after reconnecting the gateway restores only `pendingQuestions`, never the engine's `pendingDialogs`. The card has no deadline timer either, so the work waits forever. Neither an interrupt nor a cooperative cancel released it (both ended in `ack_timeout`), and the status panel showed the work as running; today a new work has to take over the branch.
 
 ## 1.3.0-beta - 2026-11-26
