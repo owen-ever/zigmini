@@ -1,7 +1,7 @@
 // What the gateway is working on (state.snapshot `workStatus` + `work.status` frames): DTO validation, socket generation
 // and revision gating, the view and the hub diagram drawn inside the sidebar region above the profile block.
 import strings from "./i18n/workstatus.js";
-import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { getLanguage, onLanguageChange, registerStrings, t } from "./i18n.js";
 
 registerStrings(strings);
 
@@ -50,6 +50,38 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const MODEL_REASONS = new Set(["start", "fallback", "fallback_revert", "changed"]);
+
+/** Improvement 349: a work's model as the gateway recorded it from the engine; null when malformed. */
+function parseModel(value) {
+	if (!record(value)) return null;
+	const { provider, id, thinkingLevel, at } = value;
+	if (typeof provider !== "string" || !provider || typeof id !== "string" || !id || typeof at !== "string") return null;
+	return { provider, id, thinkingLevel: typeof thinkingLevel === "string" && thinkingLevel ? thinkingLevel : null, at };
+}
+
+/** `GET /api/work-status/models` at the protocol boundary: malformed rows are dropped, an unknown reason is none. */
+export function parseModelHistory(value) {
+	if (!record(value) || !Array.isArray(value.models)) return null;
+	return value.models.flatMap((entry) => {
+		const model = parseModel(entry);
+		return model ? [{ ...model, reason: MODEL_REASONS.has(entry.reason) ? entry.reason : null }] : [];
+	});
+}
+
+/** The model a card shows: its id and thinking level, or "no record" for a work the gateway has no model for. */
+export function modelLabel(model) {
+	if (!model) return t("workstatus.model.none");
+	return model.thinkingLevel ? `${model.id} · ${model.thinkingLevel}` : model.id;
+}
+
+/** One history row: local time, model, and the reason the engine gave for the change. */
+export function modelHistoryLine(entry) {
+	const when = new Date(entry.at).toLocaleString(getLanguage() === "ko" ? "ko-KR" : "en-US",
+		{ month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+	return `${when} ${modelLabel(entry)}${entry.reason ? ` (${t(`workstatus.model.reason.${entry.reason}`)})` : ""}`;
+}
+
 function parseItem(value) {
 	if (!record(value)) return null;
 	const { kind, id, conv, title, state, updatedAt } = value;
@@ -60,6 +92,8 @@ function parseItem(value) {
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
 	const item = { kind, id, conv, title, state, updatedAt, reported };
 	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
+	const model = parseModel(value.model);
+	if (model) item.model = model;
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -154,6 +188,8 @@ export function workStatusView(status, conversationTitles, now) {
 		finished: FINISHED.has(item.state),
 		reported: item.reported ?? 0,
 		note: item.note ?? null,
+		model: item.model ?? null,
+		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -203,7 +239,7 @@ export function captionText(view) {
 // ---- The hub diagram: one fixed drawing as wide as the sidebar region, so nothing is ever placed outside it. ----
 
 /** SVG units; 1 unit = 1px at the 512px sidebar. Six slots sit in three fixed rows, left and right of the Zig hub. */
-export const GRAPH = { width: 488, height: 400, chipW: 148, chipH: 92, rowGap: 120, top: 60, hubR: 62 };
+export const GRAPH = { width: 488, height: 412, chipW: 148, chipH: 104, rowGap: 120, top: 60, hubR: 62 };
 /** One shot every SHOT_PERIOD_S per running card; several running cards take turns inside one period. */
 export const SHOT_PERIOD_S = 2.4;
 /** The fraction of a period a shot spends travelling; the rest is the hit ripple and a pause. */
@@ -359,12 +395,56 @@ function shotNodes(shot) {
 
 /**
  * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
- * watcher's reason line under it when there is one.
+ * watcher's reason line and, for a work, its current model under it. The work's model history follows once loaded.
  */
-function showTip(tip, region, g, title, note) {
+function showTip(tip, region, g, node, loadModels) {
 	if (!tip || !region) return;
-	tip.replaceChildren(document.createTextNode(title));
-	if (note) tip.append(el("span", "ws-tip-note", note));
+	tip.replaceChildren(document.createTextNode(node.title));
+	if (node.note) tip.append(el("span", "ws-tip-note", node.note));
+	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.current", { model: node.modelText })));
+	tip.dataset.key = node.key;
+	placeTip(tip, region, g);
+	if (node.kind !== "work" || !loadModels) return;
+	void modelHistory(node, loadModels).then((history) => {
+		if (tip.hidden || tip.dataset.key !== node.key) return;
+		const section = el("span", "ws-tip-history");
+		if (history === null) section.append(el("span", "ws-tip-note", t("workstatus.model.history.failed")));
+		else if (history.length === 0) section.append(el("span", "ws-tip-note", t("workstatus.model.history.none")));
+		else {
+			section.append(el("span", "ws-tip-note", t("workstatus.model.history")));
+			for (const entry of history.slice(-HISTORY_ROWS)) section.append(el("span", "ws-tip-model", modelHistoryLine(entry)));
+		}
+		tip.append(section);
+		placeTip(tip, region, g);
+	});
+}
+
+/** The card's model line is monospace at 9px (measured about 5.4px a glyph): 24 glyphs fit its 130px, 0.58 units each. */
+const MODEL_LINE_UNITS = 13.92;
+/** The newest model rows a card's detail lists. */
+const HISTORY_ROWS = 8;
+const historyCache = new Map();
+
+/** One history read per work and current model: a new model on the card reads the history again, a failed read too. */
+function modelHistory(node, loadModels) {
+	const key = `${node.id}|${node.model?.at ?? ""}`;
+	if (!historyCache.has(key)) {
+		if (historyCache.size >= 64) historyCache.clear();
+		historyCache.set(key, loadModels(node.id).catch(() => null).then((history) => {
+			if (history === null) historyCache.delete(key);
+			return history;
+		}));
+	}
+	return historyCache.get(key);
+}
+
+/** Improvement 349: the default history read through the gateway API. */
+export async function fetchModelHistory(id) {
+	const res = await fetch(`/api/work-status/models?id=${encodeURIComponent(id)}`);
+	return res.ok ? parseModelHistory(await res.json()) : null;
+}
+
+function placeTip(tip, region, g) {
 	tip.hidden = false;
 	const box = g.getBoundingClientRect();
 	const area = region.getBoundingClientRect();
@@ -511,7 +591,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.current", { model: node.modelText })}`;
 		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
@@ -522,10 +602,13 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
 		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
-		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title, node.note));
+		// Improvement 349: the model the work runs on now, so works started on different models read apart at a glance.
+		g.append(svg("text", { x: node.x + 9, y: node.y + 79, class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
+		g.append(svg("text", { x: node.x + 9, y: node.y + 95, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
+		const loadModels = parts.loadModels ?? fetchModelHistory;
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node, loadModels));
 		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node.title, node.note));
+		g.addEventListener("focus", () => showTip(tip, region, g, node, loadModels));
 		g.addEventListener("blur", () => hideTip(tip));
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
@@ -579,7 +662,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? t("workstatus.queued.badge", { count: view.queued }) : "";
 	more.title = view.queued > 0 ? t("workstatus.queued.title", { count: view.queued }) : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.current", { model: row.modelText })}` : ""}`)));
 	if (view.queued > 0) list.append(el("li", "", t("workstatus.queued.item", { count: view.queued })));
 	return signatures;
 }

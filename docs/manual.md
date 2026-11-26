@@ -244,8 +244,9 @@ Each question on a card takes one of two answers: a picked choice or an answer y
 
 ### 2.7 Work status view
 
-The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state and time. An empty slot reads "빈 칸".
+The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the model the work runs on (model id and thinking level) and time. An empty slot reads "빈 칸". A work that started before the gateway kept model records shows "No record" instead of a model.
 
+- Point at a slot, or focus it with the keyboard, to see the work's full name, its current model and its model history. Each history row shows the time, the model, the thinking level and why the model changed, for example "Work started" or "Switched to a fallback model".
 - Click a finished work's slot to clear it. With the keyboard, focus the slot and press Enter or Space.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.

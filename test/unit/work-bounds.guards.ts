@@ -140,7 +140,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const works = t.works(6);
 		const listing = await t.call("list", {});
 		deepStrictEqual(ids(listing.works).sort(), works.filter((_, i) => i % 2 === 1).sort(), "default lists unfinished works only");
-		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "status", "status_reason", "title", "updated_at"]);
+		// Improvement 349: a row also names the work's current model (null without a record).
+		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "model", "status", "status_reason", "title", "updated_at"]);
 		strictEqual((await t.call("list", { filter: "unreported" })).unreported_remaining, 0, "nothing remains under the page size");
 		const seq = t.store.listWorkCommands(works[1]!)[0]!.seq;
 		for (let i = 0; i < 23; i++) t.store.recordWorkUpdate(works[1]!, { sourceKey: `p${i}`, kind: "progress", commandSeq: seq, summary: `p${i}`, details: {} });
