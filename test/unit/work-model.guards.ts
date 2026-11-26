@@ -243,18 +243,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.router.dispatch(id);
 		t.state = { model: { provider: P, id: "" }, thinkingLevel: "high" };
 		await t.router.reconcile(id);
+		t.state = { model: { provider: "", id: "model-a" }, thinkingLevel: "high" };
+		await t.router.reconcile(id);
 		t.state = { model: { provider: 7, id: "model-a" }, thinkingLevel: "high" };
 		await t.router.reconcile(id);
 		deepStrictEqual(t.store.workModels(id), [], "no model is guessed");
+		strictEqual(m.work.modelChangeOf([]), null, "no change records: no reason");
+		strictEqual(m.work.modelChangeOf([{ type: "message", timestamp: "2026-11-27T00:00:00.000Z" }, "x", null]), null, "only change records give a reason");
 		const judge = { verdict: () => ({ state: "running" as const, since: 0 }) };
 		const items = m.status.projectWorkStatus(t.store, { activity: () => ({ state: "idle" }) as never }, judge as never);
 		const card = items.find((item) => item.id === id);
 		ok(card && !("model" in card), "a work without a record carries no model");
+		strictEqual(card?.reported, 0, "the model does not change the card's other fields");
 		t.state = { model: { provider: P, id: "model-a" }, thinkingLevel: 3 };
 		await t.router.reconcile(id);
 		deepStrictEqual(pick(t.store.workModels(id)), [[P, "model-a", null, null]], "a level that is not text is unknown");
 		const after = m.status.projectWorkStatus(t.store, { activity: () => ({ state: "idle" }) as never }, judge as never).find((item) => item.id === id);
 		deepStrictEqual(after?.model, { provider: P, id: "model-a", thinkingLevel: null, at: t.store.workModels(id)[0]!.at });
+	}) },
+	{ name: "a-switch-before-any-row-is-not-the-works-start", run: (m) => withRouter(m, async (t) => {
+		t.state = { thinkingLevel: "high" };
+		const id = t.work();
+		await t.router.dispatch(id);
+		deepStrictEqual(t.store.workModels(id), [], "the start open named no model");
+		t.event({ type: "model_changed", model: { provider: P, id: "model-z" }, thinkingLevel: "low", source: "fallback" });
+		deepStrictEqual(pick(t.store.workModels(id)), [[P, "model-z", "low", "fallback"]], "the event's reason, never start");
 	}) },
 	{ name: "the-main-tool-rows-and-get-name-the-model-and-the-history-route-lists-it", run: (m) => withRouter(m, async (t) => {
 		const none = t.work(true);

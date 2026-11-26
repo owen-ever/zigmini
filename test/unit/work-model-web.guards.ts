@@ -59,6 +59,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.ws.modelLabel({ ...MODEL, thinkingLevel: null }), "claude-opus-5-5");
 			strictEqual(m.ws.modelLabel(null), "기록 없음");
 			const line = m.ws.modelHistoryLine({ ...MODEL, reason: "fallback" });
+			ok(/^\d{1,2}\. \d{1,2}\. \d{2}:\d{2} /.test(line), `Korean local time first: ${line}`);
 			ok(line.endsWith("claude-opus-5-5 · high (대체 모델로 전환)"), line);
 			ok(m.ws.modelHistoryLine({ ...MODEL, reason: "start" }).endsWith("(작업 시작)"));
 			ok(m.ws.modelHistoryLine({ ...MODEL, reason: "fallback_revert" }).endsWith("(원래 모델로 복귀)"));
@@ -66,6 +67,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			m.i18n.setLanguage("en");
 			strictEqual(m.ws.modelLabel(null), "No record");
 			ok(m.ws.modelHistoryLine({ ...MODEL, reason: "changed" }).endsWith("(Model changed)"));
+			ok(/^\d{1,2}\/\d{1,2}, \d{2}:\d{2} /.test(m.ws.modelHistoryLine({ ...MODEL, reason: null })), "English local time first");
 		} finally {
 			m.i18n.setLanguage(before);
 		}

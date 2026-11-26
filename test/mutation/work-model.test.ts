@@ -18,7 +18,23 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Only an entry time equal to now tells the two apart, and then both choose the same value: change.at is now.
+	'src/work.ts#relational-flip#1#at: change?.at && change.at >= (last?.at ?? "") && change.at <= now ? change.at : now });':
+		"change.at === now gives now from either branch, so <= and < record the same time",
+	// Every call takes a new ticket and each ticket is observed once, so a ticket never equals the applied one.
+	'src/work.ts#relational-flip#0#if (!reads || ticket <= reads.applied) return;':
+		"tickets are unique and each is observed once, so ticket === applied never happens",
+	// Only the order of tickets matters; starting the count at 1 or 2 keeps every ticket above the applied 0.
+	'src/work.ts#number-shift#0#const reads = this.modelReads.get(workId) ?? { issued: 0, applied: 0 };':
+		"the first ticket is above applied (0) either way; only relative order is compared",
+	// modelLabel treats undefined and null the same way (!model).
+	'web/workstatus.js#nullish-dropped#0#modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,':
+		"modelLabel(undefined) and modelLabel(null) both take the !model branch",
+	// bun:sqlite binds undefined as NULL, so the stored and read-back row is the same; the returned object only gates the refresh.
+	'src/work.ts#nullish-dropped#0#reason: last === null && starting ? "start" : change?.reason ?? null,':
+		"bun:sqlite stores undefined as NULL (the surviving run read null back); the returned row only decides onModelChanged, which fires either way",
+};
 
 test("work model guard tests kill a seeded sample of model record and web card mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
