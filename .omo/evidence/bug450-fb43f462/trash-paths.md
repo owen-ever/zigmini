@@ -39,3 +39,24 @@ Base: origin/dev `1ad33b11`. Search: `git ls-files` code files with `.Trash`, `/
   product trash was `/usr/bin/trash`. `test/fixtures/inbox-server.ts` children inherited the test process environment. Confirmed case:
   J01-revoke in `test/contract/attachment-flow.contract.test.ts`. Now each launcher passes `testTrashEnv` and `guardSpawn` refuses a
   gateway child without `ZGW_TRASH_BIN`.
+- More gateway launchers that the spawn guard refused in later `test:all` runs (hand-built environments without `ZGW_TRASH_BIN`):
+  `test/unit/app-download.test.ts`, `test/unit/enroll.test.ts`, `test/unit/consent.test.ts` (run on `c3c3c5c8`), and
+  `test/contract/agent-collaboration-gaps-restart.contract.test.ts` (4 Q-10 cases, run on `16d8d8cf`). Each now passes `testTrashEnv`.
+  The remaining launchers spread `process.env` (they inherit the preload refusal) or pass their own fake trash (housekeeping, q15).
+
+## Full audit of test gateway launchers (command 19)
+
+Search: every `Bun.spawn`/`spawnSync` in tracked `test/` and `scripts/` code whose argv names a guarded gateway entry (`src/main.ts`,
+`test/fixtures/maintenance-gateway.ts`, `test/fixtures/bug-fix-schedule-gateway.ts`, also through `ENTRY`, `SOURCE`, `gatewayEntry`
+or a `run(args)` helper), plus the `launch(...)` helpers.
+
+| Launcher | Environment source | ZGW_TRASH_BIN |
+| --- | --- | --- |
+| `test/fixtures/inbox-server.ts` (inbox and attachment runtime worlds, q03 native tests) | inherited + explicit | `testTrashEnv` |
+| `test/contract/question-notifications.harness.ts` | drops `ZGW_*` | `testTrashEnv` |
+| `work-question-handoff`, `startup-generations`, `update-restart-continuity`, `bug-fix-schedule`, `agent-collaboration-gaps-restart` contracts | drop `ZGW_*` | `testTrashEnv` |
+| `test/unit/generation-snapshot-load.guards.ts`, `app-download`, `enroll`, `consent` unit tests | hand-built | `testTrashEnv` |
+| `housekeeping` contract (3 spawns), `test/fixtures/attachments/android/q15-gateway.ts` | own | own fake trash |
+| `security-baseline`, `security-import`, `maintenance-guard` contracts, `test/fixtures/maintenance-server.ts`, `test/fixtures/schema-update-handoff.ts`, `test/runtime/session-continuity-protection.test.ts` | spread `process.env` | inherited refusal (no real Trash) |
+| `src/cli/main.ts` children (cli tests) | any | not a guarded gateway entry |
+| `scripts/fresh-install-check.ts` | real install check, not under `bun test` | not guarded (listed exception in no-real-trash) |

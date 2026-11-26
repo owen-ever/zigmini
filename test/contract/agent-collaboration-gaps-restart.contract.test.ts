@@ -8,7 +8,7 @@ import { AgentFileStore } from "../../src/agent/files.ts";
 import type { TestCrashPoint } from "../../src/test-crash.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
-import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Q-10 with a real gateway process. Each case runs the real bridge, the real OMO and the real gateway (`bun src/main.ts`) on
 // an isolated home with a deterministic fake model. Agent A asks agent B one question. The first gateway runs with
@@ -40,6 +40,7 @@ function gatewayEnv(home: string, root: string, h: Harness, port: number, lanPor
 		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
 		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+		...testTrashEnv(join(root, "test-trash")),
 		...(crash ? { ZGW_TEST_CRASH_AT: crash } : {}),
 	};
 }
