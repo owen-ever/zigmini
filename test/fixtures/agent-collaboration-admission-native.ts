@@ -9,6 +9,7 @@ import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { startHarness, within } from "../contract/harness.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 export async function admissionNative(raceMode: "generation" | "owner" = "generation") {
 	let hub: Hub | undefined, files: AgentFileStore | undefined, ingress: AgentCollaboration | undefined, token = "";
@@ -43,10 +44,8 @@ export async function admissionNative(raceMode: "generation" | "owner" = "genera
 			}
 		},
 		async cleanupRoot(root) {
-			console.log("ADMISSION_NATIVE_ROOT_TO_TRASH", root);
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			console.log("ADMISSION_NATIVE_ROOT_REMOVE", root);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	const store = new Store(join(h.home, "admission-db"));

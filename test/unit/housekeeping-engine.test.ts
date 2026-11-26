@@ -1,24 +1,18 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditPath, createAudit, type AuditLine } from "../../src/housekeeping/audit.ts";
 import { createHousekeeping } from "../../src/housekeeping/engine.ts";
 import { bind, GC_COLLECTORS } from "../../src/housekeeping/registry.ts";
 import type { ActResult, Candidate, Collector, Confirmation, Trigger, Verdict } from "../../src/housekeeping/types.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const AT = Date.UTC(2026, 10, 4, 7, 0, 0);
 const dirs: string[] = [];
 
 afterEach(async () => {
-	for (const dir of dirs.splice(0)) {
-		// Test folders go to the macOS Trash where it exists; CI (no trash command) removes them.
-		if (existsSync("/usr/bin/trash")) {
-			const code = await Bun.spawn(["/usr/bin/trash", dir], { stdout: "ignore", stderr: "ignore" }).exited;
-			if (code === 0) continue;
-		}
-		rmSync(dir, { recursive: true, force: true });
-	}
+	for (const dir of dirs.splice(0)) removeOwnedTemp(dir);
 });
 
 function temp(): string {

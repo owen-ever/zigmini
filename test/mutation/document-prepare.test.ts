@@ -1,10 +1,11 @@
 import { test } from "bun:test";
 import { strict as assert } from "node:assert";
 import { randomInt } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { GUARDS } from "../unit/document-prepare.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const rules = [
 	{ before: "fatal: true", changes: ["fatal: false", "fatal: Boolean(0)"], watcher: 0 },
@@ -62,8 +63,7 @@ test("fresh seed selects bounded actual document source mutants with six indepen
 	} finally {
 		const exact = realpathSync(root);
 		assert(exact.startsWith(`${realpathSync(tmpdir())}/document-prepare-mutants-`));
-		const destination = join(homedir(), ".Trash", basename(exact));
-		console.log("DOCUMENT_CLEANUP", JSON.stringify({ source: exact.replaceAll(homedir(), "~"), destination: `~/.Trash/${basename(exact)}` }));
-		renameSync(exact, destination);
+		console.log("DOCUMENT_CLEANUP", JSON.stringify({ source: exact.replaceAll(homedir(), "~"), action: "remove" }));
+		removeOwnedTemp(exact);
 	}
 }, 100_000);

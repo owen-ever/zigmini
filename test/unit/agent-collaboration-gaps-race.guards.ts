@@ -8,6 +8,7 @@ import type * as CollaborationModule from "../../src/agent/collaboration.ts";
 import type * as WebModule from "../../web/collaboration.js";
 import type { CollaborationBinding } from "../../src/agent/collaboration-types.ts";
 import { world, request, consume, settle, finish } from "../fixtures/agent-collaboration-store.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Race and long-wait gaps of agent-collaboration-292 (Q-08, Q-11, Q-19) over the real SQLite Store, the owner HTTP
 // route and the web view helpers. The modules are parameters so test/mutation/agent-collaboration-gaps-race.test.ts can
@@ -26,9 +27,7 @@ type World = ReturnType<typeof world>;
 const TERMINAL = ["completed", "failed", "interrupted", "cancelled", "version_conflict"];
 
 async function trash(path: string): Promise<void> {
-	const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
-	const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-	expect(exit, stderr).toBe(0);
+	removeOwnedTemp(path);
 }
 
 async function using(m: Modules, body: (w: World) => void | Promise<void>): Promise<void> {

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-stop.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const variant = (from: string, to: string, guard: string) => ({ pattern: new RegExp(escape(from), "g"), to, guard });
@@ -90,8 +91,6 @@ test("source mutation guards reject dropped dispatch failures and stop-without-c
 			survivors: results.filter(r => !r.killed).length, watchers, unitCases: GUARDS.length }));
 	} finally {
 		console.log("STOP_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 900000);

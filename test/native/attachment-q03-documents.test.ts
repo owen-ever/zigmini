@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { pdf, releaseCorpus } from "../fixtures/attachments/runtime/scenarios.ts";
 import { createQ03Relay } from "../fixtures/attachments/runtime/live-q03-relay.ts";
 import { RuntimeWorld, sha } from "../fixtures/attachments/runtime/world.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 isolated subscription gateway prepares all three synthetic PDFs without a model call", async () => {
 	const candidate = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
@@ -22,8 +23,7 @@ test("Q03 isolated subscription gateway prepares all three synthetic PDFs withou
 	let attempted = false;
 	let stopped = false;
 	try {
-		mkdirSync(join(home, ".Trash"), { recursive: true });
-		mkdirSync(temp);
+		mkdirSync(temp, { recursive: true });
 		const now = Date.now();
 		writeFileSync(authPath, JSON.stringify({ "anthropic-subscription": {
 			type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed",
@@ -64,7 +64,7 @@ test("Q03 isolated subscription gateway prepares all three synthetic PDFs withou
 				relay?.close();
 				if (oldHome === undefined) delete process.env.HOME; else process.env.HOME = oldHome;
 				if (oldTemp === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = oldTemp;
-				if (stopped) renameSync(root, join(actualHome, ".Trash", `${basename(root)}-${Date.now()}`));
+				if (stopped) removeOwnedTemp(root);
 			}
 		}
 	}

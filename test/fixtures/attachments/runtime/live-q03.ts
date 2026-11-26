@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { manifestOf, verifyHashes } from "../../../../src/engine/install.ts";
@@ -11,6 +11,7 @@ import { q03CredentialWritten } from "./live-q03-secret.ts";
 import { createQ03Transport } from "./live-q03-transport.ts";
 import { pdf, releaseCorpus } from "./scenarios.ts";
 import { ledger, RuntimeWorld, sha } from "./world.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 const repository = new URL("../../../../", import.meta.url).pathname;
 const prompt = [
@@ -68,8 +69,7 @@ export async function runConfiguredQ03(options: ConfiguredQ03Options) {
 	let stopped = false;
 	try {
 		relay = createQ03Relay(transport.send, account.access);
-		mkdirSync(join(isolatedHome, ".Trash"), { recursive: true });
-		mkdirSync(isolatedTemp);
+		mkdirSync(isolatedTemp, { recursive: true });
 		cpSync(options.candidateRoot, engine, { recursive: true, verbatimSymlinks: true });
 		const engineRoot = realpathSync(engine);
 		for (const part of [
@@ -191,10 +191,9 @@ export async function runConfiguredQ03(options: ConfiguredQ03Options) {
 							ledger.resources.push({ kind: "q03-root", path: `/tmp/${basename(root)}`, state: "retained-credential-written" });
 							throw new Q03BoundaryError("credential_written");
 						}
-						const name = `${basename(root)}-${Date.now()}`;
 						try {
-							renameSync(root, join(actualHome, ".Trash", name));
-							ledger.resources.push({ kind: "q03-root", path: `~/.Trash/${name}`, state: "trashed" });
+							removeOwnedTemp(root);
+							ledger.resources.push({ kind: "q03-root", path: `/tmp/${basename(root)}`, state: "removed" });
 						} catch (error) {
 							ledger.resources.push({ kind: "q03-root", path: `/tmp/${basename(root)}`, state: "retained" });
 							throw error;

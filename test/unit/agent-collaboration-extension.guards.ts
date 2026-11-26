@@ -7,6 +7,7 @@ import { collaborationDigest } from "../../src/agent/collaboration-types.ts";
 import type * as Extension from "../../host/omo-bridge/agent-collaboration.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import { FILE_GUARDS } from "./agent-collaboration-files.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 export function fixture(m: typeof Extension, role = "agent", kind = "interactive") {
 	const tools = new Map<string, Extension.CollaborationTool>();
@@ -205,9 +206,8 @@ export const GUARDS: readonly Guard<typeof Extension>[] = [
 			strictEqual(first.files.length, 1);
 			strictEqual(files.read([".collaboration", "artifacts", first.files[0]?.sealedName ?? "missing"]).toString(), "ORIGINAL");
 		} finally {
-			console.log("SNAPSHOT_ROOT_TO_TRASH", root);
-			const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			strictEqual(await trash.exited, 0);
+			console.log("SNAPSHOT_ROOT_REMOVE", root);
+			removeOwnedTemp(root);
 		}
 	} },
 	{ name: "snapshot incomplete claim stays unknown after restart", async run(m) {
@@ -226,9 +226,8 @@ export const GUARDS: readonly Guard<typeof Extension>[] = [
 			// Then: absence of complete never triggers a new capture.
 			deepStrictEqual(await new m.CollaborationSnapshots(options).snapshot(call), { ok: false, error: "snapshot_unknown" });
 		} finally {
-			console.log("SNAPSHOT_ROOT_TO_TRASH", root);
-			const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			strictEqual(await trash.exited, 0);
+			console.log("SNAPSHOT_ROOT_REMOVE", root);
+			removeOwnedTemp(root);
 		}
 	} },
 	{ name: "snapshot freezes admission and drains before acquiring file queue", async run(m) {
@@ -267,9 +266,8 @@ export const GUARDS: readonly Guard<typeof Extension>[] = [
 			strictEqual(firstBoundary, "drain");
 		} finally {
 			release.resolve();
-			console.log("SNAPSHOT_ROOT_TO_TRASH", root);
-			const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			strictEqual(await trash.exited, 0);
+			console.log("SNAPSHOT_ROOT_REMOVE", root);
+			removeOwnedTemp(root);
 		}
 	} },
 ];

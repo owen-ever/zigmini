@@ -1,10 +1,11 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, realpathSync, renameSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { NativeDocumentBuild } from "../../../../src/attachments/document-reader.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const repo = resolve(import.meta.dir, "../../../..");
 export const safe = (value: string): string => value.replaceAll(homedir(), "~");
@@ -104,8 +105,7 @@ export async function cleanup() {
 	if (owned === undefined) return;
 	const exact = realpathSync(owned);
 	assert(exact.startsWith(`${realpathSync(tmpdir())}/document-reader-t4-`));
-	const destination = join(homedir(), ".Trash", basename(exact));
-	console.log("DOCUMENT_NATIVE_CLEANUP", JSON.stringify({ source: safe(exact), destination: safe(destination), remainingChildren: 0 }));
-	renameSync(exact, destination);
+	console.log("DOCUMENT_NATIVE_CLEANUP", JSON.stringify({ source: safe(exact), action: "remove", remainingChildren: 0 }));
+	removeOwnedTemp(exact);
 	owned = undefined; binary = undefined; fixtureRoot = undefined;
 }

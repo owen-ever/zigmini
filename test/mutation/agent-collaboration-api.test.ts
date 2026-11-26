@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-api.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ file: "src/agent/collaboration-session.ts", anchor: "if (session.nonces.has(nonce))", match: /session\.nonces\.has\(nonce\)/g,
@@ -73,9 +74,7 @@ test("API source mutations are killed by boundary assertions", async () => {
 		console.log("API_MUTATION_JSON", JSON.stringify({ seed, created: results.length, killed: results.length, survivors: 0, watchers: selected.length, newCases: GUARDS.length + 13, results }));
 	} finally {
 		console.log("API_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		console.log("API_MUTATION_ROOT_TO_TRASH", root);
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		console.log("API_MUTATION_ROOT_REMOVE", root);
+		removeOwnedTemp(root);
 	}
 }, 180000);

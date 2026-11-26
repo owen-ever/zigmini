@@ -10,6 +10,7 @@ import { tildeHome } from "../../src/security/terms.ts";
  * `bun test` run, so such a spawn throws before the child starts.
  */
 export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts", "test/fixtures/bug-fix-schedule-gateway.ts"] as const;
+const BRIDGE_ENTRY = "host/omo-bridge/bridge.ts";
 
 /** The account's home from the user database, which a test's HOME variable cannot change. */
 export function accountHome(): string {
@@ -49,6 +50,18 @@ export function assertIsolatedChild(command: readonly string[], env: Env, userHo
 		+ "give the child ZIGMINI_HOME and ZGW_HOME in a temp folder (bug 255)");
 }
 
+/**
+ * Bug 450: a gateway child runs product housekeeping and attachment cleanup, which move files through
+ * src/housekeeping/trash.ts. Without ZGW_TRASH_BIN that is the macOS trash command, the operator's Trash, so a gateway child needs
+ * one: the refusal program that test/preload.ts sets, or a test trash (testTrashEnv in test/fixtures/owned-temp.ts).
+ */
+export function assertTestTrash(command: readonly string[], env: Env): void {
+	const entry = guardedEntry(command);
+	if (entry === null || entry === BRIDGE_ENTRY || env.ZGW_TRASH_BIN) return;
+	throw new Error(`test_real_trash: ${entry} would move files to the operator's Trash; `
+		+ "give the child ZGW_TRASH_BIN (testTrashEnv in test/fixtures/owned-temp.ts, bug 450)");
+}
+
 type SpawnOptions = { readonly cmd?: readonly string[]; readonly env?: Env } | undefined;
 
 /**
@@ -62,8 +75,9 @@ export function guardSpawn<F extends (...args: never[]) => unknown>(original: F,
 		const first = args[0] as unknown;
 		const options = (Array.isArray(first) ? args[1] : first) as SpawnOptions;
 		const command = Array.isArray(first) ? first as readonly unknown[] : options?.cmd ?? [];
-		const env = options?.env ?? { ...inherited() };
-		assertIsolatedChild(command.map(String), env, userHome);
+		const argv = command.map(String), env = options?.env ?? { ...inherited() };
+		assertIsolatedChild(argv, env, userHome);
+		assertTestTrash(argv, env);
 		if (options?.env !== undefined) return original(...args);
 		const withEnv = { ...options, env };
 		return original(...(Array.isArray(first) ? [first, withEnv] : [withEnv]) as never[]);

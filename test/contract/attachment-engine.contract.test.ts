@@ -7,6 +7,7 @@ import { withNativeEngine, document as runtimeDocument, attachment, inputId, rep
 import { AdapterPreparationError, captureAdapter } from "../fixtures/attachments/engine/payload.ts";
 import { envelope, firstChunk, history } from "../fixtures/attachments/engine/boundary.ts";
 import { documentParams, withRealRpcHost } from "../fixtures/attachments/engine/real-rpc.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const engine = process.env.ATTACHMENT_ENGINE_ROOT ?? join(candidateRoot, "omo", "5.1.51-zgw.4");
 const modules = join(engine, "node_modules");
@@ -435,9 +436,8 @@ test("real engine lets the bound recipient read its grant while foreign grants a
 	}
 }, 120_000);
 
-import { mkdtempSync, readFileSync, realpathSync, renameSync as moveContractPath } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename } from "node:path";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { build as buildDocumentHelper, cleanup as cleanDocumentHelper, fixture as documentFixture, nativeBuild } from "../fixtures/attachments/documents/native-harness.ts";
 
 const realHostScenario = async (name: string, run: (scene: {
@@ -501,7 +501,7 @@ const realHostScenario = async (name: string, run: (scene: {
 		await gateway.stop(true);
 		w.close();
 		cleanDocumentHelper();
-		moveContractPath(home, join(homedir(), ".Trash", `${basename(home)}-${crypto.randomUUID()}`));
+		removeOwnedTemp(home);
 	}
 };
 

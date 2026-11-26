@@ -9,13 +9,14 @@
  * Every wait is an exact event (RPC event, barrier arrival, file-system event) with a bounded timeout; no fixed sleep.
  */
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { createAgentToolDeliverer, type DeliveryLedger, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
@@ -361,9 +362,8 @@ export async function startAgentToolEngine(prefix: string) {
 					engine: ENGINE_SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
 					model: "local scripted HTTP fixture (no paid or subscription model)" }, null, 2).replaceAll(REAL_HOME, "~") + "\n");
 			}
-			const trash = join(REAL_HOME, ".Trash", basename(temp) + "-" + crypto.randomUUID());
-			renameSync(temp, trash);
-			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(temp), destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+			removeOwnedTemp(temp);
+			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
 		}
 	}
 

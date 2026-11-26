@@ -17,7 +17,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-execution.ts", anchor: "export async function prepareWorkRoot(" },
 ];
 
-/** Temp roots the guards create; the unit file moves them to the Trash afterwards. */
+/** Temp roots the guards create; the unit file removes them afterwards. */
 export const GUARD_TEMPS: string[] = [];
 function temp(): string {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-exec-guard-")));

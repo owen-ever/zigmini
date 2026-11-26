@@ -2,10 +2,11 @@ import { AssertionError, strict as assert } from "node:assert";
 import { pathToFileURL } from "node:url";
 import { READER_GUARDS } from "./reader-guards.ts";
 import { randomInt, createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync, realpathSync, renameSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type * as Reader from "../../../../src/attachments/document-reader.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 async function check(path: string): Promise<string[]> {
 	const m: typeof Reader = await import(pathToFileURL(path).href);
@@ -50,10 +51,8 @@ if (path === "--admission-mutation") {
 			reuse: "Native and prepared-text mutation inputs remain unchanged; their prior exact-source controls and six/three native mutant verdicts are preserved." }));
 	} finally {
 		assert(root.startsWith(`${realpathSync(tmpdir())}/document-reader-admission-`));
-		const destination = join(homedir(), ".Trash", basename(root));
-		console.log("DOCUMENT_ADMISSION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"),
-			destination: destination.replaceAll(homedir(), "~") }));
-		renameSync(root, destination);
+		console.log("DOCUMENT_ADMISSION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"), action: "remove" }));
+		removeOwnedTemp(root);
 	}
 } else {
 	console.log("READER_MUTANT_VERDICT", JSON.stringify({ killedBy: await check(path) }));

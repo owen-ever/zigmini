@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // A prompt that finishes after its engine disconnected runs its `finally` on a Hub whose Store the restart already
 // closed (test/contract/agent-compaction.contract.test.ts "agent (f)"). The collaboration dispatchers it calls there
@@ -35,9 +36,7 @@ async function closedHub(m: Modules, body: (hub: InstanceType<Modules["hub"]["Hu
 		await body(hub);
 	} finally {
 		store.close();
-		const trash = Bun.spawn(["/usr/bin/trash", dir], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		strictEqual(exit, 0, stderr);
+		removeOwnedTemp(dir);
 	}
 }
 
