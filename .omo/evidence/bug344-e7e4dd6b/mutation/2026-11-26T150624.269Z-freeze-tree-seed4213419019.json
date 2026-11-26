@@ -1,0 +1,98 @@
+{
+  "target": "bug 344 freezeTree (test/fixtures/freeze-tree.ts)",
+  "seed": 4213419019,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 630,
+  "results": [
+    {
+      "id": "test/fixtures/freeze-tree.ts#call-deletion#0#stop(root);",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 31,
+      "operator": "call-deletion",
+      "before": "\tstop(root);",
+      "after": "",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#equality-flip#0#for (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\t\tfor (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "after": "\t\tfor (const row of deps.table()) if (row.ppid !== parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#logical-flip#0#for (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\tfor (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "after": "\t\tfor (const row of deps.table()) if (row.ppid === parent || !stopped.includes(row.pid)) stop(row.pid);",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#call-deletion#0#deps.signal(pid, \"SIGSTOP\");",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 28,
+      "operator": "call-deletion",
+      "before": "\t\tdeps.signal(pid, \"SIGSTOP\");",
+      "after": "",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#number-shift#0#for (let i = 0; i < stopped.length; i++) {",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 32,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < stopped.length; i++) {",
+      "after": "\tfor (let i = 1; i < stopped.length; i++) {",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#call-deletion#0#stopped.push(pid);",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 29,
+      "operator": "call-deletion",
+      "before": "\t\tstopped.push(pid);",
+      "after": "",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#negation-removal#0#for (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\t\tfor (const row of deps.table()) if (row.ppid === parent && !stopped.includes(row.pid)) stop(row.pid);",
+      "after": "\t\tfor (const row of deps.table()) if (row.ppid === parent && stopped.includes(row.pid)) stop(row.pid);",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/freeze-tree.ts#statement-deletion#0#return stopped;",
+      "file": "test/fixtures/freeze-tree.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\treturn stopped;",
+      "after": "",
+      "killedBy": "a helper of the root that exits right after the table read is still stopped, as a zombie: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}
