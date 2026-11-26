@@ -939,21 +939,34 @@
   3. 게이트웨이 쪽에서 이 경로의 느린 응답(예: 500ms 넘음)을 로그에 남깁니다.
 - **근거:** 위 파일:줄(dev `88268720` 기준), 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/models/manifest.md:82`, `models/task5-int-rerun-gate.json:31`, dev `.omo/evidence/formal-hide-1df10895/zigmini-scan.txt`.
 
+### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
+
+- **발견:** 2026-11-26 08:2x KST, 작업 65a07854(버그 445)의 test:all. 운영자는 아직 모릅니다.
+- **증상(확인됨):** unit 공유 묶음의 `test/unit/engine-compaction-original-claude.test.ts`가 "Unhandled error between tests"로 실패했습니다. 오류는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 OS 임시 폴더의 공용 시험 엔진 캐시(`$TMPDIR/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3/node_modules`)입니다. 다른 시험 5,593개는 모두 통과했습니다.
+- **원인:**
+  - 확인됨(파일): 그 캐시의 원본(`5.1.79`)과 패치본(`5.1.79-zgw.3`) 모두에서 `claude-agent-sdk-darwin-arm64` 폴더에 `LICENSE.md`, `README.md`, `package.json`만 있고 실행 파일 `claude`가 없습니다. 두 폴더의 수정 시각은 2026-11-26 03:37입니다. 캐시는 2026-11-25 17:26에 만들어졌습니다.
+  - 확인됨(코드): 버그 367의 캐시 점검(`test/fixtures/contract-engine.ts`의 `staleContractEngine`)은 `omo-ai/bin/omo.js`와 패치 목록의 해시만 봅니다. SDK 실행 파일이 없어져도 캐시를 다시 만들지 않습니다.
+  - 추정: macOS의 임시 폴더 정리가 03:3x에 오래된 파일을 지웠습니다(버그 367과 같은 원인). 패키지 파일의 시각은 발행 시각(11-21)으로 남아 있습니다. 누가 지웠는지는 기록이 없어 확인하지 못했습니다.
+- **영향 범위:** 이 캐시를 쓰는 모든 작업의 test:all과 계약 시험. 캐시를 지우거나 다른 캐시 위치(`ZGW_CONTRACT_ENGINE_CACHE`)를 쓰면 다시 받습니다. 운영에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:** 캐시 점검이 패키지 잠금에 적힌 실행 파일(예: SDK의 플랫폼 실행 파일)까지 있는지 보고, 없으면 캐시를 다시 만듭니다.
+- **근거:** 작업 65a07854의 test:all 기록(`unit shared files=341 exit=1`), 위 캐시 폴더의 파일 목록과 시각, `test/fixtures/contract-engine.ts` `staleContractEngine`.
+
 ### 445. 운영 게이트웨이의 이벤트 루프가 작업이 바쁠 때 수 초(10초 넘게도) 멈춤
 
 - **발견:** 2026-11-25 23:25 KST, 작업 67ff083f(버그 381 조사)의 측정. 운영자는 아직 모릅니다.
 - **증상(확인됨, 측정):** 운영 게이트웨이(1.2.0-beta)에 개정 경로를 250ms마다 불렀습니다. 23:25~23:36 KST에 1초 넘는 응답이 2,656건 중 362건이었고, 10초 안에 답이 없던 요청이 42건이었습니다. 한도를 60초로 늘린 23:36~23:45 측정에서는 모두 답했고, 가장 늦은 답은 12,308ms였습니다. 23:42~23:43 KST에도 2~4.5초 멈춤이 세 번 있었습니다. 그동안 TCP 연결은 0.3~28ms로 바로 됐습니다. 250ms 간격 요청이 같은 순간에 함께 끝나는 계단 모양이었습니다. 같은 시각 `/api/health`도 함께 늦었습니다. 그러므로 한 경로가 아니라 게이트웨이 전체가 멈춥니다. 웹 화면, 앱, 작업 보고, scan 개정 확인(버그 381)이 모두 그만큼 늦습니다.
 - **원인:**
-  - 확인됨: 멈춘 동안 게이트웨이 메인 스레드는 상태 R이었고, CPU를 멈춘 시간의 약 50~85% 썼습니다(약 0.25초마다 `ps -M`, 0.5~0.9초 멈춤 5건). 즉 이벤트 루프가 동기 작업으로 막힙니다. 맥 전체가 느려서 생긴 일이 아닙니다(관측 프로세스의 타이머 지연은 최대 61ms). 같은 맥 부하에서 띄운 빈 격리 게이트웨이는 scan 300번 모두 13ms 안에 답했습니다(2026-11-26 00:08).
-  - 확인됨: 10초 스택 표본(`sample`)에서 메인 스레드는 JS 코드 안의 `sqlite3_step` → 페이지 읽기(`pread`)에 있었습니다. 동기 SQLite 조회가 디스크에서 페이지를 읽는 동안 이벤트 루프가 멈춥니다. JS 함수 이름은 표본에 나오지 않아 어느 코드인지는 모릅니다.
-  - 추정: 멈춤은 여러 작업에 머지 알림·작업 명령이 한꺼번에 갈 때 몰렸습니다(housekeeping 기록의 작업 정리 시각 23:26:19, 23:28:02, 23:32:36과 다른 작업 머지 23:42~23:43). 작업 명령마다 `WorkService.readEvidence`(`src/work.ts:905-960`)가 돌며, 세션 기록 항목 × 작업 명령마다 봉투 JSON을 해석하고 같은 조회(`listWorkCommands`)를 되풀이합니다. 이것이 동기 작업의 후보입니다. 같은 맥에서 전체 시험이 여러 개 돌아 메모리 압박(스왑 약 7GB 사용)으로 SQLite 페이지가 디스크에서 다시 읽히는 것도 후보입니다.
-  - 모름: 어느 JS 함수가 시간을 쓰는지. 운영 게이트웨이에는 프로파일러를 붙일 수 없어서(재시작 필요) 확인하지 못했습니다.
-- **영향 범위:** 운영 게이트웨이의 모든 HTTP·WebSocket 응답. 작업이 많고 같은 맥이 바쁠 때 생깁니다. scan 개정 확인은 버그 381에서 연결 뒤 30초까지 기다리게 고쳐서 더는 "검사 못 함"이 되지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **조사 방향:**
-  1. 격리 게이트웨이에 작업 여러 개와 큰 세션 기록을 만들고, 머지 알림을 한꺼번에 보내며 JS 프로파일(`bun --inspect` 또는 `--cpu-prof`)을 뜹니다. 판정: 멈춘 동안의 상위 함수.
-  2. 게이트웨이에 이벤트 루프 지연(예: 500ms 넘음)과 느린 요청을 시각과 함께 남기는 기록을 둡니다(버그 381의 고칠 방향 3).
-- **근거:** `.omo/evidence/bug381-probe-67ff083f/README.md`(관측·A/B·스레드 기록의 요약과 원자료), `src/work.ts:905-960`(origin/dev `2ad99a27`).
+  - 확인됨(표본, 1.2.1-beta 07:50 KST): 멈춘 동안 메인 스레드 표본 14,000개 중 13,742개(98%)가 `sqlite3_step` 안이었고, 디스크 읽기 9,184개 중 8,631개가 `sqlite3BtreeNext > moveToChild > readDbPage > pread`였습니다. 색인으로 몇 행을 찾은 것이 아니라 큰 표를 차례로 끝까지 읽었습니다. 앞의 23:29 표본(`sqlite3_step` → `pread`)과 같은 모양입니다.
+  - 확인됨(실행 계획): `src`의 `events` 조회 42개 중 21~22개가 `SCAN events`였습니다. 모두 `conv` 없이 `type`(+`json_extract`)으로 찾는 조회입니다. `events`에는 `(conv, seq)` 색인만 있었습니다. 결정 쪽은 `latestDecisionOperation`, `hasNativePermissionAsked`, 권한 기록 중복 확인, 교체 보고·답 소비 확인이고, 협업 reader 조회 두 개는 표 전체 읽기 안에서 다시 표 전체를 읽었습니다.
+  - 확인됨(코드 흐름): 결정 새로고침(`DecisionService.refresh`)은 작업 알림마다 돕니다(머지 알림 하나도 `sendNotices` → `notify` → `onDecisionsChanged`). 새로고침 한 번이 답한 권한 카드마다 `hasNativePermissionAsked`를, 받는 중인 카드마다 `latestDecisionOperation`을 부르고, main 차례 끝의 대조는 열린 main 카드마다 `latestDecisionOperation`을 부릅니다. 그래서 멈춤이 알림 수 × 카드 수 × 표 크기(운영 약 350MB)로 늘어납니다. 빈 시험 게이트웨이는 표가 작아 멈추지 않았습니다.
+  - 확인됨(재현): 운영과 비슷한 크기의 합성 DB(약 364MB)로 띄운 격리 게이트웨이에 결정 새로고침(`GET /api/decisions`) 20번을 보내자 `/api/health`가 중앙값 2,654ms, 최대 5,368ms였고 메인 스레드의 97%가 `sqlite3_step` 안이었습니다.
+  - 추정: 07:50:13 KST에 작업들에 머지 알림이 갔고 약 10초 뒤 50초 멈춤이 시작했습니다(한 번의 시각 일치). 운영 표본에 JS 이름이 없어 그 순간 어느 함수가 표 전체 읽기를 불렀는지는 모릅니다. 앞에 후보로 적은 `readEvidence`의 JSON 해석은 표본에서 주된 시간이 아니었습니다.
+- **영향 범위:** 운영 게이트웨이의 모든 HTTP·WebSocket 응답. 작업과 열린 카드가 많을수록, DB가 클수록 길어집니다. scan 개정 확인은 버그 381에서 연결 뒤 30초까지 기다리게 고쳐서 더는 "검사 못 함"이 되지 않습니다.
+- **고친 부분(작업 65a07854):** `src/store.ts`에 `events_type ON events(type, seq)`와 `decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq) WHERE type = 'decision.operation'` 색인을 더했습니다. 42개 조회 모두 색인을 씁니다. 같은 합성 DB·같은 부하에서 `/api/health`는 중앙값 2ms, 최대 50ms, 1초 넘음 0건이 됐습니다. 색인은 DB를 처음 열 때 한 번 만듭니다(합성 DB 1.7초). 조회 문장과 동작은 바꾸지 않았습니다. 시험: `test/unit/event-type-index.guards.ts`(고치기 전 코드에서 3개 모두 실패, 고친 뒤 통과), 뮤테이션 `test/mutation/event-type-index.test.ts`.
+- **담당 / 예정 버전 / 상태:** 작업 65a07854 / 다음 배포 / 수정 완료·배포 대기.
+- **남은 일:** 결정 새로고침이 알림마다 도는 구조와, 열린 main 카드마다 뒤의 이벤트를 읽는 `eventsAfter` 경로(운영 표본의 약 3%)는 그대로입니다. 버그 381 고칠 방향 3(느린 응답 기록)도 하지 않았습니다.
+- **근거:** `.omo/evidence/bug445-65a07854/README.md`(운영 지연·표본 요약, 실행 계획 전후, 격리 재현 전후, 재현 도구), `.omo/evidence/bug381-probe-67ff083f/README.md`(첫 측정), 수정 커밋은 브랜치 `fix/bug445-event-loop-stall-65a07854`.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 

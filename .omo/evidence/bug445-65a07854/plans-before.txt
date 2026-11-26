@@ -1,0 +1,42 @@
+ok   src/attachments/store.ts:327 :: SEARCH events USING INTEGER PRIMARY KEY (rowid=?) :: SELECT conv,type,data FROM events WHERE seq=?
+ok   src/attachments/store.ts:508 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv=? AND type='main.user.pending' AND json_extract(data,'$.message_seq')=?
+ok   src/attachments/store.ts:567 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv=? AND type='main.input' AND json_extract(data,'$.input_ref.message_seq')=?
+ok   src/attachments/store.ts:569 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv=? AND type='main.user.dispatched' AND json_extract(data,'$.message_seq')=?
+ok   src/attachments/store.ts:574 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv=? AND type='main.input.consumed' AND json_extract(data,'$.input_seq')=?
+ok   src/attachments/store.ts:616 :: SEARCH g USING INDEX sqlite_autoindex_attachment_grants_2 (attachment_id=?) | SEARCH e USING INDEX events_conv (conv=?) | CORRELATED SCALAR  :: SELECT count(*) n FROM events e JOIN attachment_grants g ON json_extract(e.data,'$.input_ref.message_seq')=g.message_seq
+ok   src/store.ts:1011 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT data FROM events WHERE conv=? AND type='agent.collaboration.binding' ORDER BY seq DESC LIMIT 1
+ok   src/store.ts:1138 :: SEARCH events USING INDEX agent_collaboration_operation (<expr>=?) :: SELECT data FROM events WHERE type='agent.collaboration.operation' AND json_extract(data,'$.key')=?
+FULL src/store.ts:1640 :: SCAN events :: SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND json_extract(data,'$.activationId')=? ORDER B
+FULL src/store.ts:1798 :: SCAN r | CORRELATED SCALAR SUBQUERY 1 | SCAN s :: SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader' AND NOT EXISTS (SELECT 1 FROM events s WHERE s.typ
+FULL src/store.ts:1805 :: SCAN l | SEARCH h USING INDEX sqlite_autoindex_security_holds_1 (id=?) | CORRELATED SCALAR SUBQUERY 1 | SCAN e :: SELECT h.id FROM security_holds h JOIN agent_question_links l ON l.decision_id=h.id WHERE l.request_id=? AND json_extrac
+FULL src/store.ts:1859 :: SCAN e | SEARCH r USING INDEX events_conv (conv=?) | SEARCH h USING INDEX sqlite_autoindex_security_holds_1 (id=?) LEFT-JOIN :: SELECT r.data FROM events r JOIN events e ON json_extract(e.data,'$.readOperationId')=json_extract(r.data,'$.readId') LE
+FULL src/store.ts:1976 :: SCAN events :: SELECT conv FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?
+FULL src/store.ts:1978 :: SCAN events :: SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND json_extract(data,'$.readId')=?
+FULL src/store.ts:1985 :: SCAN events :: SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?
+FULL src/store.ts:1990 :: SCAN events :: SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?
+FULL src/store.ts:2000 :: SCAN r | CORRELATED SCALAR SUBQUERY 1 | SCAN s :: SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE r.type='agent.collaboration.reader' AND json_extract(r
+FULL src/store.ts:2002 :: SCAN events :: SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?
+FULL src/store.ts:2052 :: SCAN events :: SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?
+FULL src/store.ts:2073 :: SCAN events :: SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?
+FULL src/store.ts:2155 :: SCAN events :: SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?
+FULL src/store.ts:2254 :: SCAN events :: SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?
+ok   src/store.ts:2652 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT MAX(ts) AS ts FROM events WHERE conv = ?
+ok   src/store.ts:2788 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?
+ok   src/store.ts:2792 :: SEARCH events USING INTEGER PRIMARY KEY (rowid=?) :: SELECT * FROM events WHERE seq = ?
+ok   src/store.ts:2932 :: SEARCH events USING INDEX events_conv (conv=? AND seq>?) :: SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND seq > ? ORDER BY seq LIMIT ?
+ok   src/store.ts:2942 :: CO-ROUTINE (subquery-1) | SEARCH events USING INDEX events_conv (conv=? AND seq<?) | SCAN (subquery-1) | USE TEMP B-TREE FOR ORDER BY :: SELECT seq, conv, type, data, ts FROM (SELECT * FROM events WHERE conv = ? AND seq < ? ORDER BY seq DESC LIMIT ?) ORDER 
+ok   src/store.ts:2998 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv = ? AND type = 'message.stats' AND json_extract(data, '$.turnId') = ? LIMIT 1
+ok   src/store.ts:3002 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq, json_extract(data, '$.itemId') AS itemId FROM events WHERE conv = ? AND type = 'message.final' AND json_extr
+ok   src/store.ts:3035 :: SEARCH events USING INDEX events_conv (conv=? AND seq>?) :: SELECT COUNT(*) AS n FROM events WHERE conv = ? AND seq > ? AND type = 'session.compaction' AND json_extract(data, '$.st
+ok   src/store.ts:3042 :: SEARCH e USING INDEX events_conv (conv=? AND seq>?) | SCAN carried VIRTUAL TABLE INDEX 3: :: SELECT COUNT(*) AS n FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried WHERE e.conv = ? AND e.type 
+ok   src/store.ts:3049 :: SEARCH events USING INDEX events_conv (conv=?) :: SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMI
+ok   src/store.ts:3075 :: CO-ROUTINE (subquery-1) | SEARCH events USING INDEX events_conv (conv=?) | SCAN (subquery-1) | USE TEMP B-TREE FOR ORDER BY :: SELECT seq, conv, type, data, ts FROM (SELECT * FROM events WHERE conv = ? ORDER BY seq DESC LIMIT ?) ORDER BY seq
+FULL src/store.ts:3185 :: SCAN events :: SELECT COUNT(*) AS n FROM events WHERE type = 'message.user'
+ok   src/store.ts:3622 :: SEARCH events USING INTEGER PRIMARY KEY (rowid=?) :: SELECT * FROM events WHERE seq = ?
+ok   src/store.ts:3798 :: SEARCH events USING INDEX decision_operation_submission (<expr>=?) :: SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.request.submissionId') = ?
+FULL src/store.ts:3805 :: SCAN events :: SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.decisionId') = ? ORDER BY seq DESC LIMI
+FULL src/store.ts:4090 :: SCAN events :: SELECT data FROM events WHERE type = 'decision.replacement' AND json_extract(data, '$.scope') = ? AND json_extract(data,
+FULL src/store.ts:4104 :: SCAN events :: SELECT data FROM events WHERE type = 'decision.answer_consumed' AND json_extract(data, '$.scope') = ? AND json_extract(d
+FULL src/store.ts:4298 :: SCAN events :: SELECT data FROM events WHERE type = ? AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath
+FULL src/store.ts:4317 :: SCAN events :: SELECT seq FROM events WHERE type = 'decision.native.asked' AND json_extract(data, '$.scope') = ? AND json_extract(data,
+FULL src/store.ts:4658 :: SCAN events :: SELECT * FROM events WHERE type IN ('action.request','action.resolved') ORDER BY seq
