@@ -5,6 +5,7 @@ import type { Subprocess } from "bun";
 import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, omoUnderTest, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Improvement 107 / bug 108 (the 설정 update button): an update restarts the bridge and then the gateway (strategy
 // `restartAll`, src/update/strategy.ts). This test does the same restarts with the real bridge, the real OMO and the real
@@ -52,6 +53,7 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		// The update check must not reach the public registry from a test.
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+		...testTrashEnv(join(root, "test-trash")),
 		...extra,
 	};
 }

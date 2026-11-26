@@ -43,3 +43,19 @@ excluded 0. Evidence: `mutation/2026-11-26T014010.094Z-owned-temp-seed2558745431
 
 `test/unit/no-real-trash.test.ts` case "bug 450: in a test the product trash command is refused ...": with the preload line replaced by a
 no-op (and `ZGW_TRASH_BIN=/usr/bin/false` so nothing reached the real Trash) it failed with `trash_exit_1`; with the line it passes.
+
+## Gateway child path found by the preload refusal
+
+The first `test:all` after the fixture change (combined tree `3ce6939f`, unit with a work-only engine cache) failed one contract case:
+`test/contract/attachment-flow.contract.test.ts` "J01-revoke holds on a real isolated gateway", `POST /api/attachments/:id/cleanup` 503
+`{"error":"attachment_trash_failed"}`. The isolated gateway inherited the preload's refusing `ZGW_TRASH_BIN`; before this work the same
+cleanup ran `/usr/bin/trash` and reached the operator's Trash. Fix: `test/fixtures/inbox-server.ts` and the other gateway launchers pass
+`testTrashEnv(join(root, "test-trash"))`, and `guardSpawn` refuses a gateway child without `ZGW_TRASH_BIN`
+(`test/unit/isolated-home.guards.ts` "bug-450-..." cases).
+
+## Mutation (spawn guard)
+
+`bun run test:mutation isolated-home`: seed 1910541031, 16 sampled of 22 candidates, killed 16/16, survivors 0, excluded 0. Three sampled
+mutants changed the new `assertTestTrash` line and were killed by "bug-450-a-gateway-child-without-a-test-trash-is-refused-before-it-starts"
+and "the-spawn-wrapper-checks-both-call-forms-before-the-child-starts". Evidence: `mutation/2026-11-26T035207.667Z-isolated-home-seed1910541031.json`.
+J01 recheck after the launcher fix: `test/contract/attachment-flow.contract.test.ts` 9 pass, 0 fail.

@@ -32,6 +32,14 @@ function unlockFolders(dir: string): void {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) unlockFolders(join(dir, entry.name));
 }
 
+/**
+ * Bug 450: environment for a test gateway child whose product cleanup must work. Its ZGW_TRASH_BIN moves each path into
+ * `dir`, which must be inside the test's own temp root so that removing the root removes what the gateway trashed.
+ */
+export function testTrashEnv(dir: string): { readonly ZGW_TRASH_BIN: string; readonly ZGW_TEST_TRASH_DIR: string } {
+	return { ZGW_TRASH_BIN: join(import.meta.dir, "test-trash.sh"), ZGW_TEST_TRASH_DIR: dir };
+}
+
 export function removeOwnedTemp(path: string, options: OwnedTempOptions = {}): void {
 	if (!isAbsolute(path)) throw refusal("relative_path", path);
 	if (path.split(sep).includes("..")) throw refusal("dot_dot_path", path);

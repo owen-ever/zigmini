@@ -3,13 +3,15 @@ import { join } from "node:path";
 import type * as IsolatedHomeModule from "../fixtures/isolated-home.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for bug 255 (tests must not start a gateway or a bridge on the installed gateway's home). They take
+// Mutation guard tests for bug 255 (tests must not start a gateway or a bridge on the installed gateway's home) and bug 450
+// (a gateway child needs ZGW_TRASH_BIN, so its product cleanup cannot reach the operator's Trash). They take
 // the module as a parameter so the mutation run can execute them against a mutated copy. The account home is a fake "/u".
 
 export type Modules = typeof IsolatedHomeModule;
 
 const USER = "/u";
 const GATEWAY = ["bun", "src/main.ts"];
+const TRASH = { ZGW_TRASH_BIN: "/t/test-trash.sh" };
 const refused = (m: Modules, command: readonly string[], env: Record<string, string | undefined>) =>
 	throws(() => m.assertIsolatedChild(command, env, USER), /^Error: test_production_home: /, JSON.stringify(env));
 
@@ -49,17 +51,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-spawn-wrapper-checks-both-call-forms-before-the-child-starts", run: (m) => {
 		const calls: unknown[][] = [];
 		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
-		const spawn = m.guardSpawn(original, USER, () => ({ HOME: USER }));
+		const spawn = m.guardSpawn(original, USER, () => ({ HOME: USER, ...TRASH }));
 		throws(() => spawn(GATEWAY), /test_production_home/);
 		throws(() => spawn({ cmd: GATEWAY }), /test_production_home/);
-		throws(() => spawn(GATEWAY, { env: { HOME: "/tmp/t", ZIGMINI_HOME: "/u/.zigmini" } }), /test_production_home/);
+		throws(() => spawn(GATEWAY, { env: { HOME: "/tmp/t", ZIGMINI_HOME: "/u/.zigmini", ...TRASH } }), /test_production_home/);
 		strictEqual(calls.length, 0);
-		strictEqual(spawn(GATEWAY, { env: { ZIGMINI_HOME: "/tmp/z" } }), "child");
-		strictEqual(spawn({ cmd: GATEWAY, env: { HOME: "/tmp/t" } }), "child");
+		strictEqual(spawn(GATEWAY, { env: { ZIGMINI_HOME: "/tmp/z", ...TRASH } }), "child");
+		strictEqual(spawn({ cmd: GATEWAY, env: { HOME: "/tmp/t", ...TRASH } }), "child");
 		strictEqual(spawn(["true"]), "child");
 		strictEqual(calls.length, 3);
-		const inheritedTemp = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
+		const inheritedTemp = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z", ...TRASH }));
 		strictEqual(inheritedTemp(GATEWAY), "child");
+	} },
+	{ name: "bug-450-a-gateway-child-without-a-test-trash-is-refused-before-it-starts", run: (m) => {
+		const calls: unknown[][] = [];
+		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
+		const spawn = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
+		for (const command of [GATEWAY, ["bun", "/r/test/fixtures/maintenance-gateway.ts"], ["/b/bun", "/r/test/fixtures/bug-fix-schedule-gateway.ts"]]) {
+			throws(() => spawn(command), /^Error: test_real_trash: /, command.join(" "));
+			throws(() => spawn(command, { env: { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "" } }), /^Error: test_real_trash: /);
+		}
+		throws(() => spawn({ cmd: GATEWAY, env: { ZIGMINI_HOME: "/tmp/z" } }), /^Error: test_real_trash: /);
+		strictEqual(calls.length, 0);
+		strictEqual(spawn(["bun", "/r/host/omo-bridge/bridge.ts"]), "child");
+		strictEqual(spawn(["bun", "src/cli/main.ts"]), "child");
+		strictEqual(spawn(GATEWAY, { env: { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "/t/refuse-real-trash.sh" } }), "child");
+		strictEqual(calls.length, 3);
+	} },
+	{ name: "bug-450-the-trash-refusal-names-the-entry-and-the-helper", run: (m) => {
+		try {
+			m.assertTestTrash(["bun", "/r/src/main.ts"], { ZIGMINI_HOME: "/tmp/z" });
+			ok(false, "no refusal");
+		} catch (error) {
+			const text = String((error as Error).message);
+			ok(text.startsWith("test_real_trash: src/main.ts would move files to the operator's Trash; "), text);
+			ok(text.includes("testTrashEnv"), text);
+		}
+		m.assertTestTrash(["bun", "/r/src/main.ts"], { ZGW_TRASH_BIN: "/t/x" });
 	} },
 	{ name: "the-refusal-names-the-entry-and-writes-the-home-with-a-tilde", run: (m) => {
 		try {
@@ -79,6 +107,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function childHome" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function guardedEntry" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function assertIsolatedChild" },
+	{ file: "test/fixtures/isolated-home.ts", anchor: "export function assertTestTrash" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function guardSpawn" },
 ];
 

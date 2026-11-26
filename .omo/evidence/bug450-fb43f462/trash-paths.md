@@ -30,3 +30,12 @@ Base: origin/dev `1ad33b11`. Search: `git ls-files` code files with `.Trash`, `/
 - `test/unit/no-real-trash.test.ts` (was `no-finder-trash.test.ts`) fails when tracked test or check code names `.Trash` or `/usr/bin/trash` outside two listed exceptions:
   - `scripts/fresh-install-check.ts`: pre-publish install check, run folder in `~/.zigmini/qa`, once per publish.
   - `test/fixtures/agent-collaboration-web-qa.ts`: manual browser QA, files the browser saved in `~/Downloads`.
+
+## Found at run time (not visible to a code search)
+
+- Test gateway children run product cleanup (attachments, housekeeping) through `src/housekeeping/trash.ts`. Children whose launcher drops
+  inherited `ZGW_*` values (`test/contract/question-notifications.harness.ts`, `work-question-handoff`, `startup-generations`,
+  `update-restart-continuity`, `bug-fix-schedule`, `test/unit/generation-snapshot-load.guards.ts`) had no `ZGW_TRASH_BIN`, so their
+  product trash was `/usr/bin/trash`. `test/fixtures/inbox-server.ts` children inherited the test process environment. Confirmed case:
+  J01-revoke in `test/contract/attachment-flow.contract.test.ts`. Now each launcher passes `testTrashEnv` and `guardSpawn` refuses a
+  gateway child without `ZGW_TRASH_BIN`.
