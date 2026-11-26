@@ -11,6 +11,7 @@ import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { startHarness, within } from "../contract/harness.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 /** The inference server is scripted; registration, native context, Hub and Store are real. */
 export async function apiNative() {
@@ -54,10 +55,8 @@ export async function apiNative() {
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent(event) { void hub?.onEvent(event); },
 		async cleanupRoot(path) {
-			console.log("API_NATIVE_ROOT_TO_TRASH", path);
-			const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			console.log("API_NATIVE_ROOT_REMOVE", path);
+			removeOwnedTemp(path);
 		},
 	}).catch(error => { server.stop(true); untrusted.stop(true); throw error; });
 	const store = new Store(join(h.home, "api-db"));

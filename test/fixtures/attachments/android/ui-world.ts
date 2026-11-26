@@ -1,11 +1,12 @@
 // Isolated gateway for the emulator UI run. The host-selector is the HOST_SELECTOR_TESTING fixture build in an owned
 // ZGW_DOCUMENT_READER_DIR with an owned Home and Computer; the shipping selector is never opened. Only provider replies are scripted.
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { $ } from "bun";
 import { RuntimeWorld } from "../runtime/world.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 const BASE_COMMIT = "81416c5b95443ec17cdfd0f981e6b9312c04757b";
@@ -190,6 +191,6 @@ old?.link.stop();
 for (const target of [old?.world, world]) {
 	if (target) await target.stop().catch(error => errors.push(String(error)));
 }
-for (const path of owned) renameSync(path, join(homedir(), ".Trash", `${basename(path)}-${Date.now()}`));
+for (const path of owned) removeOwnedTemp(path);
 say({ stopped: true, errors, ownedTrashed: owned.length });
 process.exit(0);

@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { randomInt } from "node:crypto";
-import { mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { supervised } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("native text watchers kill bounded actual Swift source mutations", async () => {
 	// Given: the same real Swift codec, a fresh replayable seed, and bounded candidates.
@@ -68,9 +69,8 @@ test("native text watchers kill bounded actual Swift source mutations", async ()
 			expect(killed).toBe(true);
 		} finally {
 			if (!temp.startsWith(`${realpathSync(tmpdir())}/attachment-protocol-mutant-`)) throw new RangeError("mutation_cleanup_refused");
-			const destination = join(homedir(), ".Trash", basename(temp));
-			console.log("PROTOCOL_MUTANT_CLEANUP", JSON.stringify({ source: temp.replaceAll(homedir(), "~"), destination: `~/.Trash/${basename(temp)}` }));
-			renameSync(temp, destination);
+			console.log("PROTOCOL_MUTANT_CLEANUP", JSON.stringify({ source: temp.replaceAll(homedir(), "~"), action: "remove" }));
+			removeOwnedTemp(temp);
 		}
 	}
 }, 360_000);

@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sampleMutants } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Q-10 restart watchers: every boundary case of test/contract/agent-collaboration-gaps-restart.contract.test.ts must
 // kill one seeded production mutant that runs inside the real restarted gateway process.
@@ -89,8 +90,6 @@ test("source mutation watchers kill restart regressions at every Q-10 boundary",
 		console.log("RESTART_MUTATION_RESULT", JSON.stringify({ seed, control: control.exit, kills: results.length, survivors: 0, watchers: selected.length, newCases: boundaries.length }));
 	} finally {
 		console.log("RESTART_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 290_000);

@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
 import { randomInt } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../../mutation.ts";
 import { build, cleanup, sharedBuild } from "../documents/native-harness.ts";
 import { GUARDS as PDF } from "../../../unit/attachment-api-pdf.guards.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export interface Rule { readonly file: string; readonly anchor: string; readonly span?: number; readonly token: string; readonly changes: readonly [string, string]; readonly guard: string }
 const root = join(import.meta.dir, "../../../..");
@@ -55,6 +56,6 @@ export async function runMutation(label: string, rules: readonly Rule[]): Promis
 		console.log(`${label}_MUTATION`, JSON.stringify({ seed, control: "passed", mutations: results, killed: results.length, survivors: 0, timeouts: 0, excluded: [] }));
 	} finally {
 		if (usesHelper) await cleanup();
-		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }

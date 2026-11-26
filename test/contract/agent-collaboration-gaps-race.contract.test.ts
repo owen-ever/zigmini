@@ -7,6 +7,7 @@ import { AgentFileStore } from "../../src/agent/files.ts";
 import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { startHarness, within, type Harness } from "./harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 type Observation = { actor: number; inputRef: string; ordinal: number; requestId: string | null; direction: string | null; held: string | null };
@@ -44,9 +45,7 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 			void work.catch(error => { errors.push(error); }).finally(() => eventWork.delete(work));
 		},
 		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	const store = new Store(join(h.home, "gaps-race-db"));

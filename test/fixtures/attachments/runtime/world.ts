@@ -11,6 +11,7 @@ import { buildCandidate, engineRoot } from "../engine/candidate.ts";
 import { cleanup as cleanupSelector, fixture as selectorFixture, root as repository, type World as SelectorWorld } from "../host-selector/harness.ts";
 import { connectInboxSocket, startInboxServer, type InboxServer, type InboxSocket } from "../../inbox-server.ts";
 import type { HarnessOptions } from "../../../contract/harness.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const sha = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 export const safe = (value: string) => value.replaceAll(homedir(), "~");
@@ -20,9 +21,8 @@ const packaged = join(repository, "assets/document-reader");
 export interface Ledger { readonly resources: { kind: string; path?: string; pid?: number; state: string }[] }
 export const ledger: Ledger = { resources: [] };
 const trash = async (root: string) => {
-	const destination = join(homedir(), ".Trash", `${basename(root)}-${Date.now()}`);
-	renameSync(root, destination);
-	ledger.resources.push({ kind: "gateway-root", path: safe(root), state: `trashed:${safe(destination)}` });
+	removeOwnedTemp(root);
+	ledger.resources.push({ kind: "gateway-root", path: safe(root), state: "removed" });
 };
 
 // One test-flag selector build per source digest: a per-world compile and module cache was the main disk cost of a run.
@@ -44,7 +44,7 @@ async function cachedSelector(): Promise<string> {
 }
 process.once("exit", () => {
 	if (!selectorCache || process.env.ATTACHMENT_KEEP_CACHE === "1" || !existsSync(selectorCache)) return;
-	renameSync(selectorCache, join(homedir(), ".Trash", `${basename(selectorCache)}-${Date.now()}`));
+	removeOwnedTemp(selectorCache);
 });
 async function assets(temp: string, readerControl: string | null): Promise<string> {
 	const selector = await cachedSelector();

@@ -10,6 +10,7 @@ import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { startHarness, within, type Harness } from "../contract/harness.ts";
 import { proveChain } from "./agent-collaboration-chain-proof.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 export const chainRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 export type ChainActor = { readonly label: string; readonly id: string; readonly conv: string; readonly targets: readonly string[] };
@@ -55,10 +56,8 @@ export async function chainNative() {
 			}
 		},
 		async cleanupRoot(root) {
-			console.log("Q09_ROOT_TO_TRASH", root);
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			console.log("Q09_ROOT_REMOVE", root);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	const store = new Store(join(h.home, "chain-db"));

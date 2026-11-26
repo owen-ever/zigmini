@@ -12,10 +12,11 @@
  * No production gateway, model, DB, user tab contents, picker, or action-card approval is used.
  */
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { connectInboxSocket, startInboxServer } from "./inbox-server.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 type Json = Record<string, unknown>;
 const HOME = homedir();
@@ -150,10 +151,9 @@ async function runQa(): Promise<void> {
 	const trashReceipts: Json[] = [];
 	const trash = async (path: string) => {
 		if (!path.startsWith("/tmp/zgw") && !/\/T\/zgw/.test(path)) throw new Error("not_owned_temp_root");
-		const destination = join(HOME, ".Trash", `${basename(path)}-${crypto.randomUUID()}`);
-		console.log(`TRASH ${scrub(path)} -> ${scrub(destination)}`);
-		renameSync(path, destination);
-		trashReceipts.push({ source: scrub(path), destination: scrub(destination) });
+		console.log(`REMOVE ${scrub(path)}`);
+		removeOwnedTemp(path);
+		trashReceipts.push({ source: scrub(path), action: "remove" });
 	};
 	const ASIDE = join(HOME, ".local/bin/aside");
 	const aside = async (args: readonly string[]) => {

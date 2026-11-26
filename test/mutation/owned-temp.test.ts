@@ -2,16 +2,16 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { COPY, REGIONS } from "../unit/owned-trash.guards.ts";
+import { COPY, REGIONS } from "../unit/owned-temp.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Bug 384: mutates the checks of test/fixtures/owned-trash.ts in a copy; the guards move folders only inside their own
-// sandbox with a fake Trash.
+// Bug 450: mutates the checks of test/fixtures/owned-temp.ts in a copy; the guards remove folders only inside their own
+// sandbox and check that its fake Trash stays empty.
 
-const GUARDS_MODULE = join(import.meta.dir, "../unit/owned-trash.guards.ts");
+const GUARDS_MODULE = join(import.meta.dir, "../unit/owned-temp.guards.ts");
 const EQUIVALENT: Record<string, string> = {};
 
-test("bug 384 guards kill a seeded sample of mutants of the owned Trash move", async () => {
+test("bug 450 guards kill a seeded sample of mutants of the owned temp removal", async () => {
 	const seed = Number(process.env.ZGW_MUTATION_SEED ?? crypto.getRandomValues(new Uint32Array(1))[0]);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const candidates = enumerateMutants(REGIONS).filter((mutant) => !(mutant.id in EQUIVALENT));
@@ -31,8 +31,8 @@ test("bug 384 guards kill a seeded sample of mutants of the owned Trash move", a
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
-	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-owned-trash-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 384 test/fixtures/owned-trash.ts", seed, count, candidates: candidates.length,
+	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-owned-temp-seed${seed}.json`);
+	writeFileSync(file, `${JSON.stringify({ target: "bug 450 test/fixtures/owned-temp.ts", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors).toEqual([]);

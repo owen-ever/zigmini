@@ -1,13 +1,14 @@
 // Isolated real gateway + bridge + OMO on the fake model, with a tracing relay in front of the app port.
 // Default relay mode passes the gateway's snapshot unchanged. `strip off` injects the capability, because this gateway never advertises it.
 // Never open the host picker through this fixture: the shipping selector reads the real account's folders.
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine } from "../../../contract/harness.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
-const toTrash = async (path: string) => { renameSync(path, join(homedir(), ".Trash", `${basename(path)}-${Date.now()}`)); };
+const toTrash = async (path: string) => { removeOwnedTemp(path); };
 const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-android-q15-")));
 const h = await startHarness({ cleanupRoot: toTrash });
 const [webPort, lanPort, relayPort] = [freePort(), freePort(), freePort()];

@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function ipv4(value: string): number {
 	const parts = value.split(".").map(Number);
@@ -84,7 +85,7 @@ test("Q03 spawner permits only the selected relay port", async () => {
 		}
 		first?.stop(true);
 		second?.stop(true);
-		renameSync(temp, join(home, ".Trash", `${basename(temp)}-${Date.now()}`));
-		renameSync(outside, join(home, ".Trash", `${basename(outside)}-${Date.now()}`));
+		removeOwnedTemp(temp);
+		removeOwnedTemp(outside);
 	}
 }, 15_000);

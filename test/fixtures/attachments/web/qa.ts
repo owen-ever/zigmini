@@ -2,8 +2,9 @@
 import { strictEqual, ok, deepStrictEqual } from "node:assert/strict";
 import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { server } from "./server.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 const modulePath = process.argv[2];
 if (!modulePath) throw new Error("browser_module_required");
@@ -333,7 +334,6 @@ try {
 } finally {
 	await browser.close();
 	server.stop(true);
-	const destination = join(homedir(), ".Trash", basename(profile));
-	console.log("T7_BROWSER_CLEANUP", JSON.stringify({ source: profile.replace(homedir(), "~"), destination: destination.replace(homedir(), "~"), action: "move-to-trash" }));
-	await rename(profile, destination);
+	console.log("T7_BROWSER_CLEANUP", JSON.stringify({ source: profile.replace(homedir(), "~"), action: "remove" }));
+	removeOwnedTemp(profile);
 }

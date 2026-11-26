@@ -1,9 +1,10 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 interface Modules {
 	readonly store: typeof import("../../src/store.ts");
@@ -16,15 +17,13 @@ export async function load(src: string): Promise<Modules> {
 	return { store: await import(join(src, "store.ts")), files: await import(join(src, "agent/files.ts")) };
 }
 
-/** Keep the entire isolated fixture in macOS Trash, never delete its contents. */
+/** Remove the isolated fixture inside its temp root, never into the operator's Trash (bug 450). */
 function fixture(run: (home: string) => void): void {
 	const home = mkdtempSync(join(tmpdir(), "zgw-agent-migration-"));
 	try {
 		run(home);
 	} finally {
-		const trash = join(homedir(), ".Trash");
-		mkdirSync(trash, { recursive: true });
-		renameSync(home, join(trash, basename(home)));
+		removeOwnedTemp(home);
 	}
 }
 

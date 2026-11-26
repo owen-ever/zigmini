@@ -8,6 +8,7 @@ import { AgentFileStore } from "../../src/agent/files.ts";
 import type { TestCrashPoint } from "../../src/test-crash.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Q-10 with a real gateway process. Each case runs the real bridge, the real OMO and the real gateway (`bun src/main.ts`) on
 // an isolated home with a deterministic fake model. Agent A asks agent B one question. The first gateway runs with
@@ -100,9 +101,7 @@ async function scenario(point: TestCrashPoint): Promise<Outcome> {
 		modelFixture: MODEL, workUrl: `http://127.0.0.1:${port}`,
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			if (exit !== 0) throw new Error(`trash ${exit}: ${stderr}`);
+			removeOwnedTemp(root);
 		},
 	});
 	// The bridge's agent extension reads agent files from its own home, so the gateway shares the harness home.
