@@ -250,7 +250,7 @@
 | 355 | [메시지 보안 확인을 승인한 뒤에도 대화창의 보안 확인 카드가 사라지지 않음](#355-메시지-보안-확인을-승인한-뒤에도-대화창의-보안-확인-카드가-사라지지-않음) | 미착수 | 미정 | 미배정 |
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
-| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
+| 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 조사 중단(운영자 결정) | 미정 | 미배정 |
 | 453 | [엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림](#453-엔진-연결이-끊긴-동안-생긴-보안검사-카드선택-창를-게이트웨이가-다시-붙은-뒤-읽어-오지-않아-작업이-없는-카드를-끝없이-기다림) | 수정 완료·배포 대기 | 미정 | 작업 9cb33c88 |
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
@@ -987,8 +987,25 @@
   - 추정: 다른 후보는 재개 중 기록 변경입니다. st_01a21434 task 로그의 두 번째 `paused`/`rpc_detached`와 `suspended quit`은 부모 세션 종료(quit)가 자식을 다시 떼어 낸 흔적입니다. 이것이 `resumePausedTask`의 재확인("paused task changed while resuming")을 실패시켰을 수 있습니다.
   - 정상 기준과 갈라지는 곳(확인됨, 기록): 개선 77의 0단계 실험 E3(엔진 5.1.30-zgw, `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`)은 "부모 park 동안 자식이 running/resident로 계속 돌고 B에서 끝 알림을 받음"만 확인했습니다. 부모를 다시 열 때 `unattended` 보류와 run 펜스로 자식을 일시정지했다가 run Resume으로 푸는 흐름은 E3에 없습니다. 이번에는 다시 연 부모가 이 흐름을 탔고, 그 안에서 갈라졌습니다.
   - 모름: 첫 재개 실패의 실제 오류. 격리 환경에서 재현하지 않았습니다.
+- **재현 조사(작업 05933237, 2026-11-26, 운영자 결정으로 중단):**
+  - 시험과 보존 위치: 계약 시험 `test/contract/run-resume-deferred-turn.contract.test.ts`와 가짜 모델 `test/fixtures/run-resume-model.ts`는 단위 브랜치 `fix/bug448-paused-child-resume-05933237`(커밋 50b6be3e)에만 있습니다. dev에는 넣지 않았습니다. 고치기 전 엔진은 dev의 manifest revision 3 빌드(5.1.79-zgw.3)입니다. 실행 기록은 `.omo/evidence/bug448-05933237/`에 있습니다.
+  - 확인됨(엔진 코드, `e2e-output.txt`): `omo-task.js`의 내장 하위 에이전트 7개(explore, librarian 등)는 `executionMode: "in-process"`로 고정돼 있습니다. 엔진은 이 값을 자동 판정보다 먼저 써서, 계약 하네스의 explore 자식은 in-process로만 떴습니다. category 하위 작업은 고정값이 없어 자동 판정으로 host-session(`execution_mode: process`)이 됩니다. 시험은 `category: "quick"`으로 띄우고, 시험 전용 하네스 옵션 `omoConfig`로 엔진 시작 전에 `omo.json`에 category 모델을 씁니다. 하네스 호스트는 `session_context`와 `generation_handoff`를 알립니다(`e2e-protocol.txt`).
+  - 시험한 순서와 결과(확인됨, host-session 자식, 고치기 전 엔진):
+
+    | 순서 | 결과 | 사고 증상(거부, 부모 기록만 paused) | 근거 |
+    | --- | --- | --- | --- |
+    | Stop → Resume, 재개 직후 자식 압축 | 압축 동안 `paused`, 압축 뒤 `completed`, task_send 이어짐(`revived`) | 없음 | `e2e-before.txt` |
+    | 위와 같고, 압축 중 부모를 다른 연결에서 다시 엶 | 같음 | 없음 | `e2e-before.txt` |
+    | 압축 중 두 번째 Stop, 첫 재개 차례가 끝나기 전 두 번째 Resume | 두 번째 Resume이 보류를 풀지 않고 `resumed: true`로 답함, 기록 90초 넘게 `paused`, task_send `held`, 세 번째 Resume이 풂 | 다름(거부 아님) → 버그 459 | `e2e-before-repause-diag.txt`, `e2e-before-repause.txt`, `e2e-after-repause.txt` |
+    | 압축 중 두 번째 Stop, 첫 재개 차례가 끝난 뒤 두 번째 Resume(자식 보류 두 번 해제, 압축 다시 시작) | `completed`, task_send 이어짐 | 없음 | `e2e-before-late.txt` |
+    | 보통 재개(압축 없음) | `completed`, task_send 이어짐 | 없음 | `e2e-before.txt` |
+
+    in-process 자식으로 돌린 앞선 시험도 압축 동안만 `paused`였고 압축 뒤 `completed`였습니다.
+  - 확인됨(코드 흐름과 엔진 코드 재생, 사고 경로로는 미입증): `omo-task.js`의 run pause 감싸개(`YG`와 in-process 감싸개)는 자식이 "풀렸지만 아직 차례 없음"(turnId 없음)으로 답하면 "다른 보류가 살아 있음"과 같게 보고, 부모 기록을 `paused`로 둡니다. 단위 브랜치의 엔진 패치 후보(manifest revision 4, `omo-5.1.79-run-resume-deferred-turn.patch`)가 이 잠재 결함을 막고, 가드 시험으로 확인했습니다. 하지만 끝에서 끝 시험에서는 이 경로가 일어나지 않았고, revision 4 엔진에서도 결과가 같았습니다. 사고가 이 경로를 탔다는 입증은 없습니다.
+  - 추정: 사고와 시험의 남은 차이는 세대 교체입니다. 사고 때는 게이트웨이 세대 교체(옛 세대 배수, 새 세대에서 부모 다시 열기)와 옛 엔진(5.1.79-zgw)의 호스트 데몬이 자식을 들고 있는 상태가 겹쳤습니다. 시험은 한 호스트 안에서만 돌았습니다.
+  - 다음에 이어 갈 방법: 단위 브랜치의 시험에 세대 교체를 넣습니다. generation-handoff 계약 시험처럼 슬롯 a에서 부모와 category 자식을 띄우고, 자식 압축 중에 슬롯 b를 승격하고 a를 배수한 뒤 b에서 부모를 다시 엽니다. 판정은 사고 증상(task_send 거부, 자식은 풀렸는데 부모 기록만 `paused`)으로 합니다.
 - **영향 범위:** 무중단 업데이트로 부모가 park되고 다시 열릴 때 돌고 있던 host-session 하위 작업. 재개 직후 압축처럼 재개 차례를 늦추는 일이 있으면 생길 수 있습니다(추정). 생기면 부모는 그 하위 작업에 지시를 보내지 못하고 끝 알림도 받지 못합니다. 자식은 따로 돌아 끝나지만 결과를 넘기지 못합니다. 작업은 새 하위 작업을 띄워 이어 가야 하고, 그동안의 비용과 시간이 듭니다. `task_output`은 "resuming (run_paused)"라고 보여 주지만 실제로는 다시 이어지지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 조사 중단(운영자 결정, 2026-11-26). 원인을 입증하지 못해 고친 코드는 dev에 넣지 않았습니다.
 - **고칠 방향 후보:**
   1. 엔진(senpi-task): `resume_for_run`이 `not_held`를 돌려주고 부모 기록이 아직 `paused`이면, 자식의 실제 상태를 읽어 이미 풀린 자식을 `unpause`로 받아들입니다. 또는 자식이 같은 `resumeId`로 이미 푼 경우 `released: true`를 다시 돌려주게 합니다(같은 Resume을 두 번 받아도 같은 결과).
   2. 엔진: run Resume 실패 이유를 세션 로그에 남기고, 첫 `lostReason`을 덮어쓰지 않습니다.
