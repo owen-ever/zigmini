@@ -2,6 +2,8 @@
 // The child reads a file three times; the third answer carries the `usage` tokens set by the test, and its next call waits
 // on the gate `child`, so the parent's Stop aborts that call and the usage stays the session's last. A summary request
 // waits on the gate `summary`, so a compaction the child starts stays running until the test releases it or a Stop aborts it.
+export {};
+
 type Gate = {
 	readonly entered: ReturnType<typeof Promise.withResolvers<void>>;
 	readonly released: ReturnType<typeof Promise.withResolvers<void>>;
