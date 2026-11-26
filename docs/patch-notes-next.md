@@ -1016,6 +1016,60 @@
   - 부모 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-25T22:38:52~22:41:16Z), `~/.omo/agent/logs/session.log`(22:38:58.409Z `compaction_start`), `~/.zigmini/logs/updater.log:194-208`, `~/.zigmini/logs/gateway.log:67114-67121`(07:39:28~29 `open_session`).
   - 정상 기준: `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`, `.omo/plans/gateway-zero-downtime-upgrade.md:76`.
 
+### 450. 시험이 만든 임시 폴더를 실제 휴지통(`~/.Trash`)으로 옮겨, test:all 한 번에 약 7.4GiB·파일 32만 개가 휴지통에 쌓임
+
+- **발견:** 2026-11-26 08시 KST, 디스크 정리 작업 8fadee32의 보고. 작업 b387dae6이 코드를 다시 확인하고 양을 재습니다. 운영자는 아직 모릅니다.
+- **증상:**
+  - 확인됨(작업 8fadee32 보고): 06:01 KST에 휴지통을 비운 뒤 디스크 여유가 60.7GiB에서 08:22 15GiB로 줄었습니다. 08:23~08:45에 휴지통을 다시 비우자 여유가 14.5GiB에서 50.0GiB로 늘었고(35.5GiB), 사용 inode는 약 2,400만 개에서 1,100만 개로 줄었습니다. 휴지통 비우기에 20분 넘게 걸렸고 그동안 Finder가 바빴습니다.
+  - 확인됨(측정, 2026-11-26 08:53~09:32 KST, origin/dev `51db60c1`): 가짜 HOME(작업이 소유한 임시 폴더, 그 안에 `.Trash`)으로 test:all을 한 번 돌려, 휴지통으로 가는 양을 재습니다. 크기는 `du` 기준입니다.
+
+    | 묶음 | 휴지통 항목 | 파일 | 크기 | 큰 항목 |
+    | --- | --- | --- | --- | --- |
+    | unit(`test-split unit`) | 225 | 2,220 | 1.10GiB | `document-reader-t4-*` 3개(각 약 305MiB), `host-selector-*`(113MiB), `attachment-api-*` 109개(각 1MiB 아래) |
+    | contract(`test-split contract`) | 53 | 320,240 | 6.27GiB | 엔진 복제본 9개(`agent-tool-*`, 각 약 563MiB·파일 29,690~29,910개), `document-reader-t4-*` 2개, `zgw-contract-*` 9개(각 약 64MiB) |
+    | 합계 | 278 | 322,460 | 약 7.4GiB | |
+
+    가짜 HOME 때문에 unit 20개, contract 2개 시험이 실패했습니다(보안 기준·git 설정을 못 찾음). 실패한 시험도 정리 단계는 돌지만, 실제 양은 이보다 조금 클 수 있습니다.
+- **원인:**
+  - 확인됨(코드): 시험 픽스처가 자기 임시 폴더를 지우지 않고 `renameSync`로 `join(homedir(), ".Trash", …)`에 옮깁니다. 시험이 HOME을 바꾸지 않으면 이곳은 운영자의 실제 휴지통입니다. 예: 엔진 복제본을 만드는 `test/fixtures/agent-tool-engine.ts:43`(`cp -cR`), `:143`(임시 폴더), `:364-365`(휴지통으로 rename). 같은 방식: `test/fixtures/owned-trash.ts:45-61`(버그 384 도우미, `:55`가 `~/.Trash`), `test/fixtures/attachments/engine/runtime.ts:254-256`, `test/fixtures/attachments/api/world.ts:23-26`, `test/fixtures/attachments/documents/native-harness.ts:107`, `test/fixtures/attachments/host-selector/harness.ts:101`, `test/contract/agent-tool-aside-hold.contract.test.ts:159,259`, `test/contract/agent-tool-engine.contract.inproc.ts:203-204`, `test/contract/agent-tool-migration.contract.inproc.ts:207-208`, `test/contract/agent-tool-resume.contract.inproc.ts:283-284`. 협업 시험 픽스처는 `/usr/bin/trash`를 부릅니다(예: `test/fixtures/agent-collaboration-chain.ts:59`, `test/contract/agent-collaboration-flow.contract.test.ts:37`). `test`·`scripts` 아래 101개 파일이 `.Trash`, `/usr/bin/trash`, `owned-trash` 중 하나를 씁니다(가드·도우미 빼고 87개).
+  - 확인됨(기록): 이 방식은 버그 384·296 수정(1.2.0-beta 출하, CHANGELOG 1.2.0-beta 절)에서 정했습니다. 그 수정은 Finder AppleScript 암호 창을 없앤 것이고, 휴지통에 쌓이는 양은 다루지 않았습니다. 운영 규칙 "지울 때는 휴지통으로 옮김"이 시험이 만든 일회용 자료에도 그대로 적용된 것입니다. 같은 원인의 열린 항목은 없습니다.
+  - 추정: 06:00 뒤 test:all을 돌린 작업 7개(세션 22e93237, 02278ae5, a8891f0c, f7abc1de, e839629b, 53763790, 84658fdf)가 2시간 20분 동안 휴지통을 채웠습니다. 7번 × 약 7.4GiB = 약 52GiB(`du` 기준), 파일 약 226만 개입니다.
+  - 모름: 35.5GiB 전부가 시험에서 왔는지. 엔진 복제본은 APFS 복제(`cp -cR`)라서 원본(`~/.zigmini/omo/5.1.51-zgw.4`)과 디스크 블록을 나눠 씁니다. 그래서 비울 때 실제로 돌아오는 양은 `du`보다 작을 수 있습니다. 줄어든 inode 약 1,300만 개는 시험 7번의 파일 수(약 226만)보다 훨씬 많습니다. 휴지통에 다른 것도 있었다고 봅니다. 셸에서는 `~/.Trash`를 읽을 권한이 없어 내용을 확인하지 못했습니다.
+  - 모름: 2026-11-23에 시험이 `/usr/bin/trash`로 분당 최대 177개를 휴지통에 넣었다는 기록은 이 노트와 작업 기억에서 찾지 못했습니다. 기억에는 같은 날 운영자 결정(격리 작업 todo 10의 V2: 가드 시험이 정리 때 trash 프로세스를 띄우지 않게 함)만 있습니다.
+- **영향 범위:** test:all과 계약·뮤테이션 시험을 도는 모든 작업. 같은 맥에서 작업이 많을수록 디스크가 빨리 차고, 작업 규칙의 15GiB 하한에 걸려 무거운 명령이 멈춥니다. 운영자는 휴지통을 자주 비워야 하고, 비우기에 20분 넘게 걸리며 그동안 Finder가 바빠집니다. 휴지통을 비우는 동안에는 Finder를 쓰는 정리가 늦어질 수 있습니다(버그 384의 알려진 예외 참고). 제품 동작과 운영 게이트웨이에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 시험 실행기(`scripts/test-split.ts`)가 실행마다 자기 임시 루트를 만들고, 시험 픽스처는 그 안에만 임시 폴더를 만듭니다. 시험이 끝나면 실행기가 그 루트를 한 번에 지웁니다. 시험이 만든 일회용 자료는 운영자의 자료가 아니므로 휴지통 규칙의 대상에서 빼는 것을 운영자가 정합니다(규칙 변경 필요).
+  2. 휴지통 규칙을 유지하려면, 픽스처가 실제 `~/.Trash` 대신 실행기가 정한 시험 전용 휴지통 폴더(임시 폴더 안)로 옮기고, 실행기가 끝날 때 그 폴더를 정리합니다. `owned-trash.ts`는 이미 `trashDir` 옵션이 있습니다(`:18`).
+  3. 엔진 복제본(9개, 각 약 563MiB)은 실행마다 만들지 않고, 내용 해시로 확인하는 공용 캐시 하나를 씁니다(계약 시험 엔진 캐시 `test/fixtures/contract-engine.ts`와 같은 방식).
+  4. 어느 방식이든 가드 시험을 둡니다: 시험 코드가 `homedir()`의 `.Trash`나 `/usr/bin/trash`를 직접 쓰면 실패합니다(버그 384의 Finder 금지 가드와 같은 자리).
+- **근거:** 위 파일:줄(origin/dev `51db60c1`). 측정: 작업 b387dae6이 2026-11-26 08:53~09:01(unit, 504초)과 09:02~09:32(contract, 1,815초) KST에 `bun run heavy test`로 실행하고, 가짜 HOME의 `.Trash`를 `du`·`find`로 재었습니다. 디스크 수치는 디스크 정리 작업 8fadee32의 보고입니다. CHANGELOG 1.2.0-beta 절(버그 384·296).
+
+### 451. 엔진의 컴파일 캐시(`$TMPDIR/node-compile-cache`)가 정리 없이 쌓여 약 30GiB를 차지함
+
+- **발견:** 2026-11-26 08시 KST, 디스크 정리 작업 8fadee32의 보고. 작업 b387dae6이 다시 확인했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 2026-11-26 08:52~08:55 KST 측정):** OS 임시 폴더의 `node-compile-cache/v1.4.2-aarch64-744846f84-501` 한 폴더에 파일 2,112,618개, 31.89GiB(디스크 할당 기준, 파일 크기 합 27.74GiB)가 있습니다. 파일 이름은 16자리 해시이고 하위 폴더가 없습니다.
+
+  | 수정 날짜 | 11-20 | 11-21 | 11-22 | 11-23 | 11-24 | 11-25 | 11-26(08:55까지) |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 파일 수 | 3,432 | 8,311 | 4,571 | 421,616 | 162,821 | 807,521 | 704,346 |
+  | GiB | 0.05 | 0.13 | 0.16 | 6.54 | 2.44 | 12.13 | 10.44 |
+
+  11-26 06:00 뒤에만 353,308개, 5.19GiB가 늘었습니다. 하루에 많게는 12GiB가 새로 생깁니다. 작업 규칙의 디스크 하한(15GiB)에 빨리 닿게 하는 원인 중 하나입니다.
+- **원인:**
+  - 확인됨(코드): 엔진(senpi) `dist/compile-cache.js:17-75`의 `enableStartupCompileCache()`가 `module.enableCompileCache()`로 캐시를 켜고, 그 폴더를 `process.env.NODE_COMPILE_CACHE`에 넣습니다(66-71행). 주석(3-7행)대로 자식 프로세스도 같은 캐시를 쓰게 하려는 것입니다. `dist/cli.js:138`과 `dist/cli-main.js:24`가 시작할 때 부릅니다. 엔진(senpi `dist`, omo-ai)에는 이 캐시를 지우거나 크기를 줄이는 코드가 없습니다(`NODE_COMPILE_CACHE`·`node-compile-cache` 검색, 5.1.79-zgw.3).
+  - 확인됨(환경, 08:4x KST): 실행 중인 엔진 프로세스 24개의 환경에 `NODE_COMPILE_CACHE=$TMPDIR/node-compile-cache`가 있습니다. 작업 세션의 셸 명령도 같은 값을 물려받습니다(작업 b387dae6의 셸에서 확인). 그래서 작업이 돌리는 `bun run test:all`과 그 자식 `bun test`도 이 캐시에 씁니다.
+  - 확인됨(실험, Bun 1.4.2): `NODE_COMPILE_CACHE`를 준 실행은 소스 파일 경로마다 항목 하나를 만듭니다. 같은 내용의 파일을 다른 경로에서 실행하면 새 항목이 생깁니다. 같은 경로의 내용을 바꾸면 같은 항목을 덮어씁니다. 다시 실행하면 항목의 접근 시각(atime)만 바뀝니다.
+  - 추정: worktree와 시험 임시 폴더(엔진 복제본, 계약 시험 엔진 캐시, 격리 홈)는 작업과 실행마다 경로가 다릅니다. 그래서 같은 코드라도 실행마다 새 항목이 쌓입니다. 경로별로 몇 개가 생기는지는 세지 않았습니다.
+  - 버그 449와의 관계(일부 확인, 나머지 추정): macOS의 임시 폴더 정리(`/usr/libexec/dirhelper`, `/System/Library/LaunchDaemons/com.apple.bsd.dirhelper.plist`)는 매일 03:35에 돌고 `CLEAN_FILES_OLDER_THAN_DAYS=3`입니다(확인됨, 설정 파일). 이 캐시에서 접근 시각이 11-23 03:35(오늘 정리 기준 3일 전)보다 오래된 파일은 1,141개(0.06GiB)뿐입니다. 수정 시각이 그보다 오래된 파일은 16,314개이고 대부분 그 뒤에 다시 읽혔습니다. 11-22 이전 날짜 파일도 적습니다. 그러므로 dirhelper가 3일 동안 읽히지 않은 항목을 지우고 있다고 봅니다(추정, 지운 기록은 시스템 로그에서 찾지 못함). 즉 캐시는 끝없이 늘지 않고 "최근 3일 동안 새로 생긴 항목" 크기(지금 약 30GiB)에서 머뭅니다. 같은 정리가 버그 449에서는 필요한 시험 엔진 파일을 지워 문제를 만들고, 여기서는 쌓임을 3일치로만 줄입니다.
+- **영향 범위:** 이 맥의 디스크. 엔진을 쓰는 모든 세션(main, 작업, 하위 작업)과 그 셸 명령, 특히 worktree마다 도는 test:all. 운영 게이트웨이의 동작에는 영향이 없습니다(캐시는 시작 속도용). 다른 설치에서도 같은 엔진이면 같은 방식으로 쌓입니다(추정, 작업 수에 따라 크기가 다름).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 게이트웨이 시험 실행기(`scripts/test-split.ts`, `bun run heavy`): 실행마다 자기 임시 폴더 안을 `NODE_COMPILE_CACHE`(와 `BUN_RUNTIME_TRANSPILER_CACHE_PATH`)로 주고 끝나면 정리합니다. 이미 일부 계약 시험(`test/contract/agent-collaboration-extension.contract.test.ts:27`, `test/fixtures/schema-update-environment.ts:16`)이 이렇게 합니다.
+  2. 게이트웨이 정리 기능(housekeeping)에 이 캐시 수집기를 더합니다. 크기 상한을 넘거나 오래 읽히지 않은 항목을 후보로 냅니다.
+  3. 엔진 패치: 캐시를 엔진이 직접 띄우는 엔진 자식에만 주고, 셸 명령 환경에는 넣지 않습니다. `host/omo-check/patches` 절차를 따릅니다.
+- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/compile-cache.js:3-16,17-75`, `dist/cli.js:138`, `dist/cli-main.js:24`. 캐시 폴더 파일 목록·크기·시각(2026-11-26 08:52~08:59 KST, 작업 b387dae6 측정), 실행 중 엔진 프로세스 환경(08:4x KST), `com.apple.bsd.dirhelper.plist`. 디스크 정리 작업 8fadee32의 보고(전체 30G, 06:00 뒤 +3.41GiB).
+
 ### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
 
 - **발견:** 2026-11-19 KST. 작업 2db2011d(개선 348·버그 347·버그 298)의 세션에서 작업 감시자가 20:12와 20:20에 "고장 (컨텍스트 압축 실패: incomplete)"을 main에 보고했습니다. 두 번 모두 세션은 그 뒤에도 계속 진행했고, 작업은 기술 검증을 끝냈습니다. 운영자 지시 "세션 컴팩션 실패한 원인 확인해."로 조사했습니다(작업 397e9860).
