@@ -1072,11 +1072,14 @@
 - **증상(확인됨):** 버그 451을 고친 코드로 엔진을 복제하는 계약 시험을 돌리면, 엔진 복제본 항목은 상속 캐시에 더 생기지 않습니다. 그런데 시험의 `TMPDIR` 아래 `node-compile-cache`에는 실행마다 88개(엔진 `dist/modes/rpc` 78개, `dist/core/session-move` 10개)가 새로 생깁니다. 시험을 실제 `$TMPDIR`로 돌리면 이 항목은 운영 캐시 폴더에 쌓입니다(추정, 같은 경로 규칙).
 - **원인(확인됨, 코드와 운영 프로세스):** 엔진은 하위 호스트(`dist/modes/rpc/host-lifecycle.js` → `cli-main.js --mode rpc --multi-session`)를 띄울 때 허용 목록의 환경 변수만 넘깁니다(`dist/modes/rpc/host-daemon-env.js:21` `ALLOWED_ENV_NAMES`, `:139` `daemonEnvironment`; 호출 `host-spawn-environment.js`, `host-ensure-start.js:104-115`, `host-successor.js:111-123`). `NODE_COMPILE_CACHE`는 목록에 없습니다. 그래서 하위 호스트는 캐시 폴더 없이 시작하고, `enableStartupCompileCache()`가 자기 `TMPDIR`의 기본 폴더를 켜서 자식에게 퍼뜨립니다. 운영에서도 하위 호스트(예: `~/.omo/agent/rpc/shards/…` 소켓의 `host-lifecycle.js`와 그 `cli-main.js`)의 시작 환경에는 이 변수가 없고, 그 자식들은 `$TMPDIR/node-compile-cache`를 받습니다(10:5x KST `ps`로 확인). 엔진 5.1.79-zgw.3 기준입니다.
 - **영향 범위:** 하위 작업(task)과 관리 에이전트가 쓰는 엔진 하위 호스트와 그 셸. 버그 451 수정 뒤에는 시험 엔진 복제본 항목이 사라지므로, 남는 양은 하위 호스트 자신의 모듈과 그 셸이 실행하는 파일 항목뿐입니다. 재현에서 고치기 전 항목 수의 약 2.5%입니다. macOS 임시 폴더 정리(3일 동안 쓰지 않은 파일)가 이 항목을 지운다고 봅니다(추정, 버그 451과 같음).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **고칠 방향 후보:**
-  1. 엔진 패치: 하위 호스트 허용 목록에 `NODE_COMPILE_CACHE`를 넣습니다. 그러면 브리지가 준 게이트웨이 소유 폴더(버그 451)를 하위 호스트도 씁니다. `host/omo-check/patches` 절차와 manifest·compat 규칙을 따릅니다.
-  2. 엔진 제작자에게 같은 변경을 요청합니다.
-- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js`(허용 목록), `host-spawn-environment.js`, `host-ensure-start.js`, `host-successor.js`. 재현 증거 `.omo/evidence/bug451-38287806/`.
+- **담당 / 예정 버전 / 상태:** 작업 08439a9d / 다음 배포 / 수정 완료·배포 대기(근거 커밋: 브랜치 `fix/bug452-daemon-compile-cache-08439a9d`의 버그 452 커밋).
+- **원인 재확인(2026-11-26, 작업 08439a9d):**
+  - 확인됨(코드): 실행 사양(launch spec)의 `env`도 같은 허용 목록으로 거릅니다(`host-daemon-env.js:127-129`, `:145-147`). 그래서 엔진 설정으로 이 값을 넘길 길이 없습니다. 허용되는 `TMPDIR`을 바꾸면 하위 호스트의 모든 임시 파일 위치가 바뀌므로 쓰지 않았습니다.
+  - 확인됨(코드): `compile-cache.js:3-7`의 주석대로 엔진은 자식이 같은 캐시를 쓰게 하려고 폴더를 환경에 넣습니다. 허용 목록이 이 의도를 끊었습니다.
+  - 확인됨(운영 프로세스, 22:5x KST 읽기 전용 `ps`): 브리지가 띄운 엔진(`cli.js --mode rpc`) 아래 하위 호스트 `host-lifecycle.js`와 `cli-main.js --mode rpc --multi-session`의 시작 환경에 `NODE_COMPILE_CACHE`가 없습니다. 둘 다 묶음(bundle)이 아닌 `dist/modes/rpc` 파일을 씁니다.
+- **수정(작업 08439a9d):** 엔진 패치 `omo-5.1.79-compile-cache-env.patch`가 허용 목록에 정확한 이름 `NODE_COMPILE_CACHE` 하나만 더합니다(폴더 경로, 비밀 값 아님). 비슷한 이름(`NODE_COMPILE_CACHE_DIR`, `NODE_OPTIONS` 등)은 그대로 버립니다. manifest는 revision 5(`5.1.79-zgw.5`)입니다. revision 4는 보존 중인 버그 448 브랜치가 다른 내용으로 쓰므로 건너뜁니다. 배포(업데이트)하면 설치가 `5.1.79-zgw.5`를 새로 만들고, 그 뒤 하위 호스트도 브리지가 준 `<홈>/cache/node-compile-cache`(버그 451의 정리 대상)를 씁니다.
+- **확인(작업 08439a9d):** 엔진의 `host ensure`(하위 작업과 같은 하위 호스트 실행 경로)로 하위 호스트 하나를 격리 HOME·TMPDIR·캐시 폴더에서 띄우고 멈췄습니다. 고치기 전(revision 3): 하위 호스트 프로세스 0개가 변수를 받았고, 시험 `$TMPDIR/node-compile-cache`에 2,937개가 생겼습니다. 고친 뒤(revision 5): 2개 모두 받았고, 그 폴더는 0개입니다. 계약 시험 `test/contract/daemon-compile-cache.contract.test.ts`는 revision 3에서 실패하고 revision 5에서 통과합니다. 증거: `.omo/evidence/bug452-08439a9d/`.
+- **근거:** `~/.zigmini/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js`(허용 목록), `host-spawn-environment.js`, `host-ensure-start.js`, `host-successor.js`. 재현 증거 `.omo/evidence/bug451-38287806/`, `.omo/evidence/bug452-08439a9d/`.
 
 ### 453. 엔진 연결이 끊긴 동안 생긴 보안검사 카드(선택 창)를 게이트웨이가 다시 붙은 뒤 읽어 오지 않아, 작업이 없는 카드를 끝없이 기다림
 

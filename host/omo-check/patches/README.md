@@ -1,5 +1,30 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 5: engine daemons keep the gateway's compile cache folder (bug 452, work 08439a9d)
+
+Manifest revision 5 builds `5.1.79-zgw.5` from the same pins. The 15 revision 3 patches are unchanged;
+`omo-5.1.79-compile-cache-env.patch` comes last and adds one file, `modes/rpc/host-daemon-env.js`, which no other patch
+touches. Revision 4 is skipped on purpose: the parked bug 448 branch (`fix/bug448-paused-child-resume-05933237`, not merged)
+already names a different build `5.1.79-zgw.4`, and two different trees must never share one build name.
+
+- Cause (CONFIRMED by code flow and the runs below): since bug 451 the bridge starts the engine with
+  `NODE_COMPILE_CACHE=<zigmini home>/cache/node-compile-cache`. The engine starts its daemons (the sub-host that runs tasks
+  and managed agents, `host-lifecycle.js` and its `cli-main.js --mode rpc --multi-session`) with an environment built from
+  an allowlist of names (`host-daemon-env.js` `ALLOWED_ENV_NAMES`, used by `daemonEnvironment` for the first host, a
+  successor and the runner's child). `NODE_COMPILE_CACHE` was not on it, so the daemon's own `enableStartupCompileCache()`
+  turned on the default folder `$TMPDIR/node-compile-cache` and handed that to everything below it. A launch spec cannot
+  pass the name either: its `env` goes through the same allowlist.
+- Fix: the allowlist has the exact name `NODE_COMPILE_CACHE` (a folder path, never a credential). Look-alike names stay
+  dropped; on win32 it is matched without case, like every other allowed name there. This is what `compile-cache.js` was
+  written for (it publishes the folder so that children share the cache).
+- Runs (`.omo/evidence/bug452-08439a9d/`): one daemon started by the engine's own `host ensure` (the same spawn path) in
+  an isolated HOME and TMPDIR with a given cache folder. Revision 3: no daemon process had the variable and 2,937 entries
+  went to the test `$TMPDIR/node-compile-cache`. Revision 5: both daemon processes had it and that folder stayed empty.
+
+Guards: `test/unit/engine-5179-compile-cache-env.guards.ts` runs the patched `host-daemon-env.js` of the built contract
+engine; `test/mutation/engine-5179-compile-cache-env.test.ts` kills seeded mutants of the added line. End to end:
+`test/contract/daemon-compile-cache.contract.test.ts` (fails on revision 3, passes on revision 5).
+
 ## OMO 5.1.79 revision 3: one init-deep run claim per repository (bug 430, work 754acd35)
 
 Manifest revision 3 builds `5.1.79-zgw.3` from the same pins. Only `omo-5.1.79-init-deep-advisor.patch` changes (still one
