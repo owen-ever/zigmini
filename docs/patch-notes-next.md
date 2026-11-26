@@ -226,7 +226,7 @@
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 | 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 수정 완료·배포 대기 | 다음 beta | 작업 e3080065 |
+| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 수정 완료·배포 대기 | 다음 beta | 작업 665a4559 (e3080065에서 이어받음) |
 | 406 | [main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함](#406-main이-이번만-그대로-진행-뒤-같은-커밋을-bash-도구로-다시-실행하면-확장의-사전-검사가-허가를-보지-않고-다시-거부함) | 미착수 | 미정 | 미배정 |
 | 407 | [정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침](#407-정리-기능의-worktree-후보가-오래된-로컬-dev로-머지-여부를-판정해-머지된-worktree를-후보에서-놓침) | 미착수 | 미정 | 미배정 |
 | 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
@@ -244,6 +244,7 @@
 | 356 | [지그 대화창에서 4줄을 입력하면 덤블도어 대화의 입력창 배치가 깨짐](#356-지그-대화창에서-4줄을-입력하면-덤블도어-대화의-입력창-배치가-깨짐) | 미착수 | 미정 | 미배정 |
 | 442 | [작업 세션의 엔진 알림이 main 채팅에 영어 원문 그대로 보임: 백그라운드 명령 10분 경과 알림](#442-작업-세션의-엔진-알림이-main-채팅에-영어-원문-그대로-보임-백그라운드-명령-10분-경과-알림) | 수정 완료·배포 대기 | 미정 | 작업 0326cf10 |
 | 444 | [발행 스크립트가 npm 발행에 성공해도 레지스트리 반영을 10분만 기다려 종료 코드 1(`registry_unavailable`)로 끝남](#444-발행-스크립트가-npm-발행에-성공해도-레지스트리-반영을-10분만-기다려-종료-코드-1registry_unavailable로-끝남) | 수정 완료·배포 대기 | 미정 | 작업 3400566e |
+| 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
 | 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -374,7 +375,7 @@
 - **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
 - **원인(추정, 2026-11-25 확인됨으로 바뀜):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄과 재현은 아래 "재발과 두 번째 경로"의 원인 1입니다.
 - **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 작업 `e3080065` / 다음 beta / 수정 완료·배포 대기. 수정 내용과 근거는 아래 "수정"입니다.
+- **담당 / 예정 버전 / 상태:** 작업 `665a4559`(작업 `e3080065`이 수정 커밋 `c9122a11`까지 하고 멈춰 이어받음) / 다음 beta / 수정 완료·배포 대기. 수정 내용과 근거는 아래 "수정"입니다.
 - **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
 - **재발과 두 번째 경로(2026-11-25, 기록 작업 `696c3555`):**
   - **증상(확인됨):** 질문 카드 작업 `f94a15dd`와 버그 444 작업 `3400566e`가 각자 worktree에서 `test:all`을 돌린 뒤 같은 상태를 보고했습니다. 두 worktree의 `git status`에 ` M …/gaps/read/f3-receipts.jsonl`과 `?? .omo/evidence/attachments-293/runtime/model-logs/`(파일 이름 `host-selector-<임의 6자>-ocr.json`)가 있습니다. 두 작업은 이 파일을 커밋하지 않았습니다.
@@ -386,6 +387,12 @@
   - **영향 범위(추정):** `test:all`을 돌린 모든 checkout이 더러워집니다. `git add -A`나 폴더 단위 스테이징을 쓰면 관계없는 증거 변경이 커밋에 섞입니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 때의 기록이 아니라 마지막으로 누가 커밋했는지에 따라 내용이 바뀌어 증거로 믿기 어렵습니다. model-logs 파일은 실행마다 쌓여 디스크를 씁니다. 제품 코드와 운영 설치에는 영향이 없습니다.
   - **고칠 방향 후보:** (1) 두 시험이 기본으로 임시 폴더에 쓰고, QA 때만 명시한 출력 폴더(인자나 환경 변수)에 쓰게 합니다. QA 픽스처 `test/fixtures/agent-collaboration-*-qa.ts`가 이미 `process.argv[2]`로 출력 폴더를 받는 방식과 같습니다. (2) 재발을 막으려고 `test:all` 앞뒤의 `git status --porcelain`을 비교해, 시험이 추적 파일을 바꾸거나 새 파일을 만들면 실패하게 하는 검사를 둡니다. (3) `.gitignore`에 model-logs를 넣는 방법은 증상만 가리고 `f3-receipts.jsonl` 덮어쓰기는 그대로라 권하지 않습니다. `qa.md:8`이 가리키는 없는 파일은 고칠 때 함께 정리합니다.
   - **근거:** 위 파일:줄(origin/dev `9abc94d0` 기준), 두 작업 worktree의 `git status --short`(2026-11-25 KST, 읽기만 함).
+- **수정(커밋 `c9122a11`, 작업 `e3080065`; dev 머지는 작업 `665a4559`):**
+  - 원인 1: `test/contract/agent-collaboration-read-engine.contract.test.ts`의 `finally`가 영수증을 시험 장치의 임시 홈에 씁니다. `ZGW_TEST_EVIDENCE_DIR`가 폴더를 정할 때만 그 폴더의 `f3-receipts.jsonl`에 씁니다. 커밋된 `f3-receipts.jsonl`은 개선 292 QA 기록으로 남습니다.
+  - 원인 2: `test/fixtures/attachments/runtime/world.ts`의 `saveModelLog()`가 기록을 그 시험 세계의 임시 폴더에 씁니다. `ZGW_TEST_EVIDENCE_DIR`가 있으면 `<그 폴더>/model-logs`에 씁니다. `qa.md:8`에는 그 기록이 커밋되지 않았다는 덧붙임을 적었습니다.
+  - 원인 3과 재발 방지: `.gitignore`는 바꾸지 않았습니다. 대신 `bun run test:all`이 단계 전체를 `scripts/tree-check.ts`로 감쌉니다. 이 스크립트는 앞뒤의 `git status`와 나열된 파일 내용(sha256)을 비교합니다. 추적 파일이 바뀌거나, 새 추적 안 된 파일이 생기거나, 이미 바뀐 파일의 내용이 또 바뀌면 `TREE_CHECK changed <경로>` 줄을 쓰고 종료 코드 1로 끝납니다. 무시 파일은 세지 않습니다.
+  - 검증(확인됨): 고치기 전 깨끗한 origin/dev `07d0de4d`에서 두 시험은 통과하고 새 검사는 두 경로를 잡아 종료 코드 1을 냈습니다. 고친 뒤 같은 명령은 `TREE_CHECK result clean`, 종료 코드 0입니다. QA 모드(`ZGW_TEST_EVIDENCE_DIR`)에서는 두 파일이 그 폴더에만 생겼습니다. 뮤테이션 감시 시험은 시드 `1615607914`에서 후보 38개 중 16개를 모두 잡았습니다(살아남은 변이 0).
+  - 근거: `.omo/evidence/bug405-e3080065/README.md`, `.omo/evidence/mutation/2026-11-25T225241.548Z-tree-check-seed1615607914.json`, `test/unit/tree-check.guards.ts`, `test/mutation/tree-check.test.ts`. 최종 `test:all` 결과는 dev 머지 커밋 메시지에 적습니다.
 
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
@@ -938,6 +945,16 @@
   2. `probe_failed`일 때 짧게 한 번만 다시 확인합니다. 기준이 낡음(`stale`)·불일치(`mismatch`)는 다시 확인하지 않습니다.
   3. 게이트웨이 쪽에서 이 경로의 느린 응답(예: 500ms 넘음)을 로그에 남깁니다.
 - **근거:** 위 파일:줄(dev `88268720` 기준), 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/models/manifest.md:82`, `models/task5-int-rerun-gate.json:31`, dev `.omo/evidence/formal-hide-1df10895/zigmini-scan.txt`.
+
+### 446. 뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음
+
+- **발견:** 2026-11-26 KST, 작업 `e3080065`(버그 405)이 뮤테이션 시험을 준비하면서 코드를 읽음. 기록은 이어받은 작업 `665a4559`가 함. 운영자는 아직 모릅니다.
+- **증상(확인됨, 코드 흐름):** `bun run test:mutation`(`scripts/mutation-run.ts`)이 실행마다 `/tmp/zgw-heavy.lock`(`ZGW_HEAVY_LOCK`로 바꿀 수 있음)을 잡습니다(`scripts/mutation-run.ts:25`, `:65-91` `acquireLock`, `:147`). heavy 슬롯(`bun run heavy mutation -- …`) 안에서 돌아도 이 잠금을 또 잡습니다. 다른 소유자가 있으면 15초마다 다시 봅니다(`:29`).
+- **원인(확인됨):** 2026-10-20 운영자 결정으로 무거운 명령은 heavy 슬롯(`host/heavy-slot.ts`, 개선 40)으로 옮겼고 옛 공용 잠금은 쓰지 않습니다. 그런데 뮤테이션 실행기의 잠금 코드는 그대로 남았습니다. 저장소 코드에서 이 잠금을 쓰는 곳은 이 파일 하나입니다(`.omo/evidence` 아래 옛 스크립트 제외).
+- **영향 범위(추정):** 뮤테이션 실행이 heavy 슬롯과 이 잠금 두 곳에서 기다릴 수 있습니다. 이 잠금은 heavy 슬롯 밖에서 도는 옛 스크립트와도 서로 막습니다. 제품 코드와 운영 설치에는 영향이 없습니다. 작업 `e3080065`은 이번 뮤테이션 시험을 heavy mutation 슬롯 안에서 `bun test`로 직접 돌려 이 잠금을 피했습니다.
+- **고칠 방향 후보:** 잠금 코드를 빼고 heavy 슬롯만 씁니다. 슬롯 밖에서 부르면 heavy 슬롯을 잡게 하거나 안내합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(작업 `665a4559` 브랜치, origin/dev `3f3cff00` 포함), `AGENTS.md`의 heavy 명령 규칙.
 
 ### 449. 공용 시험 엔진 캐시에서 Claude SDK 실행 파일이 사라지면 test:all이 실패하고, 캐시 점검이 이를 못 잡음
 
