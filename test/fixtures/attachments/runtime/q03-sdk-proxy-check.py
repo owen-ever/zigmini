@@ -7,6 +7,7 @@ import array
 import errno
 import importlib.util
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -43,7 +44,6 @@ broker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(broker)
 
 root = tempfile.mkdtemp(prefix="qsp-", dir=os.environ["TMPDIR"])
-trash = Path(os.environ["HOME"]) / ".Trash"
 process: subprocess.Popen | None = None
 received: list[int] = []
 connection: socket.socket | None = None
@@ -61,7 +61,6 @@ def read_exact(read: Callable[[int], bytes], size: int) -> bytes:
 
 
 try:
-    trash.mkdir(exist_ok=True)
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     peers.append(listener)
     listener.settimeout(5)
@@ -149,6 +148,6 @@ finally:
             os.close(saved_three)
     if control_write >= 0:
         os.close(control_write)
-    os.rename(root, trash / Path(root).name)
+    shutil.rmtree(root)
     if cancel_case:
         print("Q03_PROXY_CLEANED", flush=True)

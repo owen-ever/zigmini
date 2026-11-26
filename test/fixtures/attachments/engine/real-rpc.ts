@@ -1,11 +1,12 @@
 import { EventEmitter } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
 import { connectEngineSocket } from "../../../../src/engine/rpc-socket.ts";
 import { engineRoot } from "./candidate-ready.ts";
 import { attachment, cost, document, inputId, object, representation, responseEvents } from "./runtime.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 const here = new URL(".", import.meta.url).pathname;
 export const documentParams = { message: "", clientInputId: inputId, documents: [document], attachments: [attachment] };
@@ -164,8 +165,7 @@ export async function withRealRpcHost(run: (fixture: RealRpcFixture) => Promise<
 		hostSockets.delete(proc.pid);
 		await drained;
 		await server.stop(true);
-		const destination = join(realHome, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(temp), destination: destination.replace(realHome, "~"), action: "move_to_trash" }));
-		renameSync(temp, destination);
+		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
+		removeOwnedTemp(temp);
 	}
 }

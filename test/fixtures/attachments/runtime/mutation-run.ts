@@ -3,9 +3,10 @@
 import { strict as assert } from "node:assert";
 import { randomInt } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../../mutation.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 interface Rule { file: string; anchor: string; token: string; change: string; scenario: string; label: string; expect: RegExp }
 const ALL_RULES: readonly Rule[] = [
@@ -62,7 +63,7 @@ try {
 } finally {
 	const report = { seed, candidates: candidates.length, sampled: chosen.length, control: "the same scenarios pass unmutated in runtime/coverage.json", mutants: results, survivors, excluded: [{ label: "listener-auth", file: "src/attachments/api.ts", line: 70, reason: "EQUIVALENT: on the app port src/main.ts returns appPortGate's error before the attachment API unless a device is set, and AttachmentApi.authorize returns from its if (ctx.device) branch first. So ctx.trusted === false with ctx.device === null never reaches line 70." }] };
 	writeFileSync(join(evidence, `mutation-seed${seed}.json`), JSON.stringify(report, null, 1));
-	renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${Date.now()}`));
+	removeOwnedTemp(temp);
 }
 console.log("ATTACHMENT_RUNTIME_MUTATION", JSON.stringify({ seed, sampled: chosen.length, survivors }));
 process.exit(survivors === 0 ? 0 : 1);

@@ -1,10 +1,11 @@
 import { strict as assert } from "node:assert";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildManagedCallProof } from "../../../../host/omo-bridge/managed-call.ts";
 import { createSecretKey } from "node:crypto";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const ORIGIN = "http://127.0.0.1:8700";
 export const HOST = "127.0.0.1:8700";
@@ -23,7 +24,7 @@ export const load = async (src: string): Promise<Modules> => ({
 export function trash(root: string): void {
 	const exact = realpathSync(root);
 	assert(exact.startsWith(`${realpathSync(tmpdir())}/attachment-api-`));
-	renameSync(exact, join(homedir(), ".Trash", `${basename(exact)}-${Date.now()}`));
+	removeOwnedTemp(exact);
 }
 
 /** Real files, Store, preparation and HTTP routes. Only the Darwin openat helper is replaced by plain reads. */

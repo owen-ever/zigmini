@@ -15,9 +15,10 @@
  * address that the gateway's message security check would hold.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 type Json = Record<string, unknown>;
 type ChatMessage = { role: string; content?: unknown; tool_call_id?: string };
@@ -167,9 +168,8 @@ console.log("CLOSED " + JSON.stringify({ closed: !present, how })); } catch (err
 	};
 	const trashReceipts: Json[] = [];
 	const trash = async (path: string) => {
-		const destination = join(HOME, ".Trash", `${basename(path)}-${crypto.randomUUID()}`);
-		renameSync(path, destination);
-		trashReceipts.push({ source: tilde(path), destination: tilde(destination), action: "move_to_trash" });
+		removeOwnedTemp(path);
+		trashReceipts.push({ source: tilde(path), action: "remove" });
 	};
 	interface Check { readonly step: string; readonly name: string; readonly pass: boolean; readonly detail?: unknown }
 	const checks: Check[] = [];

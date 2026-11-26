@@ -5,6 +5,7 @@ import type { Subprocess } from "bun";
 import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Improvement 443 (scheduled bug fixes) on the real bridge, OMO and gateway with the fake model. The gateway runs from
 // test/fixtures/bug-fix-schedule-gateway.ts: the schedule's clock and the Claude usage API answer come from a control
@@ -55,6 +56,7 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		BUG_FIX_TEST_CONTROL: controlFile,
+		...testTrashEnv(join(root, "test-trash")),
 	};
 }
 

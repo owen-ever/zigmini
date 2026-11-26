@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSyn
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Mutation watcher of the T12-QF real-engine counterexample: each run picks, with a fresh seed, one of two source changes
 // per invariant the counterexample relies on, and the contract must fail on a behavior assertion for every one of them.
@@ -71,8 +72,6 @@ test("source mutation guards reject regressions the T12-QF counterexample watche
 		console.log("T12_MUTATION_RESULT", JSON.stringify({ seed, controls: 1, mutants: selected.length, kills: results.length, survivors: 0 }));
 	} finally {
 		console.log("T12_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 900000);

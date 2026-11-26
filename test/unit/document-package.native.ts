@@ -1,13 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { build as buildTestSelector, cleanup as cleanupSelector, fixture as selectorFixture } from "../fixtures/attachments/host-selector/harness.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
 import { readNativeDocument } from "../../src/attachments/document-reader.ts";
 import { DOCUMENT_ASSET_DIR, DOCUMENT_MANIFEST, DOCUMENT_READER, documentLaunchProblems } from "../../scripts/package-shape.ts";
 import { ROOT } from "./document-package.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Run only through test:documents:native (the name has no .test, so portable runs never collect it). The helpers here
 // are the shipped binaries in assets/document-reader, found the way src/main.ts finds them.
@@ -82,7 +83,7 @@ async function pickerStatus(tamper: Tamper): Promise<{ readonly status: number; 
 	if (!tamper.removeManifest) writeFileSync(join(assets, DOCUMENT_MANIFEST), JSON.stringify(tamper.manifest ? tamper.manifest(manifest) : manifest));
 	if (tamper.removeSelector) rmSync(join(assets, "host-selector"));
 	const server = await startInboxServer({
-		cleanupRoot: async (root) => renameSync(root, join(homedir(), ".Trash", `${basename(root)}-${Date.now()}`)),
+		cleanupRoot: async (root) => removeOwnedTemp(root),
 		env: { ZGW_DOCUMENT_READER_DIR: assets, HOST_SELECTOR_TEST_HOME: world.home, HOST_SELECTOR_TEST_COMPUTER: world.computer },
 	});
 	try {

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
 import { gapsRig, record, type Observation } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const of = (rows: readonly Observation[], actor: string, phase: string) => rows.filter(row => row.actor === actor && row.phase === phase);
 const starts = (rows: readonly Observation[], actor: string, phase: string) => of(rows, actor, phase).filter(row => row.ordinal === 0);
@@ -110,9 +111,7 @@ test("Q-07 a request held on a 294 tool permission card keeps its dependent chil
 				decision: asked!.decision_id, continuation: continuations[0]!.id, outcome: outcome?.outcome, deliveries: rig.toolDeliveries.length }, rig.h.home);
 		} finally { await rig.stop(); }
 	} finally {
-		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(temp);
 	}
 }, 600000);
 
@@ -184,9 +183,7 @@ test("Q-07 a target agent the owner never messaged still gets its collaboration 
 				decision: asked!.decision_id, continuation: continuations[0]!.id }, rig.h.home);
 		} finally { await rig.stop(); }
 	} finally {
-		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(temp);
 	}
 }, 600000);
 
@@ -256,8 +253,6 @@ test("F4-1 in the reply run of a request the owner started, a 294 tool call beco
 			evidence("F4-1-root-reply-owner-card", { ask: ask()!.id, replyRun: replyRun()!.id, decision: asked!.decision_id, originInputSeq: asked!.origin_input_seq, delivered: delivered.state }, rig.h.home);
 		} finally { await rig.stop(); }
 	} finally {
-		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(temp);
 	}
 }, 600000);

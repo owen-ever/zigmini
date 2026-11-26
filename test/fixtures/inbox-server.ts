@@ -9,6 +9,7 @@ import { isolatedQ03Environment } from "./attachments/runtime/live-q03-env.ts";
 import { enrollDevice } from "./enroll-device.ts";
 import { frontendProxy, type FrontendProxy } from "./frontend-proxy.ts";
 import { seedInbox } from "./seed-inbox.ts";
+import { testTrashEnv } from "./owned-temp.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 
@@ -367,6 +368,7 @@ export async function startInboxServer(options: {
 					ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"),
 					ZGW_MEDIA_HOST_DIR: "", ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
 					ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
+					...testTrashEnv(join(root, "test-trash")),
 					...options.env,
 				},
 			});

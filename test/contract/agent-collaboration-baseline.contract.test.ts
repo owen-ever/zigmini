@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
 import { gapsRig, type Observation } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const starts = (rows: readonly Observation[], actor: string, phase: string) => rows.filter(row => row.actor === actor && row.phase === phase && row.ordinal === 0);
 const states = (rows: readonly Observation[], actor: string, phase: string) => rows.filter(row => row.actor === actor && row.phase === phase)
@@ -71,8 +72,6 @@ test("F3-D2 a managed agent with no grant replies through zgw_agent_result witho
 			console.log(`GAPS_EVIDENCE F3-D2-baseline ${JSON.stringify({ request: request()!.id, state: request()!.state, asideDecision: card!.decision_id })}`);
 		} finally { await rig.stop(); }
 	} finally {
-		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(temp);
 	}
 }, 600000);

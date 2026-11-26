@@ -60,7 +60,7 @@ export function fakeDeps(world: {
 	};
 }
 
-/** Stands in for the macOS Trash: moves into `bin` inside the test's temp root, so no test touches ~/.Trash. */
+/** Stands in for the macOS Trash: moves into `bin` inside the test's temp root, so no test touches the operator's Trash. */
 export function fakeTrash(bin: string): Trash {
 	let moved = 0;
 	return async (path) => {

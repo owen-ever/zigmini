@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import agentControl from "../../host/omo-bridge/agent-control.ts";
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { definition, FakeExtension, fakeSdk, promptEvent, promptOf } from "../fixtures/agent-control.ts";
 import * as profilePrompt from "../../src/profile-prompt.ts";
 import { GUARDS } from "./profile-prompt.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 for (const guard of GUARDS) test(`bug 265 guard: ${guard.name}`, () => guard.run({ ...profilePrompt, agentControl, taskControl }));
 
@@ -91,9 +92,7 @@ async function freshInstall(role: Role, run: (fixture: {
 		for (const [key, value] of Object.entries(saved)) {
 			if (value === undefined) delete process.env[key]; else process.env[key] = value;
 		}
-		const trash = join(homedir(), ".Trash");
-		mkdirSync(trash, { recursive: true });
-		renameSync(home, join(trash, basename(home)));
+		removeOwnedTemp(home);
 	}
 }
 

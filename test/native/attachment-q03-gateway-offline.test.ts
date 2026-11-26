@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runConfiguredQ03 } from "../fixtures/attachments/runtime/live-q03.ts";
 import { Q03BoundaryError } from "../fixtures/attachments/runtime/live-q03-policy.ts";
 import { ledger } from "../fixtures/attachments/runtime/world.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 configured gateway reaches only a synthetic provider and reports its failure", async () => {
 	const candidateRoot = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
 	if (!candidateRoot) throw new Error("candidate_engine_required");
-	const home = homedir();
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-q03-offline-")));
 	const authPath = join(temp, "synthetic-auth.json");
 	const now = Date.now();
@@ -38,8 +38,8 @@ test("Q03 configured gateway reaches only a synthetic provider and reports its f
 		expect(requests).toBeGreaterThan(0);
 		expect(requests).toBeLessThanOrEqual(3);
 		expect(destination.startsWith("https://api.anthropic.com/v1/messages")).toBe(true);
-		expect(ledger.resources.slice(resourceMark).find((resource) => resource.kind === "q03-root")?.state).toBe("trashed");
+		expect(ledger.resources.slice(resourceMark).find((resource) => resource.kind === "q03-root")?.state).toBe("removed");
 	} finally {
-		renameSync(temp, join(home, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 180_000);
