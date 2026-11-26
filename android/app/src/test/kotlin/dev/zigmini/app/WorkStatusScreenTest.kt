@@ -189,7 +189,7 @@ class WorkStatusScreenTest {
     fun detailShowsNoRecordForLegacyWorkInKorean() {
         showModelWorks(UiLanguage.KO)
         openModelDetail(1)
-        rule.onNodeWithTag("work-status-model-detail").assertTextEquals("현재 모델", "기록 없음", "모델 이력", "기록 없음")
+        rule.onNodeWithTag("work-status-model-detail").assertTextEquals("현재 모델", "기록 없음", "모델 기록", "기록 없음")
         shoot("work-model-349-empty-ko")
     }
 
@@ -199,10 +199,10 @@ class WorkStatusScreenTest {
         showModelWorks { result.await() }
         openModelDetail(0)
         val detail = rule.onNodeWithTag("work-status-model-detail")
-        detail.assertTextContains("Loading model history…")
+        detail.assertTextContains("Loading the model history…")
         shoot("work-model-349-loading")
         result.completeExceptionally(java.io.IOException("fixture failure"))
-        detail.assertTextEquals("Current model", "claude-opus-5-5 · high", "Model history", "Could not load model history.")
+        detail.assertTextEquals("Current model", "claude-opus-5-5 · high", "Model history", "Couldn't load the model history.")
         shoot("work-model-349-error")
     }
 

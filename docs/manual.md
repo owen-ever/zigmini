@@ -558,8 +558,9 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
 
+- Each work slot shows the model the work runs on (model id and thinking level), or "No record" for a work that started before the gateway kept model records.
 - Tap a finished slot to clear it.
-- Long press a slot to show the work's name.
+- Long press a slot to show the work's name, its current model and its model history (time, model, thinking level and why the model changed).
 - ID 복사 copies the work ID.
 
 ### 4.5 Update and download
