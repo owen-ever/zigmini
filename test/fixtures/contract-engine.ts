@@ -1,14 +1,24 @@
 // Bug 310: the OMO the contract suite runs on when ZGW_OMO_BIN is not set. Built the same way as the CI contract job:
 // the stock omo-ai of src/engine/compat.json from the npm registry, patched by host/omo-check/patches when that version
 // has a manifest. The tree lives in a cache outside the repository, keyed by the version and the manifest hash.
-import { readFileSync, existsSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { buildPatched, candidateExecutable, installStock, manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
 
 const repository = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(repository, "host/omo-check/patches");
+
+// Bug 449: files of a generation folder (see ensureContractEngine) next to its omo/ tree.
+const INVENTORY = "inventory.json";
+const LAST_USED = "last-used";
+const RETIRED = "retired";
+const BUILDER = "builder";
+/** Bug 449: a generation no link points to, and the cache of another version or manifest, is removed after this long unused. */
+export const UNUSED_MS = 3 * 24 * 60 * 60 * 1000;
+const LOCK_WAIT_MS = 20 * 60 * 1000;
+const LOCK_POLL_MS = 500;
 
 export interface ContractEngineInputs {
 	readonly version: string;
@@ -21,10 +31,16 @@ export function contractEngineInputs(root: string): ContractEngineInputs {
 	return { version, manifestText: existsSync(manifest) ? readFileSync(manifest, "utf8") : null };
 }
 
-/** ZGW_CONTRACT_ENGINE_CACHE or the OS temp dir; one folder per compat version and manifest content. */
-export function contractEngineDir(env: Readonly<Record<string, string | undefined>>, temp: string, inputs: ContractEngineInputs): string {
+/**
+ * ZGW_CONTRACT_ENGINE_CACHE, else zgw-contract-engine in the user cache folder (XDG_CACHE_HOME or ~/.cache); one folder per
+ * compat version and manifest content. Bug 449: not the OS temp dir. The macOS temp cleaner (dirhelper, daily at 03:35)
+ * deletes the files there whose birth and access times are both over 3 days old, and bun installs clones of its package
+ * cache that keep those old times, so a cache built the day before lost every file no test had read yet.
+ */
+export function contractEngineDir(env: Readonly<Record<string, string | undefined>>, inputs: ContractEngineInputs): string {
 	const key = inputs.manifestText === null ? "stock" : new Bun.CryptoHasher("sha256").update(inputs.manifestText).digest("hex").slice(0, 16);
-	return join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, "zgw-contract-engine"), `${inputs.version}-${key}`);
+	const root = env.ZGW_CONTRACT_ENGINE_CACHE || join(env.XDG_CACHE_HOME || join(env.HOME || homedir(), ".cache"), "zgw-contract-engine");
+	return join(root, `${inputs.version}-${key}`);
 }
 
 /**
@@ -32,12 +48,12 @@ export function contractEngineDir(env: Readonly<Record<string, string | undefine
  * The harness used to fall back to an old home path and then to a bare `omo`; the bridge then failed with
  * omo_requester_unavailable (src/engine/rpc-socket.ts realpathSync of a bare name), which hid the cause.
  */
-export function contractEngineOmo(env: Readonly<Record<string, string | undefined>>, temp: string, inputs: ContractEngineInputs,
+export function contractEngineOmo(env: Readonly<Record<string, string | undefined>>, inputs: ContractEngineInputs,
 	exists: (path: string) => boolean = existsSync): string {
 	if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;
 	const target = inputs.manifestText === null ? inputs.version
 		: engineBuildId(inputs.version, (JSON.parse(inputs.manifestText) as { revision?: number }).revision);
-	const omo = join(contractEngineDir(env, temp, inputs), "omo", target, "node_modules", ".bin", "omo");
+	const omo = join(contractEngineDir(env, inputs), "omo", target, "node_modules", ".bin", "omo");
 	if (exists(omo)) return omo;
 	throw new Error(`omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at ${omo}; `
 		+ "run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)");
@@ -45,43 +61,218 @@ export function contractEngineOmo(env: Readonly<Record<string, string | undefine
 
 /** The omo the tests run on in this process (see contractEngineOmo). */
 export function omoUnderTest(): string {
-	return contractEngineOmo(process.env, tmpdir(), contractEngineInputs(repository));
+	return contractEngineOmo(process.env, contractEngineInputs(repository));
+}
+
+/** Bug 449: every regular file under `root` with its size, paths relative to `root`. */
+export function inventoryOf(root: string): [string, number][] {
+	const files: [string, number][] = [];
+	const walk = (relative: string): void => {
+		for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
+			const path = join(relative, entry.name);
+			if (entry.isDirectory()) walk(path);
+			if (entry.isFile()) files.push([path, lstatSync(join(root, path)).size]);
+		}
+	};
+	walk("");
+	return files;
 }
 
 /**
- * Bug 367: the cache lives in the OS temp dir, and the macOS temp cleaner deletes old files there but keeps the folders.
- * installStock and buildPatched take an existing folder as a finished tree, so a pruned cache failed every run with
- * engine_hash_mismatch. True when an existing tree lost its entry file or no longer matches the manifest hashes.
+ * Bug 449: true when `dir` holds a finished build: its inventory lists every regular file the build wrote, each is still
+ * there with the same size, and the manifest files keep their hashes. Bug 367 checked only omo.js and the manifest
+ * hashes, so a tree that lost the Claude SDK executable (or any other file) passed as finished.
  */
-export function staleContractEngine(omoDir: string, version: string, manifest: PatchManifest | null): boolean {
-	const stock = join(omoDir, version);
-	if (!existsSync(stock)) return false;
-	if (!existsSync(join(stock, "node_modules/omo-ai/bin/omo.js"))) return true;
-	if (manifest === null) return false;
-	const candidate = join(omoDir, engineBuildId(version, manifest.revision));
+export function contractEngineReady(dir: string, version: string, manifest: PatchManifest | null): boolean {
+	let files: [string, number][];
 	try {
-		verifyHashes(stock, manifest, "originalSha256");
-		if (existsSync(candidate)) verifyHashes(candidate, manifest, "patchedSha256");
-		return false;
+		files = (JSON.parse(readFileSync(join(dir, INVENTORY), "utf8")) as { files: [string, number][] }).files;
 	} catch {
+		return false;
+	}
+	for (const [path, size] of files) {
+		if (lstatSync(join(dir, "omo", path), { throwIfNoEntry: false })?.size !== size) return false;
+	}
+	if (manifest === null) return true;
+	try {
+		verifyHashes(join(dir, "omo", version), manifest, "originalSha256");
+		verifyHashes(join(dir, "omo", engineBuildId(version, manifest.revision)), manifest, "patchedSha256");
+	} catch {
+		return false;
+	}
+	return true;
+}
+
+function processAlive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
 		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
 	}
 }
 
-/** The omo executable of the built engine; reuses a finished build after checking its hashes, rebuilds a stale one. */
+function lockOwnerAlive(lock: string): boolean {
+	let owner: string;
+	try {
+		owner = readFileSync(lock, "utf8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		return true;
+	}
+	return processAlive(Number(owner));
+}
+
+function link(from: string, to: string): boolean {
+	try {
+		linkSync(from, to);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+		throw error;
+	}
+}
+
+/**
+ * Bug 449: one try to take the lock file `lock`. The lock is a hard link of a file that already holds the owner pid, so it
+ * never appears empty. A lock whose owner process is gone (a killed build) is taken over.
+ */
+export function acquireEngineLock(lock: string): boolean {
+	const mine = `${lock}.${process.pid}-${crypto.randomUUID()}`;
+	writeFileSync(mine, String(process.pid));
+	try {
+		if (link(mine, lock)) return true;
+		if (lockOwnerAlive(lock)) return false;
+		rmSync(lock, { force: true });
+		return link(mine, lock);
+	} finally {
+		unlinkSync(mine);
+	}
+}
+
+export async function withEngineLock<T>(lock: string, run: () => Promise<T>, wait: () => Promise<void> = () => Bun.sleep(LOCK_POLL_MS),
+	waitMs = LOCK_WAIT_MS): Promise<T> {
+	const deadline = Date.now() + waitMs;
+	while (!acquireEngineLock(lock)) {
+		if (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);
+		await wait();
+	}
+	try {
+		return await run();
+	} finally {
+		unlinkSync(lock);
+	}
+}
+
+/**
+ * Bug 449: makes `dir` a finished engine cache. `dir` is a link to a generation folder next to it (`<dir>.gen-*`). A missing
+ * or damaged cache is built by `build` into a new generation, and one rename switches the link, so a run on the old
+ * generation keeps its files; the old one is marked retired and removed later (pruneContractEngines). The lock allows one
+ * builder per cache across processes; a waiter that finds the cache finished does not build again. Every use stamps last-used.
+ */
+export async function ensureContractEngine(dir: string, version: string, manifest: PatchManifest | null,
+	build: (omoDir: string) => Promise<void>, wait?: () => Promise<void>, waitMs?: number): Promise<void> {
+	await withEngineLock(`${dir}.lock`, async () => {
+		if (!contractEngineReady(dir, version, manifest)) {
+			if (existsSync(dir)) console.log(`CONTRACT_ENGINE damaged cache rebuilt ${dir.replace(process.env.HOME ?? "\u0000", "~")}`);
+			publish(dir, await buildGeneration(dir, build));
+		}
+		writeFileSync(join(dir, LAST_USED), `${new Date().toISOString()}\n`);
+	}, wait, waitMs);
+}
+
+async function buildGeneration(dir: string, build: (omoDir: string) => Promise<void>): Promise<string> {
+	const generation = mkdtempSync(`${dir}.gen-`);
+	try {
+		writeFileSync(join(generation, BUILDER), String(process.pid));
+		await build(join(generation, "omo"));
+		writeFileSync(join(generation, INVENTORY), `${JSON.stringify({ files: inventoryOf(join(generation, "omo")) })}\n`);
+		return generation;
+	} catch (error) {
+		rmSync(generation, { recursive: true });
+		throw error;
+	}
+}
+
+/** Points the link `dir` at `generation` with one rename. The previous generation, or a folder of the layout before bug 449, is retired. */
+function publish(dir: string, generation: string): void {
+	const previous = lstatSync(dir, { throwIfNoEntry: false });
+	if (previous?.isSymbolicLink()) retire(join(dirname(dir), readlinkSync(dir)));
+	if (previous?.isDirectory()) {
+		const legacy = `${dir}.gen-legacy-${process.pid}-${Date.now()}`;
+		renameSync(dir, legacy);
+		retire(legacy);
+	}
+	const next = `${dir}.link-${process.pid}`;
+	rmSync(next, { force: true });
+	symlinkSync(basename(generation), next);
+	renameSync(next, dir);
+}
+
+function retire(generation: string): void {
+	if (existsSync(generation)) writeFileSync(join(generation, RETIRED), `${new Date().toISOString()}\n`);
+}
+
+function idleMs(folder: string, now: number): number {
+	return now - Math.max(...[LAST_USED, RETIRED, INVENTORY].map((name) => statSync(join(folder, name), { throwIfNoEntry: false })?.mtimeMs ?? 0));
+}
+
+function builderAlive(generation: string): boolean {
+	const builder = statSync(join(generation, BUILDER), { throwIfNoEntry: false });
+	return builder !== undefined && processAlive(Number(readFileSync(join(generation, BUILDER), "utf8")));
+}
+
+/**
+ * Bug 449: the cache is outside the OS temp dir, so nothing else removes old trees. For each cache in `root` whose lock is
+ * free: a link unused for UNUSED_MS is removed, and so is a generation no link points to once unused that long, or at once
+ * when its build never finished and its builder process is gone.
+ */
+export function pruneContractEngines(root: string, now = Date.now()): void {
+	const names = readdirSync(root);
+	const keys = new Set<string>();
+	for (const name of names) {
+		const at = name.indexOf(".gen-");
+		if (at > 0) keys.add(name.slice(0, at));
+		if (lstatSync(join(root, name)).isSymbolicLink() && !name.includes(".link-")) keys.add(name);
+	}
+	for (const key of keys) {
+		const lock = join(root, `${key}.lock`);
+		if (!acquireEngineLock(lock)) continue;
+		try {
+			pruneCache(root, key, names, now);
+		} finally {
+			unlinkSync(lock);
+		}
+	}
+}
+
+function pruneCache(root: string, key: string, names: readonly string[], now: number): void {
+	const dir = join(root, key);
+	const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+	if (linked && idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);
+	const current = existsSync(dir) && lstatSync(dir).isSymbolicLink() ? readlinkSync(dir) : null;
+	for (const name of names) {
+		if (!name.startsWith(`${key}.gen-`) || name === current) continue;
+		const generation = join(root, name);
+		const finished = existsSync(join(generation, INVENTORY));
+		if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true });
+	}
+}
+
+/** The omo executable of the built engine; builds a missing or damaged cache (ensureContractEngine), then prunes old ones. */
 export async function buildContractEngine(env: Readonly<Record<string, string | undefined>> = process.env): Promise<string> {
 	const inputs = contractEngineInputs(repository);
-	const cache = contractEngineDir(env, tmpdir(), inputs);
-	const omoDir = join(cache, "omo");
+	const dir = contractEngineDir(env, inputs);
 	const manifest = manifestOf(inputs.version, PATCHES);
-	if (staleContractEngine(omoDir, inputs.version, manifest)) {
-		console.log(`CONTRACT_ENGINE stale cache rebuilt ${cache.replace(process.env.HOME ?? "\u0000", "~")}`);
-		rmSync(cache, { recursive: true, force: true });
-	}
-	await installStock(inputs.version, omoDir);
-	const target = manifest === null ? inputs.version : buildPatched(inputs.version, omoDir, PATCHES);
-	candidateExecutable(join(omoDir, target));
-	return join(omoDir, target, "node_modules", ".bin", "omo");
+	mkdirSync(dirname(dir), { recursive: true });
+	await ensureContractEngine(dir, inputs.version, manifest, async (omoDir) => {
+		await installStock(inputs.version, omoDir);
+		if (manifest !== null) buildPatched(inputs.version, omoDir, PATCHES);
+	});
+	pruneContractEngines(dirname(dir));
+	const omo = contractEngineOmo(env, inputs);
+	candidateExecutable(dirname(dirname(dirname(omo))));
+	return omo;
 }
 
 if (import.meta.main) console.log(`CONTRACT_ENGINE ${(await buildContractEngine()).replace(process.env.HOME ?? "\u0000", "~")}`);
