@@ -22,7 +22,7 @@ import { countFindings, type MessageGuard, type SecurityChecker, type SecurityFi
 import { SecurityRuntimeError, type SecurityReceipt } from "./security-allow.ts";
 import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
-import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
+import { messageTimestamp, nativeTurnStarted, nativeTurnStats, TURN_STARTED_EVENT, TURN_STATS_EVENT } from "./turn-stats.ts";
 import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
 import { legacyToolScopes } from "./agent/definition.ts";
@@ -3066,10 +3066,10 @@ export class Hub {
 		const rt = this.rt(conv);
 		switch (event.type) {
 			case "extension_event": {
-				if (event.name === "zgw.turn_started") {
+				if (event.name === TURN_STARTED_EVENT) {
 					rt.statsTurnId = nativeTurnStarted(event.data);
 					rt.statsMessageIndex = 0;
-				} else if (event.name === "zgw.turn_stats" && rt.durableId) {
+				} else if (event.name === TURN_STATS_EVENT && rt.durableId) {
 					const measured = nativeTurnStats(event.data);
 					if (!measured) return;
 					const stored = this.store.appendTurnStats(conv, rt.durableId, measured);

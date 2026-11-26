@@ -1,0 +1,188 @@
+{
+  "seed": 329995943,
+  "count": 16,
+  "sourceSha256": "e0ec3e9947c7b26fabcfea92135a8a929b08bba3628f571002d88ac5223743c8",
+  "candidates": 82,
+  "excluded": {
+    "host/omo-bridge/turn-stats.ts#relational-flip#0#if (elapsed > 0) run.assistantMs += elapsed;": "elapsed >= 0 only adds an elapsed of exactly 0, and adding 0 leaves assistantMs unchanged; negative and NaN still stay out."
+  },
+  "results": [
+    {
+      "id": "host/omo-bridge/turn-stats.ts#nullish-to-assign#0#stream.firstDelta ??= now;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 104,
+      "operator": "nullish-to-assign",
+      "before": "\t\tstream.firstDelta ??= now;",
+      "after": "\t\tstream.firstDelta = now;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#logical-flip#1#if (messages.every((message) => known(message.usage?.input) && known(message.usage?.cacheRead) && known(message.usage?.cacheWrite))) {",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 140,
+      "operator": "logical-flip",
+      "before": "\t\tif (messages.every((message) => known(message.usage?.input) && known(message.usage?.cacheRead) && known(message.usage?.cacheWrite))) {",
+      "after": "\t\tif (messages.every((message) => known(message.usage?.input) && known(message.usage?.cacheRead) || known(message.usage?.cacheWrite))) {",
+      "killedBy": "invalid cacheWrite is unknown and never becomes a false zero: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#relational-flip#0#if (output > 0 && windowStart !== null && lastDelta !== null && lastDelta > windowStart) {",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 116,
+      "operator": "relational-flip",
+      "before": "\t\tif (output > 0 && windowStart !== null && lastDelta !== null && lastDelta > windowStart) {",
+      "after": "\t\tif (output >= 0 && windowStart !== null && lastDelta !== null && lastDelta > windowStart) {",
+      "killedBy": "streamed zero-output and non-streamed messages add nothing to the rate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#equality-flip#0#if (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 128,
+      "operator": "equality-flip",
+      "before": "\t\tif (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "after": "\t\tif (ended !== null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#logical-flip#0#if (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\t\tif (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "after": "\t\tif (ended === null && event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "killedBy": "agent_end {\"aborted\":true} suppresses success even with a completed answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#equality-flip#0#if (type === \"thinking_delta\") stream.thinkingStreamed = true;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\tif (type === \"thinking_delta\") stream.thinkingStreamed = true;",
+      "after": "\t\tif (type !== \"thinking_delta\") stream.thinkingStreamed = true;",
+      "killedBy": "unstreamed thinking block includes hidden generation before first delta: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#equality-flip#0#if (run.activeStart === null) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\tif (run.activeStart === null) return;",
+      "after": "\t\tif (run.activeStart !== null) return;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#equality-flip#1#if (final.stopReason !== \"stop\" && final.stopReason !== \"length\") return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\t\tif (final.stopReason !== \"stop\" && final.stopReason !== \"length\") return;",
+      "after": "\t\tif (final.stopReason !== \"stop\" && final.stopReason === \"length\") return;",
+      "killedBy": "final toolUse suppresses successful metadata after earlier tool generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#logical-flip#3#if (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\t\tif (ended === null || event.aborted || event.willRetry || event.abortSource || ctx.signal?.aborted || final === undefined) return;",
+      "after": "\t\tif (ended === null || event.aborted || event.willRetry || event.abortSource && ctx.signal?.aborted || final === undefined) return;",
+      "killedBy": "agent_end {\"abortSource\":\"user\"} suppresses success even with a completed answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#negation-removal#0#if (!isAssistant(event.message) || type === undefined || !STREAMED_DELTA_TYPES.has(type)) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 101,
+      "operator": "negation-removal",
+      "before": "\t\tif (!isAssistant(event.message) || type === undefined || !STREAMED_DELTA_TYPES.has(type)) return;",
+      "after": "\t\tif (isAssistant(event.message) || type === undefined || !STREAMED_DELTA_TYPES.has(type)) return;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#message-index-reset#0#pi.rpc.emit(TURN_STATS_EVENT, { version: 1, turnId: ended, finalMessageTimestamp: final.timestamp, finalMessageIndex: messages.length, stats });",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 152,
+      "operator": "message-index-reset",
+      "before": "\t\t\tpi.rpc.emit(TURN_STATS_EVENT, { version: 1, turnId: ended, finalMessageTimestamp: final.timestamp, finalMessageIndex: messages.length, stats });",
+      "after": "\t\t\tpi.rpc.emit(TURN_STATS_EVENT, { version: 1, turnId: ended, finalMessageTimestamp: final.timestamp, finalMessageIndex: 1, stats });",
+      "killedBy": "tool loops sum assistant clocks and usage without tool wall time: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#relational-flip#0#return Number.isFinite(value) && (value as number) >= 0;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 71,
+      "operator": "relational-flip",
+      "before": "\treturn Number.isFinite(value) && (value as number) >= 0;",
+      "after": "\treturn Number.isFinite(value) && (value as number) > 0;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#logical-flip#0#if (final.stopReason !== \"stop\" && final.stopReason !== \"length\") return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 129,
+      "operator": "logical-flip",
+      "before": "\t\tif (final.stopReason !== \"stop\" && final.stopReason !== \"length\") return;",
+      "after": "\t\tif (final.stopReason !== \"stop\" || final.stopReason !== \"length\") return;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#negation-removal#0#if (!isAssistant(message)) return;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 109,
+      "operator": "negation-removal",
+      "before": "\t\tif (!isAssistant(message)) return;",
+      "after": "\t\tif (isAssistant(message)) return;",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#statement-deletion#0#return Number.isFinite(value) && (value as number) >= 0;",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "\treturn Number.isFinite(value) && (value as number) >= 0;",
+      "after": "",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "host/omo-bridge/turn-stats.ts#logical-flip#1#if (output > 0 && windowStart !== null && lastDelta !== null && lastDelta > windowStart) {",
+      "file": "host/omo-bridge/turn-stats.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (output > 0 && windowStart !== null && lastDelta !== null && lastDelta > windowStart) {",
+      "after": "\t\tif (output > 0 && windowStart !== null || lastDelta !== null && lastDelta > windowStart) {",
+      "killedBy": "streamed zero-output and non-streamed messages add nothing to the rate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    }
+  ],
+  "survivors": []
+}
