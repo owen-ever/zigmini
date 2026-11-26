@@ -429,6 +429,10 @@ const work = new WorkRouter(store, omo, {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
 		}
 	},
+	onPendingUi(owner, pendingQuestions, pendingDialogs) {
+		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
+	},
+	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},

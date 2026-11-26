@@ -85,10 +85,17 @@ export interface Live {
 	children: { active: number; at: number } | null;
 	readonly compactionTerminals: Set<string>;
 	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
+	/** Bug 453: requests the latest state read listed as waiting on a person with no gateway card, since the first read that did. */
+	uncardedSeen: { readonly ids: readonly string[]; readonly since: number } | null;
+	/**
+	 * Bug 453: of those, the ones the read before listed the same way. A card can follow its state read by a moment (the
+	 * bridge sends a dialog it learned from that read right after it), so one read alone is no evidence.
+	 */
+	uncardedHuman: { readonly ids: readonly string[]; readonly since: number } | null;
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, uncardedSeen: null, uncardedHuman: null };
 }
 
 export interface JudgeInput {
@@ -151,6 +158,7 @@ const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
 const NOTE_STOPPED: Text = { en: "Stopped without a report", ko: "보고 없이 멈췄습니다" };
+const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is open for it", ko: "작업이 답을 기다리지만 답할 카드가 없습니다" };
 const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
 const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
 const ALERT_SUMMARY: Text = {
@@ -203,6 +211,12 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
+	}
+	// Bug 453: the engine waits on a person's answer that no card asks for; nothing but main can unblock the work.
+	const uncarded = live.uncardedHuman;
+	if (uncarded !== null) {
+		return { state: "broken", reason: "human_request_without_card", note: say(NOTE_UNCARDED), since: uncarded.since, next: Infinity,
+			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
 	}
 	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
 	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
@@ -510,6 +524,18 @@ export class WorkWatcher {
 	childTasks(workId: string, tasks: readonly unknown[]): void {
 		if (!this.observing) return;
 		if (this.setChildren(this.live(workId), tasks, this.clock())) this.schedule();
+	}
+
+	/** Bug 453: a state read listed these waiting requests without a gateway card (empty: none). */
+	humanRequests(workId: string, uncarded: readonly string[]): void {
+		if (!this.observing) return;
+		const live = this.live(workId);
+		const previous = live.uncardedSeen;
+		const still = uncarded.filter((id) => previous?.ids.includes(id) === true);
+		const since = previous !== null && still.length > 0 ? previous.since : this.clock();
+		live.uncardedSeen = uncarded.length === 0 ? null : { ids: [...uncarded], since };
+		live.uncardedHuman = still.length === 0 ? null : { ids: still, since };
+		this.schedule();
 	}
 
 	/** A reconciliation read the native isStreaming. */
