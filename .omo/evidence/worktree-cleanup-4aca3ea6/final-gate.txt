@@ -1,0 +1,21 @@
+# 최종 시험 (작업 4aca3ea6, 2026-11-27 KST)
+
+## test:all
+- 커밋: ce0380ca (feat/worktree-cleanup-4aca3ea6 + origin/dev f0df0de2, 트리는 af5c062e와 같음)
+- 명령: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun run test:all
+- 시각: 20:56~21:38 KST
+- 결과: 종료 0
+  - TEST_SPLIT result shared=354 alone=5 failed=none (unit)
+  - TEST_SPLIT result shared=106 alone=3 failed=none (contract)
+  - TREE_CHECK result clean
+- 운영 홈: 시험 동안 ~/.zigmini 아래 새 파일 없음(바뀐 파일은 떠 있는 운영 게이트웨이의 logs/gateway.log, logs/bridge.log, data/ 뿐).
+- 시험 중 fseventsd: 메모리 7~11MB, CPU 0~55%(순간값, 계속 100% 아님).
+- 참고: 20:46에 시작한 첫 test:all은 20:50:41에 SIGTERM(143)으로 끝났습니다. eval 셀 안에서 띄운 명령이 그 셀이 끝날 때(20:50:30) 함께 정리됐습니다. 시험 실패가 아니고, 지속 세션으로 다시 돌린 위 실행이 통과했습니다.
+
+## 보안검사 (커밋 ce0380ca 트리)
+- 설치본 기본 범위 `~/.bun/bin/zigmini scan <worktree>`: 종료 2, scan_execution_failed (버그 468, 설치본에 수정이 아직 없음)
+  - SECURITY_SCAN_SUMMARY status incomplete, didScan true, revision 6, counts null
+- 저장소 scan 전체 범위 `sh bin/zigmini scan <worktree> --baseline ~/.zigmini/secrets/security-baseline.json` (ZIGMINI_HOME은 임시 폴더, 운영 홈에 검사 기록을 쓰지 않게 함): 종료 0
+  - SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, counts total 0
+- 설치본 `zigmini scan --scope tracked <worktree>`: 종료 0
+  - SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, counts total 0
