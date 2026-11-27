@@ -79,6 +79,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(wait, "the sub-task wait card is there");
 			ok(wait.size < 10 && wait.size >= 8, `drawn between 8px and 10px, got ${wait.size}`);
 			ok(widthPx(wait.text, wait.size) > ROOM_PX - 3, "it takes the room it needs and no less");
+			strictEqual(m.ws.fitStateLine(wait.label).full, true, "drawn whole, so the card detail does not repeat it");
 			for (const line of lines.filter((l) => l.label !== wait.label)) strictEqual(line.size, 10, `"${line.label}" fits at 10px`);
 		});
 	} },

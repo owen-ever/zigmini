@@ -12,7 +12,14 @@ const STATE_LINE: GuardSpec = { module: join(import.meta.dir, "../unit/work-stat
 const TURN_STARTED: GuardSpec = { module: join(import.meta.dir, "../unit/turn-started-web.guards.ts"), copy: ["web"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// Only U+AC00 (가) tells >= and > apart, and it has no final consonant: either branch gives 가.
+	"web/i18n.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;":
+		"가 is the only code point the two compare differently, and (0xac00 - 0xac00) % 28 === 0 picks 가 just like the non-Hangul branch",
+	// Only units === 10.8 tells <= and < apart (e.g. ten Latin glyphs and five Hangul ones); the size branch then floors 100/10 to 10.
+	"web/workstatus.js#relational-flip#0#if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };":
+		"at units === STATE_LINE.units the next line computes size Math.floor(100) / 10 === 10 and returns the same { text, size: 10, full: true }",
+};
 
 test("web card line guards kill a seeded sample of state line and work-started line mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
