@@ -27,15 +27,16 @@ data class WorkStatusItem(
     val reported: Long = 0,
     val waitingFor: String? = null,
     val note: String? = null,
+    /** The model applied when the work started. */
     val model: WorkModel? = null,
+    val currentModel: WorkModel? = null,
+    val childModels: List<ChildWorkModel> = emptyList(),
 )
 
 /** Improvement 349: the model the engine actually applied, not the requested model. */
 data class WorkModel(val provider: String, val id: String, val thinkingLevel: String?, val at: String)
 
-enum class WorkModelReason { Start, Fallback, FallbackRevert, Changed }
-
-data class WorkModelEntry(val model: WorkModel, val reason: WorkModelReason?)
+data class ChildWorkModel(val provider: String, val id: String, val count: Int)
 
 private fun JsonObject.modelString(key: String): String? =
     this[key].nonBlankString()
@@ -60,23 +61,15 @@ private fun workModelOf(element: JsonElement?): WorkModel? {
     return WorkModel(provider, id, thinkingLevel, at)
 }
 
-internal fun workModelHistoryOf(element: JsonElement?, id: String): List<WorkModelEntry>? {
-    val history = element as? JsonObject ?: return null
-    if (history.modelString("id") != id) return null
-    val models = history["models"] as? JsonArray ?: return null
-    return models.mapNotNull { element ->
-        val row = element as? JsonObject ?: return@mapNotNull null
-        val model = workModelOf(row) ?: return@mapNotNull null
-        val reason = when (row.modelString("reason")) {
-            "start" -> WorkModelReason.Start
-            "fallback" -> WorkModelReason.Fallback
-            "fallback_revert" -> WorkModelReason.FallbackRevert
-            "changed" -> WorkModelReason.Changed
-            else -> null
-        }
-        WorkModelEntry(model, reason)
+private fun childModelsOf(element: JsonElement?): List<ChildWorkModel> =
+    (element as? JsonArray).orEmpty().mapNotNull {
+        val row = it as? JsonObject ?: return@mapNotNull null
+        val provider = row.modelString("provider") ?: return@mapNotNull null
+        val id = row.modelString("id") ?: return@mapNotNull null
+        val count = (row["count"] as? JsonPrimitive)?.takeUnless { it.isString }?.content
+            ?.toIntOrNull()?.takeIf { it >= 1 } ?: return@mapNotNull null
+        ChildWorkModel(provider, id, count)
     }
-}
 
 /** The gateway's ordered list (running first) at revision [rev]; only a larger rev from the same connection replaces it. */
 const val WORK_SLOTS = 6
@@ -115,7 +108,11 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
         (o["note"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     } else null
     val model = if (kind == WorkItemKind.Work) workModelOf(o["model"]) else null
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model)
+    val currentModel = if (kind == WorkItemKind.Work) {
+        workModelOf(o["currentModel"])?.takeUnless { it.copy(at = model?.at ?: it.at) == model }
+    } else null
+    val childModels = if (kind == WorkItemKind.Work) childModelsOf(o["childModels"]) else emptyList()
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model, currentModel, childModels)
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */
