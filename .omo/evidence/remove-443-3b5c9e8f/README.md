@@ -14,10 +14,19 @@ The test asserts: no gateway-sourced main input, no usage lookup, `GET /api/sett
 
 | Tree | Result | Log |
 | --- | --- | --- |
-| dev `db2c7d6a` (before) | fail: 1 main input `ZGW_SCHEDULED_BUG_FIX {"cycle":"2026-12-02",...}` from `{channel: gateway, adapter: bug-fix-schedule}`, 2 usage lookups, API 200, 2 model calls with the marker | `before-db2c7d6a.log` |
-| branch `ce767595` (after) | pass: 0 inputs, 0 lookups, API 404, 0 model calls | `after-ce767595.log` |
+| dev `db2c7d6a` (before) | fail: 1 main input `ZGW_SCHEDULED_BUG_FIX {"cycle":"2026-12-02",...}` from `{channel: gateway, adapter: bug-fix-schedule}`, 2 usage lookups, API 200, 2 model calls with the marker | `before-db2c7d6a.raw.txt` |
+| branch `ce767595` (after) | pass: 0 inputs, 0 lookups, API 404, 0 model calls | `after-ce767595.raw.txt` |
 
 The same before run also ran the existing `test/contract/bug-fix-schedule.contract.test.ts`: pass (main gets the instruction once, also across a restart).
+
+## Same check on the release (main instruction, 2026-11-28)
+
+Same scratch test and render, on v1.4.0-beta (`fcfbd014`) and on `release/1.4.1-beta` (`6412fa60`, which also has the bug 468 commits). Files in `release-1.4.1-beta/` (`before-v1.4.0-beta-fcfbd014.raw.txt`, `after-release-6412fa60.raw.txt`, `settings-render.json`).
+
+| Tree | Scratch result | Web "Main conversation" switches |
+| --- | --- | --- |
+| v1.4.0-beta `fcfbd014` | fail: 1 gateway input with the marker, 2 usage lookups, API 200, 1 model call with the marker. The existing contract test passed (instruction once). | `toggle-main-goal`, `toggle-bug-fix-schedule` |
+| release `6412fa60` | pass: 0, 0, 404, 0 | `toggle-main-goal` only |
 
 ## Web settings
 
