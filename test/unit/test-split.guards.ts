@@ -1,8 +1,9 @@
 import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Mutation guard tests for bug 270 (scripts/test-split.ts). They take the module as a parameter so the mutation run can
 // execute them against a mutated copy.
@@ -22,6 +23,16 @@ function recorder(codes: Record<string, number> = {}) {
 		return codes[files.join(" ")] ?? 0;
 	};
 	return { calls, lines, runner, log: (line: string) => { lines.push(line); } };
+}
+
+/** Bug 469: a run temp folder that records its removals instead of touching the disk. */
+function fakeTemp(m: Modules, lines: string[], failure?: Error) {
+	const removed: string[] = [];
+	const temp = m.runTemp(() => "/fake/zgw-test-a", (dir) => {
+		removed.push(dir);
+		if (failure) throw failure;
+	}, (line) => { lines.push(line); });
+	return { temp, removed };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -101,11 +112,63 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"TEST_SPLIT result shared=1 alone=3 failed=t2"]);
 		await rejects(m.runPlan({ shared: ["s1"], alone: [] }, async () => { throw new Error("runner_failed"); }, () => {}), { message: "runner_failed" });
 	} },
+	{ name: "bug 469: the files run in the run temp folder, which is removed once after a pass", run: async (m) => {
+		const ok = recorder();
+		const { temp, removed } = fakeTemp(m, ok.lines);
+		const seen: string[] = [];
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: ["t1"] }, temp, (tmp) => { seen.push(tmp); return ok.runner; }, ok.log), 0);
+		deepStrictEqual(seen, ["/fake/zgw-test-a"]);
+		deepStrictEqual(ok.calls, [["s1"], ["t1"]]);
+		deepStrictEqual(removed, ["/fake/zgw-test-a"]);
+		deepStrictEqual(ok.lines.slice(-2), ["TEST_SPLIT result shared=1 alone=1 failed=none", "TEST_SPLIT temp removed"]);
+		// A second end (the signal path after the normal path) removes nothing more and keeps the result.
+		strictEqual(temp.end(), true);
+		deepStrictEqual(removed, ["/fake/zgw-test-a"]);
+	} },
+	{ name: "bug 469: the run temp folder is removed after a failing file and after a runner that throws", run: async (m) => {
+		const failing = recorder({ "t1": 1 });
+		const first = fakeTemp(m, failing.lines);
+		strictEqual(await m.runInTemp({ shared: [], alone: ["t1"] }, first.temp, () => failing.runner, failing.log), 1);
+		deepStrictEqual(first.removed, ["/fake/zgw-test-a"]);
+		const lines: string[] = [];
+		const second = fakeTemp(m, lines);
+		await rejects(m.runInTemp({ shared: ["s1"], alone: [] }, second.temp, () => async () => { throw new Error("runner_failed"); }, () => {}),
+			{ message: "runner_failed" });
+		deepStrictEqual(second.removed, ["/fake/zgw-test-a"]);
+		deepStrictEqual(lines, ["TEST_SPLIT temp removed"]);
+	} },
+	{ name: "bug 469: a failed removal fails a passing run once and names the error", run: async (m) => {
+		const ok = recorder();
+		const { temp, removed } = fakeTemp(m, ok.lines, new Error("owned_temp_not_owner:/fake/zgw-test-a"));
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [] }, temp, () => ok.runner, ok.log), 1);
+		strictEqual(ok.lines.at(-1), "TEST_SPLIT temp_cleanup_failed owned_temp_not_owner:/fake/zgw-test-a");
+		strictEqual(temp.end(), false);
+		deepStrictEqual(removed, ["/fake/zgw-test-a"]);
+		strictEqual(ok.lines.filter((line) => line.startsWith("TEST_SPLIT temp")).length, 1);
+	} },
+	{ name: "bug 469: a child gets TMPDIR in the run temp folder and no production install variable", run: (m) => {
+		const env = m.runEnv({ PATH: "/bin", TMPDIR: "/var/folders/xx/T/", ZGW_DATA_DIR: "/installed/data" }, "/tmp/zgw-test-a");
+		strictEqual(env.TMPDIR, "/tmp/zgw-test-a/");
+		strictEqual(env.PATH, "/bin");
+		strictEqual("ZGW_DATA_DIR" in env, false);
+	} },
+	{ name: "bug 469: what a file leaves in a real run temp folder goes with the folder", run: async (m) => {
+		const lines: string[] = [];
+		const temp = m.runTemp(() => mkdtempSync(join(tmpdir(), "zgw-test-split-run-")), (dir) => removeOwnedTemp(dir), (line) => { lines.push(line); });
+		const left = join(temp.dir, "collaboration-store-a", "gateway.sqlite");
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [] }, temp, (tmp) => async () => {
+			mkdirSync(join(tmp, "collaboration-store-a"));
+			writeFileSync(left, "left by a fixture");
+			return 0;
+		}, () => {}), 0);
+		strictEqual(existsSync(temp.dir), false);
+		deepStrictEqual(lines, ["TEST_SPLIT temp removed"]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function isSuite", "export function suiteFiles", "export function parseTimingList", "export function plan",
-		"export async function runPlan"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+		"export async function runPlan", "export function runTemp", "export async function runInTemp", "export function runEnv"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 	{ file: SCRIPT_FILE, anchor: "const TEST_FILE", lines: 1 },
 ];
 

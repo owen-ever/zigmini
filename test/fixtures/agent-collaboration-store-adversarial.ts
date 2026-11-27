@@ -8,6 +8,7 @@ import { heldRead, publication } from "./agent-collaboration-store-artifacts.ts"
 import { MessageGuard, defaultChecker } from "../../src/security-check.ts";
 import type * as Storage from "../../src/store.ts";
 import type { Guard } from "./mutation.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 import { answeredToolGrantCard } from "./agent-collaboration-admission-world.ts";
 
 type Modules = { readonly storage: typeof Storage };
@@ -30,7 +31,7 @@ export const ADVERSARIAL_GUARDS: readonly Guard<Modules>[] = [
 			const reopened = new storage.Store(dir);
 			try { strictEqual(reopened.getEvent(7)?.type, "message.final"); }
 			finally { reopened.close(); }
-		} finally { db.close(); console.log("T2_MIGRATION_DB_CLOSED", dir); }
+		} finally { db.close(); console.log("T2_MIGRATION_DB_CLOSED", dir); removeOwnedTemp(dir); }
 	} },
 	{ name: "artifact hold survives legacy MessageGuard restart without failed or unconfirmed mutation", run: ({ storage }) => {
 		// Given a real persisted artifact hold in the existing security_holds ledger.

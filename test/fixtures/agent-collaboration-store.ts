@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import type { Store } from "../../src/store.ts";
 import type { CollaborationBinding, CollaborationGate } from "../../src/agent/collaboration-types.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 export function world(Storage: typeof import("../../src/store.ts")) {
 	const dir = mkdtempSync(join(tmpdir(), "collaboration-store-"));
@@ -48,8 +49,9 @@ export function world(Storage: typeof import("../../src/store.ts")) {
 		close() {
 			for (const connection of connections) connection.close();
 			db.close();
-			// The owning command moves its inspected TMPDIR to Trash after all cases finish.
 			console.log("T2_DB_CLOSED", JSON.stringify({ dir, connections: connections.size }));
+			// Bug 469: the world removes its own folder; a plain `bun test` has no run temp folder that removes it.
+			removeOwnedTemp(dir);
 		},
 	};
 }

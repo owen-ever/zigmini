@@ -6,7 +6,6 @@ import type * as ApprovalsModule from "../../src/approvals.ts";
 import type * as FilesModule from "../../src/agent/files.ts";
 import type * as CollaborationModule from "../../src/agent/collaboration.ts";
 import { world, request, consume, settle, finish } from "../fixtures/agent-collaboration-store.ts";
-import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // F2 review blockers of agent-collaboration-292: a dropped collaboration dispatch never rejects into a `void`, and a
 // user stop of a peer run ends its request once. The modules are parameters so test/mutation/agent-collaboration-stop.test.ts
@@ -21,13 +20,10 @@ export interface Modules {
 }
 type World = ReturnType<typeof world>;
 
-async function trash(path: string): Promise<void> {
-	removeOwnedTemp(path);
-}
-
 async function using(m: Modules, body: (w: World) => void | Promise<void>): Promise<void> {
 	const w = world(m.storage);
-	try { await body(w); } finally { w.close(); await trash(w.dir); }
+	// close() removes the world's folder (bug 469).
+	try { await body(w); } finally { w.close(); }
 }
 
 /** main asked A and A's result committed: A's reply to main is queued, the only collaboration input of main. */
