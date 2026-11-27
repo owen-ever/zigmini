@@ -18,4 +18,4 @@
 - Fixture `test/fixtures/work-model-web-qa.ts`: four works (live work with a held background sub-task on fake-2, a finished work whose
   session ended on another thinking level, a finished work with one model, an old work without a record).
 - `web/api-work-status.json`: the slots' `model`, `currentModel`, `childModels`; `GET /api/work-status/models` answers 404.
-- `web/*.png`: desktop 1440x900 and phone 390x844, Korean and English: the board and the detail of each kind of work.
+- `web/*.png` (local only: `.gitignore` keeps `.omo/**/*.png` out of git): desktop 1440x900 and phone 390x844, Korean and English: the board and the detail of each kind of work.
