@@ -1,0 +1,48 @@
+tree: da0dc92f (c4d44c82 + aec3e384 + da0dc92f, origin/dev 844aa301 merged)
+command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all
+ 5757 pass
+ 0 fail
+Ran 5757 tests across 354 files. [386.49s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.92s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [15.46s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [824.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [203.46s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.62s]
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [8.43s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [6.96s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [6.61s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.01s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.22s]
+ 322 pass
+ 0 fail
+Ran 323 tests across 108 files. [2061.89s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [25.25s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [28.76s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [85.45s]
+EXIT 0
