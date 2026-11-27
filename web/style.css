@@ -618,8 +618,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	color: var(--text); font-size: 12px; line-height: 1.4; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .ws-tip[hidden] { display: none; }
 .ws-tip-note { display: block; color: var(--muted); font-size: 11px; }
-.ws-tip-history { display: block; margin-top: 3px; padding-top: 3px; border-top: 1px solid #2e3036; }
-.ws-tip-model { display: block; font: 11px ui-monospace, monospace; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* The drawing (SVG units; 1 unit = 1px at the 512px sidebar). */
 .ws-link { fill: none; stroke: var(--hue, #6d6f78); stroke-width: 1; opacity: 0.35; stroke-dasharray: 1 3; stroke-linecap: round; }

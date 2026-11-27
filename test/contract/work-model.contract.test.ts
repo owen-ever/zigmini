@@ -1,15 +1,26 @@
+import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
-import { Store } from "../../src/store.ts";
+import { Store, type WorkModelReason } from "../../src/store.ts";
 import { WorkRouter, type WorkRouterOptions } from "../../src/work.ts";
-import { workModelHistory } from "../../src/work-status.ts";
 import { FAKE_MODEL, FAKE_PROVIDER, SECOND_FAKE_MODEL, type Harness, startHarness } from "./harness.ts";
 
 // Improvement 349 (work 5e0ea718): a work records the model the real engine applied to its session: the start model,
 // one row per actual model or thinking change, nothing for a repeat, and the record survives a gateway restart.
 
 type State = { readonly model: { readonly provider: string; readonly id: string }; readonly thinkingLevel: string };
+type Row = { provider: string; modelId: string; thinkingLevel: string | null; reason: WorkModelReason | null; at: string };
+
+/** A work's model rows, oldest first, read from the gateway database file. */
+function workModels(dbDir: string, workId: string): Row[] {
+	const db = new Database(join(dbDir, "gateway.sqlite"), { readonly: true });
+	try {
+		return db.query<Row, [string]>("SELECT provider, model_id AS modelId, thinking_level AS thinkingLevel, reason, at FROM work_models WHERE work_id = ? ORDER BY seq").all(workId);
+	} finally {
+		db.close();
+	}
+}
 
 function signal(emitter: EventEmitter, predicate: () => boolean, label: string): Promise<void> {
 	if (predicate()) return Promise.resolve();
@@ -60,18 +71,18 @@ test("a work records its applied start model, each engine change once, and keeps
 
 		// Given a started work: its first row is the state the engine applied to the opened session.
 		await router.dispatch(work.id);
-		await signal(changes, () => db.workModels(work.id).length === 1, "start model row");
+		await signal(changes, () => workModels(dbDir, work.id).length === 1, "start model row");
 		const { sessions } = await active.omo.command<{ sessions: { sessionId: string; sessionPath: string; status: string }[] }>("list_sessions", { include_workers: true });
 		const sessionId = sessions.find((s) => s.status === "open" && s.sessionPath === work.sessionPath)?.sessionId;
 		expect(sessionId).toBeString();
 		const engine = await active.omo.command<State>("get_state", { sessionId });
-		expect(db.workModels(work.id).map(({ provider, modelId, thinkingLevel, reason }) => ({ provider, modelId, thinkingLevel, reason })))
+		expect(workModels(dbDir, work.id).map(({ provider, modelId, thinkingLevel, reason }) => ({ provider, modelId, thinkingLevel, reason })))
 			.toEqual([{ provider: engine.model.provider, modelId: engine.model.id, thinkingLevel: engine.thinkingLevel, reason: "start" }]);
 		expect(engine.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
 
 		// When the work session's model changes in the engine, the engine's change entry records one new row.
 		await active.omo.command("extension_request", { sessionId, name: "zgw.set_model", data: { provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL } });
-		await signal(changes, () => db.workModels(work.id).length === 2, "model change row");
+		await signal(changes, () => workModels(dbDir, work.id).length === 2, "model change row");
 		expect(db.currentWorkModel(work.id)).toMatchObject({ provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL, reason: "changed" });
 
 		// A thinking-level change is a change too; the next reconcile records it (the engine's thinking event is not used).
@@ -79,15 +90,15 @@ test("a work records its applied start model, each engine change once, and keeps
 		const lowered = await active.omo.command<State>("get_state", { sessionId });
 		expect(lowered.thinkingLevel).not.toBe(engine.thinkingLevel);
 		await router.reconcile(work.id);
-		expect(db.workModels(work.id)).toHaveLength(3);
+		expect(workModels(dbDir, work.id)).toHaveLength(3);
 		expect(db.currentWorkModel(work.id)).toMatchObject({ modelId: SECOND_FAKE_MODEL, thinkingLevel: lowered.thinkingLevel, reason: "changed" });
 
 		// Then the same state read again (a repeated switch to the same model, reconciles) adds nothing.
 		await active.omo.command("extension_request", { sessionId, name: "zgw.set_model", data: { provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL } });
 		await router.reconcile(work.id);
 		await router.reconcile(work.id);
-		expect(db.workModels(work.id)).toHaveLength(3);
-		const before = workModelHistory(db, work.id);
+		expect(workModels(dbDir, work.id)).toHaveLength(3);
+		const before = workModels(dbDir, work.id);
 
 		// A gateway restart (new store connection and router on the same database) keeps the record and adds no row.
 		router.stop();
@@ -96,7 +107,8 @@ test("a work records its applied start model, each engine change once, and keeps
 		const reopened = store;
 		await router.onStatus("ready");
 		await router.reconcile(work.id);
-		expect(workModelHistory(reopened, work.id)).toEqual(before);
+		expect(workModels(dbDir, work.id)).toEqual(before);
+		expect(reopened.currentWorkModel(work.id)).toEqual(before.at(-1)!);
 		expect(before.map((entry) => entry.reason)).toEqual(["start", "changed", "changed"]);
 		expect(errors).toEqual([]);
 	} finally {

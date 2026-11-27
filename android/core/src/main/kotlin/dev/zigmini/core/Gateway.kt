@@ -123,11 +123,6 @@ class GatewayApi(
         notificationModeOf(ok(request("api/settings/notifications").get()))
             ?: throw GatewayException(200, "malformed_notification_settings")
 
-    /** Improvement 349: read one work's model changes in gateway order, oldest first. */
-    fun workModelHistory(id: String): List<WorkModelEntry> =
-        workModelHistoryOf(ok(request("api/work-status/models", "id" to id).get()), id)
-            ?: throw GatewayException(200, "malformed_work_model_history")
-
     fun saveNotificationSettings(mode: NotificationMode): NotificationMode {
         val payload = buildJsonObject { put("mode", mode.wire) }
         return notificationModeOf(ok(request("api/settings/notifications").put(payload.toString().toRequestBody(JSON_TYPE))))

@@ -1,0 +1,7 @@
+seed=1329177302471522
+candidates=4 excluded=0
+childModelsOf#111:id->mutant_276640796 killed: AssertionError
+childModelsOf#126:count->mutant_3684024348 killed: AssertionError
+childModelsOf#98:provider->mutant_520899020 killed: AssertionError
+workStatusItemOf#577:childModels->mutant_2095777437 killed: AssertionError
+survivors=0

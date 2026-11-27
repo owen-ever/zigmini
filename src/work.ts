@@ -252,9 +252,6 @@ function workRow(work: WorkItem) {
 		latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt };
 }
 
-/** Improvement 349: the newest model rows zgw_work_get returns. */
-const MODEL_PAGE = 20;
-
 /** Improvement 349: the model and thinking level a session state says the engine applies; null when it names none. */
 function appliedModel(state: State | undefined): { provider: string; modelId: string; thinkingLevel: string | null } | null {
 	const model = state?.model;
@@ -622,7 +619,7 @@ export class WorkRouter {
 			const end = p.before === undefined || p.before === null ? updates.length : updates.findIndex((u) => u.id === p.before);
 			if (end < 0) throw new RoutingError("invalid_cursor", 400);
 			const page = updates.slice(Math.max(0, end - limit), end);
-			return { work: this.work(work.id), models: this.store.workModels(work.id, MODEL_PAGE), commands: commands.slice(-limit), commands_total: commands.length,
+			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
 				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
 				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
