@@ -1,0 +1,59 @@
+# test:all on ff93569f52428edc8eeb3bc2cf99b787aa1f15a8 (bug 475 final test, first run)
+
+Command: env -u ZIGMINI_HOME -u ZGW_HOME (clean env -i) bun run heavy test -- bun run test:all
+Result lines (pass/fail totals, failures, split result):
+
+ 5758 pass
+ 0 fail
+Ran 5758 tests across 354 files. [372.28s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [4.03s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [14.77s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [797.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [194.67s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.27s]
+TEST_SPLIT result shared=354 alone=5 failed=none
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [8.58s]
+test/contract/agent-collaboration-tool-permission.contract.test.ts:
+error: engine_clone_failed:cp: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/@code-yeongyu/senpi/dist/e1a-guard-faee81d9-46b9-4403-a843-84bccbf58d68: unable to copy extended attributes to /tmp/zgw-test-x1ZIOo/q07p-engine-M5piiL/engine/node_modules/@code-yeongyu/senpi/dist/e1a-guard-faee81d9-46b9-4403-a843-84bccbf58d68: No such file or directory
+(fail) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [5965.15ms]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.66s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [7.58s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.63s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.81s]
+(fail) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [5965.15ms]
+ 322 pass
+ 1 fail
+Ran 324 tests across 108 files. [2059.73s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.06s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [28.30s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [93.73s]
+TEST_SPLIT result shared=108 alone=3 failed=shared
+EXIT 1
+
+The full raw log stays out of Git: its fixture output trips the secret scanner (high-entropy-assignment 3, credential-assignment 1).
