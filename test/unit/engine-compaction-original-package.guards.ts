@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 6,
+	revision: 7,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -49,6 +49,7 @@ const PINNED = {
 		"omo-5.1.79-init-deep-advisor.patch": "97fa47314636c421272133d06b329db17a8b190ba5653096d71d443f029d42de",
 		"omo-5.1.79-compile-cache-env.patch": "1b0da7e3049c2a05cfa64ac064d27b29e2147f829335fb8ad0ddccc8d3459c22",
 		"omo-5.1.79-resume-release-barrier.patch": "80bc915115ad4a3131e51c8ddc860436419eeb10bbabca9a5451763f7be7ba15",
+		"omo-5.1.79-account-hold-recheck.patch": "03ff265b936a354535133818f418efc1d8cb8b4b5150d451180221ca1504d02a",
 	} as Record<string, string>,
 	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js",
 		"core/engine-turn-hold.js"],

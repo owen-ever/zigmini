@@ -1,0 +1,154 @@
+LABEL=after-fix-v2 HEAD=dea0753c86bf3717527e52c5029406156f17a98e DIRTY=9 HOME_OMO_ENTRIES=0 START=2026-11-27 16:31:18 KST
+ 9 files changed, 64 insertions(+), 43 deletions(-)
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "3000" env -i "HOME=<temp HOME>" "PATH=~/.omo/agent/kill-guard/2026.11.18-3:~/.zigmini/omo/5.1.79-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.6/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=<tmp>/" "LANG=en_US.UTF-8" "ZGW_OMO_BIN=<user cache>/zgw-contract-engine/5.1.79-820acd332a79d313/omo/5.1.79-zgw.6/node_modules/.bin/omo" bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-tool-races.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"agent-tool-races-b40ehj","action":"remove"}
+
+test/contract/agent-tool-races.contract.inproc.ts:
+(pass) Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask [66.50ms]
+(pass) Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once [31.40ms]
+(pass) Q05/Q07/Q08 crash at policy_acked: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [101.08ms]
+(pass) Q05/Q07/Q08 crash at before_reserve: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [80.14ms]
+(pass) Q05/Q07/Q08 crash at before_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [80.32ms]
+(pass) Q05/Q07/Q08 crash at after_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [69.66ms]
+(pass) Q05/Q07/Q08 crash at before_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [66.42ms]
+(pass) Q05/Q07/Q08 crash at after_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [72.02ms]
+(pass) Q05/Q07/Q08 crash at before_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [79.67ms]
+(pass) Q05/Q07/Q08 crash at after_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [81.84ms]
+(pass) Q05/Q07/Q08 crash at before_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [83.37ms]
+(pass) Q05/Q07/Q08 crash at after_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [80.15ms]
+(pass) Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled [52.72ms]
+(pass) Q06/Q12: a revoke after the start CAS reports the call running and does not cut it; later starts are refused [325.53ms]
+(pass) Q02: after one grant a second call in the same scope runs directly: one grant, two real results, no second card [37.01ms]
+(pass) Q09: a restore racing the start CAS cancels the call; the old lifecycle's grant never returns and a clone has none [12.17ms]
+(pass) coverage map: scenarios proven by the sibling contract files [0.07ms]
+
+ 17 pass
+ 0 fail
+ 228 expect() calls
+Ran 17 tests across 1 file. [11.26s]
+(pass) agent-tool-races.contract.inproc.ts passes in its own bun test process [12833.56ms]
+
+test/contract/agent-tool-isolation.contract.test.ts:
+(pass) Q11 bash: a normal calculation and the approved file copy work inside the work root [45.40ms]
+(pass) Q11 bash: runtime home, settings, network, sockets and outside writes are denied [74.64ms]
+(pass) Q11 eval: QuickJS computes, exposes no OS API, and proxies only granted tools [665.81ms]
+(pass) Q11/Q12: no settings or permission API was called and the grant count did not change [0.06ms]
+
+test/contract/agent-collaboration-baseline.contract.test.ts:
+omo history read {"conv":"main","kind":"full","entries":22}
+omo history read {"conv":"cmwynxqpa0","kind":"full","entries":15}
+omo history read {"conv":"cmwynxqpa0","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"cmwynxqpa0","kind":"since","entries":11}
+GAPS_EVIDENCE F3-D2-baseline {"request":"3e56c2f2-b204-4789-a603-8770e163fad1","state":"completed","asideDecision":"04a41772-0c33-4c7e-b0c3-2f03414f8d3c"}
+GAPS_OBSERVATIONS d2b [{"actor":"main","phase":"Q2D2_START","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q2D2_START","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"3e56c2f2-b204-4789-a603-8770e163fad1\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"B","phase":"request","ordinal":0,"requestId":"3e56c2f2-b204-4789-a603-8770e163fad1","toolResults":[],"roles":"developer,user"},{"actor":"B","phase":"request","ordinal":1,"requestId":"3e56c2f2-b204-4789-a603-8770e163fad1","toolResults":["{\"requestId\":\"3e56c2f2-b204-4789-a603-8770e163fad1\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"],"roles":"developer,user,assistant,tool"},{"actor":"main","phase":"reply","ordinal":0,"requestId":"3e56c2f2-b204-4789-a603-8770e163fad1","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user","reply":{"requestId":"3e56c2f2-b204-4789-a603-8770e163fad1","rootId":"3e56c2f2-b204-4789-a603-8770e163fad1","resultId":"75c18e3c-37d8-4b13-a174-5462ccb11139","direction":"reply","trust":"delegated","text":"B DONE","manifest":[]}},{"actor":"B","phase":"Q2D2_ASIDE","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user,assistant,tool,assistant,user"},{"actor":"B","phase":"Q2D2_ASIDE","ordinal":1,"requestId":null,"toolResults":["{\"state\":\"permission_pending\",\"requestId\":\"agent-tool-request:agent-op:gaps-B-B:Q2D2_ASIDE-0\",\"operationId\":\"agent-op:gaps-B-B:Q2D2_ASIDE-0\"}"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool"}]
+(pass) F3-D2 a managed agent with no grant replies through zgw_agent_result without a card and the request completes once; zgw_aside still raises a card [19431.40ms]
+
+test/contract/agent-tool-aside-hold.contract.test.ts:
+(pass) D1/D2 (full-access): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [19271.25ms]
+(pass) D1/D2 (read-only): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [17604.11ms]
+(pass) tool unit: with the Aside permission from one allowed card, open, read and click run in one turn; no card and no confirmation [17362.81ms]
+(pass) tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card [18081.91ms]
+(pass) tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card [21426.57ms]
+
+test/contract/agent-collaboration-tool-permission.contract.test.ts:
+omo history read {"conv":"main","kind":"full","entries":21}
+omo history read {"conv":"cmwyo06zh0","kind":"full","entries":15}
+omo history read {"conv":"cmwyo06zh0","kind":"since","entries":8}
+omo history read {"conv":"main","kind":"since","entries":11}
+omo history read {"conv":"cmwyo06zh3","kind":"full","entries":18}
+omo history read {"conv":"cmwyo06zh3","kind":"since","entries":6}
+omo history read {"conv":"cmwyo06zh3","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"cmwyo06zh3","kind":"since","entries":8}
+omo history read {"conv":"cmwyo06zh0","kind":"since","entries":7}
+omo history read {"conv":"cmwyo06zh3","kind":"since","entries":6}
+omo history read {"conv":"cmwyo06zh0","kind":"since","entries":2}
+GAPS_EVIDENCE Q-07-tool-permission {"parent":"160bab4e-8deb-428b-9fe4-165f141006e5","blockedActivation":"3b45ed82-8010-4d57-9f06-22337c9382f2","child":"352428bd-2ae5-4012-898c-3deb455d8417","independent":"6504dddc-c67e-4306-ba89-7cc798ea5835","decision":"229f5a78-e07e-4dc2-9ef4-1f5cb5261de2","continuation":"b1073dfd-0ab3-4844-b7a6-d56b3e10d422","outcome":"allowed","deliveries":1}
+GAPS_OBSERVATIONS q07p [{"actor":"C","phase":"Q07P_C_BUSY","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q07P_START","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q07P_START","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"160bab4e-8deb-428b-9fe4-165f141006e5\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"B","phase":"request","ordinal":0,"requestId":"160bab4e-8deb-428b-9fe4-165f141006e5","toolResults":[],"roles":"developer,user"},{"actor":"B","phase":"request","ordinal":1,"requestId":"160bab4e-8deb-428b-9fe4-165f141006e5","toolResults":["{\"requestId\":\"352428bd-2ae5-4012-898c-3deb455d8417\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"B","phase":"request","ordinal":2,"requestId":"160bab4e-8deb-428b-9fe4-165f141006e5","toolResults":["{\"state\":\"permission_pending\",\"requestId\":\"agent-tool-request:agent-op:gaps-B-3b45ed82-801-1\",\"operationId\":\"agent-op:gaps-B-3b45ed82-801-1\"}"],"roles":"developer,user,assistant,tool,assistant,tool"},{"actor":"main","phase":"Q07P_MAIN","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user,assistant,tool,assistant,user"},{"actor":"main","phase":"Q07P_MAIN","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"6504dddc-c67e-4306-ba89-7cc798ea5835\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool"},{"actor":"C","phase":"request","ordinal":0,"requestId":"6504dddc-c67e-4306-ba89-7cc798ea5835","toolResults":[],"roles":"developer,user,assistant,user"},{"actor":"C","phase":"request","ordinal":1,"requestId":"6504dddc-c67e-4306-ba89-7cc798ea5835","toolResults":["{\"requestId\":\"6504dddc-c67e-4306-ba89-7cc798ea5835\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"],"roles":"developer,user,assistant,user,assistant,tool"},{"actor":"main","phase":"reply","ordinal":0,"requestId":"6504dddc-c67e-4306-ba89-7cc798ea5835","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool,assistant,user","reply":{"requestId":"6504dddc-c67e-4306-ba89-7cc798ea5835","rootId":"6504dddc-c67e-4306-ba89-7cc798ea5835","resultId":"cb6f046c-4837-433f-86c7-0fcf34496faa","direction":"reply","trust":"delegated","text":"C DONE","manifest":[]}},{"actor":"C","phase":"Q07P_C_OWNER","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user,assistant,user,assistant,tool,assistant,user"},{"actor":"B","phase":"permission","ordinal":0,"requestId":"160bab4e-8deb-428b-9fe4-165f141006e5","toolResults":[],"roles":"developer,user,assistant,tool,assistant,tool,assistant,user"},{"actor":"C","phase":"request","ordinal":0,"requestId":"352428bd-2ae5-4012-898c-3deb455d8417","toolResults":[],"roles":"developer,user,assistant,user,assistant,tool,assistant,user,assistant,user"},{"actor":"C","phase":"request","ordinal":1,"requestId":"352428bd-2ae5-4012-898c-3deb455d8417","toolResults":["{\"requestId\":\"352428bd-2ae5-4012-898c-3deb455d8417\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"],"roles":"developer,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool"}]
+(pass) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [27287.37ms]
+omo history read {"conv":"main","kind":"full","entries":21}
+omo history read {"conv":"cmwyo0ren0","kind":"full","entries":15}
+omo history read {"conv":"cmwyo0ren0","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":11}
+omo history read {"conv":"cmwyo0ren3","kind":"full","entries":18}
+omo history read {"conv":"cmwyo0ren3","kind":"since","entries":6}
+omo history read {"conv":"cmwyo0ren3","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"cmwyo0ren0","kind":"since","entries":7}
+omo history read {"conv":"cmwyo0ren0","kind":"since","entries":2}
+GAPS_EVIDENCE Q-07-no-owner-message {"parent":"6ddb93cf-ca7d-4e49-ba9e-a7f698fe51d0","blockedActivation":"5ee7a7c2-d3e5-4d14-a2e0-724e56b1da9f","originInputSeq":34,"independent":"36caf52d-f3f3-4298-8924-be88d2175ff5","decision":"503ac238-f8d6-4375-ae98-685a06e6d244","continuation":"da462eeb-59b3-4b65-ad61-bfeafc2b14cd"}
+GAPS_OBSERVATIONS q07n [{"actor":"C","phase":"Q07N_C_BUSY","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q07N_START","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q07N_START","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"6ddb93cf-ca7d-4e49-ba9e-a7f698fe51d0\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"B","phase":"request","ordinal":0,"requestId":"6ddb93cf-ca7d-4e49-ba9e-a7f698fe51d0","toolResults":[],"roles":"developer,user"},{"actor":"B","phase":"request","ordinal":1,"requestId":"6ddb93cf-ca7d-4e49-ba9e-a7f698fe51d0","toolResults":["{\"state\":\"permission_pending\",\"requestId\":\"agent-tool-request:agent-op:gaps-B-5ee7a7c2-d3e-0\",\"operationId\":\"agent-op:gaps-B-5ee7a7c2-d3e-0\"}"],"roles":"developer,user,assistant,tool"},{"actor":"main","phase":"Q07N_MAIN","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user,assistant,tool,assistant,user"},{"actor":"main","phase":"Q07N_MAIN","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"36caf52d-f3f3-4298-8924-be88d2175ff5\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool"},{"actor":"C","phase":"request","ordinal":0,"requestId":"36caf52d-f3f3-4298-8924-be88d2175ff5","toolResults":[],"roles":"developer,user,assistant,user"},{"actor":"C","phase":"request","ordinal":1,"requestId":"36caf52d-f3f3-4298-8924-be88d2175ff5","toolResults":["{\"requestId\":\"36caf52d-f3f3-4298-8924-be88d2175ff5\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"],"roles":"developer,user,assistant,user,assistant,tool"},{"actor":"main","phase":"reply","ordinal":0,"requestId":"36caf52d-f3f3-4298-8924-be88d2175ff5","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool,assistant,user","reply":{"requestId":"36caf52d-f3f3-4298-8924-be88d2175ff5","rootId":"36caf52d-f3f3-4298-8924-be88d2175ff5","resultId":"f520986a-0d7e-4d50-9d04-b4d672e09eca","direction":"reply","trust":"delegated","text":"C DONE","manifest":[]}},{"actor":"B","phase":"permission","ordinal":0,"requestId":"6ddb93cf-ca7d-4e49-ba9e-a7f698fe51d0","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user"}]
+(pass) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [21995.06ms]
+omo history read {"conv":"cmwyo19lz0","kind":"full","entries":20}
+omo history read {"conv":"cmwyo19m03","kind":"full","entries":15}
+omo history read {"conv":"cmwyo19m03","kind":"since","entries":5}
+omo history read {"conv":"cmwyo19lz0","kind":"since","entries":6}
+omo history read {"conv":"cmwyo19lz0","kind":"since","entries":6}
+omo history read {"conv":"cmwyo19lz0","kind":"since","entries":11}
+GAPS_EVIDENCE F4-1-root-reply-owner-card {"ask":"1fa3ea48-c624-4924-a495-891e3cc892f4","replyRun":"61a9b4f0-81f9-43db-868c-3ad40fa46174","decision":"b1a56a24-0523-4c59-a973-0ab3967bab67","originInputSeq":3,"delivered":"resumed"}
+GAPS_OBSERVATIONS f41 [{"actor":"A","phase":"Q41F_START","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"A","phase":"Q41F_START","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"1fa3ea48-c624-4924-a495-891e3cc892f4\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"B","phase":"request","ordinal":0,"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","toolResults":[],"roles":"developer,user"},{"actor":"B","phase":"request","ordinal":1,"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","toolResults":["{\"requestId\":\"1fa3ea48-c624-4924-a495-891e3cc892f4\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"],"roles":"developer,user,assistant,tool"},{"actor":"A","phase":"reply","ordinal":0,"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user","reply":{"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","rootId":"1fa3ea48-c624-4924-a495-891e3cc892f4","resultId":"1233b0ad-612d-4191-96a5-29a5b2a4a739","direction":"reply","trust":"delegated","text":"B ANSWER","manifest":[]}},{"actor":"A","phase":"reply","ordinal":1,"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","toolResults":["{\"state\":\"permission_pending\",\"requestId\":\"agent-tool-request:agent-op:gaps-A-61a9b4f0-81f-0\",\"operationId\":\"agent-op:gaps-A-61a9b4f0-81f-0\"}"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool","reply":{"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","rootId":"1fa3ea48-c624-4924-a495-891e3cc892f4","resultId":"1233b0ad-612d-4191-96a5-29a5b2a4a739","direction":"reply","trust":"delegated","text":"B ANSWER","manifest":[]}},{"actor":"A","phase":"reply","ordinal":2,"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool,assistant,user","reply":{"requestId":"1fa3ea48-c624-4924-a495-891e3cc892f4","rootId":"1fa3ea48-c624-4924-a495-891e3cc892f4","resultId":"1233b0ad-612d-4191-96a5-29a5b2a4a739","direction":"reply","trust":"delegated","text":"B ANSWER","manifest":[]}}]
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [22183.37ms]
+
+test/contract/agent-tool-engine.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_ENGINE_CLEANUP {"source":"agent-tool-engine-rcRxhj","action":"remove"}
+
+test/contract/agent-tool-engine.contract.inproc.ts:
+(pass) Q12: an ungranted direct call under the full-access preset is held once and never runs [48.05ms]
+(pass) Q05: after consent and two restarts the stored call runs once and the original work continues once [143.04ms]
+(pass) Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash meet the same authority [2.12ms]
+(pass) Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch [0.92ms]
+(pass) Q11: a governed eval is forced into the QuickJS isolate and its tool proxy meets the authority [55.53ms]
+
+ 5 pass
+ 0 fail
+ 43 expect() calls
+Ran 5 tests across 1 file. [11.06s]
+(pass) agent-tool-engine.contract.inproc.ts passes in its own bun test process [12504.76ms]
+
+test/contract/agent-tool-resume.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_RESUME_CLEANUP {"source":"agent-tool-resume-qpMCzC","action":"remove"}
+
+test/contract/agent-tool-resume.contract.inproc.ts:
+(pass) Q02/Q05/Q07: grant stored -> policy ACK -> tool runs once -> the original work answers once; redelivery never re-runs [168.46ms]
+(pass) Q06: a revoke committed before start is enforced at the next start; the tool never runs [14.70ms]
+(pass) Q08: a start without a stored result is outcome_unknown and is never executed or resumed automatically [13.59ms]
+(pass) 292 N6: a collaboration request stores the owner outcome and 294 never prompts the continuation [15.87ms]
+(pass) production: an owner allow through the decision HTTP path persists the ACK, runs the call once and the original work answers once [25.20ms]
+(pass) production Q05: an allow while the session is closed stays ready; the session open delivers it once after an engine restart [79.71ms]
+
+ 6 pass
+ 0 fail
+ 61 expect() calls
+Ran 6 tests across 1 file. [9.28s]
+(pass) agent-tool-resume.contract.inproc.ts passes in its own bun test process [10477.22ms]
+
+test/contract/agent-tool-migration.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_MIGRATION_CLEANUP {"source":"agent-tool-migration-8qZhfU","action":"remove"}
+
+test/contract/agent-tool-migration.contract.inproc.ts:
+(pass) Q18/Q20: an answer during a running turn lets it finish under legacy; managed starts at the idle boundary with only the confirmed scopes [62.19ms]
+(pass) a declined card switches to managed with zero grants: the engine holds the next tool call and nothing is granted implicitly [15.71ms]
+(pass) migrate route returns the same card to the verified owner and refuses a managed agent [0.75ms]
+
+ 3 pass
+ 0 fail
+ 16 expect() calls
+Ran 3 tests across 1 file. [9.19s]
+(pass) agent-tool-migration.contract.inproc.ts passes in its own bun test process [10462.26ms]
+
+ 17 pass
+ 0 fail
+ 159 expect() calls
+Ran 17 tests across 8 files. [233.05s]
+EXIT=0 END=2026-11-27 16:35:12 KST

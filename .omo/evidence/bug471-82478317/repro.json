@@ -1,0 +1,36 @@
+{
+  "bug": 471,
+  "work": "82478317",
+  "condition": "8 agent tool contract files, run by run-contracts.sh: env -i with HOME set to an empty temp folder (<temp HOME>/.zigmini/omo exists and is empty, <temp HOME>/.omo/agent/settings.json exists), ZGW_OMO_BIN = the contract engine of the bug 449 user cache (5.1.79-zgw.6, manifest revision 6), heavy test slot. The production home was not read, moved or changed.",
+  "files": [
+    "test/contract/agent-collaboration-baseline.contract.test.ts",
+    "test/contract/agent-collaboration-tool-permission.contract.test.ts",
+    "test/contract/agent-tool-aside-hold.contract.test.ts",
+    "test/contract/agent-tool-engine.contract.test.ts",
+    "test/contract/agent-tool-isolation.contract.test.ts",
+    "test/contract/agent-tool-migration.contract.test.ts",
+    "test/contract/agent-tool-races.contract.test.ts",
+    "test/contract/agent-tool-resume.contract.test.ts"
+  ],
+  "beforeFix": {
+    "tree": "origin/dev dea0753c, clean",
+    "log": "before-fix-contracts.txt",
+    "at": "2026-11-27 16:35:12-16:35:47 KST",
+    "exit": 1,
+    "wrapperResult": "3 pass, 14 fail",
+    "errors": {
+      "engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory": 13,
+      "agent_eval_engine_missing": 1
+    }
+  },
+  "afterFix": {
+    "tree": "dea0753c + this fix (uncommitted at run time; same content as the fix commit)",
+    "log": "after-fix-contracts.txt",
+    "at": "2026-11-27 16:31:18-16:35:12 KST",
+    "exit": 0,
+    "wrapperResult": "17 pass, 0 fail across 8 files"
+  },
+  "notes": [
+    "A first after-fix run (16:25-16:29 KST) failed Q10/Q12 in agent-tool-engine: the 5.1.79 Cursor bridge calls options.getExecutionScope(). The test now passes the same getExecutionScope and openBatchStore options as the engine's own wiring (core/cursor-exec-bridge-session.js). That run and a first before-fix run also failed Q11 bash 'settings' because the temp HOME of that runner had no .omo/agent/settings.json (cat gave 'No such file' instead of the sandbox denial); the runner above creates that file, and the runs above use it."
+  ]
+}

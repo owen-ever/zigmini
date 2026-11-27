@@ -1049,7 +1049,7 @@
 
 ### 471. 도구 권한(294) contract 시험이 설치된 옛 엔진 `~/.zigmini/omo/5.1.51-zgw.4`을 복사해 쓰므로, 그 사본이 없는 맥에서 test:all이 실패함
 
-- **발견:** 2026-11-27 KST, 작업 `433015ae`의 고치기 전 기준 test:all(origin/dev `61a89523`). 운영자는 아직 모릅니다.
+- **발견:** 2026-11-27 KST, 작업 `433015ae`의 고치기 전 기준 test:all(origin/dev `61a89523`). 운영자는 같은 날 확인함 카드 "버그 471"에서 "지금 고침"을 골랐습니다.
 - **증상(확인됨):** contract 함께 실행에서 14건이 실패합니다. 오류는 `engine_clone_failed:cp: ~/.zigmini/omo/5.1.51-zgw.4: No such file or directory`와 `agent_eval_engine_missing`입니다. 파일은 `agent-tool-engine`, `agent-tool-migration`, `agent-tool-races`, `agent-tool-resume`, `agent-tool-isolation`, Aside 권한(D1/D2, tool unit), 협업(F3-D2, F4-1, Q-07) contract 시험입니다.
 - **원인(확인됨, 코드 흐름):** `test/fixtures/agent-tool-engine.ts:23`의 `ENGINE_SOURCE`는 `AGENT_TOOL_ENGINE_SOURCE`가 없으면 설치된 게이트웨이의 `~/.zigmini/omo/5.1.51-zgw.4`입니다. `buildEngineClone`(`:43-45`)이 그 폴더를 `cp -cR`로 복사합니다. 2026-11-27 13:27 KST에 디스크 정리로 `~/.zigmini/omo`의 옛 엔진 사본을 지웠고(운영자 조사 문서 4절), 지금 그 폴더에는 `5.1.79-zgw.3`과 `5.1.79-zgw.6`만 있습니다. 그래서 시험이 엔진을 만들지 못합니다. 시험이 저장소가 아닌 설치본 폴더에 기대는 것이 근본 원인입니다. 다른 맥이나 CI처럼 그 사본이 없는 곳에서도 같은 실패가 납니다.
 - **영향 범위:** 이 맥에서 모든 작업의 dev 머지 전 test:all입니다. 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
@@ -1058,6 +1058,11 @@
 - **임시 조치(작업 `ad9fe476`, 2026-11-27 KST 운영자 결정 "운영 홈에 옛 엔진 되살리기"):** 이 맥의 `~/.zigmini/omo/5.1.51-zgw.4`를 되살렸습니다. 매니페스트 revision 4(커밋 `7d6351ff`)와 그 패치 8개로 운영 설치와 같은 함수 `buildPatched`를 써서 임시 폴더에 다시 만들고(패치 뒤 해시 검사 통과), 그 폴더를 복사했습니다. 복원한 엔진으로 실패했던 계약 시험 6개 파일 39건이 모두 통과했고, 같은 상태에서 `test:all`(커밋 `4c2e7f4b`)도 통과했습니다. 시험이 운영 홈의 옛 엔진에 기대는 원인은 그대로이므로 이 항목은 미착수로 둡니다. 폴더가 지워진 시각은 `~/.zigmini/omo` 수정 시각으로 13:32쯤으로 보입니다(추정, 지운 주체는 확인하지 못함).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/fixtures/agent-tool-engine.ts:23`, `:43-45`, `test/contract/agent-tool-isolation.contract.test.ts:14`(같은 기본 경로를 `engineRoot`로 씀), `host/omo-bridge/agent-execution.ts:136`, 작업 `433015ae`의 기준 test:all 로그(저장소 밖 임시 로그).
+- **15:18 사본(확인됨, 세션 기록과 파일 시각):** 작업 `ad9fe476`이 만들었습니다. 그 작업은 06:03 UTC(15:03 KST)에 확인함 질문 "옛 엔진 없음"을 올렸고, 운영자 답은 "운영 홈에 옛 엔진 되살리기"였습니다. 작업은 15:06 KST에 manifest revision 4(커밋 `7d6351ff`)와 그 패치 8개로 임시 폴더 `/tmp/zgw-engine5151z4-ad9fe476.*`에 `buildPatched`로 다시 만들고, 15:18:05 KST에 `cp -cR`로 `~/.zigmini/omo/5.1.51-zgw.4`에 복사했습니다. 폴더 생성 시각 15:18:05와 안쪽 `package.json`·`bun.lock`·`ZIGMINI-MODIFIED.md`의 생성 시각 15:06:27~28(복제가 원래 시각을 지님)이 이 기록과 맞습니다. 시험 자체가 운영 홈에 쓴 기록은 찾지 못했습니다.
+- **같은 종류의 다른 곳(확인됨, origin/dev `dea0753c` 전체 검색):** 운영 홈의 엔진 사본을 기본값으로 쓰는 곳은 다섯 곳이었습니다. `test/fixtures/agent-tool-engine.ts:23`, `test/contract/agent-tool-aside-hold.contract.test.ts:27`, `test/contract/agent-tool-isolation.contract.test.ts:14`, `test/contract/agent-tool-migration.contract.inproc.ts:20`, `test/contract/agent-tool-resume.contract.inproc.ts:19`입니다. 이 경로를 쓰는 시험 파일은 8개입니다(위 다섯 파일과 `agent-collaboration-baseline`, `agent-collaboration-tool-permission`, `agent-tool-races`).
+- **수정:** 이 시험들은 이제 다른 contract 시험과 같은 contract 엔진(`test/fixtures/contract-engine.ts`)을 복제해 씁니다. 엔진 버전은 하드코딩하지 않습니다. `src/engine/compat.json`의 고정 버전과 그 버전의 manifest(지금 5.1.79, revision 6, agent-tool-authority 패치 포함)에서 정해지고, 캐시는 버그 449의 사용자 캐시 폴더(`defaultCacheRoot`)입니다. 새 함수 `contractEngineRoot()`가 `ZGW_OMO_BIN`의 엔진 폴더, 없으면 캐시의 빌드 엔진 폴더를 돌려줍니다. `buildEngineClone`은 그 폴더를 APFS로 복제하고 manifest의 패치 뒤 해시를 모두 확인합니다. 5.1.51 전용 "기준 뒤 패치 적용" 단계(`BASE_LAST_PATCH`)는 없앴습니다. 운영 게이트웨이도 5.1.79 엔진을 쓰므로, 이 시험이 출하 엔진을 확인하게 됩니다. `AGENT_TOOL_ENGINE_SOURCE`로 다른 후보를 고르는 길은 그대로입니다. 5.1.79의 Cursor 다리(`core/cursor-exec-bridge.js`)는 실행 범위와 배치 저장소 옵션을 받으므로, `agent-tool-engine` 시험 Q10/Q12는 엔진 자신의 연결(`core/cursor-exec-bridge-session.js`)과 같은 두 옵션을 넘깁니다.
+- **담당 / 예정 버전 / 상태:** 작업 `82478317` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄, `host/omo-bridge/agent-execution.ts:136`, 작업 `ad9fe476`의 세션 기록(06:03~06:18 UTC), 재현과 확인 증거 `.omo/evidence/bug471-82478317/`.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
@@ -1270,9 +1275,12 @@
 - **영향 범위:** 한도 차단을 기억한 기존 OMO 세션과 그 세션을 재사용하는 게이트웨이 작업의 prompt 경로입니다. 계정이 회복해도 기존 작업을 이어 가지 못할 수 있습니다.
 - **수정 방향(확정):** 기존 "계속 진행"이 reset 또는 회복 뒤 기존 자동 구독 계정 순환과 회복 확인에 도달하도록 끊긴 경로를 복구합니다. 새 계정 전환 기능이나 사용자 설정을 추가하는 요구가 아닙니다. 별도 "Try now/이 세션에서 다시 시도" 버튼을 필수 조건으로 삼지 않습니다.
 - **보존 조건:** provider 키를 account 키로 바꾸는 것만으로 끝내지 않습니다. 계정별·모델별 제한, 전체 계정 소진 때의 제한된 시도 횟수, 안전한 자격 증명 식별을 보존합니다. 동시 요청의 오래된 성공·실패가 최신 상태를 덮어쓰지 않도록 합니다. 요청한 모델이나 thinking 설정을 바꿔 증상을 숨기지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 기존 조사 `~/Developer/zigmini-gateway/.omo/research/provider-account-cooldown-20261115/report.md`, 같은 폴더의 `evidence.md` E01~E10·E14·E16·E22~E24·U01~U03·L01. 설치본의 `core/retry-fallback/unusable.js:16-47`, `core/agent-session.js:4572-4583`, `core/credential-pool/failover.js:35-48`(설치 경로 기준은 evidence.md의 E). upstream `code-yeongyu/senpi` PR #3132는 공급자 이름을 계정으로 근사하는 한계를 명시했고, PR #3772는 하위 풀의 조기 회복을 추가했습니다. main 보고 #101347 뒤 사용자 지시는 이 방향의 패치 예정 기록과 최상위 우선순위 지정입니다.
-- **예정 검증(미실행):** 일반 "계속 진행"에서 사용 가능한 계정에 도달하는지, 단일·복수 계정 회복, 모델별 제한 보존, 전체 계정 소진 때 반복 방지, 오래된 성공·실패의 경쟁, 실제 기존 게이트웨이 작업의 prompt 경로를 확인합니다. 같은 조사 폴더의 `verification.md`에 있는 18개 사례를 참조합니다. 그 문서의 별도 재시도 버튼 제안은 필수 UI 요구가 아니라 위의 기존 "계속 진행" 복구 방향에 맞춰 해석합니다. 이번 기록은 구현이나 검증 통과를 뜻하지 않습니다.
+- **원인(확인됨, 엔진 5.1.79 재조사와 재현, 작업 1e1c0eb0):** 5.1.79(senpi 2026.11.18-3)의 prompt 사전 확인(`core/agent-session.js`, revision 6 기준 4975-5030행)은 upstream에서 바뀌었습니다. 계정 풀에 쓸 수 있는 계정이 있거나 차단 뒤의 새 사용량이 여유를 보이면 어떤 차례든 차단을 풉니다. 그러나 사용량 즉시 재조회(senpi#6536), 추정 길이 차단 해제(senpi#5568), Claude 차단의 풀 위임(senpi#6727), 주간 계열 차단 통과(senpi#5596)는 사람의 차례(attribution `user`)에만 합니다. RPC 입력은 연결이 `interactive_user`를 선언했을 때만 사람의 차례입니다(`core/input-origin.js:10-16`, `modes/rpc/client-input-handler.js:75-76`). 게이트웨이 연결은 이것을 선언하지 않으므로(`src/omo/client.ts:197`) 운영자의 "계속 진행"도 자동 차례였고, 옛 한도 문구로 요청 없이 거절됐습니다. 재현: 계약 시험 `account-hold-recovery`에서 revision 6은 공급자 회복 뒤의 작업 지시를 옛 한도 문구로 거절했습니다(`.omo/evidence/bug354-account-recovery-1e1c0eb0/e2e-before-zgw6.txt`).
+- **수정(엔진 패치, manifest revision 7 `5.1.79-zgw.7`):** `omo-5.1.79-account-hold-recheck.patch`가 사전 확인의 네 조건에 `rechecksHeldAccount(options)`를 씁니다. 사람의 차례이거나 `originalInput`이 붙은 입력이면 참입니다. 게이트웨이는 이미 운영자의 main 메시지(origin `human`, `src/hub.ts`)와 작업의 실제 시작·지시·결정 답(origin `delegated`, `src/work.ts` `delegatedOriginal`)에만 `originalInput`을 붙입니다. 감시자 상태 요청, 머지 예고, 취소, 작업 알림은 그대로 차단을 지킵니다. 입력의 attribution은 바꾸지 않습니다. 새 계정 전환 기능, 설정, 버튼은 없습니다. 게이트웨이 코드는 바꾸지 않았습니다.
+- **보존 확인:** 공급자가 밝힌 reset 시각의 차단은 새 사용량이 여유를 보일 때까지 유지합니다. 모델별 제한은 그대로입니다. 전체 소진 때 자동 입력은 요청을 보내지 않고, 운영자 입력 하나는 요청 하나만 보냅니다. 요청 모델과 thinking은 바꾸지 않습니다. 계정 풀의 오래된 성공·실패 경쟁(조사 E10·E11)은 이 패치가 상태를 새로 쓰지 않으므로 이전과 같습니다. 그 경쟁 자체는 재현하지 않았습니다(추정 위험으로 남음).
+- **버그 420·421과의 관계:** 원인이 다릅니다. 420은 모든 계정이 실제로 막힌 판정이고, 421은 재시도 시각에 차례를 다시 시작하지 않는 문제입니다. 이 수정은 다음 차례가 왔을 때의 거절만 고칩니다.
+- **담당 / 예정 버전 / 상태:** 작업 1e1c0eb0 / 다음 배포 / 수정 완료·배포 대기(엔진 `5.1.79-zgw.7`은 다음 배포의 업데이트 뒤 적용).
+- **근거:** 조사 `~/Developer/zigmini-gateway/.omo/research/provider-account-cooldown-20261115/`(report.md, evidence.md), 재현과 뮤테이션 `.omo/evidence/bug354-account-recovery-1e1c0eb0/README.md`, `host/omo-check/patches/README.md`의 revision 7 절. upstream `code-yeongyu/senpi` PR #3132, #3772.
 
 ### 353. GitHub CI에서 Aside 도구 계약 시험이 macOS 전용 `cp -c` 때문에 엔진 복제 단계에서 실패함
 
