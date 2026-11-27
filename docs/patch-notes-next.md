@@ -1011,6 +1011,18 @@
 - **함께 확인한 매뉴얼 내용 차이(고치지 않음, 결정 후보):** 두 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`) 28-31줄의 엔진 `5.1.51-zgw.4`·GPT-6.1 Terra 설명(지금은 OMO 5.1.79, 엔진 `5.1.79-zgw.6`, ChatGPT 구독 GPT-6.2 Sol·Astra), 395줄의 "항상 영어로 전환"(실제는 반대 언어로 전환), 397줄의 누락 안내(실제는 404일 때만, 다른 오류는 따로 안내), 455줄의 도구 권한 전제 `5.1.51-zgw.6`(과거 최소 버전), 611줄 근처 작업 카드 설명에 모델·사고 수준·모델 기록·"기록 없음"이 빠짐.
 - **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
 
+### 468. 개인정보 검사의 git 객체 검사가 출력 한도 1GiB를 넘어 실패함(test:all, zigmini scan)
+
+- **발견:** 2026-11-27 KST, 작업 `ad9fe476`의 dev 머지 전 검사(시험 커밋 `c1effd18`).
+- **증상(확인됨):** `bun run test:all`의 `test/unit/private-strings.test.ts` "every commit, tag and file reachable from the refs has no private string, home folder path or user name"가 `spawnSync git ENOBUFS (stdout or stderr buffer reached maxBuffer size limit)`로 실패합니다. 같은 작업 트리에서 `zigmini scan`(설치된 1.4.0-beta)은 종료 코드 2, `scan_execution_failed`로 끝납니다.
+- **원인(확인됨, 코드 흐름과 측정):** `scanGitObjects`(`src/security/repo-scan.ts:373`)는 검사 범위(현재 HEAD, dev, origin/dev, 태그)에서 닿는 모든 객체를 `git cat-file --batch` 한 번으로 읽어 버퍼 하나에 담습니다. 이 버퍼의 한도는 `GIT_OUTPUT_LIMIT` 1GiB(1,073,741,824바이트, `:177`)입니다. 측정한 `cat-file --batch` 출력 크기는 origin/dev와 태그만으로 약 1,070,613,632바이트이고, 작업 브랜치를 더하면 약 1,075,601,514바이트라 한도를 넘습니다. 남은 여유는 약 3MB입니다. `docs/patch-notes-next.md`(약 530KB)와 `CHANGELOG.md`(약 490KB)를 고치는 커밋마다 약 1MB씩 늘어나므로, 어느 작업이든 커밋 몇 개만 더하면 같은 실패가 납니다. 이 작업의 변경 내용이 원인이 아니라 저장소 이력이 한도에 닿은 것입니다.
+- **영향 범위:** 모든 작업의 dev 머지 전 검사(`test:all`의 개인정보 검사)와 `zigmini scan`의 git 객체 검사입니다. 검사를 못 하면 dev에 머지할 수 없습니다. 설치된 게이트웨이(1.4.0-beta)의 `zigmini scan`도 같은 코드라, 저장소를 고쳐도 배포 전에는 계속 실패합니다.
+- **결정:** 운영자가 "이 작업에 468 수정 넣기"를 골랐습니다(2026-11-27 KST, 작업 `ad9fe476` 확인함 질문). 설치본 `zigmini scan`은 배포 전까지 같은 이유로 실패하므로, 이번 머지의 보안검사는 저장소의 고친 scan(전체 범위)과 설치본 scan의 파일 범위(`--scope tracked`)로 대신하는 것도 함께 허가했습니다.
+- **수정(작업 `ad9fe476`):** `scanGitObjects`가 먼저 `git cat-file --batch-check`로 객체 크기를 읽고, 객체를 256MiB(`GIT_BATCH_BYTES`) 이하 묶음(`objectBatches`)으로 나눠 `cat-file --batch`를 묶음마다 부릅니다. 이보다 큰 객체 하나는 혼자 읽습니다. 검사 범위·규칙·기준·허용 목록은 바꾸지 않았습니다. 고친 뒤 같은 작업 트리에서 `test/unit/private-strings.test.ts`가 28건 모두 통과했습니다(고치기 전에는 ENOBUFS로 실패). 시험: `test/unit/private-git-scope.guards.ts`의 `scope-batches-read-every-object`(변이 감시 4개, `test/mutation/private-git-scope.test.ts`).
+- **남은 일:** 설치된 게이트웨이의 `zigmini scan`은 이 수정이 배포될 때까지 `scan_execution_failed`로 끝납니다.
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `src/security/repo-scan.ts:177`, `:363-373`(origin/dev `61a89523`), `.omo/evidence/final-gate-ad9fe476/test-all.raw.log`, `scan.raw.log`.
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
