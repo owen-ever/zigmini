@@ -1,0 +1,65 @@
+# test:all on 61fc6311 (second run, output outside the worktree): result lines only.
+# The full log is not kept: other tests' output in it matches the secret scanner rules.
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-qAplrn
+ 5773 pass
+ 0 fail
+TEST_SPLIT shared files=355 exit=0
+ 8 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=355 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-JG3n9H
+ 4 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+(fail) Q06 holds on a real isolated gateway [7482.43ms]
+(fail) J01-ux holds on a real isolated gateway [6340.07ms]
+(fail) J01-isolation holds on a real isolated gateway [6154.90ms]
+(fail) J01-traversal holds on a real isolated gateway [6952.87ms]
+(fail) J01-revoke holds on a real isolated gateway [7098.93ms]
+(fail) Q06 holds on a real isolated gateway [7482.43ms]
+(fail) J01-ux holds on a real isolated gateway [6340.07ms]
+(fail) J01-isolation holds on a real isolated gateway [6154.90ms]
+(fail) J01-traversal holds on a real isolated gateway [6952.87ms]
+(fail) J01-revoke holds on a real isolated gateway [7098.93ms]
+ 314 pass
+ 5 fail
+TEST_SPLIT shared files=107 exit=1
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=107 alone=3 failed=shared
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+EXIT 1

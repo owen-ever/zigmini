@@ -8,11 +8,18 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.4.0-beta 발행 준비 (2026-11-27)
+## 1.4.1-beta 발행 준비 (2026-11-28)
+
+- 발행할 버전은 `1.4.1-beta`(2026-11-28 운영자 확인함 답 "제거만 따로 배포 (권장)", 지시 "핫픽스로 빨리 처리해", 확인함 답 "468 수정도 넣고 다시 시험"), Android `versionCode`는 46입니다. 출하 묶음은 기능 제거(버그 476)와 개인정보 검사 수정(버그 468)이고 새 기능이 없어 PATCH를 올렸습니다. 엔진 `5.1.79-zgw.6`, OMO 5.1.79, 저장 형식 14는 그대로입니다.
+- `main`(`v1.4.0-beta`)에서 만든 릴리스 브랜치에 제거 커밋과 버그 468 수정(`4c2e7f4b`, `65611052`의 감시 시험 부분)만 넣었습니다. dev의 다른 변경(개선 470, 472, 버그 376·475 기록 등)은 이번에 나가지 않습니다. 운영자 지시로 다른 맥 시험 설치(dev-kit)는 이번 릴리스에 넣지 않습니다.
+- 남는 운영 변화: 웹 설정 "메인 대화"의 "정기 버그 수정" 스위치가 사라지고, 게이트웨이가 정기 지시를 더 보내지 않습니다. 저장된 `bug-fix-schedule.*` 설정은 DB에 남지만 아무 일도 하지 않습니다. 이전 단계는 없습니다.
+
+## 1.4.0-beta 발행 완료 (2026-11-27)
 
 - 발행할 버전은 `1.4.0-beta`(2026-11-27 운영자 지시 "게이트웨이 다음 배포 진행해."), Android `versionCode`는 45입니다. 출하 묶음의 CHANGELOG에 새 기능(개선 349, 작업 카드의 실행 모델과 모델 기록)이 있어 MINOR를 올렸습니다. 엔진은 `5.1.79-zgw.3`(manifest revision 3)에서 `5.1.79-zgw.6`(manifest revision 6: 버그 452, 459 패치)으로 바뀝니다. OMO 5.1.79와 저장 형식 14는 그대로입니다.
 - 이번 버전에 들어가는 변경은 개선 349, 버그 459(두 번째 Resume), 453(연결이 끊긴 동안 생긴 대화상자 카드), 457(답변 통계 줄), 451·452(엔진 컴파일 캐시)이고, 시험 수정은 버그 344, 405, 449, 450입니다. 나머지는 기록(버그 446, 448, 454, 455, 456, 458, 461, 462)입니다. 버그 460(개선 443 감시 시험이 취소된 작업과 사용량 조회 실패를 보지 않음)은 이 발행의 뮤테이션 검사에서 찾아 같은 발행에서 고쳤으므로 CHANGELOG에만 적었습니다. 내용은 CHANGELOG의 1.4.0-beta 절에 있습니다. 출하한 항목(344, 349, 405, 449, 450, 451, 452, 453, 457, 459)은 이 문서에서 지웠습니다.
 - 남는 운영 변화: 업데이트가 새 엔진 사본 `5.1.79-zgw.6`을 `5.1.79-zgw.3` 옆에 만듭니다. 업데이트 뒤 첫 시작 때 게이트웨이가 `work_models` 표를 만듭니다. 이전 단계는 없습니다. 엔진 컴파일 캐시는 `~/.zigmini/cache/node-compile-cache`로 옮겨 갑니다.
+- 발행 결과(2026-11-27): PR #40 머지(main `fcfbd014`), 태그 `v1.4.0-beta`, Pre-release, npm 발행(`latest`)은 끝났습니다.
 
 ## 1.3.0-beta 발행 완료 (2026-11-26)
 
@@ -868,6 +875,7 @@
 - **영향 범위(추정):** 이 시험이 실패하면 test:all이 실패해 dev 머지가 늦어집니다. 제품 영향은 확인되지 않았습니다.
 - **고칠 방향 후보:** 같은 파일을 단독으로 돌려 재현하고, 실패할 때 시험 게이트웨이 로그에서 연결을 끊은 쪽과 이유를 확인합니다. 시간 민감 목록에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **다시 발생(확인됨, 2026-11-28 KST 작업 76206a54):** 최종 test:all(`1aee8e74`)의 contract 공유 묶음에서 `test/contract/diagrams.contract.test.ts`의 "separate live gateway has no delivered source and rejects the first gateway device"가 같은 오류(`ECONNRESET`, `/api/commands?conv=main`, `test/fixtures/inbox-server.ts:392`)로 실패했습니다. 같은 파일을 test:all과 같은 `ZGW_OMO_BIN`으로 따로 돌리면 18개 모두 통과했습니다(`.omo/evidence/isolation-hook-474/16-diagrams-contract-alone-1aee8e74.summary.txt`). turn-stats만의 문제가 아니라 공유 묶음에서 시험 게이트웨이를 띄우는 시험이면 생길 수 있습니다(추정).
 - **근거:** 작업 `665a4559`의 test:all 5회차 로그(커밋하지 않음), `test/fixtures/inbox-server.ts:357-368`, `test/contract/turn-stats.contract.test.ts:23`, `git log -2 origin/dev -- test/fixtures/inbox-server.ts`(`a2facc5f`).
 
 ### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
@@ -1033,18 +1041,6 @@
 - **수정(작업 `ad9fe476`):** 버그 466과 같은 CSS 한 줄입니다. 수정 뒤 영어 카드도 화면 안에 놓이고 본문이 보입니다.
 - **함께 확인한 매뉴얼 내용 차이(고치지 않음, 결정 후보):** 두 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`) 28-31줄의 엔진 `5.1.51-zgw.4`·GPT-6.1 Terra 설명(지금은 OMO 5.1.79, 엔진 `5.1.79-zgw.6`, ChatGPT 구독 GPT-6.2 Sol·Astra), 395줄의 "항상 영어로 전환"(실제는 반대 언어로 전환), 397줄의 누락 안내(실제는 404일 때만, 다른 오류는 따로 안내), 455줄의 도구 권한 전제 `5.1.51-zgw.6`(과거 최소 버전), 611줄 근처 작업 카드 설명에 모델·사고 수준·모델 기록·"기록 없음"이 빠짐.
 - **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
-
-### 468. 개인정보 검사의 git 객체 검사가 출력 한도 1GiB를 넘어 실패함(test:all, zigmini scan)
-
-- **발견:** 2026-11-27 KST, 작업 `ad9fe476`의 dev 머지 전 검사(시험 커밋 `c1effd18`).
-- **증상(확인됨):** `bun run test:all`의 `test/unit/private-strings.test.ts` "every commit, tag and file reachable from the refs has no private string, home folder path or user name"가 `spawnSync git ENOBUFS (stdout or stderr buffer reached maxBuffer size limit)`로 실패합니다. 같은 작업 트리에서 `zigmini scan`(설치된 1.4.0-beta)은 종료 코드 2, `scan_execution_failed`로 끝납니다.
-- **원인(확인됨, 코드 흐름과 측정):** `scanGitObjects`(`src/security/repo-scan.ts:373`)는 검사 범위(현재 HEAD, dev, origin/dev, 태그)에서 닿는 모든 객체를 `git cat-file --batch` 한 번으로 읽어 버퍼 하나에 담습니다. 이 버퍼의 한도는 `GIT_OUTPUT_LIMIT` 1GiB(1,073,741,824바이트, `:177`)입니다. 측정한 `cat-file --batch` 출력 크기는 origin/dev와 태그만으로 약 1,070,613,632바이트이고, 작업 브랜치를 더하면 약 1,075,601,514바이트라 한도를 넘습니다. 남은 여유는 약 3MB입니다. `docs/patch-notes-next.md`(약 530KB)와 `CHANGELOG.md`(약 490KB)를 고치는 커밋마다 약 1MB씩 늘어나므로, 어느 작업이든 커밋 몇 개만 더하면 같은 실패가 납니다. 이 작업의 변경 내용이 원인이 아니라 저장소 이력이 한도에 닿은 것입니다.
-- **영향 범위:** 모든 작업의 dev 머지 전 검사(`test:all`의 개인정보 검사)와 `zigmini scan`의 git 객체 검사입니다. 검사를 못 하면 dev에 머지할 수 없습니다. 설치된 게이트웨이(1.4.0-beta)의 `zigmini scan`도 같은 코드라, 저장소를 고쳐도 배포 전에는 계속 실패합니다.
-- **결정:** 운영자가 "이 작업에 468 수정 넣기"를 골랐습니다(2026-11-27 KST, 작업 `ad9fe476` 확인함 질문). 설치본 `zigmini scan`은 배포 전까지 같은 이유로 실패하므로, 이번 머지의 보안검사는 저장소의 고친 scan(전체 범위)과 설치본 scan의 파일 범위(`--scope tracked`)로 대신하는 것도 함께 허가했습니다.
-- **수정(작업 `ad9fe476`):** `scanGitObjects`가 먼저 `git cat-file --batch-check`로 객체 크기를 읽고, 객체를 256MiB(`GIT_BATCH_BYTES`) 이하 묶음(`objectBatches`)으로 나눠 `cat-file --batch`를 묶음마다 부릅니다. 이보다 큰 객체 하나는 혼자 읽습니다. 검사 범위·규칙·기준·허용 목록은 바꾸지 않았습니다. 고친 뒤 같은 작업 트리에서 `test/unit/private-strings.test.ts`가 28건 모두 통과했습니다(고치기 전에는 ENOBUFS로 실패). 시험: `test/unit/private-git-scope.guards.ts`의 `scope-batches-read-every-object`(변이 감시 4개, `test/mutation/private-git-scope.test.ts`).
-- **남은 일:** 설치된 게이트웨이의 `zigmini scan`은 이 수정이 배포될 때까지 `scan_execution_failed`로 끝납니다.
-- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `src/security/repo-scan.ts:177`, `:363-373`(origin/dev `61a89523`), `.omo/evidence/final-gate-ad9fe476/test-all.raw.log`, `scan.raw.log`.
 
 ### 469. 게이트웨이 시험(test:all)이 `$TMPDIR`에 임시 폴더를 지우지 않고 남겨 디스크를 채움
 
@@ -2336,6 +2332,7 @@
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
 | 447 | [게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기) | 미착수 | 미정 | 미배정 |
 | 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 후보 1 수정 완료·배포 대기, 후보 2 하지 않음, 후보 3 미착수 | 후보 1 다음 beta, 후보 3 미정 | 후보 1 작업 255bdded, 후보 3 미배정 |
+| 477 | [정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)](#477-정해-둔-시각에-정해-둔-지시를-실행하는-일반-예약-기능-크론잡처럼-도는-기능) | 미착수 | 미정 | 미배정 |
 | 478 | 작업 카드 모델 줄: 맡긴 모델, 지금 모델, 돌고 있는 하위 작업 모델(개선 349 후속). 요청(운영자, 2026-11-28 KST 원문): "그 작업을 수행하는 모델이 뭔지 표시하라는거였는데 메인 세션 모델을 페이블 생태에서 일 시키면 그 카드가 페이블이 뜨겠지? 작업 중에 내가 메인 모델 오퍼스로 바꿔도 그 작업카드엔 페이블이 보여서 … 그리고 작업 중에 deep머시기 그런 카테고리가 할당되서 작업 할 때 아스트라로 바뀌면 아스트라가 보이고", "버그까진 아닌데 수정해줘라, 3번 빼고 2번처럼 하위도 보여주고", "현재 모델은 그대로 두지 말고 표현 바꿔라. 그건 현재 모델이 아니야 작업을 시킬 때 모델이니까 적절한 표현으로 수정해." 바뀐 표시: 카드의 모델 줄 이름을 "맡긴 모델"(영어 "Assigned model")로 바꾸고 값은 그 작업의 첫 모델 기록(작업을 맡길 때 작업 세션에 엔진이 적용한 모델)입니다. 작업 세션 모델이 뒤에 바뀌면 둘째 줄에 "지금 <모델>", 하위 작업이 돌면 "하위 <모델>[ ×개수]"를 붙이고, 하위 작업이 끝나면 뺍니다. 하위 모델은 엔진 omo-task의 `omo.task.updated`의 `effective_model`(하위 세션이 실제로 쓰는 모델)에서 읽습니다. 개선 349의 모델 기록 표시(웹 상세, 앱 길게 누름)와 `GET /api/work-status/models`, `zgw_work_get`의 `models`는 뺐습니다. `work_models` 표와 기록은 그대로 둡니다. 근거: `src/work-watch.ts` runningChildModels, `src/work-status.ts` toItem, `src/store.ts` workModelSpans, `test/contract/work-card-models.contract.test.ts` | 수정 완료·배포 대기 | 다음 beta | 작업 3b1ff69b |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
@@ -3079,6 +3076,115 @@
   - 후보 2: 하지 않음(운영자 결정 "후보 2 빼기").
   - 후보 3: 미배정 / 미정 / 미착수(격리 작업 8a5b5044 dev 머지 뒤).
 - **근거:** 위 측정 명령(origin/dev `d36ed8b7`, 2026-11-27 18시 KST), `src/security/repo-scan.ts:183`, `:338-344`, `:386-407`, `src/cli/scan.ts:313-318`, `.omo/evidence/final-gate-ad9fe476/private-strings-after-468.txt`, 기록 작업 `a40e02a8`.
+
+### 474. 등록 에이전트의 격리·차단 검사가 빠질 때 실행 직전에 한 번 더 막는 훅(두 번째 안전망)
+
+- **요청 내용:** 2026-11-27 KST 운영자 질문: "뭔가 막거나 격리 그런 기능이 미스날 때 클로드 훅처럼 그런식으로 제어를 가해보면 어떰?" 운영자 지시: "훅을 적용해서 개선할수 있는곳만 적용해라, 전부다 훅으로 커버하라는 의미가 아니야". 훅은 원인 수정을 대신하지 않습니다. 앞단 검사가 빠졌을 때 도구 실행 직전에 한 번 더 막는 두 번째 안전망입니다.
+- **판정 기준:** 두 질문에 모두 "예"인 항목에만 적용합니다. (1) 앞단 검사가 빠지면 결국 도구 호출로 나타나는가. (2) 훅이 실행되는 시점에 막는 데 필요한 정보를 믿을 수 있게 얻는가.
+- **판정 표(origin/dev `76bbe48a` 기준):**
+
+  | 항목 | 앞단 검사(파일:줄) | (1) 도구 호출로 나타남 | (2) 훅이 정보를 얻음 | 판정과 이유 |
+  | --- | --- | --- | --- | --- |
+  | 도구 권한(개선 294): 관리 방식 에이전트 세션에 엔진 권한이 등록되지 않음 | 엔진 패치 `host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch`(`_checkAgentToolStart`, 등록이 없으면 검사 없이 통과), 등록 `src/hub.ts:4229-4259`(`bindAgentTools`, 실패하면 기록만 함 `:4245-4248`, `:4256-4258`), 관리 방식 세션은 full-access로 열림 `src/hub.ts:4401-4402` | 예(아래 재현) | 예. 엔진 등록부(`Symbol.for("senpi.externalPermissionAuthority")`, 세션 관리자 객체가 키)와 세션 맥락(`zgw_role`, `zgw_agent`, `zgw_tool_authority`)을 읽음. 단, 엔진은 에이전트 루프와 도구 실행 쪽을 나눠 돌리므로 훅이 루프 쪽에서 돌 때만 읽을 수 있음(실제 브리지 시험으로 확인, 아래 "첫 구현의 실패") | **적용** |
+  | 도구 권한: 허가 없는 호출의 보류·거부 판정 자체 | 같은 엔진 패치(훅보다 먼저 실행) | 예 | 아니오. 같은 판정을 다시 하려면 MCP 도구의 호출 식별(owner, operation)이 필요한데 dev 엔진은 확장에 이것을 주지 않음 | 미적용. 같은 판정의 중복이고, MCP 허가를 잘못 막을 수 있음 |
+  | 지식 폴더 밖 파일 읽기·쓰기 | `host/omo-bridge/agent-control.ts` tool_call 훅(`pathDenial`)과 엔진 파일 정책(`registerFilesystemPolicy`) | 예 | 예 | 미적용. 이미 훅과 엔진 정책 두 겹으로 막음 |
+  | 다른 에이전트·다른 대화의 자료(기록 검색 `zgw_agent_history_search`, 협업 도구) | 게이트웨이 경로 `src/main.ts:809`(`/internal/agent-history`), `host/omo-bridge/agent-collaboration.ts:358-372`(`/internal/agent-collaboration`, 서명 호출) | 예 | 아니오. 어느 기록·산출물이 누구 것인지는 게이트웨이 DB에만 있음 | 미적용. 게이트웨이 경로가 마지막 검사임 |
+  | 첨부 파일 권한(`zgw_attachment_read`) | 게이트웨이 경로가 호출마다 293 선택 허가를 확인(`src/agent/tool-delivery.ts` `SESSION_BASELINE_TOOLS` 설명, `host/omo-bridge/attachment-read.ts:29`, `:72`) | 예 | 아니오. 선택 허가는 게이트웨이에만 있음 | 미적용 |
+  | 브라우저 보호 탭(`zgw_aside`) | `host/omo-bridge/agent-aside.ts:413`, `:429`, `:476`, `:484`, `src/agent/aside-targets.ts:94-97`(`isProtectedUrl`) | 예 | 아니오. 훅 시점에는 탭 ID만 있고, 탭 주소는 실행 중에 Aside에서 읽으며 훅과 실행 사이에 바뀔 수 있음 | 미적용. 어댑터가 실행 직전과 직후에 주소를 다시 확인함(`:484`) |
+  | goal·예약 허가(격리 작업 8a5b5044의 작업 17) | dev에 없음. 그 작업 브랜치에만 있음 | - | - | 미적용·보류. 그 작업의 코드에 기대야 하므로 멈추고 main에 보고함. dev에서는 `agent-control.ts` tool_call 훅이 활성 도구 밖 호출을 막음(`agent_tool_not_allowed`) |
+  | git 보안 가드(git-guard) | `host/omo-bridge/git-guard.ts:58-61`(main·작업 세션만) | 예 | 예 | 미적용. 이미 PreToolUse 훅임. 등록 에이전트는 bash가 없고 eval은 QuickJS 격리라 git을 실행하지 못함 |
+  | 호스트 RPC `bash` 명령 | 엔진 패치의 `bash` 처리(권한 확인) | 아니오(도구 호출이 아니어서 훅이 불리지 않음) | - | 미적용 |
+  | 옛 방식(legacy) 에이전트 세션의 권한 미등록 | `src/hub.ts:4401-4402`(게이트웨이 기본 preset으로 열림) | 예 | 예 | 미적용. 권한이 없어도 294 이전 동작이고 권한 상승이 아님. 막으면 기존 동작이 바뀜 |
+  | 다른 에이전트 메시지를 사용자 입력으로 세는 문제(입력 분류) | - | 아니오(입력 단계) | - | 미적용(main 판단) |
+  | 세션 파일 바꿔치기(F14), 거부된 파일 내용 넘겨받기(F19) | - | 아니오(세션 열기 단계) | - | 미적용(main 판단) |
+  | 엔진 밖 예약 실행(`senpi schedule run`, loop `schedule_wakeup`) | - | 아니오(엔진 세션의 훅 밖에서 실행) | - | 미적용(main 판단) |
+
+- **적용 항목의 원인(확인됨, 코드 흐름과 재현):**
+  1. 엔진은 도구 호출마다 훅보다 먼저 등록된 권한에 묻습니다. 등록이 없으면 검사하지 않고 통과시킵니다(`_checkAgentToolStart`의 `hasExternalPermissionAuthority` 분기).
+  2. 관리 방식 에이전트 세션은 엔진의 full-access preset으로 열립니다(`src/hub.ts:4401-4402`). 그래서 등록된 권한이 유일한 제한입니다.
+  3. 게이트웨이는 세션을 열 때 권한을 등록합니다. 바인드가 실패하면 등록 없이 돌아가고(`src/hub.ts:4245-4248`), 정책 전달이 실패하면 로그만 남기고 계속합니다(`:4256-4258`). 게이트웨이에 도구 권한 기능이 없거나 엔진이 세션 ID를 알려 주지 않아도 등록하지 않습니다(`:4238`).
+  4. `agent-control.ts`의 tool_call 훅은 활성 도구 목록과 경로만 봅니다. 관리 방식 세션의 활성 도구에는 `read`·`write`·`edit`(기본 도구)와 `web_search`·`webfetch`(요청 가능 도구)가 들어 있습니다. 그래서 등록이 빠지면 허가하지 않은 이 도구들이 실행됩니다.
+  5. 원인 수정(앞단)은 격리 작업 8a5b5044의 BC1입니다. 그 작업은 관리 방식 세션을 만들 때부터 엔진이 "정책을 받기 전에는 거부"하는 권한을 두게 합니다(그 작업 브랜치의 `src/hub.ts`). 아직 dev에 없습니다. 이 훅은 그 수정을 대신하지 않고, 등록이 어떤 이유로든 빠질 때의 두 번째 안전망입니다.
+- **고치기 전 재현(확인됨):**
+  - 운영과 같은 배치: 실제 브리지(확장 목록 전체, `agent-control` 포함), 실제 엔진 호스트, 가짜 모델(`test/contract/agent-authority-guard-bridge.contract.test.ts`)입니다. Hub가 없으므로 시험이 연 에이전트 세션에는 정책이 가지 않습니다. 바인드나 정책 전달이 실패한 경우와 같습니다.
+  - origin/dev `f0fe8fbc`(가드 없음)에서 관리 방식 에이전트 세션의 모델이 자기 `outputs/`에 `write`를 부르자 실행되었습니다(`Successfully wrote to …/outputs/missing.txt`). 가드 줄은 없었습니다. 증거 `.omo/evidence/isolation-hook-474/06-bridge-before-fix-dev-f0fe8fbc.raw.txt`.
+  - 한 프로세스 엔진 시험(`agent-authority-guard.contract.inproc.ts`의 가드를 뺀 사본)에서도 같은 `write`가 실행되었습니다(`01-before-fix.raw.txt`).
+- **첫 구현의 실패(확인됨):** 첫 구현(`ecd7794f`, `61fc6311`)은 `tool_call`만 등록했습니다. test:all에서 첨부 시나리오 Q06, J01-ux, J01-isolation, J01-traversal, J01-revoke가 실패했습니다(`09-test-all-61fc6311.raw.txt`).
+  - 원인: 엔진은 에이전트 루프와 도구 실행 쪽을 나눠 돌립니다. `tool_call`만 등록한 확장의 훅은 도구 실행 쪽에서 돌고, 그곳에는 세션이 없습니다. 루프 이벤트도 등록한 확장만 엔진이 훅을 루프 쪽으로 보내 실행합니다(엔진 `core/extensions/two-sided-forwarding.js:3-8`, `:17-29`, `event-placement.js`). 그래서 가드가 세션을 읽지 못하고 정책을 받은 에이전트의 자기 첨부 읽기도 `agent_authority_guard_failed`로 거부했습니다. 실패한 쪽으로 닫혔으므로(통과가 아님) 권한이 넓어지지는 않았습니다.
+  - 근거: Q06 단독 실행의 브리지 로그 `agent authority guard: refused agent=… tool=zgw_attachment_read … reason=agent_authority_guard_failed`(`08-guard-log-lines.txt`).
+  - 한 프로세스 엔진 시험은 루프와 도구 실행 쪽이 한 곳이라 이 실패를 잡지 못했습니다. 그래서 실제 브리지 시험을 더했습니다.
+- **첨부 시험 엔진(운영자 결정, 2026-11-27 KST 확인함 카드 "첨부 시험 엔진"):** "시험 엔진에 권한 패치 추가".
+  - 원인(확인됨): 첨부 시험(attachment-flow)은 293 때 고정한 시험용 엔진 후보(5.1.51, `host/omo-check/patches/attachments-293` 매니페스트 개정 4)를 씁니다. 이 후보에는 도구 권한 패치가 없습니다. 그래서 게이트웨이의 권한 전달이 `zgw.agent_tool_policy: Unknown command`로 실패했고, 관리 방식 에이전트는 권한 검사 없이 full-access로 도구를 실행했습니다. Q06·J01 다섯 시험은 이 상태에 기대 통과했습니다. 가드는 이 상태를 지시대로 거부했습니다(`detail="agent_authority_registry_unavailable"`).
+  - 운영 엔진은 설치·업데이트 때 `agent_tool_authority` 기능 검사(`src/engine/compat.json`, `src/engine/install.ts` `CAPABILITY_PROBES`)를 통과해야 하므로 운영에는 이 상태가 없습니다.
+  - 변경: 이 후보에 운영 5.1.51 매니페스트에 있는 `omo-5.1.51-agent-tool-authority.patch`를 문서 패치 뒤에 더했습니다. 엔진 빌더는 줄 번호로만 패치를 맞추므로(`src/engine/apply-patch.ts`), 덩어리 머리줄(`@@`) 7줄만 문서 패치 뒤 줄 번호로 옮긴 사본을 `attachments-293/`에 둡니다. 덩어리 본문은 공유 패치와 같습니다(비교로 확인). 각 덩어리는 문서 패치 뒤 글에서 정확히 한 곳과 맞았습니다. 매니페스트의 파일 해시는 순정 5.1.51에 10개 패치를 실제로 적용해 다시 계산했고, 바뀐 파일은 권한 패치가 고치는 6개뿐입니다. `test/fixtures/attachments/engine/candidate.ts`는 이 폴더에 사본이 있는 패치를 이 폴더에서 가져옵니다. 운영 매니페스트와 운영 패치는 바꾸지 않았습니다.
+  - 관계(추정): 격리 작업 8a5b5044의 BC1도 권한 기능이 없는 엔진에서는 관리 방식 세션을 거부하므로, 그 작업도 이 첨부 시험에 같은 영향을 받습니다. 이 변경 뒤에는 그 작업도 권한이 있는 시험 엔진을 씁니다. 다만 BC1은 새 기능 `agent_tool_authority_binding`을 요구하므로 그 작업이 이 후보에 그 패치도 더해야 할 수 있습니다(확인하지 않음).
+- **수정:**
+  - 새 엔진 확장 `host/omo-bridge/agent-authority-guard.ts`(PreToolUse, git-guard와 같은 방식)를 브리지가 맨 앞에 싣습니다(`host/omo-bridge/bridge.ts`). 맨 앞이므로 거부한 호출은 다른 확장의 tool_call 훅에 닿지 않습니다.
+  - 가드는 `session_start`도 등록합니다. 이 등록은 배치만 정하고 일은 하지 않습니다. 엔진은 이 등록을 보고 가드의 `tool_call`을 세션과 권한 등록이 있는 루프 쪽에서 실행합니다. `agent-control`과 git-guard도 같은 방식으로 루프 쪽에서 돕니다.
+  - 관리 방식 에이전트 세션(`zgw_role=agent`, interactive, `zgw_agent` 있음, `zgw_tool_authority=managed`)에서만 동작합니다. main·작업·옛 방식 에이전트 세션에는 훅을 걸지 않습니다.
+  - 호출마다 엔진 등록부에서 이 세션의 권한 등록을 찾습니다. 살아 있는 등록이면 그대로 통과합니다. 등록이 없으면 `agent_authority_missing`, 회수된 등록이나 알 수 없는 모양이면 `agent_authority_retired`로 거부합니다. 등록부나 세션을 읽지 못하거나 검사 중 오류가 나면 `agent_authority_guard_failed`로 거부합니다(통과로 바뀌지 않음).
+  - 거부할 때마다 브리지 로그(`~/.zigmini/logs/bridge.log`)에 한 줄을 남깁니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`. 검사 오류면 끝에 `detail="<오류 글>"`이 붙습니다.
+  - 엔진 등록부의 이름은 엔진 경계 모듈에 둡니다(`src/engine/omo-ai.ts` `AGENT_AUTHORITY_REGISTRY`). 엔진 이름을 `src/engine/` 밖에 쓰지 않는 규칙(`test/unit/engine-boundary.test.ts`)을 따릅니다. 첫 test:all이 이 규칙 위반으로 실패했습니다(`04a-test-all-fail-engine-boundary.raw.txt`).
+  - 엔진 패치는 없습니다(매니페스트 개정 번호를 쓰지 않음). 새 설정 값이나 운영자가 채울 값은 없습니다.
+- **고친 뒤(확인됨, 같은 입력):**
+  - 실제 브리지 시험 3개 통과(`07-bridge-after-fix.raw.txt`): 정책이 없는 관리 방식 세션의 `write`는 `agent_authority_missing`으로 거부되고 파일이 생기지 않으며 로그 한 줄이 남습니다. 같은 세션에 `write`를 허가하는 정책을 적용하면 실행됩니다. main 세션은 그대로 실행됩니다.
+  - 한 프로세스 엔진 시험 4개 통과: 허가가 없는 정책이면 엔진이 이전처럼 보류(`permission_pending`, 확인함 카드 경로)하고 훅은 관여하지 않습니다. 등록부 조회가 예외를 내면 `agent_authority_guard_failed`로 거부하고, 조회가 다시 되면 같은 호출이 실행됩니다.
+  - 첨부 시나리오(attachment-flow 9개, Q06·J01 포함)가 권한 패치를 더한 시험 엔진에서 모두 통과했습니다(`12-attachment-flow-with-authority.raw.txt`). 가드 거부 줄과 권한 전달 실패 줄은 없었습니다.
+  - J01-isolation, J01-traversal은 관리 방식 에이전트의 `read`가 지식 폴더 밖 경로에서 `agent-control`의 경로 검사로 거부되는지 봅니다. 권한이 있는 엔진에서는 `read` 허가가 없으면 엔진이 그 호출을 먼저 보류하므로, 시험이 운영과 같은 owner 추가 경로(`POST /api/agents/:id/tool-permissions/grant`)로 `read`를 허가한 뒤 확인하게 고쳤습니다(`test/fixtures/attachments/runtime/scenarios.ts` `grantRead`). 단언은 바꾸지 않았습니다.
+- **시험(확인됨):** 단위 `agent-authority-guard` 5개와 `engine-boundary` 2개 통과, `tsc` 0. 한 프로세스 엔진 계약 4개 통과(`13-…`). 실제 브리지 계약 3개 통과(`07-…`). 뮤테이션 감시 시험 5개(새 시험 12개 중 42%), 새 무작위 시드 세 번: 117726182, 1956543495, 187279377, 각 20/20 잡음, 살아남은 변이 없음(`mutation/`). 최종 test:all(`1aee8e74`, 작업 브랜치에 origin/dev `db2c7d6a`를 합친 트리): unit 묶음 모두 통과, 개인정보 검사(추적 파일, 모든 Git 객체, npm 묶음) 통과, 트리 검사 깨끗함. contract 묶음에서 1개만 실패했고, 이것은 기존 버그 456(시험 게이트웨이 시작 중 `/api/commands` ECONNRESET)입니다. 같은 파일을 따로 돌리면 18개 모두 통과했습니다(`15-…`, `16-…`). 그 뒤 dev의 문서 변경(`3941939d`)을 합친 커밋은 `zigmini merge-check`가 문서만 바뀜(종료 0)으로 판정했습니다.
+- **영향 범위:** 관리 방식 등록 에이전트 세션의 모든 도구 호출입니다. 모델의 직접 호출과 엔진 `executeTool`을 시험으로 확인했고, 중첩 호출은 시험하지 않았습니다. 정상 상태(권한 등록됨)에서는 동작이 같습니다. 등록이 빠진 세션은 이전에는 허가 없이 도구를 실행했고, 이제는 모든 도구 호출이 거부됩니다(에이전트는 글로만 답할 수 있음).
+- **관계:** 격리 작업 8a5b5044와 같은 파일을 고치지 않습니다. 그 작업은 `host/omo-bridge/agent-control.ts`, `src/hub.ts`, `src/agent/tool-delivery.ts`, `src/agent/tool-permissions.ts`와 엔진 패치 `omo-5.1.79-agent-isolation-t02`~`t16`을 바꿉니다. 이 작업은 새 파일과 `host/omo-bridge/bridge.ts`의 확장 목록만 바꿉니다(그 작업은 `bridge.ts`를 바꾸지 않음, `git diff --stat origin/dev...feat/agent-isolation-8a5b5044-w3-t17`).
+- **담당 / 예정 버전 / 상태:** 작업 `76206a54` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev `76bbe48a`), 시험 `test/unit/agent-authority-guard.test.ts`, `test/contract/agent-authority-guard.contract.test.ts`, `test/contract/agent-authority-guard-bridge.contract.test.ts`, 뮤테이션 `test/mutation/agent-authority-guard.test.ts`, 증거 `.omo/evidence/isolation-hook-474/`(목록 `00-summary.md`).
+
+### 477. 정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)
+
+- **요청(운영자 원문, 사람 이름·호칭·계정은 '운영자'로 바꾸거나 뺌):**
+  - 2026-11-25 KST: "앞으로 클로드 (default) 계정 리셋된 다음날은 별도의 작업이 없으면 버그 우선순위 높은거 3개씩 수정해라. 내가 말안해도 앞으로 계속해라. 크론잡처럼 이런거 달아둘 수 있냐?"
+  - 2026-11-28 00:2x KST 질문: "게이트웨이에 배치나 크론잡같은 기능 추가하자고 최근에 이야기했던거 그런 내용 있던거 같은데 찾아봐"
+  - 같은 때 설명(욕설은 뺌): "내가 원한건 "크론잡처럼 도는 일반 기능" 이거 기능을 게이트웨이에 추가하자는건데, 예를들면 아침 9시에 어사이드로 메일 확인해서 todo 리스트 만들어서 보고하기 같은 기능 시킬수 있게끔 "크론잡처럼 도는 일반 기능"을 말한거고, … 게이트웨이 버그 주기적으로 고치라는건 그냥 작업 지시야"
+- **요청 내용:** 사용자가 시각(반복 주기)과 지시를 정해 둡니다. 게이트웨이는 그 시각에 그 지시를 실행합니다. 한 가지 일만 하는 기능이 아니라, 어떤 지시든 넣을 수 있는 일반 기능입니다.
+- **예:** 매일 09:00 KST에 Aside로 메일을 확인하고, 할 일 목록을 만들어 보고합니다.
+- **원칙(버그 476의 교훈):**
+  - 설치 직후에는 예약이 하나도 없습니다. 패키지에 예약을 미리 넣지 않습니다.
+  - 특정 사용자의 지시, 계정, 시각을 코드에 넣지 않습니다. 지시와 시각은 그 설치의 사용자 데이터로만 둡니다.
+  - 이 맥 운영자의 "리셋 다음날 버그 3개 수정"은 작업 지시입니다. 이 기능이 생기면 이 설치의 예약 하나로 넣을 수 있습니다. 기능 자체가 아닙니다.
+- **관련 항목:**
+  - 개선 443(정기 버그 수정 예약): 2026-11-25 main이 위 2026-11-25 요청을 "리셋 다음날 버그 3개 수정" 한 가지만 하는 기능으로 잘못 만들었습니다. 1.3.0-beta부터 패키지에 들어 있습니다.
+  - 버그 476(1.4.1-beta에서 고침, [`CHANGELOG.md`](../CHANGELOG.md)의 1.4.1-beta 절): 개선 443이 이 설치의 상시 지시를 패키지 기능으로 넣어, 모든 설치에서 기본으로 켜진 문제입니다. 2026-11-28 기준으로 패키지에서 빼는 수정(작업 3b5c9e8f)과 1.4.1-beta 배포가 진행 중입니다. 이 항목(477)은 476의 수정이 아닙니다. 476과 다른 일반 기능입니다.
+- **지금 있는 비슷한 장치(origin/dev `db2c7d6a`, 엔진 `5.1.79-zgw.6`):**
+
+  | 장치 | 하는 일 | 일반 예약으로 쓸 수 있나 | 근거 | 구분 |
+  | --- | --- | --- | --- | --- |
+  | 반복 알림(reminders, routines) | 노션 "지그미니 반복 알림" DB의 시각(HH:MM)·요일 반복 알림을 1분마다 읽고, 시각이 되면 폰 앱에 알림만 보냅니다. 지시를 실행하지 않습니다. 30분 넘게 늦은 알림은 보내지 않고 넘깁니다. | 아니요. 시각 계산과 중복 방지(발생 시각을 담은 id)는 참고할 수 있습니다. | `src/schedule/reminders.ts:43`, `:79-86`, `:107-118`, `:155-199`(`:193` 늦은 알림 넘김), `src/main.ts:564-573`, `:1276-1284`, `host/schedule/cli.ts:11-17` | 확인됨(코드) |
+  | OMO 검증 예약(omo-check) | launchd가 매일 04:00에 `host/omo-check/scheduler.ts`를 실행하면, 게이트웨이 `/internal/omo-check`가 엔진 버전 검증 작업 하나를 만듭니다. 대상과 지시가 코드에 고정되어 있습니다. 예약 `com.zigmini.omo-check`는 disabled·미등록입니다. | 아니요. "정해 둔 시각에 게이트웨이가 작업을 만든다"는 흐름(작업 생성, 요청 키로 중복 방지)은 참고할 수 있습니다. | `host/omo-check/scheduler.ts:14`, `:50`, `src/omo-check.ts:15-16`, `:45-58`, `src/main.ts:462`, `:842`, `host/omo-check/patches/README.md:976`, `:1091` | 확인됨(코드, 문서) |
+  | 개선 443 정기 버그 수정 | 7일 사용량 초기화 다음날 10:00~23:00에 끝나지 않은 작업이 없으면, 고정 지시문을 main 대화에 owner 입력으로 한 번 넣습니다. 상태와 주기 표시는 설정 값에 두어, 다시 시작·main 교체·업데이트 뒤에도 같은 주기를 다시 넣지 않습니다. | 아니요. 지시·계정·시각이 고정입니다(버그 476). 지시를 main에 넣는 경로와 한 번만 넣기(`Store.writeOnce`)는 참고할 수 있습니다. 패키지에서 빼는 중입니다. | `src/bug-fix-schedule.ts:7-19`, `:22`, `:144`, `:257-264`, `src/main.ts:468-472`, `:1281` | 확인됨(코드) |
+  | 엔진 `schedule_prompt` | 세션이 예약 지시를 `<엔진 에이전트 폴더>/schedule/`(pending, firing, failed)에 저장합니다. 예약마다 만든 세션(`sessionId`, `sessionFile`, `cwd`)이 묶입니다. 그 세션이 RPC로 열려 있으면 그 세션이 직접 받습니다. 닫힌 세션의 예약은 `senpi schedule run [--watch]`가 `senpi -p --session <세션 파일>`로 그 세션을 다시 열어 넣습니다. | 일부만. 게이트웨이는 `senpi schedule run`을 띄우지 않습니다. | 엔진 `@code-yeongyu/senpi/CHANGELOG.md:1413`, `:2982`, `dist/bundle/chunks/chunk-TFP5UXEU.js`(`scheduleDir`, `STATE_DIRS`, `parseScheduledJob`, `sessionResumeDelivery`), 게이트웨이 `git grep 'schedule run' origin/dev -- src host assets` 0건 | 확인됨(엔진 코드·문서, 게이트웨이 검색) |
+  | 엔진 loop `schedule_wakeup` | 실행 중인 세션의 `/loop`가 다음 깨우기 시각을 정합니다. 그 세션 안의 반복입니다. | 아니요. 세션 안에서만 돕니다. | 엔진 `CHANGELOG.md:1414` | 확인됨(문서). 세션이 끝난 뒤의 동작은 확인하지 않음 |
+  | 등록 에이전트의 예약 도구 | 등록 에이전트는 `schedule_wakeup`·`schedule_prompt`를 자기 세션 대상으로만 씁니다. 다른 세션 대상은 `not_owned`로 거부합니다. | 실행 대상을 등록 에이전트로 고르면 이 권한 구조와 겹칩니다. | `src/agent/tool-catalog.ts:42`, `host/omo-bridge/agent-tool-adapters.ts:95`, `:271-273` | 확인됨(코드) |
+
+- **main 세션이 바뀌면 엔진 예약이 남는지:**
+  - 확인됨: 엔진 예약은 만든 세션의 `sessionId`·`sessionFile`에 묶여 저장됩니다(위 엔진 코드). 게이트웨이에는 `senpi schedule run`을 띄우는 경로가 없습니다(위 검색 0건). 작업 세션 기록이 있는 엔진 에이전트 폴더(`~/.zigmini-gateway/omo-agent`)에는 `schedule` 폴더가 없습니다(2026-11-28 00시대 KST 확인). 지금 이 설치에 엔진 예약은 없습니다.
+  - 추정(재현하지 않음): main 세션이 교체되면 옛 세션에 묶인 예약은 새 main으로 옮겨지지 않습니다. 옛 세션이 닫히면 넣어 줄 실행기가 없어 예약이 pending으로 남습니다. 실행기를 띄워도 새 main이 아니라 옛 세션을 다시 엽니다. 그래서 엔진 `schedule_prompt`만으로는 오래 가는 사용자 예약을 맡기기 어렵다고 봅니다.
+  - 모름: 엔진이 세션 교체 때 예약을 새 세션으로 옮기는 장치가 있는지는 시험하지 않았습니다.
+- **격리 작업 8a5b5044의 작업 17과 겹치는 점(브랜치와 계획 읽기만):**
+  - 작업 17 "goal·todo·예약과 실제 wake를 소유 상태로 연결"은 엔진 schedule·continuation을 자기 thread/run의 소유 상태에 묶고, schedule 실행 때 지금 권한을 다시 검사합니다. QA-T17-F에 "취소 후 예약 거부"가 있습니다(커밋되지 않은 계획 파일 `.omo/plans/agent-isolation-review-20261114.md:421-431`). 브랜치 `feat/agent-isolation-8a5b5044-w3-t17`에는 아직 작업 17 커밋이 없습니다. 마지막 커밋 `e475e13d`는 작업 17 전의 origin/dev 머지입니다(확인됨).
+  - 겹치는 점(추정): 이 기능이 실행 대상으로 등록 에이전트를 고르면, 실행 때 권한을 다시 검사하는 규칙(작업 17)과 도구 권한(개선 294)을 따라야 합니다. 이 기능은 엔진 세션 안의 예약이 아니라 게이트웨이의 예약이므로, 작업 17이 고치는 파일(엔진 패치, `agent-tool-adapters.ts`)과 직접 겹치는지는 설계 때 확인합니다.
+- **정할 것(미정, 후보만 적음):**
+
+  | 항목 | 후보 |
+  | --- | --- |
+  | 예약을 만들고 고치는 곳 | 웹 설정 화면의 예약 목록 / main에게 말로 부탁(main이 도구로 등록) / 앱 / CLI |
+  | 반복 주기 표현 | 매일 HH:MM / 요일과 HH:MM / 크론 식 / 한 번만 / N시간마다 |
+  | 실행 대상 | main 대화에 지시로 넣기 / 예약마다 새 작업 만들기 / 등록 에이전트에 보내기 |
+  | 실행 결과 보고 위치 | main 대화 / 작업 카드와 작업 보고 / 앱 알림 / 확인함 |
+  | 게이트웨이가 꺼져 있던 동안 놓친 예약 | 건너뛰고 알림 / 다시 켜지면 한 번만 실행 / 정한 시간 안이면 실행. 참고로 반복 알림은 30분 넘게 늦으면 건너뜁니다(`src/schedule/reminders.ts:43`, `:193`). |
+  | 같은 예약이 겹칠 때(앞 실행이 아직 끝나지 않음) | 이번 회차 건너뜀 / 앞 실행이 끝나면 실행 / 겹쳐 실행 |
+  | 도구 권한(Aside 등 브라우저 사용) | 예약마다 쓸 도구를 허가 / 실행 대상의 권한을 그대로 씀 / 첫 실행 때 확인함으로 허가하고 유지 |
+  | 기본값 | 예약 없음(위 원칙). 새 예약을 켜진 상태로 만들지, 시간대, 예약 개수 상한은 미정 |
+
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 표의 파일:줄(origin/dev `db2c7d6a`), 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `@code-yeongyu/senpi` CHANGELOG와 번들, 버그 476 기록(작업 6f774e82, dev 머지 `04e85851`), 기록 작업 f02c4a2d.
 
 ## 운영 메모 (제품 버그 아님)
 

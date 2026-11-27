@@ -1,0 +1,28 @@
+$ bun host/heavy-slot.ts run test -- bun test "./test/contract/zz-before-474.scratch.inproc.ts" -t "never registered"
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-before-474.scratch.inproc.ts:
+BEFORE_FIX_TOOL_RESULT "Successfully wrote to turn.txt" turn.txt exists: true
+181 | 	expect(session().hasExternalPermissionAuthority()).toBe(false);
+182 | 	// When: the model's answer calls write.
+183 | 	await turn("write the file");
+184 | 	// Then: the guard refused the call before it ran and logged who, which tool and why.
+185 | 	console.log("BEFORE_FIX_TOOL_RESULT", JSON.stringify(lastToolText()), "turn.txt exists:", existsSync(file("turn.txt")));
+186 | 	expect(lastToolText()).toContain(AUTHORITY_MISSING);
+                              ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_authority_missing"
+Received: "Successfully wrote to turn.txt"
+
+      at <anonymous> (~/Developer/zgw-wt/feat-isolation-hook-76206a54/test/contract/zz-before-474.scratch.inproc.ts:186:25)
+(fail) a managed agent session whose authority was never registered cannot run a tool call [47.23ms]
+AGENT_AUTHORITY_GUARD_CLEANUP {"source":"agent-authority-guard-23XMsc","action":"remove"}
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [6.30s]
+error: script "heavy" exited with code 1
+EXIT 1
