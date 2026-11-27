@@ -1060,6 +1060,38 @@
 - **담당 / 예정 버전 / 상태:** 작업 `82478317` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄, `host/omo-bridge/agent-execution.ts:136`, 작업 `ad9fe476`의 세션 기록(06:03~06:18 UTC), 재현과 확인 증거 `.omo/evidence/bug471-82478317/`.
 
+### 473. scan CLI 뮤테이션 시험(security-scan-cli)의 감시 시험이 parseScanArgs·해시 동기화·보고·revision-probe의 변이 17개를 잡지 못함
+
+- **발견:** 2026-11-27 KST, 작업 255bdded(개선 472 후보 1). 이 작업의 뮤테이션 검사에서 `test/mutation/security-scan-cli.test.ts`가 표본 32개 중 1~2개를 남겼습니다(시드 2046844588, 2060044291). 표본마다 다른 변이가 남아서, 후보 전체(`ZGW_MUTATION_COUNT`로 표본 수를 후보 수로 늘림)를 한 번에 돌렸습니다.
+- **증상(확인됨, 전체 스윕):**
+  - origin/dev `eadff372`: 후보 287개 중 27개가 살아남았습니다(시드 231967564).
+  - 이 작업 브랜치(`cd751246`): 후보 288개 중 17개가 살아남았습니다(시드 69975467). 17개 모두 origin/dev에서도 살아남습니다(줄 내용 기준 비교). 이 작업이 새로 만든 생존 변이는 없습니다.
+  - 남은 17개입니다(줄 번호는 `cd751246` 기준).
+
+    | 위치 | 연산자 | 원래 줄(앞부분) |
+    | --- | --- | --- |
+    | `src/cli/scan.ts:76` (3개) | logical-flip | `if (scope === "range" ? tip === undefined …` (range 밖 범위의 `--tip`·`--base`·`--remote` 거절) |
+    | `src/cli/scan.ts:77` | statement-deletion | `return fail("--scope range --tip --base\|--remote");` |
+    | `src/cli/scan.ts:93` | boolean-flip | `...(switches.has("--progress") ? { progress: true } : {})` |
+    | `src/cli/scan.ts:254` | logical-flip | 해시 동기화의 `scripts` 폴더 오류 판별 |
+    | `src/cli/scan.ts:280` | boolean-flip | `let renamed = false;` (버그 341과 같은 변이) |
+    | `src/cli/scan.ts:287` | statement-deletion | `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` |
+    | `src/cli/scan.ts:353` | relational-flip | 보고 위치 가리기의 `value.length > 0` |
+    | `src/cli/scan.ts:378` | relational-flip | 보고의 `findings.length > 50` |
+    | `src/cli/scan.ts:388` | permission-change | `--out` 파일의 `mode: 0o600` |
+    | `src/security/revision-probe.ts:62` | logical-flip | `!("revision" in input) \|\| typeof input.revision !== "number"` |
+    | `src/security/revision-probe.ts:120` (2개) | boolean-flip, statement-deletion | `if (settled) return false;` (버그 352와 같은 줄) |
+    | `src/security/revision-probe.ts:154` | boolean-flip | `new TextDecoder("utf-8", { fatal: true })` |
+    | `src/security/revision-probe.ts:158` | statement-deletion | `if (!(error instanceof SyntaxError) && !(error instanceof TypeError)) throw error;` |
+    | `src/security/revision-probe.ts:178` | equality-flip | 연결 오류 코드의 `typeof error.code === "string"` |
+
+- **원인(확인됨, 코드):** 감시 시험(`test/unit/security-scan-cli*.guards.ts`)이 위 줄의 동작을 확인하지 않습니다. 이 감시 파일은 실행마다 후보 288개 중 필수 변이와 무작위 표본을 합쳐 32개만 고릅니다. 그래서 `src/cli/scan.ts`나 `src/security/`를 바꾼 작업은 표본에 따라 dev 머지 전 뮤테이션 검사가 무작위로 실패합니다.
+- **이 작업에서 고친 것(origin/dev의 27개 중 10개):** 감시 시험 3개를 더했습니다(`scan-cache-record-follows-baseline-revision-and-allow`, `revision-classifier-rejects-non-record-bodies-without-throwing`, `guard-scopes-refuse-history-options`). `revision-probe.ts`의 `active()` 마지막 `return false;` 삭제는 동등 변이로 적었습니다. 모든 호출자가 `active()`를 조건으로만 읽어 `undefined`도 거짓과 같기 때문입니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사(`security-scan-cli`)입니다. 제품 동작에는 영향이 없습니다. 감시 시험의 빈틈입니다.
+- **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
+- **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
