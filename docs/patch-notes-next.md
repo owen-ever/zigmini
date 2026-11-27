@@ -273,6 +273,7 @@
 | 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 미착수 | 미정 | 미배정 |
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
 | 475 | [머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄](#475-머지-알림이-마지막-명령인-작업이-자기-감시를-기다리며-쉬면-게이트웨이가-보고-없이-멈춤-경고failed를-보냄) | 수정 완료·배포 대기 | 미정 | 작업 26195b47 |
+| 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1110,6 +1111,21 @@
 - **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
+
+### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
+
+- **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** 계약 시험 `test/contract/agent-collaboration-tool-permission.contract.test.ts`의 Q-07이 시험을 시작하기 전에 `engine_clone_failed:cp: …/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/@code-yeongyu/senpi/dist/e1a-guard-<uuid>: No such file or directory`로 실패했습니다. 같은 실행의 다른 계약 시험 322개는 통과했습니다. 기록: `.omo/evidence/bug475-26195b47/test-all.raw.txt`.
+- **원인(코드 흐름은 확인됨, 겹친 프로세스는 추정):**
+  1. `test/fixtures/engine/compaction-original/lab.ts`의 `loadLab`은 공용 계약 엔진 캐시(`engineRoots().candidate`)의 `senpi/dist` 안에 `e1a-guard-<uuid>` 폴더를 만들고, 그 프로세스가 끝날 때 지웁니다(`:101-103`). 쓰는 곳은 `test/unit/engine-compaction-original*.guards.ts`와 그 뮤테이션 시험입니다.
+  2. `test/fixtures/agent-tool-engine.ts:43`의 `buildEngineClone`은 같은 캐시 전체를 `cp -cR`로 복사합니다. 복사 도중에 다른 프로세스가 그 폴더를 지우면 `cp`가 실패합니다.
+  3. 공용 캐시는 이 맥의 모든 작업이 함께 씁니다. 실패 시각에 다른 작업의 `test:all`(3b1ff69b, 약 01:56 KST 시작)과 8a5b5044의 계약 시험이 돌고 있었습니다(`ps`). 3b1ff69b의 단위 시험 단계가 폴더를 만들고 지운 것으로 추정합니다. 프로세스까지는 입증하지 않았습니다.
+- **영향 범위:** 이 맥에서 두 작업 이상이 무거운 시험을 함께 돌릴 때입니다(시험 슬롯 상한 2). `buildEngineClone`을 쓰는 계약 시험(294 도구 권한, 협업 Q-07 등)이 이번 수정과 관계없이 실패하고, 그 작업은 dev에 머지하려고 `test:all`을 다시 돌려야 합니다. 운영 게이트웨이에는 영향이 없습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. `loadLab`이 공용 캐시가 아니라 시험 자신의 임시 폴더(또는 그 시험용 엔진 복사본)에 바꾼 파일을 둡니다. 공용 캐시는 읽기만 합니다(`buildEngineClone`의 주석 "`source` is only read"와 같은 규칙).
+  2. `buildEngineClone`이 `e1a-guard-*`를 빼고 복사합니다. 이것은 1이 없으면 증상만 막는 방법입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. `.omo/evidence/bug475-26195b47/test-all.raw.txt`(Q-07 실패 줄, `TEST_SPLIT result shared=108 alone=3 failed=shared`).
 
 ### 475. 머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄
 
