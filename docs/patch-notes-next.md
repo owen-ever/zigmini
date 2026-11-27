@@ -3028,6 +3028,51 @@
   - 후보 3: 미배정 / 미정 / 미착수(격리 작업 8a5b5044 dev 머지 뒤).
 - **근거:** 위 측정 명령(origin/dev `d36ed8b7`, 2026-11-27 18시 KST), `src/security/repo-scan.ts:183`, `:338-344`, `:386-407`, `src/cli/scan.ts:313-318`, `.omo/evidence/final-gate-ad9fe476/private-strings-after-468.txt`, 기록 작업 `a40e02a8`.
 
+### 474. 등록 에이전트의 격리·차단 검사가 빠질 때 실행 직전에 한 번 더 막는 훅(두 번째 안전망)
+
+- **요청 내용:** 2026-11-27 KST 운영자 질문: "뭔가 막거나 격리 그런 기능이 미스날 때 클로드 훅처럼 그런식으로 제어를 가해보면 어떰?" 운영자 지시: "훅을 적용해서 개선할수 있는곳만 적용해라, 전부다 훅으로 커버하라는 의미가 아니야". 훅은 원인 수정을 대신하지 않습니다. 앞단 검사가 빠졌을 때 도구 실행 직전에 한 번 더 막는 두 번째 안전망입니다.
+- **판정 기준:** 두 질문에 모두 "예"인 항목에만 적용합니다. (1) 앞단 검사가 빠지면 결국 도구 호출로 나타나는가. (2) 훅이 실행되는 시점에 막는 데 필요한 정보를 믿을 수 있게 얻는가.
+- **판정 표(origin/dev `76bbe48a` 기준):**
+
+  | 항목 | 앞단 검사(파일:줄) | (1) 도구 호출로 나타남 | (2) 훅이 정보를 얻음 | 판정과 이유 |
+  | --- | --- | --- | --- | --- |
+  | 도구 권한(개선 294): 관리 방식 에이전트 세션에 엔진 권한이 등록되지 않음 | 엔진 패치 `host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch`(`_checkAgentToolStart`, 등록이 없으면 검사 없이 통과), 등록 `src/hub.ts:4229-4259`(`bindAgentTools`, 실패하면 기록만 함 `:4245-4248`, `:4256-4258`), 관리 방식 세션은 full-access로 열림 `src/hub.ts:4401-4402` | 예(아래 재현) | 예. 엔진 등록부(`Symbol.for("senpi.externalPermissionAuthority")`, 세션 관리자 객체가 키)와 세션 맥락(`zgw_role`, `zgw_agent`, `zgw_tool_authority`)을 같은 엔진 프로세스에서 읽음(실제 엔진 시험으로 확인) | **적용** |
+  | 도구 권한: 허가 없는 호출의 보류·거부 판정 자체 | 같은 엔진 패치(훅보다 먼저 실행) | 예 | 아니오. 같은 판정을 다시 하려면 MCP 도구의 호출 식별(owner, operation)이 필요한데 dev 엔진은 확장에 이것을 주지 않음 | 미적용. 같은 판정의 중복이고, MCP 허가를 잘못 막을 수 있음 |
+  | 지식 폴더 밖 파일 읽기·쓰기 | `host/omo-bridge/agent-control.ts` tool_call 훅(`pathDenial`)과 엔진 파일 정책(`registerFilesystemPolicy`) | 예 | 예 | 미적용. 이미 훅과 엔진 정책 두 겹으로 막음 |
+  | 다른 에이전트·다른 대화의 자료(기록 검색 `zgw_agent_history_search`, 협업 도구) | 게이트웨이 경로 `src/main.ts:809`(`/internal/agent-history`), `host/omo-bridge/agent-collaboration.ts:358-372`(`/internal/agent-collaboration`, 서명 호출) | 예 | 아니오. 어느 기록·산출물이 누구 것인지는 게이트웨이 DB에만 있음 | 미적용. 게이트웨이 경로가 마지막 검사임 |
+  | 첨부 파일 권한(`zgw_attachment_read`) | 게이트웨이 경로가 호출마다 293 선택 허가를 확인(`src/agent/tool-delivery.ts` `SESSION_BASELINE_TOOLS` 설명, `host/omo-bridge/attachment-read.ts:29`, `:72`) | 예 | 아니오. 선택 허가는 게이트웨이에만 있음 | 미적용 |
+  | 브라우저 보호 탭(`zgw_aside`) | `host/omo-bridge/agent-aside.ts:413`, `:429`, `:476`, `:484`, `src/agent/aside-targets.ts:94-97`(`isProtectedUrl`) | 예 | 아니오. 훅 시점에는 탭 ID만 있고, 탭 주소는 실행 중에 Aside에서 읽으며 훅과 실행 사이에 바뀔 수 있음 | 미적용. 어댑터가 실행 직전과 직후에 주소를 다시 확인함(`:484`) |
+  | goal·예약 허가(격리 작업 8a5b5044의 작업 17) | dev에 없음. 그 작업 브랜치에만 있음 | - | - | 미적용·보류. 그 작업의 코드에 기대야 하므로 멈추고 main에 보고함. dev에서는 `agent-control.ts` tool_call 훅이 활성 도구 밖 호출을 막음(`agent_tool_not_allowed`) |
+  | git 보안 가드(git-guard) | `host/omo-bridge/git-guard.ts:58-61`(main·작업 세션만) | 예 | 예 | 미적용. 이미 PreToolUse 훅임. 등록 에이전트는 bash가 없고 eval은 QuickJS 격리라 git을 실행하지 못함 |
+  | 호스트 RPC `bash` 명령 | 엔진 패치의 `bash` 처리(권한 확인) | 아니오(도구 호출이 아니어서 훅이 불리지 않음) | - | 미적용 |
+  | 옛 방식(legacy) 에이전트 세션의 권한 미등록 | `src/hub.ts:4401-4402`(게이트웨이 기본 preset으로 열림) | 예 | 예 | 미적용. 권한이 없어도 294 이전 동작이고 권한 상승이 아님. 막으면 기존 동작이 바뀜 |
+  | 다른 에이전트 메시지를 사용자 입력으로 세는 문제(입력 분류) | - | 아니오(입력 단계) | - | 미적용(main 판단) |
+  | 세션 파일 바꿔치기(F14), 거부된 파일 내용 넘겨받기(F19) | - | 아니오(세션 열기 단계) | - | 미적용(main 판단) |
+  | 엔진 밖 예약 실행(`senpi schedule run`, loop `schedule_wakeup`) | - | 아니오(엔진 세션의 훅 밖에서 실행) | - | 미적용(main 판단) |
+
+- **적용 항목의 원인(확인됨, 코드 흐름과 재현):**
+  1. 엔진은 도구 호출마다 훅보다 먼저 등록된 권한에 묻습니다. 등록이 없으면 검사하지 않고 통과시킵니다(`_checkAgentToolStart`의 `hasExternalPermissionAuthority` 분기).
+  2. 관리 방식 에이전트 세션은 엔진의 full-access preset으로 열립니다(`src/hub.ts:4401-4402`). 그래서 등록된 권한이 유일한 제한입니다.
+  3. 게이트웨이는 세션을 열 때 권한을 등록합니다. 바인드가 실패하면 등록 없이 돌아가고(`src/hub.ts:4245-4248`), 정책 전달이 실패하면 로그만 남기고 계속합니다(`:4256-4258`). 게이트웨이에 도구 권한 기능이 없거나 엔진이 세션 ID를 알려 주지 않아도 등록하지 않습니다(`:4238`).
+  4. `agent-control.ts`의 tool_call 훅은 활성 도구 목록과 경로만 봅니다. 관리 방식 세션의 활성 도구에는 `read`·`write`·`edit`(기본 도구)와 `web_search`·`webfetch`(요청 가능 도구)가 들어 있습니다. 그래서 등록이 빠지면 허가하지 않은 이 도구들이 실행됩니다.
+  5. 원인 수정(앞단)은 격리 작업 8a5b5044의 BC1입니다. 그 작업은 관리 방식 세션을 만들 때부터 엔진이 "정책을 받기 전에는 거부"하는 권한을 두게 합니다(그 작업 브랜치의 `src/hub.ts`). 아직 dev에 없습니다. 이 훅은 그 수정을 대신하지 않고, 등록이 어떤 이유로든 빠질 때의 두 번째 안전망입니다.
+- **고치기 전 재현(확인됨):** 실제 엔진(계약 엔진 `5.1.79-zgw.7`, 매니페스트 패치 적용)에서 관리 방식 에이전트 세션 맥락과 full-access로 세션을 열고 정책을 보내지 않았습니다. 모델이 `write`를 부르자 실행되었습니다(도구 결과 `Successfully wrote to turn.txt`, 파일 생김). 시험 `test/contract/agent-authority-guard.contract.inproc.ts`의 첫 시험과 같은 입력이고, 가드 확장만 싣지 않았습니다. 증거 `.omo/evidence/isolation-hook-474/01-before-fix.raw.txt`.
+- **수정:**
+  - 새 엔진 확장 `host/omo-bridge/agent-authority-guard.ts`(PreToolUse, git-guard와 같은 방식)를 브리지가 맨 앞에 싣습니다(`host/omo-bridge/bridge.ts`). 맨 앞이므로 거부한 호출은 다른 확장의 tool_call 훅에 닿지 않습니다.
+  - 관리 방식 에이전트 세션(`zgw_role=agent`, interactive, `zgw_agent` 있음, `zgw_tool_authority=managed`)에서만 동작합니다. main·작업·옛 방식 에이전트 세션에는 훅을 걸지 않습니다.
+  - 호출마다 엔진 등록부에서 이 세션의 권한 등록을 찾습니다. 살아 있는 등록이면 그대로 통과합니다. 등록이 없으면 `agent_authority_missing`, 회수된 등록이나 알 수 없는 모양이면 `agent_authority_retired`로 거부합니다. 등록부나 세션을 읽지 못하거나 검사 중 오류가 나면 `agent_authority_guard_failed`로 거부합니다(통과로 바뀌지 않음).
+  - 거부할 때마다 브리지 로그(`~/.zigmini/logs/bridge.log`)에 한 줄을 남깁니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`.
+  - 엔진 패치는 없습니다(매니페스트 개정 번호를 쓰지 않음). 새 설정 값이나 운영자가 채울 값은 없습니다.
+- **고친 뒤(확인됨, 같은 입력):** 같은 계약 시험 4개가 통과했습니다(`.omo/evidence/isolation-hook-474/02-after-fix-contract.raw.txt`).
+  - 등록 없음: 모델의 `write`와 엔진 `executeTool`이 `agent_authority_missing`으로 거부되고 파일이 생기지 않으며 로그 한 줄이 남습니다.
+  - 정상: 정책이 `write`를 허가하면 그대로 실행됩니다. 허가가 없는 정책이면 엔진이 이전처럼 보류(`permission_pending`, 확인함 카드 경로)하고 훅은 관여하지 않습니다.
+  - 훅 오류: 등록부 조회가 예외를 내면 `agent_authority_guard_failed`로 거부합니다. 조회가 다시 되면 같은 호출이 실행됩니다.
+  - main 세션: 같은 확장을 싣고 권한이 없어도 도구가 그대로 실행됩니다.
+- **영향 범위:** 관리 방식 등록 에이전트 세션의 모든 도구 호출입니다. 모델의 직접 호출과 엔진 `executeTool`을 시험으로 확인했고, 중첩 호출은 시험하지 않았습니다. 정상 상태(권한 등록됨)에서는 동작이 같습니다. 등록이 빠진 세션은 이전에는 허가 없이 도구를 실행했고, 이제는 모든 도구 호출이 거부됩니다(에이전트는 글로만 답할 수 있음).
+- **관계:** 격리 작업 8a5b5044와 같은 파일을 고치지 않습니다. 그 작업은 `host/omo-bridge/agent-control.ts`, `src/hub.ts`, `src/agent/tool-delivery.ts`, `src/agent/tool-permissions.ts`와 엔진 패치 `omo-5.1.79-agent-isolation-t02`~`t16`을 바꿉니다. 이 작업은 새 파일과 `host/omo-bridge/bridge.ts`의 확장 목록만 바꿉니다(그 작업은 `bridge.ts`를 바꾸지 않음, `git diff --stat origin/dev...feat/agent-isolation-8a5b5044-w3-t17`).
+- **담당 / 예정 버전 / 상태:** 작업 `76206a54` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev `76bbe48a`), 시험 `test/unit/agent-authority-guard.test.ts`, `test/contract/agent-authority-guard.contract.test.ts`, 뮤테이션 `test/mutation/agent-authority-guard.test.ts`, 증거 `.omo/evidence/isolation-hook-474/`.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
