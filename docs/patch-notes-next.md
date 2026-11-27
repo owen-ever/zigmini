@@ -869,6 +869,7 @@
 - **영향 범위(추정):** 이 시험이 실패하면 test:all이 실패해 dev 머지가 늦어집니다. 제품 영향은 확인되지 않았습니다.
 - **고칠 방향 후보:** 같은 파일을 단독으로 돌려 재현하고, 실패할 때 시험 게이트웨이 로그에서 연결을 끊은 쪽과 이유를 확인합니다. 시간 민감 목록에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **다시 발생(확인됨, 2026-11-28 KST 작업 76206a54):** 최종 test:all(`1aee8e74`)의 contract 공유 묶음에서 `test/contract/diagrams.contract.test.ts`의 "separate live gateway has no delivered source and rejects the first gateway device"가 같은 오류(`ECONNRESET`, `/api/commands?conv=main`, `test/fixtures/inbox-server.ts:392`)로 실패했습니다. 같은 파일을 test:all과 같은 `ZGW_OMO_BIN`으로 따로 돌리면 18개 모두 통과했습니다(`.omo/evidence/isolation-hook-474/16-diagrams-contract-alone-1aee8e74.summary.txt`). turn-stats만의 문제가 아니라 공유 묶음에서 시험 게이트웨이를 띄우는 시험이면 생길 수 있습니다(추정).
 - **근거:** 작업 `665a4559`의 test:all 5회차 로그(커밋하지 않음), `test/fixtures/inbox-server.ts:357-368`, `test/contract/turn-stats.contract.test.ts:23`, `git log -2 origin/dev -- test/fixtures/inbox-server.ts`(`a2facc5f`).
 
 ### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
@@ -3173,7 +3174,7 @@
   - 한 프로세스 엔진 시험 4개 통과: 허가가 없는 정책이면 엔진이 이전처럼 보류(`permission_pending`, 확인함 카드 경로)하고 훅은 관여하지 않습니다. 등록부 조회가 예외를 내면 `agent_authority_guard_failed`로 거부하고, 조회가 다시 되면 같은 호출이 실행됩니다.
   - 첨부 시나리오(attachment-flow 9개, Q06·J01 포함)가 권한 패치를 더한 시험 엔진에서 모두 통과했습니다(`12-attachment-flow-with-authority.raw.txt`). 가드 거부 줄과 권한 전달 실패 줄은 없었습니다.
   - J01-isolation, J01-traversal은 관리 방식 에이전트의 `read`가 지식 폴더 밖 경로에서 `agent-control`의 경로 검사로 거부되는지 봅니다. 권한이 있는 엔진에서는 `read` 허가가 없으면 엔진이 그 호출을 먼저 보류하므로, 시험이 운영과 같은 owner 추가 경로(`POST /api/agents/:id/tool-permissions/grant`)로 `read`를 허가한 뒤 확인하게 고쳤습니다(`test/fixtures/attachments/runtime/scenarios.ts` `grantRead`). 단언은 바꾸지 않았습니다.
-- **시험(확인됨):** 단위 `agent-authority-guard` 5개와 `engine-boundary` 2개 통과, `tsc` 0. 한 프로세스 엔진 계약 4개 통과(`13-…`). 실제 브리지 계약 3개 통과(`07-…`). 뮤테이션 감시 시험 5개(새 시험 12개 중 42%), 새 무작위 시드 세 번: 117726182, 1956543495, 187279377, 각 20/20 잡음, 살아남은 변이 없음(`mutation/`). test:all 결과는 dev 머지 보고에 씁니다.
+- **시험(확인됨):** 단위 `agent-authority-guard` 5개와 `engine-boundary` 2개 통과, `tsc` 0. 한 프로세스 엔진 계약 4개 통과(`13-…`). 실제 브리지 계약 3개 통과(`07-…`). 뮤테이션 감시 시험 5개(새 시험 12개 중 42%), 새 무작위 시드 세 번: 117726182, 1956543495, 187279377, 각 20/20 잡음, 살아남은 변이 없음(`mutation/`). 최종 test:all(`1aee8e74`, 작업 브랜치에 origin/dev `db2c7d6a`를 합친 트리): unit 묶음 모두 통과, 개인정보 검사(추적 파일, 모든 Git 객체, npm 묶음) 통과, 트리 검사 깨끗함. contract 묶음에서 1개만 실패했고, 이것은 기존 버그 456(시험 게이트웨이 시작 중 `/api/commands` ECONNRESET)입니다. 같은 파일을 따로 돌리면 18개 모두 통과했습니다(`15-…`, `16-…`). 그 뒤 dev의 문서 변경(`3941939d`)을 합친 커밋은 `zigmini merge-check`가 문서만 바뀜(종료 0)으로 판정했습니다.
 - **영향 범위:** 관리 방식 등록 에이전트 세션의 모든 도구 호출입니다. 모델의 직접 호출과 엔진 `executeTool`을 시험으로 확인했고, 중첩 호출은 시험하지 않았습니다. 정상 상태(권한 등록됨)에서는 동작이 같습니다. 등록이 빠진 세션은 이전에는 허가 없이 도구를 실행했고, 이제는 모든 도구 호출이 거부됩니다(에이전트는 글로만 답할 수 있음).
 - **관계:** 격리 작업 8a5b5044와 같은 파일을 고치지 않습니다. 그 작업은 `host/omo-bridge/agent-control.ts`, `src/hub.ts`, `src/agent/tool-delivery.ts`, `src/agent/tool-permissions.ts`와 엔진 패치 `omo-5.1.79-agent-isolation-t02`~`t16`을 바꿉니다. 이 작업은 새 파일과 `host/omo-bridge/bridge.ts`의 확장 목록만 바꿉니다(그 작업은 `bridge.ts`를 바꾸지 않음, `git diff --stat origin/dev...feat/agent-isolation-8a5b5044-w3-t17`).
 - **담당 / 예정 버전 / 상태:** 작업 `76206a54` / 다음 배포 / 수정 완료·배포 대기.

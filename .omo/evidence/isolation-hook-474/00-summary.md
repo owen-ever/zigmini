@@ -20,5 +20,7 @@ All runs used a clean environment (env -i HOME PATH USER LOGNAME SHELL TMPDIR LA
 | 14-attachment-candidate-build.raw.txt | bun test/fixtures/attachments/engine/candidate.ts with the authority patch added (operator decision) | built, manifest sha 4be00e82... |
 | 12-attachment-flow-with-authority.raw.txt | attachment-flow on the new candidate, J01 helper grants read through the owner route | 9 pass |
 | 13-inproc-contract-after-placement-fix.raw.txt | in-process guard contract after the placement fix | 4 pass |
+| 15-test-all-1aee8e74.summary.txt | final test:all on 1aee8e74 (3f97b732 + origin/dev db2c7d6a), output outside the worktree | unit pass; privacy checks pass; TREE_CHECK clean; contract 1 fail = known bug 456 ECONNRESET (diagrams "separate live gateway") |
+| 16-diagrams-contract-alone-1aee8e74.summary.txt | that diagrams file alone with the contract engine as ZGW_OMO_BIN, on f98cdea8 (docs-only merge of origin/dev 3941939d) | 18 pass |
 
 The scratch copy was removed after the run; it differed from the committed contract only in the extension argument and one log line.
