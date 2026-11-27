@@ -982,7 +982,8 @@
   3. 첨부 엔진 후보 캐시(`test/fixtures/attachments/engine/candidate.ts`, 약 1.1GiB)는 실행 사이에 다시 쓰는 캐시입니다. 1의 실행 폴더에 두면 매번 다시 만들어지므로, contract 엔진과 같은 캐시 폴더(`defaultCacheRoot()`, 버그 449)로 옮겼습니다.
   - 이미 `$TMPDIR`에 남은 폴더는 지우지 않았습니다(운영자가 따로 정함).
 - **영향 범위:** 시험을 돌리는 맥의 디스크입니다(dev 머지 전 test:all, 작업이 직접 돌리는 `bun test`). 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 `433015ae` / 다음 배포 / 수정 중.
+- **검증(작업 `433015ae`):** 커밋 `2683e849`의 test:all을 빈 TMPDIR로 돌렸습니다. tsc·unit 통과, `/tmp/zgw-a433/`와 `/tmp/zgw-test-*`에 남은 항목 0개(고치기 전 432개). contract의 기존 실패 14건(버그 471)은 엔진 사본이 다시 생긴 뒤 같은 커밋의 contract 재실행에서 모두 통과했습니다. 뮤테이션: test-split 변이 후보 63개 전체 죽음(시드 812425410) 등(`.omo/evidence/test-tmpdir-leftovers-433015ae/`).
+- **담당 / 예정 버전 / 상태:** 작업 `433015ae` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄, `git log -S` 결과 `d82723aa`, 운영자 조사 문서 3-1.
 
 ### 471. 도구 권한(294) contract 시험이 설치된 옛 엔진 `~/.zigmini/omo/5.1.51-zgw.4`을 복사해 쓰므로, 그 사본이 없는 맥에서 test:all이 실패함
@@ -991,6 +992,7 @@
 - **증상(확인됨):** contract 함께 실행에서 14건이 실패합니다. 오류는 `engine_clone_failed:cp: ~/.zigmini/omo/5.1.51-zgw.4: No such file or directory`와 `agent_eval_engine_missing`입니다. 파일은 `agent-tool-engine`, `agent-tool-migration`, `agent-tool-races`, `agent-tool-resume`, `agent-tool-isolation`, Aside 권한(D1/D2, tool unit), 협업(F3-D2, F4-1, Q-07) contract 시험입니다.
 - **원인(확인됨, 코드 흐름):** `test/fixtures/agent-tool-engine.ts:23`의 `ENGINE_SOURCE`는 `AGENT_TOOL_ENGINE_SOURCE`가 없으면 설치된 게이트웨이의 `~/.zigmini/omo/5.1.51-zgw.4`입니다. `buildEngineClone`(`:43-45`)이 그 폴더를 `cp -cR`로 복사합니다. 2026-11-27 13:27 KST에 디스크 정리로 `~/.zigmini/omo`의 옛 엔진 사본을 지웠고(운영자 조사 문서 4절), 지금 그 폴더에는 `5.1.79-zgw.3`과 `5.1.79-zgw.6`만 있습니다. 그래서 시험이 엔진을 만들지 못합니다. 시험이 저장소가 아닌 설치본 폴더에 기대는 것이 근본 원인입니다. 다른 맥이나 CI처럼 그 사본이 없는 곳에서도 같은 실패가 납니다.
 - **영향 범위:** 이 맥에서 모든 작업의 dev 머지 전 test:all입니다. 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
+- **지금 상태(확인됨):** 같은 날 15:18:05 KST에 `~/.zigmini/omo/5.1.51-zgw.4`가 다시 생겼습니다(만든 주체는 확인하지 않음). 그 뒤 작업 `433015ae`의 contract 재실행에서 14건이 모두 통과했습니다. 시험이 설치본 폴더에 기대는 원인은 그대로라, 그 사본을 다시 지우면 같은 실패가 납니다.
 - **고칠 방향 후보:** 시험이 기준 엔진을 저장소 패치로 직접 만들게 합니다(첨부 엔진 후보 `test/fixtures/attachments/engine/candidate.ts`나 contract 엔진 `test/fixtures/contract-engine.ts`처럼 캐시 폴더에 만듦). 설치본 사본을 다시 만드는 것은 증상만 막습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/fixtures/agent-tool-engine.ts:23`, `:43-45`, `test/contract/agent-tool-isolation.contract.test.ts:14`(같은 기본 경로를 `engineRoot`로 씀), `host/omo-bridge/agent-execution.ts:136`, 작업 `433015ae`의 기준 test:all 로그(저장소 밖 임시 로그).
