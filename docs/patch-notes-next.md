@@ -272,7 +272,8 @@
 | 461 | [engine-5179 변이 시험 두 개의 원본 대조 실행이 한도 3초 근처라 맥 부하에 따라 `mutation_control_slow`로 실패함](#461-engine-5179-변이-시험-두-개의-원본-대조-실행이-한도-3초-근처라-맥-부하에-따라-mutation_control_slow로-실패함) | 미착수 | 미정 | 미배정 |
 | 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 미착수 | 미정 | 미배정 |
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
-| 475 | [머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄](#475-머지-알림이-마지막-명령인-작업이-자기-감시를-기다리며-쉬면-게이트웨이가-보고-없이-멈춤-경고failed를-보냄) | 미착수 | 미정 | 미배정 |
+| 475 | [머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄](#475-머지-알림이-마지막-명령인-작업이-자기-감시를-기다리며-쉬면-게이트웨이가-보고-없이-멈춤-경고failed를-보냄) | 수정 완료·배포 대기 | 미정 | 작업 26195b47 |
+| 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1111,6 +1112,21 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
 
+### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
+
+- **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** 계약 시험 `test/contract/agent-collaboration-tool-permission.contract.test.ts`의 Q-07이 시험을 시작하기 전에 `engine_clone_failed:cp: …/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/@code-yeongyu/senpi/dist/e1a-guard-<uuid>: No such file or directory`로 실패했습니다. 같은 실행의 다른 계약 시험 322개는 통과했습니다. 기록: `.omo/evidence/bug475-26195b47/test-all.raw.txt`.
+- **원인(코드 흐름은 확인됨, 겹친 프로세스는 추정):**
+  1. `test/fixtures/engine/compaction-original/lab.ts`의 `loadLab`은 공용 계약 엔진 캐시(`engineRoots().candidate`)의 `senpi/dist` 안에 `e1a-guard-<uuid>` 폴더를 만들고, 그 프로세스가 끝날 때 지웁니다(`:101-103`). 쓰는 곳은 `test/unit/engine-compaction-original*.guards.ts`와 그 뮤테이션 시험입니다.
+  2. `test/fixtures/agent-tool-engine.ts:43`의 `buildEngineClone`은 같은 캐시 전체를 `cp -cR`로 복사합니다. 복사 도중에 다른 프로세스가 그 폴더를 지우면 `cp`가 실패합니다.
+  3. 공용 캐시는 이 맥의 모든 작업이 함께 씁니다. 실패 시각에 다른 작업의 `test:all`(3b1ff69b, 약 01:56 KST 시작)과 8a5b5044의 계약 시험이 돌고 있었습니다(`ps`). 3b1ff69b의 단위 시험 단계가 폴더를 만들고 지운 것으로 추정합니다. 프로세스까지는 입증하지 않았습니다.
+- **영향 범위:** 이 맥에서 두 작업 이상이 무거운 시험을 함께 돌릴 때입니다(시험 슬롯 상한 2). `buildEngineClone`을 쓰는 계약 시험(294 도구 권한, 협업 Q-07 등)이 이번 수정과 관계없이 실패하고, 그 작업은 dev에 머지하려고 `test:all`을 다시 돌려야 합니다. 운영 게이트웨이에는 영향이 없습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. `loadLab`이 공용 캐시가 아니라 시험 자신의 임시 폴더(또는 그 시험용 엔진 복사본)에 바꾼 파일을 둡니다. 공용 캐시는 읽기만 합니다(`buildEngineClone`의 주석 "`source` is only read"와 같은 규칙).
+  2. `buildEngineClone`이 `e1a-guard-*`를 빼고 복사합니다. 이것은 1이 없으면 증상만 막는 방법입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. `.omo/evidence/bug475-26195b47/test-all.raw.txt`(Q-07 실패 줄, `TEST_SPLIT result shared=108 alone=3 failed=shared`).
+
 ### 475. 머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄
 
 - **발견:** 2026-11-27 KST, main이 작업 76206a54(운영 게이트웨이 1.4.0-beta)에서 발견했습니다. 조사는 작업 ac4383cd가 했습니다. 운영자는 아직 모릅니다.
@@ -1136,7 +1152,31 @@
   1. 상태 정리의 `collect`가 마지막 명령을 고를 때 머지 알림을 빼고, 작업 감시자(`src/work-watch.ts:222`)와 같은 규칙을 씁니다. 원인 1을 고칩니다.
   2. `sessionWaiting`이 lifecycle 상태 이름만 보지 않고, 엔진이 주는 `waitingOn.children`·`waitingOn.background`도 봅니다. 사람 대기와 백그라운드 대기가 함께 있으면 "작업이 계속 돎"으로 봅니다. `get_state`가 `waitingOn`을 주는지는 확인하지 않았습니다(세션 기록에는 있음). 원인 2의 게이트웨이 쪽을 고칩니다.
   3. 엔진의 `calledAskUser` 판정을 "아직 답이 없는 질문"으로 좁힙니다. 엔진 패치(`host/omo-check/patches/`)나 OMO 상류 보고가 필요합니다. 원인 2의 엔진 쪽을 고칩니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **결정(2026-11-28 00:0x KST, 운영자, 확인함 질문 dda03b52):** 후보 1과 2를 지금 고칩니다. 후보 3(엔진 패치)은 하지 않습니다.
+- **수정(작업 26195b47, `src/work.ts`):**
+  1. 상태 정리의 `collect`가 마지막 명령을 고를 때 머지 알림을 뺍니다(`commands.filter((c) => !isMergeNotice(c.payload)).at(-1)`). 작업 감시자 `judge`와 같은 판정 함수 `isMergeNotice`를 씁니다. 보고 확인은 "고른 명령의 seq 이상에 작업 보고가 있음"입니다. 고른 명령 뒤에는 머지 알림만 있으므로, 알림 seq로 보낸 보고도 그 명령의 답으로 봅니다. 저장소의 `current` 규칙(`src/store.ts` 보고 최신 판정)과 같습니다. 이 규칙이 없으면 알림 seq로 보고한 작업에 새 오경보가 납니다. `blockedBy`(A4)는 그대로 모든 명령을 봅니다. 전송 순서에는 알림도 있기 때문입니다.
+  2. `sessionWaiting`이 lifecycle 상태 이름과 함께 엔진의 `waitingOn`을 읽습니다. 상태가 `waiting_human`이고, 열린 질문(`pendingQuestions`)과 대화상자(`pendingDialogs`)가 없고, `waitingOn.children > 0`이거나 `waitingOn.background`에 `activeCount > 0`인 출처가 있으면 "대기 중(계속 돎)"으로 봅니다. 열린 질문이 있으면 지금처럼 사람 대기로 둡니다(아래 (e)). `paused`·`held`는 보류가 대기보다 앞서므로 바꾸지 않습니다.
+- **엔진이 `waitingOn`을 주는지(확인됨, 코드 흐름과 실제 엔진):** `get_state`는 `buildRpcSessionState`(`@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js`)에서 `lifecycle: observeLifecycle(session.lifecycle)`를 줍니다. `session.lifecycle`은 원장 스냅숏이고(`core/agent-session.js:6854-6856`), 원장은 `waitingOn: input.waits`를 넣습니다(`core/lifecycle-ledger.js:160`). 실제 엔진(계약 시험 엔진 `5.1.79-zgw.7`)에서도 확인했습니다. 계약 시험 `test/contract/session-waiting-human-background.contract.test.ts`(가짜 모델 `test/fixtures/waiting-human-background-model.ts`)는 답이 온 `ask_user_question` 뒤 터미널 감시를 띄우고 차례를 끝냅니다. 그때 `get_state`는 `waiting_human`, 합성 대기 `question:<run>:1`, `waitingOn.background`의 `terminal-monitors` 활성 1, 빈 `pendingQuestions`를 줍니다. 사고 기록과 같은 모양입니다.
+- **고치기 전/후(확인됨, 같은 입력 순서):** 단위 시험은 `test/unit/reconcile-work.guards.ts`의 bug-475 감시 시험 4개(WorkRouter + 실제 Store + 가짜 엔진)입니다. 고치기 전 결과는 origin/dev `db2c7d6a`의 `src`로 돌렸습니다.
+
+  | 사례 | 고치기 전 | 고친 뒤 |
+  | --- | --- | --- |
+  | (a) 알림이 마지막, `waiting_human` + 감시 살아 있음, seq 1 보고 | `unknown`/`runtime_not_running`, 경고 A2(seq 2, `failed`) | `running` 유지, 경고 없음 |
+  | (b) 알림이 마지막, `done`, seq 1 보고 | 경고 A2(seq 2) | 경고 없음 |
+  | (b) 알림이 마지막, `done`, 보고 없음 | 경고 A2(seq 2, 알림) | 경고 A2(seq 1, 실제 명령) |
+  | (b) 알림이 마지막, `done`, 알림 seq로 보고 | 경고 없음 | 경고 없음 |
+  | (c) 알림 없음, `waiting_human` + 감시 또는 하위 작업 | `unknown`/`runtime_not_running`(보고 없으면 경고 A2) | `running`(`session_waiting`), 경고 없음 |
+  | (d) 깨울 것 없음(`done`, 합성 대기만, 활성 0, `paused`·`held` + 대기), 보고 없음 | `unknown`, 경고 A2(seq 1) | 같음 |
+  | (e) 답이 안 온 질문 + 감시 | `unknown`, 경고 없음(열린 결정) | 같음 |
+  | `sessionWaiting`(`waiting_human` + 살아 있는 대기) | 거짓 | 참 |
+  | 실제 엔진: 답이 온 질문 뒤 감시 | `sessionWaiting` 거짓 | 참 |
+  | 실제 엔진: 열린 질문 + 감시 | 거짓 | 거짓 |
+
+- **같은 원인의 다른 경로(고치지 않음, 기록 후보):** 머지 알림 말고 다른 알림 종류는 없습니다(`src/merge/notice.ts`).
+  1. 작업 감시자 `judge`(`src/work-watch.ts`)는 보고를 고른 명령의 seq와 정확히 같을 때만 셉니다. 알림 seq로 보낸 보고는 세지 않아, 보고 요청(`stopped_without_report`)을 보낼 수 있습니다. 경고(`failed`)는 아닙니다.
+  2. 작업 감시자의 `alert`·`requestStatus`(`src/work-watch.ts`)는 경고·요청 키와 seq를 `listWorkCommands().at(-1)`로 정합니다. 알림이 마지막이면 판정한 명령이 아니라 알림 seq에 붙습니다.
+  3. 오래 멈춘 작업 확인(버그 335, `src/housekeeping/reconcile/stall.ts`)은 세션 기록의 lifecycle만 보고 `waiting_human`을 "끝남"으로 봅니다(`src/engine/session-record.ts` `LIFECYCLE_ENDED`). 감시가 살아 있어도 하루 동안 세션 활동이 없으면 S1로 닫을 수 있습니다. 세션 기록에도 `waitingOn`이 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 26195b47 / 미정 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄. 작업 76206a54의 세션 기록 1569~1600행(23:40:40~23:41:59 KST). main이 본 경고 기록(23:41:22 KST). 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `session-lifecycle-reducer.js`, `session-lifecycle.js:309-356`, `turn-end-liveness-report.js:37-38`, `todo-owed-backstop.js`(`calledAskUser`).
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함

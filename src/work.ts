@@ -33,8 +33,11 @@ type State = {
 	/** The session's open select, confirm, input and editor dialogs (bug 453); absent on an engine that does not list them. */
 	pendingDialogs?: OmoEvent[];
 	originalInputProtectionVersion?: unknown;
-	/** The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...). */
-	lifecycle?: { state?: unknown } | null;
+	/**
+	 * The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...) and what it waits
+	 * on (`waitingOn`: `children` count, `background` sources with their `activeCount`, `human` requests).
+	 */
+	lifecycle?: { state?: unknown; waitingOn?: unknown } | null;
 	/** The engine's ledger of answered UI requests, newest 64 (bug 426). */
 	answeredUiRequests?: unknown;
 	/** Improvement 349: the model (`{ provider, id }`) and thinking level the engine applies to the session now. */
@@ -47,7 +50,16 @@ type State = {
  */
 export function sessionWaiting(state: State): boolean {
 	const lifecycle = state.lifecycle?.state;
-	return lifecycle === "waiting_children" || lifecycle === "waiting_background";
+	if (lifecycle === "waiting_children" || lifecycle === "waiting_background") return true;
+	// Bug 475: the engine ranks a person's wait above child and background waits, and a turn of a run that called ask_user_question
+	// ends in a question wait even after the answer came. With no question or dialog open, the run still goes on while the child
+	// tasks or background work it names are live.
+	return lifecycle === "waiting_human" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);
+}
+function liveWaits(waitingOn: unknown): boolean {
+	if (!record(waitingOn)) return false;
+	return (typeof waitingOn.children === "number" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&
+		waitingOn.background.some((source) => record(source) && typeof source.activeCount === "number" && source.activeCount > 0));
 }
 export function dialogReceipts(value: unknown): { uiRequestId: string; answerId?: string }[] {
 	if (!Array.isArray(value)) return [];
@@ -1278,18 +1290,20 @@ export class WorkRouter {
 		const work = this.store.getWork(workId);
 		if (!work) return null;
 		const commands = this.store.listWorkCommands(workId);
-		const latest = commands.at(-1);
+		// Bug 475: a merge notice (work 3680071a) asks for no report, so the command a work answers is the one before it, as the work
+		// watcher judges. A report on a later notice's seq answers that command too, as the store's `current` rule reads it.
+		const latest = commands.filter((c) => !isMergeNotice(c.payload)).at(-1);
+		const reported = this.store.listWorkUpdates(workId)
+			.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);
 		const state = this.lastState.get(workId);
 		const inSession = (id: string) => state ? state.matched.has(id) : null;
-		const reported = new Set(this.store.listWorkUpdates(workId)
-			.filter((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher")).map((u) => u.commandSeq));
 		const blocked = latest?.delivery === "pending" ? commands.filter((c) => c.seq < latest.seq && c.delivery === "unknown").at(-1) : undefined;
 		const refused = this.refused.get(workId);
 		return {
 			status: work.status,
 			latest: latest ? {
 				id: latest.id, seq: latest.seq, kind: latest.kind, delivery: latest.delivery, error: latest.error, createdAt: latest.createdAt, acceptedAt: latest.acceptedAt,
-				admissionFailed: this.admissionFailed.get(workId)?.has(latest.id) ?? false, inSession: inSession(latest.id), reported: reported.has(latest.seq),
+				admissionFailed: this.admissionFailed.get(workId)?.has(latest.id) ?? false, inSession: inSession(latest.id), reported,
 			} : null,
 			blockedBy: blocked ? { id: blocked.id, seq: blocked.seq, delivery: blocked.delivery, inSession: inSession(blocked.id) } : null,
 			omoReady: this.ready,

@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/housekeeping-guards.test.ts:
+(pass) guard (unmutated) reconcileWork: bug-475-a-merge-notice-is-not-the-command-a-quiet-work-answers [55.48ms]
+(pass) guard (unmutated) reconcileWork: bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running [140.43ms]
+(pass) guard (unmutated) reconcileWork: bug-475-an-open-question-is-not-hidden-by-live-background-work [21.61ms]
+(pass) guard (unmutated) reconcileWork: bug-475-session-waiting-reads-the-engine-waits [0.17ms]
+
+ 4 pass
+ 77 filtered out
+ 0 fail
+Ran 4 tests across 1 file. [241.00ms]
