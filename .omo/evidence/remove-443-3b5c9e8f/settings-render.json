@@ -1,0 +1,34 @@
+{
+  "engine": "Aside CLI aside repl (own background tabs, closed after)",
+  "gateways": {
+    "before": "worktree at db2c7d6a, isolated home, port 18943",
+    "after": "branch HEAD ce767595, isolated home, port 18944"
+  },
+  "result": {
+    "before": {
+      "bugFixSwitch": true,
+      "switchesInMainGroup": [
+        "toggle-main-goal",
+        "toggle-bug-fix-schedule"
+      ],
+      "labels": [
+        "Automatic continuation (goal)",
+        "Scheduled bug fixes"
+      ]
+    },
+    "after": {
+      "bugFixSwitch": false,
+      "switchesInMainGroup": [
+        "toggle-main-goal"
+      ],
+      "labels": [
+        "Automatic continuation (goal)"
+      ]
+    }
+  },
+  "api": {
+    "before": 200,
+    "after": 404
+  },
+  "screenshots": "kept outside the repository (they show the isolated home path and the account name)"
+}
