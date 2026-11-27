@@ -5,7 +5,8 @@ import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, type 
 import { MUTATION_REGIONS as GATEWAY_REGIONS } from "../unit/work-model.guards.ts";
 import { MUTATION_REGIONS as WEB_REGIONS } from "../unit/work-model-web.guards.ts";
 
-// Improvement 349 (work 5e0ea718): the work model record (store, router, board) and the web card's model line.
+// Improvement 349 (work 5e0ea718), work 3b1ff69b: the work model record (store, router, board), the sub-task models the
+// watcher keeps, and the web card's model lines.
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
 const GATEWAY: GuardSpec = { module: join(import.meta.dir, "../unit/work-model.guards.ts") };
@@ -62,7 +63,7 @@ test("work model guard tests kill a seeded sample of model record and web card m
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-model-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "improvement 349: work model record and web card", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "improvement 349 and work 3b1ff69b: work model record, sub-task models and web card", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

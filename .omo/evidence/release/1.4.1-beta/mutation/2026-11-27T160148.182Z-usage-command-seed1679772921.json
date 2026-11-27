@@ -1,0 +1,187 @@
+{
+  "target": "Todo 25 and bug 433 /usage command (src/usage.ts)",
+  "seed": 1679772921,
+  "count": 16,
+  "candidates": 97,
+  "excluded": {},
+  "ms": 3773,
+  "results": [
+    {
+      "id": "src/usage.ts#number-shift#2#if (kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";",
+      "file": "src/usage.ts",
+      "line": 332,
+      "operator": "number-shift",
+      "before": "\tif (kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";",
+      "after": "\tif (kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-21\";",
+      "killedBy": "provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 365,
+      "operator": "logical-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error || (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id);",
+      "file": "src/usage.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\t\treturn text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id);",
+      "after": "",
+      "killedBy": "provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (!win || seconds === null) continue;",
+      "file": "src/usage.ts",
+      "line": 269,
+      "operator": "logical-flip",
+      "before": "\t\tif (!win || seconds === null) continue;",
+      "after": "\t\tif (!win && seconds === null) continue;",
+      "killedBy": "codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#pinned: text(entry.pinned) === name,",
+      "file": "src/usage.ts",
+      "line": 155,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tpinned: text(entry.pinned) === name,",
+      "after": "\t\t\t\tpinned: text(entry.pinned) !== name,",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "file": "src/usage.ts",
+      "line": 351,
+      "operator": "statement-deletion",
+      "before": "\tif (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/usage.ts#logical-flip#1#const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "file": "src/usage.ts",
+      "line": 250,
+      "operator": "logical-flip",
+      "before": "\t\tconst label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "after": "\t\tconst label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" || model ? `7d ${model.toLowerCase()}` : null;",
+      "killedBy": "claude-windows-from-limits-or-fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/usage.ts#logical-flip#1#const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "file": "src/usage.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "after": "\t\t\tconst cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) || agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "killedBy": "claude-cli-account-reads-its-own-keychain-item: The \"paths[2]\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 353,
+      "operator": "relational-flip",
+      "before": "\tif (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (expires !== null && expires < now) return { ...base, status: \"expired\" };",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "file": "src/usage.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "after": "\t\t\tconst cliDir = dirId !== null || CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "killedBy": "claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 382,
+      "operator": "equality-flip",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "\t\treturn at !== undefined ? row : { ...row, lastUsedAt: at };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },",
+      "file": "src/usage.ts",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tcredential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },",
+      "after": "\t\t\t\tcredential: cliDir === null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'configDir.normalize')",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (row.status === \"ok\" || row.status === \"limited\") {",
+      "file": "src/usage.ts",
+      "line": 403,
+      "operator": "equality-flip",
+      "before": "\t\tif (row.status === \"ok\" || row.status === \"limited\") {",
+      "after": "\t\tif (row.status === \"ok\" || row.status !== \"limited\") {",
+      "killedBy": "rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!response.ok) return { ...base, status: response.status === 429 ? \"limited\" : \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "file": "src/usage.ts",
+      "line": 361,
+      "operator": "negation-removal",
+      "before": "\t\tif (!response.ok) return { ...base, status: response.status === 429 ? \"limited\" : \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "after": "\t\tif (response.ok) return { ...base, status: response.status === 429 ? \"limited\" : \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/usage.ts#logical-flip#1#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 365,
+      "operator": "logical-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" && error.name === \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (\"missing\" in auth) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.emptyAuth)}`;",
+      "file": "src/usage.ts",
+      "line": 433,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"missing\" in auth) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.emptyAuth)}`;",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: false == true",
+      "verdict": "killed",
+      "ms": 140
+    }
+  ],
+  "survivors": []
+}

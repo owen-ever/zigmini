@@ -1,0 +1,40 @@
+{
+ "slots": [
+  {
+   "title": "지금 진행 중인 작업",
+   "state": "waiting",
+   "model": "fake-1",
+   "tl": "high",
+   "childModels": [
+    {
+     "provider": "fake",
+     "id": "fake-2",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "title": "대체 모델을 거친 작업",
+   "state": "completed",
+   "model": "claude-opus-5-5",
+   "tl": "high",
+   "currentModel": [
+    "claude-opus-5-5",
+    "medium"
+   ]
+  },
+  {
+   "title": "Astra로 맡긴 작업",
+   "state": "completed",
+   "model": "gpt-6.2-astra",
+   "tl": "xhigh"
+  },
+  {
+   "title": "기록 전에 시작한 작업",
+   "state": "completed"
+  },
+  null,
+  null
+ ],
+ "historyRouteStatus": 404
+}

@@ -1,6 +1,5 @@
 package dev.zigmini.app
 
-import dev.zigmini.core.WorkModelEntry
 import dev.zigmini.core.WorkStatus
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertTrue
@@ -14,34 +13,32 @@ import java.lang.reflect.InvocationTargetException
 import kotlin.random.Random
 
 class WorkModelMutationTest {
-    // Improvement 349: target protocol keys and reason tokens in the compiled Kotlin, not the test inputs.
+    // Mutate protocol keys in the compiled Kotlin, not the test inputs.
     private val sites = mapOf(
-        "workStatusItemOf" to setOf("model"),
+        "workStatusItemOf" to setOf("model", "currentModel", "childModels"),
         "workModelOf" to setOf("provider", "id", "thinkingLevel", "at"),
-        "workModelHistoryOf" to setOf("id", "models", "reason", "start", "fallback", "fallback_revert", "changed"),
+        "childModelsOf" to setOf("provider", "id", "count"),
     )
     private val mutator = CodeMutator("dev.zigmini.core.WorkStatusKt", { it in sites }, emptyMap())
 
     @Test(timeout = 5000)
-    fun workCardsRejectModelFieldMutants() = checkMutants("current", setOf("workStatusItemOf", "workModelOf")) { target ->
+    fun workCardsRejectModelFieldMutants() = checkMutants("assigned", setOf("workStatusItemOf", "workModelOf"),
+        keys = setOf("model", "provider", "id", "thinkingLevel", "at"),
+    ) { target -> guardAssignedModel(statusParser(target)) }
+
+    @Test(timeout = 5000)
+    fun workCardsRejectCurrentModelKeyMutants() = checkMutants("current", setOf("workStatusItemOf"),
+        keys = setOf("currentModel"),
+    ) { target -> guardWorkCurrentModel(statusParser(target)) }
+
+    @Test(timeout = 5000)
+    fun workCardsRejectChildModelKeyMutants() = checkMutants("children", setOf("workStatusItemOf", "childModelsOf"),
+        keys = setOf("childModels", "provider", "id", "count"),
+    ) { target -> guardChildModels(statusParser(target)) }
+
+    private fun statusParser(target: Class<*>): (JsonElement) -> WorkStatus? {
         val method = target.getDeclaredMethod("workStatusOf", JsonElement::class.java)
-        guardCurrentModel { method.invoke(null, it) as WorkStatus? }
-    }
-
-    @Test(timeout = 5000)
-    fun historyRejectsReasonTokenMutants() = checkMutants("reasons", setOf("workModelHistoryOf"),
-        keys = setOf("reason", "start", "fallback", "fallback_revert", "changed"),
-    ) { target -> guardHistoryReasons(historyParser(target)) }
-
-    @Test(timeout = 5000)
-    fun historyRejectsEnvelopeFieldMutants() = checkMutants("response", setOf("workModelHistoryOf"),
-        keys = setOf("id", "models"),
-    ) { target -> guardHistoryResponse(historyParser(target)) }
-
-    private fun historyParser(target: Class<*>): (JsonElement, String) -> List<WorkModelEntry>? {
-        val method = target.getDeclaredMethod("workModelHistoryOf", JsonElement::class.java, String::class.java)
-        @Suppress("UNCHECKED_CAST")
-        return { json, id -> method.invoke(null, json, id) as List<WorkModelEntry>? }
+        return { json -> method.invoke(null, json) as WorkStatus? }
     }
 
     private fun checkMutants(
@@ -57,7 +54,7 @@ class WorkModelMutationTest {
         val candidates = node.methods.filter { it.name in methods }.flatMap { method ->
             method.instructions.toArray().withIndex().mapNotNull { (index, insn) ->
                 val token = (insn as? LdcInsnNode)?.cst as? String ?: return@mapNotNull null
-                if (token !in (keys ?: sites.getValue(method.name))) return@mapNotNull null
+                if (token !in sites.getValue(method.name) || (keys != null && token !in keys)) return@mapNotNull null
                 val next = insn.next as? MethodInsnNode
                 if (next?.owner == "kotlin/jvm/internal/Intrinsics" && next.name == "checkNotNullParameter") {
                     // Kotlin emits a second "id" for parameter diagnostics. It is not a wire key.

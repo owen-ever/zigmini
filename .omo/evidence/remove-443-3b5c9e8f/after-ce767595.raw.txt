@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- bun test "test/contract/zz-scratch-443.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-scratch-443.contract.test.ts:
+SCRATCH_RESULT {"gatewayInputs":[],"usageAsked":0,"apiStatus":404,"modelCallsWithMarker":0}
+(pass) scratch 443: the day after the Claude 7-day reset with no work, main gets no scheduled instruction [18520.41ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [18.57s]

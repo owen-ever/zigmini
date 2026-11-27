@@ -244,9 +244,16 @@ Each question on a card takes one of two answers: a picked choice or an answer y
 
 ### 2.7 Work status view
 
-The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the model the work runs on (model id and thinking level) and time. An empty slot reads "빈 칸". A work that started before the gateway kept model records shows "No record" instead of a model.
+The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. An empty slot reads "빈 칸". A work that started before the gateway kept model records shows "No record" instead of a model.
 
-- Point at a slot, or focus it with the keyboard, to see the work's full name, its current model and its model history. Each history row shows the time, the model, the thinking level and why the model changed, for example "Work started" or "Switched to a fallback model".
+A second model line shows up only when there is more to tell:
+
+- "now" and a model: the work session moved to another model or thinking level after it started, for example after a fallback.
+- "sub" and models: the work's sub-tasks that are running now, and the model each one runs on. "×2" means two of them run on that model. A sub-task's model leaves the line when the sub-task ends.
+
+For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
+
+- Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
 - Click a finished work's slot to clear it. With the keyboard, focus the slot and press Enter or Space.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.
@@ -362,18 +369,6 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 #### Cleanup (정리)
 
 The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
-
-#### Scheduled bug fixes
-
-The "Scheduled bug fixes" switch is in the "Main conversation" group. It is on by default. While it is on, the gateway does this:
-
-1. Once a day, it reads when the 7-day usage of the Claude default account (`anthropic-subscription`, slot `default`) resets next. It reads it the same way `/usage` does and changes nothing.
-2. On the day after a reset, at 10:00 local time, it checks for unfinished works.
-3. With no unfinished work, it gives main one instruction. Main picks the three most important bugs: first the bugs you called high priority, then by its own judgment (data loss, security or stopped work, then wrong display, then inconvenience). Bugs put off for later count; bugs you said to only record don't. Main starts one work per bug. Each work goes up to the dev merge and doesn't deploy.
-4. While works are unfinished, it checks again every hour. When works still remain at 23:00, it skips that week and posts a notice in main.
-5. When it can't read the usage, it sends nothing and tries again at the next check. After three failures in a row, it posts one notice in main.
-
-Each reset gets the instruction at most once, also after a gateway restart, a new main session or an update. The gateway only gives the instruction; main picks the bugs. Turn the switch off to stop the checks.
 
 #### Voice settings
 
@@ -558,9 +553,9 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
 
-- Each work slot shows the model the work runs on (model id and thinking level), or "No record" for a work that started before the gateway kept model records.
+- Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - Tap a finished slot to clear it.
-- Long press a slot to show the work's name, its current model and its model history (time, model, thinking level and why the model changed).
+- Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.
 
 ### 4.5 Update and download
