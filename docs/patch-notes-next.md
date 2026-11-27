@@ -3036,7 +3036,7 @@
 
   | 항목 | 앞단 검사(파일:줄) | (1) 도구 호출로 나타남 | (2) 훅이 정보를 얻음 | 판정과 이유 |
   | --- | --- | --- | --- | --- |
-  | 도구 권한(개선 294): 관리 방식 에이전트 세션에 엔진 권한이 등록되지 않음 | 엔진 패치 `host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch`(`_checkAgentToolStart`, 등록이 없으면 검사 없이 통과), 등록 `src/hub.ts:4229-4259`(`bindAgentTools`, 실패하면 기록만 함 `:4245-4248`, `:4256-4258`), 관리 방식 세션은 full-access로 열림 `src/hub.ts:4401-4402` | 예(아래 재현) | 예. 엔진 등록부(`Symbol.for("senpi.externalPermissionAuthority")`, 세션 관리자 객체가 키)와 세션 맥락(`zgw_role`, `zgw_agent`, `zgw_tool_authority`)을 같은 엔진 프로세스에서 읽음(실제 엔진 시험으로 확인) | **적용** |
+  | 도구 권한(개선 294): 관리 방식 에이전트 세션에 엔진 권한이 등록되지 않음 | 엔진 패치 `host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch`(`_checkAgentToolStart`, 등록이 없으면 검사 없이 통과), 등록 `src/hub.ts:4229-4259`(`bindAgentTools`, 실패하면 기록만 함 `:4245-4248`, `:4256-4258`), 관리 방식 세션은 full-access로 열림 `src/hub.ts:4401-4402` | 예(아래 재현) | 예. 엔진 등록부(`Symbol.for("senpi.externalPermissionAuthority")`, 세션 관리자 객체가 키)와 세션 맥락(`zgw_role`, `zgw_agent`, `zgw_tool_authority`)을 읽음. 단, 엔진은 에이전트 루프와 도구 실행 쪽을 나눠 돌리므로 훅이 루프 쪽에서 돌 때만 읽을 수 있음(실제 브리지 시험으로 확인, 아래 "첫 구현의 실패") | **적용** |
   | 도구 권한: 허가 없는 호출의 보류·거부 판정 자체 | 같은 엔진 패치(훅보다 먼저 실행) | 예 | 아니오. 같은 판정을 다시 하려면 MCP 도구의 호출 식별(owner, operation)이 필요한데 dev 엔진은 확장에 이것을 주지 않음 | 미적용. 같은 판정의 중복이고, MCP 허가를 잘못 막을 수 있음 |
   | 지식 폴더 밖 파일 읽기·쓰기 | `host/omo-bridge/agent-control.ts` tool_call 훅(`pathDenial`)과 엔진 파일 정책(`registerFilesystemPolicy`) | 예 | 예 | 미적용. 이미 훅과 엔진 정책 두 겹으로 막음 |
   | 다른 에이전트·다른 대화의 자료(기록 검색 `zgw_agent_history_search`, 협업 도구) | 게이트웨이 경로 `src/main.ts:809`(`/internal/agent-history`), `host/omo-bridge/agent-collaboration.ts:358-372`(`/internal/agent-collaboration`, 서명 호출) | 예 | 아니오. 어느 기록·산출물이 누구 것인지는 게이트웨이 DB에만 있음 | 미적용. 게이트웨이 경로가 마지막 검사임 |
@@ -3056,23 +3056,37 @@
   3. 게이트웨이는 세션을 열 때 권한을 등록합니다. 바인드가 실패하면 등록 없이 돌아가고(`src/hub.ts:4245-4248`), 정책 전달이 실패하면 로그만 남기고 계속합니다(`:4256-4258`). 게이트웨이에 도구 권한 기능이 없거나 엔진이 세션 ID를 알려 주지 않아도 등록하지 않습니다(`:4238`).
   4. `agent-control.ts`의 tool_call 훅은 활성 도구 목록과 경로만 봅니다. 관리 방식 세션의 활성 도구에는 `read`·`write`·`edit`(기본 도구)와 `web_search`·`webfetch`(요청 가능 도구)가 들어 있습니다. 그래서 등록이 빠지면 허가하지 않은 이 도구들이 실행됩니다.
   5. 원인 수정(앞단)은 격리 작업 8a5b5044의 BC1입니다. 그 작업은 관리 방식 세션을 만들 때부터 엔진이 "정책을 받기 전에는 거부"하는 권한을 두게 합니다(그 작업 브랜치의 `src/hub.ts`). 아직 dev에 없습니다. 이 훅은 그 수정을 대신하지 않고, 등록이 어떤 이유로든 빠질 때의 두 번째 안전망입니다.
-- **고치기 전 재현(확인됨):** 실제 엔진(계약 엔진 `5.1.79-zgw.7`, 매니페스트 패치 적용)에서 관리 방식 에이전트 세션 맥락과 full-access로 세션을 열고 정책을 보내지 않았습니다. 모델이 `write`를 부르자 실행되었습니다(도구 결과 `Successfully wrote to turn.txt`, 파일 생김). 시험 `test/contract/agent-authority-guard.contract.inproc.ts`의 첫 시험과 같은 입력이고, 가드 확장만 싣지 않았습니다. 증거 `.omo/evidence/isolation-hook-474/01-before-fix.raw.txt`.
+- **고치기 전 재현(확인됨):**
+  - 운영과 같은 배치: 실제 브리지(확장 목록 전체, `agent-control` 포함), 실제 엔진 호스트, 가짜 모델(`test/contract/agent-authority-guard-bridge.contract.test.ts`)입니다. Hub가 없으므로 시험이 연 에이전트 세션에는 정책이 가지 않습니다. 바인드나 정책 전달이 실패한 경우와 같습니다.
+  - origin/dev `f0fe8fbc`(가드 없음)에서 관리 방식 에이전트 세션의 모델이 자기 `outputs/`에 `write`를 부르자 실행되었습니다(`Successfully wrote to …/outputs/missing.txt`). 가드 줄은 없었습니다. 증거 `.omo/evidence/isolation-hook-474/06-bridge-before-fix-dev-f0fe8fbc.raw.txt`.
+  - 한 프로세스 엔진 시험(`agent-authority-guard.contract.inproc.ts`의 가드를 뺀 사본)에서도 같은 `write`가 실행되었습니다(`01-before-fix.raw.txt`).
+- **첫 구현의 실패(확인됨):** 첫 구현(`ecd7794f`, `61fc6311`)은 `tool_call`만 등록했습니다. test:all에서 첨부 시나리오 Q06, J01-ux, J01-isolation, J01-traversal, J01-revoke가 실패했습니다(`09-test-all-61fc6311.raw.txt`).
+  - 원인: 엔진은 에이전트 루프와 도구 실행 쪽을 나눠 돌립니다. `tool_call`만 등록한 확장의 훅은 도구 실행 쪽에서 돌고, 그곳에는 세션이 없습니다. 루프 이벤트도 등록한 확장만 엔진이 훅을 루프 쪽으로 보내 실행합니다(엔진 `core/extensions/two-sided-forwarding.js:3-8`, `:17-29`, `event-placement.js`). 그래서 가드가 세션을 읽지 못하고 정책을 받은 에이전트의 자기 첨부 읽기도 `agent_authority_guard_failed`로 거부했습니다. 실패한 쪽으로 닫혔으므로(통과가 아님) 권한이 넓어지지는 않았습니다.
+  - 근거: Q06 단독 실행의 브리지 로그 `agent authority guard: refused agent=… tool=zgw_attachment_read … reason=agent_authority_guard_failed`(`08-guard-log-lines.txt`).
+  - 한 프로세스 엔진 시험은 루프와 도구 실행 쪽이 한 곳이라 이 실패를 잡지 못했습니다. 그래서 실제 브리지 시험을 더했습니다.
+- **첨부 시험 엔진(운영자 결정, 2026-11-27 KST 확인함 카드 "첨부 시험 엔진"):** "시험 엔진에 권한 패치 추가".
+  - 원인(확인됨): 첨부 시험(attachment-flow)은 293 때 고정한 시험용 엔진 후보(5.1.51, `host/omo-check/patches/attachments-293` 매니페스트 개정 4)를 씁니다. 이 후보에는 도구 권한 패치가 없습니다. 그래서 게이트웨이의 권한 전달이 `zgw.agent_tool_policy: Unknown command`로 실패했고, 관리 방식 에이전트는 권한 검사 없이 full-access로 도구를 실행했습니다. Q06·J01 다섯 시험은 이 상태에 기대 통과했습니다. 가드는 이 상태를 지시대로 거부했습니다(`detail="agent_authority_registry_unavailable"`).
+  - 운영 엔진은 설치·업데이트 때 `agent_tool_authority` 기능 검사(`src/engine/compat.json`, `src/engine/install.ts` `CAPABILITY_PROBES`)를 통과해야 하므로 운영에는 이 상태가 없습니다.
+  - 변경: 이 후보에 운영 5.1.51 매니페스트에 있는 `omo-5.1.51-agent-tool-authority.patch`를 문서 패치 뒤에 더했습니다. 엔진 빌더는 줄 번호로만 패치를 맞추므로(`src/engine/apply-patch.ts`), 덩어리 머리줄(`@@`) 7줄만 문서 패치 뒤 줄 번호로 옮긴 사본을 `attachments-293/`에 둡니다. 덩어리 본문은 공유 패치와 같습니다(비교로 확인). 각 덩어리는 문서 패치 뒤 글에서 정확히 한 곳과 맞았습니다. 매니페스트의 파일 해시는 순정 5.1.51에 10개 패치를 실제로 적용해 다시 계산했고, 바뀐 파일은 권한 패치가 고치는 6개뿐입니다. `test/fixtures/attachments/engine/candidate.ts`는 이 폴더에 사본이 있는 패치를 이 폴더에서 가져옵니다. 운영 매니페스트와 운영 패치는 바꾸지 않았습니다.
+  - 관계(추정): 격리 작업 8a5b5044의 BC1도 권한 기능이 없는 엔진에서는 관리 방식 세션을 거부하므로, 그 작업도 이 첨부 시험에 같은 영향을 받습니다. 이 변경 뒤에는 그 작업도 권한이 있는 시험 엔진을 씁니다. 다만 BC1은 새 기능 `agent_tool_authority_binding`을 요구하므로 그 작업이 이 후보에 그 패치도 더해야 할 수 있습니다(확인하지 않음).
 - **수정:**
   - 새 엔진 확장 `host/omo-bridge/agent-authority-guard.ts`(PreToolUse, git-guard와 같은 방식)를 브리지가 맨 앞에 싣습니다(`host/omo-bridge/bridge.ts`). 맨 앞이므로 거부한 호출은 다른 확장의 tool_call 훅에 닿지 않습니다.
+  - 가드는 `session_start`도 등록합니다. 이 등록은 배치만 정하고 일은 하지 않습니다. 엔진은 이 등록을 보고 가드의 `tool_call`을 세션과 권한 등록이 있는 루프 쪽에서 실행합니다. `agent-control`과 git-guard도 같은 방식으로 루프 쪽에서 돕니다.
   - 관리 방식 에이전트 세션(`zgw_role=agent`, interactive, `zgw_agent` 있음, `zgw_tool_authority=managed`)에서만 동작합니다. main·작업·옛 방식 에이전트 세션에는 훅을 걸지 않습니다.
   - 호출마다 엔진 등록부에서 이 세션의 권한 등록을 찾습니다. 살아 있는 등록이면 그대로 통과합니다. 등록이 없으면 `agent_authority_missing`, 회수된 등록이나 알 수 없는 모양이면 `agent_authority_retired`로 거부합니다. 등록부나 세션을 읽지 못하거나 검사 중 오류가 나면 `agent_authority_guard_failed`로 거부합니다(통과로 바뀌지 않음).
-  - 거부할 때마다 브리지 로그(`~/.zigmini/logs/bridge.log`)에 한 줄을 남깁니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`.
-  - 엔진 등록부의 이름은 엔진 경계 모듈에 둡니다(`src/engine/omo-ai.ts` `AGENT_AUTHORITY_REGISTRY`). 엔진 이름을 `src/engine/` 밖에 쓰지 않는 규칙(`test/unit/engine-boundary.test.ts`)을 따릅니다.
+  - 거부할 때마다 브리지 로그(`~/.zigmini/logs/bridge.log`)에 한 줄을 남깁니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`. 검사 오류면 끝에 `detail="<오류 글>"`이 붙습니다.
+  - 엔진 등록부의 이름은 엔진 경계 모듈에 둡니다(`src/engine/omo-ai.ts` `AGENT_AUTHORITY_REGISTRY`). 엔진 이름을 `src/engine/` 밖에 쓰지 않는 규칙(`test/unit/engine-boundary.test.ts`)을 따릅니다. 첫 test:all이 이 규칙 위반으로 실패했습니다(`04a-test-all-fail-engine-boundary.raw.txt`).
   - 엔진 패치는 없습니다(매니페스트 개정 번호를 쓰지 않음). 새 설정 값이나 운영자가 채울 값은 없습니다.
-- **고친 뒤(확인됨, 같은 입력):** 같은 계약 시험 4개가 통과했습니다(`.omo/evidence/isolation-hook-474/02-after-fix-contract.raw.txt`).
-  - 등록 없음: 모델의 `write`와 엔진 `executeTool`이 `agent_authority_missing`으로 거부되고 파일이 생기지 않으며 로그 한 줄이 남습니다.
-  - 정상: 정책이 `write`를 허가하면 그대로 실행됩니다. 허가가 없는 정책이면 엔진이 이전처럼 보류(`permission_pending`, 확인함 카드 경로)하고 훅은 관여하지 않습니다.
-  - 훅 오류: 등록부 조회가 예외를 내면 `agent_authority_guard_failed`로 거부합니다. 조회가 다시 되면 같은 호출이 실행됩니다.
-  - main 세션: 같은 확장을 싣고 권한이 없어도 도구가 그대로 실행됩니다.
+- **고친 뒤(확인됨, 같은 입력):**
+  - 실제 브리지 시험 3개 통과(`07-bridge-after-fix.raw.txt`): 정책이 없는 관리 방식 세션의 `write`는 `agent_authority_missing`으로 거부되고 파일이 생기지 않으며 로그 한 줄이 남습니다. 같은 세션에 `write`를 허가하는 정책을 적용하면 실행됩니다. main 세션은 그대로 실행됩니다.
+  - 한 프로세스 엔진 시험 4개 통과: 허가가 없는 정책이면 엔진이 이전처럼 보류(`permission_pending`, 확인함 카드 경로)하고 훅은 관여하지 않습니다. 등록부 조회가 예외를 내면 `agent_authority_guard_failed`로 거부하고, 조회가 다시 되면 같은 호출이 실행됩니다.
+  - 첨부 시나리오(attachment-flow 9개, Q06·J01 포함)가 권한 패치를 더한 시험 엔진에서 모두 통과했습니다(`12-attachment-flow-with-authority.raw.txt`). 가드 거부 줄과 권한 전달 실패 줄은 없었습니다.
+  - J01-isolation, J01-traversal은 관리 방식 에이전트의 `read`가 지식 폴더 밖 경로에서 `agent-control`의 경로 검사로 거부되는지 봅니다. 권한이 있는 엔진에서는 `read` 허가가 없으면 엔진이 그 호출을 먼저 보류하므로, 시험이 운영과 같은 owner 추가 경로(`POST /api/agents/:id/tool-permissions/grant`)로 `read`를 허가한 뒤 확인하게 고쳤습니다(`test/fixtures/attachments/runtime/scenarios.ts` `grantRead`). 단언은 바꾸지 않았습니다.
+- **시험(확인됨):** 단위 `agent-authority-guard` 5개와 `engine-boundary` 2개 통과, `tsc` 0. 한 프로세스 엔진 계약 4개 통과(`13-…`). 실제 브리지 계약 3개 통과(`07-…`). 뮤테이션 감시 시험 5개(새 시험 12개 중 42%), 새 무작위 시드 세 번: 117726182, 1956543495, 187279377, 각 20/20 잡음, 살아남은 변이 없음(`mutation/`). test:all 결과는 dev 머지 보고에 씁니다.
 - **영향 범위:** 관리 방식 등록 에이전트 세션의 모든 도구 호출입니다. 모델의 직접 호출과 엔진 `executeTool`을 시험으로 확인했고, 중첩 호출은 시험하지 않았습니다. 정상 상태(권한 등록됨)에서는 동작이 같습니다. 등록이 빠진 세션은 이전에는 허가 없이 도구를 실행했고, 이제는 모든 도구 호출이 거부됩니다(에이전트는 글로만 답할 수 있음).
 - **관계:** 격리 작업 8a5b5044와 같은 파일을 고치지 않습니다. 그 작업은 `host/omo-bridge/agent-control.ts`, `src/hub.ts`, `src/agent/tool-delivery.ts`, `src/agent/tool-permissions.ts`와 엔진 패치 `omo-5.1.79-agent-isolation-t02`~`t16`을 바꿉니다. 이 작업은 새 파일과 `host/omo-bridge/bridge.ts`의 확장 목록만 바꿉니다(그 작업은 `bridge.ts`를 바꾸지 않음, `git diff --stat origin/dev...feat/agent-isolation-8a5b5044-w3-t17`).
 - **담당 / 예정 버전 / 상태:** 작업 `76206a54` / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 위 파일:줄(origin/dev `76bbe48a`), 시험 `test/unit/agent-authority-guard.test.ts`, `test/contract/agent-authority-guard.contract.test.ts`, 뮤테이션 `test/mutation/agent-authority-guard.test.ts`, 증거 `.omo/evidence/isolation-hook-474/`.
+- **근거:** 위 파일:줄(origin/dev `76bbe48a`), 시험 `test/unit/agent-authority-guard.test.ts`, `test/contract/agent-authority-guard.contract.test.ts`, `test/contract/agent-authority-guard-bridge.contract.test.ts`, 뮤테이션 `test/mutation/agent-authority-guard.test.ts`, 증거 `.omo/evidence/isolation-hook-474/`(목록 `00-summary.md`).
 
 ## 운영 메모 (제품 버그 아님)
 

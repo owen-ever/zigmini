@@ -18,10 +18,14 @@ const MANAGED = { zgw_conv: "c1", zgw_role: "agent", zgw_agent: "a1", zgw_tool_a
 type Handler = (event: { toolName: string; toolCallId: string }, ctx: { sessionManager?: unknown }) => unknown;
 
 function install(m: Modules, sessionContext: Record<string, string>, sessionKind = "interactive") {
-	const handlers: Handler[] = [];
+	const events: string[] = [];
+	let handler: Handler | undefined;
 	const log: string[] = [];
-	m.default({ sessionKind, sessionContext, on: (_event, handler) => { handlers.push(handler as Handler); } }, (line) => { log.push(line); });
-	return { handler: handlers[0], count: handlers.length, log };
+	m.default({ sessionKind, sessionContext, on: (event: string, registered: unknown) => {
+		events.push(event);
+		if (event === "tool_call") handler = registered as Handler;
+	} } as Parameters<Modules["default"]>[0], (line) => { log.push(line); });
+	return { handler, count: events.length, events, log };
 }
 function withRegistry<T>(m: Modules, value: unknown, run: () => T): T {
 	const store = globalThis as Record<symbol, unknown>;
@@ -43,7 +47,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		] as const) strictEqual(m.guardedSession({ sessionKind: kind, sessionContext: context }), false, JSON.stringify([kind, context]));
 		strictEqual(install(m, { zgw_conv: "main", zgw_role: "main" }).count, 0);
 		strictEqual(install(m, MANAGED, "worker").count, 0);
-		strictEqual(install(m, MANAGED).count, 1);
+		const covered = install(m, MANAGED);
+		ok(covered.handler !== undefined);
+		// The tool hook runs where the session lives only next to a loop-side registration (two-sided placement).
+		deepStrictEqual(covered.events.sort(), ["session_start", "tool_call"]);
 	} },
 	{ name: "the registry decides: live registration passes, none or retired or malformed refuses", run: (m) => {
 		const session = {}, registry = new WeakMap<object, unknown>();
@@ -92,6 +99,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const missing = withRegistry(m, new WeakMap(), () => handler?.({ toolName: "read", toolCallId: "t4" }, {})) as { reason: string };
 		ok(missing.reason.startsWith(`${m.GUARD_FAILED}:`), missing.reason);
 		strictEqual(log.length, 3);
-		ok(log.every((line) => line.endsWith(`reason=${m.GUARD_FAILED}`)), log.join("\n"));
+		ok(log.every((line) => line.includes(`reason=${m.GUARD_FAILED} detail="`)), log.join("\n"));
 	} },
 ];

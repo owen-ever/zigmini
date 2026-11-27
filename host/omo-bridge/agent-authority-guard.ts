@@ -21,6 +21,7 @@ interface ExtensionApi {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: Context) => unknown): void;
+	on(event: "session_start", handler: () => unknown): void;
 }
 
 export function guardedSession(pi: Pick<ExtensionApi, "sessionKind" | "sessionContext">): boolean {
@@ -43,13 +44,17 @@ export function refusal(registry: unknown, session: unknown): string | null {
 export default function agentAuthorityGuard(pi: ExtensionApi, log: (line: string) => void = console.error): void {
 	if (!guardedSession(pi)) return;
 	const agent = pi.sessionContext.zgw_agent, conv = pi.sessionContext.zgw_conv ?? "-";
+	// The session and its authority registration live where the agent loop runs. The engine runs an extension's tool hooks
+	// there only when the extension also registers a loop-side event (core/extensions/two-sided-forwarding.js); otherwise
+	// they run on the tool host, which has no session. This registration only places the guard; it does nothing itself.
+	pi.on("session_start", () => undefined);
 	pi.on("tool_call", (event, ctx) => {
-		let reason: string | null;
+		let reason: string | null, detail = "";
 		try { reason = refusal((globalThis as Record<symbol, unknown>)[AGENT_AUTHORITY_REGISTRY], ctx.sessionManager); }
-		catch { reason = GUARD_FAILED; }
+		catch (error) { reason = GUARD_FAILED; detail = ` detail=${JSON.stringify(error instanceof Error ? error.message : String(error))}`; }
 		if (reason === null) return undefined;
 		// One line in the bridge log (the engine's stderr): who, which tool, why.
-		log(`agent authority guard: refused agent=${agent} conv=${conv} tool=${event.toolName} call=${event.toolCallId} reason=${reason}`);
+		log(`agent authority guard: refused agent=${agent} conv=${conv} tool=${event.toolName} call=${event.toolCallId} reason=${reason}${detail}`);
 		return { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };
 	});
 }

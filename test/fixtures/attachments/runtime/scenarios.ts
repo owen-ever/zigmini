@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { $ } from "bun";
 import { ledger, RuntimeWorld, safe, sha, type Route, type StartOptions } from "./world.ts";
 import { removeOwnedTemp } from "../../owned-temp.ts";
+import { AGENT_TOOL_FEATURE } from "../../../../src/protocol.ts";
 
 export type Outcome = { status: "passed"; proof: Record<string, unknown> } | { status: "failed" | "unexercised"; reason: string; proof?: Record<string, unknown> };
 export type Trace = (row: Record<string, unknown>) => void;
@@ -677,9 +678,30 @@ async function attachToAgent(world: RuntimeWorld, conv: string): Promise<string>
 	return id;
 }
 
+/**
+ * The owner's own add of the read tool from the agent editor (POST .../tool-permissions/grant, applied at once, no card).
+ * A managed agent runs read only with this grant; without it the engine authority holds the call for a card (294), before
+ * agent-control's knowledge check that refusedRead is about (improvement 474: the test engine now has that authority).
+ */
+async function grantRead(world: RuntimeWorld, agentId: string): Promise<void> {
+	const web = world.server.webUrl;
+	const issued = await fetch(`${web}/api/agent-tool-client`, { method: "POST", headers: { origin: web, "x-zigmini-agent-tool-client": "1" } });
+	assert.equal(issued.status, 200, await issued.clone().text());
+	const owner = { origin: web, cookie: (issued.headers.get("set-cookie") ?? "").split(";")[0] ?? "", "x-zigmini-agent-tool-client": "1",
+		"x-zigmini-page-nonce": String(((await issued.json()) as { pageNonce?: unknown }).pageNonce ?? ""), "x-zigmini-features": AGENT_TOOL_FEATURE };
+	const catalog = await agentApi(world, agentId, "/tool-permissions/catalog", { headers: owner });
+	assert.equal(catalog.status, 200, await catalog.clone().text());
+	const read = ((await catalog.json()) as { tools: { toolName: string; operations: string[] }[] }).tools.find((tool) => tool.toolName === "read");
+	assert(read, "the catalog has no read tool");
+	const granted = await agentApi(world, agentId, "/tool-permissions/grant", { method: "POST", headers: { ...owner, "content-type": "application/json" },
+		body: JSON.stringify({ operationId: crypto.randomUUID(), toolName: "read", operations: read.operations }) });
+	assert.equal(granted.status, 200, await granted.clone().text());
+}
+
 // A read outside knowledge is refused at once (work 72f919fe: no owner card that could only say Deny). The proof is the
 // refusal reason in the tool result, no owner card for the turn, and no attachment bytes in any tool result.
-async function refusedRead(world: RuntimeWorld, conv: string, source: string, path: string): Promise<{ results: string[]; cards: number }> {
+async function refusedRead(world: RuntimeWorld, agentId: string, conv: string, source: string, path: string): Promise<{ results: string[]; cards: number }> {
+	await grantRead(world, agentId);
 	const socket = world.web.socket!;
 	const mark = socket.events.length;
 	// The newest request carries the whole conversation; the results before this turn (the owning agent's attachment read) are skipped.
@@ -723,7 +745,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		const clone = await cloned.json() as { id: string };
 		assert(!carries(await tree(world, clone.id)), "the attachment appeared in a clone's files list");
 		const absolute = join(world.server.harness.home, "attachments", id, "original");
-		const refused = await refusedRead(world, a.convId, a.source, absolute);
+		const refused = await refusedRead(world, a.id, a.convId, a.source, absolute);
 		assert(refused.results.some(text => text.includes("J01_SOURCE_BYTES")), "the read tool does not work on knowledge");
 		assert(refused.results.some(text => text.includes("agent_path_outside_knowledge")), "the outside read was not refused as outside knowledge");
 		assert(!refused.results.some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a read reached the attachment");
@@ -736,7 +758,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		await connected(world);
 		const a = await seededAgent(world, "J01 Traversal");
 		const id = await attachToAgent(world, a.convId);
-		const refused = await refusedRead(world, a.convId, a.source, `../../../attachments/${id}/original`);
+		const refused = await refusedRead(world, a.id, a.convId, a.source, `../../../attachments/${id}/original`);
 		assert(refused.results.some(text => text.includes("agent_path_outside_knowledge")), "the traversal read was not refused as outside knowledge");
 		assert(!refused.results.some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a traversal read reached the attachment");
 		assert.equal(refused.cards, 0, "the refused traversal read opened an owner card");

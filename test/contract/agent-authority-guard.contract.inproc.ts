@@ -6,6 +6,9 @@
  * context the Hub gives the session. The front check is the engine authority the Hub registers with zgw.agent_tool_policy;
  * "missing" means the Hub never registered it (a failed bind or policy push, src/hub.ts bindAgentTools). Model responses come
  * from a local scripted HTTP server; no paid or subscription model and no gateway is called.
+ * The engine runs in this one process, so the loop and the tool host are not apart: this file covers the guard's decisions
+ * and a fault inside the guard. The production topology (the real bridge, loop and tool host apart) is
+ * agent-authority-guard-bridge.contract.test.ts.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";

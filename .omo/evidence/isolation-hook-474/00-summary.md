@@ -11,5 +11,14 @@ All runs used a clean environment (env -i HOME PATH USER LOGNAME SHELL TMPDIR LA
 | 04a-test-all-fail-engine-boundary.raw.txt, 05a-fseventsd.txt | first `bun run heavy test -- bun run test:all` on ecd7794f | failed: test/unit/engine-boundary.test.ts flagged the guard (engine name outside src/engine/); also TREE_CHECK changed=2 because this run wrote its own output into the worktree. Fixed by moving the registry key to src/engine/omo-ai.ts AGENT_AUTHORITY_REGISTRY; later runs write outside the worktree. fseventsd stayed at 9-10 MB, CPU at most 14.7% |
 | 02b-after-boundary-fix-contract.raw.txt | same contract after the boundary fix | 4 pass, 0 fail |
 | 03b-after-boundary-fix-mutation.raw.txt, mutation/*seed1956543495.json | same mutation command after the boundary fix | seed 1956543495, 20/20 killed, 0 survivors |
+| 06-bridge-before-fix-dev-f0fe8fbc.raw.txt | test/contract/agent-authority-guard-bridge.contract.test.ts copied into a detached origin/dev f0fe8fbc worktree (no guard; real bridge, real engine) | test 1 fails as expected: the managed agent's write ran ("Successfully wrote to .../outputs/missing.txt"), no guard line |
+| 07-bridge-after-fix.raw.txt | same bridge contract on this branch after the placement fix | 3 pass |
+| 08-guard-log-lines.txt | bridge process.log lines of the guard | Q06 before the placement fix: agent_authority_guard_failed on governed agents' own attachment reads; bridge contract after: one agent_authority_missing line |
+| 09-test-all-61fc6311.summary.txt, 09-fseventsd.txt | second test:all (output outside the worktree) | unit pass; contract fails Q06, J01-ux, J01-isolation, J01-traversal, J01-revoke; TREE_CHECK clean; fseventsd 7-11 MB |
+| 10-attachment-flow-after-placement-fix.raw.txt | attachment-flow after the placement fix, old attachment engine | 4 pass 5 fail; the guard log then read detail="agent_authority_registry_unavailable" and the gateway log "zgw.agent_tool_policy: Unknown command" (the test engine had no authority) |
+| 11-mutation-after-placement-fix.raw.txt, mutation/*seed187279377.json | mutation after the placement fix | seed 187279377, 20/20 killed |
+| 14-attachment-candidate-build.raw.txt | bun test/fixtures/attachments/engine/candidate.ts with the authority patch added (operator decision) | built, manifest sha 4be00e82... |
+| 12-attachment-flow-with-authority.raw.txt | attachment-flow on the new candidate, J01 helper grants read through the owner route | 9 pass |
+| 13-inproc-contract-after-placement-fix.raw.txt | in-process guard contract after the placement fix | 4 pass |
 
 The scratch copy was removed after the run; it differed from the committed contract only in the extension argument and one log line.
