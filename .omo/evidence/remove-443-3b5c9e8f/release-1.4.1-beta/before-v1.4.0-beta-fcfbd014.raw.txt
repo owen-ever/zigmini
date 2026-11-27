@@ -1,0 +1,49 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-scratch-443.contract.test.ts:
+SCRATCH_RESULT {"gatewayInputs":[{"seq":1,"text":"ZGW_SCHEDULED_BUG_FIX {\"cycle\":\"2026-12-02\",\"reset_at\":\"2026-12-02T05:00:00.000Z\"}\n[Scheduled bug fixes] The 7-day usage","src":{"channel":"gateway","adapter":"bug-fix-schedule"}}],"usageAsked":2,"apiStatus":200,"modelCallsWithMarker":1}
+88 | 		const usageAsked = logs.join("").split("SCRATCH_USAGE_ASKED").length - 1;
+89 | 		const api = await fetch(`${base}/api/settings/bug-fix-schedule`);
+90 | 		const modelCalls = readFileSync(h.fakeModelLog, "utf8").split("\n").filter((line) => line.includes(MARKER)).length;
+91 | 		const result = { gatewayInputs: gatewayInputs.map((e) => ({ seq: e.seq, text: String((e.data as { text?: unknown }).text ?? "").slice(0, 120), src: (e.data as { src?: unknown }).src })), usageAsked, apiStatus: api.status, modelCallsWithMarker: modelCalls };
+92 | 		console.log(`SCRATCH_RESULT ${JSON.stringify(result)}`);
+93 | 		expect(result).toEqual({ gatewayInputs: [], usageAsked: 0, apiStatus: 404, modelCallsWithMarker: 0 });
+                      ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "apiStatus": 404,
+-   "gatewayInputs": [],
+-   "modelCallsWithMarker": 0,
+-   "usageAsked": 0,
++   "apiStatus": 200,
++   "gatewayInputs": [
++     {
++       "seq": 1,
++       "src": {
++         "adapter": "bug-fix-schedule",
++         "channel": "gateway",
++       },
++       "text": 
++ "ZGW_SCHEDULED_BUG_FIX {"cycle":"2026-12-02","reset_at":"2026-12-02T05:00:00.000Z"}
++ [Scheduled bug fixes] The 7-day usage"
++ ,
++     },
++   ],
++   "modelCallsWithMarker": 1,
++   "usageAsked": 2,
+  }
+
+- Expected  - 4
++ Received  + 16
+
+      at <anonymous> (~/Developer/zgw-wt/scratch-443-rel-before-3b5c9e8f/test/contract/zz-scratch-443.contract.test.ts:93:18)
+(fail) scratch 443: the day after the Claude 7-day reset with no work, main gets no scheduled instruction [26475.65ms]
+
+test/contract/bug-fix-schedule.contract.test.ts:
+(pass) scheduled bug fixes: work holds it back, a failed lookup sends nothing, then main gets it once across a restart [21791.17ms]
+
+ 1 pass
+ 1 fail
+ 22 expect() calls
+Ran 2 tests across 2 files. [48.32s]
