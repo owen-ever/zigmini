@@ -2884,9 +2884,13 @@
 
 ### 470. dev에 머지한 단위 브랜치의 worktree가 자동으로 지워지지 않아 계속 쌓임
 
-- **요청 내용:** 2026-11-27 KST 운영자 디스크 사용량 조사 3-3. 운영자 결정(확인함 카드 "다시 커짐"): "3-3 기록". 이번에는 코드를 고치지 않고 기록만 합니다.
+- **요청 내용:** 2026-11-27 KST 운영자 디스크 사용량 조사 3-3. 운영자 결정(확인함 카드 "다시 커짐"): "3-3 기록". 그때는 기록만 했고, 같은 날 운영자 지시 "개선 470도 작업 진행시켜"로 작업 `4aca3ea6`이 고쳤습니다.
 - **현재 상태(확인됨, 측정):** 등록된 worktree는 약 180개(62.3GiB)입니다. 이 중 dev에 머지된 것이 129개입니다. worktree 1개는 약 0.38GiB입니다. 이 중 저장소가 추적하는 `.omo/evidence`가 약 285MiB입니다.
-- **원인(추정):** 작업이 단위 브랜치를 dev에 머지한 뒤 그 worktree를 지우는 단계가 없습니다. 머지 차례(`zgw_merge`)의 `release`(outcome `merged`)도 worktree를 다루지 않습니다. 코드로 확인하지 않았습니다.
+- **원인(확인됨, 코드와 재현, 작업 `4aca3ea6`):**
+  1. 게이트웨이는 worktree를 만들지 않습니다. 작업 세션이 직접 `git worktree add`를 하고, 경로 규칙도 없습니다(src에 없음, 실제 경로는 `~/Developer/zigmini-gateway-wt`, `~/Developer/zgw-wt` 등 여러 곳).
+  2. 작업이 게이트웨이에 브랜치를 알리는 곳은 `zgw_merge` `announce`뿐입니다(`src/work.ts:659-670`, `src/merge/queue.ts:201-227`). `release`(`merged`)는 큐 항목을 지우고 알림만 보내며(`src/merge/queue.ts:254-271`), 작업이 끝나면 남은 항목도 지웁니다(`queue.ts:176-181`). 그래서 작업이 끝나면 게이트웨이는 그 작업의 브랜치를 잊고, worktree를 지우는 단계가 어디에도 없습니다.
+  3. 기존 정리 수집기 `worktree`(개선 66, `src/housekeeping/collectors/worktree.ts`)는 운영자가 "정리"에서 고를 때만 움직이고 7일 지난 것만 휴지통으로 옮깁니다. 게다가 병합 판정을 공유 저장소의 로컬 `dev`와 했습니다(`worktree.ts:16`, `:88`). 이 맥의 로컬 `dev`는 2026-11-16 커밋 `ffd751c7`에 멈춰 있어서(origin/dev는 `eadff372`), 그 뒤에 머지한 브랜치는 모두 `not_merged_into_dev`로 남았습니다.
+  4. 재현: 임시 저장소(origin 포함)와 임시 홈에서 실제 `WorkRouter`로 worktree 생성 → `zgw_merge` announce·claim → origin/dev push → release(`merged`) → 완료 보고 → 차례 끝(`agent_settled`)을 돌리고, 정리를 모든 계기(start, work_event, web_open, doctor)로 돌려도 worktree가 남았습니다(고치기 전 시험 실패, `.omo/evidence/worktree-cleanup-4aca3ea6/before-fix.txt`).
 - **고칠 방향 후보:**
 
   | 후보 | 내용 | 주의 |
@@ -2895,8 +2899,16 @@
   | 2 | 주기적으로 dev에 머지된 브랜치의 worktree를 찾아 정리합니다. | 아직 쓰는 worktree(살아 있는 작업, 진행 중 검사)를 빼야 합니다. |
   | 3 | worktree마다 들어가는 `.omo/evidence` 크기를 줄입니다(sparse checkout, 증거 보관 위치 변경 등). | 증거 파일의 추적 방식과 개인정보 검사 범위가 바뀝니다. |
 
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 운영자 조사 문서 3-3(`git worktree list`, `du` 측정).
+- **수정(작업 `4aca3ea6`, 후보 1을 작업 끝 시점으로 바꾼 형태):**
+  - 작업이 `announce`로 알린 (작업, 저장소, 브랜치)를 설정 `merge.work_branches`에 남깁니다(`src/merge/work-branches.ts`). 정리 대상은 그 브랜치를 체크아웃한 연결 worktree뿐입니다. 주 작업 폴더(`git worktree list`의 첫 항목)와 운영자가 직접 만든 worktree는 대상이 아닙니다.
+  - 새 자동 수집기 `work-worktree`(`src/housekeeping/collectors/worktree.ts`)가 끝난(completed·failed·cancelled) 작업의 차례가 끝난 뒤(`agent_settled`, `WorkRouter.onWorkEnded`) 검사합니다. 머지 직후가 아닌 이유는 머지 뒤에도 작업이 그 worktree에서 보고와 정리를 하기 때문입니다. 시작, "정리" 열기, doctor 때도 다시 봅니다. 새 주기 타이머는 두지 않았습니다. 남긴 항목은 이 계기마다 다시 보고, 이 변경 전에 쌓인 worktree는 알림 기록이 없어서 기존 운영자 수집기 `worktree`가 맡습니다.
+  - 지우기 직전 검사(하나라도 걸리면 남김): 그 브랜치를 알린 모든 작업이 끝났고 차례가 돌지 않음(`work_not_finished`), 끝나지 않은 작업의 cwd가 안에 없음, 잠기지 않음, HEAD가 알린 대상마다 `origin/<대상>`의 조상(`not_merged_into_target`), 추적 파일 변경 없음(`uncommitted_changes`), 무시되지 않는 새 파일 없음(`untracked_files`), `.omo/evidence`·`secrets` 아래 무시된 파일 없음(`evidence_or_secrets_present`), `lsof`·`ps`로 그 경로를 쓰는 프로세스 없음(`in_use_by_process`).
+  - 방법: `git worktree remove <경로>`(`--force` 없음) 뒤 `git worktree prune`. 브랜치와 커밋은 지우지 않습니다. 엔진이 한 번에 하나씩 차례로 지웁니다.
+  - 기록: 지운 것은 `act` 줄, 남긴 것은 이유가 바뀔 때마다 `keep` 줄을 `~/.zigmini/logs/housekeeping.jsonl`에 남기고(웹 "정리"의 "기록 보기"), "정리" 화면에 이유와 함께 보입니다.
+  - 함께 고친 결함: 기존 `worktree` 수집기의 병합 판정을 `origin/dev`와 하도록 바꿨습니다(위 원인 3).
+  - 새 설정 값이나 운영자가 채울 값은 없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `4aca3ea6` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 운영자 조사 문서 3-3(`git worktree list`, `du` 측정). 고치기 전·후 시험 `test/unit/work.test.ts`의 "improvement 470" 시험들, 조건별 시험(a)~(e), `.omo/evidence/worktree-cleanup-4aca3ea6/`.
 
 ### 472. git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐
 

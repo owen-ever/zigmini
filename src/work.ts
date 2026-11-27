@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { branchFiles } from "./merge/classify.ts";
 import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
+import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -112,6 +113,8 @@ export interface WorkRouterOptions {
 	audit?: AuditSink;
 	/** The reconcile items changed; housekeeping rescans its reconcile-work collector. */
 	onReconciled?(): void;
+	/** Improvement 470: the turn of a completed, failed or cancelled work ended; housekeeping looks at its worktree. */
+	onWorkEnded?(workId: string): void;
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
@@ -286,6 +289,9 @@ export class WorkRouter {
 	private readonly stallKept = new Map<string, string>();
 	private wholeReads: Promise<unknown> = Promise.resolve();
 	private readonly merges: MergeQueue;
+	private readonly branches: WorkBranches;
+	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
+	private readonly turning = new Set<string>();
 	private generation = 0;
 	private stopped = false;
 	private status: OmoStatus;
@@ -302,6 +308,26 @@ export class WorkRouter {
 			title: (workId) => store.getWork(workId)?.title ?? workId,
 			display: homePath,
 		});
+		this.branches = new WorkBranches({
+			load: () => store.getSetting(WORK_BRANCHES_SETTING),
+			save: (value) => store.setSetting(WORK_BRANCHES_SETTING, value),
+			now: () => new Date().toISOString(),
+		});
+	}
+
+	/** Improvement 470: the branches works announced with zgw_merge, for the work-worktree housekeeping collector. */
+	workBranches(): WorkBranch[] {
+		return this.branches.list();
+	}
+
+	forgetWorkBranch(workId: string, repo: string, branch: string): void {
+		this.branches.forget(workId, repo, branch);
+	}
+
+	/** The work completed, failed or was cancelled and no turn of its session is running. */
+	finished(workId: string): boolean {
+		const work = this.store.getWork(workId);
+		return work !== null && TERMINAL_WORK.has(work.status) && !this.turning.has(workId);
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
@@ -666,6 +692,7 @@ export class WorkRouter {
 			if (p.action === "announce") {
 				const out = await this.merges.announce(work.id, { ...group, branch: required(p.branch), phase: p.phase as WaitingPhase,
 					testedSha: typeof p.tested_sha === "string" && p.tested_sha.trim() ? p.tested_sha.trim() : null });
+				this.branches.remember({ workId: work.id, repo: out.entry.repo, target: out.entry.target, branch: out.entry.branch });
 				result = { entry: mergeView(out.entry) };
 				notices = out.notices;
 			} else if (p.action === "claim") {
@@ -1107,6 +1134,8 @@ export class WorkRouter {
 			return true;
 		}
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
+		if (event.type === "agent_start") this.turning.add(workId);
+		if (event.type === "agent_settled" || event.type === "session_parked" || event.type === "session_closed") this.turning.delete(workId);
 		if (event.type === "agent_start") {
 			this.store.observeWork(workId, "running", "agent_start");
 			this.notify(workId);
@@ -1131,6 +1160,7 @@ export class WorkRouter {
 		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
 			void this.reconcile(workId).then(() => {
 				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+				if (this.finished(workId)) this.options.onWorkEnded?.(workId);
 				this.schedule(workId); // T3
 			}).catch((error) => this.fail(error));
 		}

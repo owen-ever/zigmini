@@ -1,0 +1,29 @@
+# 고친 뒤 결과 (2026-11-27 20:47 KST, 작업 4aca3ea6, 브랜치 feat/worktree-cleanup-4aca3ea6)
+# 명령: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/work.test.ts -t "improvement 470"
+# 종료 코드: 0
+# 같은 입력(첫 시험)은 고치기 전 before-fix.txt에서 실패했습니다(worktree가 남음).
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work.test.ts:
+(pass) improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays [2583.20ms]
+(pass) improvement 470 (a): a branch not in origin/dev is kept with its reason once, and removed by a later scan after the push [1446.55ms]
+(pass) improvement 470 (b) a tracked change keeps the worktree and its files [792.34ms]
+(pass) improvement 470 (c) a new untracked file keeps the worktree and its files [739.04ms]
+(pass) improvement 470 (c) an ignored capture under .omo/evidence keeps the worktree and its files [738.67ms]
+(pass) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends [892.01ms]
+(pass) improvement 470 (d): a work that only reported progress keeps the worktree [533.20ms]
+(pass) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree [591.73ms]
+(pass) improvement 470 (e): a process inside the worktree keeps it until the process ends [1033.83ms]
+(pass) improvement 470: the main checkout and a worktree no work announced are never touched [864.47ms]
+
+ 10 pass
+ 124 filtered out
+ 0 fail
+ 90 expect() calls
+Ran 10 tests across 1 file. [10.30s]
+
+# 뮤테이션(새 무작위 시드, bun run heavy mutation -- bun run test:mutation housekeeping)
+# 1회차: collectors seed 1564822194 19/20(살아남은 변이 1: src/merge/work-branches.ts `if (raw === null) return [];` 삭제, 동등 변이로 판정해 EQUIVALENT에 이유와 함께 기록), engine seed 1321487216 20/20
+# 2회차(ZGW_MUTATION_COUNT=120): collectors seed 851923916 120/120(새 코드 worktree.ts·work-branches.ts 변이 45개 모두 잡음), engine seed 1304355455 120/120(keep 기록 변이 4개 모두 잡음)
+# 결과 파일: .omo/evidence/mutation/2026-11-27T1142*-housekeeping-*.json

@@ -38,6 +38,11 @@ async function fixture(): Promise<Fixture> {
 	writeFileSync(join(repo, ".gitignore"), "*.png\n*.log\n");
 	await git(["-C", repo, "add", "."]);
 	await git(["-C", repo, "commit", "-q", "-m", "base"]);
+	// Works push to origin; the collector checks origin/dev, not the shared repository's local dev.
+	const origin = join(root, "origin.git");
+	await git(["init", "-q", "--bare", "-b", "dev", origin]);
+	await git(["-C", repo, "remote", "add", "origin", origin]);
+	await git(["-C", repo, "push", "-q", "-u", "origin", "dev"]);
 	const deps: WorktreeDeps = {
 		...systemWorktreeDeps({ workRepos: () => [repo], unfinishedWorkCwds: () => [] }),
 		usedByProcess: async () => false,
@@ -104,6 +109,21 @@ test("the main worktree is never listed, even when it is old and clean", async (
 	expect((await worktree.find(f.deps)).map((c) => c.target)).toEqual([wt]);
 });
 
+test("a branch merged into the local dev but not into origin/dev -> keep (the shared repository's local dev is not updated)", async () => {
+	const f = await fixture();
+	const wt = await add(f, "local", async (dir) => {
+		writeFileSync(join(dir, "local.txt"), "l\n");
+		await git(["-C", dir, "add", "local.txt"]);
+		await git(["-C", dir, "commit", "-q", "-m", "local"]);
+		await git(["-C", f.repo, "merge", "-q", "--ff-only", "feat/local"]);
+	});
+	expect(await why(f, wt)).toBe("not_merged_into_dev");
+	await git(["-C", wt, "push", "-q", "origin", "HEAD:dev"]);
+	const at = (Date.now() - WORKTREE_MIN_AGE_MS - DAY) / 1000;
+	utimesSync(wt, at, at);
+	expect((await worktree.judge(await only(f, wt), f.deps)).kind).toBe("act");
+});
+
 test("unmerged branch -> keep", async () => {
 	const f = await fixture();
 	const wt = await add(f, "unmerged", async (dir) => {
@@ -132,7 +152,7 @@ test("untracked file -> keep; modified tracked file -> keep", async () => {
 		mkdirSync(join(dir, "deep"));
 		writeFileSync(join(dir, "deep", "note.txt"), "z\n");
 	});
-	expect(await why(f, untracked)).toBe("uncommitted_changes");
+	expect(await why(f, untracked)).toBe("untracked_files");
 	const modified = await add(f, "modified", (dir) => writeFileSync(join(dir, "README"), "changed\n"));
 	expect(await why(f, modified)).toBe("uncommitted_changes");
 });
@@ -220,7 +240,7 @@ test("act re-judges: a worktree that turned dirty after find is untouched and st
 	writeFileSync(join(wt, "sub", "late.txt"), "late\n");
 	const result = await worktree.act(c, f.deps);
 	expect(result.ok).toBe(false);
-	expect(result.error).toBe("kept:uncommitted_changes");
+	expect(result.error).toBe("kept:untracked_files");
 	expect(existsSync(join(wt, "sub", "late.txt"))).toBe(true);
 	expect(await git(["-C", f.repo, "worktree", "list", "--porcelain"])).toContain(wt);
 });

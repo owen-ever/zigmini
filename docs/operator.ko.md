@@ -490,7 +490,7 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 2. 업데이트가 끝날 때(새 게이트웨이나 되돌린 게이트웨이가 업데이트 결과를 알릴 때)
 3. 웹 설정의 "정리"를 열 때
 4. `zigmini doctor`를 실행할 때
-5. 작업 사건이 생길 때(상태 정리만)
+5. 작업 사건이 생길 때(상태 정리, 그리고 끝난 작업의 차례가 끝날 때 `work-worktree`)
 
 한 번 돌 때마다 먼저 아무것도 바꾸지 않고 후보를 찾은 뒤, 후보마다 판정합니다. 회수는 채팅 알림을 보내지 않고 감사 기록과 후보 수만 남깁니다.
 
@@ -505,14 +505,15 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 | `agent-trash` | 회수 | 30일 지난 에이전트 보관 폴더 | 운영자 | 휴지통 |
 | `rpc-daemon` | 회수 | 이전 버전 RPC 호스트 데몬(`omo/current`가 아님, 부모 PID 1, 클라이언트 없음) | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
 | `orphan-test-process` | 회수 | 부모가 PID 1이고 `zgw-`·`zigmini-` 임시 경로가 이미 없는 시험 프로세스 | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
-| `worktree` | 회수 | `dev`에 병합됐고, 변경이 없고, 안에서 도는 프로세스나 미완료 작업이 없고, `.omo/evidence`·`secrets`에 파일이 없고, 7일 지난 worktree | 운영자 | 휴지통으로 옮긴 뒤 `git worktree prune`, 브랜치는 남김 |
+| `worktree` | 회수 | `origin/dev`에 병합됐고, 변경이 없고, 안에서 도는 프로세스나 미완료 작업이 없고, `.omo/evidence`·`secrets`에 파일이 없고, 7일 지난 worktree | 운영자 | 휴지통으로 옮긴 뒤 `git worktree prune`, 브랜치는 남김 |
+| `work-worktree` | 회수 | 작업이 `zgw_merge`로 알린 브랜치의 worktree. 그 브랜치를 알린 작업이 모두 끝났고, 마지막 커밋이 `origin/<대상>`에 있고, 같은 변경·증거·프로세스 규칙에 걸리지 않을 때(개선 470) | 자동 | `git worktree remove`(`--force` 없음) 뒤 `git worktree prune`, 브랜치와 커밋은 남김 |
 | `docker-image` | 회수 | 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없는 `zigmini-gateway` 이미지 | 운영자 | 되돌릴 수 없음 |
 | `docker-build-cache` | 회수 | 다른 프로젝트와 같이 쓰는 Docker 빌드 캐시 크기 | 없음(보기만) | 건드리지 않음 |
 | `reconcile-work` | 상태 정리 | 상태 정리로 닫힌 작업과 결정이 필요한 작업 | main을 거쳐 운영자 | 새 지시로 작업을 다시 엶 |
 
 체크아웃 설치(Docker 게이트웨이)는 DB 백업만 봅니다. 엔진 폴더, 업데이트 파일, 임시 폴더, 에이전트 보관 폴더, 프로세스, worktree, Docker 수집기는 npm 설치에서 돕니다.
 
-스스로 실행하는 수집기는 이전 RPC 데몬과 부모 없는 시험 프로세스 두 개뿐이고, SIGTERM만 보냅니다. 나머지는 운영자가 "정리"에서 고른 것만 처리합니다. 처리하기 직전에 고른 항목을 다시 판정합니다. 규칙상 이제 남겨야 하는 항목은 `POST /api/housekeeping/clean`이 별도의 `kept` 목록(`{id, why}`)으로 돌려주고, 웹 화면은 "규칙이 남긴 항목"으로 셉니다. 옛 별칭 `POST /api/gc/clean`만 이런 항목을 `kept:<이유>`와 함께 실패로 돌려줍니다.
+스스로 실행하는 수집기는 세 개입니다. 이전 RPC 데몬과 부모 없는 시험 프로세스(SIGTERM만 보냄), 그리고 끝난 작업의 worktree(`work-worktree`)입니다. 나머지는 운영자가 "정리"에서 고른 것만 처리합니다. 처리하기 직전에 고른 항목을 다시 판정합니다. 규칙상 이제 남겨야 하는 항목은 `POST /api/housekeeping/clean`이 별도의 `kept` 목록(`{id, why}`)으로 돌려주고, 웹 화면은 "규칙이 남긴 항목"으로 셉니다. 옛 별칭 `POST /api/gc/clean`만 이런 항목을 `kept:<이유>`와 함께 실패로 돌려줍니다.
 
 정리는 실행 중이거나 응답 중인 작업, 열린 결정, 하위 작업, 경로를 쓰는 프로세스, 현재·직전 엔진, 병합되지 않은 브랜치, 커밋하지 않은 변경, `.omo/evidence`, `secrets`, 운영 DB를 건드리지 않습니다. SIGKILL은 쓰지 않고, 현재 게이트웨이·브리지·OMO 프로세스에는 신호를 보내지 않습니다.
 
@@ -523,6 +524,26 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 - 체크아웃 컨테이너에는 휴지통이 없어서 DB 백업을 바로 지웁니다. 감사 기록에는 `method: "deleted"`, `why: "no_macos_trash"`가 남습니다.
 - Docker 이미지는 `docker image rm`(`-f` 없음)으로 지웁니다. 고르기 전에 화면에 "되돌릴 수 없음" 표시가 보입니다.
 - worktree 폴더를 휴지통으로 옮긴 뒤 `git worktree prune`이 `.git/worktrees/` 아래 등록 항목을 지웁니다. 로컬 브랜치는 남습니다.
+- 끝난 작업의 worktree(`work-worktree`)는 휴지통으로 옮기지 않고 `git worktree remove`로 지웁니다. 그래서 디스크 공간이 바로 돌아옵니다. 커밋한 것은 잃지 않습니다. 브랜치와 커밋이 남고, `git worktree add <폴더> <브랜치>`로 다시 만들 수 있습니다. `.omo/evidence`·`secrets` 밖의 무시된 파일(예: `node_modules`)은 함께 지워집니다.
+
+#### 끝난 작업의 worktree (개선 470)
+
+작업 세션은 worktree를 직접 만들고 `zgw_merge`로 브랜치를 알립니다. 게이트웨이는 알린 작업, 저장소, 브랜치를 설정 `merge.work_branches`에 남깁니다. 그런 브랜치를 체크아웃한 연결 worktree만 후보입니다. 그래서 주 작업 폴더와 운영자가 직접 만든 worktree는 건드리지 않습니다.
+
+검사는 완료·실패·취소된 작업의 차례가 끝날 때, 게이트웨이가 시작할 때, "정리"를 열 때, `zigmini doctor`를 실행할 때 돕니다. 아래 규칙 중 하나라도 걸리면 worktree를 남깁니다.
+
+| 이유 | 규칙 |
+| --- | --- |
+| `work_not_finished` | 그 브랜치를 알린 작업이 아직 진행 중이거나 기다리는 중이거나 차례가 끝나지 않음 |
+| `unfinished_work_inside` | 끝나지 않은 작업이 그 worktree 안에서 돎 |
+| `locked` | worktree가 잠김 |
+| `not_merged_into_target` | 마지막 커밋이 알린 대상마다의 `origin/<대상>`에 없음(공유 저장소의 로컬 `dev`는 보지 않음) |
+| `uncommitted_changes` | 추적 파일이 바뀜 |
+| `untracked_files` | git이 무시하지 않는 새 파일이 있음 |
+| `evidence_or_secrets_present` | `.omo/evidence`·`secrets` 아래에 무시된 파일(예: 화면 캡처)이 있음 |
+| `in_use_by_process` | 프로세스의 cwd, 열린 파일, 인자가 그 안에 있음(`lsof`, `ps`) |
+
+git, `lsof`, `ps` 명령이 실패해도 남깁니다(`git_failed`, `process_check_failed`). worktree는 한 번에 하나씩 지웁니다. 지울 때마다 감사 기록에 `act` 줄이 남습니다. 남긴 worktree는 이유가 바뀔 때마다 `keep` 줄이 남고, "정리"에 이유와 함께 보입니다. 남긴 worktree는 다음 검사 때 다시 봅니다. 이 변경 전에 만든 worktree에는 알림 기록이 없습니다. 이런 worktree는 위의 `worktree` 수집기가 그대로 후보로 보여 줍니다.
 
 ### 감사 기록
 
