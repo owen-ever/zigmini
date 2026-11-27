@@ -1,9 +1,10 @@
 import { deepStrictEqual, strictEqual, ok, rejects } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Envelope, ReplyNotification } from "../../src/protocol.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { MODEL_FIXTURES, startSessionRpc } from "../fixtures/agent-session.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
@@ -66,8 +67,8 @@ export async function fixture(m: Modules, run: (t: {
 		await hub.onOmoStatus("disconnected");
 		rpc.stop();
 		store.close();
-		// Keep runtime artifacts under the owning RUN_TMP until its whole root moves to Trash.
-		renameSync(home, join(tmpdir(), `retired-${basename(home)}`));
+		// Bug 469: removed here. A rename to retired-* waited for a caller's temp root to go, and test:all had none.
+		removeOwnedTemp(home);
 	}
 	strictEqual(existsSync(home), false);
 }

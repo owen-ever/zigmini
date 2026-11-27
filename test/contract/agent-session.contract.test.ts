@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { enrollDevice } from "../fixtures/enroll-device.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { startSessionRpc } from "../fixtures/agent-session.ts";
 import { deepStrictEqual } from "node:assert/strict";
 import { definition } from "../unit/agent-session.guards.ts";
@@ -363,12 +364,13 @@ async function fixture(run: (t: {
 					probe.stop(true);
 				}
 				console.log("MODEL_CLEANUP", JSON.stringify({ ports: [port, appPort, Number(new URL(rpc.url).port)], released: true }));
-				renameSync(home, join(tmpdir(), `retired-${basename(home)}`));
+				// Bug 469: removed here. A rename to retired-* waited for a caller's temp root to go, and test:all had none.
+				removeOwnedTemp(home);
 			}
 		}
 	}
 	expect(existsSync(home)).toBe(false);
-	console.log("AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-retired");
+	console.log("AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed");
 }
 
 test("first web message opens the knowledge cwd with merged fake model and agent context", async () => {

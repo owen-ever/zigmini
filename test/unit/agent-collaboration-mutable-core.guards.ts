@@ -5,6 +5,7 @@ import { mkdtempSync, realpathSync, readFileSync, writeFileSync, statSync, readd
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import type * as Core from "../../src/agent/file-core.ts";
 
 export async function load(src: string): Promise<typeof Core> {
@@ -13,7 +14,8 @@ export async function load(src: string): Promise<typeof Core> {
 function fixture(core: typeof Core) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "mutable-core-")));
 	const files = new core.AgentContentFiles(root);
-	return { root, files, [Symbol.dispose]() { files[Symbol.dispose](); } };
+	// Bug 469: disposal also removes the folder.
+	return { root, files, [Symbol.dispose]() { files[Symbol.dispose](); removeOwnedTemp(root); } };
 }
 
 // allow: SIZE_OK - one mutable-core guard table; the B1 repair permits only this neighboring guard file, not a fixture refactor.
@@ -76,6 +78,8 @@ export const GUARDS: readonly Guard<typeof Core>[] = [
 				[["dir"], ["child"], ["file"]]);
 			strictEqual(live.size, 0, "Expected all acquired descriptors closed after disposal");
 			for (const { fd } of acquired) throws(() => fstat(fd), { code: "EBADF" });
+			// Bug 469: a passing probe removes its folder; a failing one keeps it as evidence until the run temp folder goes.
+			removeOwnedTemp(root);
 		} finally {
 			fault.mockRestore(); observer.mockRestore();
 			// Preserve RED/mutant failure evidence, then close only the descriptors this probe acquired.
@@ -258,6 +262,8 @@ export const GUARDS: readonly Guard<typeof Core>[] = [
 		} }), { code: "file_changed" });
 		// Then neither detached-root nor replacement-root bytes changed.
 		deepStrictEqual([`${w.root}-moved`, w.root].map(root => readFileSync(join(root, "file"), "utf8")), ["original", "replacement"]);
+		// Bug 469: the detached root is outside the fixture folder; remove it too.
+		removeOwnedTemp(`${w.root}-moved`);
 	} },
 	{ name: "mutable exact limit succeeds without byte normalization", run(core) {
 		// Given exactly ten MiB of binary data.

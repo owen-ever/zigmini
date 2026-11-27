@@ -1,5 +1,4 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "../fixtures/mutation.ts";
@@ -50,7 +49,7 @@ function finalReplyWorld(m: Modules) {
 	return { w, hub, requestId,
 		ready() { (hub as unknown as { omoStatus: string }).omoStatus = "ready"; },
 		notices: () => frames.filter(f => f.type === "notice").map(f => [f.conv, f.data]),
-		close() { w.close(); rmSync(w.dir, { recursive: true, force: true }); } };
+		close() { w.close(); } };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [

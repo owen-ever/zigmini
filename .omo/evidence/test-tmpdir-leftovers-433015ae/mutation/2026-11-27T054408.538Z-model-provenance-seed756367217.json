@@ -1,0 +1,89 @@
+{
+  "bundle": "model-provenance",
+  "seed": 756367217,
+  "target": "src/hub.ts model provenance seams",
+  "count": 7,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 2408,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "file": "src/hub.ts",
+      "line": 1322,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "after": "\t\t\t\tif (conv === \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "killedBy": "model-global-change-targets-main-and-proven-global-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/hub.ts#latest-definition-inference#0#? modelOrigin(applied.model) : null;",
+      "file": "src/hub.ts",
+      "line": 558,
+      "operator": "latest-definition-inference",
+      "before": "\t\t? modelOrigin(applied.model) : null;",
+      "after": "\t\t? modelOrigin(agent.fields.model ?? null) : null;",
+      "killedBy": "model-reattach-preserves-global-snapshot-after-opposite-definition-edit: agent is not defined",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#sessionActive: sessionId !== null,",
+      "file": "src/hub.ts",
+      "line": 1286,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tsessionActive: sessionId !== null,",
+      "after": "\t\t\t\tsessionActive: sessionId === null,",
+      "killedBy": "model-unstarted-read-uses-merged-definition-without-opening-agent: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1421,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "after": "",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 486
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "file": "src/hub.ts",
+      "line": 1322,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "after": "\t\t\t\tif (conv !== \"main\" && rt.modelOrigin.source === \"global\") continue;",
+      "killedBy": "model-global-change-targets-main-and-proven-global-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "file": "src/hub.ts",
+      "line": 1322,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && rt.modelOrigin.source !== \"global\") continue;",
+      "after": "\t\t\t\tif (conv !== \"main\" || rt.modelOrigin.source !== \"global\") continue;",
+      "killedBy": "model-global-change-targets-main-and-proven-global-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1421,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "after": "\t\tif (existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 496
+    }
+  ],
+  "survivors": []
+}

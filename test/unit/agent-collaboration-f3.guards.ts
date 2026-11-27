@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "../fixtures/mutation.ts";
@@ -55,7 +55,7 @@ function liveWorld(m: Modules) {
 		of: (conv: string) => frames.filter(f => f.conv === conv),
 		/** The Store queues its flush as a microtask inside the write; awaiting one resolved promise runs it first (FIFO). */
 		flushed: () => Promise.resolve(),
-		close() { w.close(); rmSync(w.dir, { recursive: true, force: true }); } };
+		close() { w.close(); } };
 }
 
 const toolDecision = (payload: Record<string, unknown>) => ({ id: "d1", revision: 1, ownerConv: "cA", status: "pending", permission: true, method: "confirm",

@@ -4,10 +4,16 @@
  * the files listed in test/timing-sensitive.json, then runs each listed file alone, one after another. Listed files have
  * fixed time limits that fail when other work loads the Mac. Every file runs exactly once: there is no retry, so a
  * listed file that fails alone still fails the command. Exit code 0 only when the shared run and every alone run pass.
+ *
+ * Bug 469: every run of a suite gets its own temp folder as TMPDIR (/tmp/zgw-test-*, short for the Unix socket paths below
+ * it, bug 228) and removes it when the run ends: passed, failed, or stopped by SIGINT, SIGTERM or SIGHUP. Whatever a test
+ * leaves there (a fixture without cleanup, a test killed by its time limit before its finally) goes with it. Before, the
+ * runs used the caller's TMPDIR and left thousands of folders in it (about 31 GiB on 2026-11-27).
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { chownSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Subprocess } from "bun";
+import { removeOwnedTemp } from "../test/fixtures/owned-temp.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 export const LIST_FILE = "test/timing-sensitive.json";
@@ -76,6 +82,50 @@ export async function runPlan(work: Plan, runner: Runner, log: (line: string) =>
 	return failed.length === 0 ? 0 : 1;
 }
 
+export interface RunTemp {
+	readonly dir: string;
+	/** Removes the folder on the first call only. False when the removal failed; the log line names the error. */
+	end(): boolean;
+}
+
+/** Bug 469: the run's temp folder, made by `make` and removed by `remove`. */
+export function runTemp(make: () => string, remove: (dir: string) => void, log: (line: string) => void): RunTemp {
+	const dir = make();
+	let ended = false;
+	let removed = false;
+	return {
+		dir,
+		end() {
+			if (ended) return removed;
+			ended = true;
+			try {
+				remove(dir);
+				removed = true;
+				log("TEST_SPLIT temp removed");
+			} catch (error) {
+				log(`TEST_SPLIT temp_cleanup_failed ${error instanceof Error ? error.message : String(error)}`);
+			}
+			return removed;
+		},
+	};
+}
+
+/** Bug 469: runs the plan with TMPDIR in the run's temp folder, and removes the folder after a pass, a failure or a throw. */
+export async function runInTemp(work: Plan, temp: RunTemp, runner: (tmp: string) => Runner, log: (line: string) => void): Promise<number> {
+	let code: number;
+	try {
+		code = await runPlan(work, runner(temp.dir), log);
+	} finally {
+		if (!temp.end()) code = 1;
+	}
+	return code;
+}
+
+/** The child environment: TMPDIR in the run's temp folder, with the trailing slash macOS gives TMPDIR. */
+export function runEnv(env: Readonly<Record<string, string | undefined>>, tmp: string): Record<string, string | undefined> {
+	return { ...withoutProductionInstall({ ...env }), TMPDIR: `${tmp}/` };
+}
+
 /**
  * Bug 310: the contract harness needs an OMO; without an explicit ZGW_OMO_BIN it builds the CI one (test/fixtures/contract-engine.ts).
  * Bug 339: unit files start the harness too, so every suite gets it.
@@ -85,12 +135,15 @@ export function needsContractEngine(env: Readonly<Record<string, string | undefi
 }
 
 let current: Subprocess | null = null;
+// Set by a stop signal: no further file starts, and the exit code is the signal's.
+let stopCode: number | null = null;
 
 /** `bun test ./<file>...`: a leading ./ makes bun take each argument as an exact path, not as a name filter. */
-function bunRunner(root: string): Runner {
+function bunRunner(root: string, tmp: string): Runner {
 	return async (files) => {
+		if (stopCode !== null) return stopCode;
 		// An explicit env: Bun.spawn's default does not see process.env changes made at run time (the contract engine).
-		current = Bun.spawn([process.execPath, "test", ...files.map((file) => `./${file}`)], { cwd: root, env: withoutProductionInstall({ ...process.env }), stdio: ["inherit", "inherit", "inherit"] });
+		current = Bun.spawn([process.execPath, "test", ...files.map((file) => `./${file}`)], { cwd: root, env: runEnv(process.env, tmp), stdio: ["inherit", "inherit", "inherit"] });
 		const code = await current.exited;
 		current = null;
 		return code;
@@ -103,10 +156,17 @@ if (import.meta.main) {
 		console.error("usage: bun scripts/test-split.ts <unit|contract>");
 		process.exit(2);
 	}
+	let temp: RunTemp | null = null;
 	for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]] as const) {
 		process.on(signal, () => {
-			current?.kill(signal);
-			process.exit(code);
+			stopCode = code;
+			const child = current;
+			child?.kill(signal);
+			// Bug 469: the temp folder goes after the running file has exited, so nothing writes into it any more.
+			void (child?.exited ?? Promise.resolve()).then(() => {
+				temp?.end();
+				process.exit(code);
+			});
 		});
 	}
 	const root = join(import.meta.dir, "..");
@@ -116,5 +176,14 @@ if (import.meta.main) {
 		process.env.ZGW_OMO_BIN = await buildContractEngine();
 		console.log(`TEST_SPLIT contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);
 	}
-	process.exit(await runPlan(work, bunRunner(root), (line) => console.log(line)));
+	const log = (line: string) => console.log(line);
+	temp = runTemp(() => {
+		const dir = mkdtempSync("/tmp/zgw-test-");
+		// Bug 228: a folder made in /tmp gets the group wheel; the user's own group keeps the setgid checks of the tests true.
+		chownSync(dir, process.getuid!(), process.getgid!());
+		return dir;
+	}, (dir) => removeOwnedTemp(dir), log);
+	log(`TEST_SPLIT temp ${temp.dir}`);
+	const code = await runInTemp(work, temp, (tmp) => bunRunner(root, tmp), log);
+	process.exit(stopCode ?? code);
 }

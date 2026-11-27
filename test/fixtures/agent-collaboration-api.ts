@@ -14,13 +14,16 @@ import { loadEngineSdk } from "../../src/engine/index.ts";
 import type { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 type Modules = { readonly AgentCollaboration: typeof AgentCollaboration; readonly Hub: typeof Hub;
 	readonly Store: typeof Store; readonly AgentFileStore: typeof AgentFileStore };
 /** Wire-level unit fixture. Native SDK acceptance is separately exercised by api-native.ts. */
 export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started",
 	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
-		readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">; readonly documentReader?: NativeDocumentBuild | null } = {}) {
+		readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">; readonly documentReader?: NativeDocumentBuild | null;
+		/** Other temp folders of the test that close() removes with the world (bug 469). */
+		readonly temps?: readonly string[] } = {}) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "api-world-"))), store = new modules.Store(join(root, "data"));
 	const files = new modules.AgentFileStore({ ZIGMINI_HOME: root });
 	const definition = (targets: readonly string[] = []) =>
@@ -164,6 +167,7 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 				} });
 		},
 		request: (id?: string) => execute("request", { agentId: target, kind: "question", text: "literal /compact" }, id),
-		async close() { await hub.onOmoStatus("disconnected"); store.close(); console.log("API_UNIT_CLOSED", root); },
+		// Bug 469: the world removes its own folder.
+		async close() { await hub.onOmoStatus("disconnected"); store.close(); console.log("API_UNIT_CLOSED", root); for (const dir of [root, ...options.temps ?? []]) removeOwnedTemp(dir); },
 	};
 }
