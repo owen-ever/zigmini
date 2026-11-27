@@ -6,6 +6,7 @@ import { admissionWorld, permissionWorld } from "../fixtures/agent-collaboration
 import { CollaborationAdmission } from "../../src/agent/collaboration-admission.ts";
 import { AgentFileStore } from "../../src/agent/files.ts";
 import { SOURCE_GUARDS } from "../fixtures/agent-collaboration-admission-sources.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 type Storage = typeof import("../../src/store.ts");
 export const GUARDS: readonly { readonly name: string; readonly run: (module: Storage) => void }[] = [
@@ -14,7 +15,8 @@ export const GUARDS: readonly { readonly name: string; readonly run: (module: St
 		name: "authored source remains delegated through turn and consumption",
 		run(Storage) {
 			// Given: one delegated input, with no owner message to borrow.
-			const store = new Storage.Store(mkdtempSync(join(tmpdir(), "admission-store-")));
+			const dir = mkdtempSync(join(tmpdir(), "admission-store-"));
+			const store = new Storage.Store(dir);
 			try {
 				store.createConversation("target", "Target");
 				const source = { origin: "agent_collaboration", input_ref: {
@@ -28,7 +30,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (module: St
 				expect(turn?.source).toEqual(source);
 				expect(store.mainUserInput("target", "session", "literal", "another")).toBeNull();
 				expect(store.mainUserInput("target", "session", "literal", "exact")?.seq).toBe(input.seq);
-			} finally { store.close(); }
+			} finally { store.close(); removeOwnedTemp(dir); }
 		},
 	},
 	{

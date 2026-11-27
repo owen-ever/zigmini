@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import type { Store, LedgerEntryInput } from "../../src/store.ts";
 import type { CollaborationBinding, CollaborationGate, CollaborationPermissionOutcome } from "../../src/agent/collaboration-types.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 export function admissionWorld(Storage: typeof import("../../src/store.ts")) {
 	const root = mkdtempSync(join(tmpdir(), "admission-world-")), store = new Storage.Store(root);
@@ -44,7 +45,8 @@ export function admissionWorld(Storage: typeof import("../../src/store.ts")) {
 			if (!saved) throw new TypeError("fixture_entry_missing");
 			return { entry: saved, durableId: binding.durableSessionId };
 		},
-		close() { db.close(); store.close(); },
+		// Bug 469: the world removes its own folder.
+		close() { db.close(); store.close(); removeOwnedTemp(root); },
 	};
 }
 
