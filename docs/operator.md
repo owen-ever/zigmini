@@ -468,7 +468,7 @@ Housekeeping runs on events, never on a timer:
 2. An update ends (the new or restored gateway announces the update result).
 3. Someone opens "Cleanup" in the web settings.
 4. `zigmini doctor` runs.
-5. A work event happens (reconcile only).
+5. A work event happens: reconcile, and the turn of a finished work ends (`work-worktree`).
 
 Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
 
@@ -483,14 +483,15 @@ Each run finds candidates without changing anything and then judges each one. GC
 | `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
 | `rpc-daemon` | GC | Old-version RPC host daemons (not `omo/current`, parent PID 1, no clients) | Automatic | SIGTERM only, nothing to restore |
 | `orphan-test-process` | GC | Test processes with parent PID 1 whose `zgw-`/`zigmini-` temp path is gone | Automatic | SIGTERM only, nothing to restore |
-| `worktree` | GC | Worktrees merged into `dev`, with no changes, no process or unfinished work inside, no files under `.omo/evidence` or `secrets`, older than 7 days | Operator | Trash, then `git worktree prune`; the branch stays |
+| `worktree` | GC | Worktrees merged into `origin/dev`, with no changes, no process or unfinished work inside, no files under `.omo/evidence` or `secrets`, older than 7 days | Operator | Trash, then `git worktree prune`; the branch stays |
+| `work-worktree` | GC | Worktrees of a branch a work announced with `zgw_merge`, once every work that announced it finished, its last commit is in `origin/<target>`, and the same no-change, no-evidence, no-process rules hold (improvement 470) | Automatic | `git worktree remove` (no `--force`), then `git worktree prune`; the branch and its commits stay |
 | `docker-image` | GC | `zigmini-gateway` images whose tag isn't `dev` or `previous` and that no container uses | Operator | Cannot be undone |
 | `docker-build-cache` | GC | The size of the shared Docker build cache | Nobody: shown only | Never touched |
 | `reconcile-work` | Reconcile | Works closed by reconcile and works that need a decision | Operator, through main | A new instruction reopens the work |
 
 A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, archived agent folder, process, worktree and Docker collectors run on npm installs.
 
-Only two collectors act on their own, and only with SIGTERM: old RPC daemons and orphaned test processes. Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
+Three collectors act on their own: old RPC daemons and orphaned test processes (SIGTERM only), and the worktrees of finished works (`work-worktree`). Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
 
 Housekeeping never touches running or streaming works, open decisions, child tasks, processes that use a path, the current or previous engine, unmerged branches, uncommitted changes, `.omo/evidence`, `secrets` or the production DB. It never sends SIGKILL and never signals the current gateway, bridge or OMO process.
 
@@ -501,6 +502,26 @@ Files and folders go to the macOS Trash (`/usr/bin/trash`, or Finder when that c
 - In a checkout container there's no Trash, so DB backups are deleted directly. The audit line says `method: "deleted"` and `why: "no_macos_trash"`.
 - Docker images are removed with `docker image rm` (no `-f`). The screen marks them "Cannot be undone" before you pick them.
 - After a worktree folder goes to the Trash, `git worktree prune` removes its entry under `.git/worktrees/`. Its local branch stays.
+- The worktree of a finished work (`work-worktree`) is removed with `git worktree remove`, not moved to the Trash, so the disk space comes back. Nothing committed is lost: the branch and its commits stay, and `git worktree add <folder> <branch>` makes it again. Ignored files outside `.omo/evidence` and `secrets` (for example `node_modules`) go with it.
+
+#### Worktrees of finished works (improvement 470)
+
+A work session makes its own worktree and announces its branch with `zgw_merge`. The gateway keeps each announced work, repository and branch in the setting `merge.work_branches`. Only a linked worktree that has such a branch checked out is a candidate, so the main checkout and worktrees you made yourself are never touched.
+
+The check runs when the turn of a completed, failed or cancelled work ends, at gateway start, when "Cleanup" opens and on `zigmini doctor`. A worktree stays when any rule below holds:
+
+| Reason | Rule |
+| --- | --- |
+| `work_not_finished` | A work that announced the branch is still running, waiting, or its turn has not ended |
+| `unfinished_work_inside` | An unfinished work runs inside the worktree |
+| `locked` | The worktree is locked |
+| `not_merged_into_target` | Its last commit is not in `origin/<target>` of every announce (the shared repository's local `dev` is not used) |
+| `uncommitted_changes` | A tracked file changed |
+| `untracked_files` | A new file git does not ignore |
+| `evidence_or_secrets_present` | An ignored file under `.omo/evidence` or `secrets`, for example a screenshot |
+| `in_use_by_process` | A process has its cwd, an open file or an argument inside it (`lsof`, `ps`) |
+
+A failed git, `lsof` or `ps` command also keeps it (`git_failed`, `process_check_failed`). Worktrees are removed one at a time. Each removal adds an `act` line to the audit log. Each kept worktree adds a `keep` line when its reason changes, and "Cleanup" lists it with the reason. A kept worktree is checked again on the next run. Worktrees made before this change have no announce record; the `worktree` collector above still offers them.
 
 ### Audit log
 
