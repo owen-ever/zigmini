@@ -12,7 +12,8 @@ import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { AUTHORITY_MISSING, AUTHORITY_REGISTRY, GUARD_FAILED } from "../../host/omo-bridge/agent-authority-guard.ts";
+import { AUTHORITY_MISSING, GUARD_FAILED } from "../../host/omo-bridge/agent-authority-guard.ts";
+import { AGENT_AUTHORITY_REGISTRY } from "../../src/engine/index.ts";
 import { buildEngineClone, object, type Json } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
@@ -211,12 +212,12 @@ test("after the Hub registers the policy, a granted call runs and an ungranted o
 test("a fault inside the guard refuses the call instead of letting it through", async () => {
 	guardLog.length = 0;
 	await ok("zgw.agent_tool_policy", { policy: { revision: 3, grants: [{ toolName: "write" }] } });
-	const registry = (globalThis as Record<symbol, unknown>)[AUTHORITY_REGISTRY];
+	const registry = (globalThis as Record<symbol, unknown>)[AGENT_AUTHORITY_REGISTRY];
 	// Given: the authority allows write, but the guard's registry lookup throws (a Proxy is not a WeakMap receiver).
-	(globalThis as Record<symbol, unknown>)[AUTHORITY_REGISTRY] = new Proxy(registry as object, {});
+	(globalThis as Record<symbol, unknown>)[AGENT_AUTHORITY_REGISTRY] = new Proxy(registry as object, {});
 	try {
 		await expect(session().executeTool("write", { path: "fault.txt", content: "x" })).rejects.toThrow(GUARD_FAILED);
-	} finally { (globalThis as Record<symbol, unknown>)[AUTHORITY_REGISTRY] = registry; }
+	} finally { (globalThis as Record<symbol, unknown>)[AGENT_AUTHORITY_REGISTRY] = registry; }
 	expect(existsSync(file("fault.txt"))).toBe(false);
 	expect(guardLog).toHaveLength(1);
 	expect(guardLog[0]).toContain(`reason=${GUARD_FAILED}`);

@@ -6,6 +6,8 @@ import { supportedSchema } from "./thread-schema.ts";
 
 export const ENGINE_PACKAGE = "omo-ai";
 export const CORE_NAME = "senpi";
+/** The engine's per-process registry of registered-agent tool authorities (294 patch, permission-system/dispatch.js), keyed by session manager. */
+export const AGENT_AUTHORITY_REGISTRY = Symbol.for(`${CORE_NAME}.externalPermissionAuthority`);
 export const PLUGIN = /^(.*)\/node_modules\/omo-ai\/plugin\/?$/;
 export const OMO_REGISTRY_URL = "https://registry.npmjs.org/omo-ai/latest";
 export interface EnginePin { readonly omo?: string; readonly senpi?: string }

@@ -9,9 +9,8 @@
  * authority registration, right before the call runs. A call the authority allowed passes unchanged; a call it held or
  * refused never reaches this hook. A fault while checking refuses too. Main, work and legacy agent sessions are not touched.
  */
+import { AGENT_AUTHORITY_REGISTRY } from "../../src/engine/index.ts";
 
-/** The engine's per-process registry of agent authorities (permission-system/dispatch.js), keyed by the session manager. */
-export const AUTHORITY_REGISTRY = Symbol.for("senpi.externalPermissionAuthority");
 export const AUTHORITY_MISSING = "agent_authority_missing";
 export const AUTHORITY_RETIRED = "agent_authority_retired";
 export const GUARD_FAILED = "agent_authority_guard_failed";
@@ -46,7 +45,7 @@ export default function agentAuthorityGuard(pi: ExtensionApi, log: (line: string
 	const agent = pi.sessionContext.zgw_agent, conv = pi.sessionContext.zgw_conv ?? "-";
 	pi.on("tool_call", (event, ctx) => {
 		let reason: string | null;
-		try { reason = refusal((globalThis as Record<symbol, unknown>)[AUTHORITY_REGISTRY], ctx.sessionManager); }
+		try { reason = refusal((globalThis as Record<symbol, unknown>)[AGENT_AUTHORITY_REGISTRY], ctx.sessionManager); }
 		catch { reason = GUARD_FAILED; }
 		if (reason === null) return undefined;
 		// One line in the bridge log (the engine's stderr): who, which tool, why.

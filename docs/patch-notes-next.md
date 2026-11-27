@@ -3062,6 +3062,7 @@
   - 관리 방식 에이전트 세션(`zgw_role=agent`, interactive, `zgw_agent` 있음, `zgw_tool_authority=managed`)에서만 동작합니다. main·작업·옛 방식 에이전트 세션에는 훅을 걸지 않습니다.
   - 호출마다 엔진 등록부에서 이 세션의 권한 등록을 찾습니다. 살아 있는 등록이면 그대로 통과합니다. 등록이 없으면 `agent_authority_missing`, 회수된 등록이나 알 수 없는 모양이면 `agent_authority_retired`로 거부합니다. 등록부나 세션을 읽지 못하거나 검사 중 오류가 나면 `agent_authority_guard_failed`로 거부합니다(통과로 바뀌지 않음).
   - 거부할 때마다 브리지 로그(`~/.zigmini/logs/bridge.log`)에 한 줄을 남깁니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`.
+  - 엔진 등록부의 이름은 엔진 경계 모듈에 둡니다(`src/engine/omo-ai.ts` `AGENT_AUTHORITY_REGISTRY`). 엔진 이름을 `src/engine/` 밖에 쓰지 않는 규칙(`test/unit/engine-boundary.test.ts`)을 따릅니다.
   - 엔진 패치는 없습니다(매니페스트 개정 번호를 쓰지 않음). 새 설정 값이나 운영자가 채울 값은 없습니다.
 - **고친 뒤(확인됨, 같은 입력):** 같은 계약 시험 4개가 통과했습니다(`.omo/evidence/isolation-hook-474/02-after-fix-contract.raw.txt`).
   - 등록 없음: 모델의 `write`와 엔진 `executeTool`이 `agent_authority_missing`으로 거부되고 파일이 생기지 않으며 로그 한 줄이 남습니다.

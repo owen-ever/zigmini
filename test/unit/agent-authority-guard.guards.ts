@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type * as GuardModule from "../../host/omo-bridge/agent-authority-guard.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { AGENT_AUTHORITY_REGISTRY } from "../../src/engine/index.ts";
 
 // Mutation guards of the agent authority guard (improvement 474, host/omo-bridge/agent-authority-guard.ts): which sessions it
 // covers, how it reads the engine registry, and that every refusal (missing, retired, fault) blocks and is logged.
@@ -24,9 +25,9 @@ function install(m: Modules, sessionContext: Record<string, string>, sessionKind
 }
 function withRegistry<T>(m: Modules, value: unknown, run: () => T): T {
 	const store = globalThis as Record<symbol, unknown>;
-	const saved = store[m.AUTHORITY_REGISTRY];
-	store[m.AUTHORITY_REGISTRY] = value;
-	try { return run(); } finally { store[m.AUTHORITY_REGISTRY] = saved; }
+	const saved = store[AGENT_AUTHORITY_REGISTRY];
+	store[AGENT_AUTHORITY_REGISTRY] = value;
+	try { return run(); } finally { store[AGENT_AUTHORITY_REGISTRY] = saved; }
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
