@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Removed: scheduled bug fixes (improvement 443, shipped in 1.3.0-beta and 1.4.0-beta) are out of the package (bug 476). Removed `src/bug-fix-schedule.ts`, its wiring in `src/main.ts` (the schedule, the `/api/settings/bug-fix-schedule` API and its tick in the reminder loop), the helpers only it used (`weeklyReset` in `src/usage.ts`, `Store.writeOnce` and `Store.unfinishedWorkCount`), the web switch and its texts, the manual section and its tests. Why: it was one operator's work instruction to this Mac's main, not a request for a gateway feature, but it shipped as a package feature that was on by default in every install, so another install's main could get a bug-fix instruction nobody there asked for. Compatibility: settings already stored (`bug-fix-schedule.enabled`, `bug-fix-schedule.state`, `bug-fix-schedule.cycle.*`, `bug-fix-schedule.failure-notice.*`) stay in the database, and nothing reads them, so they do nothing; there is no migration. Instructions and notices already in a main conversation stay as history. Operation: the "Scheduled bug fixes" switch is gone from the web settings group "Main conversation"; the gateway no longer reads the Claude usage for it.
+
 ## 1.4.0-beta - 2026-11-27
 
 Release scope: **1.4.0-beta** (MINOR by semantic versioning: the bundle has a new feature, improvement 349, the work model on work cards and its history; operator instruction "게이트웨이 다음 배포 진행해."), Android versionCode **45**. The engine moves from `5.1.79-zgw.3` (manifest revision 3) to `5.1.79-zgw.6` (manifest revision 6: new patches of bugs 452 and 459); OMO 5.1.79 / senpi 2026.11.18-3 and `src/engine/compat.json` (thread schema 14) are unchanged.
