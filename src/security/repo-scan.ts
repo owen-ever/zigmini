@@ -21,6 +21,7 @@ import { canonicalSecurityValue } from "../security-allow.ts";
 import { compileRules, entropy, isAllowed, validateAllow, type Rule } from "./secret-rules.ts";
 import ruleConfig from "./secret-scan.rules.json";
 import allowConfig from "./secret-scan.allow.json";
+import { cleanKey, loadCleanRecord, saveCleanRecord, scanFingerprint, type ScanCacheStats } from "./scan-cache.ts";
 export {
 	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePaths, tildeHome, normalizeTerm, hashTerm,
 	candidates, PUBLIC_ACCOUNT, findPrivate, machineTerms,
@@ -381,9 +382,19 @@ export function gitObjectScope(gitDir: string) {
 	return { included, excluded, sourceSha, roots };
 }
 
+/** Improvement 472: the clean-object record a Git object check reads and extends (src/security/scan-cache.ts). */
+export interface GitObjectCache {
+	readonly file: string;
+	/** Every check input that is neither an object, the private set nor the scanner code: the baseline revision and allow list. */
+	readonly context: unknown;
+	readonly onStats?: (stats: ScanCacheStats) => void;
+}
+
 /** Findings in the in-scope ref names and every blob, commit and annotated tag reachable from HEAD or an in-scope ref. A commit
- * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it. */
-export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES): PrivateFinding[] {
+ * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it.
+ * With a cache, an object the record holds as clean under the same inputs is not read again (improvement 472). */
+export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES,
+	cache?: GitObjectCache): PrivateFinding[] {
 	if ([...exceptions].some((oid) => !/^[0-9a-f]{40}$/.test(oid))) throw new RepoScanError("private_scan_exceptions_invalid");
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
 	const scope = gitObjectScope(gitDir);
@@ -397,13 +408,24 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 	const ids = [...names.keys()].filter((id) => !exceptions.has(id));
 	if (ids.length === 0) return findings;
 	const sizes = new Map<string, number>();
-	for (const line of git(["cat-file", "--batch-check=%(objectname) %(objectsize)"], `${ids.join("\n")}\n`).toString().split("\n")) {
+	const types = new Map<string, string>();
+	for (const line of git(["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], `${ids.join("\n")}\n`).toString().split("\n")) {
 		if (line === "") continue;
-		const [id, size] = line.split(" ");
+		const [id, type, size] = line.split(" ");
 		if (!/^\d+$/.test(size ?? "")) throw new Error(`private_scan_git_batch:${id}`);
 		sizes.set(id!, Number(size));
+		types.set(id!, type!);
 	}
-	for (const batch of objectBatches(ids, sizes, batchBytes)) {
+	const labelOf = (id: string, type: string) => type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
+	const fileOf = (id: string, type: string) => names.get(id) || labelOf(id, type);
+	const fingerprint = cache === undefined ? null : scanFingerprint(set, cache.context);
+	const record = cache === undefined || fingerprint === null ? null : loadCleanRecord(cache.file, fingerprint);
+	const entries = record?.keys.size ?? 0;
+	// A tree holds names and IDs only; the objects it names are checked themselves.
+	const checked = ids.filter((id) => types.get(id) !== "tree");
+	const pending = record === null ? checked : checked.filter((id) => !record.keys.has(cleanKey(id, fileOf(id, types.get(id)!))));
+	let added = 0;
+	for (const batch of objectBatches(pending, sizes, batchBytes)) {
 		const out = git(["cat-file", "--batch"], `${batch.join("\n")}\n`);
 		let at = 0;
 		for (const id of batch) {
@@ -412,13 +434,23 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 			if (name !== id) throw new Error(`private_scan_git_batch:${id}`);
 			const body = out.subarray(end + 1, end + 1 + Number(size));
 			at = end + 1 + Number(size) + 1;
-			if (type === "tree") continue;
-			const label = type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
+			const label = labelOf(id, type!);
 			const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
 				index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
-			const file = names.get(id) || label;
-			findings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
+			const file = fileOf(id, type!);
+			const found = scanBytes(file, content, set);
+			if (record !== null && found.length === 0) {
+				record.keys.add(cleanKey(id, file));
+				added++;
+			}
+			findings.push(...found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
 		}
+	}
+	if (cache !== undefined && record !== null && fingerprint !== null) {
+		const error = added === 0 && record.state === "loaded" ? null : saveCleanRecord(cache.file, fingerprint, record.keys);
+		const bytes = (list: readonly string[]) => list.reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
+		cache.onStats?.({ state: record.state, entries, hits: checked.length - pending.length, skippedBytes: bytes(checked) - bytes(pending),
+			read: pending.length, readBytes: bytes(pending), added, saved: error === null, error });
 	}
 	return findings;
 }

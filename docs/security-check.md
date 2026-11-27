@@ -42,6 +42,7 @@ zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-di
 ```
 
 - `--scope all`(기본)은 추적 파일과 Git 객체를 모두 검사합니다. `tracked`는 추적 파일만, `git`은 Git 객체만 봅니다. bare 저장소는 `git`만 됩니다. Git 객체 범위는 아래 "Git 객체 검사 범위"와 같습니다(작업 브랜치 + dev).
+- 깨끗함 기록(개선 472): `zigmini scan`은 발견이 없던 Git 객체를 `<zigmini 홈>/cache/security-scan/clean-objects`(운영 설치는 `~/.zigmini/cache/security-scan/clean-objects`)에 기록하고, 다음 실행에서 같은 입력이면 다시 읽지 않습니다. 기록 키는 (객체 ID, 검사에 쓴 이름)의 해시입니다. 기록 전체의 지문에는 검사 코드(`repo-scan.ts`에서 import로 닿는 파일 전부와 Bun 판), 검사어·해시 목록, 기준 출처·개정·허용 목록이 들어갑니다. 지문이 다르거나 기록이 없거나 깨졌으면 모든 객체를 읽습니다. 발견이 있는 객체는 기록하지 않아 매번 다시 검사합니다. stderr의 `SCAN_CACHE {...}` 줄에 기록 상태(`loaded`, `missing`, `unreadable`, `invalid`, `stale`)와 건너뛴·읽은 객체 수를 씁니다. `test:all`의 개인정보 검사는 기록을 쓰지 않고 매번 모두 읽습니다. 기록을 지워도 다음 실행이 모두 읽을 뿐입니다.
 - `--sync-hashes`는 검사하지 않고 기준 용어로 저장소의 해시 목록만 갱신합니다. `--prune`을 함께 주면 기준에 없는 해시를 뺍니다. 스테이징·커밋은 하지 않습니다.
 - 보고에는 규칙, 파일, 줄만 씁니다. 값은 `<redacted>`로 가립니다. 마지막 줄은 `SECURITY_SCAN_SUMMARY`입니다. `--json`은 한 줄에 객체 하나씩 씁니다. `--out`은 새 파일만 만들고 기준 파일, 해시 목록, `.git` 안에는 쓰지 않습니다.
 - 종료 코드:
