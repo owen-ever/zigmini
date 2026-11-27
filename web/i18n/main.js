@@ -131,7 +131,7 @@ const STRINGS = [
 	["chat.thinking", "thinking", "생각"],
 	["chat.tag.voice", "Voice", "음성"],
 	["chat.tag.notice", "Notice", "안내"],
-	["chat.turnStarted", "zigmini started working.", "zigmini가 작업을 시작했습니다."],
+	["chat.turnStarted", "{name} started working.", "{name} 작업을 시작했습니다."],
 	["chat.error", "Error: {message}", "오류: {message}"],
 	["chat.notice", "Notice: {message}", "알림: {message}"],
 	["progress.bash", "Command", "명령"],

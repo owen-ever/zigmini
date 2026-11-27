@@ -1,0 +1,37 @@
+{
+ "en-desktop": [
+  "ws-running \"Running\" len=44.9 fs=10px overflow=-80.2",
+  "ws-waiting \"Waiting for child tasks\" len=147.5 fs=10px overflow=19.5",
+  "ws-completed \"Completed\" len=57.7 fs=10px overflow=-67.7",
+  "ws-waiting_input \"Waiting for input\" len=109.1 fs=10px overflow=-17.9",
+  "ws-broken \"Failed\" len=38.5 fs=10px overflow=-86.4"
+ ],
+ "ko-desktop": [
+  "ws-running \"진행 중\" len=33.6 fs=10px overflow=-91.2",
+  "ws-waiting \"하위 작업 대기\" len=67.1 fs=10px overflow=-58.6",
+  "ws-completed \"완료\" len=18.1 fs=10px overflow=-106.2",
+  "ws-waiting_input \"입력 대기\" len=42.6 fs=10px overflow=-82.4",
+  "ws-broken \"고장\" len=18.1 fs=10px overflow=-106.2"
+ ],
+ "en-mobile": [
+  "ws-waiting \"Waiting for child tasks\" len=147.6 fs=10px overflow=14",
+  "ws-running \"Running\" len=44.9 fs=10px overflow=-57.5",
+  "ws-completed \"Completed\" len=57.8 fs=10px overflow=-48.5",
+  "ws-waiting_input \"Waiting for input\" len=109.1 fs=10px overflow=-12.8",
+  "ws-broken \"Failed\" len=38.5 fs=10px overflow=-61.9"
+ ],
+ "ko-mobile": [
+  "ws-running \"진행 중\" len=33.6 fs=10px overflow=-65.4",
+  "ws-waiting \"하위 작업 대기\" len=67.1 fs=10px overflow=-42",
+  "ws-completed \"완료\" len=18.1 fs=10px overflow=-76.2",
+  "ws-waiting_input \"입력 대기\" len=42.6 fs=10px overflow=-59.1",
+  "ws-broken \"고장\" len=18.1 fs=10px overflow=-76.2"
+ ],
+ "en-2048": [
+  "ws-waiting \"Waiting for child tasks\" len=147.5 fs=10px overflow=19.5",
+  "ws-running \"Running\" len=44.9 fs=10px overflow=-80.2",
+  "ws-completed \"Completed\" len=57.7 fs=10px overflow=-67.7",
+  "ws-waiting_input \"Waiting for input\" len=109.1 fs=10px overflow=-17.9",
+  "ws-broken \"Failed\" len=38.5 fs=10px overflow=-86.4"
+ ]
+}

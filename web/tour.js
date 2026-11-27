@@ -1,4 +1,4 @@
-import { getLanguage, onLanguageChange, registerStrings, t } from "./i18n.js";
+import { onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
 import { TIP_QUIET_ATTR } from "./tooltip.js";
 
@@ -124,14 +124,6 @@ export function keyAction(mode, key, place, shift = false) {
 export function cycleIndex(length, at, shift) {
 	if (at < 0) return shift ? length - 1 : 0;
 	return (at + (shift ? length - 1 : 1)) % length;
-}
-
-/** The Korean subject form of the agent's name: 이 after a final consonant, 가 otherwise (and for any other script). */
-export function subjectName(name, lang = getLanguage()) {
-	if (lang !== "ko") return name;
-	const last = name.codePointAt(name.length - 1);
-	const hangul = last >= 0xac00 && last <= 0xd7a3;
-	return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? "이" : "가"}`;
 }
 
 /** The padded union of the target boxes, clamped to the view; null when no target has a size. */
