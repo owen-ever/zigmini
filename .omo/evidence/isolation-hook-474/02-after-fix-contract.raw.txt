@@ -1,0 +1,24 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/agent-authority-guard.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-authority-guard.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_AUTHORITY_GUARD_CLEANUP {"source":"agent-authority-guard-Nw4bWx","action":"remove"}
+
+test/contract/agent-authority-guard.contract.inproc.ts:
+(pass) a managed agent session whose authority was never registered cannot run a tool call [46.10ms]
+(pass) after the Hub registers the policy, a granted call runs and an ungranted one is still held by the engine [22.52ms]
+(pass) a fault inside the guard refuses the call instead of letting it through [3.53ms]
+(pass) a main session with the guard loaded and no authority keeps running its tools [69.67ms]
+
+ 4 pass
+ 0 fail
+ 21 expect() calls
+Ran 4 tests across 1 file. [7.14s]
+(pass) agent-authority-guard.contract.inproc.ts passes in its own bun test process [8342.55ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [8.48s]
+EXIT 0

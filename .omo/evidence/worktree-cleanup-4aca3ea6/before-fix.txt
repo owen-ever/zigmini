@@ -1,0 +1,27 @@
+# 고치기 전 재현 (2026-11-27 KST, src = origin/dev eadff372, 시험만 추가)
+# 명령: env -i ... bun test test/unit/work.test.ts -t "improvement 470"
+# 종료 코드: 1
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work.test.ts:
+3352 | 
+3353 | test("improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays", async () => {
+3354 | 	const t = await finishedWorkRig();
+3355 | 	await t.finish();
+3356 | 	await t.scanAll();
+3357 | 	expect(existsSync(t.wt)).toBe(false);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/worktree-cleanup-4aca3ea6/test/unit/work.test.ts:3357:27)
+(fail) improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays [850.31ms]
+
+ 0 pass
+ 124 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [886.00ms]

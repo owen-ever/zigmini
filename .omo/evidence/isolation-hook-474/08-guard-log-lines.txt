@@ -1,0 +1,6 @@
+# bridge log lines of the guard (process.log of the isolated harness)
+## Q06 on ecd7794f-61fc6311 (tool hook on the tool host, before the placement fix)
+[bridge] agent authority guard: refused agent=2c8a329b conv=cmwz20ppr4 tool=zgw_attachment_read call=t11_1_0 reason=agent_authority_guard_failed
+[bridge] agent authority guard: refused agent=e45cd5d5 conv=cmwz20s8i12 tool=zgw_attachment_read call=t11_1_0 reason=agent_authority_guard_failed
+## bridge contract after the placement fix
+[bridge] agent authority guard: refused agent=guard-fixture conv=conv-guard tool=write call=ag_missing reason=agent_authority_missing

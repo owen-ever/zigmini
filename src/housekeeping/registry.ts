@@ -13,7 +13,7 @@ import { rpcDaemon } from "./collectors/rpc-daemon.ts";
 import type { GcCollector, GcContext } from "./collectors/shared.ts";
 import { tempDir } from "./collectors/temp-dir.ts";
 import { updateFile } from "./collectors/update-file.ts";
-import { worktree, type WorktreeDeps } from "./collectors/worktree.ts";
+import { workWorktree, worktree, type WorktreeDeps, type WorkWorktreeDeps } from "./collectors/worktree.ts";
 import type { BoundCollector, Collector } from "./types.ts";
 
 export function bind<D>(collector: Collector<D>, deps: D): BoundCollector {
@@ -23,6 +23,7 @@ export function bind<D>(collector: Collector<D>, deps: D): BoundCollector {
 		triggers: collector.triggers,
 		confirmation: collector.confirmation,
 		reversibility: collector.reversibility,
+		...(collector.auditKeeps ? { auditKeeps: true } : {}),
 		find: () => collector.find(deps),
 		judge: (c) => collector.judge(c, deps),
 		act: (c) => collector.act(c, deps),
@@ -39,6 +40,7 @@ export interface RegistryDeps {
 	readonly gc: GcContext;
 	readonly orphan: OrphanDeps;
 	readonly worktree: WorktreeDeps;
+	readonly workWorktree?: WorkWorktreeDeps;
 	readonly docker: DockerDeps;
 	readonly reconcile: ReconcileWorkDeps;
 	readonly attachments?: AttachmentCleanupDeps;
@@ -54,6 +56,7 @@ export function registry(deps: RegistryDeps): BoundCollector[] {
 		...GC_COLLECTORS.map((c) => bind(c, deps.gc)),
 		bind(orphanTestProcess, deps.orphan),
 		bind(worktree, deps.worktree),
+		...(deps.workWorktree ? [bind(workWorktree, deps.workWorktree)] : []),
 		bind(dockerImage, deps.docker),
 		bind(dockerBuildCache, deps.docker),
 		bind(reconcileWork, deps.reconcile),

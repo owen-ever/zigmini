@@ -15,7 +15,10 @@ const SPEC: GuardSpec = {
 	// must be ten times an ordinary run (runControl); 30 s keeps that ratio, as release-publish does.
 	timeoutMs: 30_000,
 };
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/security/revision-probe.ts#statement-deletion#0#return false;":
+		"the last statement of active() in probeRevision; every caller reads active() only as a condition (`!active()`, `if (active())`), so the undefined it returns without the statement is falsy like false, and expired() has already run",
+};
 
 test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutations", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

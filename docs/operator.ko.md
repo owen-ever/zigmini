@@ -254,6 +254,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 - **기존 에이전트.** 이 릴리스 전에 만든 에이전트는 예전 범위를 유지하고, 에이전트마다 그 범위를 확인하는 확인함 카드가 한 장씩 생깁니다. 확인하면 권한을 기록하고, 거절하면 권한 없음으로 바꿉니다. 전환은 다음 쉬는 시점에 하며 차례 도중에는 하지 않습니다. 답이 없으면 아무것도 바뀌지 않습니다.
 - **Aside.** 에이전트는 게이트웨이의 `zgw_aside` 도구로만 Aside에 닿습니다. 이 도구는 공식 CLI(`~/.local/bin/aside repl`)를 고정 인자로 실행합니다. 권한이 있으면 에이전트가 열린 탭 목록(`list_tabs`)을 직접 보고 탭을 고릅니다. 보호된 탭(게이트웨이 주소, 루프백, `.local`·`.internal` 호스트, 로그인·비밀번호 화면, 웹이 아닌 화면)은 목록에 나오지 않습니다. 에이전트는 `aside repl` 코드, `aside exec`, 셸로 브라우저에 닿을 수 없습니다. CLI가 없으면 `aside_cli_unavailable`을 돌려주고, 게이트웨이가 Aside를 설치하지는 않습니다.
 - **코드와 명령 실행.** 코드는 엔진의 QuickJS 격리 환경에서, 셸 명령은 기본 거부 macOS sandbox 프로필에서 실행합니다. 네트워크, 브라우저 프로필, 게이트웨이 토큰은 없고 홈은 에이전트의 작업 폴더입니다. 파일은 같은 권한 검사를 거쳐 들여오고 내보냅니다.
+- **호출 직전의 두 번째 확인(개선 474).** 엔진은 세션이 열릴 때 게이트웨이가 보낸 권한으로 호출마다 확인합니다. 그 전달이 실패하면 관리 방식 에이전트의 세션에는 확인이 아예 없게 됩니다. 그래서 가드 확장이 그런 세션의 모든 도구 호출을 실행 직전에 거부합니다(사유 `agent_authority_missing`, 확인 자체가 실패하면 `agent_authority_guard_failed`). 브리지 로그(`~/.zigmini/logs/bridge.log`)에는 거부한 호출마다 한 줄이 남습니다: `agent authority guard: refused agent=<ID> conv=<ID> tool=<이름> call=<ID> reason=<사유>`. 확인 자체가 실패하면 뒤에 `detail="<오류 글>"`이 붙습니다. 그때 게이트웨이 로그(`~/.zigmini/logs/gateway.log`)에 전달이 실패한 이유(`agent tool bind failed` 또는 `agent tool policy push failed`)가 남습니다. 권한이 허용한 호출과 main·작업 세션은 영향을 받지 않습니다.
 - **답을 받는 곳.** 도구 요청의 답, 편집, 회수는 게이트웨이 주소로 직접 연 웹 화면과 등록한 Android 기기에서만 받습니다. 다른 클라이언트는 `tool_grant_response_required`나 403을 받고, 이전 앱은 "이 권한은 웹에서 확인해 주세요"를 보여 줍니다.
 - **엔진 조건.** 패치 매니페스트 개정 6(`5.1.51-zgw.6`)이 필요합니다. `src/engine/compat.json`이 `agent_tool_authority` 기능을 요구하고, `zigmini setup`과 `zigmini update`는 `~/.zigmini/omo/current`를 바꾸기 전에 후보 엔진에서 이 기능을 확인합니다. 기능이 없는 엔진은 활성화 전에 `engine_capability_missing`으로 실패하고, 업데이트는 이전 엔진을 유지합니다.
 
@@ -278,7 +279,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
       `test:all`은 체크아웃을 시작할 때 상태 그대로 남겨야 합니다(버그 405, `scripts/tree-check.ts`). 단계를 돌리기 전과 후에 `git status`와 목록에 나온 파일의 내용을 기록합니다. 시험이 추적 파일을 바꾸거나, 추적 안 된 새 파일을 만들거나, 이미 바뀐 파일을 다시 고치면 `test:all`이 실패하고 경로마다 `TREE_CHECK changed` 줄을 출력합니다. 무시(ignore)된 파일은 세지 않습니다. 그 시험이 자기 임시 폴더에 쓰도록 고칩니다. QA 증거를 남기는 시험은 `ZGW_TEST_EVIDENCE_DIR`로 폴더를 지정했을 때만 그 폴더에 씁니다. 경로를 `.gitignore`에 넣어 가리지 않습니다.
       `test:all`에는 개인정보 검사가 들어 있습니다(버그 163, `test/unit/private-strings.test.ts`). git이 추적하는 모든 파일(`.omo/evidence` 포함)과, 검사 시작점(HEAD, `dev`, `origin/dev`, 태그)에서 닿는 커밋·태그·파일·ref 이름에 홈 절대경로(`/Users/<이름>/…`, `/home/<이름>/…`), 이 맥의 사용자 이름, 개인 문자열 목록의 값이 하나라도 있으면 실패합니다. 커밋하는 파일, 증거, 로그에는 홈 폴더를 `~`로 씁니다(예: `~/.zigmini`). 다른 git 폴더(예: push 전 mirror)는 `ZGW_PRIVATE_SCAN_GIT_DIR=<폴더> bun test test/unit/private-strings.test.ts`로 검사합니다.
       Git 객체 검사는 작업 브랜치와 `dev`만 봅니다. 시작점은 현재 HEAD, 로컬 `dev`, `origin/dev`(각각 있을 때)와 모든 태그입니다. 다른 로컬 브랜치, 다른 원격 추적 브랜치, PR ref와 그 밖의 ref는 다른 작업의 것이므로 검사하지 않습니다. 그곳의 발견은 이 머지를 막지 않습니다. 그런 ref와 공유하는 객체도 검사 시작점에서 닿으면 검사합니다. 검출기, 해시, 비공개 목록과 허용 항목은 바꾸지 않습니다. 기존 과거 실패 기록(14922건)은 증거로 보존합니다. ref 삭제·이력 재작성은 하지 않고, GitHub 지원 요청은 보류(ON HOLD)합니다. 최소 환경(`env -i`)에서도 실제 `USER`·`LOGNAME`과 실제 비공개 목록 경로를 유지합니다. 목록 경로가 빠지면 설치별 검사 입력이 누락되고, 계정 환경이 빠지면 대체 이름을 검사어로 잘못 쓸 수 있습니다. dev 머지 전에는 증거를 포함한 제안 파일 전부를 검사합니다. 자세한 내용은 [보안검사](security-check.md#git-객체-검사-범위)입니다. 이 검사는 런타임 정확값 허용 목록(개선 204)과 별개이며 그 목록을 읽지 않습니다.
-      이 검사는 보안 기준 하나를 읽습니다(개선 232). 게이트웨이가 기준을 소유하고 `~/.zigmini/secrets/security-baseline.json`(권한 600)으로 내보냅니다. 읽기 순서는 `ZGW_SECURITY_BASELINE_FILE`, 내보낸 파일, `ZIGMINI_PRIVATE_STRINGS`, `~/.zigmini-release/private-strings`입니다. 원천이 없고 CI 선언(`ZGW_SECURITY_BASELINE=hash-only`)도 없으면 검사가 실패합니다. 게이트 실행은 합성 파일이 아니라 이 기본 순서의 실제 원천을 씁니다. 같은 검사를 어느 저장소에나 `zigmini scan <저장소>`로 돌릴 수 있습니다(종료 코드 0 깨끗함, 1 발견 있음, 2 입력·실행 오류, 3 기준 사용 불가). 자세한 내용은 [보안검사](security-check.md#보안-기준과-zigmini-scan)입니다.
+      이 검사는 보안 기준 하나를 읽습니다(개선 232). 게이트웨이가 기준을 소유하고 `~/.zigmini/secrets/security-baseline.json`(권한 600)으로 내보냅니다. 읽기 순서는 `ZGW_SECURITY_BASELINE_FILE`, 내보낸 파일, `ZIGMINI_PRIVATE_STRINGS`, `~/.zigmini-release/private-strings`입니다. 원천이 없고 CI 선언(`ZGW_SECURITY_BASELINE=hash-only`)도 없으면 검사가 실패합니다. 게이트 실행은 합성 파일이 아니라 이 기본 순서의 실제 원천을 씁니다. 같은 검사를 어느 저장소에나 `zigmini scan <저장소>`로 돌릴 수 있습니다(종료 코드 0 깨끗함, 1 발견 있음, 2 입력·실행 오류, 3 기준 사용 불가). `zigmini scan`은 발견이 없던 Git 객체를 `~/.zigmini/cache/security-scan/clean-objects`에 기록하고, 검사 코드, 기준(검사어, 개정, 허용 목록)과 해시가 같은 동안에는 다시 읽지 않습니다(개선 472). stderr의 `SCAN_CACHE {...}` 줄에 건너뛴 것과 읽은 것을 씁니다. 발견이 있는 객체는 기록하지 않습니다. 기록을 지우면 다음 검사가 모두 읽을 뿐입니다. `test:all`의 검사는 기록을 쓰지 않습니다. 자세한 내용은 [보안검사](security-check.md#보안-기준과-zigmini-scan)입니다.
       릴리스 목록을 기준으로 옮기기: 게이트웨이가 켜진 상태에서 `zigmini security import-baseline --dry-run`을 실행해 건수를 확인합니다. 그다음 `--dry-run` 없이 다시 실행합니다. 이 명령은 게이트웨이 HTTP API로만 쓰고 DB를 열지 않습니다. 가져오거나 웹 설정에서 용어를 넣기 전까지는 업데이트한 게이트웨이가 빈 기준을 내보내고 `zigmini scan`은 종료 코드 3(`baseline_empty`)입니다. 옛 목록 파일은 남겨 둡니다. 삭제 시점은 따로 정합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
       `bun run test:mutation`의 시간 상한과 판정(버그 121):
@@ -490,7 +491,7 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 2. 업데이트가 끝날 때(새 게이트웨이나 되돌린 게이트웨이가 업데이트 결과를 알릴 때)
 3. 웹 설정의 "정리"를 열 때
 4. `zigmini doctor`를 실행할 때
-5. 작업 사건이 생길 때(상태 정리만)
+5. 작업 사건이 생길 때(상태 정리, 그리고 끝난 작업의 차례가 끝날 때 `work-worktree`)
 
 한 번 돌 때마다 먼저 아무것도 바꾸지 않고 후보를 찾은 뒤, 후보마다 판정합니다. 회수는 채팅 알림을 보내지 않고 감사 기록과 후보 수만 남깁니다.
 
@@ -505,14 +506,15 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 | `agent-trash` | 회수 | 30일 지난 에이전트 보관 폴더 | 운영자 | 휴지통 |
 | `rpc-daemon` | 회수 | 이전 버전 RPC 호스트 데몬(`omo/current`가 아님, 부모 PID 1, 클라이언트 없음) | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
 | `orphan-test-process` | 회수 | 부모가 PID 1이고 `zgw-`·`zigmini-` 임시 경로가 이미 없는 시험 프로세스 | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
-| `worktree` | 회수 | `dev`에 병합됐고, 변경이 없고, 안에서 도는 프로세스나 미완료 작업이 없고, `.omo/evidence`·`secrets`에 파일이 없고, 7일 지난 worktree | 운영자 | 휴지통으로 옮긴 뒤 `git worktree prune`, 브랜치는 남김 |
+| `worktree` | 회수 | `origin/dev`에 병합됐고, 변경이 없고, 안에서 도는 프로세스나 미완료 작업이 없고, `.omo/evidence`·`secrets`에 파일이 없고, 7일 지난 worktree | 운영자 | 휴지통으로 옮긴 뒤 `git worktree prune`, 브랜치는 남김 |
+| `work-worktree` | 회수 | 작업이 `zgw_merge`로 알린 브랜치의 worktree. 그 브랜치를 알린 작업이 모두 끝났고, 마지막 커밋이 `origin/<대상>`에 있고, 같은 변경·증거·프로세스 규칙에 걸리지 않을 때(개선 470) | 자동 | `git worktree remove`(`--force` 없음) 뒤 `git worktree prune`, 브랜치와 커밋은 남김 |
 | `docker-image` | 회수 | 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없는 `zigmini-gateway` 이미지 | 운영자 | 되돌릴 수 없음 |
 | `docker-build-cache` | 회수 | 다른 프로젝트와 같이 쓰는 Docker 빌드 캐시 크기 | 없음(보기만) | 건드리지 않음 |
 | `reconcile-work` | 상태 정리 | 상태 정리로 닫힌 작업과 결정이 필요한 작업 | main을 거쳐 운영자 | 새 지시로 작업을 다시 엶 |
 
 체크아웃 설치(Docker 게이트웨이)는 DB 백업만 봅니다. 엔진 폴더, 업데이트 파일, 임시 폴더, 에이전트 보관 폴더, 프로세스, worktree, Docker 수집기는 npm 설치에서 돕니다.
 
-스스로 실행하는 수집기는 이전 RPC 데몬과 부모 없는 시험 프로세스 두 개뿐이고, SIGTERM만 보냅니다. 나머지는 운영자가 "정리"에서 고른 것만 처리합니다. 처리하기 직전에 고른 항목을 다시 판정합니다. 규칙상 이제 남겨야 하는 항목은 `POST /api/housekeeping/clean`이 별도의 `kept` 목록(`{id, why}`)으로 돌려주고, 웹 화면은 "규칙이 남긴 항목"으로 셉니다. 옛 별칭 `POST /api/gc/clean`만 이런 항목을 `kept:<이유>`와 함께 실패로 돌려줍니다.
+스스로 실행하는 수집기는 세 개입니다. 이전 RPC 데몬과 부모 없는 시험 프로세스(SIGTERM만 보냄), 그리고 끝난 작업의 worktree(`work-worktree`)입니다. 나머지는 운영자가 "정리"에서 고른 것만 처리합니다. 처리하기 직전에 고른 항목을 다시 판정합니다. 규칙상 이제 남겨야 하는 항목은 `POST /api/housekeeping/clean`이 별도의 `kept` 목록(`{id, why}`)으로 돌려주고, 웹 화면은 "규칙이 남긴 항목"으로 셉니다. 옛 별칭 `POST /api/gc/clean`만 이런 항목을 `kept:<이유>`와 함께 실패로 돌려줍니다.
 
 정리는 실행 중이거나 응답 중인 작업, 열린 결정, 하위 작업, 경로를 쓰는 프로세스, 현재·직전 엔진, 병합되지 않은 브랜치, 커밋하지 않은 변경, `.omo/evidence`, `secrets`, 운영 DB를 건드리지 않습니다. SIGKILL은 쓰지 않고, 현재 게이트웨이·브리지·OMO 프로세스에는 신호를 보내지 않습니다.
 
@@ -523,6 +525,26 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 - 체크아웃 컨테이너에는 휴지통이 없어서 DB 백업을 바로 지웁니다. 감사 기록에는 `method: "deleted"`, `why: "no_macos_trash"`가 남습니다.
 - Docker 이미지는 `docker image rm`(`-f` 없음)으로 지웁니다. 고르기 전에 화면에 "되돌릴 수 없음" 표시가 보입니다.
 - worktree 폴더를 휴지통으로 옮긴 뒤 `git worktree prune`이 `.git/worktrees/` 아래 등록 항목을 지웁니다. 로컬 브랜치는 남습니다.
+- 끝난 작업의 worktree(`work-worktree`)는 휴지통으로 옮기지 않고 `git worktree remove`로 지웁니다. 그래서 디스크 공간이 바로 돌아옵니다. 커밋한 것은 잃지 않습니다. 브랜치와 커밋이 남고, `git worktree add <폴더> <브랜치>`로 다시 만들 수 있습니다. `.omo/evidence`·`secrets` 밖의 무시된 파일(예: `node_modules`)은 함께 지워집니다.
+
+#### 끝난 작업의 worktree (개선 470)
+
+작업 세션은 worktree를 직접 만들고 `zgw_merge`로 브랜치를 알립니다. 게이트웨이는 알린 작업, 저장소, 브랜치를 설정 `merge.work_branches`에 남깁니다. 그런 브랜치를 체크아웃한 연결 worktree만 후보입니다. 그래서 주 작업 폴더와 운영자가 직접 만든 worktree는 건드리지 않습니다.
+
+검사는 완료·실패·취소된 작업의 차례가 끝날 때, 게이트웨이가 시작할 때, "정리"를 열 때, `zigmini doctor`를 실행할 때 돕니다. 아래 규칙 중 하나라도 걸리면 worktree를 남깁니다.
+
+| 이유 | 규칙 |
+| --- | --- |
+| `work_not_finished` | 그 브랜치를 알린 작업이 아직 진행 중이거나 기다리는 중이거나 차례가 끝나지 않음 |
+| `unfinished_work_inside` | 끝나지 않은 작업이 그 worktree 안에서 돎 |
+| `locked` | worktree가 잠김 |
+| `not_merged_into_target` | 마지막 커밋이 알린 대상마다의 `origin/<대상>`에 없음(공유 저장소의 로컬 `dev`는 보지 않음) |
+| `uncommitted_changes` | 추적 파일이 바뀜 |
+| `untracked_files` | git이 무시하지 않는 새 파일이 있음 |
+| `evidence_or_secrets_present` | `.omo/evidence`·`secrets` 아래에 무시된 파일(예: 화면 캡처)이 있음 |
+| `in_use_by_process` | 프로세스의 cwd, 열린 파일, 인자가 그 안에 있음(`lsof`, `ps`) |
+
+git, `lsof`, `ps` 명령이 실패해도 남깁니다(`git_failed`, `process_check_failed`). worktree는 한 번에 하나씩 지웁니다. 지울 때마다 감사 기록에 `act` 줄이 남습니다. 남긴 worktree는 이유가 바뀔 때마다 `keep` 줄이 남고, "정리"에 이유와 함께 보입니다. 남긴 worktree는 다음 검사 때 다시 봅니다. 이 변경 전에 만든 worktree에는 알림 기록이 없습니다. 이런 worktree는 위의 `worktree` 수집기가 그대로 후보로 보여 줍니다.
 
 ### 감사 기록
 

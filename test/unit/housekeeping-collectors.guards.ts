@@ -4,7 +4,8 @@ import type { DockerDeps } from "../../src/housekeeping/collectors/docker-image.
 import type { OrphanDeps, OrphanProcess } from "../../src/housekeeping/collectors/orphan-test-process.ts";
 import type { ReconcileItem } from "../../src/housekeeping/collectors/reconcile-work.ts";
 import type { GcCandidate, GcContext, GcDeps, GcEntry, GcRoots, GcRule } from "../../src/housekeeping/collectors/shared.ts";
-import type { WorktreeDeps } from "../../src/housekeeping/collectors/worktree.ts";
+import type { WorktreeDeps, WorkWorktreeDeps } from "../../src/housekeeping/collectors/worktree.ts";
+import type { WorkBranch } from "../../src/merge/work-branches.ts";
 import type { Candidate } from "../../src/housekeeping/types.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -22,6 +23,7 @@ export interface Modules {
 	readonly fileTrash: typeof import("../../src/housekeeping/collectors/agent-file-trash.ts");
 	readonly drafts: typeof import("../../src/housekeeping/collectors/agent-drafts.ts");
 	readonly files: typeof import("../../src/agent/files.ts");
+	readonly branches: typeof import("../../src/merge/work-branches.ts");
 }
 
 const C = "src/housekeeping/collectors";
@@ -32,7 +34,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function parseDockerSize", "export function jsonLines", "export async function dockerUsable", "async function images(", "function created(", "export const dockerImage"]
 		.map((anchor) => ({ file: `${C}/docker-image.ts`, anchor })),
 	{ file: `${C}/docker-build-cache.ts`, anchor: "export const dockerBuildCache" },
-	...["function within(", "function parse(", "async function worktrees(", "async function judge(", "export const worktree:"].map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
+	...["function within(", "function parse(", "async function worktrees(", "export function remoteTarget", "async function merged(", "async function cleanAndUnused(",
+		"function unfinishedInside(", "async function judge(", "export const worktree:", "function strings(", "function workDetails(", "async function judgeWork(", "export const workWorktree:"]
+		.map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
+	...["export function shortBranch", "export class WorkBranches"].map((anchor) => ({ file: "src/merge/work-branches.ts", anchor })),
 	...["export function reconcileWorkId", "export const reconcileWork"].map((anchor) => ({ file: `${C}/reconcile-work.ts`, anchor })),
 	{ file: `${C}/agent-file-trash.ts`, anchor: "export function agentFileTrashCandidates" },
 	...["export function utcIsoTime", "export function agentTrashTimestamp", "export function agentFileTrashName", "export function parseAgentFileTrashName"]
@@ -129,6 +134,36 @@ function tree(replies: Record<string, { code: number; stdout?: string }> = {}, o
 const wt = (path: string, branch: string | null, head: string | null): Candidate =>
 	({ id: `worktree:${path}`, collector: "worktree", target: path, reason: "x", ageMs: 8 * DAY, bytes: null, details: { repo: "/r", branch, head } });
 const keep = (why: string) => ({ kind: "keep", why });
+
+// Improvement 470: a repository /r (git dir /r/.git) whose linked worktrees have branches works announced.
+const WORK_PORCELAIN = [
+	"worktree /r\nHEAD aaa\nbranch refs/heads/dev",
+	"worktree /r-wt/a\nHEAD bbb\nbranch refs/heads/feat/a",
+	"worktree /r-wt/b\nHEAD fff\nbranch refs/heads/feat/b",
+	"worktree /r-wt/locked\nHEAD eee\nbranch refs/heads/feat/l\nlocked",
+	"worktree /r-wt/nohead\nbranch refs/heads/feat/n",
+	"worktree /r-wt/gone\nHEAD ddd\nbranch refs/heads/feat/gone\nprunable gitdir file points to non-existent location",
+].join("\n\n");
+const record = (workId: string, branch: string, target = "dev", repo = "/r/.git"): WorkBranch => ({ workId, repo, target, branch, at: "2026-11-27T00:00:00.000Z" });
+function workTree(replies: Record<string, { code: number; stdout?: string }> = {}, over: Partial<WorkWorktreeDeps> = {}) {
+	const calls: string[] = [];
+	const forgotten: string[][] = [];
+	const deps: WorkWorktreeDeps = {
+		branches: () => [record("w1", "feat/a")], finished: () => true, unfinishedWorkCwds: () => [],
+		forget: (workId, repo, branch) => { forgotten.push([workId, repo, branch]); },
+		git: async (args) => {
+			const key = args.join(" ");
+			calls.push(key);
+			const reply = replies[key] ?? (key.endsWith(" worktree list --porcelain") ? { code: 0, stdout: `${WORK_PORCELAIN}\n` } : { code: 0, stdout: "" });
+			return { code: reply.code, stdout: reply.stdout ?? "" };
+		},
+		usedByProcess: async () => false,
+		...over,
+	};
+	return { deps, calls, forgotten };
+}
+const workCandidate = (path: string, branch: string, workIds: unknown = ["w1"], targets: unknown = ["dev"]): Candidate =>
+	({ id: `work-worktree:${path}`, collector: "work-worktree", target: path, reason: "x", ageMs: null, bytes: null, details: { gitDir: "/r/.git", branch, head: "bbb", targets, workIds } });
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "agent-drafts-age-by-updated-at-first-then-mtime", run: async (m) => {
@@ -455,15 +490,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "worktree-judge-acts-only-on-merged-clean-unused-old-worktrees", run: async ({ worktree: { worktree: c } }) => {
 		const a = wt("/r-wt/a", "refs/heads/feat/a", "bbb");
-		const merge = "-C /r merge-base --is-ancestor refs/heads/feat/a dev";
+		const merge = "-C /r merge-base --is-ancestor refs/heads/feat/a refs/remotes/origin/dev";
 		const status = "-C /r-wt/a status --porcelain --untracked-files=all";
 		const ignored = "-C /r-wt/a status --porcelain --ignored --untracked-files=all -- .omo/evidence secrets";
 		const t = tree();
-		deepStrictEqual(await c.judge(a, t.deps), { kind: "act", why: "merged_clean_unused_old", evidence: { repo: "/r", branch: "refs/heads/feat/a", head: "bbb", mergedInto: "dev", ageMs: 8 * DAY } });
+		deepStrictEqual(await c.judge(a, t.deps), { kind: "act", why: "merged_clean_unused_old", evidence: { repo: "/r", branch: "refs/heads/feat/a", head: "bbb", mergedInto: "origin/dev", ageMs: 8 * DAY } });
 		deepStrictEqual(t.calls, ["-C /r worktree list --porcelain", merge, status, ignored]);
 		const det = tree();
 		strictEqual((await c.judge(wt("/r-wt/det", null, "ccc"), det.deps)).kind, "act");
-		ok(det.calls.includes("-C /r merge-base --is-ancestor ccc dev"));
+		ok(det.calls.includes("-C /r merge-base --is-ancestor ccc refs/remotes/origin/dev"));
 		const cases: [Candidate, Parameters<typeof tree>[0], Parameters<typeof tree>[1], string][] = [
 			[{ ...a, details: {} }, {}, {}, "git_failed"],
 			[a, { "-C /r worktree list --porcelain": { code: 1 } }, {}, "git_failed"],
@@ -480,7 +515,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[a, { [merge]: { code: 1 } }, {}, "not_merged_into_dev"],
 			[a, { [merge]: { code: 128 } }, {}, "git_failed"],
 			[a, { [status]: { code: 128 } }, {}, "git_failed"],
-			[a, { [status]: { code: 0, stdout: "?? new.txt\n" } }, {}, "uncommitted_changes"],
+			[a, { [status]: { code: 0, stdout: "?? new.txt\n" } }, {}, "untracked_files"],
+			[a, { [status]: { code: 0, stdout: " M README\n" } }, {}, "uncommitted_changes"],
+			[a, { [status]: { code: 0, stdout: "?? new.txt\n M README\n" } }, {}, "uncommitted_changes"],
 			[a, { [ignored]: { code: 128 } }, {}, "git_failed"],
 			[a, { [ignored]: { code: 0, stdout: "!! .omo/evidence/x/run.log\n" } }, {}, "evidence_or_secrets_present"],
 			[a, {}, { usedByProcess: async () => null }, "process_check_failed"],
@@ -505,6 +542,114 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!failed.calls.includes("-C /r worktree prune"));
 		deepStrictEqual(await c.act(a, tree({}, { trash: async () => ({ ok: false, method: "trash" }) }).deps), { ok: false, method: "trash", error: "trash_failed" });
 		deepStrictEqual(await c.act(a, tree({ "-C /r worktree prune": { code: 1 } }).deps), { ok: false, method: "git_prune", error: "git_prune_failed" });
+	} },
+	{ name: "work-branches-keep-one-short-name-record-per-work-repo-and-branch", run: ({ branches: b }) => {
+		strictEqual(b.shortBranch(" refs/heads/feat/a "), "feat/a");
+		strictEqual(b.shortBranch("feat/refs/heads/x"), "feat/refs/heads/x");
+		let saved: string | null = null;
+		const store = new b.WorkBranches({ load: () => saved, save: (value) => { saved = value; }, now: () => "T1" });
+		deepStrictEqual(store.list(), []);
+		store.remember({ workId: "w1", repo: "/r/.git", target: "dev", branch: "refs/heads/feat/a" });
+		store.remember({ workId: "w1", repo: "/r/.git", target: "release", branch: "feat/a" });
+		store.remember({ workId: "w2", repo: "/r/.git", target: "dev", branch: "feat/a" });
+		store.remember({ workId: "w1", repo: "/s/.git", target: "dev", branch: "feat/a" });
+		deepStrictEqual(store.list(), [record("w1", "feat/a"), record("w2", "feat/a"), record("w1", "feat/a", "dev", "/s/.git")].map((r) => ({ ...r, at: "T1" })));
+		const before = saved;
+		store.forget("w3", "/r/.git", "feat/a");
+		strictEqual(saved, before);
+		store.forget("w1", "/r/.git", "feat/a");
+		deepStrictEqual(store.list().map((r) => [r.workId, r.repo]), [["w2", "/r/.git"], ["w1", "/s/.git"]]);
+		saved = "{}";
+		deepStrictEqual(store.list(), []);
+	} },
+	{ name: "work-worktree-find-lists-announced-branch-worktrees-and-forgets-finished-records-without-one", run: async ({ worktree: w }) => {
+		const c = w.workWorktree;
+		deepStrictEqual([c.name, c.role, [...c.triggers], c.confirmation, c.reversibility, c.auditKeeps], ["work-worktree", "gc", ["start", "work_event", "web_open", "doctor"], "auto", "irreversible", true]);
+		const records = [record("w1", "feat/a"), record("w2", "feat/a", "origin/dev"), record("w5", "feat/a", "dev"), record("w3", "feat/none"), record("w4", "feat/none"),
+			record("w6", "dev"), record("w7", "feat/gone"), record("w8", "feat/a", "dev", "/bad/.git")];
+		const t = workTree({ "-C /bad/.git worktree list --porcelain": { code: 128, stdout: "worktree /bad\n\nworktree /bad-wt/a\nHEAD 111\nbranch refs/heads/feat/a" } },
+			{ branches: () => records, finished: (workId) => workId !== "w4" });
+		const found = await c.find(t.deps);
+		deepStrictEqual(found.map((f) => [f.id, f.collector, f.target, f.ageMs, f.bytes, f.details]), [
+			["work-worktree:/r-wt/a", "work-worktree", "/r-wt/a", null, null, { gitDir: "/r/.git", branch: "feat/a", head: "bbb", targets: ["dev", "origin/dev"], workIds: ["w1", "w2", "w5"] }],
+		]);
+		ok(["Worktree of a work branch, removed when its works finish", "작업 브랜치의 worktree, 작업이 끝나면 지움"].includes(found[0]!.reason), found[0]!.reason);
+		// The main checkout (dev), a prunable entry and a branch with no worktree: finished records are forgotten, w4 is not.
+		deepStrictEqual(t.forgotten, [["w3", "/r/.git", "feat/none"], ["w6", "/r/.git", "dev"], ["w7", "/r/.git", "feat/gone"]]);
+		deepStrictEqual(t.calls.filter((call) => call.endsWith("worktree list --porcelain")), ["-C /r/.git worktree list --porcelain", "-C /r/.git worktree list --porcelain",
+			"-C /r/.git worktree list --porcelain", "-C /r/.git worktree list --porcelain", "-C /bad/.git worktree list --porcelain"]);
+		deepStrictEqual(await c.find(workTree({}, { branches: () => [] }).deps), []);
+	} },
+	{ name: "work-worktree-judge-acts-only-when-every-rule-holds", run: async ({ worktree: w }) => {
+		const c = w.workWorktree;
+		strictEqual(w.remoteTarget("dev"), "refs/remotes/origin/dev");
+		strictEqual(w.remoteTarget("origin/dev"), "refs/remotes/origin/dev");
+		strictEqual(w.remoteTarget("release/1.0"), "refs/remotes/origin/release/1.0");
+		const a = workCandidate("/r-wt/a", "feat/a");
+		const merge = "-C /r merge-base --is-ancestor bbb refs/remotes/origin/dev";
+		const status = "-C /r-wt/a status --porcelain --untracked-files=all";
+		const ignored = "-C /r-wt/a status --porcelain --ignored --untracked-files=all -- .omo/evidence secrets";
+		const t = workTree();
+		deepStrictEqual(await c.judge(a, t.deps), { kind: "act", why: "merged_clean_finished", evidence: { repo: "/r", branch: "feat/a", head: "bbb", mergedInto: ["origin/dev"], workIds: ["w1"] } });
+		deepStrictEqual(t.calls, ["-C /r/.git worktree list --porcelain", merge, status, ignored]);
+		const two = workTree({ "-C /r merge-base --is-ancestor bbb refs/remotes/origin/release": { code: 1 } });
+		deepStrictEqual(await c.judge(workCandidate("/r-wt/a", "feat/a", ["w1"], ["dev", "release"]), two.deps), keep("not_merged_into_target"));
+		deepStrictEqual(two.calls.slice(1), [merge, "-C /r merge-base --is-ancestor bbb refs/remotes/origin/release"]);
+		const live = workTree({}, { finished: (workId) => workId === "w1" });
+		deepStrictEqual(await c.judge(workCandidate("/r-wt/a", "feat/a", ["w1", "w2"]), live.deps), keep("work_not_finished"));
+		deepStrictEqual(live.calls, []);
+		const cases: [Candidate, Parameters<typeof workTree>[0], Parameters<typeof workTree>[1], string][] = [
+			[{ ...a, details: {} }, {}, {}, "unreadable_candidate"],
+			[workCandidate("/r-wt/a", "feat/a", []), {}, {}, "unreadable_candidate"],
+			[workCandidate("/r-wt/a", "feat/a", ["w1"], []), {}, {}, "unreadable_candidate"],
+			[workCandidate("/r-wt/a", "feat/a", ["w1", 2]), {}, {}, "unreadable_candidate"],
+			[workCandidate("/r-wt/a", "feat/a", "w1"), {}, {}, "unreadable_candidate"],
+			[{ ...a, details: { ...a.details, gitDir: 1 } }, {}, {}, "unreadable_candidate"],
+			[{ ...a, details: { ...a.details, branch: null } }, {}, {}, "unreadable_candidate"],
+			[a, { "-C /r/.git worktree list --porcelain": { code: 1 } }, {}, "git_failed"],
+			[a, { "-C /r/.git worktree list --porcelain": { code: 0, stdout: "" } }, {}, "git_failed"],
+			[workCandidate("/r-wt/zzz", "feat/a"), {}, {}, "not_a_worktree"],
+			[workCandidate("/r-wt/b", "feat/a"), {}, {}, "not_a_worktree"],
+			[workCandidate("/r", "dev"), {}, {}, "not_a_worktree"],
+			[workCandidate("/r-wt/gone", "feat/gone"), {}, {}, "not_a_worktree"],
+			[workCandidate("/r-wt/locked", "feat/l"), {}, {}, "locked"],
+			[a, {}, { unfinishedWorkCwds: () => ["/elsewhere", "/r-wt/a/sub"] }, "unfinished_work_inside"],
+			[a, {}, { unfinishedWorkCwds: () => ["/r-wt/a"] }, "unfinished_work_inside"],
+			[workCandidate("/r-wt/nohead", "feat/n"), {}, {}, "git_failed"],
+			[a, { [merge]: { code: 1 } }, {}, "not_merged_into_target"],
+			[a, { [merge]: { code: 128 } }, {}, "git_failed"],
+			[a, { [status]: { code: 128 } }, {}, "git_failed"],
+			[a, { [status]: { code: 0, stdout: " M change.txt\n" } }, {}, "uncommitted_changes"],
+			[a, { [status]: { code: 0, stdout: "?? shot.txt\n" } }, {}, "untracked_files"],
+			[a, { [status]: { code: 0, stdout: "?? shot.txt\nD  gone.txt\n" } }, {}, "uncommitted_changes"],
+			[a, { [ignored]: { code: 128 } }, {}, "git_failed"],
+			[a, { [ignored]: { code: 0, stdout: "!! .omo/evidence/x/shot.png\n" } }, {}, "evidence_or_secrets_present"],
+			[a, {}, { usedByProcess: async () => null }, "process_check_failed"],
+			[a, {}, { usedByProcess: async () => true }, "in_use_by_process"],
+		];
+		for (const [candidate, replies, over, why] of cases) deepStrictEqual(await c.judge(candidate, workTree(replies, over).deps), keep(why), `${candidate.target} ${why}`);
+		for (const cwds of [["/r-wt/ab"], ["/r-wt"], ["/r"]]) strictEqual((await c.judge(a, workTree({}, { unfinishedWorkCwds: () => cwds }).deps)).kind, "act", cwds.join());
+		strictEqual((await c.judge(a, workTree({ [status]: { code: 0, stdout: " \n" } }).deps)).kind, "act");
+	} },
+	{ name: "work-worktree-act-re-judges-removes-without-force-prunes-then-forgets-and-keeps-branches", run: async ({ worktree: w }) => {
+		const c = w.workWorktree;
+		const a = workCandidate("/r-wt/a", "feat/a", ["w1", "w2"]);
+		const done = workTree();
+		deepStrictEqual(await c.act(a, done.deps), { ok: true, method: "git_worktree_remove" });
+		deepStrictEqual(done.calls.slice(-2), ["-C /r worktree remove /r-wt/a", "-C /r worktree prune"]);
+		ok(done.calls.every((call) => !/--force|\bbranch\b|\s-D\b/.test(call)), done.calls.join("; "));
+		deepStrictEqual(done.forgotten, [["w1", "/r/.git", "feat/a"], ["w2", "/r/.git", "feat/a"]]);
+		const kept = workTree({}, { usedByProcess: async () => true });
+		deepStrictEqual(await c.act(a, kept.deps), { ok: false, method: "git_worktree_remove", error: "kept:in_use_by_process" });
+		ok(!kept.calls.some((call) => call.includes("worktree remove")));
+		deepStrictEqual(kept.forgotten, []);
+		const refused = workTree({ "-C /r worktree remove /r-wt/a": { code: 128 } });
+		deepStrictEqual(await c.act(a, refused.deps), { ok: false, method: "git_worktree_remove", error: "git_worktree_remove_failed" });
+		ok(!refused.calls.includes("-C /r worktree prune"));
+		deepStrictEqual(refused.forgotten, []);
+		const prune = workTree({ "-C /r worktree prune": { code: 1 } });
+		deepStrictEqual(await c.act(a, prune.deps), { ok: false, method: "git_prune", error: "git_prune_failed" });
+		deepStrictEqual(prune.forgotten, []);
 	} },
 	{ name: "reconcile-work-lists-router-items-and-confirms-through-main", run: async ({ reconcile: r }) => {
 		const c = r.reconcileWork;
@@ -534,4 +679,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	fileTrash: await import(join(src, "housekeeping/collectors/agent-file-trash.ts")),
 	drafts: await import(join(src, "housekeeping/collectors/agent-drafts.ts")),
 	files: await import(join(src, "agent/files.ts")),
+	branches: await import(join(src, "merge/work-branches.ts")),
 });

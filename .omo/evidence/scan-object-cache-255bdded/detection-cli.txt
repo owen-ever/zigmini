@@ -1,0 +1,12 @@
+# Improvement 472 detection check through the real CLI (sh bin/zigmini scan, commit eff8f62b), temp repo and temp ZIGMINI_HOME.
+# Repo: commit "old" holds term A, commit "later" holds term B, then 5 clean commits. Baseline terms start as [A].
+# Columns: exit code, findings, baseline revision, record state, objects skipped (hits), objects read, clean objects added.
+DETECT 1-old-secret-no-record exit=1 total=1 byRule={"private-list":1} revision=1 error=null cache=missing hits=0 read=14 added=13
+DETECT 2-old-secret-warm-record exit=1 total=1 byRule={"private-list":1} revision=1 error=null cache=loaded hits=13 read=1 added=0
+DETECT 3-baseline-revision-changed exit=1 total=1 byRule={"private-list":1} revision=2 error=null cache=stale hits=0 read=14 added=13
+DETECT 4-new-term-matches-old-clean-history exit=1 total=2 byRule={"private-list":2} revision=2 error=null cache=stale hits=0 read=14 added=12
+DETECT 5-allow-list-changed exit=1 total=1 byRule={"private-list":1} revision=2 error=null cache=stale hits=0 read=14 added=12
+DETECT 6-warm-again exit=1 total=2 byRule={"private-list":2} revision=2 error=null cache=stale hits=0 read=14 added=12
+DETECT 7-record-damaged exit=1 total=2 byRule={"private-list":2} revision=2 error=null cache=invalid hits=0 read=14 added=12
+DETECT 8-record-deleted exit=1 total=2 byRule={"private-list":2} revision=2 error=null cache=missing hits=0 read=14 added=12
+DETECT 9-warm-after-delete exit=1 total=2 byRule={"private-list":2} revision=2 error=null cache=loaded hits=12 read=2 added=0
