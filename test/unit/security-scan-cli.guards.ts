@@ -75,6 +75,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			syncHashes: false, prune: false, help: false, devRef: undefined, gitDir: undefined,
 			baseline: undefined, out: undefined, exceptions: undefined });
 	} },
+	{ name: "guard-scopes-refuse-history-options", run: ({ scan }) => {
+		// staged and range check the files a commit or push adds; dev refs, object exceptions and hash sync belong to history scans.
+		for (const scope of [["--scope", "staged"], ["--scope", "range", "--tip", "HEAD", "--base", "dev"]]) {
+			strictEqual(typeof scan.parseScanArgs(scope, "/fixture"), "object", scope.join(" "));
+			for (const extra of [["--dev-ref", "dev"], ["--exceptions", "exceptions.json"]]) {
+				strictEqual(typeof scan.parseScanArgs([...scope, ...extra], "/fixture"), "string", [...scope, ...extra].join(" "));
+			}
+		}
+	} },
 	{ name: "help-wins-over-every-invalid-argument", run: async ({ scan }) => {
 		for (const flag of ["--help", "-h"]) for (const argv of INVALID_ARGS) {
 			const h = harness(scan);

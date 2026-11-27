@@ -24,6 +24,10 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(probe.classifyRevision(BASELINE.file, { baselineId, revision: 7 }), "probe_failed");
 		}
 	} },
+	{ name: "revision-classifier-rejects-non-record-bodies-without-throwing", run: ({ probe }) => {
+		// Given / When / Then: a JSON body that is not a record (null, text, number, boolean) is a failed check, not an exception.
+		for (const input of [null, "text", 7, true]) strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed", String(input));
+	} },
 	{ name: "revision-classifier-rejects-arrays-even-with-valid-named-fields", run: ({ probe }) => {
 		// Given: the unknown-input boundary must distinguish a record from an array with record properties.
 		const input = Object.assign([], BASELINE.file);
