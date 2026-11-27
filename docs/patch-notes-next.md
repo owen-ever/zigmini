@@ -1060,6 +1060,38 @@
 - **담당 / 예정 버전 / 상태:** 작업 `82478317` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄, `host/omo-bridge/agent-execution.ts:136`, 작업 `ad9fe476`의 세션 기록(06:03~06:18 UTC), 재현과 확인 증거 `.omo/evidence/bug471-82478317/`.
 
+### 473. scan CLI 뮤테이션 시험(security-scan-cli)의 감시 시험이 parseScanArgs·해시 동기화·보고·revision-probe의 변이 17개를 잡지 못함
+
+- **발견:** 2026-11-27 KST, 작업 255bdded(개선 472 후보 1). 이 작업의 뮤테이션 검사에서 `test/mutation/security-scan-cli.test.ts`가 표본 32개 중 1~2개를 남겼습니다(시드 2046844588, 2060044291). 표본마다 다른 변이가 남아서, 후보 전체(`ZGW_MUTATION_COUNT`로 표본 수를 후보 수로 늘림)를 한 번에 돌렸습니다.
+- **증상(확인됨, 전체 스윕):**
+  - origin/dev `eadff372`: 후보 287개 중 27개가 살아남았습니다(시드 231967564).
+  - 이 작업 브랜치(`cd751246`): 후보 288개 중 17개가 살아남았습니다(시드 69975467). 17개 모두 origin/dev에서도 살아남습니다(줄 내용 기준 비교). 이 작업이 새로 만든 생존 변이는 없습니다.
+  - 남은 17개입니다(줄 번호는 `cd751246` 기준).
+
+    | 위치 | 연산자 | 원래 줄(앞부분) |
+    | --- | --- | --- |
+    | `src/cli/scan.ts:76` (3개) | logical-flip | `if (scope === "range" ? tip === undefined …` (range 밖 범위의 `--tip`·`--base`·`--remote` 거절) |
+    | `src/cli/scan.ts:77` | statement-deletion | `return fail("--scope range --tip --base\|--remote");` |
+    | `src/cli/scan.ts:93` | boolean-flip | `...(switches.has("--progress") ? { progress: true } : {})` |
+    | `src/cli/scan.ts:254` | logical-flip | 해시 동기화의 `scripts` 폴더 오류 판별 |
+    | `src/cli/scan.ts:280` | boolean-flip | `let renamed = false;` (버그 341과 같은 변이) |
+    | `src/cli/scan.ts:287` | statement-deletion | `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` |
+    | `src/cli/scan.ts:353` | relational-flip | 보고 위치 가리기의 `value.length > 0` |
+    | `src/cli/scan.ts:378` | relational-flip | 보고의 `findings.length > 50` |
+    | `src/cli/scan.ts:388` | permission-change | `--out` 파일의 `mode: 0o600` |
+    | `src/security/revision-probe.ts:62` | logical-flip | `!("revision" in input) \|\| typeof input.revision !== "number"` |
+    | `src/security/revision-probe.ts:120` (2개) | boolean-flip, statement-deletion | `if (settled) return false;` (버그 352와 같은 줄) |
+    | `src/security/revision-probe.ts:154` | boolean-flip | `new TextDecoder("utf-8", { fatal: true })` |
+    | `src/security/revision-probe.ts:158` | statement-deletion | `if (!(error instanceof SyntaxError) && !(error instanceof TypeError)) throw error;` |
+    | `src/security/revision-probe.ts:178` | equality-flip | 연결 오류 코드의 `typeof error.code === "string"` |
+
+- **원인(확인됨, 코드):** 감시 시험(`test/unit/security-scan-cli*.guards.ts`)이 위 줄의 동작을 확인하지 않습니다. 이 감시 파일은 실행마다 후보 288개 중 필수 변이와 무작위 표본을 합쳐 32개만 고릅니다. 그래서 `src/cli/scan.ts`나 `src/security/`를 바꾼 작업은 표본에 따라 dev 머지 전 뮤테이션 검사가 무작위로 실패합니다.
+- **이 작업에서 고친 것(origin/dev의 27개 중 10개):** 감시 시험 3개를 더했습니다(`scan-cache-record-follows-baseline-revision-and-allow`, `revision-classifier-rejects-non-record-bodies-without-throwing`, `guard-scopes-refuse-history-options`). `revision-probe.ts`의 `active()` 마지막 `return false;` 삭제는 동등 변이로 적었습니다. 모든 호출자가 `active()`를 조건으로만 읽어 `undefined`도 거짓과 같기 때문입니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사(`security-scan-cli`)입니다. 제품 동작에는 영향이 없습니다. 감시 시험의 빈틈입니다.
+- **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
+- **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
@@ -2252,7 +2284,7 @@
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
 | 447 | [게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기) | 미착수 | 미정 | 미배정 |
-| 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 미착수 | 미정 | 미배정 |
+| 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 후보 1 수정 완료·배포 대기, 후보 2 하지 않음, 후보 3 미착수 | 후보 1 다음 beta, 후보 3 미정 | 후보 1 작업 255bdded, 후보 3 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -2964,11 +2996,36 @@
   | 후보 | 내용 | 주의 |
   | --- | --- | --- |
   | 1 | 보안검사가 이미 깨끗하다고 본 blob ID를 기록하고, 같은 기준 개정·규칙·허용 목록에서는 다시 읽지 않습니다. blob ID는 내용의 해시라서 같은 ID는 같은 내용입니다. | 지금 코드에는 이런 캐시가 없습니다(확인됨). 기준·규칙·허용 목록이 바뀌면 기록을 버려야 합니다. 기록을 둘 곳(사용자 캐시 등)과 변조 대책을 정해야 합니다. |
-  | 2 | 큰 검증 증거(원본 로그, 캡처, 원본 JSON)는 git에 넣지 않고 요약(README, 해시)만 넣습니다. | 증거 보관 위치와 기간을 정해야 합니다. 이미 커밋한 증거는 이력에 남습니다. |
+  | 2 | 큰 검증 증거(원본 로그, 캡처, 원본 JSON)는 git에 넣지 않고 요약(README, 해시)만 넣습니다. | 하지 않음(운영자 결정 "후보 2 빼기", 아래). 증거는 지금처럼 git에 커밋합니다. |
   | 3 | CHANGELOG.md의 배포된 절을 버전별 파일로 옮깁니다. 필요하면 패치 예정 노트의 큰 부분(발행 완료 절, 배포 대기 항목 본문)도 나눕니다. 자주 고치는 파일을 작게 두면 커밋 하나가 늘리는 양이 줄어듭니다. | 문서 안의 절 링크(`#…`)를 옮겨야 합니다. npm 꾸러미에는 두 파일이 들어가지 않습니다(`scripts/package-shape.ts:22`). |
   | 4 | 이미 쌓인 이력은 줄이지 않습니다. | 이력 다시 쓰기와 강제 push는 규칙으로 금지합니다. |
 
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **후보 1 수정(작업 255bdded, 커밋 `eff8f62b`):**
+  - `zigmini scan`이 깨끗하다고 본 Git 객체(blob, commit, 주석 태그)를 기록하고, 같은 입력에서는 다시 읽지 않습니다. 발견이 있는 객체는 기록하지 않아 매번 다시 검사합니다. tree는 전에도 읽은 뒤 건너뛰었으므로 이제 읽지 않습니다.
+  - 기록 위치는 `<zigmini 홈>/cache/security-scan/clean-objects`입니다(운영 설치는 `~/.zigmini/cache/security-scan/clean-objects`, 엔진 컴파일 캐시와 같은 `cache` 폴더). 새 설정 값은 없습니다.
+  - 기록 키는 (객체 ID, 검사에 쓴 이름)의 해시입니다. 기록 전체에는 지문이 있습니다: 검사 코드(`repo-scan.ts`에서 import로 닿는 모든 파일, 규칙·허용 목록 포함, Bun 판), 검사어·해시 목록, 기준 출처·개정·허용 목록. 지문이 다르거나 기록이 없거나 깨졌으면 모든 객체를 읽습니다.
+  - `test:all`의 개인정보 검사는 기록을 쓰지 않습니다. 시험이 운영 홈에 쓰지 않게 하려는 것입니다. 그래서 `test:all`의 Git 객체 검사 시간은 줄지 않습니다.
+  - 측정(확인됨, origin/dev `eadff372`에 고정한 복제본, 전체 범위, 무거운 명령 슬롯, `.omo/evidence/scan-object-cache-255bdded/measure.txt`):
+
+    | 실행 | git에서 읽은 바이트 | 시간 |
+    | --- | --- | --- |
+    | 고치기 전 1 | 1,089,411,012 | 178.4초 |
+    | 고치기 전 2 | 1,089,411,012 | 180.2초 |
+    | 고친 뒤 1(기록 없음) | 1,032,847,798 | 175.0초 |
+    | 고친 뒤 2(기록 있음) | 0 | 30.9초 |
+    | 고친 뒤 3(새 커밋 1개 뒤) | 46,112(객체 2개: 커밋과 바뀐 blob) | 29.8초 |
+
+    남은 약 30초는 작업 복사본 검사(`scanTracked`, 255,314,444바이트)입니다. 이 부분은 바꾸지 않았습니다(버그 455 후보 2).
+  - 검출력(확인됨): 단위 시험 `test/unit/scan-cache.test.ts` 9개와 실제 CLI 확인(`.omo/evidence/scan-object-cache-255bdded/detection-cli.txt`). 기록이 있어도 옛 이력의 비밀을 찾고, 기준 개정·검사어·허용 목록이 바뀌면 기록을 쓰지 않으며, 기록을 깨뜨리거나 지워도 결과가 같습니다.
+  - 버그 455와의 관계: 첫 실행은 지금과 같은 양을 같은 방식으로 읽으므로 455(메모리·CPU)는 그대로 남습니다.
+- **운영자 결정(2026-11-27 KST 확인함 카드 "원본 증거 · 노트 구조 · 시작 시점"):**
+  - 시작 시점: "1 지금, 2·3 격리 뒤". 후보 1은 지금 합니다. 후보 2·3은 격리 작업 8a5b5044가 dev에 머지한 뒤 별도 작업으로 합니다.
+  - 노트 구조(후보 3): "모든 프로젝트". 이 저장소만이 아니라 모든 프로젝트의 노트 구조에 적용합니다.
+- **운영자 결정(2026-11-27 KST 확인함 카드 "후보 2 빼기"):** "빼기". 후보 2는 하지 않습니다. 근거: 디스크를 채운 원인은 worktree 하나의 크기가 아니라 끝난 worktree가 쌓인 것이고, 개선 470(머지 뒤 worktree 자동 삭제)이 이 원인을 고칩니다. 증거는 지금처럼 git에 커밋합니다. 후보 3(모든 프로젝트, 격리 작업 머지 뒤)은 그대로입니다. 이 결정으로 위 카드의 "원본 증거 위치(후보 2)" 미정 항목은 더 정할 것이 없습니다.
+- **담당 / 예정 버전 / 상태:**
+  - 후보 1: 작업 255bdded / 다음 beta / 수정 완료·배포 대기.
+  - 후보 2: 하지 않음(운영자 결정 "후보 2 빼기").
+  - 후보 3: 미배정 / 미정 / 미착수(격리 작업 8a5b5044 dev 머지 뒤).
 - **근거:** 위 측정 명령(origin/dev `d36ed8b7`, 2026-11-27 18시 KST), `src/security/repo-scan.ts:183`, `:338-344`, `:386-407`, `src/cli/scan.ts:313-318`, `.omo/evidence/final-gate-ad9fe476/private-strings-after-468.txt`, 기록 작업 `a40e02a8`.
 
 ## 운영 메모 (제품 버그 아님)

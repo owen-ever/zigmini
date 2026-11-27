@@ -19,6 +19,7 @@ import { parseScanArgs, prepareScan, reportScan, resolveScanBaseline, runScan, s
 	type ResolvedScanBaseline, type ScanResult } from "./scan.ts";
 import { SCAN_DISABLED_EXIT, scanDisabledNotice } from "../repo-security-setting.ts";
 import { probeRevision } from "../security/revision-probe.ts";
+import { scanCacheFile } from "../security/scan-cache.ts";
 import { runMergeCheck } from "./merge-check.ts";
 
 export const HELP = message("ko", "help");
@@ -89,7 +90,7 @@ if (import.meta.main) {
 			prepare: (scanOptions) => prepareScan(scanOptions, scanBaselinePaths(scanOptions, ctx.env)),
 			baseline: (scanOptions) => resolveScanBaseline(scanOptions, { env: ctx.env, lang, err: deps.err }),
 			revision: (baseline) => probeRevision(baseline, { env: ctx.env }),
-			scan: scanRepository,
+			scan: (scanOptions, target, baseline) => scanRepository(scanOptions, target, baseline, { file: scanCacheFile(ctx.paths.home), err: deps.err }),
 			syncHashes,
 			report: (report, scanOptions, result) => reportScan(report, scanOptions, result, deps.out),
 		}));

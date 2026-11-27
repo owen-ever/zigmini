@@ -304,8 +304,15 @@ export interface RepositoryScanResult extends ScanResult {
 	readonly redaction: { readonly home: string; readonly set: PrivateSet };
 }
 
-/** Scan the selected snapshot, then apply repository permissions before counting or reporting. */
-export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<RepositoryScanResult> {
+/** Where the Git object check keeps its clean-object record (improvement 472) and where its SCAN_CACHE line goes. */
+export interface ScanCacheTarget {
+	readonly file: string;
+	readonly err: (text: string) => void;
+}
+
+/** Scan the selected snapshot, then apply repository permissions before counting or reporting. Without a cache target every
+ * reachable object is read. */
+export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline, cache?: ScanCacheTarget): Promise<RepositoryScanResult> {
 	const machine = { home: baseline.home, user: baseline.user };
 	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
 	const set = { hashes: loaded.hashes, terms: baseline.terms };
@@ -314,7 +321,11 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
 		: [
 			...(options.scope === "git" ? [] : scanTracked(target.root, set)),
-			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
+			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions, undefined, cache === undefined ? undefined : {
+				file: cache.file,
+				context: { source: baseline.source, revision: baseline.revision, allow: baseline.file?.allow ?? [] },
+				onStats: (stats) => cache.err(`SCAN_CACHE ${JSON.stringify(stats)}\n`),
+			})),
 		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
 	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
