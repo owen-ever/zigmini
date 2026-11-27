@@ -19,6 +19,15 @@ The test asserts: no gateway-sourced main input, no usage lookup, `GET /api/sett
 
 The same before run also ran the existing `test/contract/bug-fix-schedule.contract.test.ts`: pass (main gets the instruction once, also across a restart).
 
+## Same check on the release (main instruction, 2026-11-28)
+
+Same scratch test and render, on v1.4.0-beta (`fcfbd014`) and on `release/1.4.1-beta` (`6412fa60`, which also has the bug 468 commits). Files in `release-1.4.1-beta/`.
+
+| Tree | Scratch result | Web "Main conversation" switches |
+| --- | --- | --- |
+| v1.4.0-beta `fcfbd014` | fail: 1 gateway input with the marker, 2 usage lookups, API 200, 1 model call with the marker. The existing contract test passed (instruction once). | `toggle-main-goal`, `toggle-bug-fix-schedule` |
+| release `6412fa60` | pass: 0, 0, 404, 0 | `toggle-main-goal` only |
+
 ## Web settings
 
 Isolated gateways (closed engine port, own temp homes) from both trees, rendered with the Aside CLI (`aside repl`, own background tabs, closed after). Result in `settings-render.json`: before, the "Main conversation" group has the switches `toggle-main-goal` and `toggle-bug-fix-schedule`; after, only `toggle-main-goal`. The before gateway also logged `bug-fix schedule: anthropic-subscription default usage lookup failed (auth.json missing)`; the after gateway logged nothing about it. Screenshots stay outside the repository because they show the temp home path and the account name.
