@@ -239,6 +239,8 @@ Release 1.3.0-beta (2026-11-26 KST, Android `versionCode` 44) adds scheduled bug
 
 Release 1.4.0-beta (2026-11-27 KST, Android `versionCode` 45) shows the model each work runs on in the web and app work cards, with a model history in the card detail (improvement 349). A dialog raised while the gateway had no link now reaches the inbox after it reconnects (bug 453), answers show the stats line again (bug 457), and a second quick Stop and Resume no longer leaves a sub-task stopped (bug 459). The engine moves to `5.1.79-zgw.6`. Notes: [docs/releases/1.4.0-beta.md](docs/releases/1.4.0-beta.md).
 
+Release 1.4.1-beta (2026-11-28 KST, Android `versionCode` 46) is a hotfix that removes scheduled bug fixes (improvement 443, bug 476). It was one install's work instruction, not a package feature, but it shipped on by default in every install. The "Scheduled bug fixes" switch is gone, and stored settings do nothing. Engine `5.1.79-zgw.6` is unchanged. Notes: [docs/releases/1.4.1-beta.md](docs/releases/1.4.1-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
