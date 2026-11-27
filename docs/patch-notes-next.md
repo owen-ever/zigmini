@@ -988,14 +988,15 @@
 
 ### 471. 도구 권한(294) contract 시험이 설치된 옛 엔진 `~/.zigmini/omo/5.1.51-zgw.4`을 복사해 쓰므로, 그 사본이 없는 맥에서 test:all이 실패함
 
-- **발견:** 2026-11-27 KST, 작업 `433015ae`의 고치기 전 기준 test:all(origin/dev `61a89523`). 운영자는 아직 모릅니다.
+- **발견:** 2026-11-27 KST, 작업 `433015ae`의 고치기 전 기준 test:all(origin/dev `61a89523`). 운영자는 같은 날 확인함 카드 "버그 471"에서 "지금 고침"을 골랐습니다.
 - **증상(확인됨):** contract 함께 실행에서 14건이 실패합니다. 오류는 `engine_clone_failed:cp: ~/.zigmini/omo/5.1.51-zgw.4: No such file or directory`와 `agent_eval_engine_missing`입니다. 파일은 `agent-tool-engine`, `agent-tool-migration`, `agent-tool-races`, `agent-tool-resume`, `agent-tool-isolation`, Aside 권한(D1/D2, tool unit), 협업(F3-D2, F4-1, Q-07) contract 시험입니다.
 - **원인(확인됨, 코드 흐름):** `test/fixtures/agent-tool-engine.ts:23`의 `ENGINE_SOURCE`는 `AGENT_TOOL_ENGINE_SOURCE`가 없으면 설치된 게이트웨이의 `~/.zigmini/omo/5.1.51-zgw.4`입니다. `buildEngineClone`(`:43-45`)이 그 폴더를 `cp -cR`로 복사합니다. 2026-11-27 13:27 KST에 디스크 정리로 `~/.zigmini/omo`의 옛 엔진 사본을 지웠고(운영자 조사 문서 4절), 지금 그 폴더에는 `5.1.79-zgw.3`과 `5.1.79-zgw.6`만 있습니다. 그래서 시험이 엔진을 만들지 못합니다. 시험이 저장소가 아닌 설치본 폴더에 기대는 것이 근본 원인입니다. 다른 맥이나 CI처럼 그 사본이 없는 곳에서도 같은 실패가 납니다.
 - **영향 범위:** 이 맥에서 모든 작업의 dev 머지 전 test:all입니다. 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
-- **지금 상태(확인됨):** 같은 날 15:18:05 KST에 `~/.zigmini/omo/5.1.51-zgw.4`가 다시 생겼습니다(만든 주체는 확인하지 않음). 그 뒤 작업 `433015ae`의 contract 재실행에서 14건이 모두 통과했습니다. 시험이 설치본 폴더에 기대는 원인은 그대로라, 그 사본을 다시 지우면 같은 실패가 납니다.
-- **고칠 방향 후보:** 시험이 기준 엔진을 저장소 패치로 직접 만들게 합니다(첨부 엔진 후보 `test/fixtures/attachments/engine/candidate.ts`나 contract 엔진 `test/fixtures/contract-engine.ts`처럼 캐시 폴더에 만듦). 설치본 사본을 다시 만드는 것은 증상만 막습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `test/fixtures/agent-tool-engine.ts:23`, `:43-45`, `test/contract/agent-tool-isolation.contract.test.ts:14`(같은 기본 경로를 `engineRoot`로 씀), `host/omo-bridge/agent-execution.ts:136`, 작업 `433015ae`의 기준 test:all 로그(저장소 밖 임시 로그).
+- **15:18 사본(확인됨, 세션 기록과 파일 시각):** 작업 `ad9fe476`이 만들었습니다. 그 작업은 06:03 UTC(15:03 KST)에 확인함 질문 "옛 엔진 없음"을 올렸고, 운영자 답은 "운영 홈에 옛 엔진 되살리기"였습니다. 작업은 15:06 KST에 manifest revision 4(커밋 `7d6351ff`)와 그 패치 8개로 임시 폴더 `/tmp/zgw-engine5151z4-ad9fe476.*`에 `buildPatched`로 다시 만들고, 15:18:05 KST에 `cp -cR`로 `~/.zigmini/omo/5.1.51-zgw.4`에 복사했습니다. 폴더 생성 시각 15:18:05와 안쪽 `package.json`·`bun.lock`·`ZIGMINI-MODIFIED.md`의 생성 시각 15:06:27~28(복제가 원래 시각을 지님)이 이 기록과 맞습니다. 시험 자체가 운영 홈에 쓴 기록은 찾지 못했습니다.
+- **같은 종류의 다른 곳(확인됨, origin/dev `dea0753c` 전체 검색):** 운영 홈의 엔진 사본을 기본값으로 쓰는 곳은 다섯 곳이었습니다. `test/fixtures/agent-tool-engine.ts:23`, `test/contract/agent-tool-aside-hold.contract.test.ts:27`, `test/contract/agent-tool-isolation.contract.test.ts:14`, `test/contract/agent-tool-migration.contract.inproc.ts:20`, `test/contract/agent-tool-resume.contract.inproc.ts:19`입니다. 이 경로를 쓰는 시험 파일은 8개입니다(위 다섯 파일과 `agent-collaboration-baseline`, `agent-collaboration-tool-permission`, `agent-tool-races`).
+- **수정:** 이 시험들은 이제 다른 contract 시험과 같은 contract 엔진(`test/fixtures/contract-engine.ts`)을 복제해 씁니다. 엔진 버전은 하드코딩하지 않습니다. `src/engine/compat.json`의 고정 버전과 그 버전의 manifest(지금 5.1.79, revision 6, agent-tool-authority 패치 포함)에서 정해지고, 캐시는 버그 449의 사용자 캐시 폴더(`defaultCacheRoot`)입니다. 새 함수 `contractEngineRoot()`가 `ZGW_OMO_BIN`의 엔진 폴더, 없으면 캐시의 빌드 엔진 폴더를 돌려줍니다. `buildEngineClone`은 그 폴더를 APFS로 복제하고 manifest의 패치 뒤 해시를 모두 확인합니다. 5.1.51 전용 "기준 뒤 패치 적용" 단계(`BASE_LAST_PATCH`)는 없앴습니다. 운영 게이트웨이도 5.1.79 엔진을 쓰므로, 이 시험이 출하 엔진을 확인하게 됩니다. `AGENT_TOOL_ENGINE_SOURCE`로 다른 후보를 고르는 길은 그대로입니다. 5.1.79의 Cursor 다리(`core/cursor-exec-bridge.js`)는 실행 범위와 배치 저장소 옵션을 받으므로, `agent-tool-engine` 시험 Q10/Q12는 엔진 자신의 연결(`core/cursor-exec-bridge-session.js`)과 같은 두 옵션을 넘깁니다.
+- **담당 / 예정 버전 / 상태:** 작업 `82478317` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄, `host/omo-bridge/agent-execution.ts:136`, 작업 `ad9fe476`의 세션 기록(06:03~06:18 UTC), 재현과 확인 증거 `.omo/evidence/bug471-82478317/`.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 

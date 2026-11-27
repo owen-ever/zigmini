@@ -270,8 +270,12 @@ test("Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash mee
 	// Cursor exec bridge: wired preflight blocks; a missing preflight fails closed.
 	const { createCursorExecBridge } = await import(`${native}/core/cursor-exec-bridge.js`);
 	const run = new AbortController();
+	// Bug 471 (5.1.79): the bridge runs the call on the session's prepared host, so it takes the same execution scope and batch store
+	// options the engine's own wiring passes (core/cursor-exec-bridge-session.js).
 	const bridgeOptions = { getAbortSignal: () => run.signal, emitEvent: async () => {},
-		getTool: (name: string) => live.agent.state.tools.find((tool: { name: string }) => tool.name === name) };
+		getTool: (name: string) => live.agent.state.tools.find((tool: { name: string }) => tool.name === name),
+		getExecutionScope: () => live.agent.getExecutionScope?.() ?? live.agent.executionScope,
+		openBatchStore: () => live.agent.batchStoreFactory() };
 	const wired = createCursorExecBridge({ ...bridgeOptions, preflightToolCall: (event: Json) =>
 		live.preflightToolCall({ id: event.toolCallId, name: event.toolName }, event.input, { waitForEventQueue: false }) });
 	expect(JSON.stringify(await wired.piEdit({ toolCallId: "cursor-1", args: PROBE }))).toContain("agent_tool_denied");

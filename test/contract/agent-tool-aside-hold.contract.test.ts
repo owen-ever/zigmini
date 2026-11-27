@@ -2,14 +2,14 @@
  * 294 D1/D2: a fresh managed agent session offers zgw_aside, an ungranted call is held as one inbox decision (never
  * agent_tool_not_allowed), and after the owner's allow the stored call runs once and the original work answers once.
  *
- * Real bridge and real pinned engine (APFS clone with the agent-tool-authority patch) with host/omo-bridge/agent-control.ts
+ * Real bridge and real pinned engine (APFS clone of the contract engine, agent-tool-authority patch included) with host/omo-bridge/agent-control.ts
  * loaded as an extension; the gateway side is a real Store, AgentToolBindings and AgentToolInternalApi behind a local HTTP
  * server, plus the production pushSessionPolicy and deliverer. The model is a local scripted HTTP server
  * (test/fixtures/agent-tool-aside-model.ts). Every wait is an exact event with a bounded timeout.
  */
 import { expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
@@ -20,11 +20,10 @@ import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import { ASIDE_PARAMETERS } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { definition as agentDefinition } from "../fixtures/agent-control.ts";
 import { startHarness } from "./harness.ts";
-import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 const AGENT = "aside-agent";
 const CONV = "aside-conv";
@@ -155,7 +154,7 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 		if (out) {
 			mkdirSync(out, { recursive: true });
 			writeFileSync(join(out, preset === "full-access" ? "aside-hold-contract.json" : `aside-hold-contract-${preset}.json`), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts",
-				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)", evidence }, null, 2)}\n`);
+				engine: engineDescription(), model: "local scripted HTTP fixture (no paid or subscription model)", evidence }, null, 2)}\n`);
 		}
 		removeOwnedTemp(temp);
 	}
@@ -254,7 +253,7 @@ async function asideWorld(name: string, tabs: Record<string, string>, scenario: 
 		if (out) {
 			mkdirSync(out, { recursive: true });
 			writeFileSync(join(out, `aside-${name}-contract.json`), `${JSON.stringify({ test: `test/contract/agent-tool-aside-hold.contract.test.ts (${name})`,
-				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, manifest patches applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
+				engine: engineDescription(), model: "local scripted HTTP fixture (no paid or subscription model)",
 				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
 		}
 		removeOwnedTemp(temp);

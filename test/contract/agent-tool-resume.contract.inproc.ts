@@ -13,10 +13,9 @@ import { basename, join } from "node:path";
 import { Store } from "../../src/store.ts";
 import { createAgentToolDeliverer, deliverGrantedOperation, type AgentToolEnginePort, type AgentToolLedgerPort } from "../../src/agent/tool-delivery.ts";
 import { DecisionService } from "../../src/decisions.ts";
-import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
-const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
 const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
@@ -278,7 +277,7 @@ afterAll(async () => {
 		store?.close();
 		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ? join(process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR, "resume-contract.json") : null;
 		if (out) mkdirSync(join(out, ".."), { recursive: true });
-		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-resume.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-resume.contract.test.ts", engine: engineDescription(),
 			model: "local scripted HTTP fixture (no paid or subscription model)", scenarios: evidence }, null, 2) + "\n");
 		if (temp) {
 			removeOwnedTemp(temp);
