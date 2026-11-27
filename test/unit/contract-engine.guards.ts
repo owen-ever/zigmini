@@ -16,6 +16,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "export function defaultCacheRoot" },
 	{ file: ENGINE, anchor: "export function contractEngineDir" },
 	{ file: ENGINE, anchor: "export function contractEngineOmo" },
+	{ file: ENGINE, anchor: "export function contractEngineRoot" },
 	{ file: "scripts/test-split.ts", anchor: "export function needsContractEngine" },
 	{ file: ENGINE, anchor: "export function inventoryOf" },
 	{ file: ENGINE, anchor: "export function contractEngineReady" },
@@ -171,6 +172,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		catch (error) { message = error instanceof Error ? error.message : String(error); }
 		strictEqual(message.startsWith("omo_under_test_missing"), true);
 		strictEqual(message.includes("/c/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo"), true);
+	} },
+	// Bug 471: the agent tool contracts clone this tree; it used to be an engine installed in the production home.
+	{ name: "bug 471: the engine tree is the folder of ZGW_OMO_BIN, else of the cache's built engine", run: (m) => {
+		strictEqual(m.engine.contractEngineRoot({ ZGW_OMO_BIN: "/x/tree/node_modules/.bin/omo" }, { version: "1.2.3", manifestText: null }, () => false), "/x/tree");
+		strictEqual(m.engine.contractEngineRoot({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: "{\"revision\":3}" }, () => true),
+			`/c/1.2.3-${sha("{\"revision\":3}").slice(0, 16)}/omo/1.2.3-zgw.3`);
+	} },
+	{ name: "bug 471: a missing engine tree fails with the cause instead of another path", run: (m) => {
+		let message = "";
+		try { m.engine.contractEngineRoot({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, { version: "1.2.3", manifestText: null }, () => false); }
+		catch (error) { message = error instanceof Error ? error.message : String(error); }
+		strictEqual(message.startsWith("omo_under_test_missing"), true);
 	} },
 	{ name: "bug 449: the inventory lists every regular file, in nested folders, not folders or links", run: (m) => withCache((c) => {
 		mkdirSync(join(c.root, "t/sub/deep"), { recursive: true });

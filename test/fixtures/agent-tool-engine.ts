@@ -1,7 +1,8 @@
 /**
  * 294 item 14: a real patched engine for agent tool race contracts.
  *
- * - APFS clone of the installed engine with every manifest patch after the base build's last one applied by the gateway's own applier (buildEngineClone).
+ * - APFS clone of the contract engine (the patched omo of src/engine/compat.json, test/fixtures/contract-engine.ts) with every
+ *   manifest patched hash verified (buildEngineClone).
  * - A real gateway Store in a temp folder that can be closed and reopened (a gateway crash and restart).
  * - The production deliverer (createAgentToolDeliverer) with controllable barriers around every ledger and engine step.
  * - A local scripted HTTP model: no paid or subscription model is called. The prompt names the tool call to make
@@ -9,50 +10,44 @@
  * Every wait is an exact event (RPC event, barrier arrival, file-system event) with a bounded timeout; no fixed sleep.
  */
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { createAgentToolDeliverer, type DeliveryLedger, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
+import { contractEngineInputs, contractEngineRoot } from "./contract-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
-export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
+/** Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the contract engine tree; never an engine installed in the production home. */
+export const engineSource = (): string => process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot();
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
 export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
-/** The last manifest patch the installed base build (5.1.51-zgw.4) already carries. */
-export const BASE_LAST_PATCH = "omo-5.1.51-chatgpt-terra.patch";
-
 /**
- * The shared candidate engine of the 294 contracts: an APFS clone of the installed base build with every manifest patch after
- * the base's last one applied in manifest order (agent-tool-authority here, plus dev's later patches such as memory-receipts
- * once merged), then every manifest patched hash verified. The installed engine is only read.
+ * The shared candidate engine of the 294 contracts: an APFS clone of the engine tree `source` (the contract engine, already
+ * built with every patch of the compat version's manifest, agent-tool-authority included), then every manifest patched hash
+ * verified, so a tree without the gateway patches fails here. `source` is only read.
  */
-export function buildEngineClone(temp: string, source: string = ENGINE_SOURCE, patchDir: string = PATCHES): string {
-	const manifest = manifestOf("5.1.51", patchDir);
-	if (!manifest) throw new Error("manifest_missing");
-	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
-	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+export function buildEngineClone(temp: string, source: string = engineSource()): string {
+	const version = contractEngineInputs(REPO).version;
+	const manifest = manifestOf(version, PATCHES);
+	if (!manifest) throw new Error(`manifest_missing:${version}`);
 	const root = join(temp, "engine");
 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
-	const base = join(root, manifest.patchRoot);
-	for (const patch of manifest.patches.slice(at + 1)) {
-		for (const [path, text] of applyPatch(readFileSync(join(patchDir, patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
-			if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`patch_unlisted:${path}`);
-			writeFileSync(join(base, path), text);
-		}
-	}
 	verifyHashes(root, manifest, "patchedSha256");
 	return root;
 }
+
+/** The engine line of the contract evidence files. */
+export const engineDescription = (source: string = engineSource()): string =>
+	`${source.replace(REAL_HOME, "~")} (APFS clone of the contract engine, manifest patched hashes verified)`;
 
 export type Json = Record<string, unknown>;
 export function object(value: unknown): Json {
@@ -359,7 +354,7 @@ export async function startAgentToolEngine(prefix: string) {
 			if (dir && evidence) {
 				mkdirSync(dir, { recursive: true });
 				writeFileSync(join(dir, evidence.file), JSON.stringify({ ...evidence.body,
-					engine: ENGINE_SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+					engine: engineDescription(),
 					model: "local scripted HTTP fixture (no paid or subscription model)" }, null, 2).replaceAll(REAL_HOME, "~") + "\n");
 			}
 			removeOwnedTemp(temp);
