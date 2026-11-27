@@ -210,6 +210,7 @@
 | 374 | [agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함](#374-agent-tool-resume-변이-시험이-시드-1400948704에서-tool-deliveryts297-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 390 | [agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함](#390-agent-tool-web-변이-시험이-시드-809269868에서-webdecisionsjs-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 370 | [에이전트가 쓴 도식이 형식 밖 인자 때문에 그려지지 않고 JSON 코드 블록으로 보임](#370-에이전트가-쓴-도식이-형식-밖-인자-때문에-그려지지-않고-json-코드-블록으로-보임) | 미착수(수정 예정) | 미정 | 미배정 |
+| 376 | [보안검사가 zigmini를 찾지 못해 검사 없이 종료 0으로 끝나도 push가 막히지 않음](#376-보안검사가-zigmini를-찾지-못해-검사-없이-종료-0으로-끝나도-push가-막히지-않음) | 미착수 | 미정 | 미배정 |
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
@@ -264,6 +265,7 @@
 | 461 | [engine-5179 변이 시험 두 개의 원본 대조 실행이 한도 3초 근처라 맥 부하에 따라 `mutation_control_slow`로 실패함](#461-engine-5179-변이-시험-두-개의-원본-대조-실행이-한도-3초-근처라-맥-부하에-따라-mutation_control_slow로-실패함) | 미착수 | 미정 | 미배정 |
 | 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 미착수 | 미정 | 미배정 |
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
+| 475 | [머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄](#475-머지-알림이-마지막-명령인-작업이-자기-감시를-기다리며-쉬면-게이트웨이가-보고-없이-멈춤-경고failed를-보냄) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -763,6 +765,27 @@
 - **권장안:** A + B + C를 함께 합니다. A로 형식의 원본을 하나로 만들고, B로 에이전트가 자유 JSON 대신 형식이 강제되는 도구로 도식을 만들게 합니다. C는 도구를 거치지 않은 블록이 사용자에게 가기 전에 막는 안전망입니다. D 단독은 임시방편이라 권장하지 않습니다. 함께 정할 일(main 결정 후보): edge 라벨(분기 조건)을 형식에 정식으로 넣을지, 순환(반복 흐름)을 지원할지, 렌더러가 거부한 블록에 "도식 형식 오류" 표시를 할지.
 - **근거:** `.omo/evidence/bug370-diagram-render-7ea9f7de/README.md`(블록별 재현 표, 대조 실험, 파일:줄). 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261119T070121Z-48223018.jsonl` 줄 50·96·273·337·392·505. 줄 번호는 dev `cbb0f5e5` 기준입니다.
 
+### 376. 보안검사가 zigmini를 찾지 못해 검사 없이 종료 0으로 끝나도 push가 막히지 않음
+
+- **증상(확인됨):** 2026-11-19 한 작업이 `env -i … perl -e 'alarm shift; exec @ARGV' … zigmini scan`으로 dev 머지 전 보안검사를 돌렸습니다. 최소 환경의 PATH에 zigmini가 없어 검사가 돌지 않았는데 종료 코드 0이 나왔습니다. 그 작업은 이것을 "검사 통과"로 보고 dev를 push했고, 운영자 호칭이 원격 dev에 올라갔습니다(그 뒤 이력 정리로 제거됨).
+- **원인(확인됨):**
+  1. perl `exec`가 명령을 찾지 못하면 perl이 오류 없이 끝나 종료 코드 0이 됩니다. 2026-11-27에 다시 재현했습니다: `perl -e 'alarm shift; exec @ARGV' 5 <없는 명령>`의 종료 코드는 0입니다. 그때 검사가 실제로 돌았는지(`SECURITY_SCAN_SUMMARY` 줄의 `didScan`) 확인하는 장치가 없었습니다.
+  2. 그때 보안검사는 작업 규칙(사람과 에이전트의 절차)으로만 강제했습니다. `.githooks/pre-push`는 main push와 main·dev 강제 push·삭제만 막고, 보안검사 결과를 보지 않았습니다.
+- **지금 상태(dev `76bbe48a` 기준):**
+  - 확인됨(코드): 게이트웨이 엔진이 실행하는 git은 git 가드(개선 389, 1.1.0-beta.6에 출하)를 거칩니다. 브리지가 엔진 환경에 가드 훅 경로를 넣고(`host/omo-bridge/bridge.ts:63-66`, `:92-95`), 그 훅이 commit·push 전에 검사를 돌립니다(`src/security/git-guard.ts:666-692`). 엔진 확장도 main과 작업 세션 둘 다에 걸립니다(`host/omo-bridge/git-guard.ts:59-61`, commit 사전 검사 `:137-150`). 검사는 PATH에서 zigmini를 찾지 않고, 실행 중인 Bun으로 패키지 CLI를 직접 부릅니다(`src/security/git-guard.ts:35-37`). 실행을 못 하면 "검사 못 함"으로 거부합니다(`:103`). 그래서 이 사고의 경로(zigmini를 못 찾아 검사 없이 push)는 엔진 안의 git에서는 막혔습니다. 이 작업 세션에서도 가드가 eval 명령을 `GIT_GUARD_BYPASS`로 거부한 것을 보았습니다.
+  - 확인됨(코드): 가드는 종료 코드 0을 바로 통과로 봅니다(`src/security/git-guard.ts:56`). 요약 줄의 `didScan`이나 `status`를 보지 않습니다. 지금 scan CLI가 검사 없이 0으로 끝나는 길은 `--help`(`src/cli/scan.ts:410`)와 해시 동기화(`:428`, `didScan` false)뿐이고, 가드는 둘 다 넘기지 않습니다. 그래서 지금은 빈틈이 없다고 봅니다(추정: CLI가 바뀌면 다시 열릴 수 있음).
+  - 확인됨(코드): 엔진 밖에서 실행하는 git(운영자 터미널, 다른 도구)은 가드를 거치지 않습니다. 저장소 `.githooks/pre-push`(`:16-29`)는 지금도 main·dev 규칙만 보고 보안검사를 하지 않습니다.
+  - 확인됨(재현): 에이전트가 손으로 돌리는 dev 머지 전 `zigmini scan`은 지금도 perl 감싸기에서 명령을 못 찾으면 0으로 끝납니다. 이 확인은 여전히 요약 줄을 읽는 절차에 기댑니다. 다만 그 뒤의 commit·push는 엔진 안이면 가드가 따로 검사합니다.
+  - 모름: 설정의 결과물 검사 꺼짐(종료 4)은 가드가 통과로 봅니다(`src/security/git-guard.ts:55`, `:690`). 코드 설명은 운영자 결정이라고 적습니다(`:17`). 이 동작이 이 버그의 범위인지는 정하지 않았습니다.
+- **영향 범위:** 엔진 밖의 git에서는 보안검사를 건너뛴 채 단위 브랜치, dev, 태그를 원격에 보낼 수 있습니다. 엔진 안의 main·작업 세션 git은 가드가 막습니다. 운영 게이트웨이 동작에는 영향이 없습니다.
+- **중단한 방식(작업 c36cc175):** 저장소 `.githooks/pre-push`가 모든 push 전에 `zigmini scan`을 돌리고 요약 줄을 확인하는 방식을 만들었으나 운영자 지시로 중단했습니다. 커밋하지 않았습니다. 이유: 저장소 훅은 그 저장소의 체크아웃에서만 돕니다.
+- **고칠 방향 후보(미정, 구현은 운영자 지시 때만):** 엔진 PreToolUse 확장(git 가드)과 엔진 안에서만 켜는 git 훅으로 commit·push 전에 검사합니다. 이 설계는 이미 개선 389로 들어가 있습니다. 남은 후보는 다음과 같습니다.
+  - 가드의 `classifyScan`이 종료 0일 때도 요약 줄의 `status` `complete`와 `didScan` true를 확인하게 합니다.
+  - 손으로 돌리는 dev 머지 전 검사도 요약 줄을 확인하는 명령으로 바꿉니다(예: 요약 줄이 없으면 실패하는 `zigmini scan` 옵션).
+  - 엔진 밖 git의 처리는 운영자가 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(dev `76bbe48a`). 재현 명령 `perl -e 'alarm shift; exec @ARGV' 5 <없는 명령>; echo $?`(2026-11-27, 결과 0). 옛 기록은 작업 c36cc175의 커밋하지 않은 노트였습니다(번호 376은 dev와 진행 중인 브랜치에서 겹치지 않음).
+
 ### 378. 세션을 열지 않은 지정모델 에이전트 대화에 "정의 변경" 배지가 뜬 것처럼 기록됨 (QA 측정 착오, 화면 결함 아님)
 
 - **발견(2026-11-19 KST):** 작업 2db2011d(개선 348·버그 347·버그 298)의 F3 QA가 "덧붙이는 관찰 2"로 적었습니다. 원인은 그때 확인하지 않았습니다.
@@ -1091,6 +1114,34 @@
 - **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
+
+### 475. 머지 알림이 마지막 명령인 작업이 자기 감시를 기다리며 쉬면 게이트웨이가 보고 없이 멈춤 경고(failed)를 보냄
+
+- **발견:** 2026-11-27 KST, main이 작업 76206a54(운영 게이트웨이 1.4.0-beta)에서 발견했습니다. 조사는 작업 ac4383cd가 했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 세션 기록과 main 관찰):**
+  - 작업 76206a54에 머지 알림 명령 3개가 왔습니다. seq 2·3은 예고, seq 4(23:00:57 KST)는 머지 완료입니다. 셋 모두 "informational, no report needed"입니다. 작업은 알림에 보고하지 않았습니다.
+  - 23:41:21.686 KST에 작업 세션이 차례를 끝냈습니다. 마지막 글은 "…continue under watch `mon_YRZ5Q0Y4DRW48MP7`…"이고, 물음표로 끝나지 않습니다. 이때 세션 기록(`~/.zigmini-gateway/omo-agent/sessions/zgw-work-35ae0ea1…jsonl` 1581~1587행)의 lifecycle은 `waiting_human`입니다. 같은 기록의 `waitingOn.background`에는 감시 `mon_YRZ5Q0Y4DRW48MP7`(terminal-monitors)이 살아 있습니다. `waitingOn.human`은 합성 대기 `question:bc0005b8-…` 하나입니다.
+  - 23:41:22.071 KST에 게이트웨이가 작업 상태를 `unknown`(`runtime_not_running`)으로 바꿨습니다. 23:41:22.209 KST에 경고(update kind `failed`, sourceKey `reconcile:reconcile_confirm_no_report:<seq 4 명령 id>`, row `A2`, `requiresUserAction: true`, session `{kind: readable, isStreaming: false, waiting: false}`)가 생겼습니다. main에는 "운영자에게 취소할지 새 지시를 보낼지 물어보라"는 알림이 갔습니다.
+  - 작업은 실제로 멈추지 않았습니다. 23:41:59 KST에 감시 알림으로 다음 차례가 시작되었습니다(같은 파일 1597~1599행). 작업이 띄운 시험 프로세스도 그 뒤에 살아 있었습니다(main의 23:41:44 KST `ps`).
+- **원인(확인됨, 코드 흐름과 재현):** 두 가지가 겹칩니다.
+  1. **머지 알림을 보고 대상에서 빼지 않음(게이트웨이).** 상태 정리의 증거 수집(`src/work.ts:1280-1307`, `collect`)은 마지막 명령을 `commands.at(-1)`(`:1284`)로 고릅니다. 그래서 마지막 명령이 머지 알림이면 알림이 판정 대상이 됩니다. `reported`(`:1287-1288`, `:1295`)는 그 seq에 작업 보고가 있는지만 봅니다. 알림에는 보고가 오지 않으므로 늘 거짓입니다. 분류기의 A2 행(`src/housekeeping/reconcile/work.ts:119-120`)은 "받은 명령, 취소 아님, 세션이 쉼(idle), 보고 없음"이면 `reconcile_confirm_no_report`를 냅니다. `applyVerdict`(`src/work.ts:1413-1415`)가 이것을 `recordWatchAlert`로 기록하고, 그 경고의 kind는 늘 `failed`입니다(`src/store.ts:3430`). 다른 곳은 머지 알림을 이미 뺍니다. 작업 감시자(`src/work-watch.ts:222`), 보고 최신 판정(`src/store.ts:3584`), 오래된 종료 보고 판정(`src/work.ts:140`)이 그렇습니다. `src/merge/notice.ts:1-6`의 설계 설명도 "보고가 필요 없는 명령"이라고 적습니다. 상태 정리만 이 규칙을 따르지 않습니다.
+  2. **감시를 기다리는 세션을 쉬는 세션으로 읽음(엔진 판정 + 게이트웨이 해석).** 게이트웨이의 `sessionWaiting`(`src/work.ts:48-51`)은 lifecycle 상태가 `waiting_children`이나 `waiting_background`일 때만 참입니다. 엔진은 사람 대기를 백그라운드 대기보다 먼저 봅니다(`@code-yeongyu/senpi/dist/core/session-lifecycle-reducer.js`의 `lifecycleState`: `waits.human`이 있으면 `waiting_human`). 이번 사람 대기는 엔진이 만든 합성 질문 대기입니다. 차례가 끝날 때 그 실행(run `bc0005b8`, 23:14:49 KST 시작)의 메시지에 `ask_user_question` 호출이 있으면 엔진은 "사용자에게 질문함"으로 봅니다(`extensions/builtin/goal/turn-end-liveness-report.js:37-38`의 `calledAskUser`, `core/session-lifecycle.js:309-320`). 이 실행은 23:17:18 KST에 질문을 올렸고, 답은 23:37:24 KST에 왔습니다(같은 파일 1434·1444행). 답이 온 뒤에도 같은 실행이 끝날 때 합성 질문 대기가 생겨 상태가 `waiting_human`이 되었습니다. 그래서 `sessionWaiting`이 거짓이고, `src/work.ts:1086-1089`가 `runtime_not_running`을 기록했고, 분류기의 `session_waiting` 유지(`reconcile/work.ts:69`)도 걸리지 않았습니다.
+  - 1만으로도 경고가 납니다. 감시가 없고 차례가 정말 끝난 경우(lifecycle `done`)에도, 마지막 명령이 머지 알림이고 앞 명령에만 보고했으면 A2가 납니다(아래 재현 4번). 2는 `unknown` 상태 표시와 A2 조건인 "쉼"을 만듭니다.
+  - 엔진이 답이 온 질문을 계속 열린 질문으로 보는 것이 의도인지는 모릅니다.
+- **재현(확인됨, origin/dev `f0fe8fbc`):** 커밋하지 않은 임시 시험으로 `WorkRouter`와 실제 `Store`, 가짜 엔진(`get_state`가 `{isStreaming: false, lifecycle: {state}}`를 돌려줌)을 썼습니다. 기존 시험 `test/unit/reconcile-stall.guards.ts`의 rig와 같은 방식입니다. 순서는 시작 명령 받음 → seq 1 progress 보고 → 머지 알림(payload `notice: "merge"`) 받음 → `agent_start` → 엔진 준비입니다.
+  1. 알림 있음, `waiting_human`: 상태 `unknown`/`runtime_not_running`, 경고 1건(kind `failed`, `reconcile_confirm_no_report`, seq 2, row `A2`, `requiresUserAction: true`, session `waiting: false`). 운영 기록과 같습니다.
+  2. 알림 없음, `waiting_human`: 경고 없음(seq 1에 보고가 있음). 상태는 여전히 `unknown`/`runtime_not_running`입니다.
+  3. 알림 있음, `waiting_background`: 경고 없음, 상태 `running` 유지.
+  4. 알림 있음, `done`: 경고 1건(A2).
+  - 1.4.0-beta에도 같은 코드입니다. `git diff v1.4.0-beta origin/dev`에서 `src/housekeeping/reconcile/work.ts`는 바뀌지 않았고, `src/work.ts`의 차이(개선 470)는 이 흐름과 관계없습니다.
+- **영향 범위:** `zgw_merge`를 쓰는 저장소에서 머지 알림을 받은 모든 작업입니다. 알림이 마지막 명령인 동안 작업이 스트리밍하지 않고 `waiting_children`·`waiting_background`도 아니면(예: 같은 실행에서 질문을 한 번 한 뒤 자기 감시를 기다림, 또는 보고 뒤 차례를 끝냄) 경고가 납니다. 경고는 작업 상태를 닫지 않습니다(`src/store.ts:3422-3424`). 하지만 main은 "작업이 보고 없이 멈춤"을 받고 운영자에게 취소나 새 지시를 물으라는 안내를 받습니다. 정상 작업을 잘못 취소할 위험이 있습니다. 작업 상태도 `unknown`으로 보입니다. 경고는 명령마다 한 번만 납니다(sourceKey).
+- **관련:** 버그 343(감시를 기다리는 세션을 멈춘 세션으로 보던 문제, 1.2.1-beta에서 `sessionWaiting` 도입), 버그 335(오래 멈춘 작업 확인), 작업 3680071a(머지 알림 도입). 같은 원인의 기존 항목은 없습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. 상태 정리의 `collect`가 마지막 명령을 고를 때 머지 알림을 빼고, 작업 감시자(`src/work-watch.ts:222`)와 같은 규칙을 씁니다. 원인 1을 고칩니다.
+  2. `sessionWaiting`이 lifecycle 상태 이름만 보지 않고, 엔진이 주는 `waitingOn.children`·`waitingOn.background`도 봅니다. 사람 대기와 백그라운드 대기가 함께 있으면 "작업이 계속 돎"으로 봅니다. `get_state`가 `waitingOn`을 주는지는 확인하지 않았습니다(세션 기록에는 있음). 원인 2의 게이트웨이 쪽을 고칩니다.
+  3. 엔진의 `calledAskUser` 판정을 "아직 답이 없는 질문"으로 좁힙니다. 엔진 패치(`host/omo-check/patches/`)나 OMO 상류 보고가 필요합니다. 원인 2의 엔진 쪽을 고칩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. 작업 76206a54의 세션 기록 1569~1600행(23:40:40~23:41:59 KST). main이 본 경고 기록(23:41:22 KST). 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `session-lifecycle-reducer.js`, `session-lifecycle.js:309-356`, `turn-end-liveness-report.js:37-38`, `todo-owed-backstop.js`(`calledAskUser`).
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
