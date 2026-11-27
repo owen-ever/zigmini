@@ -29,7 +29,7 @@ import { CString, dlopen, FFIType, ptr } from "bun:ffi";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
-import { contractEngineRoot } from "./contract-engine.ts";
+import { contractEngineInputs, contractEngineRoot } from "./contract-engine.ts";
 import { Store } from "../../src/store.ts";
 import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type DeliveryLedger,
 	type EngineBinding, type ProductionDelivery, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
@@ -40,7 +40,8 @@ import { removeOwnedTemp, testTrashEnv } from "./owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
-export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+/** Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the contract engine tree; never an engine installed in the production home. */
+export const engineSource = (): string => process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot();
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
@@ -68,7 +69,7 @@ function fixtureManifest(path: string, temp: string, label: string): PatchManife
 }
 
 /** The engine a contract ran: E2 source, baseline revision and the candidate manifest digest (for evidence). */
-export function engineDescription(source: string = ENGINE_SOURCE, candidatePath: string = CANDIDATE_MANIFEST): string {
+export function engineDescription(source: string = engineSource(), candidatePath: string = CANDIDATE_MANIFEST): string {
 	const candidate = readFileSync(candidatePath);
 	const patches = (JSON.parse(candidate.toString("utf8")) as PatchManifest).patches;
 	return `${source.replace(REAL_HOME, "~")} (E2 ${BASE_VERSION} revision ${(JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest).revision} verified; ` +
@@ -81,7 +82,7 @@ export function engineDescription(source: string = ENGINE_SOURCE, candidatePath:
  * candidate patches, then the candidate's patched hashes. A candidate patch the base already carries, or one missing from the patch
  * folder, is refused before anything is copied. The installed engine is only read.
  */
-export function buildEngineClone(temp: string, source: string = ENGINE_SOURCE, patchDir: string = PATCHES, candidatePath: string = CANDIDATE_MANIFEST): string {
+export function buildEngineClone(temp: string, source: string = engineSource(), patchDir: string = PATCHES, candidatePath: string = CANDIDATE_MANIFEST): string {
 	const baseline = fixtureManifest(BASELINE_MANIFEST, temp, "baseline");
 	if (!baseline) throw new Error("baseline_manifest_empty");
 	verifyHashes(source, baseline, "patchedSha256");
@@ -472,7 +473,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 	const own = (root: string) => { reaper.stdin.write(`root ${root}\n`); reaper.stdin.flush(); };
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), fixtureRootPrefix(prefix))));
 	own(temp);
-	const source = options.source ?? ENGINE_SOURCE;
+	const source = options.source ?? engineSource();
 	const registered = options.registered;
 	// Made before the clone: an installed-engine entry newer than this marker changed while the fixture ran.
 	const marker = join(temp, "engine-source.marker");
@@ -669,7 +670,8 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		if (processEngine !== undefined && processEngine !== engine) throw new Error("fixture_engine_process_reused");
 		processEngine = engine;
 		// Before any engine module loads: the kernel guard of the operator's real home (applied once per process, or inherited).
-		installHomeGuard([ENGINE_SOURCE, source]);
+		// The default source may be unbuilt when a test names its own source; the guard keeps only existing paths.
+		installHomeGuard([process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot(process.env, contractEngineInputs(REPO), () => true), source]);
 		const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
 		const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
 		const { SessionManager } = await import(`${native}/core/session-manager.js`);

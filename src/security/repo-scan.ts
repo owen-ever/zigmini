@@ -173,8 +173,33 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: s
 	});
 }
 
-/** Output limit of the git commands below (the whole repository history fits). */
+/** Output limit of one git command below; object contents are read in batches of GIT_BATCH_BYTES, so history size never reaches it. */
 const GIT_OUTPUT_LIMIT = 2 ** 30;
+
+/**
+ * Bug 468: one `cat-file --batch` read holds at most this many object bytes. A single read of every object reached 1 GiB once
+ * the history grew past it and the scan failed with ENOBUFS; an object larger than this is read alone.
+ */
+export const GIT_BATCH_BYTES = 256 * 2 ** 20;
+
+/** [ids] in their order, cut into runs whose object [sizes] add up to at most [budget] bytes; an oversized object is a run alone. */
+export function objectBatches(ids: readonly string[], sizes: ReadonlyMap<string, number>, budget: number): string[][] {
+	const batches: string[][] = [];
+	let batch: string[] = [];
+	let bytes = 0;
+	for (const id of ids) {
+		const size = sizes.get(id) ?? 0;
+		if (batch.length > 0 && bytes + size > budget) {
+			batches.push(batch);
+			batch = [];
+			bytes = 0;
+		}
+		batch.push(id);
+		bytes += size;
+	}
+	if (batch.length > 0) batches.push(batch);
+	return batches;
+}
 
 /** Printable runs (at least 4 characters) of a binary read as UTF-8 and as UTF-16LE at both byte alignments (Android resource tables use both encodings). */
 export function binaryStrings(bytes: Uint8Array): string[] {
@@ -358,7 +383,7 @@ export function gitObjectScope(gitDir: string) {
 
 /** Findings in the in-scope ref names and every blob, commit and annotated tag reachable from HEAD or an in-scope ref. A commit
  * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it. */
-export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set()): PrivateFinding[] {
+export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES): PrivateFinding[] {
 	if ([...exceptions].some((oid) => !/^[0-9a-f]{40}$/.test(oid))) throw new RepoScanError("private_scan_exceptions_invalid");
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
 	const scope = gitObjectScope(gitDir);
@@ -370,20 +395,30 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 	const refs = scope.included.map(({ ref }) => ref);
 	const findings: PrivateFinding[] = refs.flatMap((ref) => locatedPrivate(ref, set, false).map((hit) => ({ ...hit, file: `ref ${ref}` })));
 	const ids = [...names.keys()].filter((id) => !exceptions.has(id));
-	const out = git(["cat-file", "--batch"], `${ids.join("\n")}\n`);
-	let at = 0;
-	for (const id of ids) {
-		const end = out.indexOf(10, at);
-		const [name, type, size] = out.subarray(at, end).toString().split(" ");
-		if (name !== id) throw new Error(`private_scan_git_batch:${id}`);
-		const body = out.subarray(end + 1, end + 1 + Number(size));
-		at = end + 1 + Number(size) + 1;
-		if (type === "tree") continue;
-		const label = type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
-		const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
-			index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
-		const file = names.get(id) || label;
-		findings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
+	if (ids.length === 0) return findings;
+	const sizes = new Map<string, number>();
+	for (const line of git(["cat-file", "--batch-check=%(objectname) %(objectsize)"], `${ids.join("\n")}\n`).toString().split("\n")) {
+		if (line === "") continue;
+		const [id, size] = line.split(" ");
+		if (!/^\d+$/.test(size ?? "")) throw new Error(`private_scan_git_batch:${id}`);
+		sizes.set(id!, Number(size));
+	}
+	for (const batch of objectBatches(ids, sizes, batchBytes)) {
+		const out = git(["cat-file", "--batch"], `${batch.join("\n")}\n`);
+		let at = 0;
+		for (const id of batch) {
+			const end = out.indexOf(10, at);
+			const [name, type, size] = out.subarray(at, end).toString().split(" ");
+			if (name !== id) throw new Error(`private_scan_git_batch:${id}`);
+			const body = out.subarray(end + 1, end + 1 + Number(size));
+			at = end + 1 + Number(size) + 1;
+			if (type === "tree") continue;
+			const label = type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
+			const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
+				index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
+			const file = names.get(id) || label;
+			findings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
+		}
 	}
 	return findings;
 }

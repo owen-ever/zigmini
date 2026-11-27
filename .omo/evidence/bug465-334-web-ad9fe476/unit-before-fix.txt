@@ -1,0 +1,85 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-state-line-web.test.ts:
+64 | 		for (const lang of ["en", "ko"] as const) inLanguage(m, lang, () => {
+65 | 			const lines = cardLines(m);
+66 | 			strictEqual(lines.length, workItems(m).length, "one card per work state and the sub-task wait");
+67 | 			ok(lines.length >= 9 && lines.some((line) => line.label === m.ws.CHILD_WAIT_LABEL), "every work state and the sub-task wait are drawn");
+68 | 			for (const line of lines) {
+69 | 				ok(widthPx(line.text, line.size) <= ROOM_PX, `${lang} "${line.text}" at ${line.size}px is ${widthPx(line.text, line.size)}px, over ${ROOM_PX}px`);
+         ^
+AssertionError: en "Waiting for child tasks" at 10px is 147.20000000000005px, over 120px
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:69:5
+      at inLanguage (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:56:3)
+      at run (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:64:45)
+      at ~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.test.ts:7:120
+(fail) guard (unmutated) work card state line: every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages [4.35ms]
+74 | 	{ name: "the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size", run: (m) => {
+75 | 		inLanguage(m, "en", () => {
+76 | 			const lines = cardLines(m);
+77 | 			const wait = lines.find((line) => line.label === "Waiting for child tasks");
+78 | 			ok(wait, "the sub-task wait card is there");
+79 | 			ok(wait.size < 10 && wait.size >= 8, `drawn between 8px and 10px, got ${wait.size}`);
+        ^
+AssertionError: drawn between 8px and 10px, got 10
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:79:4
+      at inLanguage (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:56:3)
+      at run (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:75:3)
+      at ~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.test.ts:7:120
+(fail) guard (unmutated) work card state line: the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size [0.34ms]
+81 | 			for (const line of lines.filter((l) => l.label !== wait.label)) strictEqual(line.size, 10, `"${line.label}" fits at 10px`);
+82 | 		});
+83 | 	} },
+84 | 	{ name: "a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail", run: (m) => {
+85 | 		const long = "Waiting for the gateway to finish its restart";
+86 | 		const line = m.ws.fitStateLine(long);
+                         ^
+TypeError: m.ws.fitStateLine is not a function. (In 'm.ws.fitStateLine("Waiting for the gateway to finish its restart")', 'm.ws.fitStateLine' is undefined)
+      at run (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.guards.ts:86:21)
+      at <anonymous> (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/work-state-line-web.test.ts:7:120)
+(fail) guard (unmutated) work card state line: a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail [0.10ms]
+
+test/unit/turn-started-web.test.ts:
+33 | const line = (m: Modules, agentId: string | null, main = MAIN) => m.agents.turnStartedLine(m.agents.speakerView(conv(agentId), AGENTS, main));
+34 | 
+35 | export const GUARDS: readonly Guard<Modules>[] = [
+36 | 	{ name: "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga", run: (m) => {
+37 | 		deepStrictEqual(
+38 | 			[m.i18n.subjectName("지그", "ko"), m.i18n.subjectName("지민", "ko"), m.i18n.subjectName("힣", "ko"), m.i18n.subjectName("가", "ko"),
+                ^
+TypeError: m.i18n.subjectName is not a function. (In 'm.i18n.subjectName("\uC9C0\uADF8", "ko")', 'm.i18n.subjectName' is undefined)
+      at run (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.guards.ts:38:12)
+      at <anonymous> (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.test.ts:7:117)
+(fail) guard (unmutated) work-started line: the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga [2.12ms]
+28 | 	} finally {
+29 | 		m.i18n.setLanguage(before);
+30 | 	}
+31 | }
+32 | 
+33 | const line = (m: Modules, agentId: string | null, main = MAIN) => m.agents.turnStartedLine(m.agents.speakerView(conv(agentId), AGENTS, main));
+                                                                                ^
+TypeError: m.agents.turnStartedLine is not a function. (In 'm.agents.turnStartedLine(m.agents.speakerView(conv(agentId), AGENTS, main))', 'm.agents.turnStartedLine' is undefined)
+      at <anonymous> (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.guards.ts:33:76)
+      at <anonymous> (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.guards.ts:45:16)
+      at inLanguage (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.guards.ts:27:3)
+      at run (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.guards.ts:44:3)
+      at <anonymous> (~/Developer/zgw-wt/fix-app-unreachable-web-status-334-ad9fe476/test/unit/turn-started-web.test.ts:7:117)
+(fail) guard (unmutated) work-started line: main-says-the-profile-agent-name-and-an-agent-chat-says-that-agent-in-both-languages [0.21ms]
+
+ 0 pass
+ 5 fail
+Ran 5 tests across 2 files. [24.00ms]

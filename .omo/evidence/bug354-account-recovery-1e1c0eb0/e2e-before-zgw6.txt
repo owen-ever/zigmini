@@ -1,0 +1,33 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/account-hold-recovery.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/account-hold-recovery.contract.test.ts:
+126 | 		payload: { instructions: "HOLD354 continue" },
+127 | 	});
+128 | 	const resumeFrom = workEvents.length;
+129 | 	await router.dispatch(work.id);
+130 | 	const resumeDelivery = await settled(resume);
+131 | 	expect({ delivery: resumeDelivery.delivery, error: resumeDelivery.error }).toEqual({ delivery: "accepted", error: null });
+                                                                                  ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "delivery": "accepted",
+-   "error": null,
++   "delivery": "rejected",
++   "error": "The fake account usage limit has been reached. Switch to another provider, or configure another provider in retry.fallbackChains.",
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zgw-wt/fix-bug354-account-recovery-1e1c0eb0/test/contract/account-hold-recovery.contract.test.ts:131:77)
+(fail) after the provider recovers, the operator's continue to a held work reaches the provider; a status request keeps the hold [1461.06ms]
+HOLD354_TRACE {"events":["extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","extension_ui_request","entry_appended","message_start","message_end:undefined","extension_event","entry_appended","entry_appended","entry_appended","session_lifecycle","extension_ui_request","extension_event","extension_event","agent_start","turn_start","message_start","message_end:undefined","message_start","message_end:undefined","entry_appended","message_start","message_end:undefined","message_start","message_end:error","entry_appended","turn_end","entry_appended","extension_ui_request","extension_event","entry_appended","agent_end","extension_ui_request","entry_appended","session_lifecycle","agent_settled","agent_idle","entry_appended","entry_appended","session_lifecycle"],"commands":[{"key":"hold354-start","delivery":"accepted","error":null},{"key":"hold354-status","delivery":"rejected","error":"The fake account usage limit has been reached. Switch to another provider, or configure another provider in retry.fallbackChains."},{"key":"hold354-continue","delivery":"rejected","error":"The fake account usage limit has been reached. Switch to another provider, or configure another provider in retry.fallbackChains."}],"requests":["<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\n- /tasks shows this session's children; task_output is for one midpoint status or transcript peek (mode:\"tail\" for recent output).\n- task_send always steers a message into the addressed child, while task_cancel ends it.\n- Team mail is steered into the recipient's running turn. Use task_send for updates; team mail never queues as editable follow-up work.\nIf no independent work remains, end your turn.\n</omo-senpi-task>\n<environment_context>\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-RDjEqn/work</cwd>\n  <current_date>2026-11-27</current_date>\n</environment_context>\nZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"28203569-af77-437b-a78f-3b5f6e81f8d5\",\"command_id\":\"f02f0549-a3f7-4c01-b2db-d88a115b84fb\",\"command_seq\":1,\"kind\":\"start\",\"payload\":{\"instructions\":\"HOLD354 start\"},\"report_rule\":\"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer.\"}\n<system-reminder>\nThis is the first request of the session. Before continuing, call the todo tool with op \"init\" and a phased list covering the whole request end to end, with only the phases this request needs - a question is one task, and its reply is the answer itself, with no handoff block. Give every task a unique 5-10 word label; phase names are short noun phrases. Then continue the request in this same turn - the init is not a turn by itself.\n</system-reminder>"],"errors":[]}
+
+ 0 pass
+ 1 fail
+ 10 expect() calls
+Ran 1 test across 1 file. [9.64s]
+error: script "heavy" exited with code 1
+EXIT=1

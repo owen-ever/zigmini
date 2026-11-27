@@ -1,0 +1,332 @@
+LABEL=before-fix-v2 HEAD=dea0753c86bf3717527e52c5029406156f17a98e DIRTY=0 HOME_OMO_ENTRIES=0 START=2026-11-27 16:35:12 KST
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "3000" env -i "HOME=<temp HOME>" "PATH=~/.omo/agent/kill-guard/2026.11.18-3:~/.zigmini/omo/5.1.79-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.6/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=<tmp>/" "LANG=en_US.UTF-8" "ZGW_OMO_BIN=<user cache>/zgw-contract-engine/5.1.79-820acd332a79d313/omo/5.1.79-zgw.6/node_modules/.bin/omo" bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts
+슬롯 대기: test (사용 중: 18641, 70281)
+슬롯 대기: test (사용 중: 18641, 70281)
+슬롯 대기: test (사용 중: 18641, 70281)
+슬롯 대기: test (사용 중: 18641, 70281)
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-tool-races.contract.test.ts:
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-tool-races.contract.inproc.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at startAgentToolEngine (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:157:17)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-races.contract.inproc.ts:73:12)
+(fail) (unnamed) [26.17ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [57.00ms]
+15 | 		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+16 | 		process.stdout.write(out);
+17 | 		process.stderr.write(err);
+18 | 		const lines = `${out}\n${err}`.split("\n");
+19 | 		expect({ code, failed: lines.filter((line) => line.startsWith("(fail)")), ran: lines.some((line) => /^ *\d+ pass$/.test(line)) })
+20 | 			.toEqual({ code: 0, failed: [], ran: true });
+         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "code": 0,
+-   "failed": [],
++   "code": 1,
++   "failed": [
++     "(fail) (unnamed) [26.17ms]",
++   ],
+    "ran": true,
+  }
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/isolated-contract.ts:20:5)
+(fail) agent-tool-races.contract.inproc.ts passes in its own bun test process [107.39ms]
+
+test/contract/agent-tool-isolation.contract.test.ts:
+(pass) Q11 bash: a normal calculation and the approved file copy work inside the work root [37.81ms]
+(pass) Q11 bash: runtime home, settings, network, sockets and outside writes are denied [72.85ms]
+131 | export async function runAgentEval(input: {
+132 | 	code: string; engineRoot: string; toolNames: () => readonly string[]; executeTool: ExecuteTool; authorize: Authorize;
+133 | 	requested?: Partial<ResolvedSandbox>; signal?: AbortSignal;
+134 | }): Promise<EvalResult> {
+135 | 	const cellModule = join(input.engineRoot, SANDBOX_CELL_MODULE);
+136 | 	if (!existsSync(cellModule)) throw new Error("agent_eval_engine_missing");
+                                              ^
+error: agent_eval_engine_missing
+      at runAgentEval (~/Developer/zgw-wt/repro-bug471-82478317/host/omo-bridge/agent-execution.ts:136:41)
+      at evalCell (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-isolation.contract.test.ts:83:28)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-isolation.contract.test.ts:90:21)
+(fail) Q11 eval: QuickJS computes, exposes no OS API, and proxies only granted tools [0.33ms]
+(pass) Q11/Q12: no settings or permission API was called and the grant count did not change [0.04ms]
+
+test/contract/agent-collaboration-baseline.contract.test.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-collaboration-baseline.contract.test.ts:22:62)
+(fail) F3-D2 a managed agent with no grant replies through zgw_agent_result without a card and the request completes once; zgw_aside still raises a card [2.62ms]
+
+test/contract/agent-tool-aside-hold.contract.test.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:56:91)
+(fail) D1/D2 (full-access): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [15.46ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:56:91)
+(fail) D1/D2 (read-only): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [10.49ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at asideWorld (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:225:91)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:279:8)
+(fail) tool unit: with the Aside permission from one allowed card, open, read and click run in one turn; no card and no confirmation [10.62ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at asideWorld (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:225:91)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:299:8)
+(fail) tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card [10.57ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at asideWorld (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:225:91)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-aside-hold.contract.test.ts:338:8)
+(fail) tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card [9.77ms]
+
+test/contract/agent-collaboration-tool-permission.contract.test.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-collaboration-tool-permission.contract.test.ts:22:63)
+(fail) Q-07 a request held on a 294 tool permission card keeps its dependent child queued while an independent request and an owner turn run, and continues once after the owner's allow [2.41ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-collaboration-tool-permission.contract.test.ts:121:63)
+(fail) Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once [1.95ms]
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-collaboration-tool-permission.contract.test.ts:193:62)
+(fail) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [1.77ms]
+
+test/contract/agent-tool-engine.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_ENGINE_CLEANUP {"source":"agent-tool-engine-K3tEZ6","action":"remove"}
+
+test/contract/agent-tool-engine.contract.inproc.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-engine.contract.inproc.ts:171:11)
+(fail) (unnamed) [2.32ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [25.00ms]
+15 | 		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+16 | 		process.stdout.write(out);
+17 | 		process.stderr.write(err);
+18 | 		const lines = `${out}\n${err}`.split("\n");
+19 | 		expect({ code, failed: lines.filter((line) => line.startsWith("(fail)")), ran: lines.some((line) => /^ *\d+ pass$/.test(line)) })
+20 | 			.toEqual({ code: 0, failed: [], ran: true });
+         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "code": 0,
+-   "failed": [],
++   "code": 1,
++   "failed": [
++     "(fail) (unnamed) [2.32ms]",
++   ],
+    "ran": true,
+  }
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/isolated-contract.ts:20:5)
+(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process [31.63ms]
+
+test/contract/agent-tool-resume.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_RESUME_CLEANUP {"source":"agent-tool-resume-2SdY0P","action":"remove"}
+
+test/contract/agent-tool-resume.contract.inproc.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-resume.contract.inproc.ts:247:11)
+(fail) (unnamed) [13.80ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [42.00ms]
+15 | 		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+16 | 		process.stdout.write(out);
+17 | 		process.stderr.write(err);
+18 | 		const lines = `${out}\n${err}`.split("\n");
+19 | 		expect({ code, failed: lines.filter((line) => line.startsWith("(fail)")), ran: lines.some((line) => /^ *\d+ pass$/.test(line)) })
+20 | 			.toEqual({ code: 0, failed: [], ran: true });
+         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "code": 0,
+-   "failed": [],
++   "code": 1,
++   "failed": [
++     "(fail) (unnamed) [13.80ms]",
++   ],
+    "ran": true,
+  }
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/isolated-contract.ts:20:5)
+(fail) agent-tool-resume.contract.inproc.ts passes in its own bun test process [53.77ms]
+
+test/contract/agent-tool-migration.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_MIGRATION_CLEANUP {"source":"agent-tool-migration-9nqjBK","action":"remove"}
+
+test/contract/agent-tool-migration.contract.inproc.ts:
+40 | 	if (!manifest) throw new Error("manifest_missing");
+41 | 	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
+42 | 	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
+43 | 	const root = join(temp, "engine");
+44 | 	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
+45 | 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+                                         ^
+error: engine_clone_failed:cp: <temp HOME>/.zigmini/omo/5.1.51-zgw.4: No such file or directory
+
+      at buildEngineClone (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/agent-tool-engine.ts:45:37)
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/contract/agent-tool-migration.contract.inproc.ts:168:11)
+(fail) (unnamed) [13.45ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [41.00ms]
+15 | 		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+16 | 		process.stdout.write(out);
+17 | 		process.stderr.write(err);
+18 | 		const lines = `${out}\n${err}`.split("\n");
+19 | 		expect({ code, failed: lines.filter((line) => line.startsWith("(fail)")), ran: lines.some((line) => /^ *\d+ pass$/.test(line)) })
+20 | 			.toEqual({ code: 0, failed: [], ran: true });
+         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "code": 0,
+-   "failed": [],
++   "code": 1,
++   "failed": [
++     "(fail) (unnamed) [13.45ms]",
++   ],
+    "ran": true,
+  }
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/repro-bug471-82478317/test/fixtures/isolated-contract.ts:20:5)
+(fail) agent-tool-migration.contract.inproc.ts passes in its own bun test process [48.46ms]
+
+ 3 pass
+ 14 fail
+ 19 expect() calls
+Ran 17 tests across 8 files. [458.00ms]
+error: script "heavy" exited with code 1
+EXIT=1 END=2026-11-27 16:35:47 KST

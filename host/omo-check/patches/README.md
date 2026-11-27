@@ -1,5 +1,39 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 7: a delegated original input rechecks a held provider account (bug 354, work 1e1c0eb0)
+
+Manifest revision 7 builds `5.1.79-zgw.7` from the same pins. The 17 revision 6 patches are unchanged;
+`omo-5.1.79-account-hold-recheck.patch` comes last. It changes `core/agent-session.js` only (a new helper next to
+`attributionOf` and four conditions of the prompt preflight), so only that file's patched hash changes. Revision 4 and 5
+names stay taken by the parked bug 448 and bug 344 branches; the agent isolation work had not claimed a number.
+
+- Cause (CONFIRMED by code flow and the run below): after a turn fails on a usage limit, the session holds its provider
+  (`core/retry-fallback/unusable.js` `account:<provider>`), and the prompt preflight refuses the next turn with the old
+  limit text before any request. Upstream lets a person's turn (attribution `user`) recheck that hold: it re-reads the
+  account usage (senpi#6536), drops a hold whose length was a guessed default (senpi#5568), hands a Claude hold to the
+  account pool (senpi#6727), and is not bound by a weekly family hold (senpi#5596). An automated turn keeps the hold so a
+  loop never hammers a spent account (senpi#3131). The gateway's connection never declares `interactive_user`
+  (`src/omo/client.ts`), so every gateway input is the agent's (`core/input-origin.js`), and the operator's "continue"
+  never reached those rechecks.
+- Fix: `rechecksHeldAccount(options)` is true for a person's turn, as before, and for an input sent with `originalInput`.
+  The gateway already sends that receipt only for a deliberate original: the operator's own main message (origin
+  `human`) and a work's real start or instruction, decision answers included (origin `delegated`). Watcher status
+  requests, merge notices, cancels and work-update notices carry none and keep the hold. Only the four account-hold
+  checks read the helper; the input's attribution (input event, turn origin) stays the agent's. A hold whose reset the
+  provider stated still stays until newer usage shows capacity, and model-scoped holds are untouched.
+- Runs (`.omo/evidence/bug354-account-recovery-1e1c0eb0/`): the contract test `account-hold-recovery` drives a real work
+  through the gateway's `WorkRouter`. A model fixture answers HTTP 429 "You have hit your usage limit." for the work's
+  start, then recovers. On revision 6 the watcher's status request and the operator's continue were both refused with
+  the old limit text and no request reached the provider. On revision 7 the status request is still refused (the hold
+  stays for automated input) and the continue reaches the provider and the work answers.
+
+Guards: `test/unit/engine-5179-account-hold-recheck.guards.ts` runs the patched preflight block of the built contract
+engine with the engine's own `UnusableEntries`, `SelectorCooldowns` and input-origin helpers (guessed and stated holds,
+usage that shows capacity, a weekly family hold, a model-scoped limit, a pool that owns account selection);
+`test/mutation/engine-5179-account-hold-recheck.test.ts` kills seeded mutants of the added lines. End to end:
+`test/contract/account-hold-recovery.contract.test.ts`.
+
+
 ## OMO 5.1.79 revision 6: a second Resume releases the holds of a newer Stop (bug 459, work 48ce1d3e)
 
 Manifest revision 6 builds `5.1.79-zgw.6` from the same pins. The 16 revision 5 patches are unchanged;

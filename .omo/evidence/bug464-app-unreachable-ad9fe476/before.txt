@@ -1,0 +1,102 @@
+$ bun host/heavy-slot.ts run android -- ./android/build.sh app-test dev.zigmini.app.GatewayUnreachableTest
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/GatewayUnreachableTest.kt:60:17 Java type mismatch: inferred type is 'T? (of fun <T : ViewModel> create)', but 'T (of fun <T : ViewModel> create)' was expected.
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+GatewayUnreachableTest > timeoutLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > offlinePhoneLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > malformedStatusLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > proxyErrorLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > gatewayErrorLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > dnsFailureLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > unreachableRouteLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > tlsFailureLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > unauthorizedLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > refusalLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+GatewayUnreachableTest > forbiddenLeavesChecking FAILED
+    org.junit.ComparisonFailure at GatewayUnreachableTest.kt:69
+
+11 tests completed, 11 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///work/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 2m 46s
+33 actionable tasks: 33 executed
+error: script "heavy" exited with code 1

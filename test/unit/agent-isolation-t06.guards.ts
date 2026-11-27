@@ -49,7 +49,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "t06 clone: a candidate patch missing from the patch folder is refused before any copy", run: ({ fixture }) => scratch("patch", (dir) => {
 		const patches = join(dir, "patches");
 		mkdirSync(patches);
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, patches), { message: `candidate_patch_missing:${T02_PATCH}` });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource(), patches), { message: `candidate_patch_missing:${T02_PATCH}` });
 		strictEqual(existsSync(join(dir, "engine")), false);
 	}) },
 	{ name: "t06 clone: a source whose baseline hash differs is refused before any copy", run: ({ fixture }) => scratch("hash", (dir) => {
@@ -60,13 +60,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error", run: ({ fixture }) => scratch("copy", (dir) => {
 		writeFileSync(join(dir, "engine"), "occupied");
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE), { message: /^engine_clone_failed:/ });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource()), { message: /^engine_clone_failed:/ });
 	}) },
 	{ name: "t06 clone: a candidate patch the baseline already carries is refused before any copy", run: ({ fixture }) => scratch("in-base", (dir) => {
 		const manifest = join(dir, "candidate.json");
 		writeFileSync(manifest, JSON.stringify({ schema: 1, revision: 9, patchRoot: "node_modules", patches: ["omo-5.1.79-rpc-port.patch"],
 			files: [{ path: "node_modules/@code-yeongyu/senpi/dist/main.js", originalSha256: "0".repeat(64), patchedSha256: "1".repeat(64) }] }));
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.79-rpc-port.patch" });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource(), undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.79-rpc-port.patch" });
 		strictEqual(existsSync(join(dir, "engine")), false);
 	}) },
 	{ name: "t06 capability: an engine without the managed binding capability is refused by name", run: ({ fixture }) => {

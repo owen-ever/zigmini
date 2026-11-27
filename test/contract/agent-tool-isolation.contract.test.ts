@@ -1,5 +1,5 @@
 /**
- * 294 item 6, QA Q11/Q12: real isolation. eval runs in the installed engine's QuickJS cell (read only) and bash runs
+ * 294 item 6, QA Q11/Q12: real isolation. eval runs in the contract engine's QuickJS cell (read only) and bash runs
  * under sandbox-exec with host/omo-bridge/agent-execution.sb. Direct OS access is only attempted and must be denied;
  * nothing under ~/.zigmini/data is touched. No model and no production gateway API is called.
  */
@@ -8,11 +8,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, writeFil
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
+import { engineSource } from "../fixtures/agent-tool-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const ENGINE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+const ENGINE = engineSource();
 const EVIDENCE = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ? join(process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR, "isolation.json") : null;
 const HOME = homedir();
 const tilde = (text: string) => text.replaceAll(HOME, "~");

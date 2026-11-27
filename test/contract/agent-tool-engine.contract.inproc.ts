@@ -13,7 +13,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PatchManifest } from "../../src/engine/install.ts";
-import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, ENGINE_SOURCE, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, engineSource, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { GUARDS, load } from "../unit/agent-isolation-t06.guards.ts";
 
@@ -517,7 +517,7 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 	/** An APFS clone (a plain copy elsewhere) of the E1 source inside this file's scratch folder; the installed engine is only read. */
 	function sourceCopy(name: string): string {
 		const dest = join(scratch, name);
-		const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", ENGINE_SOURCE, dest] : ["cp", "-R", ENGINE_SOURCE, dest]);
+		const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", engineSource(), dest] : ["cp", "-R", engineSource(), dest]);
 		if (copy.exitCode !== 0) throw new Error(`scratch_copy_failed:${copy.stderr.toString()}`);
 		return dest;
 	}
