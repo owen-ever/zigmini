@@ -1,0 +1,231 @@
+{
+  "target": "improvement 474 agent authority guard (host/omo-bridge/agent-authority-guard.ts)",
+  "seed": 117726182,
+  "count": 20,
+  "candidates": 36,
+  "excluded": {},
+  "ms": 1902,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#statement-deletion#0#return { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "after": "",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: undefined is not an object (evaluating 'result.block')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#2#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "authority-guard-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\"  && context.zgw_tool_authority === \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: [\"interactive\",{\"zgw_conv\":\"c1\",\"zgw_role\":\"agent\",\"zgw_agent\":\"\",\"zgw_tool_authority\":\"managed\"}]",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#equality-flip#2#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority !== \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: false == true",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#boolean-flip#0#return { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 54,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "after": "\t\treturn { block: false, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#equality-flip#0#if (reason === null) return undefined;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === null) return undefined;",
+      "after": "\t\tif (reason !== null) return undefined;",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#0#catch { reason = GUARD_FAILED; }",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 50,
+      "operator": "authority-guard-flip",
+      "before": "\t\tcatch { reason = GUARD_FAILED; }",
+      "after": "\t\tcatch { reason = null; }",
+      "killedBy": "a fault while checking blocks with the guard failure reason: undefined is not an object (evaluating 'result.block')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#logical-flip#0#return typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "\treturn typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "after": "\treturn typeof registration === \"object\" || registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: {\"retired\":true}",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#statement-deletion#0#if (registration === undefined) return AUTHORITY_MISSING;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (registration === undefined) return AUTHORITY_MISSING;",
+      "after": "",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#equality-flip#0#if (typeof session !== \"object\" || session === null) throw new Error(\"agent_authority_session_unavailable\");",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\tif (typeof session !== \"object\" || session === null) throw new Error(\"agent_authority_session_unavailable\");",
+      "after": "\tif (typeof session === \"object\" || session === null) throw new Error(\"agent_authority_session_unavailable\");",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: agent_authority_session_unavailable",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#0#return { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 54,
+      "operator": "authority-guard-flip",
+      "before": "\t\treturn { block: true, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "after": "\t\treturn { block: false, reason: `${reason}: this agent session has no tool permission authority, so the gateway refused the call` };",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#1#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "authority-guard-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" && pi.sessionKind !== \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#equality-flip#0#if (registration === undefined) return AUTHORITY_MISSING;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (registration === undefined) return AUTHORITY_MISSING;",
+      "after": "\tif (registration !== undefined) return AUTHORITY_MISSING;",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#logical-flip#0#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" || pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: [\"interactive\",{\"zgw_conv\":\"c1\",\"zgw_role\":\"agent\",\"zgw_agent\":\"a1\",\"zgw_tool_authority\":\"legacy\"}]",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#statement-deletion#0#return typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "after": "",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#statement-deletion#0#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: undefined == true",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#logical-flip#1#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" || Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: [\"interactive\",{\"zgw_conv\":\"c1\",\"zgw_role\":\"agent\",\"zgw_agent\":\"a1\",\"zgw_tool_authority\":\"legacy\"}]",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#3#return context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 29,
+      "operator": "authority-guard-flip",
+      "before": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority === \"managed\";",
+      "after": "\treturn context.zgw_role === \"agent\" && pi.sessionKind === \"interactive\" && Boolean(context.zgw_agent) && context.zgw_tool_authority !== \"managed\";",
+      "killedBy": "only a managed interactive agent session with an agent id is covered: false == true",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#authority-guard-flip#0#if (reason === null) return undefined;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 51,
+      "operator": "authority-guard-flip",
+      "before": "\t\tif (reason === null) return undefined;",
+      "after": "\t\tif (reason === null) return { block: true, reason: \"mutant\" };",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#equality-flip#2#return typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\treturn typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired === false ? null : AUTHORITY_RETIRED;",
+      "after": "\treturn typeof registration === \"object\" && registration !== null && (registration as { retired?: unknown }).retired !== false ? null : AUTHORITY_RETIRED;",
+      "killedBy": "the registry decides: live registration passes, none or retired or malformed refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-authority-guard.ts#statement-deletion#0#if (reason === null) return undefined;",
+      "file": "host/omo-bridge/agent-authority-guard.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\tif (reason === null) return undefined;",
+      "after": "",
+      "killedBy": "the hook passes a governed call silently and blocks and logs a missing authority: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

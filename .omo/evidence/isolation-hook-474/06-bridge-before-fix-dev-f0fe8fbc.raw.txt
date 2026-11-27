@@ -1,0 +1,27 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/agent-authority-guard-bridge.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-authority-guard-bridge.contract.test.ts:
+54 | 	// Given: a managed agent session under full-access with no policy pushed (the front check is missing).
+55 | 	managed = await open("managed-ungoverned", knowledge, { zgw_conv: "conv-guard", zgw_role: "agent", zgw_agent: AGENT, zgw_tool_authority: "managed" });
+56 | 	// When: the model writes into the agent's own outputs/ folder, which agent-control allows.
+57 | 	const ended = await write(managed, "missing", "outputs/missing.txt");
+58 | 	// Then: the guard refused the call before it ran.
+59 | 	expect(resultText(ended)).toContain("agent_authority_missing");
+                                ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_authority_missing"
+Received: "{\"content\":[{\"type\":\"text\",\"text\":\"Successfully wrote to /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-KvE0x0/gateway/agents/guard-fixture/knowledge/outputs/missing.txt\"}],\"details\":{\"operation\":\"add\",\"patch\":\"--- /dev/null\\n+++ /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-KvE0x0/gateway/agents/guard-fixture/knowledge/outputs/missing.txt\\n@@ -0,0 +1,1 @@\\n+ran missing\\n\"}}"
+
+      at <anonymous> (~/Developer/zgw-wt/scratch-474-before-dev/test/contract/agent-authority-guard-bridge.contract.test.ts:59:28)
+(fail) a managed agent session the Hub never governed cannot write, and the refusal is logged [3562.15ms]
+(pass) after the engine applies a policy that grants write, the same session writes [202.99ms]
+(pass) a main session on the same bridge keeps writing without any agent authority [432.46ms]
+
+ 2 pass
+ 1 fail
+ 6 expect() calls
+Ran 3 tests across 1 file. [9.35s]
+error: script "heavy" exited with code 1
+EXIT 1
