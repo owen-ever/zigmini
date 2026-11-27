@@ -29,3 +29,15 @@ engines in the user cache folder, never on `~/.zigmini`.
 - Full sweep, seed 243630407 (`ZGW_MUTATION_SLICE=1/1`): 22 of 22 killed, 0 survivors (`mutation/full-seed243630407.log.txt`).
 - No equivalent mutants were excluded.
 - New tests: 9 unit guards and 1 contract test, plus 3 mutation sentinels (3 of 13, 23 %).
+
+## Final gate (2026-11-27 KST)
+
+- Tree: `2ab76666` = bug 354 commit `e3a0fe74` + origin/dev `be22dce5` (bugs 464-468, 334) + bug 471 branch tip `48dd8c29` (work 82478317, merge notice: merge before the final test).
+- `bun run heavy test -- bun run test:all` in a clean environment (`env -i` with HOME, PATH, USER, LOGNAME, SHELL, TMPDIR):
+  tsc pass; unit `shared=353 alone=5 failed=none`; contract `shared=106 alone=3 failed=none` on the revision 7 contract engine
+  (`5.1.79-zgw.7`); `TREE_CHECK result clean`; exit 0. The private-data Git check passed with the bug 468 batch reader.
+- Security scan (operator decision 2026-11-27, same substitute as work ad9fe476 until bug 468 ships in the installed package):
+  repository `sh bin/zigmini scan <tree>` (full scope) and installed `zigmini scan <tree> --scope tracked`: both exit 0,
+  `status complete`, `didScan true`, `total 0`, baseline revision 6 `verified`.
+- An earlier test:all on `0e63aece` was stopped before its result because the private-data Git check could only fail on
+  bug 468 there; it is not used.
