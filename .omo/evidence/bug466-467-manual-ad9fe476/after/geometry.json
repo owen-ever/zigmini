@@ -1,0 +1,670 @@
+{
+  "normal": [
+    756,
+    469,
+    1
+  ],
+  "cleared": [
+    756,
+    469,
+    1
+  ],
+  "checks": [
+    {
+      "name": "en-2048x1237-1x.png",
+      "viewport": [
+        2048,
+        1237,
+        1
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 644,
+        "y": 24,
+        "width": 760,
+        "height": 1189,
+        "top": 24,
+        "right": 1404,
+        "bottom": 1213,
+        "left": 644
+      },
+      "settings": {
+        "x": 804,
+        "y": 24,
+        "width": 440,
+        "height": 1189,
+        "top": 24,
+        "right": 1244,
+        "bottom": 1213,
+        "left": 804
+      },
+      "grid": "2000px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        2048,
+        1237
+      ]
+    },
+    {
+      "name": "en-2048x1237-2x.png",
+      "viewport": [
+        2048,
+        1237,
+        2
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 644,
+        "y": 24,
+        "width": 760,
+        "height": 1189,
+        "top": 24,
+        "right": 1404,
+        "bottom": 1213,
+        "left": 644
+      },
+      "settings": {
+        "x": 804,
+        "y": 24,
+        "width": 440,
+        "height": 1189,
+        "top": 24,
+        "right": 1244,
+        "bottom": 1213,
+        "left": 804
+      },
+      "grid": "2000px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        4096,
+        2474
+      ]
+    },
+    {
+      "name": "en-1440x900-1x.png",
+      "viewport": [
+        1440,
+        900,
+        1
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 340,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 1100,
+        "bottom": 876,
+        "left": 340
+      },
+      "settings": {
+        "x": 500,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 940,
+        "bottom": 876,
+        "left": 500
+      },
+      "grid": "1392px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        1440,
+        900
+      ]
+    },
+    {
+      "name": "en-1440x900-2x.png",
+      "viewport": [
+        1440,
+        900,
+        2
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 340,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 1100,
+        "bottom": 876,
+        "left": 340
+      },
+      "settings": {
+        "x": 500,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 940,
+        "bottom": 876,
+        "left": 500
+      },
+      "grid": "1392px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        2880,
+        1800
+      ]
+    },
+    {
+      "name": "en-900x900-1x.png",
+      "viewport": [
+        900,
+        900,
+        1
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 70,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 830,
+        "bottom": 876,
+        "left": 70
+      },
+      "settings": {
+        "x": 230,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 670,
+        "bottom": 876,
+        "left": 230
+      },
+      "grid": "852px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        900,
+        900
+      ]
+    },
+    {
+      "name": "en-900x900-2x.png",
+      "viewport": [
+        900,
+        900,
+        2
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 70,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 830,
+        "bottom": 876,
+        "left": 70
+      },
+      "settings": {
+        "x": 230,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 670,
+        "bottom": 876,
+        "left": 230
+      },
+      "grid": "852px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        1800,
+        1800
+      ]
+    },
+    {
+      "name": "en-390x844-1x.png",
+      "viewport": [
+        390,
+        844,
+        1
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "settings": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "grid": "390px",
+      "body": [
+        390,
+        390
+      ],
+      "shot": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "en-390x844-2x.png",
+      "viewport": [
+        390,
+        844,
+        2
+      ],
+      "lang": "en",
+      "heading": "zigmini user manual",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "settings": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "grid": "390px",
+      "body": [
+        390,
+        390
+      ],
+      "shot": [
+        780,
+        1688
+      ]
+    },
+    {
+      "name": "ko-2048x1237-1x.png",
+      "viewport": [
+        2048,
+        1237,
+        1
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 644,
+        "y": 24,
+        "width": 760,
+        "height": 1189,
+        "top": 24,
+        "right": 1404,
+        "bottom": 1213,
+        "left": 644
+      },
+      "settings": {
+        "x": 804,
+        "y": 24,
+        "width": 440,
+        "height": 1189,
+        "top": 24,
+        "right": 1244,
+        "bottom": 1213,
+        "left": 804
+      },
+      "grid": "2000px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        2048,
+        1237
+      ]
+    },
+    {
+      "name": "ko-2048x1237-2x.png",
+      "viewport": [
+        2048,
+        1237,
+        2
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 644,
+        "y": 24,
+        "width": 760,
+        "height": 1189,
+        "top": 24,
+        "right": 1404,
+        "bottom": 1213,
+        "left": 644
+      },
+      "settings": {
+        "x": 804,
+        "y": 24,
+        "width": 440,
+        "height": 1189,
+        "top": 24,
+        "right": 1244,
+        "bottom": 1213,
+        "left": 804
+      },
+      "grid": "2000px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        4096,
+        2474
+      ]
+    },
+    {
+      "name": "ko-1440x900-1x.png",
+      "viewport": [
+        1440,
+        900,
+        1
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 340,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 1100,
+        "bottom": 876,
+        "left": 340
+      },
+      "settings": {
+        "x": 500,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 940,
+        "bottom": 876,
+        "left": 500
+      },
+      "grid": "1392px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        1440,
+        900
+      ]
+    },
+    {
+      "name": "ko-1440x900-2x.png",
+      "viewport": [
+        1440,
+        900,
+        2
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 340,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 1100,
+        "bottom": 876,
+        "left": 340
+      },
+      "settings": {
+        "x": 500,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 940,
+        "bottom": 876,
+        "left": 500
+      },
+      "grid": "1392px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        2880,
+        1800
+      ]
+    },
+    {
+      "name": "ko-900x900-1x.png",
+      "viewport": [
+        900,
+        900,
+        1
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 70,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 830,
+        "bottom": 876,
+        "left": 70
+      },
+      "settings": {
+        "x": 230,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 670,
+        "bottom": 876,
+        "left": 230
+      },
+      "grid": "852px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        900,
+        900
+      ]
+    },
+    {
+      "name": "ko-900x900-2x.png",
+      "viewport": [
+        900,
+        900,
+        2
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 70,
+        "y": 24,
+        "width": 760,
+        "height": 852,
+        "top": 24,
+        "right": 830,
+        "bottom": 876,
+        "left": 70
+      },
+      "settings": {
+        "x": 230,
+        "y": 24,
+        "width": 440,
+        "height": 852,
+        "top": 24,
+        "right": 670,
+        "bottom": 876,
+        "left": 230
+      },
+      "grid": "852px",
+      "body": [
+        758,
+        758
+      ],
+      "shot": [
+        1800,
+        1800
+      ]
+    },
+    {
+      "name": "ko-390x844-1x.png",
+      "viewport": [
+        390,
+        844,
+        1
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "settings": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "grid": "390px",
+      "body": [
+        390,
+        390
+      ],
+      "shot": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "ko-390x844-2x.png",
+      "viewport": [
+        390,
+        844,
+        2
+      ],
+      "lang": "ko",
+      "heading": "zigmini 사용 설명서",
+      "links": 2,
+      "tables": 12,
+      "card": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "settings": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "grid": "390px",
+      "body": [
+        390,
+        390
+      ],
+      "shot": [
+        780,
+        1688
+      ]
+    }
+  ]
+}

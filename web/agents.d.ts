@@ -379,6 +379,7 @@ export function agentInitial(name: unknown): string;
 export function sidebarItems(conversations: readonly ConversationRow[], agents: readonly Partial<AgentSummary>[], view: SidebarView): SidebarItem[];
 export function headerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[]): HeaderView;
 export function staleNotice(view: Pick<HeaderView, "stale" | "staleReason">): StaleNotice;
+export function turnStartedLine(view: Pick<SpeakerView, "name">): string;
 export function speakerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[], main: { readonly name: string; readonly iconUrl?: string | null }): SpeakerView;
 export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];

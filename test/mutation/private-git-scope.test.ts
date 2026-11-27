@@ -26,6 +26,14 @@ const CHANGES = [
 	{ guard: "scope-shared-history-and-blob", operator: "subtract-shared-history",
 		match: 'for (const line of git(["rev-list",',
 		replacement: '\tfor (const line of git(["rev-list", "--objects", "--stdin"], `${[...scope.roots, ...scope.excluded.map(({ oid }) => `^${oid}`)].join("\\n")}\\n`).toString().split("\\n")) {' },
+	{ guard: "scope-batches-read-every-object", operator: "drop-last-batch",
+		match: "if (batch.length > 0) batches.push(batch);", replacement: "" },
+	{ guard: "scope-batches-read-every-object", operator: "budget-exclusive",
+		match: "if (batch.length > 0 && bytes + size > budget) {", replacement: "\t\tif (batch.length > 0 && bytes + size >= budget) {" },
+	{ guard: "scope-batches-read-every-object", operator: "keep-batch-bytes",
+		match: "\t\t\tbytes = 0;", replacement: "" },
+	{ guard: "scope-batches-read-every-object", operator: "first-batch-only",
+		match: "for (const batch of objectBatches(ids, sizes, batchBytes)) {", replacement: "\tfor (const batch of objectBatches(ids, sizes, batchBytes).slice(0, 1)) {" },
 ] as const;
 
 test("private Git scope guards kill every fresh-seed source regression", async () => {

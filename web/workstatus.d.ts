@@ -67,6 +67,7 @@ export interface EmptySlot extends SlotBox {
 export interface GraphNode extends WorkStatusRow, SlotBox {
 	readonly empty: false;
 	readonly lines: readonly string[];
+	readonly stateLine: StateLine;
 	readonly hue: string;
 	readonly anchor: { readonly x: number; readonly y: number };
 	readonly target: { readonly x: number; readonly y: number };
@@ -145,5 +146,13 @@ export function workStatusView(status: WorkStatusState, conversationTitles: Read
 export function captionText(view: WorkStatusView): string;
 export function fitLabel(text: string, units: number): string;
 export function fitLines(text: string, units: number, maxLines: number): string[];
+/** Bug 465: the card's state line, drawn at [size]px; [full] is false when [text] is the state shortened. */
+export interface StateLine {
+	readonly text: string;
+	readonly size: number;
+	readonly full: boolean;
+}
+export const STATE_LINE: { readonly units: number; readonly size: number; readonly minSize: number };
+export function fitStateLine(text: string): StateLine;
 export function graphLayout(view: WorkStatusView): GraphLayout;
 export function renderWorkStatus(parts: WorkStatusParts, view: WorkStatusView, previous: ReadonlyMap<string, string>, motion: boolean): Map<string, string>;

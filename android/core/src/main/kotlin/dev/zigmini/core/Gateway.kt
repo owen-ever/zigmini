@@ -428,12 +428,20 @@ class GatewaySocket(
 ) {
     enum class State { CONNECTING, OPEN, CLOSED, UNAUTHORIZED }
 
+    sealed interface Failure {
+        data object Closed : Failure
+        data object Rejected : Failure
+        data class Transport(val cause: Throwable, val httpStatus: Int?) : Failure
+    }
+
     interface Listener {
         fun onState(state: State)
+        fun onFailure(state: State, failure: Failure) = onState(state)
         fun onEnvelope(envelope: Envelope)
     }
 
-    private val client = api.http.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build()
+    // The HTTP upgrade needs the normal read timeout. OkHttp disables it for the stream once the upgrade succeeds.
+    private val client = api.http.newBuilder().pingInterval(20, TimeUnit.SECONDS).build()
     private val scheduler = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "zgw-socket").apply { isDaemon = true } }
 
     @Volatile private var socket: WebSocket? = null
@@ -508,29 +516,35 @@ class GatewaySocket(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
-                if (attempt != generation.get()) return
-                lost(webSocket, code == 4401)
+                lost(attempt, webSocket, if (code == 4401) Failure.Rejected else Failure.Closed)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (attempt != generation.get()) return
-                lost(webSocket, response?.code == 401)
+                val failure = when (response?.code) {
+                    401, 403 -> Failure.Rejected
+                    else -> Failure.Transport(t, response?.code)
+                }
+                lost(attempt, webSocket, failure)
             }
         })
 
-    private fun lost(webSocket: WebSocket, unauthorized: Boolean) {
-        if (webSocket !== socket) return
-        socket = null
-        if (unauthorized) {
-            stopped = true
-            listener.onState(State.UNAUTHORIZED)
-            return
+    private fun lost(attempt: Long, webSocket: WebSocket, failure: Failure) {
+        val state = synchronized(lock) {
+            if (attempt != generation.get() || webSocket !== socket) return
+            socket = null
+            if (failure == Failure.Rejected) {
+                stopped = true
+                State.UNAUTHORIZED
+            } else State.CLOSED
         }
-        listener.onState(State.CLOSED)
-        if (stopped) return
-        val delay = retryMs
-        retryMs = (retryMs * 2).coerceAtMost(15_000L)
-        // Skip if a reconnectNow()/start() already opened a newer socket meanwhile, so no second connection leaks.
-        pending = scheduler.schedule({ if (socket == null) connect() }, delay, TimeUnit.MILLISECONDS)
+        // The notification listener can hold its own lock while calling stop(); never call it with our lock held.
+        listener.onFailure(state, failure)
+        synchronized(lock) {
+            if (stopped || attempt != generation.get()) return
+            val delay = retryMs
+            retryMs = (retryMs * 2).coerceAtMost(15_000L)
+            // Skip if a reconnectNow()/start() already opened a newer socket meanwhile, so no second connection leaks.
+            pending = scheduler.schedule({ if (socket == null) connect() }, delay, TimeUnit.MILLISECONDS)
+        }
     }
 }
