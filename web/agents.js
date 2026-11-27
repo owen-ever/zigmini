@@ -6,7 +6,7 @@
 // editor can tell before the request.
 import { formatBytes } from "./gc.js";
 import strings from "./i18n/agents.js";
-import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
 
 registerStrings(strings);
 
@@ -1442,6 +1442,11 @@ export function speakerView(conv, agents, main) {
 	const view = headerView(conv, agents);
 	if (!view.agent) return { agent: false, agentId: null, name: main.name, icon: null, iconUrl: main.iconUrl ?? null };
 	return { agent: true, agentId: view.agentId, name: view.name, icon: view.icon, iconUrl: null };
+}
+
+/** Bug 334: the chat's work-started line names [view]'s speaker (speakerView), with the Korean subject particle. */
+export function turnStartedLine(view) {
+	return t("chat.turnStarted", { name: subjectName(view.name) });
 }
 
 /** 보관함 rows: the entry name carries the agent id and the UTC time it was deleted. */

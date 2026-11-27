@@ -273,6 +273,20 @@ export function fitLabel(text, units) {
 	return out;
 }
 
+/**
+ * Bug 465: a card's state line (600 10px monospace, 0.04em spacing: 6.4px a Latin glyph, about 9px a Hangul one) starts 20px
+ * into the 148px card and has 120px before its right bracket, 10.8 units at 10px. A longer state is drawn smaller, down to
+ * 8px, so its whole wording stays on the card; only beyond that is it shortened, and the card's detail then shows it in full.
+ */
+export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });
+export function fitStateLine(text) {
+	const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);
+	if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };
+	const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;
+	if (size >= STATE_LINE.minSize) return { text, size, full: true };
+	return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth("…")), size: STATE_LINE.minSize, full: false };
+}
+
 /** Breaks [text] into at most [maxLines] lines about [units] wide; the last line is shortened with an ellipsis. */
 export function fitLines(text, units, maxLines) {
 	const lines = [];
@@ -320,6 +334,7 @@ export function graphLayout(view) {
 			...box,
 			empty: false,
 			lines: fitLines(row.title, 10.4, 2),
+			stateLine: fitStateLine(row.stateLabel),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
 			target: { x: ex, y: ey },
@@ -400,6 +415,7 @@ function shotNodes(shot) {
 function showTip(tip, region, g, node, loadModels) {
 	if (!tip || !region) return;
 	tip.replaceChildren(document.createTextNode(node.title));
+	if (node.stateLine && !node.stateLine.full) tip.append(el("span", "ws-tip-note", node.stateLabel));
 	if (node.note) tip.append(el("span", "ws-tip-note", node.note));
 	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.current", { model: node.modelText })));
 	tip.dataset.key = node.key;
@@ -601,7 +617,8 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
 		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
-		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
+		const stateSize = node.stateLine.size === STATE_LINE.size ? {} : { style: `font-size:${node.stateLine.size}px` };
+		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state", ...stateSize }, node.stateLine.text));
 		// Improvement 349: the model the work runs on now, so works started on different models read apart at a glance.
 		g.append(svg("text", { x: node.x + 9, y: node.y + 79, class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
 		g.append(svg("text", { x: node.x + 9, y: node.y + 95, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
