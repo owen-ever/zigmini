@@ -5,6 +5,8 @@ import type { Subprocess } from "bun";
 import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, omoUnderTest, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
+import { freezeTree } from "../fixtures/freeze-tree.ts";
 
 // Improvement 107 / bug 108 (the 설정 update button): an update restarts the bridge and then the gateway (strategy
 // `restartAll`, src/update/strategy.ts). This test does the same restarts with the real bridge, the real OMO and the real
@@ -52,6 +54,7 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
 		// The update check must not reach the public registry from a test.
 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+		...testTrashEnv(join(root, "test-trash")),
 		...extra,
 	};
 }
@@ -128,23 +131,23 @@ async function workStatus(base: string): Promise<WorkRow[]> {
 	return works(await (await fetch(`${base}/api/work-status`, { signal: AbortSignal.timeout(20_000) })).json());
 }
 
-/** Every process under `pid` (the bridge's OMO child and whatever it started), read from one `ps` snapshot. */
-function descendants(pid: number): number[] {
-	const rows = new TextDecoder().decode(Bun.spawnSync(["ps", "-axo", "pid=,ppid="]).stdout).trim().split("\n")
-		.map((line) => line.trim().split(/\s+/).map(Number) as [number, number]);
-	const found: number[] = [];
-	const queue = [pid];
-	while (queue.length > 0) {
-		const parent = queue.shift()!;
-		for (const [child, ppid] of rows) if (ppid === parent && !found.includes(child)) { found.push(child); queue.push(child); }
-	}
-	return found;
+/** The bridge's own record of itself and its OMO host (POST /internal/generation, action status). */
+async function bridgeGeneration(h: { url: string; token: string }): Promise<{ pid: number; omoPid: number; omo: string }> {
+	const response = await fetch(new URL("/internal/generation", h.url.replace(/^ws/, "http")), {
+		method: "POST", headers: { authorization: `Bearer ${h.token}`, "content-type": "application/json" }, body: JSON.stringify({ action: "status" }),
+		signal: AbortSignal.timeout(20_000),
+	});
+	expect(response.status).toBe(200);
+	return await response.json() as { pid: number; omoPid: number; omo: string };
 }
 
 // Bug 118: the bridge's SIGTERM handler kills its OMO host and exits without waiting, so the restarted bridge starts
 // a new host while the old one still holds its claim on the main session file. The new host then answers the restarted
 // gateway's open_session with `session_path_in_use` (retry_after_ms) until the old host is gone. Stopping the old host
 // with SIGSTOP holds that window open for as long as the test needs, so the race is reproduced without timing luck.
+// Bug 344: the old host and its daemons keep starting short-lived helpers (ps). One `ps` read of the running tree listed a
+// helper that was reaped before its SIGSTOP (ESRCH), so the test now stops the host the bridge names, then each child
+// after its parent (freezeTree).
 test("bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn", async () => {
 	const port = freePort();
 	const lanPort = freePort();
@@ -180,9 +183,10 @@ test("bug 118: a restarted gateway waits out the previous OMO host's session cla
 
 		const pidFile = join(h.home, "run/omo-bridge.pid");
 		const bridgePid = Number(readFileSync(pidFile, "utf8"));
-		stopped = descendants(bridgePid);
-		expect(stopped.length).toBeGreaterThan(0);
-		for (const pid of stopped) process.kill(pid, "SIGSTOP");
+		const generation = await bridgeGeneration(h);
+		expect(generation.pid).toBe(bridgePid);
+		expect(generation.omo).toBe("running");
+		stopped = freezeTree(generation.omoPid);
 		const bridgeGone = Promise.withResolvers<void>();
 		const watcher = watch(dirname(pidFile), () => { if (!existsSync(pidFile)) bridgeGone.resolve(); });
 		process.kill(bridgePid, "SIGTERM");

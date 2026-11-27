@@ -67,7 +67,7 @@ import { NotificationSettingsApi, ReplyNotifications } from "./reply-notificatio
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
-import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+import { WorkSlotError, WorkStatusFeed, workModelHistory } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
@@ -411,6 +411,9 @@ const work = new WorkRouter(store, omo, {
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
+	onModelChanged() {
+		workStatus.schedule();
+	},
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
@@ -429,6 +432,10 @@ const work = new WorkRouter(store, omo, {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
 		}
 	},
+	onPendingUi(owner, pendingQuestions, pendingDialogs) {
+		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
+	},
+	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},
@@ -1056,6 +1063,13 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
+	// Improvement 349: the models one work ran on, oldest first; an empty list for a work without a record.
+	if (url.pathname === "/api/work-status/models" && req.method === "GET") {
+		const id = url.searchParams.get("id");
+		if (!id) return Response.json({ error: "id_required" }, { status: 400 });
+		if (!store.getWork(id)) return Response.json({ error: "work_not_found" }, { status: 404 });
+		return Response.json({ id, models: workModelHistory(store, id) });
+	}
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
 		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });

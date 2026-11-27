@@ -1,0 +1,194 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "PATH=~/.omo/agent/kill-guard/2026.11.18-3:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=$TMPDIR_ROOT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/" "LANG=en_US.UTF-8" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/feat-work-model-5e0ea718/.omo/evidence/work-model-349/mutation" perl -e "alarm shift; exec @ARGV" "1800" bun run test:mutation work-model
+슬롯 대기: mutation (사용 중: 8688, 93372)
+슬롯 대기: mutation (사용 중: 8688, 93372)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+슬롯 대기: mutation (사용 중: 8688, 94248)
+$ bun scripts/mutation-run.ts work-model
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=52822
+MUTATION_RUN contract engine $TMPDIR_ROOT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-820acd332a79d313/omo/5.1.79-zgw.6/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-model.test.ts:
+MUTATION_SEED seed=881893834 sample=24 candidates=107 excluded=0
+MUTATION_CONTROL ms=233 limit=10000
+MUTATION_CONTROL ms=55 limit=10000
+MUTANT {"file":"src/work.ts","line":855,"operator":"literal-swap","before":"const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");","after":"const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"needs_review\");","killedBy":"the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting"}
+MUTANT {"file":"web/workstatus.js","line":57,"operator":"return-change","before":"if (!record(value)) return null;","after":"if (!record(value)) return \"context_changed\";","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: malformed null"}
+MUTANT {"file":"src/work.ts","line":246,"operator":"negation-removal","before":"if (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;","after":"if (!record(model) || typeof model.provider !== \"string\" || model.provider || typeof model.id !== \"string\" || !model.id) return null;","killedBy":"the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting"}
+MUTANT {"file":"web/workstatus.js","line":74,"operator":"statement-deletion","before":"if (!model) return t(\"workstatus.model.none\");","after":"","killedBy":"labels-name-the-model-and-level-or-say-no-record-in-both-languages: null is not an object (evaluating 'model.thinkingLevel')"}
+MUTANT {"file":"src/work.ts","line":264,"operator":"statement-deletion","before":"if (entry.type === \"thinking_level_change\") return { reason: \"changed\", at };","after":"","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the next reconcile records it with the entry's time (as old as the last row is allowed)"}
+MUTANT {"file":"src/work.ts","line":415,"operator":"logical-flip","before":"if (!reads || ticket <= reads.applied) return;","after":"if (!reads && ticket <= reads.applied) return;","killedBy":"a-reconcile-answer-older-than-an-applied-switch-is-stale-and-records-nothing: the late older answer is dropped"}
+MUTANT {"file":"src/work.ts","line":246,"operator":"logical-flip","before":"if (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;","after":"if (!record(model) && typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;","killedBy":"a-state-without-a-model-records-nothing-and-the-board-shows-no-model: no model is guessed"}
+MUTANT {"file":"web/workstatus.js","line":60,"operator":"equality-flip","before":"return { provider, id, thinkingLevel: typeof thinkingLevel === \"string\" && thinkingLevel ? thinkingLevel : null, at };","after":"return { provider, id, thinkingLevel: typeof thinkingLevel !== \"string\" && thinkingLevel ? thinkingLevel : null, at };","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":65,"operator":"return-change","before":"if (!record(value) || !Array.isArray(value.models)) return null;","after":"if (!record(value) || !Array.isArray(value.models)) return \"context_changed\";","killedBy":"the-history-keeps-valid-rows-in-order-and-drops-the-rest: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":3303,"operator":"return-change","before":"if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;","after":"if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return \"context_changed\";","killedBy":"the-store-keeps-one-row-per-actual-change-oldest-first: same values add nothing"}
+MUTANT {"file":"src/work.ts","line":423,"operator":"reason-swap","before":"reason: last === null && starting ? \"start\" : change?.reason ?? null,","after":"reason: last === null && starting ? \"changed\" : change?.reason ?? null,","killedBy":"the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting"}
+MUTANT {"file":"src/work.ts","line":1089,"operator":"equality-flip","before":"if (event.type === \"model_changed\") this.observeModel(workId, this.modelRead(workId), { model: event.model, thinkingLevel: event.thinkingLevel }, [event], false);","after":"if (event.type !== \"model_changed\") this.observeModel(workId, this.modelRead(workId), { model: event.model, thinkingLevel: event.thinkingLevel }, [event], false);","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"src/work.ts","line":247,"operator":"logical-flip","before":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null };","after":"return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === \"string\" || state.thinkingLevel ? state.thinkingLevel : null };","killedBy":"a-state-without-a-model-records-nothing-and-the-board-shows-no-model: a level that is not text is unknown"}
+MUTANT {"file":"src/work.ts","line":425,"operator":"relational-flip","before":"at: change?.at && change.at >= (last?.at ?? \"\") && change.at <= now ? change.at : now });","after":"at: change?.at && change.at >= (last?.at ?? \"\") && change.at < now ? change.at : now });","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3306,"operator":"statement-deletion","before":"return model;","after":"","killedBy":"the-store-keeps-one-row-per-actual-change-oldest-first: first row"}
+MUTANT {"file":"src/work.ts","line":855,"operator":"equality-flip","before":"const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");","after":"const starting = this.store.listWorkCommands(work.id).every((command) => command.kind !== \"start\" && command.delivery === \"pending\");","killedBy":"the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting"}
+MUTANT {"file":"web/workstatus.js","line":59,"operator":"equality-flip","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" || !provider || typeof id === \"string\" || !id || typeof at !== \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":59,"operator":"equality-flip","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at === \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":246,"operator":"logical-flip","before":"if (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;","after":"if (!record(model) || typeof model.provider !== \"string\" || !model.provider && typeof model.id !== \"string\" || !model.id) return null;","killedBy":null}
+MUTANT {"file":"src/work.ts","line":260,"operator":"equality-flip","before":"const cause = entry.type === \"model_change\" ? entry.reason : entry.type === \"model_changed\" ? entry.source : undefined;","after":"const cause = entry.type === \"model_change\" ? entry.reason : entry.type !== \"model_changed\" ? entry.source : undefined;","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"src/work.ts","line":261,"operator":"equality-flip","before":"if (entry.type === \"model_change\" || entry.type === \"model_changed\") {","after":"if (entry.type === \"model_change\" || entry.type !== \"model_changed\") {","killedBy":"an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once"}
+MUTANT {"file":"src/store.ts","line":3327,"operator":"statement-deletion","before":"return new Map(rows.map(({ workId, provider, modelId, thinkingLevel, reason, at }) => [workId, { provider, modelId, thinkingLevel, reason, at }]));","after":"","killedBy":"the-store-keeps-one-row-per-actual-change-oldest-first: undefined is not an object (evaluating 'current.keys')"}
+MUTANT {"file":"src/store.ts","line":3303,"operator":"logical-flip","before":"if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;","after":"if (last && last.provider === model.provider && last.modelId === model.modelId || last.thinkingLevel === model.thinkingLevel) return null;","killedBy":"the-store-keeps-one-row-per-actual-change-oldest-first: null is not an object (evaluating 'last.thinkingLevel')"}
+MUTANT {"file":"web/workstatus.js","line":59,"operator":"logical-flip","before":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;","after":"if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id && typeof at !== \"string\") return null;","killedBy":"a-valid-model-parses-and-a-malformed-one-is-no-record: malformed {\"provider\":\"anthropic\",\"id\":\"\",\"thinkingLevel\":\"high\",\"at\":\"2026-11-27T01:02:00.000Z\"}"}
+MUTATION_RESULT seed=881893834 killed=22/24 ms=4706
+MUTATION_EVIDENCE ~/Developer/zgw-wt/feat-work-model-5e0ea718/.omo/evidence/work-model-349/mutation/2026-11-26T165414.255Z-work-model-seed881893834.json
+47 | 	mkdirSync(dir, { recursive: true });
+48 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-model-seed${seed}.json`);
+49 | 	writeFileSync(file, `${JSON.stringify({ target: "improvement 349: work model record and web card", seed, count, candidates: candidates.length,
+50 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+51 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+52 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#relational-flip#1#at: change?.at && change.at >= (last?.at ?? "") && change.at <= now ? change.at : now });",
++   "src/work.ts#logical-flip#2#if (!record(model) || typeof model.provider !== "string" || !model.provider || typeof model.id !== "string" || !model.id) return null;",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zgw-wt/feat-work-model-5e0ea718/test/mutation/work-model.test.ts:52:51)
+(fail) work model guard tests kill a seeded sample of model record and web card mutants [4711.74ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.78s]
+MUTATION_FILE_FAILED file=work-model.test.ts seed=881893834
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=5
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+MUTATION_EXIT=1

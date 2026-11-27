@@ -16,6 +16,6 @@ test("bug 270: the repository timing list names existing test files with their b
 		expect(work.alone.length).toBeGreaterThan(0);
 	}
 	const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts as Record<string, string>;
-	expect(scripts["test:all"]).toBe("tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract");
+	expect(scripts["test:all"]).toBe("bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'");
 	expect(scripts["test:contract"]).toBe("bun scripts/test-split.ts contract");
 });

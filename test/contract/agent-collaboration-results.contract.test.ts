@@ -9,6 +9,7 @@ import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { AgentContentFiles } from "../../src/agent/file-core.ts";
 import { startHarness } from "./harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -38,9 +39,7 @@ test("Q-08 an explicit result seals the listed output, commits after settle and 
 			void work.catch(error => { errors.push(error); }).finally(() => eventWork.delete(work));
 		},
 		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	const store = new Store(join(h.home, "results-db"));

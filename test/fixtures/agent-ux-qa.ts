@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { startInboxServer, connectInboxSocket } from "./inbox-server.ts";
-import { moveOwnedTempToTrash } from "./owned-trash.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 /**
  * E2E-1: Given an isolated gateway and HTTP fake, create/drop/send/read/write/download/apply through the real web UI.
@@ -43,8 +43,8 @@ function productionSnapshot(home = join(process.env.HOME ?? "", ".zigmini")) {
 }
 async function trash(root: string) {
 	console.log(`CLEANUP_ROOT ${clean(root)}`);
-	moveOwnedTempToTrash(root);
-	cleanup.push(`Moved owned stopped root to Trash: ${clean(root)}`);
+	removeOwnedTemp(root);
+	cleanup.push(`Removed owned stopped root: ${clean(root)}`);
 }
 
 const before = productionSnapshot();

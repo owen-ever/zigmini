@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03-env.ts";
@@ -58,6 +58,8 @@ export interface HarnessOptions {
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	readonly compactionSettings?: Readonly<Record<string, unknown>>;
+	/** OMO config (`<user home>/.omo/omo.json`), written before the engine starts: the engine reads it once at start. */
+	readonly omoConfig?: Readonly<Record<string, unknown>>;
 	/** Explicit old generation for a package-transition fixture. */
 	readonly omoBin?: string;
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
@@ -68,6 +70,8 @@ export interface HarnessOptions {
 	readonly modelDefaultThinkingLevel?: string;
 	readonly defaultThinkingLevel?: string;
 	readonly agentState?: Readonly<Record<string, unknown>>;
+	/** Bug 457: files another install already left in the agent folder (relative path to content), written before the host starts. */
+	readonly agentFiles?: Readonly<Record<string, string>>;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -168,6 +172,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	const fakeModelLog = join(root, "fake-model.jsonl");
 	// gateway-data/ marks ZGW_HOME as a legacy-layout home (src/runtime/paths.ts), so the bridge keeps omo-agent/sessions.
 	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome, join(home, "gateway-data")]) mkdirSync(dir, { recursive: true });
+	if (options.omoConfig !== undefined) {
+		mkdirSync(join(userHome, ".omo"), { recursive: true });
+		writeFileSync(join(userHome, ".omo", "omo.json"), JSON.stringify(options.omoConfig));
+	}
 
 	const modelPort = freePort();
 	const canonicalModels = JSON.stringify(options.q03 ? { providers: {} } : {
@@ -220,6 +228,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
 	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
+	for (const [path, content] of Object.entries(options.agentFiles ?? {})) {
+		mkdirSync(dirname(join(agentDir, path)), { recursive: true });
+		writeFileSync(join(agentDir, path), content);
+	}
 	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
 	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);

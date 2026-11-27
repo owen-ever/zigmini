@@ -1,0 +1,128 @@
+{
+  "seed": 1536587785,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#logical-flip#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-skipped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#newer-hold-check-dropped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-replaced-by-break#0#+            await this._engineTurnHold.releaseSettled();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-created#0#+        this.barrierLowered = Promise.withResolvers();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#+        this.releaseBarrier = false;",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#barrier-kept-up#0#+        this.releaseBarrier = false;",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-resolved#0#+        this.barrierLowered?.resolve();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#-        this.releaseBarrier = false;",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#statement-deletion#0#this.consume(\"goal\");",
+    "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#this.goalDeferred = false;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#barrier-kept-up#0#+        this.releaseBarrier = false;",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 46,
+      "operator": "barrier-kept-up",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30070
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#-        this.releaseBarrier = false;",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 52,
+      "operator": "boolean-flip",
+      "killedBy": "load: patch_context_mismatch:@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-replaced-by-break#0#+            await this._engineTurnHold.releaseSettled();",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 11,
+      "operator": "wait-replaced-by-break",
+      "killedBy": "5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1722
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#+        this.releaseBarrier = false;",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 46,
+      "operator": "boolean-flip",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30045
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-created#0#+        this.barrierLowered = Promise.withResolvers();",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 30,
+      "operator": "signal-not-created",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30039
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#wait-skipped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 10,
+      "operator": "wait-skipped",
+      "killedBy": "5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1822
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#signal-not-resolved#0#+        this.barrierLowered?.resolve();",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 47,
+      "operator": "signal-not-resolved",
+      "killedBy": "5179 a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 913
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#statement-deletion#0#this.consume(\"goal\");",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 67,
+      "operator": "statement-deletion",
+      "killedBy": "load: patch_hunk_line:@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#settle-point-skips-signal#0#+        this.lowerBarrier();",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 53,
+      "operator": "settle-point-skips-signal",
+      "killedBy": "5179 releaseSettled is pending while a release is in flight and settles at each settle point: abandonRelease",
+      "verdict": "killed",
+      "ms": 1080
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#newer-hold-check-dropped#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 10,
+      "operator": "newer-hold-check-dropped",
+      "killedBy": "5179 a Resume during a release with no newer hold does not wait (it joins that release as before): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1133
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#boolean-flip#0#this.goalDeferred = false;",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 68,
+      "operator": "boolean-flip",
+      "killedBy": "load: patch_context_mismatch:@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch#logical-flip#0#+        while (this._engineTurnHold.releasing && this._engineTurnHold.held)",
+      "file": "host/omo-check/patches/omo-5.1.79-resume-release-barrier.patch",
+      "line": 10,
+      "operator": "logical-flip",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30077
+    }
+  ],
+  "survivors": []
+}

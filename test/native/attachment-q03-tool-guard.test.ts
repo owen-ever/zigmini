@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startHarness } from "../contract/harness.ts";
 import q03ToolGuard from "../fixtures/attachments/runtime/live-q03-tool-guard.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 host guard permits the attachment read tool", () => {
 	let handler: ((event: { toolName: string }) => { block: true; reason: string } | undefined) | undefined;
@@ -18,7 +19,7 @@ test("Q03 host guard blocks an unrelated tool before it writes a file", async ()
 	const extension = fileURLToPath(new URL("../fixtures/attachments/runtime/live-q03-tool-guard.ts", import.meta.url));
 	const h = await startHarness({
 		extensions: [extension],
-		cleanupRoot: async (root) => renameSync(root, join(home, ".Trash", `${basename(root)}-${Date.now()}`)),
+		cleanupRoot: async (root) => removeOwnedTemp(root),
 	});
 	try {
 		const opened = await h.omo.command<{ sessionId: string }>("open_session", {
@@ -39,7 +40,7 @@ test("Q03 host guard blocks an unrelated registered custom tool", async () => {
 	const probe = fileURLToPath(new URL("../fixtures/rpc-probe.ts", import.meta.url));
 	const h = await startHarness({
 		extensions: [guard, probe],
-		cleanupRoot: async (root) => renameSync(root, join(home, ".Trash", `${basename(root)}-${Date.now()}`)),
+		cleanupRoot: async (root) => removeOwnedTemp(root),
 	});
 	try {
 		const opened = await h.omo.command<{ sessionId: string }>("open_session", {

@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { strict as assert, AssertionError } from "node:assert";
 import { randomInt } from "node:crypto";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const file = "test/fixtures/attachments/runtime/live-q03-secret.ts";
 const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 31) : Number(process.env.ZGW_MUTATION_SEED);
@@ -52,5 +53,5 @@ test("Q03 credential detection rejects seeded source mutations", async () => {
 		}
 		console.log("Q03_SECRET_MUTATION", JSON.stringify({ seed, candidates: candidates.length, sampled: sample.length, results, excluded: [] }));
 		expect(results.filter((result) => !result.killed)).toEqual([]);
-	} finally { renameSync(root, join(homedir(), ".Trash", `${basename(root)}-${Date.now()}`)); }
+	} finally { removeOwnedTemp(root); }
 });

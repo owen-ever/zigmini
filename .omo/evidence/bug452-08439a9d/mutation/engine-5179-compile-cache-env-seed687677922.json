@@ -1,0 +1,33 @@
+{
+  "seed": 687677922,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#entry-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#entry-commented-out#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#end-anchor-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#start-anchor-dropped#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#case-folded#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#name-changed#0#+    /^NODE_COMPILE_CACHE$/u,",
+    "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#prefix-widened#0#+    /^NODE_COMPILE_CACHE$/u,"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#case-folded#0#+    /^NODE_COMPILE_CACHE$/u,",
+      "file": "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch",
+      "line": 9,
+      "operator": "case-folded",
+      "killedBy": "5179 only the exact NODE_COMPILE_CACHE name passes on POSIX; look-alike names stay dropped: node_compile_cache",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch#name-changed#0#+    /^NODE_COMPILE_CACHE$/u,",
+      "file": "host/omo-check/patches/omo-5.1.79-compile-cache-env.patch",
+      "line": 9,
+      "operator": "name-changed",
+      "killedBy": "5179 a daemon keeps the NODE_COMPILE_CACHE of the process that ensures it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    }
+  ],
+  "survivors": []
+}

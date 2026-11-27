@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 3,
+  "revision": 6,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.3",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.6",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -24,7 +24,9 @@
     "omo-5.1.79-compaction-original-payload.patch",
     "omo-5.1.79-settle-order.patch",
     "omo-5.1.79-restart-contract.patch",
-    "omo-5.1.79-init-deep-advisor.patch"
+    "omo-5.1.79-init-deep-advisor.patch",
+    "omo-5.1.79-compile-cache-env.patch",
+    "omo-5.1.79-resume-release-barrier.patch"
   ],
   "files": [
     {
@@ -170,7 +172,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "481619c3f981572db7979dded103c2402cfe741a621a38eb07179a7842c28b48",
-      "patchedSha256": "49848b4b0857ba5e9f602ac659981620c0589a3cc84c0052f52e5baf4645258d"
+      "patchedSha256": "f750980f94fecb8429d612cbde7b5b17c5c68187d3f2cc7aff89a475302d2dd3"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/compaction/compaction.js",
@@ -481,6 +483,16 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
       "originalSha256": "7247d9c3ecd2f520586117e41c4e7f4be44114ce08d7da575dc0d5f61352d7bd",
       "patchedSha256": "93650638470f70d29a586e45bb25456207ecd8d5f9fc70ca181e2610284100a6"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+      "originalSha256": "48b5db846d4734857ffa51f8da6ed53ae625be278264494b92a777cca02e0c26",
+      "patchedSha256": "b6e1a19cd977fb21773aeda9f31ce265573a822665927e5d275b03364bcb9d03"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+      "originalSha256": "d5fd7c8b638b3e506f4c3e10a94f8bb1c745f106869dd3cee7198330ce59d9fb",
+      "patchedSha256": "5b86fbffa12f182799b1c760bb342336999c54543669efde617126bfae4cc70e"
     }
   ]
 }

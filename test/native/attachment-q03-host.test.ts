@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { candidateExecutable } from "../../src/engine/install.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
 import { createQ03Relay } from "../fixtures/attachments/runtime/live-q03-relay.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("Q03 starts an isolated gateway with the exact subscription model", async () => {
 	const candidate = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
@@ -20,7 +21,7 @@ test("Q03 starts an isolated gateway with the exact subscription model", async (
 		accounts: [{ name: "one", access: "synthetic-access", refresh: "synthetic-refresh", expires: now + 3_600_000 }],
 	} }));
 	const relay = createQ03Relay(async () => { throw new Error("unexpected_model_call"); }, "synthetic-access");
-	const trash = async (path: string) => renameSync(path, join(home, ".Trash", `${basename(path)}-${Date.now()}`));
+	const trash = async (path: string) => removeOwnedTemp(path);
 	let server: Awaited<ReturnType<typeof startInboxServer>> | undefined;
 	try {
 		cpSync(candidate, engine, { recursive: true, verbatimSymlinks: true });

@@ -6,6 +6,7 @@ import type { Envelope } from "../../src/protocol.ts";
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Bug 134: an installed gateway carries ZGW_OMO_URL=ws://127.0.0.1:<slot a port> from config.env. When the update
 // handoff restarts the gateway while slot b is the active generation and slot a is the new one, the gateway must still
@@ -66,7 +67,7 @@ test("bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every
 		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
 		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
-		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
 	};
 	let gateway: { proc: Proc; drained: Promise<void> } | null = null;
 	let web: SocketClient | null = null;

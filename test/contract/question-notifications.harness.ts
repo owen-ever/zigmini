@@ -5,6 +5,7 @@ import {
 import { join } from "node:path";
 import type { ServerWebSocket, Subprocess } from "bun";
 import type { Envelope } from "../../src/protocol.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 export const QUESTION_ROOT = new URL("../..", import.meta.url).pathname;
 
@@ -254,6 +255,7 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 			ZGW_REMINDER_TICK_MS: "600000",
 			ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
 			ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
+			...testTrashEnv(join(root, "test-trash")),
 		},
 		stdin: "ignore",
 		stdout: "pipe",

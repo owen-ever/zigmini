@@ -3,11 +3,12 @@ package dev.zigmini.core
 import dev.zigmini.core.strings.AppStrings
 import dev.zigmini.core.strings.ScreensStrings
 import dev.zigmini.core.strings.SettingsStrings
+import dev.zigmini.core.strings.WorkStatusUiStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppDictionariesTest {
-    private val all = mapOf("Screens" to ScreensStrings, "App" to AppStrings, "Settings" to SettingsStrings)
+    private val all = mapOf("Screens" to ScreensStrings, "App" to AppStrings, "Settings" to SettingsStrings, "WorkStatusUi" to WorkStatusUiStrings)
     private val placeholder = Regex("""\{(\w+)\}""")
 
     @Test fun everyKeyHasEnglishAndKorean() {

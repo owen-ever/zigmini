@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
 import type * as GenerationsModule from "../../src/runtime/generations.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Bugs 392 and 346: an update runs the slot bridge from a generation snapshot, a copy of the package with only
 // SNAPSHOT_ENTRIES (src/runtime/generations.ts). Runtime code that imported a file outside those entries
@@ -36,7 +37,7 @@ function withSnapshot<T>(m: Modules, run: (snap: Snapshot) => Promise<T>): Promi
 
 /** The child environment: the temp home only, no inherited ZGW_* or ZIGMINI_* value. */
 function childEnv(home: string): Record<string, string> {
-	return { HOME: home, ZIGMINI_HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, TMPDIR: tmpdir(), LANG: "en_US.UTF-8" };
+	return { HOME: home, ZIGMINI_HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, TMPDIR: tmpdir(), LANG: "en_US.UTF-8", ...testTrashEnv(join(home, "test-trash")) };
 }
 
 async function runEntry(snap: Snapshot, argv: readonly string[]): Promise<{ readonly code: number | null; readonly out: string; readonly err: string }> {

@@ -1,5 +1,61 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 6: a second Resume releases the holds of a newer Stop (bug 459, work 48ce1d3e)
+
+Manifest revision 6 builds `5.1.79-zgw.6` from the same pins. The 16 revision 5 patches are unchanged;
+`omo-5.1.79-resume-release-barrier.patch` comes last. It changes `core/engine-turn-hold.js` (a file no other patch touches,
+so the manifest gains one entry) and one block of `core/agent-session.js` (`beginResume`), so that file's patched hash
+changes. A later engine patch (for example the agent isolation work) uses revision 7 or higher.
+
+- Cause (CONFIRMED by code flow and the run below): a Resume after a Stop releases the holds through
+  `EngineTurnHold.releaseAll`, which raises `releaseBarrier` until that release's resume turn settles
+  (`abandonRelease`, `rejectInput` or `finish`). The barrier lets one release run at a time: `EngineTurnRelease.resume`
+  and `EngineTurnInput.begin` also do not start a second one. A newer Stop in that window adds new holds and announces a
+  new pause seq, and its Resume called `releaseAll` while the barrier was still up. `releaseAll` returned early, nothing
+  was released, and `_resumeAfterStop` still started a turn, so the answer was `resumed: true`. The child stayed paused
+  and `task_send` answered `held` until a third Resume.
+- Fix: the barrier now has a settle signal. `releaseAll` creates it, and `lowerBarrier` (the one place the three settle
+  points lower the barrier) resolves it; `releaseSettled()` returns it. `beginResume` waits for it while a release is in
+  flight and holds are held (holds added after that release), then goes on as before, so `releaseAll` releases the newer
+  Stop's holds. The release in flight always settles: a newer Stop aborts its turn, and its settlement then rejects the
+  input or finishes. A Resume during a release with no newer hold does not wait and joins that release, as before. The
+  alternative, answering `resumed: false` so the caller sends Resume again, was not taken: an announced pause must be
+  releasable by its Resume (the engine's senpi#6900 note), and a person's Resume should not fail for a timing window.
+
+- Runs (`.omo/evidence/bug459-48ce1d3e/`): the contract test's bug order on revision 5 failed twice (the second Resume
+  answered `resumed: true`, no release of `session_hold:3` and the run fence in 60 s, the child did not complete). On
+  revision 6 all four modes passed; in the bug order the second Resume released both holds and `task_send` answered `revived`.
+
+Guards: `test/unit/engine-5179-resume-release-barrier.guards.ts` runs the patched `engine-turn-hold.js` and the patched
+`beginResume` method of the built contract engine; `test/mutation/engine-5179-resume-release-barrier.test.ts`
+kills seeded mutants of the added lines. End to end: `test/contract/resume-release-barrier.contract.test.ts` (the bug
+order, a second Resume after the first resume turn settled, a compaction only, and a plain Resume).
+
+## OMO 5.1.79 revision 5: engine daemons keep the gateway's compile cache folder (bug 452, work 08439a9d)
+
+Manifest revision 5 builds `5.1.79-zgw.5` from the same pins. The 15 revision 3 patches are unchanged;
+`omo-5.1.79-compile-cache-env.patch` comes last and adds one file, `modes/rpc/host-daemon-env.js`, which no other patch
+touches. Revision 4 is skipped on purpose: the parked bug 448 branch (`fix/bug448-paused-child-resume-05933237`, not merged)
+already names a different build `5.1.79-zgw.4`, and two different trees must never share one build name.
+
+- Cause (CONFIRMED by code flow and the runs below): since bug 451 the bridge starts the engine with
+  `NODE_COMPILE_CACHE=<zigmini home>/cache/node-compile-cache`. The engine starts its daemons (the sub-host that runs tasks
+  and managed agents, `host-lifecycle.js` and its `cli-main.js --mode rpc --multi-session`) with an environment built from
+  an allowlist of names (`host-daemon-env.js` `ALLOWED_ENV_NAMES`, used by `daemonEnvironment` for the first host, a
+  successor and the runner's child). `NODE_COMPILE_CACHE` was not on it, so the daemon's own `enableStartupCompileCache()`
+  turned on the default folder `$TMPDIR/node-compile-cache` and handed that to everything below it. A launch spec cannot
+  pass the name either: its `env` goes through the same allowlist.
+- Fix: the allowlist has the exact name `NODE_COMPILE_CACHE` (a folder path, never a credential). Look-alike names stay
+  dropped; on win32 it is matched without case, like every other allowed name there. This is what `compile-cache.js` was
+  written for (it publishes the folder so that children share the cache).
+- Runs (`.omo/evidence/bug452-08439a9d/`): one daemon started by the engine's own `host ensure` (the same spawn path) in
+  an isolated HOME and TMPDIR with a given cache folder. Revision 3: no daemon process had the variable and 2,937 entries
+  went to the test `$TMPDIR/node-compile-cache`. Revision 5: both daemon processes had it and that folder stayed empty.
+
+Guards: `test/unit/engine-5179-compile-cache-env.guards.ts` runs the patched `host-daemon-env.js` of the built contract
+engine; `test/mutation/engine-5179-compile-cache-env.test.ts` kills seeded mutants of the added line. End to end:
+`test/contract/daemon-compile-cache.contract.test.ts` (fails on revision 3, passes on revision 5).
+
 ## OMO 5.1.79 revision 3: one init-deep run claim per repository (bug 430, work 754acd35)
 
 Manifest revision 3 builds `5.1.79-zgw.3` from the same pins. Only `omo-5.1.79-init-deep-advisor.patch` changes (still one

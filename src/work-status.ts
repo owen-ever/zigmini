@@ -1,11 +1,11 @@
 import type { ConversationActivity } from "./protocol.ts";
-import type { Store, WorkItem } from "./store.ts";
+import type { Store, WorkItem, WorkModel } from "./store.ts";
 import type { Verdict } from "./work-watch.ts";
 
 /**
  * Display projection of what the gateway is working on: every conversation's main session plus its delegated works,
  * as one ordered list for the web sidebar and the app's status screen. Read-only: it never changes turn authority, and
- * it carries titles, states and times only — never goals, paths, transcripts or credentials.
+ * it carries titles, states, times and a work's current model only — never goals, paths, transcripts or credentials.
  */
 
 export type SessionState = "running" | "idle" | "unknown";
@@ -32,6 +32,32 @@ export interface WorkStatusItem {
 	readonly waitingFor?: "children";
 	/** Works only: the work watcher's short reason (Korean, one line), shown with the full name on hover or long press. */
 	readonly note?: string;
+	/**
+	 * Works only (improvement 349): the model the engine applies to the work now, from the work's model record. Absent for
+	 * a work without a record (one created before the record existed); clients show "no record" and never guess one.
+	 */
+	readonly model?: WorkModelView;
+}
+
+/** One model of a work as clients read it: the current one on a card, or one row of `GET /api/work-status/models`. */
+export interface WorkModelView {
+	readonly provider: string;
+	readonly id: string;
+	readonly thinkingLevel: string | null;
+	readonly at: string;
+}
+
+export interface WorkModelEntry extends WorkModelView {
+	readonly reason: WorkModel["reason"];
+}
+
+export function workModelView(model: WorkModel): WorkModelView {
+	return { provider: model.provider, id: model.modelId, thinkingLevel: model.thinkingLevel, at: model.at };
+}
+
+/** Improvement 349: a work's model history for `GET /api/work-status/models`, oldest first; empty without a record. */
+export function workModelHistory(store: Store, workId: string): WorkModelEntry[] {
+	return store.workModels(workId).map((model) => ({ ...workModelView(model), reason: model.reason }));
 }
 
 export interface WorkStatusData {
@@ -96,10 +122,11 @@ interface Projection {
 	readonly reports: ReadonlyMap<string, number>;
 	readonly now: number;
 	readonly verdicts: Map<string, Verdict>;
+	readonly models: ReadonlyMap<string, WorkModel>;
 }
 
 function projection(store: Store): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map() };
+	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.currentWorkModels() };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -180,11 +207,13 @@ function readSlots(store: Store): SlotState {
 }
 
 function toItem(work: WorkItem, verdict: Verdict, p: Projection): WorkStatusItem {
+	const model = p.models.get(work.id);
 	return {
 		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0,
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
 		...(verdict.waitingFor ? { waitingFor: verdict.waitingFor } : {}),
 		...(verdict.note ? { note: verdict.note } : {}),
+		...(model ? { model: workModelView(model) } : {}),
 	};
 }
 

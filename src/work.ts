@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
 import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
@@ -29,11 +29,16 @@ type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
 	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
+	/** The session's open select, confirm, input and editor dialogs (bug 453); absent on an engine that does not list them. */
+	pendingDialogs?: OmoEvent[];
 	originalInputProtectionVersion?: unknown;
 	/** The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...). */
 	lifecycle?: { state?: unknown } | null;
 	/** The engine's ledger of answered UI requests, newest 64 (bug 426). */
 	answeredUiRequests?: unknown;
+	/** Improvement 349: the model (`{ provider, id }`) and thinking level the engine applies to the session now. */
+	model?: unknown;
+	thinkingLevel?: unknown;
 };
 /**
  * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
@@ -71,9 +76,15 @@ export interface WorkRouterOptions {
 	/** Invoked only for newly committed events. Task 6 also uses this boundary for report-turn metadata. */
 	onPublished(event: StoredEvent): void;
 	onUpdate?(work: WorkItem): void;
+	/** Improvement 349: a new model row was recorded for the work (its card shows the model). */
+	onModelChanged?(work: WorkItem): void;
 	onError?(error: unknown): void;
 	/** Synchronous: bind acknowledged authority, then sync this snapshot before replayed UI is forwarded. */
 	onBound?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[]): void;
+	/** Bug 453: the waiting questions and dialogs of a bound session's state read (null: the engine did not list them). */
+	onPendingUi?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[] | null, pendingDialogs: readonly OmoEvent[] | null): void;
+	/** Bug 453: an interrupt was sent; the work's open dialogs end with it. */
+	onInterrupted?(owner: WorkSessionOwner): void;
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
@@ -226,6 +237,35 @@ function workRow(work: WorkItem) {
 		latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt };
 }
 
+/** Improvement 349: the newest model rows zgw_work_get returns. */
+const MODEL_PAGE = 20;
+
+/** Improvement 349: the model and thinking level a session state says the engine applies; null when it names none. */
+function appliedModel(state: State | undefined): { provider: string; modelId: string; thinkingLevel: string | null } | null {
+	const model = state?.model;
+	if (!record(model) || typeof model.provider !== "string" || !model.provider || typeof model.id !== "string" || !model.id) return null;
+	return { provider: model.provider, modelId: model.id, thinkingLevel: typeof state?.thinkingLevel === "string" && state.thinkingLevel ? state.thinkingLevel : null };
+}
+
+/**
+ * Improvement 349: the engine's reason for the newest model or thinking-level change among [records], with its time.
+ * Records are session entries (`model_change` with its `reason`, `thinking_level_change`) or the engine's
+ * `model_changed` event (its `source`). An automatic switch names `fallback` or `fallback-revert`; any other is "changed".
+ */
+export function modelChangeOf(records: readonly unknown[]): { reason: WorkModelReason; at: string | null } | null {
+	for (let i = records.length - 1; i >= 0; i--) {
+		const entry = records[i];
+		if (!record(entry)) continue;
+		const at = typeof entry.timestamp === "string" ? entry.timestamp : null;
+		const cause = entry.type === "model_change" ? entry.reason : entry.type === "model_changed" ? entry.source : undefined;
+		if (entry.type === "model_change" || entry.type === "model_changed") {
+			return { reason: cause === "fallback" ? "fallback" : cause === "fallback-revert" ? "fallback_revert" : "changed", at };
+		}
+		if (entry.type === "thinking_level_change") return { reason: "changed", at };
+	}
+	return null;
+}
+
 export class WorkRouter {
 	private readonly bindings = new Map<string, Binding>();
 	private readonly opening = new Map<string, Promise<Binding>>();
@@ -238,6 +278,8 @@ export class WorkRouter {
 	private readonly admissionFailed = new Map<string, Set<string>>();
 	private readonly lifecycle = new Map<string, { kind: "closed"; reason: string; at: string }>();
 	private readonly lastState = new Map<string, StateRead>();
+	// Improvement 349: state reads of each work in request order; an answer older than the last applied one is stale.
+	private readonly modelReads = new Map<string, { issued: number; applied: number }>();
 	private readonly reconciled = new Map<string, ReconcileItem>();
 	// Bug 335: one stall re-check timer per work, and the last stall keep written to the audit log per work.
 	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -349,7 +391,39 @@ export class WorkRouter {
 	/** Bug 428: a work row names the decisions that hold back its completion; they are work cards, not main's decisions. */
 	private listRow(work: WorkItem) {
 		const blocking = this.store.requiredWorkDecisionIds(work.id);
-		return { ...workRow(work), ...(blocking.length > 0 ? { blocking_decisions: blocking.slice(0, DECISION_PAGE) } : {}) };
+		const model = this.store.currentWorkModel(work.id);
+		return { ...workRow(work), model: model ? { provider: model.provider, model_id: model.modelId, thinking_level: model.thinkingLevel } : null,
+			...(blocking.length > 0 ? { blocking_decisions: blocking.slice(0, DECISION_PAGE) } : {}) };
+	}
+
+	/** Improvement 349: a ticket for one state read of [workId], taken when the read is sent. */
+	private modelRead(workId: string): number {
+		const reads = this.modelReads.get(workId) ?? { issued: 0, applied: 0 };
+		reads.issued++;
+		this.modelReads.set(workId, reads);
+		return reads.issued;
+	}
+
+	/**
+	 * Improvement 349: records the model the engine applied to the work session, from its state (get_state, the state
+	 * open_session returns, or a `model_changed` event), never from the gateway's model setting. An answer older than one
+	 * already applied records nothing. [starting] marks the session opened for the work's start command; [records] (session
+	 * entries or the event) carry the engine's reason.
+	 */
+	private observeModel(workId: string, ticket: number, state: State | undefined, records: readonly unknown[], starting: boolean): void {
+		const reads = this.modelReads.get(workId);
+		if (!reads || ticket <= reads.applied) return;
+		reads.applied = ticket;
+		const applied = appliedModel(state);
+		if (!applied) return;
+		const last = this.store.currentWorkModel(workId);
+		const change = modelChangeOf(records);
+		const now = new Date().toISOString();
+		const row = this.store.recordWorkModel(workId, { ...applied,
+			reason: last === null && starting ? "start" : change?.reason ?? null,
+			// The engine's entry time unless it is older than the last row or in the future; otherwise the read time.
+			at: change?.at && change.at >= (last?.at ?? "") && change.at <= now ? change.at : now });
+		if (row) this.options.onModelChanged?.(this.work(workId));
 	}
 
 	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string; sessionId: string } | { role: "work"; work: WorkItem; sessionId: string }> {
@@ -510,7 +584,7 @@ export class WorkRouter {
 			const end = p.before === undefined || p.before === null ? updates.length : updates.findIndex((u) => u.id === p.before);
 			if (end < 0) throw new RoutingError("invalid_cursor", 400);
 			const page = updates.slice(Math.max(0, end - limit), end);
-			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
+			return { work: this.work(work.id), models: this.store.workModels(work.id, MODEL_PAGE), commands: commands.slice(-limit), commands_total: commands.length,
 				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
 				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
@@ -703,6 +777,7 @@ export class WorkRouter {
 			});
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
+				this.options.onInterrupted?.(binding.owner);
 				this.store.recordWorkUpdate(workId, { sourceKey: `interrupt:${command.id}`, kind: "observation", commandSeq: command.seq,
 					summary: "Turn interruption requested; child cleanup is unconfirmed", details: { command_id: command.id, cleanupConfirmed: false } });
 				this.store.observeWork(workId, "unknown", "interrupt_unconfirmed");
@@ -775,6 +850,9 @@ export class WorkRouter {
 		const generation = this.generation;
 		const saved = this.store.getSetting("omo.model");
 		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
+		// Improvement 349: the open answers with the state the engine applied; only the start command's open is the work's start.
+		const ticket = this.modelRead(work.id);
+		const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === "start" && command.delivery === "pending");
 		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
 			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", promptSurface: "app", retain_on_disconnect: true, auto_title: false,
 			// Native applies these only on first creation, never on a persisted resume.
@@ -791,6 +869,7 @@ export class WorkRouter {
 			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
 			binding.originalInput = originalInputProtected(opened.state);
 			this.bindings.set(work.id, binding);
+			this.observeModel(work.id, ticket, opened.state, [], starting);
 			this.refused.delete(work.id);
 			this.admissionFailed.delete(work.id);
 			this.lifecycle.delete(work.id);
@@ -923,6 +1002,7 @@ export class WorkRouter {
 		const work = this.work(workId);
 		const binding = await this.ensure(work);
 		let replyRevision = this.options.replies?.revision();
+		const ticket = this.modelRead(workId);
 		const [entries, state] = await Promise.all([
 			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => {
 				replyRevision = this.options.replies?.revision();
@@ -932,10 +1012,13 @@ export class WorkRouter {
 		]);
 		const stateReadAt = new Date().toISOString();
 		if (!entries || !this.current(workId, binding)) return;
+		this.observeModel(workId, ticket, state, entries, false);
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
+		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
+			Array.isArray(state.pendingDialogs) ? state.pendingDialogs : null);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
 				this.store.recordNativePermissionEvidence(binding.owner,
@@ -1000,6 +1083,10 @@ export class WorkRouter {
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
 		this.options.onWorkEvent?.(workId, event);
+		// Improvement 349: the engine applied a model switch. It sends model_changed only after every admission hook accepted
+		// the switch, with the model and thinking level now in force. Its thinking_level_changed is not used: a switch sends
+		// one before its admission and can still roll back, so a thinking-only change is recorded by the next reconcile.
+		if (event.type === "model_changed") this.observeModel(workId, this.modelRead(workId), { model: event.model, thinkingLevel: event.thinkingLevel }, [event], false);
 		if (this.options.replies && event.type === "entry_appended") {
 			const entry = nativeReplyEntry(event.entry);
 			const work = this.work(workId);

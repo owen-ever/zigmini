@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const ENGINE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
@@ -49,7 +50,7 @@ afterAll(async () => {
 		at: new Date().toISOString(), cases, fetchCalls, authorityCalls, grantCountBefore: 1, grantCountAfter: grants.size,
 		temp, trashed: true,
 	}, null, 2))}\n`);
-	if (temp) await execution.moveToTrash(temp);
+	if (temp) removeOwnedTemp(temp);
 });
 
 async function bash(id: string, script: string, want: "ok" | "denied", check: (r: execution.RestrictedResult) => boolean) {

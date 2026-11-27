@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
             setInboxOpen = model::setInboxOpen,
             setStatusOpen = model::setStatusOpen,
             dismissWorkSlot = model::dismissWorkSlot,
+            loadWorkModelHistory = model::loadWorkModelHistory,
             openManual = model::openManual,
             closeManual = model::closeManual,
             submitDecision = model::submitDecision,

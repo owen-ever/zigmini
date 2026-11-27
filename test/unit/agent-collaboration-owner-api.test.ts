@@ -8,6 +8,7 @@ import { Store } from "../../src/store.ts";
 import { AgentFileStore } from "../../src/agent/files.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { AgentToolClients } from "../../src/agent/tool-permissions.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function world(owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response) {
 	const home = mkdtempSync(join(tmpdir(), "owner-api-"));
@@ -20,9 +21,7 @@ function world(owner?: (req: Request, trusted: boolean) => { readonly ownerRef: 
 	const conv = hub.createConversation("Owner API", agent);
 	return { home, store, api, conv, close: async () => {
 		store.close();
-		const trash = Bun.spawn(["/usr/bin/trash", home], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(home);
 	} };
 }
 const call = (path: string, init: RequestInit = {}) => new Request(`http://127.0.0.1${path}`, init);

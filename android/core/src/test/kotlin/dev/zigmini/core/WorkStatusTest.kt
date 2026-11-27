@@ -6,6 +6,42 @@ import kotlin.test.assertNull
 import java.time.Instant
 
 class WorkStatusTest {
+    @Test
+    fun aRecordedModelIsReadOnWorkItemsAndSlotsButNeverOnSessions() {
+        val at = "2026-10-01T00:00:00Z"
+        val model = """{"provider":"test-provider","id":"test-model","thinkingLevel":"high","at":"$at"}"""
+        val work = modelItem("work", model)
+        val status = workStatusOf(GatewayJson.parseToJsonElement(
+            """{"rev":1,"items":[$work,${modelItem("session", model)}],"slots":[$work]}""",
+        ))!!
+        val expected = WorkModel("test-provider", "test-model", "high", at)
+        assertEquals(listOf(expected, null), status.items.map { it.model })
+        assertEquals(expected, status.slots.first()?.model)
+    }
+
+    @Test
+    fun aMissingOrMalformedModelNeverDropsTheWork() {
+        val valid = """{"provider":"test-provider","id":"test-model","thinkingLevel":null,"at":"2026-10-01T00:00:00Z"}"""
+        val malformed = listOf(
+            null, "false", "null",
+            valid.replace("\"test-provider\"", "123"),
+            valid.replace("\"test-model\"", "\"\""),
+            valid.replace("\"thinkingLevel\":null,", ""),
+            valid.replace("\"thinkingLevel\":null", "\"thinkingLevel\":{}"),
+            valid.replace("2026-10-01T00:00:00Z", "not a time"),
+        )
+        for (model in malformed) {
+            val status = workStatusOf(GatewayJson.parseToJsonElement("""{"rev":1,"items":[${modelItem("work", model)}]}"""))!!
+            assertEquals("work", status.items.single().id, model)
+            assertNull(status.items.single().model, model)
+        }
+        val status = workStatusOf(GatewayJson.parseToJsonElement("""{"rev":1,"items":[${modelItem("work", valid)}]}"""))!!
+        assertEquals(WorkModel("test-provider", "test-model", null, "2026-10-01T00:00:00Z"), status.items.single().model)
+    }
+
+    private fun modelItem(kind: String, model: String?): String =
+        """{"kind":"$kind","id":"$kind","conv":"main","title":"Test","state":"running","updatedAt":"2026-10-01T00:00:00Z"${model?.let { ""","model":$it""" }.orEmpty()}}"""
+
     private fun env(type: String, data: String) =
         parseEnvelope("""{"v":1,"id":"x","ts":"2026-10-03T00:00:00.000Z","conv":"*","type":"$type","data":$data}""")!!
 

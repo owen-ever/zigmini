@@ -1,13 +1,15 @@
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { Server, Subprocess } from "bun";
+import type { Server, ServerWebSocket, Subprocess } from "bun";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness, type HarnessOptions } from "../contract/harness.ts";
 import { isolatedQ03Environment } from "./attachments/runtime/live-q03-env.ts";
 import { enrollDevice } from "./enroll-device.ts";
+import { frontendProxy, type FrontendProxy } from "./frontend-proxy.ts";
 import { seedInbox } from "./seed-inbox.ts";
+import { testTrashEnv } from "./owned-temp.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 
@@ -98,6 +100,14 @@ export interface InboxServer {
 	injectRpc(event: OmoEvent): void;
 	pair(): Promise<InboxDevice>;
 	restart(whileStopped?: () => Promise<void>): Promise<void>;
+	/**
+	 * Bug 453 (needs `rpcRelay`): the bridge fails the gateway's link (its fail(): the link's engine connection and retained
+	 * dialogs are dropped), as when the gateway stops reading its frames. The relay stops reading and the fixture floods the
+	 * link with reads of the main session until the bridge logs the loss: `gateway_frontend_backpressure` when the bridge's
+	 * buffer for the link fills first, `omo_requester_disconnected` when the engine's queue to the bridge fills first.
+	 * Then it drops the link; the gateway's next link reaches the bridge only after `whileDetached`. Resolves with the reason.
+	 */
+	failRpcLink(whileDetached?: () => Promise<void>): Promise<string>;
 	log(): string;
 	stop(): Promise<void>;
 }
@@ -142,6 +152,7 @@ export async function startInboxServer(options: {
 	/** Isolated provider probes supply an explicit credential boundary, never a copied production home. */
 	inheritedEnv?: Readonly<Record<string, string | undefined>>;
 	extensions?: readonly string[];
+	agentFiles?: HarnessOptions["agentFiles"];
 	approvalTimeoutMs?: number;
 	/** Select a test gateway generation without replacing its native host or data. */
 	gatewayEntry?: () => string;
@@ -153,6 +164,8 @@ export async function startInboxServer(options: {
 	env?: Readonly<Record<string, string>>;
 	/** Q03 only: the test-owned subscription host boundary. */
 	q03?: HarnessOptions["q03"];
+	/** Bug 453: a pausable TCP relay between the gateway's RPC link and the bridge, for failRpcLink. */
+	rpcRelay?: boolean;
 } = {}): Promise<InboxServer> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-inbox-server-")));
 	const dataDir = join(root, "data");
@@ -165,6 +178,9 @@ export async function startInboxServer(options: {
 	let drain: Promise<void> | undefined;
 	let rpcObserver: Server<RpcLink> | undefined;
 	const rpcLinks = new Set<RpcLink>();
+	let relay: FrontendProxy | undefined;
+	/** While failRpcLink holds the gateway away from the bridge, new links wait here. */
+	let held: (() => void)[] | null = null;
 	const rpcEvents: OmoEvent[] = [];
 	let mainSessionId: string | null = null;
 	const rpcWaiters = new Set<{
@@ -218,11 +234,14 @@ export async function startInboxServer(options: {
 			try { await stopGateway(); } catch (error) { errors.push(error); }
 			try {
 				rpcObserver?.stop(true);
+				held = null;
 				await within(Promise.all([...rpcLinks].map((link) => {
-					link.upstream?.close();
+					if (link.upstream) link.upstream.close();
+					else link.closed.resolve();
 					return link.closed.promise;
 				})), "inbox RPC observer connections close", 10_000);
 			} catch (error) { errors.push(error); }
+			try { await relay?.stop(); } catch (error) { errors.push(error); }
 			for (const waiter of [...rpcWaiters]) waiter.reject(new Error("inbox_fixture_stopped"));
 			try { await harness?.stop(); } catch (error) { errors.push(error); }
 			const evidence = options.q03 ? undefined : process.env.ZGW_TEST_EVIDENCE_DIR;
@@ -242,12 +261,14 @@ export async function startInboxServer(options: {
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
+		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions, agentFiles: options.agentFiles,
 			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, inheritedEnv: options.inheritedEnv, q03: options.q03 });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);
 		await options.prepare?.(active, dataDir);
+		if (options.rpcRelay) relay = await frontendProxy(Number(new URL(active.url).port));
+		const bridgeUrl = relay?.url ?? active.url;
 		// Observe the gateway's actual owning RPC connection. Every wire message
 		// is forwarded unchanged; this server synthesizes no engine response,
 		// permission binding, receipt, or lifecycle event.
@@ -274,37 +295,8 @@ export async function startInboxServer(options: {
 					const link = socket.data;
 					link.inject = (event) => socket.send(JSON.stringify(event));
 					rpcLinks.add(link);
-					const upstream = new WebSocket(active.url, {
-						headers: { Authorization: `Bearer ${active.token}`,
-							...(link.connectionId ? { "x-zgw-connection-id": link.connectionId } : {}) },
-					} as unknown as string[]);
-					link.upstream = upstream;
-					upstream.onopen = () => {
-						for (const raw of link.pending.splice(0)) upstream.send(raw);
-					};
-					upstream.onmessage = (message) => {
-						const raw = String(message.data);
-						const frame = JSON.parse(raw) as OmoEvent;
-						wire.push({ direction: "native-to-gateway", frame });
-						if (frame.type === "response" && typeof frame.id === "string" && link.mainOpens.delete(frame.id)) {
-							const data = frame.data as { sessionId?: unknown } | undefined;
-							if (frame.success === true && typeof data?.sessionId === "string") {
-								mainSessionId = data.sessionId;
-								link.mainSessionId = data.sessionId;
-							}
-						}
-						if (frame.type !== "response") {
-							rpcEvents.push(frame);
-							for (const waiter of [...rpcWaiters]) if (waiter.predicate(frame)) waiter.resolve(frame);
-						}
-						if (socket.readyState === WebSocket.OPEN) socket.send(raw);
-					};
-					upstream.onerror = () => socket.close(1011, "fixture upstream error");
-					upstream.onclose = (event) => {
-						link.closed.resolve();
-						rpcLinks.delete(link);
-						socket.close(event.code === 1006 ? 1011 : event.code, event.reason);
-					};
+					if (held) held.push(() => attach(socket));
+					else attach(socket);
 				},
 				message(socket, message) {
 					const raw = String(message);
@@ -317,10 +309,49 @@ export async function startInboxServer(options: {
 					else socket.data.pending.push(raw);
 				},
 				close(socket) {
-					socket.data.upstream?.close();
+					if (socket.data.upstream) socket.data.upstream.close();
+					else {
+						rpcLinks.delete(socket.data);
+						socket.data.closed.resolve();
+					}
 				},
 			},
 		});
+		function attach(socket: ServerWebSocket<RpcLink>): void {
+			const link = socket.data;
+			if (socket.readyState !== WebSocket.OPEN) return;
+			const upstream = new WebSocket(bridgeUrl, {
+				headers: { Authorization: `Bearer ${active.token}`,
+					...(link.connectionId ? { "x-zgw-connection-id": link.connectionId } : {}) },
+			} as unknown as string[]);
+			link.upstream = upstream;
+			upstream.onopen = () => {
+				for (const raw of link.pending.splice(0)) upstream.send(raw);
+			};
+			upstream.onmessage = (message) => {
+				const raw = String(message.data);
+				const frame = JSON.parse(raw) as OmoEvent;
+				wire.push({ direction: "native-to-gateway", frame });
+				if (frame.type === "response" && typeof frame.id === "string" && link.mainOpens.delete(frame.id)) {
+					const data = frame.data as { sessionId?: unknown } | undefined;
+					if (frame.success === true && typeof data?.sessionId === "string") {
+						mainSessionId = data.sessionId;
+						link.mainSessionId = data.sessionId;
+					}
+				}
+				if (frame.type !== "response") {
+					rpcEvents.push(frame);
+					for (const waiter of [...rpcWaiters]) if (waiter.predicate(frame)) waiter.resolve(frame);
+				}
+				if (socket.readyState === WebSocket.OPEN) socket.send(raw);
+			};
+			upstream.onerror = () => socket.close(1011, "fixture upstream error");
+			upstream.onclose = (event) => {
+				link.closed.resolve();
+				rpcLinks.delete(link);
+				socket.close(event.code === 1006 ? 1011 : event.code, event.reason);
+			};
+		}
 		const observedOmoUrl = `ws://127.0.0.1:${rpcObserver.port}`;
 		const startGateway = async () => {
 			gateway = Bun.spawn(["bun", options.gatewayEntry?.() ?? join(ROOT, "src/main.ts")], {
@@ -338,6 +369,7 @@ export async function startInboxServer(options: {
 					ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"),
 					ZGW_MEDIA_HOST_DIR: "", ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
 					ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
+					...testTrashEnv(join(root, "test-trash")),
 					...options.env,
 				},
 			});
@@ -395,6 +427,32 @@ export async function startInboxServer(options: {
 				await within(Promise.all([...rpcLinks].map((link) => link.closed.promise)), "stopped gateway RPC links close", 10_000);
 				await whileStopped?.();
 				await startGateway();
+			},
+			async failRpcLink(whileDetached) {
+				if (!relay) throw new Error("inbox_rpc_relay_missing");
+				const owners = [...rpcLinks].filter((link) => link.upstream?.readyState === WebSocket.OPEN && link.mainSessionId !== null);
+				const owner = owners[0];
+				if (owners.length !== 1 || !owner?.upstream || owner.mainSessionId === null) throw new Error("inbox_main_proxy_not_owned");
+				held = [];
+				relay.pause();
+				let lost = false;
+				const LOST = /requester \S+ lost: (gateway_frontend_backpressure|omo_requester_disconnected)/;
+				const failed = active.waitForOutput(LOST, "bridge fails the gateway link", 60_000).then(() => { lost = true; });
+				try {
+					// Each answer is a whole read of the main session; the bridge queues them for the link that no longer reads.
+					for (let i = 0; !lost && i < 20_000; i++) {
+						owner.upstream.send(JSON.stringify({ type: "get_entries", id: `zgw-fixture-flood-${i}`, sessionId: owner.mainSessionId }));
+						if (i % 64 === 63) await new Promise((resolve) => setImmediate(resolve));
+					}
+					await failed;
+					relay.sever();
+					await whileDetached?.();
+					return LOST.exec(active.processLog())?.[1] ?? "unknown";
+				} finally {
+					const opens = held ?? [];
+					held = null;
+					for (const open of opens) open();
+				}
 			},
 			log: () => output.join("") + active.processLog(),
 			stop,

@@ -8,12 +8,12 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
-const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
 const PROBE = { path: "counter.txt", edits: [{ oldText: "seed", newText: "seed-run" }] };
@@ -200,9 +200,8 @@ afterAll(async () => {
 		for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
 		Object.assign(process.env, savedEnv);
 		if (temp) {
-			const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-			renameSync(temp, trash);
-			console.log("AGENT_TOOL_ENGINE_CLEANUP", JSON.stringify({ source: basename(temp), destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+			removeOwnedTemp(temp);
+			console.log("AGENT_TOOL_ENGINE_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
 		}
 	}
 }, 60_000);

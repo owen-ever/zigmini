@@ -1,0 +1,31 @@
+$ bun host/heavy-slot.ts run test -- sh -c "export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1) && bun test test/contract/work-model.contract.test.ts"
+슬롯 대기: test (사용 중: 986, 3226)
+슬롯 대기: test (사용 중: 986, 3226)
+슬롯 대기: test (사용 중: 986, 3226)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+슬롯 대기: test (사용 중: 986, 5601)
+bun test v1.4.2 (744846f84)
+
+test/contract/work-model.contract.test.ts:
+20 | 			emitter.off("change", listener);
+21 | 			resolve();
+22 | 		};
+23 | 		const timer = setTimeout(() => {
+24 | 			emitter.off("change", listener);
+25 | 			reject(new Error(`work model signal timed out: ${label}`));
+                   ^
+error: work model signal timed out: model change row
+      at <anonymous> (~/Developer/zgw-wt/feat-work-model-5e0ea718/test/contract/work-model.contract.test.ts:25:15)
+(fail) a work records its applied start model, each engine change once, and keeps the record across a restart [66718.43ms]
+
+ 0 pass
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [66.76s]
+error: script "heavy" exited with code 1

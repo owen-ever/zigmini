@@ -14,6 +14,7 @@ import { setServerLanguage } from "../../src/server-text.ts";
 import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
 import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
+import { TURN_STARTED_EVENT, TURN_STATS_EVENT } from "../../src/turn-stats.ts";
 import { ReplyNotifications } from "../../src/reply-notifications.ts";
 import { HUB_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
 import { HUB_GUARDS as AGENT_HUB_GUARDS, load as loadAgentGuards } from "./agent-store-columns.guards.ts";
@@ -202,8 +203,8 @@ afterEach(() => {
 
 describe("native completed-turn statistics", () => {
 	const stats = { tokensPerSecond: 24.5, modelDurationMs: 1800, cacheHitPercent: 75 };
-	const start = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_started", data: { version: 1, turnId: "turn-one" } };
-	const measured = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_stats",
+	const start = { type: "extension_event", sessionId: "rpc-1", name: TURN_STARTED_EVENT, data: { version: 1, turnId: "turn-one" } };
+	const measured = { type: "extension_event", sessionId: "rpc-1", name: TURN_STATS_EVENT,
 		data: { version: 1, turnId: "turn-one", finalMessageTimestamp: 1234, finalMessageIndex: 1, stats } };
 	const answer = { type: "message_end", sessionId: "rpc-1",
 		message: { role: "assistant", timestamp: 1234, stopReason: "stop", content: [{ type: "text", text: "answer only" }] } };
@@ -224,6 +225,22 @@ describe("native completed-turn statistics", () => {
 		expect((final?.data as { text: string }).text).toBe("answer only");
 		expect(t.hub.history("main").events.filter((event) => event.type === "message.stats")).toHaveLength(1);
 		expect(t.events.some((event) => event.type === "notice" || event.type === "progress.update")).toBe(false);
+	});
+
+	test("bug 457: an engine tps still sending zgw.turn_* neither replaces the gateway turn nor adds a row", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		const engine = { started: "zgw.turn_started", stats: "zgw.turn_stats" };
+		t.hub.onEvent(start);
+		t.hub.onEvent({ ...start, name: engine.started, data: { version: 1, turnId: "engine-turn" } });
+		t.hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		t.hub.onEvent(answer);
+		t.hub.onEvent({ ...measured, name: engine.stats, data: { ...measured.data, turnId: "engine-turn" } });
+		t.hub.onEvent({ ...measured, name: engine.stats });
+		t.hub.onEvent(measured);
+		const rows = t.events.filter((event) => event.type === "message.stats");
+		expect(rows.map((row) => (row.data as { turnId: string }).turnId)).toEqual(["turn-one"]);
 	});
 
 	test("foreign sessions and timestamps cannot bind statistics to a registered answer", async () => {

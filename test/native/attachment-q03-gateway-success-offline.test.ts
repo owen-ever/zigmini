@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runConfiguredQ03 } from "../fixtures/attachments/runtime/live-q03.ts";
 import { ledger } from "../fixtures/attachments/runtime/world.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function strings(value: unknown): string[] {
 	const pending = [value], found: string[] = [];
@@ -43,7 +44,6 @@ function frames(blocks: readonly { name: string; input: Record<string, string> }
 test("Q03 configured gateway never labels synthetic provider answers as live proof", async () => {
 	const candidateRoot = process.env.ATTACHMENT_Q03_ENGINE_ROOT;
 	if (!candidateRoot) throw new Error("candidate_engine_required");
-	const home = homedir();
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-q03-offline-success-")));
 	const authPath = join(temp, "synthetic-auth.json");
 	const now = Date.now();
@@ -137,7 +137,7 @@ test("Q03 configured gateway never labels synthetic provider answers as live pro
 		expect(result.status).toBe("unexercised");
 		expect(result.proof.coverage).toEqual({ documents: 3, pages: 6 });
 		expect(requests).toBe(3);
-		expect(ledger.resources.slice(resourceMark).find((resource) => resource.kind === "q03-root")?.state).toBe("trashed");
+		expect(ledger.resources.slice(resourceMark).find((resource) => resource.kind === "q03-root")?.state).toBe("removed");
 	} catch (error) {
 		console.error("Q03_OFFLINE_REQUESTS", requests);
 		console.error("Q03_OFFLINE_ROOT", JSON.stringify(
@@ -157,8 +157,8 @@ test("Q03 configured gateway never labels synthetic provider answers as live pro
 		if (owned?.path) {
 			const path = realpathSync(owned.path);
 			if (!path.startsWith(`${realpathSync("/tmp")}/q3-live-`)) throw new Error("invalid_owned_root");
-			renameSync(path, join(home, ".Trash", `${basename(path)}-${Date.now()}`));
+			removeOwnedTemp(path);
 		}
-		renameSync(temp, join(home, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 180_000);

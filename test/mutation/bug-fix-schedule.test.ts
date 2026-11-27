@@ -17,7 +17,10 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/store.ts#number-shift#0#return this.db.query<{ n: number }, []>(\"SELECT COUNT(*) AS n FROM work_items WHERE status NOT IN ('completed', 'failed', 'cancelled')\").get()?.n ?? 0;":
+		"Bug 460: COUNT(*) without GROUP BY always returns exactly one row, so get() never returns null and the ?? fallback never runs; no input can observe ?? 1.",
+};
 
 test("bug-fix schedule guard tests kill a seeded sample of schedule mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

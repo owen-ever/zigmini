@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { RESULT_GUARDS } from "../unit/agent-collaboration-results.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ anchor: 'if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||', pattern: /request\.state !== "running" &&/g,
@@ -65,8 +66,6 @@ test("source mutation guards reject result-commit regressions", async () => {
 			watchers: selected.length, newCases: RESULT_GUARDS.length }));
 	} finally {
 		console.log("RESULTS_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 240000);

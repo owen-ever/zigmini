@@ -47,7 +47,7 @@ type Rig = {
 	reply: (fn: (now: number) => WeeklyReset) => void;
 	inputs: () => StoredEvent[];
 	notices: () => StoredEvent[];
-	work: () => () => void;
+	work: () => (end?: "completed" | "failed" | "cancelled") => void;
 	restart: () => Rig;
 };
 
@@ -77,15 +77,15 @@ function rigOn(m: Modules, dir: string, first = true): Rig {
 			const n = ++works;
 			const { work, command } = store.createWork({ ownerConv: "main", title: `w${n}`, goal: "g", cwd: "/work", sessionPath: `/sessions/w-${n}.jsonl`,
 				requestKey: `w-${n}`, sourceSessionPath: MAIN, payload: { instructions: "i" } });
-			return () => { store.recordWorkUpdate(work.id, { sourceKey: `done-${n}`, kind: "completed", commandSeq: command.seq, summary: "done", details: {} }); };
+			return (end = "completed") => { store.recordWorkUpdate(work.id, { sourceKey: `done-${n}`, kind: end, commandSeq: command.seq, summary: "done", details: {} }); };
 		},
 		restart: () => { store.close(); return rigOn(m, dir, false); },
 	};
 }
 
-async function withRig(m: Modules, run: (t: Rig) => Promise<void>): Promise<void> {
+async function withRig(m: Modules, run: (t: Rig) => Promise<void>, withMain = true): Promise<void> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-bug-fix-"));
-	let rig = rigOn(m, dir);
+	let rig = rigOn(m, dir, withMain);
 	const restart = rig.restart;
 	rig = { ...rig, restart: () => { rig = restart(); return rig; } };
 	try {
@@ -141,6 +141,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await t.schedule.tick(kst("2026-12-03T11:30:00")), { action: "idle" }, "the next check is 12:00");
 		strictEqual((await t.schedule.tick(kst("2026-12-03T12:00:00"))).action, "sent");
 		strictEqual(t.inputs().length, 1);
+	}) },
+	{ name: "failed-and-cancelled-works-have-ended-and-do-not-hold-the-check", run: (m) => withRig(m, async (t) => {
+		await primed(t);
+		t.work()("failed");
+		t.work()("cancelled");
+		strictEqual(t.store.unfinishedWorkCount(), 0, "failed and cancelled works have ended (bug 460)");
+		strictEqual((await t.schedule.tick(kst("2026-12-03T10:00:00"))).action, "sent");
 	}) },
 	{ name: "work-left-at-23-skips-the-week-with-one-notice-and-the-next-cycle-still-runs", run: (m) => withRig(m, async (t) => {
 		await primed(t);
@@ -231,6 +238,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.lookups.length, 4);
 		strictEqual(t.schedule.state().nextResetAt, RESET, "a failure keeps the known reset");
 	}) },
+	{ name: "the-reset-time-itself-makes-the-cycle-due", run: (m) => withRig(m, async (t) => {
+		await primed(t);
+		deepStrictEqual(await t.schedule.tick(RESET), { action: "before_check", cycle: "2026-12-02" }, "bug 460: due at the reset time, not after it");
+		deepStrictEqual(t.schedule.state().due, { cycle: "2026-12-02", resetAt: RESET });
+		strictEqual(t.lookups.length, 1, "a due cycle waits for 10:00 without a lookup");
+	}) },
+	{ name: "a-reset-six-days-on-is-a-new-cycle-not-a-moved-one", run: (m) => withRig(m, async (t) => {
+		await primed(t);
+		t.reply(() => ({ ok: true, resetsAt: RESET + 6 * DAY }));
+		strictEqual((await t.schedule.tick(kst("2026-12-03T10:00:00"))).action, "sent", "bug 460: exactly 6 days on starts the next cycle");
+		strictEqual(t.inputs().length, 1);
+		strictEqual(t.schedule.state().nextResetAt, RESET + 6 * DAY);
+	}) },
+	{ name: "a-tick-while-one-is-running-shares-it-and-looks-up-once", run: (m) => withRig(m, async (t) => {
+		const now = kst("2026-11-30T12:00:00");
+		const first = t.schedule.tick(now);
+		const second = t.schedule.tick(now);
+		strictEqual(second, first, "bug 460: the second tick gets the running step");
+		deepStrictEqual(await second, { action: "refreshed", nextResetAt: RESET });
+		strictEqual(t.lookups.length, 1);
+		deepStrictEqual(await t.schedule.tick(now + 1), { action: "idle" }, "a finished step does not hold the next tick");
+	}) },
+	{ name: "no-main-conversation-waits-then-skips-with-the-cycle-closed", run: (m) => withRig(m, async (t) => {
+		await primed(t);
+		deepStrictEqual(await t.schedule.tick(kst("2026-12-03T10:00:00")), { action: "waiting", cycle: "2026-12-02", reason: "no_main" });
+		deepStrictEqual(await t.schedule.tick(kst("2026-12-03T23:00:00")), { action: "skipped", cycle: "2026-12-02", reason: "no_main" });
+		strictEqual(t.store.getSetting("bug-fix-schedule.cycle.2026-12-02"), "skipped:no_main", "bug 460: the skipped cycle is closed for every writer");
+		deepStrictEqual(t.published, [], "no main, no notice");
+	}, false) },
 	{ name: "a-moved-reset-is-not-a-new-cycle", run: (m) => withRig(m, async (t) => {
 		await primed(t);
 		t.reply(() => ({ ok: true, resetsAt: RESET + 2 * DAY }));
@@ -302,7 +338,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			body = { five_hour: { utilization: 10, resets_at: "2026-11-30T00:00:00Z" } };
 			deepStrictEqual(await m.usage.weeklyReset({ dir, fetch }, "anthropic-subscription", "default", now), { ok: false, reason: "no 7d reset time" });
 			status = 401;
-			strictEqual((await m.usage.weeklyReset({ dir, fetch }, "anthropic-subscription", "default", now)).ok, false);
+			deepStrictEqual(await m.usage.weeklyReset({ dir, fetch }, "anthropic-subscription", "default", now), { ok: false, reason: "failed (HTTP 401)" }, "a refused lookup names its status (bug 460)");
 			strictEqual((await m.usage.weeklyReset({ dir, fetch }, "anthropic-subscription", "missing", now)).ok, false);
 			strictEqual(asked.length, 3, "a missing slot asks nothing");
 			deepStrictEqual(await m.usage.weeklyReset({ dir: join(dir, "none"), fetch }, "anthropic-subscription", "default", now), { ok: false, reason: "auth.json missing" });
