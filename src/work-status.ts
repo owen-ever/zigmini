@@ -1,11 +1,11 @@
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
-import type { Verdict } from "./work-watch.ts";
+import type { ChildModel, Verdict } from "./work-watch.ts";
 
 /**
  * Display projection of what the gateway is working on: every conversation's main session plus its delegated works,
  * as one ordered list for the web sidebar and the app's status screen. Read-only: it never changes turn authority, and
- * it carries titles, states, times and a work's current model only — never goals, paths, transcripts or credentials.
+ * it carries titles, states, times and a work's models only — never goals, paths, transcripts or credentials.
  */
 
 export type SessionState = "running" | "idle" | "unknown";
@@ -33,13 +33,18 @@ export interface WorkStatusItem {
 	/** Works only: the work watcher's short reason (Korean, one line), shown with the full name on hover or long press. */
 	readonly note?: string;
 	/**
-	 * Works only (improvement 349): the model the engine applies to the work now, from the work's model record. Absent for
-	 * a work without a record (one created before the record existed); clients show "no record" and never guess one.
+	 * Works only (improvement 349, work 3b1ff69b): the model the work was assigned with, the first model the engine applied
+	 * to its session (the work's first model record). A later change of main's model never moves it. Absent for a work
+	 * without a record (one created before the record existed); clients show "no record" and never guess one.
 	 */
 	readonly model?: WorkModelView;
+	/** Works only: the model the engine applies to the work session now, present only when it differs from `model`. */
+	readonly currentModel?: WorkModelView;
+	/** Works only: the models the engine applied to the work's running sub-tasks, grouped; present only while one runs. */
+	readonly childModels?: readonly ChildModel[];
 }
 
-/** One model of a work as clients read it: the current one on a card, or one row of `GET /api/work-status/models`. */
+/** One model of a work session as clients read it. */
 export interface WorkModelView {
 	readonly provider: string;
 	readonly id: string;
@@ -47,17 +52,12 @@ export interface WorkModelView {
 	readonly at: string;
 }
 
-export interface WorkModelEntry extends WorkModelView {
-	readonly reason: WorkModel["reason"];
-}
-
-export function workModelView(model: WorkModel): WorkModelView {
+function workModelView(model: WorkModel): WorkModelView {
 	return { provider: model.provider, id: model.modelId, thinkingLevel: model.thinkingLevel, at: model.at };
 }
 
-/** Improvement 349: a work's model history for `GET /api/work-status/models`, oldest first; empty without a record. */
-export function workModelHistory(store: Store, workId: string): WorkModelEntry[] {
-	return store.workModels(workId).map((model) => ({ ...workModelView(model), reason: model.reason }));
+function sameModel(a: WorkModel, b: WorkModel): boolean {
+	return a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel === b.thinkingLevel;
 }
 
 export interface WorkStatusData {
@@ -104,6 +104,8 @@ export interface ActivitySource {
 /** The work watcher's verdict on a work: the one judgement the board shows. */
 export interface WorkJudge {
 	verdict(work: WorkItem, now: number): Verdict;
+	/** The models of the work's running sub-tasks (the watcher's live signals). */
+	childModels(workId: string): readonly ChildModel[];
 }
 
 /** A work as the board shows it. */
@@ -122,11 +124,11 @@ interface Projection {
 	readonly reports: ReadonlyMap<string, number>;
 	readonly now: number;
 	readonly verdicts: Map<string, Verdict>;
-	readonly models: ReadonlyMap<string, WorkModel>;
+	readonly models: ReturnType<Store["workModelSpans"]>;
 }
 
 function projection(store: Store): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.currentWorkModels() };
+	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans() };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -151,7 +153,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 			updatedAt: store.recentEvents(conv.id, 1)[0]?.ts ?? conv.createdAt,
 		});
 		for (const work of store.listWorks(conv.id)) {
-			const item = toItem(work, verdictOf(judge, work, p), p);
+			const item = toItem(work, verdictOf(judge, work, p), judge.childModels(work.id), p);
 			if (FINISHED.has(item.state as WorkState)) finished.push(item);
 			else items.push(item);
 		}
@@ -206,14 +208,16 @@ function readSlots(store: Store): SlotState {
 	return { slots: [], queue: [] };
 }
 
-function toItem(work: WorkItem, verdict: Verdict, p: Projection): WorkStatusItem {
-	const model = p.models.get(work.id);
+function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildModel[], p: Projection): WorkStatusItem {
+	const span = p.models.get(work.id);
 	return {
 		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0,
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
 		...(verdict.waitingFor ? { waitingFor: verdict.waitingFor } : {}),
 		...(verdict.note ? { note: verdict.note } : {}),
-		...(model ? { model: workModelView(model) } : {}),
+		...(span ? { model: workModelView(span.assigned) } : {}),
+		...(span && !sameModel(span.assigned, span.current) ? { currentModel: workModelView(span.current) } : {}),
+		...(childModels.length > 0 ? { childModels } : {}),
 	};
 }
 
@@ -249,7 +253,7 @@ export class WorkStatusFeed {
 		const byId = new Map(works.map((board) => [board.id, board.work]));
 		const slots = state.slots.map((id) => {
 			const work = id === null ? undefined : byId.get(id);
-			return work ? toItem(work, verdictOf(this.judge, work, p), p) : null;
+			return work ? toItem(work, verdictOf(this.judge, work, p), this.judge.childModels(work.id), p) : null;
 		});
 		const data = { items, slots, queued: state.queue.length };
 		const key = JSON.stringify(data);

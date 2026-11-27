@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/work-card-models.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-card-models.contract.test.ts:
+(pass) a work card keeps its assigned model, adds the running sub-task's model, drops it when the sub-task ends, and adds the session's changed model [18717.13ms]
+
+ 1 pass
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [18.78s]
+EXIT 0

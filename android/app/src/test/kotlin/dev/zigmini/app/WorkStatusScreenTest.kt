@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.WorkStatusPanel
 import dev.zigmini.app.ui.shotNodes
 import dev.zigmini.app.ui.HUB_R
+import dev.zigmini.app.ui.CHIP_H
 import dev.zigmini.app.ui.orbitPoint
 import dev.zigmini.app.ui.orbitRadius
 import kotlin.math.hypot
@@ -59,10 +61,8 @@ import dev.zigmini.core.WorkItemKind
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WorkModel
-import dev.zigmini.core.WorkModelEntry
-import dev.zigmini.core.WorkModelReason
+import dev.zigmini.core.ChildWorkModel
 import dev.zigmini.core.UiLanguage
-import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
 import android.content.ClipboardManager
@@ -138,16 +138,24 @@ class WorkStatusScreenTest {
         """{"v":1,"id":"f","ts":"2026-10-03T00:00:00.000Z","conv":"*","type":"work.status","data":{"rev":$rev,"items":[${list.joinToString(",")}]}}""",
     )!!
 
-    private val currentModel = WorkModel("test-provider", "claude-opus-5-5", "high", "2026-10-01T03:14:00Z")
+    private val assignedModel = WorkModel("test-provider", "claude-opus-5-5", "high", "2026-10-01T03:14:00Z")
 
-    private fun showModelWorks(lang: UiLanguage = UiLanguage.EN, load: suspend (String) -> List<WorkModelEntry> = { emptyList() }) {
-        val work = WorkStatusItem(WorkItemKind.Work, "recorded", "main", "Recorded work", WorkItemState.Running, ago(3), model = currentModel)
-        val legacy = work.copy(id = "legacy", title = "Legacy work", model = null)
+    private fun showModelWorks(lang: UiLanguage = UiLanguage.EN, extras: Boolean = false, finished: Boolean = false) {
+        val work = WorkStatusItem(
+            WorkItemKind.Work, "recorded", "main", "Recorded work",
+            if (finished) WorkItemState.Completed else WorkItemState.Running, ago(3), model = assignedModel,
+            currentModel = if (extras) assignedModel.copy(id = "fallback", thinkingLevel = "low") else null,
+            childModels = if (extras && !finished) listOf(
+                ChildWorkModel("test-provider", "gpt-6.2-astra", 2),
+                ChildWorkModel("test-provider", "other", 1),
+            ) else emptyList(),
+        )
+        val legacy = work.copy(id = "legacy", title = "Legacy work", state = WorkItemState.Running, model = null, currentModel = null, childModels = emptyList())
         rule.setContent {
             ZigTheme {
                 ZigApp(
                     UiState(screen = Screen.Chat, statusOpen = true, workStatus = WorkStatus(1, listOf(work, legacy)), uiLanguage = lang),
-                    AppActions(loadWorkModelHistory = load),
+                    AppActions(),
                 )
             }
         }
@@ -157,53 +165,69 @@ class WorkStatusScreenTest {
         rule.onAllNodesWithTag("work-status-item")[index].performTouchInput { longClick() }
 
     @Test
-    fun cardsShowTheirRecordedModelOrNoRecordWithoutFetching() {
-        val requested = mutableListOf<String>()
-        showModelWorks { requested += it; emptyList() }
+    fun cardsShowOnlyAssignedModelOrNoRecordWithoutExtras() {
+        showModelWorks()
         val cards = rule.onAllNodesWithTag("work-status-item")
         cards[0].assertTextContains("claude-opus-5-5").assertTextContains(" · high")
         cards[1].assertTextContains("No record")
-        assertTrue(requested.isEmpty())
-        shoot("work-model-349-cards")
+        rule.onNodeWithTag("work-status-model-extra", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun openingDetailFetchesThatWorkAndShowsLocalTimesAndReasons() {
-        val first = WorkModel("test-provider", "initial-model", null, "2026-10-01T01:13:00Z")
-        val requested = mutableListOf<String>()
-        showModelWorks { id ->
-            requested += id
-            listOf(WorkModelEntry(first, WorkModelReason.Start), WorkModelEntry(currentModel, WorkModelReason.Fallback))
-        }
+    fun englishCardAndBubbleShowAssignedNowAndGroupedSubModelsWithoutHistory() {
+        showModelWorks(extras = true)
+        rule.onNodeWithTag("work-status-model-extra", useUnmergedTree = true)
+            .assertTextEquals("now fallback · low · sub gpt-6.2-astra ×2, other").assertIsDisplayed()
+        shoot("work-model-extra-en")
         openModelDetail(0)
         rule.onNodeWithTag("work-status-model-detail").assertTextEquals(
-            "Current model", "claude-opus-5-5 · high", "Model history",
-            dev.zigmini.app.ui.DATE_TIME.format(Instant.parse(first.at)), "initial-model", "Work started",
-            dev.zigmini.app.ui.DATE_TIME.format(Instant.parse(currentModel.at)), "claude-opus-5-5 · high", "Switched to a fallback model",
+            "Assigned model", "claude-opus-5-5 · high", "now fallback · low", "sub gpt-6.2-astra ×2, other",
         )
-        assertEquals(listOf("recorded"), requested)
-        shoot("work-model-349-history")
+        shoot("work-model-detail-en")
+    }
+
+    @Test
+    fun koreanCardAndBubbleLocalizeNowAndGroupedSubModels() {
+        showModelWorks(UiLanguage.KO, extras = true)
+        rule.onNodeWithTag("work-status-model-extra", useUnmergedTree = true)
+            .assertTextEquals("지금 fallback · low · 하위 gpt-6.2-astra ×2, other").assertIsDisplayed()
+        shoot("work-model-extra-ko")
+        openModelDetail(0)
+        rule.onNodeWithTag("work-status-model-detail").assertTextEquals(
+            "맡긴 모델", "claude-opus-5-5 · high", "지금 fallback · low", "하위 gpt-6.2-astra ×2, other",
+        )
+        shoot("work-model-detail-ko")
     }
 
     @Test
     fun detailShowsNoRecordForLegacyWorkInKorean() {
         showModelWorks(UiLanguage.KO)
         openModelDetail(1)
-        rule.onNodeWithTag("work-status-model-detail").assertTextEquals("현재 모델", "기록 없음", "모델 기록", "기록 없음")
-        shoot("work-model-349-empty-ko")
+        rule.onNodeWithTag("work-status-model-detail").assertTextEquals("맡긴 모델", "기록 없음")
     }
 
     @Test
-    fun detailShowsLoadingThenFailureRatherThanNoRecord() {
-        val result = CompletableDeferred<List<WorkModelEntry>>()
-        showModelWorks { result.await() }
-        openModelDetail(0)
-        val detail = rule.onNodeWithTag("work-status-model-detail")
-        detail.assertTextContains("Loading the model history…")
-        shoot("work-model-349-loading")
-        result.completeExceptionally(java.io.IOException("fixture failure"))
-        detail.assertTextEquals("Current model", "claude-opus-5-5 · high", "Model history", "Couldn't load the model history.")
-        shoot("work-model-349-error")
+    fun extraModelAndClearHintFitInsideFinishedCard() {
+        showModelWorks(extras = true, finished = true)
+        val card = rule.onAllNodesWithTag("work-status-item")[0].getUnclippedBoundsInRoot()
+        assertEquals(CHIP_H, (card.bottom - card.top).value, 0.01f)
+        val lines = listOf(
+            "extra" to rule.onNodeWithTag("work-status-model-extra", useUnmergedTree = true),
+            "time + clear" to rule.onNodeWithText("3 min ago · Tap to clear", useUnmergedTree = true),
+        ).map { (name, node) ->
+            val bounds = node.getUnclippedBoundsInRoot()
+            val layout = mutableListOf<TextLayoutResult>().also {
+                node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(it)
+            }.single()
+            val textBottom = bounds.top + with(rule.density) { layout.getLineBottom(layout.lineCount - 1).toDp() }
+            Triple(name, bounds, textBottom)
+        }
+        println("Finished work card=$card; model extra and time + clear (bounds, text bottom)=$lines")
+        for ((name, bounds, textBottom) in lines) {
+            assertTrue("$name $bounds (text bottom $textBottom) does not fit within $card",
+                bounds.top >= card.top && maxOf(bounds.bottom, textBottom) <= card.bottom &&
+                    bounds.left >= card.left && bounds.right <= card.right && bounds.bottom > bounds.top)
+        }
     }
 
     @Test
@@ -735,6 +759,7 @@ class WorkStatusScreenTest {
         val done = WorkStatusItem(WorkItemKind.Work, "done-id", "main", "문서 번역", WorkItemState.Completed, ago(9))
         val dismissed = mutableListOf<String>()
         showSlots(done, dismissed = dismissed)
+        rule.onNodeWithText("9 min ago · Tap to clear", useUnmergedTree = true).assertIsDisplayed()
         rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
         rule.onNodeWithTag("work-status-copy-id").performClick()
         rule.mainClock.advanceTimeByFrame()

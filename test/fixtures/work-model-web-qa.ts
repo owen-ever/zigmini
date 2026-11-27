@@ -1,8 +1,9 @@
 /**
- * Improvement 349 (work 5e0ea718): display and HTTP QA of the work model record. Starts the existing isolated inbox server
- * (temp home, own ports, the engine named by ZGW_OMO_BIN) with four works in the board's slots: a finished work that went
- * through a fallback and back, a finished work with one model, an old work without a record, and a running work whose
- * session the gateway opens at start, so its first row comes from the real test engine. No model is called.
+ * Improvement 349 (work 5e0ea718), work 3b1ff69b: display QA of the work card models. Starts the existing isolated inbox
+ * server (temp home, own ports, the engine named by ZGW_OMO_BIN, the fake model of test/fixtures/work-child-model.ts) with
+ * four works in the board's slots: a finished work whose session ended on another thinking level than it was assigned, a
+ * finished work with one model, an old work without a record, and a work the gateway starts, whose first turn starts one
+ * background sub-task on the second fake model. That sub-task holds, so its model stays on the card. No paid model is called.
  *
  *   env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" \
  *     SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ZGW_OMO_BIN=<test engine> bun test/fixtures/work-model-web-qa.ts <stop-file>
@@ -13,6 +14,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Store } from "../../src/store.ts";
+import type { WorkStatusData } from "../../src/work-status.ts";
+import { FAKE_PROVIDER, SECOND_FAKE_MODEL } from "../contract/harness.ts";
 import { startInboxServer } from "./inbox-server.ts";
 
 if (import.meta.main) {
@@ -22,6 +25,8 @@ if (import.meta.main) {
 	const works: Record<string, string> = {};
 	const server = await startInboxServer({
 		omoBin: process.env.ZGW_OMO_BIN,
+		modelFixture: join(import.meta.dir, "work-child-model.ts"),
+		omoConfig: { categories: { quick: { model: `${FAKE_PROVIDER}/${SECOND_FAKE_MODEL}` } } },
 		prepare: (harness, dataDir) => {
 			const store = new Store(dataDir);
 			try {
@@ -29,8 +34,8 @@ if (import.meta.main) {
 				const make = (key: string, title: string, done: boolean) => {
 					const { work, command } = store.createWork({ ownerConv: "main", title, goal: "work model QA", cwd: harness.workDir,
 						sessionPath: join(harness.sessionDir, `wmq-${key}.jsonl`), requestKey: `wmq-${key}`, sourceSessionPath: join(dataDir, "seed-main.jsonl"),
-						payload: { instructions: "QA fixture" } });
-					store.setWorkCommandDelivery(command.id, "accepted");
+						thinkingLevel: "high", payload: { instructions: done ? "QA fixture" : "WCM_SETUP start the child task." } });
+					if (done) store.setWorkCommandDelivery(command.id, "accepted");
 					if (done) store.recordWorkUpdate(work.id, { sourceKey: `wmq-${key}-done`, kind: "completed", commandSeq: command.seq, summary: "done", details: {} });
 					works[key] = work.id;
 					return work.id;
@@ -65,13 +70,14 @@ if (import.meta.main) {
 	process.once("SIGTERM", shutdown);
 	try {
 		const until = Date.now() + 60_000;
-		let rows: unknown[] = [];
-		while (Date.now() < until && rows.length === 0) {
-			const body = await fetch(`${server.webUrl}/api/work-status/models?id=${works.live}`).then((res) => res.json()) as { models?: unknown[] };
-			rows = body.models ?? [];
-			if (rows.length === 0) await Bun.sleep(500);
+		let ready = false;
+		while (Date.now() < until && !ready) {
+			const body = await fetch(`${server.webUrl}/api/work-status`).then((res) => res.json()) as WorkStatusData;
+			const live = body.slots.find((slot) => slot?.id === works.live);
+			ready = live?.model !== undefined && (live.childModels?.length ?? 0) > 0;
+			if (!ready) await Bun.sleep(500);
 		}
-		if (rows.length === 0) throw new Error("live_work_model_not_recorded");
+		if (!ready) throw new Error("live_work_sub_task_model_not_shown");
 		console.log(`WMQ_READY ${JSON.stringify({ webUrl: server.webUrl, works })}`);
 	} catch (error) {
 		console.error(`WMQ_FAILED ${error instanceof Error ? error.message : String(error)}`);
