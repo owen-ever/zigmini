@@ -161,12 +161,13 @@ const MONITOR = { source: "terminal-monitors", activeCount: 1 };
 const waitingHuman = (background: readonly unknown[], children = 0, human: readonly unknown[] = [{ requestId: "question:run-1" }]) =>
 	({ state: "waiting_human", waitingOn: { children, background, human } });
 
-type Settle = { readonly notice?: boolean; readonly reportSeq?: number | null; readonly pendingQuestions?: unknown; readonly decision?: boolean };
+/** noise: a watcher alert and an observation on seq 1, which are no report of the work. */
+type Settle = { readonly notice?: boolean; readonly reportSeq?: number | null; readonly pendingQuestions?: unknown; readonly decision?: boolean; readonly noise?: boolean };
 /**
  * Bug 475: the start command (seq 1) is received, then (by default) a merge notice (seq 2) and a progress report on seq 1. The
  * session then settles quietly in `lifecycle` and the engine says so (agent_settled). Returns what the router made of it.
  */
-async function settledIn(m: Modules, lifecycle: unknown, { notice = true, reportSeq = 1, pendingQuestions, decision = false }: Settle = {}) {
+async function settledIn(m: Modules, lifecycle: unknown, { notice = true, reportSeq = 1, pendingQuestions, decision = false, noise = false }: Settle = {}) {
 	let result: { status?: string; reason?: string | null; alerts: unknown[][] } = { alerts: [] };
 	await withRig(m, async (t) => {
 		await t.bind();
@@ -176,6 +177,10 @@ async function settledIn(m: Modules, lifecycle: unknown, { notice = true, report
 			t.store.setWorkCommandDelivery(merge.id, "accepted");
 		}
 		if (reportSeq !== null) t.store.recordWorkUpdate(t.work.id, { sourceKey: "report", kind: "progress", commandSeq: reportSeq, summary: "working", details: {} });
+		if (noise) {
+			t.store.recordWatchAlert(t.work.id, { sourceKey: "watch:broken:1", commandSeq: 1, summary: "broken", details: { source: "watcher" } });
+			t.store.recordWorkUpdate(t.work.id, { sourceKey: "observation", kind: "observation", commandSeq: 1, summary: "seen", details: {} });
+		}
 		if (decision) {
 			t.store.createDecision({ ownerConv: "main", scope: `work:${t.work.id}`, workId: t.work.id, sourceSessionPath: t.work.sessionPath,
 				sourceRequestId: "ask-1", sourceCommandSeq: 1, method: "question", permission: false, required: true, bindingState: "live",
@@ -475,6 +480,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				seen[key] = view(await settledIn(m, lifecycle, { notice, reportSeq: null }));
 				expected[key] = [...STOPPED.slice(0, 2), A2_ON_START];
 			}
+		}
+		// A watcher alert or an observation on the command is no report of the work: a real stop still asks main.
+		for (const notice of [false, true]) {
+			seen[`d noise notice=${notice}`] = view(await settledIn(m, { state: "done" }, { notice, reportSeq: null, noise: true }));
+			expected[`d noise notice=${notice}`] = [...STOPPED.slice(0, 2), A2_ON_START];
 		}
 		deepStrictEqual(seen, expected);
 	} },
