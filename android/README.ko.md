@@ -65,6 +65,8 @@
 
 1.4.0-beta(`versionCode` 45)는 작업 카드에 작업이 쓰는 모델을 보여 줍니다. 카드를 길게 누르면 모델 기록이 보입니다. 릴리스 노트: [docs/releases/1.4.0-beta.ko.md](../docs/releases/1.4.0-beta.ko.md).
 
+1.4.1-beta(`versionCode` 46)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.4.1-beta.ko.md](../docs/releases/1.4.1-beta.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh
