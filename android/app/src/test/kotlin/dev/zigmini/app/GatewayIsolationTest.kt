@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.lifecycle.ViewModelStore
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.TurnStats
 import dev.zigmini.core.parseEnvelope
@@ -19,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +29,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.io.IOException
 
 /**
  * Plan Todo 16 QA through the real [AppModel]: two fake gateways, `gw-a.local` and `gw-b.local`, answered inside the
@@ -73,10 +78,16 @@ class GatewayIsolationTest {
 
     private val a = FakeGateway("gw-a.local", "a".repeat(32), "a1.secretA", "A".repeat(43))
     private val b = FakeGateway("gw-b.local", "b".repeat(32), "b1.secretB", "B".repeat(43))
+    private val models = ViewModelStore()
+    private val finishHttpAssertions = CountDownLatch(1)
     private val sentTo = ConcurrentLinkedQueue<String>()
     private val http = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val request = chain.request()
+            // Isolate the enrollment HTTP assertions from the asynchronous failure of this fixture's socket.
+            if (request.url.encodedPath == "/ws" && !finishHttpAssertions.await(10, TimeUnit.SECONDS)) {
+                throw IOException("enrollment assertions did not finish")
+            }
             sentTo += request.url.host
             when (request.url.host) {
                 a.host -> a.answer(request)
@@ -89,7 +100,14 @@ class GatewayIsolationTest {
 
     private fun drainMain() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun model() = AppModel(app, null, store, http, Dispatchers.Unconfined)
+    private fun model() = AppModel(app, null, store, http, Dispatchers.Unconfined).also { models.put("model", it) }
+
+    @After fun close() {
+        models.clear()
+        finishHttpAssertions.countDown()
+        http.dispatcher.executorService.shutdown()
+        http.connectionPool.evictAll()
+    }
 
     private fun payload(gateway: FakeGateway, url: String = gateway.url) =
         "zigmini://enroll?v=1&u=${URLEncoder.encode(url, Charsets.UTF_8)}&t=${gateway.token}&g=${gateway.id}&n=${gateway.host}"

@@ -528,20 +528,23 @@ class GatewaySocket(
             }
         })
 
-    private fun lost(attempt: Long, webSocket: WebSocket, failure: Failure) = synchronized(lock) {
-        if (attempt != generation.get() || webSocket !== socket) return
-        socket = null
-        if (failure == Failure.Rejected) {
-            stopped = true
-            listener.onFailure(State.UNAUTHORIZED, failure)
-            return
+    private fun lost(attempt: Long, webSocket: WebSocket, failure: Failure) {
+        val state = synchronized(lock) {
+            if (attempt != generation.get() || webSocket !== socket) return
+            socket = null
+            if (failure == Failure.Rejected) {
+                stopped = true
+                State.UNAUTHORIZED
+            } else State.CLOSED
         }
-        listener.onFailure(State.CLOSED, failure)
-        if (stopped) return
-        val delay = retryMs
-        retryMs = (retryMs * 2).coerceAtMost(15_000L)
-        // Skip if a reconnectNow()/start() already opened a newer socket meanwhile, so no second connection leaks.
-        pending = scheduler.schedule({ if (socket == null) connect() }, delay, TimeUnit.MILLISECONDS)
-        Unit
+        // The notification listener can hold its own lock while calling stop(); never call it with our lock held.
+        listener.onFailure(state, failure)
+        synchronized(lock) {
+            if (stopped || attempt != generation.get()) return
+            val delay = retryMs
+            retryMs = (retryMs * 2).coerceAtMost(15_000L)
+            // Skip if a reconnectNow()/start() already opened a newer socket meanwhile, so no second connection leaks.
+            pending = scheduler.schedule({ if (socket == null) connect() }, delay, TimeUnit.MILLISECONDS)
+        }
     }
 }

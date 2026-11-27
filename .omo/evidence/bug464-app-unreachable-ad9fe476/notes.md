@@ -8,6 +8,8 @@ Baseline: `61a89523`. The baseline runs contain the new tests but not the produc
 - Robolectric renders `ZigApp` through a real `AppModel`, with deterministic HTTP and WebSocket response injection at the OkHttp boundary. No devices, emulator, or production gateway are used. Phone: 411 × 891 dp; tablet: 1280 × 800 dp. Each has separate English and Korean captures.
 - `GatewayFailureMutationTest` uses the Android `CodeMutator` to modify compiled classifier instructions. Five independent instruction groups are watched. Logs record the run seed, selected mutant IDs, and any equivalent exclusions with reasons.
 - `mutation.txt` and `android-gateway-failure-*.txt`: seed `1284103506085325`; 12 selected mutants killed, 0 survivors, 1 equivalent candidate excluded because 1 and 2 take the same zero-test branch. Mutation watches: 5 of 23 new tests (21.7%).
+- The first full run on `357cf67c` found an interaction in the existing `GatewayIsolationTest`: its intentionally failed WebSocket could change the screen before the legacy HTTP enrollment assertions ran. The fixture now holds that unrelated WebSocket response until the assertions are done, keeping the original assertions intact.
+- The follow-up also delivers socket failure callbacks outside the socket lock, avoiding lock inversion with the notification listener.
 
 ## Connection boundaries
 
