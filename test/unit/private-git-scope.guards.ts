@@ -101,6 +101,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(hits.some((hit) => hit.file === `commit ${shared.oid}`));
 		ok(hits.some((hit) => hit.file === `blob fixture.txt ${shared.blob}`));
 	}) },
+	// Bug 468: object contents are read in size-bounded batches, and every batch is scanned.
+	{ name: "scope-batches-read-every-object", run: ({ ps }) => fixture((git, dir, marker) => {
+		deepStrictEqual(ps.objectBatches(["a", "b", "c", "d"], new Map([["a", 3], ["b", 3], ["c", 3], ["d", 10]]), 6), [["a", "b"], ["c"], ["d"]]);
+		deepStrictEqual(ps.objectBatches(["a", "b", "c", "d"], new Map([["a", 3], ["b", 3], ["c", 1], ["d", 1]]), 6), [["a", "b"], ["c", "d"]]);
+		deepStrictEqual(ps.objectBatches([], new Map(), 6), []);
+		let parent: string[] = [];
+		const made: { oid: string; blob: string }[] = [];
+		for (let i = 0; i < 4; i++) {
+			const next = commit(git, `${marker} ${i}`, parent);
+			made.push(next);
+			parent = [next.oid];
+		}
+		git(["update-ref", "refs/heads/dev", made.at(-1)!.oid]);
+		const files = (bytes?: number) => ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker] }, new Set(), bytes).map((hit) => hit.file).sort();
+		const whole = files();
+		for (const { oid, blob } of made) ok(whole.includes(`commit ${oid}`) && whole.includes(`blob fixture.txt ${blob}`), oid);
+		deepStrictEqual(files(1), whole, "one object per read finds the same");
+		deepStrictEqual(files(300), whole, "a few objects per read find the same");
+	}) },
 	{ name: "scope-unborn-empty-repository", run: ({ ps }) => fixture((_git, dir, marker) => {
 		deepStrictEqual(ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker] }), []);
 		deepStrictEqual(ps.gitObjectScope(dir), { included: [], excluded: [], sourceSha: null, roots: [] });
