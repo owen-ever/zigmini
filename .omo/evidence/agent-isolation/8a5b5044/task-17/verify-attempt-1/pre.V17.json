@@ -1,0 +1,158 @@
+{
+ "engine": "$TMPDIR/v17-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t16.patch; candidate manifest sha256 f08d0d4c860b01e51d50b54ed99f286a022e4adfda95cebe40c96ea79b4794bf)",
+ "cases": [
+  {
+   "case": "V1 revoked goal grant",
+   "control": "continued",
+   "controlStopped": "complete",
+   "pushed": "applied",
+   "outcome": "continued",
+   "continuations": 1,
+   "refusals": [],
+   "goal": "paused",
+   "markers": {
+    "agent-wake-stop": 0,
+    "agent-wake-release": 0,
+    "agent-wake-refused": 0,
+    "agent-goal-blocked-audit": 0,
+    "deadline-stop": 0
+   }
+  },
+  {
+   "case": "V2 paused",
+   "statuses": [
+    [
+     "created",
+     "active"
+    ],
+    [
+     "after user stop",
+     "blocked"
+    ],
+    [
+     "when the scheduled prompt came due",
+     "blocked"
+    ],
+    [
+     "after the user's turn",
+     "blocked"
+    ],
+    [
+     "after /goal pause",
+     "blocked"
+    ],
+    [
+     "after /goal resume",
+     "active"
+    ],
+    [
+     "after update_goal complete",
+     "complete"
+    ]
+   ],
+   "stopEnd": {
+    "aborted": true,
+    "source": "user"
+   },
+   "jobOutcome": "delivered",
+   "refusal": null,
+   "whilePaused": {
+    "status": "blocked",
+    "continuationsSinceStop": 0
+   },
+   "pauseCmd": "handled",
+   "sentinelOutcome": "delivered",
+   "contBeforeSentinel": 0,
+   "markers": {
+    "agent-wake-stop": 0,
+    "agent-wake-release": 0,
+    "agent-wake-refused": 0,
+    "agent-goal-blocked-audit": 0,
+    "deadline-stop": 0
+   },
+   "stopPausedEntries": 0
+  },
+  {
+   "case": "V3 live child",
+   "spawned": [
+    "ran",
+    false,
+    "[{\"type\":\"text\",\"text\":\"Started task st_01a21d11 (running). Completion is automatically delivered. End your turn if no independent work remains; otherwise keep ",
+    "st_01a21d11"
+   ],
+   "childAtModel": "arrived",
+   "blocked": [
+    false,
+    "[{\"type\":\"text\",\"text\":\"{\\n  \\\"goal\\\": {\\n    \\\"threadId\\\": \\\"70824d06-34bc-4f78-bece-30c280cee022\\\",\\n    \\\"objective\\\": \\\"v17-v3 goal\\\",\\n    \\\"status\\\": \\\"blocked\\\",\\n    \\\"tokensUsed\\\": 0,\\n    \\\"timeUsedSeconds\\\": 0,\\n    \\\"createdAt\\\""
+   ],
+   "status": "blocked",
+   "settledAfterRelease": "agent_end",
+   "markers": {
+    "agent-wake-stop": 0,
+    "agent-wake-release": 0,
+    "agent-wake-refused": 0,
+    "agent-goal-blocked-audit": 0,
+    "deadline-stop": 0
+   }
+  },
+  {
+   "case": "V5 deadline",
+   "stopEnd": {
+    "aborted": true,
+    "source": "system"
+   },
+   "deadlineEntries": 1,
+   "deadline": {
+    "kind": "max_runtime",
+    "limitMs": 3000,
+    "elapsedMs": 3003,
+    "at": 1795784038201
+   },
+   "outcome": "delivered",
+   "refusal": null,
+   "continuationsSinceStop": 0,
+   "goal": "active",
+   "markers": {
+    "agent-wake-stop": 0,
+    "agent-wake-release": 0,
+    "agent-wake-refused": 0,
+    "agent-goal-blocked-audit": 0,
+    "deadline-stop": 1
+   }
+  },
+  {
+   "case": "V6 other governed thread",
+   "bGoal": null,
+   "update": "[{\"type\":\"text\",\"text\":\"cannot update goal: no goal exists\"}]",
+   "cancel": "[{\"type\":\"text\",\"text\":\"No scheduled job sch_57024075065b in this session.\"}]",
+   "listed": false,
+   "aGoal": [
+    "active",
+    "v17-v6 owner goal"
+   ],
+   "aJob": [
+    "pending"
+   ]
+  },
+  {
+   "case": "V7 ungoverned unchanged",
+   "blocked": [
+    false,
+    "[{\"type\":\"text\",\"text\":\"{\\n  \\\"goal\\\": {\\n    \\\"threadId\\\": \\\"01a21d11-e858-77f0-8195-e68b3d8b0900\\\",\\n    \\\"objective\\\""
+   ],
+   "status": "blocked",
+   "stopEnd": {
+    "aborted": true,
+    "source": "user"
+   },
+   "outcome": "delivered",
+   "markers": {
+    "agent-wake-stop": 0,
+    "agent-wake-release": 0,
+    "agent-wake-refused": 0,
+    "agent-goal-blocked-audit": 0,
+    "deadline-stop": 0
+   }
+  }
+ ]
+}

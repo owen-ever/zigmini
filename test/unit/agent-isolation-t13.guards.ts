@@ -28,7 +28,9 @@ const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-sy
 /** The files the guards build from the candidate patches: dispatch.js and the patched module it imports (t09). */
 export const PATCHED = [DISPATCH, "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js"];
 /** The unpatched modules dispatch.js imports, linked to the E2 file so their own imports resolve in the E2 source (read only). */
-export const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.js", "@code-yeongyu/senpi/dist/core/turn-retry-eligibility.js"];
+export const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.js", "@code-yeongyu/senpi/dist/core/turn-retry-eligibility.js",
+	// Todo 17: dispatch.js reads the turn deadline stop (turn-deadline.js, no imports of its own).
+	"@code-yeongyu/senpi/dist/core/turn-deadline.js"];
 
 /** Gateway regions killed by GUARDS: the owned-handle, all-handles and rpc-target resolution of the adapters. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

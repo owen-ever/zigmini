@@ -1,0 +1,42 @@
+{
+ "case": "PEER",
+ "engine": "$TMPDIR/v17-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch; candidate manifest sha256 4a74e5206fb03a6e39028a3f6b29cf2ea6f75cccb6dc3373c52e8cf7e9edb427)",
+ "jobs": [
+  "v17p-stopped-wake",
+  "v17p-peer-wake"
+ ],
+ "stopCommands": [
+  "abort"
+ ],
+ "stopEnd": [],
+ "stopMarkers": 1,
+ "stoppedWake": {
+  "delivered": 0,
+  "refused": [
+   "agent_wake_stopped_by_user"
+  ]
+ },
+ "promptsToB": [
+  "collaboration"
+ ],
+ "releaseMarkers": 1,
+ "peerWake": {
+  "delivered": 1,
+  "refused": []
+ },
+ "timeline": [
+  "user:Q1V17_SETUP",
+  "user:Q2V17_HOLD",
+  "agent-wake-stop",
+  "agent-wake-refused:agent_wake_stopped_by_user",
+  "agent-wake-release",
+  "user:ZGW_COLLABORATION_INPUT {\"origin\":\"agent",
+  "user:[Scheduled prompt sch_0de6054d6a2b: crea"
+ ],
+ "ownerMessagesToBAfterStop": [
+  "Q0V17_B_HELLO",
+  "Q1V17_SETUP",
+  "Q2V17_HOLD"
+ ],
+ "errors": []
+}

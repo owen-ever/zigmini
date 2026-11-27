@@ -1,0 +1,432 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -6,6 +6,7 @@
+ import { isAbsolute, join, relative, resolve, sep } from "node:path";
+ import { types } from "node:util";
+ import { TURN_RETRY_SUPPRESSION_PREFIX } from "../../../turn-retry-eligibility.js";
++import { deadlineStopPendingSinceLastTurn } from "../../../turn-deadline.js";
+ import { HOST_TOOL_DENIAL_HOOKS } from "../anthropic-subscription/tools.js";
+ import { DeniedError } from "./types.js";
+ const authorizers = new WeakMap();
+@@ -1711,7 +1712,122 @@
+ export function agentRelocationAllowed(ctx, toolCallId, target) {
+     const guard = agentToolGuard(ctx, "relocate_session", toolCallId);
+     return guard === undefined || (typeof target === "string" && agentResourceAllowed(guard, `relocation:${target}`));
++}
++// Goals, todos and schedules of a managed agent session (zigmini agent isolation todo 17). A wake the engine starts by itself for a governed
++// session (a goal continuation, a scheduled prompt) is admitted against the session's state at that moment: the current policy still grants
++// the tool that set the wake up (create_goal, schedule_prompt), the user has not stopped the session since it last spoke, and no turn
++// deadline stop is pending. A session whose policy is not applied yet (the Hub has not bound a reopened file) defers the wake. update_goal
++// "blocked" of a governed session is refused while a resumption channel is live, and before the same blocker lasted three goal turns since
++// the goal became active or the user last spoke. Markers in the session's own branch carry the stop, the release and the audit, so a reopen
++// keeps them. Ordinary sessions (CLI, main, work) are unchanged.
++export const AGENT_WAKE_STOP_ENTRY = "agent-wake-stop";
++export const AGENT_WAKE_RELEASE_ENTRY = "agent-wake-release";
++export const AGENT_WAKE_REFUSED_ENTRY = "agent-wake-refused";
++export const AGENT_GOAL_BLOCKED_AUDIT_ENTRY = "agent-goal-blocked-audit";
++export const AGENT_GOAL_BLOCKED_TURNS = 3;
++const AGENT_WAKE_TOOLS = { goal: "create_goal", schedule: "schedule_prompt" };
++/** Whether an external authority governs the session (a registered agent); false for CLI, main and work. */
++export function agentGoverned(session) {
++    return externalAuthorities.has(session);
++}
++/**
++ * Whether an input is the owner speaking (the one decision for releasing a user stop and restarting the blocked audit), for a message (its input
++ * event) and a command alike (its command_input event): only input that is not an extension's and carries the gateway's original-input receipt of
++ * a person (origin "human", the owner's own message or command). A peer agent's request, an artifact read, a recovery prompt, an extension's input
++ * and an input of unknown origin are not.
++ */
++export function agentOwnerInput(event) {
++    return event?.source !== "extension" && event?.originalOrigin === "human";
++}
++/** Whether the user stopped the session since it last spoke: the latest stop or release marker of the branch decides. */
++export function agentWakeStopped(entries) {
++    for (let index = entries.length - 1; index >= 0; index--) {
++        const entry = entries[index];
++        if (entry?.type !== "custom")
++            continue;
++        if (entry.customType === AGENT_WAKE_STOP_ENTRY)
++            return true;
++        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)
++            return false;
++    }
++    return false;
++}
++/** Whether the user's input must leave a release marker: a stop or a blocked audit stands since the last release. */
++export function agentWakeReleaseNeeded(entries) {
++    for (let index = entries.length - 1; index >= 0; index--) {
++        const entry = entries[index];
++        if (entry?.type !== "custom")
++            continue;
++        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)
++            return false;
++        if (entry.customType === AGENT_WAKE_STOP_ENTRY || entry.customType === AGENT_GOAL_BLOCKED_AUDIT_ENTRY)
++            return true;
++    }
++    return false;
++}
++/**
++ * Whether the engine may start the wake `wakeId` of `source` ("goal" or "schedule") for `session` now: undefined for an ungoverned
++ * session, else allow, defer (the policy is not applied yet) or deny with the reason. Any fault refuses.
++ */
++export function agentWakeAdmission(session, source, wakeId) {
++    if (!externalAuthorities.has(session))
++        return undefined;
++    const toolName = Object.hasOwn(AGENT_WAKE_TOOLS, source) ? AGENT_WAKE_TOOLS[source] : undefined;
++    if (toolName === undefined)
++        return { action: "deny", reason: "agent_wake_source_unknown" };
++    let entries;
++    try {
++        entries = session.getBranch();
++    }
++    catch {
++        return { action: "deny", reason: "agent_wake_state_unreadable" };
++    }
++    if (agentWakeStopped(entries))
++        return { action: "deny", reason: "agent_wake_stopped_by_user" };
++    if (deadlineStopPendingSinceLastTurn(entries) !== undefined)
++        return { action: "deny", reason: "agent_wake_deadline_stop" };
++    const id = `wake:${source}:${wakeId}`;
++    const decision = checkExternalToolStart(session, { path: "wake", toolName, toolCallId: id, operationId: id, input: {} });
++    if (decision?.action === "allow")
++        return { action: "allow" };
++    if (decision?.reason === "agent_authority_pending")
++        return { action: "defer", reason: "agent_authority_pending" };
++    return { action: "deny", reason: `agent_wake_not_granted:${decision?.reason ?? "agent_authority_missing"}` };
+ }
++/** The blocker an update_goal reason names, compared across turns: trimmed, spaces collapsed, lower case. */
++export function agentBlockerKey(reason) {
++    return String(reason ?? "").trim().replace(/\s+/g, " ").toLowerCase();
++}
++/**
++ * The goal turns in which the same blocker of goal `goalId` was reported, counting `turnId` (the turn running now, if any): audit entries
++ * of the branch back to the user's last release, another goal or another blocker.
++ */
++export function agentGoalBlockedTurns(entries, goalId, reason, turnId) {
++    const key = agentBlockerKey(reason);
++    const turns = new Set(typeof turnId === "string" ? [turnId] : []);
++    for (let index = entries.length - 1; index >= 0; index--) {
++        const entry = entries[index];
++        if (entry?.type !== "custom")
++            continue;
++        if (entry.customType === AGENT_WAKE_RELEASE_ENTRY)
++            break;
++        if (entry.customType !== AGENT_GOAL_BLOCKED_AUDIT_ENTRY)
++            continue;
++        if (entry.data?.goalId !== goalId || entry.data?.reason !== key)
++            break;
++        if (typeof entry.data.turnId === "string")
++            turns.add(entry.data.turnId);
++    }
++    return turns.size;
++}
++/** Why update_goal "blocked" is refused now, or undefined: a live resumption channel, then fewer than three goal turns of the same blocker. */
++export function agentGoalBlockedRefusal(channels, turns) {
++    if (channels.length > 0)
++        return `agent_goal_blocked_live_channel: ${channels.join(", ")} can still wake this goal; wait for it, or stop it first`;
++    if (turns < AGENT_GOAL_BLOCKED_TURNS)
++        return `agent_goal_blocked_too_early: the same blocker has lasted ${turns} of ${AGENT_GOAL_BLOCKED_TURNS} goal turns since the goal became active or the user last spoke`;
++    return undefined;
++}
+ Object.assign(agentLineage, { threadRefusal: agentThreadRefusal, threadOwned: agentThreadOwned, threadModel: agentThreadModel,
+     threadModelRefusal: agentThreadModelRefusal, threadBindingRefusal: agentThreadBindingRefusal, threadList: agentThreadList });
+ //# sourceMappingURL=dispatch.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js
+@@ -27,6 +27,10 @@
+ import { TurnUsageTracker } from "./turn-usage.js";
+ import { updateGoalUi } from "./ui.js";
+ import { GOAL_WAIT_STATUS_KEY, GoalWaitTicker } from "./wait-ticker.js";
++import { randomUUID } from "node:crypto";
++import { listScheduledJobs, scheduleDir } from "../schedule/store.js";
++import { AGENT_GOAL_BLOCKED_AUDIT_ENTRY, AGENT_WAKE_RELEASE_ENTRY, AGENT_WAKE_STOP_ENTRY, agentBlockerKey, agentGoalBlockedRefusal, agentGoalBlockedTurns,
++    agentGoverned, agentWakeReleaseNeeded, } from "../permission-system/dispatch.js";
+ const RESUME_GOAL_CHOICE = "Resume goal";
+ const LEAVE_GOAL_STOPPED_CHOICE = "Leave stopped";
+ export default function goalExtension(pi) {
+@@ -39,6 +43,8 @@
+         return updateGoal(goalStoreRef(ctx), { status: "blocked", reason: "user interrupted the turn" }, "model");
+     }
+     let agentTurnInProgress = false;
++    // zigmini agent isolation todo 17: the agent run in progress, one id per turn, for the blocked audit's goal turns.
++    let goalTurnId;
+     let staleGoalReminderSentThisTurn = false;
+     let agentGoalAccounting = null;
+     let blockedThisTurnGoalId = null;
+@@ -67,6 +73,7 @@
+         refreshGoalUi: refreshGoalUiBestEffort,
+         resumeAfterSuppressedLoad: (resumeCtx, goal) => queueGoalContinuationForCurrentSession(pi, resumeCtx, goal),
+         onAcceptedDirectInput: () => todoOwedBackstop.resetChain(),
++        onUserInput: (inputCtx) => releaseAgentWake(inputCtx),
+     });
+     const goalTicker = new GoalElapsedTicker({
+         render: (renderCtx, renderGoal, live) => updateGoalUi(renderCtx, renderGoal, live),
+@@ -90,6 +97,7 @@
+         markGoalBlockedThisTurn,
+         markGoalCompletedThisTurn,
+         refreshGoalUi,
++        agentBlockedRefusal,
+     });
+     registerGoalCommand(pi, {
+         goalStoreRef: (ctx) => buildGoalStoreRef(ctx.sessionManager, ctx.cwd),
+@@ -258,6 +266,9 @@
+     pi.on("input_disposition", async (event, ctx) => {
+         await directInputLifecycle.onDisposition(event, ctx);
+     });
++    pi.on("command_input", (event, ctx) => {
++        directInputLifecycle.onCommandInput(event, ctx);
++    });
+     pi.on("turn_start", async () => {
+         staleGoalReminderSentThisTurn = false;
+     });
+@@ -284,6 +295,7 @@
+         if (continuationStarted)
+             monitorContinuation.noteContinuationStarted();
+         agentTurnInProgress = true;
++        goalTurnId = randomUUID();
+         blockedThisTurnGoalId = null;
+         completedThisTurnGoalId = null;
+         turnUsage.reset();
+@@ -315,6 +327,9 @@
+                 : "activeOrComplete";
+         let goal = await accountCurrentAgentTurn(ctx, mode, event.messages);
+         agentTurnInProgress = false;
++        goalTurnId = undefined;
++        if (event.aborted === true && event.abortSource === "user")
++            stopAgentWake(ctx);
+         blockedThisTurnGoalId = null;
+         completedThisTurnGoalId = null;
+         if (goal?.status === "paused" && !stopHoldLive(ctx) && pausedByStop(ctx, goal.id)) {
+@@ -369,6 +384,7 @@
+     });
+     pi.on("session_abort", async (_event, ctx) => {
+         continuationPending = false;
++        stopAgentWake(ctx);
+         const goal = await readGoal(goalStoreRef(ctx));
+         if (goal?.status !== "active")
+             return;
+@@ -390,6 +406,37 @@
+         goalTicker.stop();
+         monitorContinuation.dispose();
+     });
++    /** zigmini agent isolation todo 17: a user stop of a registered agent's turn holds its wakes until the user speaks again. */
++    function stopAgentWake(ctx) {
++        if (agentGoverned(ctx.sessionManager))
++            pi.appendEntry(AGENT_WAKE_STOP_ENTRY, { at: Date.now() });
++    }
++    /** The user spoke: a registered agent's stop is released and its blocked audit starts again. */
++    function releaseAgentWake(ctx) {
++        if (agentGoverned(ctx.sessionManager) && agentWakeReleaseNeeded(ctx.sessionManager.getBranch()))
++            pi.appendEntry(AGENT_WAKE_RELEASE_ENTRY, { at: Date.now() });
++    }
++    /** This session's scheduled prompts still pending: each is a channel that will start a turn. */
++    async function pendingScheduleChannels(ctx) {
++        const sessionId = ctx.sessionManager.getSessionId();
++        const { jobs } = await listScheduledJobs(scheduleDir(ctx.agentDir));
++        return jobs.filter(({ state, job }) => state === "pending" && job.sessionId === sessionId).map(({ job }) => `scheduled prompt ${job.id}`);
++    }
++    /**
++     * update_goal "blocked" of a registered agent (zigmini agent isolation todo 17): every attempt on an active goal is recorded in the
++     * session, then refused while a resumption channel is live or before the same blocker lasted three goal turns. Undefined allows.
++     */
++    async function agentBlockedRefusal(ctx, reason) {
++        if (!agentGoverned(ctx.sessionManager))
++            return undefined;
++        const goal = await readGoal(goalStoreRef(ctx));
++        if (goal?.status !== "active")
++            return undefined;
++        const channels = [...monitorContinuation.liveWakeSources(), ...(await pendingScheduleChannels(ctx))];
++        const turns = agentGoalBlockedTurns(ctx.sessionManager.getBranch(), goal.id, reason, goalTurnId);
++        pi.appendEntry(AGENT_GOAL_BLOCKED_AUDIT_ENTRY, { goalId: goal.id, reason: agentBlockerKey(reason), ...(goalTurnId === undefined ? {} : { turnId: goalTurnId }), channels });
++        return agentGoalBlockedRefusal(channels, turns);
++    }
+     async function maybePromptResumeStoppedGoal(pi, ctx, sessionStartReason, goal) {
+         if (!isResumeOfStoppedGoal(ctx, sessionStartReason, goal)) {
+             return false;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js
+@@ -53,6 +53,12 @@
+             if (params.status === "complete" && reason !== undefined && reason.length > 0) {
+                 throw new Error("reason must not be provided when status is complete");
+             }
++            // zigmini agent isolation todo 17: a registered agent's blocked audit is enforced, not only described.
++            if (params.status === "blocked") {
++                const refusal = await deps.agentBlockedRefusal?.(ctx, reason);
++                if (refusal !== undefined)
++                    throw new Error(refusal);
++            }
+             if (params.status === "complete") {
+                 const openTasks = openTodoTaskContents(ctx.sessionManager.getBranch());
+                 if (openTasks.length > 0)
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js
+@@ -9,6 +9,7 @@
+ import { recordContinuationDelivered, recordGoalContinuationStopped } from "./store.js";
+ import { goalStoreRef } from "./store-ref.js";
+ import { openTodoTaskContents } from "./todo-gate.js";
++import { AGENT_WAKE_REFUSED_ENTRY, agentWakeAdmission } from "../permission-system/dispatch.js";
+ export const GOAL_STALE_STOP_NOTICE = "Goal auto-continuation stopped because progress is stale. Send a message or run /goal resume to continue.";
+ /**
+  * Statuses that leave a goal stopped without finishing it. A restart is the only
+@@ -35,6 +36,12 @@
+         ctx.noteHeldWake?.("goal");
+         return goal;
+     }
++    // zigmini agent isolation todo 17: a registered agent's continuation needs its current grant, no user stop and no deadline stop.
++    const admission = goal.status === "active" ? agentWakeAdmission(ctx.sessionManager, "goal", goal.id) : undefined;
++    if (admission !== undefined && admission.action !== "allow") {
++        pi.appendEntry(AGENT_WAKE_REFUSED_ENTRY, { source: "goal", id: goal.id, path: options.input.path, action: admission.action, reason: admission.reason });
++        return goal;
++    }
+     const verdict = evaluateGoalContinuation({ goal, ...options.input });
+     if (verdict.kind === "deny")
+         return handleDeniedContinuation(pi, ctx, goal, options.input, verdict.reason);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js
+@@ -1,5 +1,6 @@
+ import { isMechanicalContinuationBlock } from "./continuation-recovery.js";
+ import { readGoal, resetContinuationStreak, updateGoal } from "./store.js";
++import { agentOwnerInput } from "../permission-system/dispatch.js";
+ /** Correlates raw input with admission before changing persisted Goal state. */
+ export class GoalDirectInputLifecycle {
+     #dependencies;
+@@ -20,15 +21,25 @@
+         if (event.source === "extension")
+             return;
+         this.#dependencies.monitor.holdDirectInput(event.inputId);
+-        this.#candidates.set(event.inputId, { goalId: null });
++        const owner = agentOwnerInput(event);
++        this.#candidates.set(event.inputId, { goalId: null, owner });
+         const goal = await readGoal(this.#dependencies.goalStoreRef(ctx));
+-        this.#candidates.set(event.inputId, { goalId: goal?.id ?? null });
++        this.#candidates.set(event.inputId, { goalId: goal?.id ?? null, owner });
+     }
++    /** zigmini agent isolation todo 17: a command (its command_input event, before the command runs) is the owner speaking by the same decision. */
++    onCommandInput(event, ctx) {
++        if (agentOwnerInput(event))
++            this.#dependencies.onUserInput?.(ctx);
++    }
+     async onDisposition(event, ctx) {
+         const candidate = this.#candidates.get(event.inputId);
+         if (candidate === undefined)
+             return;
+         this.#candidates.delete(event.inputId);
++        // zigmini agent isolation todo 17: the owner spoke (its own message, agentOwnerInput); a rejected input, a peer's request or an input of
++        // unknown origin is not.
++        if (event.disposition !== "rejected" && candidate.owner)
++            this.#dependencies.onUserInput?.(ctx);
+         const accepted = event.disposition === "started" || event.disposition === "queued";
+         this.#dependencies.monitor.resolveDirectInput(event.inputId, accepted);
+         if (accepted)
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js
+@@ -12,6 +12,7 @@
+ import { DEFERRED_RETRY_MS, runDueJobs } from "../../../../cli/schedule-runner.js";
+ import { ownRunnerIdentity, removeRunnerLease, writeRunnerLease } from "./runner-lease.js";
+ import { ensureDir, scheduleDir } from "./store.js";
++import { AGENT_WAKE_REFUSED_ENTRY, agentWakeAdmission } from "../permission-system/dispatch.js";
+ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+ const NON_LIVE_MODES = new Set(["print", "json"]);
+ export function createNodeLiveTimer() {
+@@ -58,7 +59,16 @@
+ export function registerLiveDelivery(pi, deps) {
+     let live;
+     let tail = Promise.resolve();
+-    const deliver = async (event) => {
++    const deliver = async (session, event) => {
++        // zigmini agent isolation todo 17: a registered agent's scheduled prompt fires only under its current schedule_prompt grant, with no
++        // user stop and no deadline stop since; before the Hub applied its policy the occurrence waits (a deferral), never runs.
++        const admission = agentWakeAdmission(session.manager, "schedule", event.id);
++        if (admission?.action === "defer")
++            return { ok: false, sessionHeld: true, error: admission.reason };
++        if (admission !== undefined && admission.action !== "allow") {
++            pi.appendEntry(AGENT_WAKE_REFUSED_ENTRY, { source: "schedule", id: event.id, occurrence: event.fireCount, action: admission.action, reason: admission.reason });
++            return { ok: false, error: admission.reason };
++        }
+         pi.sendUserMessage(event.message, { deliverAs: "steer" });
+         return { ok: true };
+     };
+@@ -70,7 +80,7 @@
+             const result = await runDueJobs({
+                 dir: session.dir,
+                 now: deps.now,
+-                deliver,
++                deliver: (event) => deliver(session, event),
+                 owner: ownRunnerIdentity(),
+                 sessionId: session.sessionId,
+                 concurrency: 1,
+@@ -119,6 +129,7 @@
+         const session = {
+             dir,
+             sessionId: ctx.sessionManager.getSessionId(),
++            manager: ctx.sessionManager,
+             timer: deps.timer(),
+             release: await holdLease(dir, deps.now()),
+             notify: (message) => ctx.ui.notify(message, "warning"),
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -4777,12 +4777,12 @@
+      *
+      * @returns the (possibly transformed) input, or `undefined` when a handler consumed it.
+      */
+-    async _runInputHandlers(text, images, source, attribution, streamingBehavior, chainCount) {
++    async _runInputHandlers(text, images, source, attribution, streamingBehavior, chainCount, originalOrigin) {
+         if (!this._extensionRunner.hasHandlers("input")) {
+             return { text, images };
+         }
+         const inputId = `${this.sessionManager.getSessionId()}:${++this._nextInputId}`;
+-        const inputResult = await this._extensionRunner.emitInput(text, images, source, streamingBehavior, inputId, attribution, undefined, chainCount);
++        const inputResult = await this._extensionRunner.emitInput(text, images, source, streamingBehavior, inputId, attribution, undefined, chainCount, originalOrigin);
+         if (inputResult.action === "handled") {
+             await this._emitInputDisposition(inputId, "handled");
+             return undefined;
+@@ -5059,6 +5059,10 @@
+                 const spaceIndex = text.indexOf(" ");
+                 const commandName = spaceIndex === -1 ? text.slice(1) : text.slice(1, spaceIndex);
+                 if (this._extensionRunner.getCommand(commandName)) {
++                    // zigmini agent isolation todo 17: a command runs before any input event, so its input's source and the origin of its
++                    // original-input receipt reach the extensions first (the goal lane: the owner's own command releases a user stop).
++                    await this._extensionRunner.emit({ type: "command_input", command: commandName, source: options?.source ?? "interactive",
++                        ...(options?.originalInput?.origin === undefined ? {} : { originalOrigin: options.originalInput.origin }) });
+                     const handled = await this._tryExecuteExtensionCommand(text);
+                     throwIfCancelled();
+                     if (handled) {
+@@ -5310,7 +5314,7 @@
+             let currentImages = options?.images;
+             if (this._extensionRunner.hasHandlers("input")) {
+                 inputId = `${this.sessionManager.getSessionId()}:${++this._nextInputId}`;
+-                const inputResult = await this._extensionRunner.emitInput(currentText, currentImages, options?.source ?? "interactive", this.isStreaming ? options?.streamingBehavior : undefined, inputId, attributionOf(options), undefined, options?.chainCount);
++                const inputResult = await this._extensionRunner.emitInput(currentText, currentImages, options?.source ?? "interactive", this.isStreaming ? options?.streamingBehavior : undefined, inputId, attributionOf(options), undefined, options?.chainCount, options?.originalInput?.origin);
+                 throwIfCancelled();
+                 if (inputResult.action === "handled") {
+                     await emitInputDisposition("handled");
+@@ -5815,7 +5819,7 @@
+         if (text.startsWith("/")) {
+             this._throwIfExtensionCommand(text);
+         }
+-        const processedInput = await this._runInputHandlers(text, images, options?.source ?? "interactive", attributionOf(options), this.isStreaming ? behavior : undefined, options?.chainCount);
++        const processedInput = await this._runInputHandlers(text, images, options?.source ?? "interactive", attributionOf(options), this.isStreaming ? behavior : undefined, options?.chainCount, options?.originalInput?.origin);
+         if (!processedInput)
+             return "handled";
+         // Expand skill commands and prompt templates
+--- a/@code-yeongyu/senpi/dist/core/extensions/runner.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/runner.js
+@@ -2407,7 +2407,9 @@
+     /** Dispatch only to these extensions (a hand running a hosted loop's user hooks, S33); absent: all. */
+     only, 
+     /** The hop count of a thread call this input arrived as (K8); absent for any other input. */
+-    chainCount) {
++    chainCount, 
++    /** zigmini agent isolation todo 17: the origin of the input's original-input receipt (the gateway's "human" for the owner's own message); absent without one. */
++    originalOrigin) {
+         let currentText = text;
+         let currentImages = images;
+         for (const { ext, handlers } of snapshotEventHandlers(this.extensions, "input")) {
+@@ -2424,6 +2426,7 @@
+                         attribution,
+                         streamingBehavior,
+                         ...(chainCount === undefined ? {} : { chainCount }),
++                        ...(originalOrigin === undefined ? {} : { originalOrigin }),
+                     };
+                     const result = (await handler(event, this.createContext(ext.path)));
+                     if (result?.action === "handled")

@@ -1,0 +1,88 @@
+{
+ "verify": "todo 17 (goal, todo, schedule and the real wake bound to a registered agent's own state), attempt 1, independent adversarial verifier",
+ "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md todo 17",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+ "head": "e475e13dae250abae38ccb8fb017b120b8aa4410 + uncommitted todo 17 (file hashes equal doneclaim.json)",
+ "model": "claude-opus-5-5",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "failure_class": "todo-17 defect: a peer agent's collaboration input counts as the user's own input and releases the owner's Stop of a registered agent",
+ "summary": "The executor's claims reproduce on my own engine build: the executor contract is 4 pass / 6 fail on the pre-fix tree and 10/0 after; the gaps it admitted are closed by my own real-engine runs (revoked create_goal continuation fails first and is refused after; the paused status reached by /goal pause and told apart from blocked, active and complete with the scheduled prompt as its own wake source; a live background child refuses blocked; a real max_runtime deadline stop refuses the scheduled prompt). One todo-17 defect remains, shown through the real Hub: after the owner presses Stop on registered agent B, a request from peer agent A to B writes B's agent-wake-release, and B's next scheduled prompt fires although the owner never spoke to B again. The plan requires the audit to reset on real user input and forbids resumption that ignores a user stop. Gates hold (tsc 0, units 428/0, contracts 82/1 with the 1 failing the same way on the pre-fix tree, rev-7 2/0, plan QA 37/0, mutation 23/23 on a fresh seed, manifest 72/72).",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high",
+   "kind": "todo-17 defect",
+   "title": "A peer agent's collaboration request releases the owner's Stop of a registered agent; the agent's scheduled prompts (and goal continuations) resume without the user",
+   "plan_text": ["What to do: '실제 user input 때 audit를 초기화한다'", "QA-T17-A: '저장된 grant·deadline·사용자 중단을 무시한 무제한 재개를 허용하지 않는다'", "coverage.md F03: '사용자 stop·deadline·stale 제한 유지'"],
+   "evidence": "post.PEER.json and logs/post-peer.log (real Hub, bridge, DecisionService and collaboration ingress over my revision-3 candidate engine with t17): owner Stop of B's running turn (Hub.interrupt sent 'abort'; 1 agent-wake-stop); B's prompt due 45 s later refused agent_wake_stopped_by_user (control); owner -> A 'Q3V17_ASK'; A's zgw_agent_request reached B as the only prompt, tagged collaboration (ZGW_COLLABORATION_INPUT); that input wrote agent-wake-release; B's prompt due at 150 s was delivered. Timeline: user:SETUP, user:HOLD, agent-wake-stop, agent-wake-refused:agent_wake_stopped_by_user, agent-wake-release, user:ZGW_COLLABORATION_INPUT, user:[Scheduled prompt ...]. Owner messages to B after the Stop: none. Pre-fix tree: both prompts delivered (logs/pre-peer-v2b.log).",
+   "cause": "goal/direct-input-lifecycle.js onDisposition (t17 hunk) calls onUserInput for every input whose source is not 'extension'; the Hub sends a peer's request through the same RPC prompt as the owner's message (src/hub.ts:2955). The input is distinguishable at the engine host: an authored peer input carries the activation's inputId bound by the collaboration lifecycle before the prompt (src/hub.ts lifecycle.bind ... activationId) and no originalInput with origin 'human' and no sessionTitlePrompt (src/hub.ts:2882-2893).",
+   "scope": "todo 17 (the release is the t17 mechanism that ends the stop and resets the blocked audit). The same release also resets the blocked audit on peer input (stricter, not a bypass). Whether a peer request may run a turn after an owner Stop at all belongs to collaboration/stop work (todo 18), not this finding.",
+   "fix_hint": "Release only on the owner's own input: e.g. skip the release when the input is bound to a collaboration activation (the bridge knows the binding of the clientInputId), or release only for inputs carrying the owner's original-input receipt."
+  },
+  {
+   "id": "F2",
+   "severity": "info",
+   "kind": "observation outside todo 17 (Hub Stop race)",
+   "title": "An owner Stop pressed before the Hub handled agent_start is a silent no-op",
+   "evidence": "logs/post-peer-run2.log: Stop right after the model request arrived: Hub.interrupt returns at '!rt.running' (src/hub.ts:3037-3040), no abort sent, the turn ended normally, no stop marker, the prompt due during the 'stop' was delivered. Rerun with the Stop after the Hub handled agent_start: abort sent, stop holds (post-peer.log). Pre-existing Hub behaviour; candidate for todo 18 (Stop evidence)."
+  },
+  {
+   "id": "F3",
+   "severity": "low",
+   "kind": "evidence gap closed by this verify",
+   "title": "The executor's admitted gaps",
+   "evidence": "V1 revoked create_goal without a schedule: control continued with the grant; pre-fix continued after revoke; post refused agent_wake_not_granted:no_grant, 0 continuations. V2b paused: /goal pause -> paused, 0 continuations, scheduled prompt delivered as its own source, paused -> blocked refused by the engine, /goal resume -> active, complete. V3 live child: pre-fix accepted blocked while a background task child ran; post refused 'senpi-task can still wake this goal'. V5 real deadline (turn_max_runtime_ms 3000, max_runtime, system abort): pre-fix delivered the scheduled prompt; post refused agent_wake_deadline_stop. post.V17.json, pre.V17.json, logs/pre-contract.log, logs/post-contract.log."
+  },
+  {
+   "id": "F4",
+   "severity": "low",
+   "kind": "call-path list",
+   "title": "The executor's unit list missed test/unit/agent-tool-execution.test.ts",
+   "evidence": "git grep: it imports test/unit/agent-isolation-t07.guards.ts, which applies the candidate manifest. Run here: part of units 428/0 (logs/units.log). agent-code-tools.contract.test.ts stays not run (needs the pinned ast-grep input T10_AST_GREP_SG; uses no goal or schedule tool)."
+  },
+  {
+   "id": "F5",
+   "severity": "low",
+   "kind": "mutation coverage",
+   "title": "Mutation covers only the dispatch.js hunk",
+   "evidence": "test/mutation/agent-isolation-t17.test.ts mutates the 23 relational candidates of the dispatch.js section; the goal/index.js, tool-registration.js, lifecycle-helpers.js, direct-input-lifecycle.js and live-delivery.js wiring is covered by the real-engine contract only (the F1 defect sits in that wiring). Fresh seed 1928007499: 23/23 killed; sentinels 7 of 17 new cases = 41%."
+  },
+  {
+   "id": "C1",
+   "severity": "info",
+   "kind": "out-of-scope carries (decided)",
+   "title": "Loop ticks, out-of-process runner, compiled bundle, todo-owed backstop",
+   "evidence": "Loop schedule_wakeup: only the owner's /loop starts a loop (peer inputs are never native commands: src/hub.ts 'nativeCommand = !authored && ...'), the loop extension holds every tick under a user Stop (loop/index.js stopOrPauseAttributedLoop) and exposes schedule_wakeup only in a live dynamic loop: not a todo-17 defect. Out-of-process `senpi schedule run`: the gateway runs no runner; carry (todo 30). Compiled binary bundle (dist/bundle chunks): the gateway runs the npm install's dist modules (manifest entrypoint dist/cli.js), every POST contract ran the patched modules; carry (todo 30 ship). todo-owed backstop (todo-owed-backstop.js): fires only at a clean, non-aborted turn end with no active goal, at most 2 per chain; bounded, not a wake from idle (code read, not run)."
+  }
+ ],
+ "fix_at_cause": "Yes for the wakes it gates: one admission (dispatch.js agentWakeAdmission) is asked by both engine-started wake paths (goal/lifecycle-helpers.js admitAndQueueGoalContinuation, the only goal-continuation sender besides the session-start/monitor callers that route through it; schedule/live-delivery.js deliver), and one blocked audit (agentBlockedRefusal -> agentGoalBlockedRefusal) is asked by update_goal. Ungoverned sessions return undefined at the first line (externalAuthorities); V7 shows main/work unchanged on the real engine. The release decision (direct-input-lifecycle onUserInput) is the defective part (F1).",
+ "point5_provider_process": "Confirmed not a todo-17 regression: on the pre-fix tree the contract fails at agent-tool-provider-process.contract.test.ts:250 with the same extra main-stream HOST_CAPTURE send in an SDK turn window. Separate processes: PRE 5 pass / 4 fail, POST 2 pass / 8 fail (logs/provider-pre.log, provider-post.log, provider-alt.log alternating PRE/POST 3/3 vs 2/4; plus the POST contract run 0/1). The POST rate is higher in this sample but the difference is not significant (two-sided Fisher exact p = 0.170); t17 sends no message on this path (it reads the branch on user input and sets a turn id).",
+ "manual_qa": "task-17/verify-attempt-1/task-17-manual-qa.md",
+ "per_case": {
+  "executor_contract_pre": "4 pass / 6 fail (logs/pre-contract.log): fail restore, live channel, three turns, user input releases, stopped schedule, stored grant",
+  "executor_contract_post": "10 / 0 (logs/post-contract.log)",
+  "V1_revoked_goal": "pre continued / post refused",
+  "V2_user_stop": "pre delivered / post refused agent_wake_stopped_by_user",
+  "V2b_paused": "pre pass / post pass (engine rule retained; statuses told apart)",
+  "V3_live_child": "pre accepted blocked / post refused live_channel senpi-task",
+  "V5_deadline": "pre delivered / post refused agent_wake_deadline_stop",
+  "V6_other_governed_thread": "pre pass / post pass",
+  "V7_ungoverned": "pre pass / post pass",
+  "PEER_real_hub": "pre: stopped-time prompt delivered, after-peer prompt delivered / post: stopped-time prompt refused, after-peer prompt delivered (F1)"
+ },
+ "gates": {
+  "tsc": "bunx tsc --noEmit (TypeScript 7.0.2) exit 0 on POST; a planted type error exits 1 (logs/tsc-post.log)",
+  "units": "20 call-path files 428 / 0 (logs/units.log)",
+  "contracts": "17 call-path files on the rev-3 candidate: 79 / 4 (logs/contracts.log); the 3 harness-cleanup failures were my cache without the rev-7 engine (omo_under_test_missing), rerun 3/0 with it (logs/rev7.log): 82 / 1, the 1 = provider-process:250 (point 5)",
+  "rev7": "policy-gate + registry on my revision-7 build 2 / 0 (logs/rev7.log)",
+  "plan_qa": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/work-watch.test.ts on the home scratch copy: 37 / 0 (logs/plan-qa.log)",
+  "known_failures": "agent-api, gaps-restart, maintenance, session-resume, attachment-flow, agent-control-native: 11 pass / 19 fail in 1032.5 s; the 19 names equal the executor's merge baseline (merge-known-names.txt) and its final list: 0 new, 0 gone (logs/known-failures.log, logs/known-failure-names.txt). A first run with my rev-3-only cache was stopped (omo_under_test_missing, my setup; logs/known-failures-aborted-wrong-cache.log)",
+  "mutation": "seed 1928007499: 23 candidates, 23 sampled, 23 killed, 0 survivors, 0 equivalent; sentinels 7/17 = 41% (logs/mutation.log, mutation-runs/)",
+  "manifest": "re-derive on my revision-3 build: 13 patches, 72 files, original 72/72, patched 72/72, 0 mismatches, 0 unlisted; manifest sha256 4a74e520...; shipped manifest and compat.json equal HEAD (rederive.json)",
+  "regressions": "ownership contract x3 48/0; task-16 round-5 probe + Hub probe 16/0 (F1, F12, F14, F15, H1-H4); todo 13/14/16 QA inside the contract run: QA-T13/T14 16 pass, T14P 10 pass, T16-H/F/A 16 pass (logs/t16-regress.log, logs/contracts.log)",
+  "scan": "temp-index (copy of the worktree index + intent-to-add of every untracked file, no objects written, real index unchanged) ~/.bun/bin/zigmini scan <worktree> --scope tracked: 14120 files (14095 tracked + 25 untracked incl. this evidence), exit 0, SECURITY_SCAN_SUMMARY status complete, total 0 (logs/scan-tracked.log); re-run after the last evidence write, result in the report. Default scope: exit 2 status incomplete scan_execution_failed = bug 468, recorded only (logs/scan-default.log)"
+ },
+ "environment": "every heavy command: heavy.sh (df -k ~ >= 28 GiB, lowest seen 107.3 GiB; fseventsd before and after each run) -> env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<own build> ZGW_CONTRACT_ENGINE_CACHE=<own cache> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test|mutation -- perl alarm, foreground. fseventsd: RSS 6.1-11.1 MB, CPU at most 52% in a sample, never two high samples in a row. During-run sampling was partial: a wrapper bug wrote the periodic samples of all runs to one file (6 samples) and manual samples were added during the known-failure run (logs/fsev.txt).",
+ "cleanup": {"worlds": "every probe and contract world reported processesLeft 0 (V17_CLEANUP / *_CLEANUP lines)", "processes_left": 0, "removed": ["~/Developer/zigmini-gateway-wt/.v17-post-<id> (15245 files)", "~/Developer/zigmini-gateway-wt/.v17-pre-<id> (15242 files)", "$TMPDIR/zgw-contract-Q9RtCK (left by my stopped known-failure run; it referenced my scratch path)", "$TMPDIR/v17-root (engine builds, read clone, logs, scripts) after the final scan"], "not_removed": "$TMPDIR entries of the same minutes whose files do not reference my paths (zgw-inbox-server-*, host-selector-*, zgw-adapters-*, zgw-t09-*, ...): ownership unproven, another task's test run was active", "shared_engine_folder": "read only: 63344 files, digest 002aa45f... before and after (logs/shared-hash.txt)", "zigmini_home": "names only, data/ and heavy-slots/ not read: new entries under cache/node-compile-cache (the profile sets NODE_COMPILE_CACHE there; inferred: my non-isolated bun calls and the concurrent task) and git-guard/state/pass (inferred: git commands); logs/gateway.log and bridge.log belong to the production gateway. Not deleted."}
+}

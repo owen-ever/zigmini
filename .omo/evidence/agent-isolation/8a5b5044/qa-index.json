@@ -4985,6 +4985,116 @@
    "id": "verify-16:F15",
    "scenario": "QA-T16-A a file from before the change (no record) is refused as unrecorded and a rotation retires it without opening it; a forged file gains no identity",
    "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-5/H.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-todo/H+F",
+   "scenario": "todo init/done on the agent's own branch; open todo refuses goal complete",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-create_goal/H+A",
+   "scenario": "create_goal on the agent's own goal store; another session's goal out of reach",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-update_goal/F",
+   "scenario": "blocked refused with a live channel and before 3 goal turns; complete refused with an open todo",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/F.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-get_goal/H+A",
+   "scenario": "get_goal shows only the agent's own goal; prose registers nothing",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/A.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-schedule_prompt/H+F+A",
+   "scenario": "one exact wake; cancelled never fires; refused after a user stop, after revocation; deferred until the Hub's bind",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/F.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tool-schedule_wakeup/LIMIT",
+   "scenario": "not gated: only a user's /loop starts a dynamic loop (risk in doneclaim.json)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/doneclaim.json"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/skills-engine:F01..F06",
+   "scenario": "goal registration, todo state, continuation admission, persistence across restart, blocked enforcement, catalog is not authority",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/A.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/tools-permissions:B-A10",
+   "scenario": "own session state and schedule only; current authority re-checked when a schedule fires",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/A.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-1",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17)",
+   "qaCommand": "bun test test/contract/agent-goal-wake.contract.test.ts; bun test test/unit/agent-isolation-t17.test.ts; plan QA (agent-tool-engine contract + work-watch unit); bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "QA-T17/roles-runtime:RR-11",
+   "scenario": "status (active, blocked, complete) and wake source (user, goal-continuation, scheduled prompt) kept apart",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-2",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17 attempt 2)",
+   "qaCommand": "bun test test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-goal-wake.contract.test.ts; bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "verify-17:F1",
+   "scenario": "QA-T17-A owner Stop through the real Hub: a peer agent's request neither releases the stop nor lets the next scheduled prompt fire; the owner's own message does",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-2/F1.md"
+  },
+  {
+   "task": 17,
+   "attempt": "e2-2",
+   "worktreeHead": "e475e13dae250abae38ccb8fb017b120b8aa4410 (uncommitted todo 17 attempt 2)",
+   "qaCommand": "bun test test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-goal-wake.contract.test.ts; bun test test/mutation/agent-isolation-t17.test.ts",
+   "candidateEngine": "E2 5.1.79 revision 3 build 5.1.79-zgw.3 (own temp root) + candidate t02..t14, t16, t17",
+   "id": "verify-17:F1-audit",
+   "scenario": "QA-T17-F blocked audit: a peer-shaped input keeps the count (2 of 3), the owner's message restarts it (1 of 3)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-2/F1.md"
   }
  ]
 }

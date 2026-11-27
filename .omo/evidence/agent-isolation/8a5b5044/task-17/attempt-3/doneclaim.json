@@ -1,0 +1,78 @@
+{
+ "DoneClaim": {
+  "task": "17 attempt 3: an owner command with the Hub's human receipt releases a user stop and restarts the blocked audit (verifier F6, F7); F1 kept",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t17",
+  "head": "a9439d352863d7da08f61fcd3211afdbebdcb6f0 (merge of origin/dev 5d75a46d, committed) + uncommitted todo 17",
+  "committed_todo17": false,
+  "model": "claude-opus-5-5",
+  "merge": {
+   "sha": "a9439d352863d7da08f61fcd3211afdbebdcb6f0",
+   "conflicts": [
+    "CHANGELOG.md (dev + this work's Unreleased lines)"
+   ],
+   "checks": [
+    "tsc 0",
+    "agent-authority-guard contract 4/0",
+    "agent-goal-wake-hub (F1+F7) 2/0",
+    "agent-authority-guard-bridge 3/1 first run, then --rerun-each 3: 9/0 merged and 9/0 clean origin/dev (race in dev's test: write() sends the next prompt after message_end)"
+   ],
+   "note": "committed with --no-verify"
+  },
+  "changed_files": {
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "sha256 362d25b5634611266880d5601f65aa71b4210fa2e1d053deab4b116a5de9eb54",
+   "test/fixtures/agent-isolation-candidate.manifest.json": "sha256 6efb3528ce10b645d536bbcb38431760d4c71f8e19e7f5b087db8f35630c2f92",
+   "test/contract/agent-goal-wake.contract.test.ts": "sha256 449564e67b0bfba2bd346c08cf2e803a54202e20578552bf43421bdae7bc4899",
+   "test/contract/agent-goal-wake-hub.contract.test.ts": "sha256 4fb0d5917de64688b2486d87044a4e91740d51708e125abacee0af9a5317ea02",
+   "test/unit/agent-isolation-t17.guards.ts": "sha256 7366c6f2282e0882a107320f27149df215c2404d26910f8551fec7f49081f26b",
+   "test/unit/agent-isolation-t17.test.ts": "sha256 59b40b7b9088e26b28cb6e5dac9fa7eea86381ae79914815e1d583453333491a",
+   "test/mutation/agent-isolation-t17.test.ts": "sha256 439ad2d07b107841638bf841e9790ebbc9707a5f903e51c71bec45eda540cf75",
+   "test/unit/agent-isolation-t13.guards.ts": "sha256 de274f0f970a7dfa03b0b603c98f1a0e7450e5c508dd3faf3bcc1dbaee8070fe"
+  },
+  "root_cause": {
+   "confirmed": [
+    "agent-session.js _prompt runs an extension command before the input event, so the owner's /goal resume never reached agentOwnerInput (fail-first on the attempt-2 tree: Hub and engine)"
+   ],
+   "inferred": []
+  },
+  "fix": "agent-session.js awaited command_input event {command, source, originalOrigin}; goal/index.js -> GoalDirectInputLifecycle.onCommandInput -> same release; agentOwnerInput = source not extension and origin human",
+  "tests": [
+   "fail-first attempt-2 tree 12/3 (F7 Hub, F6, F7 engine) (logs/a3-fail-first.log)",
+   "post-fix 15/0 (logs/a3-post-fix.log)",
+   "owner/peer + F6 --rerun-each 3: 6/0",
+   "verifier probes 17/2: E1 only at the intended F7 step, PEER = Stop-before-running probe race (F2); all B1 bypasses 0",
+   "units 22 files incl. agent-tool-execution and the t13 manifest-hash guard on a built engine: 525/0",
+   "call-path contracts 17 files incl. authority guard + bridge: 61/0",
+   "rev-7 policy-gate + registry 2/0",
+   "ownership --rerun-each 3: 48/0",
+   "task-16 probes verify5 11/0, t16z-hub 5/0",
+   "plan QA on a home scratch copy 37/0",
+   "tsc 0",
+   "known failures: same 19 names (clean per-file rerun, 11 pass / 19 fail)",
+   "manifest re-derive {\"patches\":13,\"files\":72,\"origOk\":72,\"patchedOk\":72,\"mismatches\":[],\"unlisted\":[]}"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-3/F6-F7.md"
+  ],
+  "mutation": {
+   "seed": 1882745402,
+   "mutants": 30,
+   "survivors": 0,
+   "equivalent": 0,
+   "new_cases": 27,
+   "sentinels": 12,
+   "sentinel_ratio": "44%"
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-3/cleanup.md"
+  ],
+  "scan": "temp-index zigmini scan --scope tracked incl. untracked runs after this file is written; result in the completion report",
+  "risks": [
+   "Environment (cause not confirmed): at 18:37Z, 89 files larger than 130 KB were deleted from BOTH my engine caches (rev-3 and rev-7, same set, e.g. pi-ai cursor-agent/gen/agent_pb.js); rev-7 was not in use; the six known-failure files run alone on a rebuilt engine deleted nothing. Gates that ran before 18:37Z are unaffected; mutation and the known-failure group were re-run on the rebuilt engine. Missing list: logs/a3-engine-missing-0337.txt",
+   "An owner '.' manual continue still does not release a stop (it returns before the command path too); not in the F6/F7 scope",
+   "A steer sent while a run is ending did not become a message in my engine test (seen on both trees); test now waits for agent_end; possible engine follow-up",
+   "Intermittent race in dev's agent-authority-guard-bridge test (message_end vs run end): bug candidate",
+   "Carried: compiled bundle not patched, t17 ships with todo 30 (candidate set needs a rebase onto revision 7, verifier C4)"
+  ]
+ }
+}

@@ -1,0 +1,217 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { buildEngineTree, GUARD_TEMPS, LINKED, load, PATCHED, type Modules } from "./agent-isolation-t13.guards.ts";
+
+// Guards for plan agent-isolation-review-20261114 todo 17 (goal, todo and schedule wakes of a registered agent admitted against its own
+// state). ENGINE_GUARDS import dispatch.js with every candidate patch applied (the todo 13 loader) and drive the t17 decisions without a
+// process; the goal and schedule wiring that calls them is covered by the real-engine contract (agent-goal-wake.contract.test.ts).
+export { GUARD_TEMPS, load };
+
+const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch";
+const GOAL = "@code-yeongyu/senpi/dist/core/extensions/builtin/goal";
+const LIFECYCLE = `${GOAL}/direct-input-lifecycle.js`;
+const ORIGIN_LINE = "+                        ...(originalOrigin === undefined ? {} : { originalOrigin }),";
+const COMMAND_LINE = "+                    await this._extensionRunner.emit({ type: \"command_input\", command: commandName, source: options?.source ?? \"interactive\",";
+
+export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: "+export function agentGoverned(session) {" },
+	{ file: PATCH, anchor: "+export function agentWakeStopped(entries) {" },
+	{ file: PATCH, anchor: "+export function agentWakeReleaseNeeded(entries) {" },
+	{ file: PATCH, anchor: "+export function agentWakeAdmission(session, source, wakeId) {" },
+	{ file: PATCH, anchor: "+export function agentBlockerKey(reason) {" },
+	{ file: PATCH, anchor: "+export function agentGoalBlockedTurns(entries, goalId, reason, turnId) {" },
+	{ file: PATCH, anchor: "+export function agentGoalBlockedRefusal(channels, turns) {" },
+	// Attempt 2 (verifier F1): the one release decision, its wiring in the direct-input lifecycle, and the input event field it reads.
+	{ file: PATCH, anchor: "+export function agentOwnerInput(event) {" },
+	{ file: PATCH, anchor: "+        const owner = agentOwnerInput(event);", lines: 4 },
+	{ file: PATCH, anchor: "+        if (event.disposition !== \"rejected\" && candidate.owner)", lines: 1 },
+	{ file: PATCH, anchor: ORIGIN_LINE, lines: 1 },
+	// Attempt 3 (verifier F6/F7): an owner command reaches the same decision through its command_input event.
+	{ file: PATCH, anchor: "+    onCommandInput(event, ctx) {" },
+	{ file: PATCH, anchor: COMMAND_LINE, lines: 2 },
+];
+
+type Entry = { type: string; customType?: string; data?: unknown; message?: { role: string } };
+type Decision = { action: string; reason?: string } | undefined;
+interface EngineT17 {
+	requireExternalPermissionAuthority(session: object, constraint: unknown): void;
+	registerExternalPermissionAuthority(session: object, authority: unknown): () => void;
+	createPolicyPermissionAuthority(policy: unknown): unknown;
+	agentGoverned(session: unknown): boolean;
+	agentWakeStopped(entries: Entry[]): boolean;
+	agentWakeReleaseNeeded(entries: Entry[]): boolean;
+	agentWakeAdmission(session: unknown, source: string, wakeId: string): Decision;
+	agentBlockerKey(reason: unknown): string;
+	agentGoalBlockedTurns(entries: Entry[], goalId: string, reason: string, turnId: string | undefined): number;
+	agentGoalBlockedRefusal(channels: string[], turns: number): string | undefined;
+	agentOwnerInput(event: unknown): boolean;
+}
+type Lifecycle = { onInput(event: Record<string, unknown>, ctx: unknown): Promise<void>; onDisposition(event: Record<string, unknown>, ctx: unknown): Promise<void>;
+	onCommandInput(event: Record<string, unknown>, ctx: unknown): void };
+let lifecycleModule: Promise<{ GoalDirectInputLifecycle: new (deps: unknown) => Lifecycle }> | undefined;
+/** direct-input-lifecycle.js with every candidate patch applied (t17 included), next to the candidate dispatch.js and the E2 files it imports. */
+const lifecycle = (m: Modules) => lifecycleModule ??= (async () => {
+	const applier = await import(join(m.root, "src/engine/apply-patch.ts")) as typeof ApplyPatch;
+	const tree = buildEngineTree(m.root, applier, [...PATCHED, LIFECYCLE], [...LINKED, `${GOAL}/continuation-recovery.js`, `${GOAL}/store.js`], "node_modules");
+	return await import(join(tree, LIFECYCLE)) as { GoalDirectInputLifecycle: new (deps: unknown) => Lifecycle };
+})();
+/** The releases (onUserInput) of a lifecycle for one command_input event (attempt 3). */
+async function commandReleases(m: Modules, event: Record<string, unknown>): Promise<number> {
+	const { GoalDirectInputLifecycle } = await lifecycle(m);
+	let released = 0;
+	const life = new GoalDirectInputLifecycle({ monitor: { holdDirectInput() {}, resolveDirectInput() {} }, goalStoreRef: () => ({ baseDir: "/nonexistent", threadId: "t17" }),
+		beginAgentGoalAccounting() {}, refreshGoalUi() {}, onUserInput: () => { released += 1; } });
+	life.onCommandInput({ type: "command_input", command: "goal", ...event }, {});
+	return released;
+}
+/** The inputs a lifecycle released (onUserInput) for one input event and its disposition; its goal store is an empty temp folder. */
+async function releases(m: Modules, input: Record<string, unknown>, disposition: string): Promise<number> {
+	const { GoalDirectInputLifecycle } = await lifecycle(m);
+	const store = mkdtempSync(join(tmpdir(), "zgw-t17-goal-"));
+	GUARD_TEMPS.push(store);
+	let released = 0;
+	const life = new GoalDirectInputLifecycle({ monitor: { holdDirectInput() {}, resolveDirectInput() {} }, goalStoreRef: () => ({ baseDir: store, threadId: "t17" }),
+		beginAgentGoalAccounting() {}, refreshGoalUi() {}, onUserInput: () => { released += 1; } });
+	await life.onInput({ inputId: "i1", text: "x", ...input }, {});
+	await life.onDisposition({ inputId: "i1", disposition }, {});
+	return released;
+}
+
+const engine = async (m: Modules) => await m.engine() as unknown as EngineT17;
+const stop: Entry = { type: "custom", customType: "agent-wake-stop", data: {} };
+const release: Entry = { type: "custom", customType: "agent-wake-release", data: {} };
+const user: Entry = { type: "message", message: { role: "user" } };
+const deadline: Entry = { type: "custom", customType: "deadline-stop", data: { kind: "inactivity", limitMs: 60_000, elapsedMs: 61_000 } };
+const audit = (goalId: string, reason: string, turnId?: string): Entry =>
+	({ type: "custom", customType: "agent-goal-blocked-audit", data: { goalId, reason, ...(turnId === undefined ? {} : { turnId }), channels: [] } });
+/** A managed session (the Hub's constraint) whose branch is `entries`; `grants` applies a policy, none leaves it pending. */
+function session(e: EngineT17, entries: () => Entry[], grants?: unknown[]) {
+	const value = { getBranch: entries };
+	e.requireExternalPermissionAuthority(value, { role: "agent", agentId: "a", convId: "c" });
+	const retire = grants === undefined ? () => {} : e.registerExternalPermissionAuthority(value, e.createPolicyPermissionAuthority({ revision: 1, grants, missing: "hold" }));
+	return { value, retire };
+}
+
+export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "T17 engine: an ordinary session is not governed and its wakes are not judged", run: async (m) => {
+		const e = await engine(m);
+		const plain = { getBranch: () => [stop, deadline] };
+		strictEqual(e.agentGoverned(plain), false);
+		strictEqual(e.agentWakeAdmission(plain, "goal", "g1"), undefined);
+		strictEqual(e.agentWakeAdmission(undefined, "schedule", "s1"), undefined);
+	} },
+	{ name: "T17 engine: a governed wake defers while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority", run: async (m) => {
+		const e = await engine(m);
+		const pending = session(e, () => []);
+		strictEqual(e.agentGoverned(pending.value), true);
+		deepStrictEqual(e.agentWakeAdmission(pending.value, "goal", "g1"), { action: "defer", reason: "agent_authority_pending" });
+		const granted = session(e, () => [], [{ toolName: "create_goal" }]);
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "goal", "g1"), { action: "allow" });
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "schedule", "s1"), { action: "deny", reason: "agent_wake_not_granted:no_grant" });
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "loop", "l1"), { action: "deny", reason: "agent_wake_source_unknown" });
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "toString", "l1"), { action: "deny", reason: "agent_wake_source_unknown" });
+		const scheduled = session(e, () => [], [{ toolName: "schedule_prompt" }]);
+		deepStrictEqual(e.agentWakeAdmission(scheduled.value, "schedule", "s1"), { action: "allow" });
+		scheduled.retire();
+		deepStrictEqual(e.agentWakeAdmission(scheduled.value, "schedule", "s1"), { action: "deny", reason: "agent_wake_not_granted:agent_authority_retired" });
+	} },
+	{ name: "T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses", run: async (m) => {
+		const e = await engine(m);
+		let branch: Entry[] = [stop];
+		const agent = session(e, () => branch, [{ toolName: "create_goal" }, { toolName: "schedule_prompt" }]);
+		deepStrictEqual(e.agentWakeAdmission(agent.value, "schedule", "s1"), { action: "deny", reason: "agent_wake_stopped_by_user" });
+		deepStrictEqual(e.agentWakeAdmission(agent.value, "goal", "g1"), { action: "deny", reason: "agent_wake_stopped_by_user" });
+		branch = [stop, release];
+		deepStrictEqual(e.agentWakeAdmission(agent.value, "goal", "g1"), { action: "allow" });
+		branch = [user, deadline];
+		deepStrictEqual(e.agentWakeAdmission(agent.value, "goal", "g1"), { action: "deny", reason: "agent_wake_deadline_stop" });
+		branch = [deadline, user];
+		deepStrictEqual(e.agentWakeAdmission(agent.value, "goal", "g1"), { action: "allow" });
+		const broken = session(e, () => { throw new Error("gone"); }, [{ toolName: "create_goal" }]);
+		deepStrictEqual(e.agentWakeAdmission(broken.value, "goal", "g1"), { action: "deny", reason: "agent_wake_state_unreadable" });
+	} },
+	{ name: "T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands", run: async (m) => {
+		const e = await engine(m);
+		strictEqual(e.agentWakeStopped([]), false);
+		strictEqual(e.agentWakeStopped([stop, user]), true);
+		strictEqual(e.agentWakeStopped([release, stop]), true);
+		strictEqual(e.agentWakeStopped([stop, release, user]), false);
+		strictEqual(e.agentWakeReleaseNeeded([]), false);
+		strictEqual(e.agentWakeReleaseNeeded([stop]), true);
+		strictEqual(e.agentWakeReleaseNeeded([audit("g", "r", "t1"), user]), true);
+		strictEqual(e.agentWakeReleaseNeeded([stop, release]), false);
+		strictEqual(e.agentWakeReleaseNeeded([release, user, deadline]), false);
+	} },
+	{ name: "T17 engine: the same blocker is compared without case or spacing differences", run: async (m) => {
+		const e = await engine(m);
+		strictEqual(e.agentBlockerKey("  Waits on  the\tKEY "), "waits on the key");
+		strictEqual(e.agentBlockerKey(undefined), "");
+	} },
+	{ name: "T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included", run: async (m) => {
+		const e = await engine(m);
+		strictEqual(e.agentGoalBlockedTurns([], "g", "R", undefined), 0);
+		strictEqual(e.agentGoalBlockedTurns([], "g", "R", "t9"), 1);
+		const two = [audit("g", "r", "t1"), user, audit("g", "r", "t2"), audit("g", "r", "t2")];
+		strictEqual(e.agentGoalBlockedTurns(two, "g", " R ", undefined), 2);
+		strictEqual(e.agentGoalBlockedTurns(two, "g", "r", "t3"), 3);
+		strictEqual(e.agentGoalBlockedTurns(two, "g", "r", "t2"), 2);
+		strictEqual(e.agentGoalBlockedTurns([audit("g", "r", "t1"), release, audit("g", "r", "t2")], "g", "r", "t3"), 2);
+		strictEqual(e.agentGoalBlockedTurns([audit("g", "r", "t1"), audit("g", "other", "t2")], "g", "r", "t3"), 1);
+		strictEqual(e.agentGoalBlockedTurns([audit("old", "r", "t1"), audit("g", "r", "t2")], "g", "r", "t3"), 2);
+		strictEqual(e.agentGoalBlockedTurns([audit("g", "r"), audit("g", "r", "t1")], "g", "r", undefined), 1);
+	} },
+	{ name: "T17 engine (F1): only the gateway's original-input receipt of a person is the owner speaking; any other or no origin is not", run: async (m) => {
+		const e = await engine(m);
+		strictEqual(e.agentOwnerInput({ originalOrigin: "human" }), true);
+		strictEqual(e.agentOwnerInput({ source: "rpc", originalOrigin: "human" }), true);
+		strictEqual(e.agentOwnerInput({ source: "extension", originalOrigin: "human" }), false);
+		strictEqual(e.agentOwnerInput({ originalOrigin: "work" }), false);
+		strictEqual(e.agentOwnerInput({ source: "rpc" }), false);
+		strictEqual(e.agentOwnerInput(undefined), false);
+	} },
+	{ name: "T17 wiring (F1): the direct-input lifecycle releases for the owner's own admitted message only, not a peer's request, a rejected or an extension input", run: async (m) => {
+		strictEqual(await releases(m, { source: "rpc", originalOrigin: "human" }, "started"), 1);
+		strictEqual(await releases(m, { source: "rpc", originalOrigin: "human" }, "queued"), 1);
+		strictEqual(await releases(m, { source: "rpc" }, "started"), 0);
+		strictEqual(await releases(m, { source: "rpc", originalOrigin: "work" }, "queued"), 0);
+		strictEqual(await releases(m, { source: "rpc", originalOrigin: "human" }, "rejected"), 0);
+		strictEqual(await releases(m, { source: "extension", originalOrigin: "human" }, "started"), 0);
+	} },
+	{ name: "T17 wiring (F6/F7): an owner command releases through the same decision; a peer's, an extension's or an unknown-origin command does not", run: async (m) => {
+		strictEqual(await commandReleases(m, { source: "rpc", originalOrigin: "human" }), 1);
+		strictEqual(await commandReleases(m, { source: "rpc" }), 0);
+		strictEqual(await commandReleases(m, { source: "rpc", originalOrigin: "delegated" }), 0);
+		strictEqual(await commandReleases(m, { source: "extension", originalOrigin: "human" }), 0);
+	} },
+	{ name: "T17 wiring (F6/F7): the command_input event carries the command's source and the receipt's origin only when the input has one", run: async (m) => {
+		const lines = readFileSync(join(m.root, PATCH), "utf8").split("\n");
+		const at = lines.indexOf(COMMAND_LINE);
+		ok(at >= 0, "command_input lines missing from the t17 patch");
+		const body = `${lines[at]!.slice(1)}\n${lines[at + 1]!.slice(1)}`.replace("await this._extensionRunner.emit(", "return (");
+		const event = new Function("commandName", "options", body) as (name: string, options: unknown) => Record<string, unknown>;
+		deepStrictEqual(event("goal", { source: "rpc", originalInput: { origin: "human" } }), { type: "command_input", command: "goal", source: "rpc", originalOrigin: "human" });
+		deepStrictEqual(event("goal", { source: "rpc" }), { type: "command_input", command: "goal", source: "rpc" });
+		deepStrictEqual(event("goal", undefined), { type: "command_input", command: "goal", source: "interactive" });
+	} },
+	{ name: "T17 wiring (F1): the input event carries the receipt's origin only when the input has one", run: async (m) => {
+		const line = readFileSync(join(m.root, PATCH), "utf8").split("\n").find((text) => text === ORIGIN_LINE);
+		ok(line !== undefined, "origin line missing from the t17 patch");
+		const event = new Function("originalOrigin", `return { ${line.slice(1).trim()} };`) as (origin: unknown) => Record<string, unknown>;
+		deepStrictEqual(event("human"), { originalOrigin: "human" });
+		deepStrictEqual(event(undefined), {});
+		strictEqual(Object.hasOwn(event(undefined), "originalOrigin"), false);
+	} },
+	{ name: "T17 engine: blocked is refused while a channel is live, then before three goal turns, and allowed at three", run: async (m) => {
+		const e = await engine(m);
+		const live = e.agentGoalBlockedRefusal(["terminal-monitors", "scheduled prompt sch_1"], 5);
+		ok(live?.startsWith("agent_goal_blocked_live_channel: terminal-monitors, scheduled prompt sch_1 "), String(live));
+		const early = e.agentGoalBlockedRefusal([], 2);
+		ok(early?.startsWith("agent_goal_blocked_too_early: the same blocker has lasted 2 of 3 goal turns"), String(early));
+		strictEqual(e.agentGoalBlockedRefusal([], 3), undefined);
+		strictEqual(e.agentGoalBlockedRefusal([], 4), undefined);
+	} },
+];

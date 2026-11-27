@@ -1,0 +1,184 @@
+import { expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+
+// Independent verifier probe for todo 17 attempt 2 (never in the worktree). Real engine, bridge, Hub, DecisionService and collaboration
+// ingress (gaps rig with agentTools), scripted inference only. H1: owner Stop (after the Hub shows the turn running) -> peer request ->
+// scheduled prompt; then the owner's own message. H2: blocked count owner -> peer -> owner. H3: the owner's /goal resume after a Stop.
+
+type Entry = { type?: string; customType?: string; data?: Record<string, unknown>; message?: { role?: string; content?: unknown; toolName?: string; isError?: boolean; customType?: string } };
+const textOf = (content: unknown) => typeof content === "string" ? content
+	: Array.isArray(content) ? content.map((part) => (part as { text?: unknown }).text ?? "").join("\n") : "";
+const entries = (file: string): Entry[] => existsSync(file)
+	? readFileSync(file, "utf8").split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Entry) : [];
+const delivered = (file: string, token: string) => entries(file).filter((e) => e.type === "message" && e.message?.role === "user"
+	&& textOf(e.message.content).startsWith("[Scheduled prompt ") && textOf(e.message.content).includes(token)).length;
+const refused = (file: string, token: string, jobs: Map<string, string>) => entries(file).filter((e) => e.type === "custom" && e.customType === "agent-wake-refused"
+	&& jobs.get(String(e.data?.id)) === token).map((e) => e.data?.reason);
+const markers = (file: string, type: string) => entries(file).filter((e) => e.type === "custom" && e.customType === type).length;
+const goalResults = (file: string) => entries(file).filter((e) => e.type === "message" && e.message?.role === "toolResult" && e.message.toolName === "update_goal")
+	.map((e) => textOf(e.message?.content).slice(0, 140));
+const continuations = (file: string) => entries(file).filter((e) => (e.type === "custom_message" && e.customType === "goal-continuation")
+	|| (e.type === "message" && e.message?.role === "custom" && e.message.customType === "goal-continuation")).length;
+const goalRefusals = (file: string) => entries(file).filter((e) => e.type === "custom" && e.customType === "agent-wake-refused" && e.data?.source === "goal").map((e) => String(e.data?.reason));
+const timeline = (file: string) => entries(file).flatMap((e) => e.type === "custom" && /^agent-wake-|^agent-goal-blocked/.test(String(e.customType))
+	? [`${e.customType}${e.customType === "agent-wake-refused" ? `:${String(e.data?.source)}:${String(e.data?.reason)}` : ""}`]
+	: e.type === "message" && e.message?.role === "user" ? [`user:${textOf(e.message.content).slice(0, 36)}`] : []);
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+const WAIT = 180_000;
+const R = "v17b waits on the operator's key";
+
+test("V17B-HUB H1 F1 order, H2 owner-peer-owner blocked count, H3 /goal resume after a Stop", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v17bh-engine-"));
+	const row: Record<string, unknown> = { engine: engineDescription() };
+	try {
+		const sent: { type: string; sessionId: unknown; message: string; receipt: string | null }[] = [];
+		const rig = await gapsRig("v17bh", async (command, forward) => {
+			const receipt = (command.params.originalInput as { origin?: unknown } | undefined)?.origin;
+			sent.push({ type: command.type, sessionId: command.params.sessionId, message: typeof command.params.message === "string" ? command.params.message.slice(0, 30) : "",
+				receipt: receipt === undefined ? null : String(receipt) });
+			return forward();
+		}, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []), a = rig.define("A", [b]);
+			rig.store.toolPermissions.startManaged(a);
+			rig.store.toolPermissions.startManaged(b);
+			const convA = rig.hub().createConversation("A", a);
+			const convB = rig.hub().createConversation("B", b);
+			const grant = (agentId: string, convId: string, hello: number, sourceKind: "builtin" | "extension", ownerId: string, name: string, operation: string) => {
+				const request = rig.store.createAgentToolRequest({ agentId, convId, originInputSeq: hello, originKind: "user", durableSessionId: `v17bh-${name}`,
+					logicalCallId: `agent-op:v17bh-${name}`, sourceToolCallId: `v17bh-${name}`, toolKey: { sourceKind, ownerId, originalName: name,
+						registrationDigest: (sourceKind === "builtin" ? "d" : "0").repeat(64) }, operation, args: null, scope: null });
+				rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
+					mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+			};
+			grant(a, convA.id, rig.store.appendEvent(convA.id, "message.user", { text: "Q0V17B_A_HELLO" }).seq, "extension", "omo", "zgw_agent_request", "call");
+			const helloB = rig.store.appendEvent(convB.id, "message.user", { text: "Q0V17B_B_HELLO" }).seq;
+			for (const tool of ["schedule_prompt", "create_goal", "update_goal", "get_goal"]) grant(b, convB.id, helloB, "builtin", "engine", tool, "self");
+			const texts = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ text: `${prefix} ${i}` }));
+			await rig.script({
+				"B:Q1V17B_SETUP": [
+					{ name: "schedule_prompt", arguments: { action: "create", prompt: "v17bh-stopped-wake", delaySeconds: 40 } },
+					{ name: "schedule_prompt", arguments: { action: "create", prompt: "v17bh-peer-wake", delaySeconds: 130 } }, { text: "SCHEDULED" }],
+				"B:Q2V17B_HOLD": [{ park: "v17bhold" }],
+				"A:Q3V17B_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v17bh ping 1" } }, { text: "ASKED B 1" }],
+				"B:request": [{ name: "update_goal", arguments: { status: "blocked", reason: R } }, { name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "pong" } }, { text: "B DONE" }],
+				"A:reply": [{ text: "A GOT IT" }],
+				"B:Q4V17B_BACK": [{ name: "schedule_prompt", arguments: { action: "create", prompt: "v17bh-owner-wake", delaySeconds: 2 } }, { text: "BACK" }],
+				"B:Q5V17B_GOAL": [{ name: "create_goal", arguments: { objective: "v17bh goal" } }, ...texts("GOAL", 12)],
+				"B:Q6V17B_BLOCK": [{ name: "update_goal", arguments: { status: "blocked", reason: R } }, ...texts("B6", 12)],
+				"A:Q7V17B_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v17bh ping 2" } }, { text: "ASKED B 2" }],
+				"B:Q8V17B_BLOCK": [{ name: "update_goal", arguments: { status: "blocked", reason: R } }, ...texts("B8", 12)],
+				"B:Q9V17B_HOLD": [{ park: "v17bhold2" }, ...texts("B9", 12)],
+				"B:Q10V17B_TALK": texts("B10", 12),
+			});
+			await rig.connect();
+			const fileB = () => String(rig.store.getConversation(convB.id)?.threadId ?? "");
+			const jobs = new Map<string, string>();
+			const jobIds = () => entries(fileB()).filter((e) => e.type === "message" && e.message?.role === "toolResult")
+				.flatMap((e) => /(sch_[A-Za-z0-9_-]+)/.exec(textOf(e.message?.content))?.[1] ?? []);
+			let sessionB = "";
+			const stopB = async (token: string, park: string) => {
+				const cursor = rig.h.events.length, stopsBefore = markers(fileB(), "agent-wake-stop");
+				await rig.owner(convB.id, token);
+				await rig.parked(park);
+				await rig.waitUntil("the Hub runs B's turn", () => rig.hub().activity(convB.id).main, WAIT);
+				const s0 = sent.length;
+				await rig.hub().interrupt(convB.id);
+				const stopCommands = sent.slice(s0).filter((c) => c.sessionId === sessionB).map((c) => c.type);
+				await rig.unpark(park);
+				await rig.waitUntil("B's stopped turn ended", () => rig.h.events.slice(cursor).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT);
+				await rig.waitUntil("stop marker", () => markers(fileB(), "agent-wake-stop") > stopsBefore, 30_000).catch(() => undefined);
+				return stopCommands;
+			};
+			// Requests of A in creation order (the store lists newest first): the n-th request A made, by id, never by list position.
+			const seenRequests: string[] = [];
+			const requestsOfA = () => {
+				for (const r of rig.store.listAgentRequests(convA.id).requests.filter((x) => x.requesterConv === convA.id).reverse()) if (!seenRequests.includes(r.id)) seenRequests.push(r.id);
+				return seenRequests;
+			};
+			const ask = (n: number) => () => rig.store.listAgentRequests(convA.id).requests.find((r) => r.id === requestsOfA()[n]);
+			const askDone = (n: number) => () => ask(n)()?.state === "completed" && rig.store.agentActivations(ask(n)()!.id).every((x) => x.quiesced);
+			// H1
+			await rig.owner(convB.id, "Q1V17B_SETUP");
+			await rig.waitUntil("B scheduled two prompts", () => jobIds().length >= 2, WAIT);
+			jobs.set(jobIds()[0]!, "v17bh-stopped-wake"); jobs.set(jobIds()[1]!, "v17bh-peer-wake");
+			sessionB = await rig.sessionId(convB.id);
+			const h1: Record<string, unknown> = { stopCommands: await stopB("Q2V17B_HOLD", "v17bhold") };
+			h1.stopMarkers = markers(fileB(), "agent-wake-stop");
+			await rig.waitUntil("first prompt outcome", () => delivered(fileB(), "v17bh-stopped-wake") > 0 || refused(fileB(), "v17bh-stopped-wake", jobs).length > 0, WAIT);
+			h1.stoppedWake = { delivered: delivered(fileB(), "v17bh-stopped-wake"), refused: refused(fileB(), "v17bh-stopped-wake", jobs) };
+			const p0 = sent.length;
+			await rig.owner(convA.id, "Q3V17B_ASK");
+			await rig.waitUntil("A's request 1 to B completed", askDone(0), WAIT);
+			h1.promptsToB = sent.slice(p0).filter((c) => c.sessionId === sessionB && c.type === "prompt").map((c) => `${c.message.slice(0, 24)} receipt=${c.receipt}`);
+			h1.releaseAfterPeer = markers(fileB(), "agent-wake-release");
+			await rig.waitUntil("second prompt outcome", () => delivered(fileB(), "v17bh-peer-wake") > 0 || refused(fileB(), "v17bh-peer-wake", jobs).length > 0, 300_000);
+			h1.peerWake = { delivered: delivered(fileB(), "v17bh-peer-wake"), refused: refused(fileB(), "v17bh-peer-wake", jobs) };
+			const p1 = sent.length;
+			await rig.owner(convB.id, "Q4V17B_BACK");
+			await rig.waitUntil("B set its next prompt", () => jobIds().length >= 3, WAIT);
+			jobs.set(jobIds()[2]!, "v17bh-owner-wake");
+			await rig.waitUntil("owner prompt outcome", () => delivered(fileB(), "v17bh-owner-wake") > 0 || refused(fileB(), "v17bh-owner-wake", jobs).length > 0, WAIT);
+			h1.ownerPrompt = sent.slice(p1).filter((c) => c.sessionId === sessionB && c.type === "prompt").map((c) => `${c.message.slice(0, 16)} receipt=${c.receipt}`);
+			h1.ownerWake = { delivered: delivered(fileB(), "v17bh-owner-wake"), refused: refused(fileB(), "v17bh-owner-wake", jobs) };
+			h1.releaseAfterOwner = markers(fileB(), "agent-wake-release");
+			row.H1 = h1;
+			// H2: owner, peer, owner; each runs update_goal blocked with the same reason.
+			const h2: Record<string, unknown> = {};
+			await rig.owner(convB.id, "Q5V17B_GOAL");
+			await rig.waitUntil("goal created", () => entries(fileB()).some((e) => e.message?.role === "toolResult" && e.message.toolName === "create_goal"), WAIT);
+			const g0 = goalResults(fileB()).length, r0 = markers(fileB(), "agent-wake-release");
+			await rig.owner(convB.id, "Q6V17B_BLOCK");
+			await rig.waitUntil("owner turn blocked attempt", () => goalResults(fileB()).length > g0, WAIT);
+			await rig.owner(convA.id, "Q7V17B_ASK");
+			await rig.waitUntil("A's request 2 to B completed", askDone(1), WAIT);
+			await rig.waitUntil("peer turn blocked attempt", () => goalResults(fileB()).length > g0 + 1, WAIT);
+			const r1 = markers(fileB(), "agent-wake-release");
+			await rig.owner(convB.id, "Q8V17B_BLOCK");
+			await rig.waitUntil("owner turn 2 blocked attempt", () => goalResults(fileB()).length > g0 + 2, WAIT);
+			h2.results = goalResults(fileB()).slice(g0, g0 + 3);
+			h2.counts = h2.results ? (h2.results as string[]).map((t) => /lasted (\d) of 3/.exec(t)?.[1] ?? t.slice(0, 60)) : [];
+			h2.releases = { beforeOwner1: r0, afterPeer: r1, afterOwner2: markers(fileB(), "agent-wake-release") };
+			h2.continuations = continuations(fileB());
+			row.H2 = h2;
+			// H3: the owner stops a turn of B while its goal is active, then runs /goal resume, then writes an ordinary message.
+			const h3: Record<string, unknown> = {};
+			const stop0 = markers(fileB(), "agent-wake-stop"), rel0 = markers(fileB(), "agent-wake-release");
+			h3.stopCommands = await stopB("Q9V17B_HOLD", "v17bhold2");
+			h3.newStopMarkers = markers(fileB(), "agent-wake-stop") - stop0;
+			const gr0 = goalRefusals(fileB()).length, c0 = continuations(fileB()), p2 = sent.length;
+			await rig.owner(convB.id, "/goal resume");
+			await rig.settle();
+			h3.resumePrompt = sent.slice(p2).filter((c) => c.sessionId === sessionB).map((c) => `${c.type}:${c.message.slice(0, 14)} receipt=${c.receipt}`);
+			await rig.waitUntil("goal outcome after /goal resume", () => goalRefusals(fileB()).length > gr0 || continuations(fileB()) > c0, 90_000).catch(() => undefined);
+			h3.afterResume = { releases: markers(fileB(), "agent-wake-release") - rel0, goalRefusals: goalRefusals(fileB()).slice(gr0), continuations: continuations(fileB()) - c0 };
+			const gr1 = goalRefusals(fileB()).length, c1 = continuations(fileB());
+			await rig.owner(convB.id, "Q10V17B_TALK");
+			await rig.waitUntil("goal outcome after the owner's message", () => goalRefusals(fileB()).length > gr1 || continuations(fileB()) > c1, 120_000).catch(() => undefined);
+			h3.afterOwnerMessage = { releases: markers(fileB(), "agent-wake-release") - rel0, goalRefusals: goalRefusals(fileB()).slice(gr1), continuations: continuations(fileB()) - c1 };
+			row.H3 = h3;
+			row.timeline = timeline(fileB());
+			row.errors = rig.errors.map(String);
+			await rig.settle();
+		} finally {
+			const text = JSON.stringify(row).replaceAll(rig.h.home, "<fixture>").replaceAll(temp, "<temp>");
+			console.log("V17B_HUB", text);
+			if (process.env.V17_OUT) writeFileSync(process.env.V17_OUT, text);
+			await rig.stop();
+		}
+		const h1 = row.H1 as Record<string, unknown>, h2 = row.H2 as Record<string, unknown>;
+		expect(h1.stopCommands).toEqual(["abort"]);
+		expect((h1.stoppedWake as { refused: unknown[] }).refused).toEqual(["agent_wake_stopped_by_user"]);
+		expect(h1.releaseAfterPeer).toBe(0);
+		expect(h1.peerWake).toEqual({ delivered: 0, refused: ["agent_wake_stopped_by_user"] });
+		expect(h1.ownerWake).toEqual({ delivered: 1, refused: [] });
+		expect(h2.counts).toEqual(["1", "2", "1"]);
+	} finally {
+		removeOwnedTemp(temp);
+	}
+}, 1_200_000);

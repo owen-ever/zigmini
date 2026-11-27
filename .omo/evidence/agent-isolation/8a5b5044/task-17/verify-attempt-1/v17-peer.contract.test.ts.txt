@@ -1,0 +1,112 @@
+import { expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+
+// Independent verifier probe for todo 17 (never in the worktree). Real engine, bridge, Hub, DecisionService and collaboration ingress
+// (test/fixtures/agent-collaboration-gaps-rig.ts with agentTools), scripted inference only. Question: does a peer agent's collaboration
+// message release the owner's Stop of a registered agent, so that the agent's scheduled prompt fires again without the user speaking?
+
+type Entry = { type?: string; customType?: string; data?: Record<string, unknown>; message?: { role?: string; content?: unknown } };
+const textOf = (content: unknown) => typeof content === "string" ? content
+	: Array.isArray(content) ? content.map((part) => (part as { text?: unknown }).text ?? "").join("\n") : "";
+const entries = (file: string): Entry[] => existsSync(file)
+	? readFileSync(file, "utf8").split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Entry) : [];
+const delivered = (file: string, token: string) => entries(file).filter((e) => e.type === "message" && e.message?.role === "user"
+	&& textOf(e.message.content).startsWith("[Scheduled prompt ") && textOf(e.message.content).includes(token)).length;
+const refused = (file: string, token: string, jobs: Map<string, string>) => entries(file).filter((e) => e.type === "custom" && e.customType === "agent-wake-refused"
+	&& jobs.get(String(e.data?.id)) === token).map((e) => e.data?.reason);
+/** The order of the session's user inputs and wake markers (kind only, no text but the first 40 characters of user input). */
+const timeline = (file: string) => entries(file).flatMap((e) => e.type === "custom" && /^agent-wake-|^agent-goal-blocked/.test(String(e.customType))
+	? [`${e.customType}${e.customType === "agent-wake-refused" ? `:${String(e.data?.reason)}` : ""}`]
+	: e.type === "message" && e.message?.role === "user" ? [`user:${textOf(e.message.content).slice(0, 40)}`] : []);
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+
+test("PEER: after the owner stops registered agent B, a peer agent's request to B does not release B's scheduled prompts", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v17p-engine-"));
+	try {
+		const rig = await gapsRig("v17p", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		const row: Record<string, unknown> = { case: "PEER", engine: engineDescription() };
+		try {
+			const b = rig.define("B", []), a = rig.define("A", [b]);
+			rig.store.toolPermissions.startManaged(a);
+			rig.store.toolPermissions.startManaged(b);
+			const convA = rig.hub().createConversation("A", a);
+			const convB = rig.hub().createConversation("B", b);
+			const grant = (agentId: string, convId: string, hello: number, sourceKind: "builtin" | "extension", ownerId: string, name: string, operation: string) => {
+				const request = rig.store.createAgentToolRequest({ agentId, convId, originInputSeq: hello, originKind: "user", durableSessionId: `v17p-${name}`,
+					logicalCallId: `agent-op:v17p-${name}`, sourceToolCallId: `v17p-${name}`, toolKey: { sourceKind, ownerId, originalName: name,
+						registrationDigest: (sourceKind === "builtin" ? "d" : "0").repeat(64) }, operation, args: null, scope: null });
+				rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
+					mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+			};
+			grant(a, convA.id, rig.store.appendEvent(convA.id, "message.user", { text: "Q0V17_A_HELLO" }).seq, "extension", "omo", "zgw_agent_request", "call");
+			grant(b, convB.id, rig.store.appendEvent(convB.id, "message.user", { text: "Q0V17_B_HELLO" }).seq, "builtin", "engine", "schedule_prompt", "self");
+			await rig.script({
+				"B:Q1V17_SETUP": [
+					{ name: "schedule_prompt", arguments: { action: "create", prompt: "v17p-stopped-wake", delaySeconds: 45 } },
+					{ name: "schedule_prompt", arguments: { action: "create", prompt: "v17p-peer-wake", delaySeconds: 150 } },
+					{ text: "SCHEDULED" }],
+				"B:Q2V17_HOLD": [{ park: "v17hold" }],
+				"A:Q3V17_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v17p ping" } }, { text: "ASKED B" }],
+				"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "v17p pong" } }, { text: "B DONE" }],
+				"A:reply": [{ text: "A GOT IT" }],
+			});
+			await rig.connect();
+			// The owner talks to B: B sets two scheduled prompts.
+			await rig.owner(convB.id, "Q1V17_SETUP");
+			const fileB = () => String(rig.store.getConversation(convB.id)?.threadId ?? "");
+			const jobs = new Map<string, string>();
+			await rig.waitUntil("B scheduled two prompts", () => {
+				jobs.clear();
+				const ids = entries(fileB()).filter((e) => e.type === "message" && e.message?.role === "toolResult")
+					.flatMap((e) => /(sch_[A-Za-z0-9_-]+)/.exec(textOf(e.message?.content))?.[1] ?? []);
+				// In the order B made them: the first is the 45 s prompt, the second the 150 s prompt.
+				if (ids[0]) jobs.set(ids[0], "v17p-stopped-wake");
+				if (ids[1]) jobs.set(ids[1], "v17p-peer-wake");
+				return jobs.size === 2;
+			}, 120000);
+			row.jobs = [...jobs.values()];
+			// The owner starts a turn of B and presses Stop while it runs (the Hub's own interrupt).
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.owner(convB.id, "Q2V17_HOLD");
+			await rig.parked("v17hold");
+			await rig.hub().interrupt(convB.id);
+			await rig.unpark("v17hold");
+			await rig.waitUntil("B's stopped turn ended", () => rig.h.events.some((e) => e.type === "agent_end" && e.sessionId === sessionB
+				&& (e as { aborted?: unknown }).aborted === true), 120000);
+			row.stopMarkers = entries(fileB()).filter((e) => e.customType === "agent-wake-stop").length;
+			// Control: the first scheduled prompt comes due while B is stopped.
+			await rig.waitUntil("first prompt outcome", () => delivered(fileB(), "v17p-stopped-wake") > 0 || refused(fileB(), "v17p-stopped-wake", jobs).length > 0, 120000);
+			row.stoppedWake = { delivered: delivered(fileB(), "v17p-stopped-wake"), refused: refused(fileB(), "v17p-stopped-wake", jobs) };
+			// The peer: the owner talks to A (not to B); A asks B through the collaboration route; B runs that request.
+			const promptsBefore = rig.prompts.length;
+			await rig.owner(convA.id, "Q3V17_ASK");
+			const ask = () => rig.store.listAgentRequests(convA.id).requests.find((r) => r.requesterConv === convA.id);
+			await rig.waitUntil("A's request to B completed", () => ask()?.state === "completed"
+				&& rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), 180000);
+			row.promptsToB = rig.prompts.slice(promptsBefore).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner");
+			row.releaseMarkers = entries(fileB()).filter((e) => e.customType === "agent-wake-release").length;
+			// The second scheduled prompt comes due after the peer's request; the user has not spoken to B since the Stop.
+			await rig.waitUntil("second prompt outcome", () => delivered(fileB(), "v17p-peer-wake") > 0 || refused(fileB(), "v17p-peer-wake", jobs).length > 0, 240000);
+			row.peerWake = { delivered: delivered(fileB(), "v17p-peer-wake"), refused: refused(fileB(), "v17p-peer-wake", jobs) };
+			row.timeline = timeline(fileB());
+			row.ownerMessagesToBAfterStop = rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "message.user").map((e) => String((e.data as { text?: unknown }).text ?? "").slice(0, 30));
+			row.errors = rig.errors.map(String);
+			await rig.settle();
+		} finally {
+			console.log("V17_PEER", JSON.stringify(row).replaceAll(rig.h.home, "<fixture>"));
+			if (process.env.V17_OUT) writeFileSync(process.env.V17_OUT, JSON.stringify(row, null, 1).replaceAll(rig.h.home, "<fixture>"));
+			await rig.stop();
+		}
+		expect(row.stopMarkers).toBe(1);
+		expect((row.stoppedWake as { refused: unknown[] }).refused).toEqual(["agent_wake_stopped_by_user"]);
+		expect(row.promptsToB).toEqual(["collaboration"]);
+		expect((row.peerWake as { delivered: number }).delivered).toBe(0);
+	} finally {
+		removeOwnedTemp(temp);
+	}
+}, 900000);
