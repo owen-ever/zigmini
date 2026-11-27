@@ -970,8 +970,11 @@
   1. 게이트웨이를 고르거나 앱을 켜면 `AppModel.activate()`와 `init`이 화면을 `Screen.Loading`으로 두고 `refresh()`를 부릅니다(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:471`, `:624`, `:636-645`, origin/dev `61a89523`).
   2. `refresh()`의 `statusRetrying()`(`AppModel.kt:670-682`)은 연결 실패마다 알림만 쓰고 `POLL_MS` 뒤에 다시 묻습니다. 실패로는 이 고리를 빠져나가지 않으므로 화면이 `Screen.Loading`에 그대로 있습니다. 실패가 `onPairingStatus`에 닿지 않게 한 것은 버그 51(기기 등록 정보 보존)의 수정입니다.
   3. `Screen.Loading` 화면은 "게이트웨이 확인 중…" 글자만 그립니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:316`). 알림, 게이트웨이 목록, 다시 시도 버튼이 없습니다. 게이트웨이 목록은 채팅 화면에서만 열립니다.
+  4. 채팅 중에는 WebSocket이 실패 원인을 버리고 HTTP 401 여부만 넘깁니다(`android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt:509-529`). 그래서 화면은 이유 없이 "다시 연결 중"만 보입니다(`Screens.kt:836`).
+- **재현(확인됨):** 수정 전 코드에서 새 시험 `GatewayUnreachableTest` 11건이 모두 `Loading`에 남아 실패했고, WebSocket 실패 4건은 연결 불가 제목이 없어 실패했습니다(`.omo/evidence/bug464-app-unreachable-ad9fe476/before.txt`, `before-websocket.txt`).
 - **영향 범위:** 연결할 수 없는 게이트웨이를 고른 모든 경우입니다. 앱을 다시 켜도 같은 게이트웨이를 다시 고르므로 계속 멈춥니다.
-- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 중.
+- **수정(작업 `ad9fe476`):** 연결 실패를 원인별로 나눕니다(`GatewayFailure.kt`). 기기 오프라인, 주소 찾기 실패(DNS), 이 네트워크에서 닿지 않음(Tailscale 꺼짐·LAN 이탈 포함), 연결 거부(게이트웨이 꺼짐), 응답 시간 초과, 보안 연결 실패(TLS·인증서), HTTP 오류 코드(5xx·Cloudflare 포함), 읽을 수 없는 응답, 채팅 연결 시작 실패(WebSocket 핸드셰이크), 연결 끊김, 인증 거절(401·403·4401)입니다. 실패가 확인되면 "이 게이트웨이에 연결할 수 없어요" 화면(`ui/UnreachableGateway.kt`)에 이유, 저장된 게이트웨이 목록(기존 `StatusGatewayList` → `selectGateway`), 다시 시도를 보입니다. 인증 거절이면 다시 등록 버튼도 보입니다. 백그라운드 재시도는 그대로이고, 연결되면 채팅으로 돌아갑니다. 연결 오류로는 기기 등록 정보를 지우지 않습니다(버그 51 유지). 앱은 Tailscale 상태를 직접 확인하지 않으므로 Tailscale 꺼짐은 "이 네트워크에서 게이트웨이에 연결할 수 없어요"로 보입니다. 시험: `GatewayUnreachableTest`, `GatewayUnreachableScreenTest`, `GatewayFailureMutationTest`(변이 감시 5건, 새 시험 23건 중 21.7%). 증거: `.omo/evidence/bug464-app-unreachable-ad9fe476/`(폰·태블릿, 영어·한국어 화면).
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(origin/dev `61a89523`).
 
 ### 465. 웹에서 언어가 영어이면 작업 카드의 "Waiting for child tasks" 상태 글자가 카드 밖으로 나감
