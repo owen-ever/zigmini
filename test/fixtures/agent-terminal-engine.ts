@@ -12,14 +12,14 @@
  */
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
 import type { Socket } from "node:net";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { Store } from "../../src/store.ts";
-import { AgentToolBindings, AgentToolInternalApi } from "../../src/hub.ts";
+import { admitAgentSessionIdentity, AgentToolBindings, AgentToolInternalApi, claimAgentSessionIdentity } from "../../src/hub.ts";
 import { boundEngineCommand, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type EngineBinding, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
 import { BRIDGE_EXTENSIONS, buildEngineClone, managedAgentContext, OWNER } from "./agent-tool-engine.ts";
 import { definition } from "./agent-control.ts";
@@ -69,7 +69,11 @@ export function processesNaming(marker: string): number[] {
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
 export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>) => Response | Promise<Response>; readonly extraModels?: readonly string[];
-	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>> } = {}) {
+	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>;
+	/** Todo 16: the engine's thread tools use this host as their shared host (OMO_RPC_SOCKET); without it they find none. */
+	readonly threadHost?: boolean;
+	/** Todo 16: the fixture client offers moving its sessions (session_relocation) and answers the host's requests itself (send). */
+	readonly relocation?: boolean } = {}) {
 	// A short root: the engine's Unix socket path must stay under 104 bytes.
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t13-")));
 	const dirs = { home: join(temp, "home"), agentDir: join(temp, "agent"), sessions: join(temp, "sessions"), ext: join(temp, "ext"), tmp: join(temp, "tmp"),
@@ -116,7 +120,7 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 
 	const events = new EventEmitter();
 	const frames: Frame[] = [];
-	let host: { proc: ReturnType<typeof Bun.spawn>; socket: Socket; failure: Promise<never>; drained: Promise<unknown> } | undefined;
+	let host: { proc: ReturnType<typeof Bun.spawn>; socket: Socket; failure: Promise<never>; drained: Promise<unknown>; socketPath: string } | undefined;
 	let sequence = 0;
 
 	const bounded = <T>(promise: Promise<T>, label: string): Promise<T> => {
@@ -153,7 +157,7 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 				OMO_CODING_AGENT_DIR: dirs.agentDir, SENPI_CODING_AGENT_DIR: dirs.agentDir, OMO_OFFLINE: "1", SENPI_OFFLINE: "1",
 				ZIGMINI_HOME: dirs.runtime, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}`, ZGW_OMO_BIN: join(engineRoot, "node_modules/.bin/omo"),
 				// Bug 450: the bridge executor in this engine trashes each launch root through the tests' trash stand-in into this temp root.
-				...testTrashEnv(join(temp, "trash")), ...options.env },
+				...testTrashEnv(join(temp, "trash")), ...(options.threadHost ? { OMO_RPC_SOCKET: socketPath } : {}), ...options.env },
 		});
 		const failure = Promise.withResolvers<never>();
 		void failure.promise.catch(() => {});
@@ -184,9 +188,9 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 				events.emit("frame", frame);
 			}
 		});
-		host = { proc, socket, failure: failure.promise, drained };
+		host = { proc, socket, failure: failure.promise, drained, socketPath };
 		// The Hub's handshake (src/omo/client.ts): extension events (zgw.agent_exec among them) reach the client only after this declaration.
-		await command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
+		await command("set_client_info", { width: 100, capabilities: ["question", "extension_events", ...(options.relocation ? ["session_relocation"] : [])] });
 	}
 	/**
 	 * Stop the host as a restart does: SIGTERM, then (bounded) SIGKILL of anything of this world's engine left. The session files and the
@@ -211,14 +215,23 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 	}
 
 	/** open_session of a registered agent's session in its knowledge folder (the Hub's trusted context), or of an ordinary session. */
-	async function open(input: { readonly managed: boolean; readonly sessionPath?: string }): Promise<string> {
+	/** `beforeOpen` (todo 16 F14 race): runs after the Hub's identity choice and before the engine reads the open. */
+	async function open(input: { readonly managed: boolean; readonly sessionPath?: string; readonly beforeOpen?: () => void }): Promise<string> {
 		const sessionPath = input.sessionPath ?? join(dirs.sessions, `t13-${randomUUID()}.jsonl`);
+		// Todo 16 (F14): a managed agent's new file gets the identity the Hub chose and recorded before the open (src/hub.ts openSession).
+		const chosen = input.managed && !existsSync(sessionPath) ? claimAgentSessionIdentity(store!, conversationOf(sessionPath), sessionPath) : undefined;
+		input.beforeOpen?.();
 		const opened = await command("open_session", { cwd: input.managed ? knowledge : dirs.work, kind: "interactive", permissionPreset: "full-access", sessionPath,
-			...(input.managed ? { context: managedAgentContext(agentId, convId) } : {}) });
+			...(chosen === undefined ? {} : { durableSessionId: chosen }), ...(input.managed ? { context: managedAgentContext(agentId, convId) } : {}) });
 		const sessionId = String(opened.sessionId);
+		lastOpen.set(sessionId, sessionPath);
 		await command("set_model", { sessionId, provider: "openai", modelId: MODEL.id });
 		return sessionId;
 	}
+	/** Todo 16 (F1c): the path the latest open of each handle asked for (the Hub's own path, not the file of a live session the engine attached). */
+	const lastOpen = new Map<string, string>();
+	/** The fixture's conversation of a session file (the Hub keeps one session file per conversation, chosen when it creates it). */
+	const conversationOf = (sessionFile: string) => `t16-conv:${sessionFile}`;
 	/** The session's own durable id and file (its session manager), which the Hub's bind names. */
 	const identity = async (sessionId: string) => {
 		const found = await command("extension_request", { sessionId, name: "t13.identity", data: {} }) as { durableSessionId?: unknown; sessionFile?: unknown };
@@ -227,8 +240,21 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 	};
 	const sessionCommand = (sessionId: string) => (type: string, params: Record<string, unknown>) => command(type, { sessionId, ...params });
 	/** The Hub's open of the managed session: a new incarnation's bind, the secret handed to agent-control, then the policy push with rebind. */
-	async function bind(sessionId: string): Promise<{ readonly binding: EngineBinding; readonly pushed: SessionPolicyOutcome }> {
-		const { durableSessionId, sessionFile } = await identity(sessionId);
+	/**
+	 * `recorded` (todo 16 F1b, engine side): bind with this durable id, the gateway's record, instead of checking the file first; the engine's
+	 * bind (agent-tool-permissions zgw.agent_tool_bind) must refuse it when the file's own id differs.
+	 */
+	async function bind(sessionId: string, recorded?: string): Promise<{ readonly binding: EngineBinding; readonly pushed: SessionPolicyOutcome }> {
+		const found = await identity(sessionId);
+		const sessionFile = found.sessionFile, durableSessionId = recorded ?? found.durableSessionId;
+		// Todo 16 (F1b/F1c/F14): the Hub's identity admission before the bind (src/hub.ts ensureSession): the file must be the recorded one
+		// with the recorded id; a refused file is closed and bound to nothing.
+		const openedPath = lastOpen.get(sessionId) ?? sessionFile;
+		const refusal = recorded === undefined ? admitAgentSessionIdentity(store!, conversationOf(openedPath), openedPath, durableSessionId) : null;
+		if (refusal !== null) {
+			await command("close_session", { sessionId });
+			throw new Error(refusal);
+		}
 		const issued = bindings.bind({ role: "agent", agentId, convId, convEpoch: 1, lifecycleEpoch: store!.toolPermissions.policyGrants(agentId).view.lifecycleEpoch,
 			sessionPath: sessionFile, durableSessionId }, () => true);
 		await command("extension_request", { sessionId, name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
@@ -242,14 +268,35 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		return pushSessionPolicy({ ledger: store!.toolPermissions, engine: engineCommands(boundEngineCommand(sessionCommand(sessionId), binding)) },
 			{ agentId, durableSessionId: binding.durableSessionId });
 	}
+	/**
+	 * Todo 16: the engine's own `omo thread <args> --json` CLI on this world (the operator's binding commands), with the host's environment and
+	 * the running host as its thread host. Returns the parsed JSON result; throws on a non-zero exit.
+	 */
+	async function cli(args: readonly string[]): Promise<Record<string, unknown>> {
+		if (!host) throw new Error("terminal_engine_not_running");
+		const proc = Bun.spawn([process.execPath, join(engineRoot, "node_modules/omo-ai/bin/omo.js"), "thread", ...args, "--json"], {
+			cwd: temp, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+			env: { PATH: process.env.PATH, HOME: dirs.home, TMPDIR: dirs.tmp, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1", OMO_CODING_AGENT_DIR: dirs.agentDir,
+				SENPI_CODING_AGENT_DIR: dirs.agentDir, OMO_OFFLINE: "1", SENPI_OFFLINE: "1", OMO_RPC_SOCKET: host.socketPath },
+		});
+		const [code, out, err] = await bounded(Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]), `cli ${args[0]}`);
+		if (code !== 0) throw new Error(`terminal_engine_cli:${args[0]}:${code}:${(out + err).replaceAll(temp, "<world>").slice(-600)}`);
+		return JSON.parse(out) as Record<string, unknown>;
+	}
+	/** Todo 16: one raw frame to the host (a host_response to a request the host sent this client). */
+	function send(frame: Frame): void {
+		if (!host) throw new Error("terminal_engine_not_running");
+		host.socket.write(`${JSON.stringify(frame)}\n`);
+	}
 	const exec = async (sessionId: string, name: string, args: Record<string, unknown>): Promise<Exec> =>
 		await command("extension_request", { sessionId, name: "t13.exec", data: { name, args } }) as unknown as Exec;
 	/** The owner's inbox allow of one held call per tool (the Store's real card and answer), as agent-tool-policy-gate.contract.test.ts grants. */
-	function grant(tools: readonly (readonly [string, readonly string[]])[]): void {
+	/** `resources`: the scope the owner approves (todo 16: a relocation destination); none by default. */
+	function grant(tools: readonly (readonly [string, readonly string[]])[], resources?: readonly string[]): void {
 		for (const [toolName, operations] of tools) {
 			const request = store!.createAgentToolRequest({ agentId, convId, originInputSeq: 1, originKind: "user", durableSessionId: "durable-t13",
 				logicalCallId: `seed-${toolName}`, sourceToolCallId: `seed-${toolName}`, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: toolName,
-					registrationDigest: "d".repeat(64) }, operation: operations[0]!, args: { name: toolName }, scope: null });
+					registrationDigest: "d".repeat(64) }, operation: operations[0]!, args: { name: toolName }, scope: resources === undefined ? null : { resources: [...resources] } });
 			store!.answerAgentToolDecision(request.decisionId, { expectedRevision: store!.getDecision(request.decisionId)!.revision, submissionId: randomUUID(), mode: "answer",
 				response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
 		}
@@ -272,6 +319,6 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		return { processesLeft: left.length };
 	}
 
-	return { temp, dirs, knowledge, engineRoot, frames, get store() { return store!; }, startHost, stopHost, open, identity, bind, push, exec, grant, revoke, command, waitFrame, dispose };
+	return { temp, dirs, knowledge, engineRoot, frames, get store() { return store!; }, startHost, stopHost, open, identity, bind, push, exec, grant, revoke, command, send, cli, waitFrame, dispose };
 }
 export type TerminalWorld = Awaited<ReturnType<typeof startTerminalWorld>>;

@@ -1,0 +1,11 @@
+# Todo 16 attempt 4: A
+
+Worktree ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16, branch feat/agent-isolation-8a5b5044-w3-t16, HEAD fb53d08f75565ca46205047868cc39a9834823d3, uncommitted: 18 files changed, 566 insertions(+), 108 deletions(-); status 6 ??   18 M (src/store.ts is back to HEAD).
+Engine: own clone (cp -cR of the shared folder's stock 5.1.79; shared folder 91/91 with the revision-1 manifest before and after, 0 entries newer than my marker), built by bun test/fixtures/contract-engine.ts to 5.1.79-zgw.3, verified 91/91 revision 3. Own ZGW_CONTRACT_ENGINE_CACHE (bug 449); no ZGW_OMO_BIN. t16 patch and candidate manifest unchanged in attempt 4. Every command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$TMPDIR/t16d-CUOABW/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t16d-CUOABW/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <seconds> <cmd>, foreground, df -k ~ >= 28 GiB and fseventsd RSS checked first (one pause at 27.5 GiB, resumed by main at 35 GiB).
+
+- F1c: Z2 (thread id at a never-opened path), Z3 (copy of X at a new path), a pre-placed file at a path the Hub never created, the retired file after a rotation: refused, 0 leaks, nothing recorded.
+- F12: Z8 (ungoverned copy of B first) and Z4 (refused copy of X first) leave the genuine files binding.
+- Still held (contract and probes): F1 appended forge, F1b's four forms, F2 self close/archive refused in and out of turn, F3 settled reads, F5 sentinels, F7 bindings and handoff, F10 (close/archive read only `thread`), engine-side bind mismatch.
+- Residual (inferred, not run): a file written at the conversation's path between the Hub's existence check and the engine's open would be recorded as created (a narrow race needing write access at that instant).
+- Upgrade note (inferred): a registered agent's existing file with no ledger row (no completed history read before this change) is refused until the conversation gets a new file.
+- Not changed (F13 follow-up): the mirror's owned_session path still accepts target aliases (no production caller).

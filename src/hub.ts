@@ -398,6 +398,8 @@ interface WorkWake {
 
 interface ConvRuntime {
 	sessionId: string | null;
+	/** Todo 16 (F15): the file whose open this gateway refused for its identity; a rotation retires it without opening it again. */
+	identityRefused?: string;
 	/** Creation controls for this native session, never inferred from a later definition or model equality. */
 	modelOrigin: ModelOrigin;
 	opening: Promise<OpenResult> | null;
@@ -2222,7 +2224,20 @@ export class Hub {
 		rt.finishRotation = latch.resolve;
 		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
 		try {
-			const { sessionId } = await this.ensureSession(conv, true);
+			// Todo 16 (F15): a managed agent's file the gateway has no identity record for (a file from before the check) is never opened;
+			// the rotation starts a new file for the conversation instead, which gets its own identity at its first open.
+			if (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);
+			let opened: OpenResult;
+			try {
+				opened = await this.ensureSession(conv, true);
+			} catch (error) {
+				// A refused file was closed again by its open and is not opened twice: start the new file the same way.
+				if (error instanceof Error && (error.message === AGENT_SESSION_IDENTITY_MISMATCH || error.message === AGENT_SESSION_IDENTITY_UNRECORDED)) {
+					return this.retireRefusedAgentFile(convId, reason, from);
+				}
+				throw error;
+			}
+			const { sessionId } = opened;
 			const readiness = await this.requireOmo().command<{
 				version?: number;
 				status?: string;
@@ -2368,6 +2383,33 @@ export class Hub {
 		if (sessionId) void this.stopAbandonedSession(sessionId);
 		if (this.store.pendingMainUsers(convId).length > 0) void this.recover();
 		void this.notifyWorkUpdates(convId);
+	}
+
+	/** BC1: whether the Hub governs this conversation's session with policies (a registered agent's, with agent tools on). */
+	private managedAgent(conv: ConversationInfo): boolean {
+		return conv.agentId !== null && conv.agentId !== undefined && this.options.agentTools !== undefined;
+	}
+
+	/** Todo 16 (F15): whether the conversation is a managed agent's whose current file exists but has no identity record of the gateway. */
+	private unrecordedAgentFile(conv: ConversationInfo): boolean {
+		if (!this.managedAgent(conv) || !conv.threadId?.startsWith("/") || !existsSync(conv.threadId)) return false;
+		return this.store.getLedger(conv.id)?.sessionPath !== conv.threadId;
+	}
+
+	/**
+	 * Todo 16 (F15): retires a managed agent's refused file without opening it (as openFreshSession retires a session without asking
+	 * it): the conversation moves to a new file, which gets the identity the gateway chooses at its first open. The refused file stays
+	 * on disk and gains no identity; the handoff carries the recent exchange from the gateway's own events.
+	 */
+	private retireRefusedAgentFile(convId: string, reason: RotationReason, from: string | null): ConversationInfo {
+		const rt = this.rt(convId);
+		rt.durableId = null;
+		delete rt.identityRefused;
+		const level = this.store.getSessionMeta(convId).thinkingLevel;
+		this.finishRetirement(convId, { sessionId: "", sessionPath: from ?? "", from, reason, handoff: this.buildHandoff(convId, reason, from ?? ""),
+			...(level ? { thinkingLevel: level } : {}) });
+		this.publishActivity(convId);
+		return this.store.getConversation(convId)!;
 	}
 
 	/** A detached session gets one abort and one close; it no longer routes to any conversation, so failures only log. */
@@ -4039,7 +4081,7 @@ export class Hub {
 		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
 		// BC1: a session the Hub governs with policies is created managed: the engine installs a pending-deny authority from
 		// context.zgw_tool_binding before the session exists, so nothing runs until a policy of this agent's binding is applied.
-		const managed = conv.agentId !== null && conv.agentId !== undefined && this.options.agentTools !== undefined;
+		const managed = this.managedAgent(conv);
 		if (managed) {
 			const protocol = this.requireOmo().protocolInfo as { capabilities?: unknown } | null;
 			// Only an engine that reports the boundary can hold a managed session closed; missing or malformed capabilities are not it.
@@ -4048,6 +4090,9 @@ export class Hub {
 				throw new Error("agent_authority_unsupported");
 			}
 		}
+		// Todo 16 (F14): a managed agent's new file gets the identity the gateway chose and recorded before the open; the engine applies
+		// it only when this open creates the file, so a file that appeared at the path in the meantime keeps its own id and is refused.
+		const identity = managed && !resumed ? claimAgentSessionIdentity(this.store, conv.id, sessionPath) : undefined;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -4061,6 +4106,7 @@ export class Hub {
 			cwd,
 			permissionPreset: agentSessionPreset(this.options.permissionPreset, agentMode),
 			retain_on_disconnect: true,
+			...(identity === undefined ? {} : { durableSessionId: identity }),
 			kind: "interactive",
 			promptSurface: "app",
 			context: conv.agentId
@@ -4070,7 +4116,7 @@ export class Hub {
 					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, agent, resumed };
+		return { sessionPath, opened, agent, resumed, managed };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -4126,13 +4172,26 @@ export class Hub {
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
 		const revision = this.modelRevision;
-		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
+		const { sessionPath, opened, agent, resumed, managed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+				const reported = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
+				// Todo 16 (F1b/F1c/F14): a managed agent's session is bound only with the identity the gateway recorded for the
+				// conversation's file; any other file is closed again, bound to nothing and runs nothing.
+				const refusal = managed && reported !== null ? admitAgentSessionIdentity(this.store, conv.id, sessionPath, reported) : null;
+				if (refusal !== null) {
+					rt.identityRefused = sessionPath;
+					this.emit(conv.id, "error", { kind: "agent-identity", code: refusal, message: AGENT_SESSION_IDENTITY_MESSAGES[refusal] });
+					await this.requireOmo().command("close_session", { sessionId: data.sessionId })
+						.catch((error: unknown) => console.error(`agent session identity refusal: close failed (${conv.id}): ${errorMessage(error)}`));
+					throw new Error(refusal);
+				}
+				// An admitted open clears an earlier refusal of this conversation's file (it was restored).
+				delete rt.identityRefused;
 				rt.sessionId = data.sessionId;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
-				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
+				rt.durableId = reported;
 				this.collaborationIncarnations.set(conv.id, crypto.randomUUID());
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
@@ -4531,6 +4590,41 @@ export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET"
 	"/internal/agent-tools/policy-ack": { method: "POST", operation: "agent_tool.policyAck" },
 };
 
+export const AGENT_SESSION_IDENTITY_MISMATCH = "agent_session_identity_mismatch";
+export const AGENT_SESSION_IDENTITY_UNRECORDED = "agent_session_identity_unrecorded";
+type AgentSessionIdentityRefusal = typeof AGENT_SESSION_IDENTITY_MISMATCH | typeof AGENT_SESSION_IDENTITY_UNRECORDED;
+const AGENT_SESSION_IDENTITY_MESSAGES: Record<AgentSessionIdentityRefusal, string> = {
+	[AGENT_SESSION_IDENTITY_MISMATCH]: "This agent's session file names another identity than the one the gateway gave it (an edited, swapped or copied file), so it was not opened for the agent and nothing ran. Start a new session file for this conversation (rotate); the old file is kept.",
+	[AGENT_SESSION_IDENTITY_UNRECORDED]: "The gateway has no identity record for this agent's session file (for example a file from before this check), so it was not opened for the agent and nothing ran. Start a new session file for this conversation (rotate); the old file is kept.",
+};
+
+/**
+ * Todo 16 (F14): the identity of a managed agent's new session file, chosen and recorded by the gateway before the engine opens it, in the
+ * conversation's history-ledger row (the existing record: its file and that file's durable id). The open asks the engine to create the
+ * session with it (`durableSessionId`, applied only when that open creates the file), so the engine never decides the identity from a
+ * file it finds there. A file the gateway already chose an identity for keeps it (a reopen before the engine wrote the file, or an
+ * attach to its live session); a rotation's new file gets its own.
+ */
+export function claimAgentSessionIdentity(store: Pick<Store, "getLedger" | "rebuildLedger">, convId: string, sessionPath: string): string {
+	const recorded = store.getLedger(convId);
+	if (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;
+	const id = randomUUID();
+	store.rebuildLedger(convId, sessionPath, id, [], null);
+	return id;
+}
+
+/**
+ * Todo 16 (F1b/F1c/F14): admits a managed agent's opened session under the durable id the engine reports, or says why not: the
+ * conversation's record must name exactly this file and id. No record for this file (a file from before the check, a pre-placed file,
+ * a retired file after a rotation) is `unrecorded`; a recorded file reporting another id (edited, swapped, copied, or planted while the
+ * gateway created it) is `mismatch`. Later history reads keep the same row (same file, same id).
+ */
+export function admitAgentSessionIdentity(store: Pick<Store, "getLedger">, convId: string, sessionPath: string, reported: string): AgentSessionIdentityRefusal | null {
+	const recorded = store.getLedger(convId);
+	if (recorded === null || recorded.sessionPath !== sessionPath) return AGENT_SESSION_IDENTITY_UNRECORDED;
+	return recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;
+}
+
 interface AgentToolLive { readonly session: ManagedSession; readonly incarnation: string; readonly secret: KeyObject; readonly live: () => boolean; readonly nonces: Set<string> }
 
 /**
@@ -4650,10 +4744,9 @@ export class AgentToolInternalApi {
 				// Q-07: a call signed with a collaboration activation must name its request (and only such a call may).
 				const activationId = call.activationId, collaborationRequestId = input.collaborationRequestId;
 				if ((activationId !== null) !== agentToolText(collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
-				// A tool an agent may never hold (not provided by the engine, never grantable, a role tool) makes no card. thread_close and
-				// thread_archive stay grantable; their grant only waits out of the engine policy until todo 16 (policyExclusion).
+				// A tool an agent may never hold (not provided by the engine, never grantable, a role tool) makes no card.
 				const excluded = policyExclusion(input.toolKey as AgentToolRequestInput["toolKey"]);
-				if (excluded !== null && excluded !== "adapter_pending") throw new AgentToolPermissionError("tool_not_grantable");
+				if (excluded !== null) throw new AgentToolPermissionError("tool_not_grantable");
 				const card = {
 					agentId, convId: call.convId,
 					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.

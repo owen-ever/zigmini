@@ -151,11 +151,12 @@ test("T01 B-A19: the internal search provider runs zero times even with a grant"
 	expect(runs).toBe(0);
 });
 
-test("T01: a relocation tool has no adapter yet and denies with that reason, never not_grantable", () => {
+test("T01/T16: a relocation tool is grantable (never not_grantable) and moves only to a destination its grant names", () => {
 	const s = setup(modules);
 	const tool = meta("relocate_session");
-	expect(why(s.adapters.authorize(s.ctx([s.grant(tool, ["relocate"], [])]), { tool, operation: "relocate", args: {} }))).toBe("adapter_not_ready");
-	expect(why(s.adapters.authorize(s.ctx([]), { tool, operation: "relocate", args: {} }))).toBe("adapter_not_ready");
+	expect(why(s.adapters.authorize(s.ctx([s.grant(tool, ["relocate"], [])]), { tool, operation: "relocate", args: {} }))).toBe("invalid_target");
+	expect(why(s.adapters.authorize(s.ctx([s.grant(tool, ["relocate"], [])]), { tool, operation: "relocate", args: { target: "t16-dest" } }))).toBe("scope_not_granted");
+	expect(why(s.adapters.authorize(s.ctx([]), { tool, operation: "relocate", args: { target: "t16-dest" } }))).toBe("no_grant");
 });
 
 test("bootstrap control tools need no grant while access is open", () => {

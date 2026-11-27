@@ -10,6 +10,8 @@ type FixtureModel = { provider: string; id: string; name: string; api?: string }
 type Session = {
 	sessionId: string; sessionPath: string;
 	model: FixtureModel | null; pendingModelSwitch: FixtureModel | null;
+	/** Todo 16 (F14): the durable id an open that created the session asked for. */
+	durableSessionId?: string;
 };
 
 /** Wire-level engine double. It never invokes a provider or a native process. */
@@ -68,9 +70,12 @@ export function startSessionRpc() {
 								{ provider: frame.provider, id: frame.modelId, name: frame.modelId }
 							: MODEL_FIXTURES[0] ?? null;
 						if (!previous || (attached !== true && previous.sessionPath !== frame.sessionPath)) {
-							sessions.set(sessionId, { sessionId, sessionPath: String(frame.sessionPath), model, pendingModelSwitch: null });
+							// Like the engine: an open that creates the session takes the durableSessionId it asks for (todo 16, F14).
+							sessions.set(sessionId, { sessionId, sessionPath: String(frame.sessionPath), model, pendingModelSwitch: null,
+								...(typeof frame.durableSessionId === "string" ? { durableSessionId: frame.durableSessionId } : {}) });
 						}
-						data = { sessionId, attached, state: { sessionId, isStreaming: false, clientInputIdentity: true, pendingQuestions: [] } };
+						const durable = sessions.get(sessionId)?.durableSessionId ?? sessionId;
+						data = { sessionId, attached, state: { sessionId: durable, isStreaming: false, clientInputIdentity: true, pendingQuestions: [] } };
 						break;
 					}
 					case "get_entries": data = { entries: [], leafId: null }; break;

@@ -1,0 +1,19 @@
+{
+ "patches": 12,
+ "lastTwo": [
+  "omo-5.1.79-agent-isolation-t14.patch",
+  "omo-5.1.79-agent-isolation-t16.patch"
+ ],
+ "files": 67,
+ "origOk": 67,
+ "patchedOk": 67,
+ "mismatches": [],
+ "unlisted": [],
+ "t16files": [
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js <- t02.patch>t07.patch>t08.patch>t09.patch>t10.patch>t13.patch>t12.patch>t14.patch>t16.patch",
+  "omo-ai/plugin/extensions/omo.js <- t11.patch>t10.patch>t16.patch",
+  "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js <- t16.patch",
+  "omo-ai/plugin/extensions/omo-thread-client.js <- t16.patch",
+  "omo-ai/plugin/extensions/gateway-store-worker.mjs <- t16.patch"
+ ]
+}

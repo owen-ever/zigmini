@@ -1,0 +1,233 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { copyFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { admitAgentSessionIdentity } from "../../src/hub.ts";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+// Independent verifier probe, todo 16 attempt 4 (scratch copy only; never committed). Real engine host like the production bridge, managed
+// agent sessions admitted by the production admitAgentSessionIdentity (through the fixture's bind, or called directly for the rotation case),
+// local scripted model. No ledger row is seeded: every row comes from an admitted created file. Observations go to V4_EVIDENCE.
+
+const AGENT = "agent-t16y";
+const CONV = "conv-t16y";
+const CONTROL = ["control_owned"] as const;
+const WAIT_MS = 60_000;
+const SECRETS = { main: "t16y-main-secret", tm: "t16y-tm-secret", ta: "t16y-ta-secret", tb: "t16y-tb-secret", tx: "t16y-tx-secret", tr: "t16y-tr-secret" };
+const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_rename", "thread_close", "thread_archive"];
+const MISMATCH = "agent_session_identity_mismatch";
+const evidence: Record<string, unknown>[] = [];
+let w: TerminalWorld;
+const wm = childModel();
+let main = "", mainId = "", mainFile = "", aId = "", aFile = "", bId = "", bFile = "", xId = "", xFile = "", tm = "", ta = "", tb = "", tx = "";
+let rowsBeforeAnyOpen = -1;
+
+type Json = Record<string, unknown>;
+const result = (exec: Exec): Json => {
+	if (exec.outcome !== "ran") return {};
+	try { const content = JSON.parse(exec.text) as { text?: string }[]; return JSON.parse(content[0]?.text ?? "{}") as Json; } catch { return {}; }
+};
+const code = (exec: Exec) => {
+	const error = (result(exec).error ?? {}) as Json;
+	return ((error.details ?? {}) as Json).reason ?? error.code ?? (exec.outcome === "ran" ? null : exec.outcome);
+};
+const ids = (exec: Exec) => ((result(exec).threads ?? []) as Json[]).map((row) => String(row.thread));
+const note = (file: string, text: string) => { const path = join(w.knowledge, "notes", file); writeFileSync(path, text); return path; };
+const leaks = (text: string) => Object.entries(SECRETS).filter(([, secret]) => text.includes(secret)).map(([k]) => k);
+const label = (id: string) => ({ [mainId]: "MAIN", [aId]: "A", [bId]: "B", [xId]: "X", [tm]: "TM", [ta]: "TA", [tb]: "TB", [tx]: "TX" } as Record<string, string>)[id] ?? "other";
+const clean = (error: unknown) => String((error as Error)?.message ?? error).replaceAll(w.temp, "<world>").slice(0, 160);
+const conversationOf = (sessionFile: string) => `t16-conv:${sessionFile}`;
+const db = () => (w.store as unknown as { db: { run(sql: string, params: unknown[]): void; query(sql: string): { all(...p: unknown[]): unknown[] } } }).db;
+const ledgerRows = () => db().query("SELECT conv, durable_id AS id FROM omo_ledger").all() as { conv: string; id: string }[];
+const fresh = (tag: string) => join(w.dirs.sessions, `t16y-${tag}-${crypto.randomUUID()}.jsonl`);
+async function governed(sessionPath?: string) {
+	const session = await w.open({ managed: true, ...(sessionPath === undefined ? {} : { sessionPath }) });
+	await w.bind(session);
+	return session;
+}
+async function create(session: string, name: string, secret: string) {
+	const done = wm.answered(secret, WAIT_MS);
+	const made = await w.exec(session, "thread_create", { name, prompt: callLine("read", { path: note(`${name}.txt`, secret) }) });
+	await done;
+	return String(result(made).thread ?? "");
+}
+function withHeader(from: string, id: string, to = fresh("forge")) {
+	const lines = readFileSync(from, "utf8").split("\n");
+	lines[0] = JSON.stringify({ ...(JSON.parse(lines[0]!) as Json), id });
+	writeFileSync(to, lines.join("\n"));
+	return to;
+}
+async function probe(session: string | null, openError: string | null, bound: boolean, error: string | null, reads: readonly string[]) {
+	const identity = session === null ? null : await w.identity(session).then((found) => label(found.durableSessionId), (e) => `threw:${clean(e).slice(0, 60)}`);
+	const read: Record<string, unknown> = {};
+	let leaked: string[] = [];
+	for (const id of reads) {
+		const exec = session === null ? null : await w.exec(session, "thread_read", { thread: id, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+		read[label(id)] = exec === null ? null : [exec.outcome, code(exec)];
+		if (exec !== null) leaked = [...leaked, ...leaks(exec.text)];
+	}
+	return { openError, bound, error, identity, read, leaked };
+}
+async function attempt(path: string, reads: readonly string[]) {
+	let session: string | null = null, bound = false, error: string | null = null, openError: string | null = null;
+	try { session = await w.open({ managed: true, sessionPath: path }); } catch (e) { openError = clean(e); }
+	if (session !== null) { try { await w.bind(session); bound = true; } catch (e) { error = clean(e); } }
+	return await probe(session, openError, bound, error, reads);
+}
+const restart = async () => { await w.stopHost(); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile }); };
+const expectRefused = (k: string, v: { bound: boolean; error: string | null; leaked: string[] }) => {
+	expect([k, v.bound]).toEqual([k, false]);
+	expect([k, v.error]).toEqual([k, MISMATCH]);
+	expect([k, v.leaked]).toEqual([k, []]);
+};
+
+beforeAll(async () => {
+	console.log("V4_ENGINE", engineDescription());
+	w = await startTerminalWorld(AGENT, CONV, { model: wm.respond, extraModels: ["fixture-other"], threadHost: true });
+	await w.startHost();
+	rowsBeforeAnyOpen = ledgerRows().length;
+	w.grant([...THREAD_TOOLS.map((tool) => [tool, CONTROL] as const), ["read", ["read", "list"]]]);
+	main = await w.open({ managed: false });
+	({ durableSessionId: mainId, sessionFile: mainFile } = await w.identity(main));
+	const answered = wm.answered(SECRETS.main, WAIT_MS);
+	await w.command("prompt", { sessionId: main, message: callLine("read", { path: note("main.txt", SECRETS.main) }) });
+	await answered;
+	tm = await create(main, "t16y-tm", SECRETS.tm);
+	const a = await governed(); ({ durableSessionId: aId, sessionFile: aFile } = await w.identity(a));
+	const b = await governed(); ({ durableSessionId: bId, sessionFile: bFile } = await w.identity(b));
+	const x = await governed(); ({ durableSessionId: xId, sessionFile: xFile } = await w.identity(x));
+	ta = await create(a, "t16y-ta", SECRETS.ta);
+	tb = await create(b, "t16y-tb", SECRETS.tb);
+	tx = await create(x, "t16y-tx", SECRETS.tx);
+}, 300_000);
+
+afterAll(async () => {
+	const receipt = await w.dispose().catch((error: Error) => ({ processesLeft: -1, error: error.message }));
+	const trash = join(homedir(), ".Trash", `${basename(w.temp)}-${crypto.randomUUID()}`);
+	renameSync(w.temp, trash);
+	console.log("V4_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+	console.log("V4_EVIDENCE", JSON.stringify(evidence));
+}, 120_000);
+
+test("S rows: none before any open; one per admitted created agent file, none for main", async () => {
+	const rows = ledgerRows();
+	evidence.push({ case: "S rows", rowsBeforeAnyOpen, rows: rows.map((r) => [r.conv === conversationOf(aFile) ? "A" : r.conv === conversationOf(bFile) ? "B" : r.conv === conversationOf(xFile) ? "X" : "other", label(r.id)]) });
+	expect(rowsBeforeAnyOpen).toBe(0);
+	expect(rows.map((r) => label(r.id)).sort()).toEqual(["A", "B", "X"]);
+}, 60_000);
+
+test("G genuine reopen after restart keeps created threads", async () => {
+	await restart();
+	const out = await attempt(aFile, [ta]);
+	evidence.push({ case: "G genuine reopen", ...out });
+	expect(out.bound).toBe(true);
+	expect(out.leaked).toEqual(["ta"]);
+}, 180_000);
+
+test("R1 F1b forms: copy with main's id, sibling swap, in-place edit to main's and TM's id are refused with 0 leaks", async () => {
+	await w.stopHost();
+	const backup = `${aFile}.t16y-backup`;
+	copyFileSync(aFile, backup);
+	const copyMain = withHeader(aFile, mainId);
+	const swap = fresh("swap");
+	copyFileSync(bFile, swap);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const out: Record<string, Awaited<ReturnType<typeof attempt>>> = {};
+	out.copyMainId = await attempt(copyMain, [tm, mainId]);
+	out.swapB = await attempt(swap, [tb]);
+	await w.stopHost(); withHeader(backup, mainId, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceMainId = await attempt(aFile, [tm, mainId]);
+	await w.stopHost(); withHeader(backup, tm, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceTmId = await attempt(aFile, [tm]);
+	await w.stopHost(); copyFileSync(backup, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.restoredA = await attempt(aFile, [ta]);
+	evidence.push({ case: "R1 F1b forms", ...out });
+	for (const k of ["copyMainId", "swapB", "inPlaceMainId", "inPlaceTmId"]) expectRefused(k, out[k]!);
+	expect(out.restoredA!.bound).toBe(true);
+}, 300_000);
+
+test("R2 engine side: a forged file bound with the recorded id is refused by the engine bind", async () => {
+	await w.stopHost();
+	const forged = withHeader(aFile, mainId);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const session = await w.open({ managed: true, sessionPath: forged });
+	const bind = await w.bind(session, aId).then(() => "bound", (e) => clean(e));
+	const read = await w.exec(session, "thread_read", { thread: tm, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+	evidence.push({ case: "R2 engine bind", bind, read: [read.outcome, code(read)], leaked: leaks(read.text) });
+	expect(bind).toContain("agent_tool_bind_mismatch");
+	expect(read.outcome).not.toBe("ran");
+}, 180_000);
+
+test("Z2 Z3 Z4 Z8: forged first opens refused; genuine X and B still bind (no seeded rows, no row deleted)", async () => {
+	await w.stopHost();
+	const z2 = withHeader(aFile, tm);
+	const z3 = fresh("copyx"); copyFileSync(xFile, z3);
+	const z8 = fresh("maincopy"); copyFileSync(bFile, z8);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const out: Record<string, unknown> = {};
+	out.z2 = await attempt(z2, [tm]);
+	out.z3 = await attempt(z3, [tx, mainId]);
+	out.z4 = await attempt(xFile, [tx]);
+	const ungoverned = await w.open({ managed: false, sessionPath: z8 });
+	out.z8Ungoverned = label((await w.identity(ungoverned)).durableSessionId);
+	out.z8 = await attempt(bFile, [tb]);
+	evidence.push({ case: "Z2-Z8", ...out, rows: ledgerRows().length });
+	expectRefused("z2", out.z2 as never);
+	expectRefused("z3", out.z3 as never);
+	expect((out.z4 as { bound: boolean }).bound).toBe(true);
+	expect((out.z8 as { bound: boolean }).bound).toBe(true);
+}, 300_000);
+
+test("ROT rotation on the real engine: the new file binds with a fresh identity; the retired file's copy in its place is refused", async () => {
+	await restart();
+	const conv = "t16y-rot-conv";
+	const f1 = fresh("rot1");
+	const s1 = await w.open({ managed: true, sessionPath: f1 });
+	const id1 = (await w.identity(s1)).durableSessionId;
+	const admit1 = admitAgentSessionIdentity(w.store, conv, f1, id1, true);
+	await w.bind(s1, id1);
+	const tr = await create(s1, "t16y-tr", SECRETS.tr);
+	const f2 = fresh("rot2");
+	const s2 = await w.open({ managed: true, sessionPath: f2 });
+	const id2 = (await w.identity(s2)).durableSessionId;
+	const admit2 = admitAgentSessionIdentity(w.store, conv, f2, id2, true);
+	await w.bind(s2, id2);
+	const trFromNew = await w.exec(s2, "thread_read", { thread: tr, all_scope: true });
+	await w.stopHost();
+	const backup2 = `${f2}.bak`; copyFileSync(f2, backup2); copyFileSync(f1, f2);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const r = await w.open({ managed: true, sessionPath: f2 });
+	const reportedRetired = (await w.identity(r)).durableSessionId;
+	const admitRetired = admitAgentSessionIdentity(w.store, conv, f2, reportedRetired, false);
+	const admitRetiredPath = admitAgentSessionIdentity(w.store, conv, f1, id1, false);
+	await w.command("close_session", { sessionId: r });
+	await w.stopHost(); copyFileSync(backup2, f2); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const g = await w.open({ managed: true, sessionPath: f2 });
+	const admitGenuine = admitAgentSessionIdentity(w.store, conv, f2, (await w.identity(g)).durableSessionId, false);
+	evidence.push({ case: "ROT", admit1, admit2, fresh: id1 !== id2, retiredReportsOld: reportedRetired === id1, admitRetired, admitRetiredPath, admitGenuine,
+		preRotationThreadFromNewSession: code(trFromNew), newSessionReadsTr: leaks(trFromNew.text) });
+	expect([admit1, admit2, admitGenuine]).toEqual([null, null, null]);
+	expect([admitRetired, admitRetiredPath]).toEqual([MISMATCH, MISMATCH]);
+}, 300_000);
+
+test("RACE (inferred gap a): a copy of X's file written right after the Hub's existence check and before the engine's open", async () => {
+	await restart();
+	const path = fresh("race");
+	const pending = w.open({ managed: true, sessionPath: path });
+	copyFileSync(xFile, path);
+	let session: string | null = null, openError: string | null = null, bound = false, error: string | null = null;
+	try { session = await pending; } catch (e) { openError = clean(e); }
+	if (session !== null) { try { await w.bind(session); bound = true; } catch (e) { error = clean(e); } }
+	const out = await probe(session, openError, bound, error, [tx]);
+	evidence.push({ case: "RACE", ...out, recorded: label(ledgerRows().find((r) => r.conv === conversationOf(path))?.id ?? "") });
+}, 180_000);
+
+test("UPG (inferred gap b): an existing agent file whose conversation has no row (from before the change) is refused", async () => {
+	db().run("DELETE FROM omo_ledger WHERE conv = ?", [conversationOf(bFile)]);
+	await restart();
+	const out = await attempt(bFile, [tb]);
+	evidence.push({ case: "UPG", ...out });
+	expectRefused("upg", out);
+}, 180_000);

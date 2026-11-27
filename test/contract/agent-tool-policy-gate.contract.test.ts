@@ -12,6 +12,8 @@ import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/
 // the omo-ai plugin registers thread_close, thread_archive and js_kernel_guard. Grants for those tools, for thread_bind, and for a ready
 // control tool (read) are stored in a real Store. The production push (pushSessionPolicy over engineCommands) applies the policy, and a
 // -e probe extension calls each tool through the engine's own executeTool. The tools that must not run never execute; read still runs.
+// Since todo 16 thread_close and thread_archive are delivered: the engine's t16 fence runs them only on a thread the agent owns
+// (test/contract/agent-thread-ownership.contract.test.ts, on the candidate engine); this shipped-engine test only checks the push.
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const REAL_HOME = homedir();
@@ -47,7 +49,7 @@ export default function (pi) {
 
 interface Exec { outcome: string; code?: string | null; message?: string; text?: string }
 
-test("a registered agent's stored grants for thread_close, thread_archive, js_kernel_guard and thread_bind run nothing on the real engine; a granted read still runs", async () => {
+test("a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs", async () => {
 	const source = engineSource();
 	const temp = mkdtempSync(join(tmpdir(), "zgw-agent-tool-policy-gate-"));
 	let child: ReturnType<typeof Bun.spawn> | undefined;
@@ -126,22 +128,18 @@ test("a registered agent's stored grants for thread_close, thread_archive, js_ke
 		expect(await pushSessionPolicy({ ledger: store.toolPermissions, engine: engineCommands(command) }, { agentId: AGENT, durableSessionId: "durable-gate" }))
 			.toMatchObject({ state: "applied" });
 		const gated = {
-			"thread_close self": await exec("thread_close", { thread: "self" }),
-			"thread_close other": await exec("thread_close", { thread: "other-thread" }),
-			"thread_archive self": await exec("thread_archive", { thread: "self", archived: true }),
-			"thread_archive other": await exec("thread_archive", { thread: "other-thread", archived: true }),
 			js_kernel_guard: await exec("js_kernel_guard", {}),
 			thread_bind: await exec("thread_bind", { thread: "other-thread" }),
 		};
 		const executions = Object.values(gated).filter((result) => result.outcome === "ran").length;
 		// Held for consent (the policy's missing: hold), never run; thread_bind is not registered by 5.1.79 at all.
-		expect(Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome]))).toEqual({ "thread_close self": "blocked",
-			"thread_close other": "blocked", "thread_archive self": "blocked", "thread_archive other": "blocked", js_kernel_guard: "blocked", thread_bind: "unknown_tool" });
+		expect(Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome]))).toEqual({ js_kernel_guard: "blocked", thread_bind: "unknown_tool" });
 		expect(executions).toBe(0);
 		for (const [label, result] of Object.entries(gated)) if (label !== "thread_bind") expect(result.message, label).toContain("permission_pending");
 		const pushed = policies.at(-1)!.grants.map((grant) => grant.toolName);
 		expect(pushed).toContain("read");
-		for (const name of ["thread_close", "thread_archive", "js_kernel_guard", "thread_bind"]) expect(pushed).not.toContain(name);
+		for (const name of ["thread_close", "thread_archive"]) expect(pushed).toContain(name);
+		for (const name of ["js_kernel_guard", "thread_bind"]) expect(pushed).not.toContain(name);
 		// Control: an ungranted ready tool is held too (the policy is live, nothing written), and the granted read runs after all of the above
 		// (no blanket deny, and the session was not closed by any of the calls above).
 		expect((await exec("write", { path: "created.txt", content: "x" })).outcome).toBe("blocked");

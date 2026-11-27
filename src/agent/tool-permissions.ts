@@ -349,12 +349,11 @@ const grantRecord = (row: GrantRow): AgentToolGrantRow => ({
 });
 /**
  * A grant row as the permission list shows it. An active row of a tool an agent may never hold (not provided by the engine, never
- * grantable, a role tool) is not in force, so it is listed as suspended; the stored row is kept unchanged. thread_close and
- * thread_archive grants stay listed as granted (they wait for todo 16, not for the owner).
+ * grantable, a role tool) is not in force, so it is listed as suspended; the stored row is kept unchanged.
  */
 const listedGrant = (row: AgentToolGrantRow): AgentToolGrantRow => {
 	const excluded = row.state === "active" ? policyExclusion(row.toolKey) : null;
-	return excluded !== null && excluded !== "adapter_pending" ? { ...row, state: "suspended" } : row;
+	return excluded !== null ? { ...row, state: "suspended" } : row;
 };
 
 export interface AnswerResult {

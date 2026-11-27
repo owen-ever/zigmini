@@ -1,0 +1,32 @@
+// Verifier scratch only: turns a copy of the attempt-5 tree into an attempt-4 stand-in (creation decided by the Hub's existsSync before the
+// engine's open; whatever id the engine reports for a created file is recorded; one refusal code; rotation opens the refused file first).
+const [root] = process.argv.slice(2);
+const edit = async (rel: string, pairs: [string, string][]) => {
+	const path = `${root}/${rel}`; let s = await Bun.file(path).text();
+	for (const [a, b] of pairs) { if (!s.includes(a)) throw new Error(`missing in ${rel}: ${a.slice(0, 80)}`); s = s.replace(a, b); }
+	await Bun.write(path, s);
+};
+await edit("src/hub.ts", [
+	["const identity = managed && !resumed ? claimAgentSessionIdentity(this.store, conv.id, sessionPath) : undefined;", "const identity: string | undefined = undefined;"],
+	["admitAgentSessionIdentity(this.store, conv.id, sessionPath, reported) : null;", "admitA4(this.store, conv.id, sessionPath, reported, !resumed) : null;"],
+	["if (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);", ""],
+	["\t\t\t\t\treturn this.retireRefusedAgentFile(convId, reason, from);\n", "\t\t\t\t\tthrow error;\n"],
+	["export function claimAgentSessionIdentity(", `/** Verifier A4 stand-in: attempt 4's admission (record what a created file reports; one code). */
+export function admitA4(store: Pick<Store, "getLedger" | "rebuildLedger">, convId: string, sessionPath: string, reported: string, created: boolean): AgentSessionIdentityRefusal | null {
+	if (created) store.rebuildLedger(convId, sessionPath, reported, [], null);
+	const recorded = store.getLedger(convId);
+	return recorded !== null && recorded.sessionPath === sessionPath && recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;
+}
+
+export function claimAgentSessionIdentity(`],
+]);
+await edit("test/fixtures/agent-terminal-engine.ts", [
+	["import { admitAgentSessionIdentity, AgentToolBindings, AgentToolInternalApi, claimAgentSessionIdentity } from \"../../src/hub.ts\";",
+		"import { admitA4, AgentToolBindings, AgentToolInternalApi } from \"../../src/hub.ts\";"],
+	["const chosen = input.managed && !existsSync(sessionPath) ? claimAgentSessionIdentity(store!, conversationOf(sessionPath), sessionPath) : undefined;",
+		"const created = input.managed && !existsSync(sessionPath); const chosen: string | undefined = undefined;"],
+	["lastOpen.set(sessionId, sessionPath);", "lastOpen.set(sessionId, sessionPath); a4Created.set(sessionId, created);"],
+	["const lastOpen = new Map<string, string>();", "const lastOpen = new Map<string, string>(); const a4Created = new Map<string, boolean>();"],
+	["admitAgentSessionIdentity(store!, conversationOf(openedPath), openedPath, durableSessionId)", "admitA4(store!, conversationOf(openedPath), openedPath, durableSessionId, a4Created.get(sessionId) ?? false)"],
+]);
+console.log("A4 stand-in ready");

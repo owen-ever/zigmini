@@ -255,9 +255,9 @@ test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an in
 	expect(by("not_provided")).toEqual(NOT_PROVIDED_5179);
 	expect(by("prohibited")).toEqual(["web_search_exa", "zgw_work_report", "js_kernel_guard"]);
 	expect(by("route").length).toBe(89);
-	// The new session tools are grantable through their adapter route, which is not ready until todo 16; the role tool is never requestable.
+	// The new session tools are grantable through their adapter route, ready since todo 16 (owned threads only); the role tool is never requestable.
 	expect(contract.filter((row) => ["thread_close", "thread_archive", "js_kernel_guard"].includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.requestable]))
-		.toEqual([["thread_close", "adapter", false, false], ["thread_archive", "adapter", false, false], ["js_kernel_guard", "role_only", true, false]]);
+		.toEqual([["thread_close", "adapter", true, false], ["thread_archive", "adapter", true, false], ["js_kernel_guard", "role_only", true, false]]);
 });
 
 test("T01-H: conditional x_search and provider-native transforms are separate capabilities, never one of the 93", () => {

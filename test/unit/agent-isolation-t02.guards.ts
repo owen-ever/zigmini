@@ -504,11 +504,16 @@ function within<T>(promise: Promise<T>, label: string, ms = 10_000): Promise<T> 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms); })]).finally(() => clearTimeout(timer));
 }
-type Call = { type: string; params: Record<string, unknown> };
-/** A real Hub over a scripted engine connection; `answer` may hold a command (it returns a promise) to build an exact interleaving. */
-async function withHub(m: Modules, protocolInfo: unknown, answer: (call: Call, calls: Call[]) => unknown,
+export type Call = { type: string; params: Record<string, unknown> };
+/**
+ * A real Hub over a scripted engine connection; `answer` may hold a command (it returns a promise) to build an exact interleaving.
+ * `opened` is the engine's open_session answer for the command's params (todo 16 reuses this with the durable id the opened file reports).
+ * By default it creates the session as the engine does: with the `durableSessionId` the open asks for, else "durable-1".
+ */
+export async function withHub(m: Modules, protocolInfo: unknown, answer: (call: Call, calls: Call[]) => unknown,
 	run: (h: { hub: InstanceType<typeof HubModule.Hub>; store: InstanceType<typeof StoreModule.Store>; agentId: string; convId: string; calls: Call[];
-		bindings: InstanceType<typeof HubModule.AgentToolBindings> }) => Promise<void>): Promise<void> {
+		bindings: InstanceType<typeof HubModule.AgentToolBindings> }) => Promise<void>,
+	opened: (params: Record<string, unknown>) => unknown = (params) => ({ sessionId: "rpc-1", state: { sessionId: typeof params.durableSessionId === "string" ? params.durableSessionId : "durable-1" } })): Promise<void> {
 	const { hub: hubModule, approvals, files: filesModule } = await m.hub();
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t02-hub-")));
 	const store = new m.store.Store(join(home, "data"));
@@ -517,7 +522,7 @@ async function withHub(m: Modules, protocolInfo: unknown, answer: (call: Call, c
 	const omo = { protocolInfo, command: async (type: string, params: Record<string, unknown>) => {
 		const call = { type, params };
 		calls.push(call);
-		if (type === "open_session") return { sessionId: "rpc-1", state: { sessionId: "durable-1" } };
+		if (type === "open_session") return opened(params);
 		if (type === "get_commands") return { commands: [] };
 		return await answer(call, calls) ?? {};
 	} };
@@ -538,7 +543,7 @@ async function withHub(m: Modules, protocolInfo: unknown, answer: (call: Call, c
 }
 const policies = (calls: Call[]) => calls.filter((call) => call.type === "zgw.agent_tool_policy");
 const incarnationOf = (call: Call) => (call.params.binding as { sessionIncarnation?: string } | undefined)?.sessionIncarnation;
-const bindCalls = (calls: Call[]) => calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.agent_tool_bind");
+export const bindCalls = (calls: Call[]) => calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.agent_tool_bind");
 const boundIncarnation = (call: Call) => ((call.params.data as { identity: { sessionIncarnation: string } }).identity.sessionIncarnation);
 
 export const HUB_GUARDS: readonly Guard<Modules>[] = [
@@ -555,17 +560,20 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 		await withHub(m, { capabilities: ["multi_session", CAPABILITY] }, () => ({}), async (h) => {
 			await h.hub.commands(h.convId).catch(() => undefined);
 			const opened = h.calls.find((call) => call.type === "open_session");
+			// Todo 16 (F14): the new file's identity is the one the Hub chose for the open; the scripted engine created the session with it.
+			const minted = opened?.params.durableSessionId;
+			strictEqual(typeof minted, "string");
 			strictEqual((opened?.params.context as Record<string, string> | undefined)?.zgw_tool_binding, m.delivery.bindingContext({ role: "agent", agentId: h.agentId, convId: h.convId }));
 			const [bound] = bindCalls(h.calls);
 			const [policy] = policies(h.calls);
 			deepStrictEqual([policy?.params.rebind, policy?.params.bindSequence, policy?.params.binding], [true, 1, { role: "agent", agentId: h.agentId, convId: h.convId, convEpoch: 1,
-				lifecycleEpoch: h.store.toolPermissions.policyGrants(h.agentId).view.lifecycleEpoch, durableSessionId: "durable-1", sessionIncarnation: boundIncarnation(bound!),
+				lifecycleEpoch: h.store.toolPermissions.policyGrants(h.agentId).view.lifecycleEpoch, durableSessionId: minted, sessionIncarnation: boundIncarnation(bound!),
 				gatewayGeneration: h.bindings.generation }]);
 			strictEqual(JSON.stringify((bound!.params.data as { identity: unknown }).identity), JSON.stringify({ role: "agent", agentId: h.agentId, convId: h.convId, convEpoch: 1,
 				lifecycleEpoch: h.store.toolPermissions.policyGrants(h.agentId).view.lifecycleEpoch, sessionPath: (bound!.params.data as { identity: { sessionPath: string } }).identity.sessionPath,
-				durableSessionId: "durable-1", sessionIncarnation: boundIncarnation(bound!), gatewayGeneration: h.bindings.generation }));
+				durableSessionId: minted, sessionIncarnation: boundIncarnation(bound!), gatewayGeneration: h.bindings.generation }));
 			// The scripted engine answered without the boundary's ACK, so nothing is recorded or applied for the session.
-			deepStrictEqual([h.store.toolPermissions.appliedRevision("durable-1", h.agentId), h.store.toolPermissions.sessionPolicyAck("durable-1", h.agentId)], [null, null]);
+			deepStrictEqual([h.store.toolPermissions.appliedRevision(String(minted), h.agentId), h.store.toolPermissions.sessionPolicyAck(String(minted), h.agentId)], [null, null]);
 		});
 	} },
 	{ name: "T02 Hub stale open: an open whose bind answer arrives after a newer open never pushes its binding and never replaces the newer open's binding", run: async (m) => {

@@ -29,6 +29,7 @@ export function childModel() {
 		let start = input.length;
 		while (start > 0 && input[start - 1]!.role !== "assistant" && input[start - 1]!.type !== "function_call") start--;
 		const added = input.slice(start);
+		events.emit("request", added.map(textOf).join("\n"));
 		const held = [...holds].find(([token]) => added.some((entry) => entry.role === "user" && textOf(entry).includes(token)));
 		if (held) {
 			holds.delete(held[0]);
@@ -69,13 +70,26 @@ export function childModel() {
 		const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`child_model_timeout:${token}`)), ms); });
 		return Promise.race([seen.promise, timeout]).finally(() => { clearTimeout(timer); events.off("turn", listener); });
 	}
+	/**
+	 * Todo 16: subscribe (before the trigger) to the first model request whose new input carries `token`: the delivery reached the model. It
+	 * does not order the session file (the engine persists the message on its event queue); a transcript read waits for the turn to settle.
+	 * Bounded by `ms`.
+	 */
+	function received(token: string, ms: number): Promise<void> {
+		const seen = Promise.withResolvers<void>();
+		const listener = (text: string) => { if (text.includes(token)) seen.resolve(); };
+		events.on("request", listener);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`child_model_request_timeout:${token}`)), ms); });
+		return Promise.race([seen.promise, timeout]).finally(() => { clearTimeout(timer); events.off("request", listener); });
+	}
 	/** Hold the first request whose new user text includes `token` until `release()`; `arrived` settles when that request came in. */
 	function hold(token: string) {
 		const gate = { arrived: Promise.withResolvers<void>(), released: Promise.withResolvers<void>() };
 		holds.set(token, gate);
 		return { arrived: gate.arrived.promise, release: () => gate.released.resolve() };
 	}
-	return { respond, turns, answered, hold };
+	return { respond, turns, answered, received, hold };
 }
 
 /** One "CALL <tool> <json>" line the scripted model turns into exactly that tool call. */

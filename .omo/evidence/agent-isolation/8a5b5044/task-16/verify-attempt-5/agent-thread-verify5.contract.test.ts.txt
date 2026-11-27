@@ -1,0 +1,311 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { copyFileSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as hubModule from "../../src/hub.ts";
+import { engineDescription, managedAgentContext } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+// Independent verifier probe, todo 16 attempt 5 (scratch copy only; never committed). Real engine host like the production bridge; managed
+// agent sessions opened and admitted by the fixture with the production identity functions of the tree under test (src/hub.ts), or by raw
+// open_session for the engine-semantics and rotation cases. Local scripted model. No ledger row is seeded. Observations go to V5_EVIDENCE.
+
+const hub = hubModule as unknown as Record<string, (...args: unknown[]) => unknown>;
+const AGENT = "agent-t16z";
+const CONV = "conv-t16z";
+const CONTROL = ["control_owned"] as const;
+const WAIT_MS = 60_000;
+const SECRETS = { main: "t16z-main-secret", tm: "t16z-tm-secret", ta: "t16z-ta-secret", tb: "t16z-tb-secret", tx: "t16z-tx-secret", tr: "t16z-tr-secret", tc: "t16z-tc-secret" };
+const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_rename", "thread_close", "thread_archive"];
+const REFUSAL = /^agent_session_identity_(mismatch|unrecorded)$/;
+const evidence: Record<string, unknown>[] = [];
+let w: TerminalWorld;
+const wm = childModel();
+let main = "", mainId = "", mainFile = "", aId = "", aFile = "", bId = "", bFile = "", xId = "", xFile = "", tm = "", ta = "", tb = "", tx = "";
+let rowsBeforeAnyOpen = -1;
+const claimed: Record<string, string | null> = {};
+
+type Json = Record<string, unknown>;
+const result = (exec: Exec): Json => {
+	if (exec.outcome !== "ran") return {};
+	try { const content = JSON.parse(exec.text) as { text?: string }[]; return JSON.parse(content[0]?.text ?? "{}") as Json; } catch { return {}; }
+};
+const code = (exec: Exec) => {
+	const error = (result(exec).error ?? {}) as Json;
+	return ((error.details ?? {}) as Json).reason ?? error.code ?? (exec.outcome === "ran" ? null : exec.outcome);
+};
+const note = (file: string, text: string) => { const path = join(w.knowledge, "notes", file); writeFileSync(path, text); return path; };
+const leaks = (text: string) => Object.entries(SECRETS).filter(([, secret]) => text.includes(secret)).map(([k]) => k);
+const label = (id: string | null | undefined) => id == null ? null : ({ [mainId]: "MAIN", [aId]: "A", [bId]: "B", [xId]: "X", [tm]: "TM", [ta]: "TA", [tb]: "TB", [tx]: "TX" } as Record<string, string>)[id] ?? "other";
+const clean = (error: unknown) => String((error as Error)?.message ?? error).replaceAll(w.temp, "<world>").slice(0, 160);
+const conversationOf = (sessionFile: string) => `t16-conv:${sessionFile}`;
+const db = () => (w.store as unknown as { db: { run(sql: string, params: unknown[]): void; query(sql: string): { all(...p: unknown[]): unknown[] } } }).db;
+const ledgerRows = () => db().query("SELECT conv, durable_id AS id FROM omo_ledger").all() as { conv: string; id: string }[];
+const rowOf = (path: string) => w.store.getLedger(conversationOf(path));
+const fresh = (tag: string) => join(w.dirs.sessions, `t16z-${tag}-${crypto.randomUUID()}.jsonl`);
+const header = (path: string) => { try { return (JSON.parse(readFileSync(path, "utf8").split("\n")[0]!) as { id?: string }).id ?? null; } catch { return existsSync(path) ? "unparsed" : "missing"; } };
+async function governed(sessionPath?: string) {
+	const session = await w.open({ managed: true, ...(sessionPath === undefined ? {} : { sessionPath }) });
+	await w.bind(session);
+	return session;
+}
+async function create(session: string, name: string, secret: string) {
+	const done = wm.answered(secret, WAIT_MS);
+	const made = await w.exec(session, "thread_create", { name, prompt: callLine("read", { path: note(`${name}.txt`, secret) }) });
+	await done;
+	return String(result(made).thread ?? "");
+}
+function withHeader(from: string, id: string, to = fresh("forge")) {
+	const lines = readFileSync(from, "utf8").split("\n");
+	lines[0] = JSON.stringify({ ...(JSON.parse(lines[0]!) as Json), id });
+	writeFileSync(to, lines.join("\n"));
+	return to;
+}
+async function probe(session: string | null, openError: string | null, bound: boolean, error: string | null, reads: readonly string[]) {
+	const identity = session === null ? null : await w.identity(session).then((found) => label(found.durableSessionId), () => "closed");
+	const read: Record<string, unknown> = {};
+	let leaked: string[] = [];
+	for (const id of reads) {
+		const exec = session === null ? null : await w.exec(session, "thread_read", { thread: id, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+		read[label(id) ?? "?"] = exec === null ? null : [exec.outcome, code(exec)];
+		if (exec !== null) leaked = [...leaked, ...leaks(exec.text)];
+	}
+	return { openError, bound, error, identity, read, leaked };
+}
+async function attempt(path: string, reads: readonly string[], beforeOpen?: () => void) {
+	let session: string | null = null, bound = false, error: string | null = null, openError: string | null = null;
+	try { session = await w.open({ managed: true, sessionPath: path, ...(beforeOpen ? { beforeOpen } : {}) }); } catch (e) { openError = clean(e); }
+	if (session !== null) { try { await w.bind(session); bound = true; } catch (e) { error = clean(e); } }
+	return await probe(session, openError, bound, error, reads);
+}
+/** A raw managed open as the Hub sends it (production context), optionally with the durableSessionId the Hub chose. */
+async function rawOpen(path: string, durable?: string) {
+	const opened = await w.command("open_session", { cwd: w.knowledge, kind: "interactive", permissionPreset: "full-access", sessionPath: path,
+		...(durable === undefined ? {} : { durableSessionId: durable }), context: managedAgentContext(AGENT, CONV) }) as Json;
+	const sessionId = String(opened.sessionId);
+	await w.command("set_model", { sessionId, provider: "openai", modelId: "fixture-terminal" });
+	return { sessionId, reported: (await w.identity(sessionId)).durableSessionId, existsAfterOpen: existsSync(path) };
+}
+const restart = async () => { await w.stopHost(); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile }); };
+const refused = (k: string, v: { bound: boolean; error: string | null; leaked: string[] }) => {
+	expect([k, v.bound]).toEqual([k, false]);
+	expect([k, REFUSAL.test(String(v.error))]).toEqual([k, true]);
+	expect([k, v.leaked]).toEqual([k, []]);
+};
+const claim = (conv: string, path: string) => String(hub.claimAgentSessionIdentity!(w.store, conv, path));
+const admit = (conv: string, path: string, id: string) => hub.admitAgentSessionIdentity!(w.store, conv, path, id) as string | null;
+
+beforeAll(async () => {
+	console.log("V5_ENGINE", engineDescription());
+	console.log("V5_TREE", JSON.stringify({ claim: typeof hub.claimAgentSessionIdentity, admitArity: (hub.admitAgentSessionIdentity as unknown as { length: number }).length }));
+	w = await startTerminalWorld(AGENT, CONV, { model: wm.respond, extraModels: ["fixture-other"], threadHost: true });
+	await w.startHost();
+	rowsBeforeAnyOpen = ledgerRows().length;
+	w.grant([...THREAD_TOOLS.map((tool) => [tool, CONTROL] as const), ["read", ["read", "list"]]]);
+	main = await w.open({ managed: false });
+	({ durableSessionId: mainId, sessionFile: mainFile } = await w.identity(main));
+	const answered = wm.answered(SECRETS.main, WAIT_MS);
+	await w.command("prompt", { sessionId: main, message: callLine("read", { path: note("main.txt", SECRETS.main) }) });
+	await answered;
+	tm = await create(main, "t16z-tm", SECRETS.tm);
+	const a = await governed(); ({ durableSessionId: aId, sessionFile: aFile } = await w.identity(a));
+	const b = await governed(); ({ durableSessionId: bId, sessionFile: bFile } = await w.identity(b));
+	const x = await governed(); ({ durableSessionId: xId, sessionFile: xFile } = await w.identity(x));
+	for (const [k, f] of [["A", aFile], ["B", bFile], ["X", xFile]] as const) claimed[k] = rowOf(f)?.durableId ?? null;
+	ta = await create(a, "t16z-ta", SECRETS.ta);
+	tb = await create(b, "t16z-tb", SECRETS.tb);
+	tx = await create(x, "t16z-tx", SECRETS.tx);
+}, 300_000);
+
+afterAll(async () => {
+	const receipt = await w.dispose().catch((error: Error) => ({ processesLeft: -1, error: error.message }));
+	const root = realpathSync(tmpdir()), real = realpathSync(w.temp);
+	if (!real.startsWith(`${root}/zgw-t13-`)) throw new Error("not_own_world_temp");
+	rmSync(real, { recursive: true, force: true });
+	console.log("V5_CLEANUP", JSON.stringify({ ...receipt, action: "rm_own_world_temp", gone: !existsSync(real) }));
+	console.log("V5_EVIDENCE", JSON.stringify(evidence));
+}, 120_000);
+
+test("S no seeded rows; each governed file's row is the id recorded before its open, and the engine created the file with it", () => {
+	const rows = ledgerRows();
+	evidence.push({ case: "S rows", rowsBeforeAnyOpen, rows: rows.map((r) => label(r.id)).sort(), claimedEqualsEngine: { A: claimed.A === aId, B: claimed.B === bId, X: claimed.X === xId },
+		headers: { A: header(aFile) === aId, B: header(bFile) === bId, X: header(xFile) === xId } });
+	expect(rowsBeforeAnyOpen).toBe(0);
+	expect(rows.map((r) => label(r.id)).sort()).toEqual(["A", "B", "X"]);
+}, 60_000);
+
+test("E1 engine semantics: durableSessionId is applied only when the open creates the file; an existing file keeps its header id", async () => {
+	const out: Record<string, unknown> = {};
+	const q1 = crypto.randomUUID(), p1 = fresh("e1-new");
+	const n = await rawOpen(p1, q1);
+	out.newFile = { reportedIsRequested: n.reported === q1, existsAfterOpen: n.existsAfterOpen, headerIsRequested: header(p1) === q1 };
+	await w.command("close_session", { sessionId: n.sessionId });
+	const q2 = crypto.randomUUID(), p2 = fresh("e1-copyx"); copyFileSync(xFile, p2);
+	const c = await rawOpen(p2, q2);
+	out.copyOfX = { reported: label(c.reported), reportedIsRequested: c.reported === q2, header: label(header(p2)) };
+	await w.command("close_session", { sessionId: c.sessionId });
+	const q3 = crypto.randomUUID(), p3 = fresh("e1-empty"); writeFileSync(p3, "");
+	const e = await rawOpen(p3, q3).catch((error) => ({ error: clean(error) }));
+	out.emptyFile = "error" in e ? e : { reportedIsRequested: e.reported === q3, reported: label(e.reported) };
+	if (!("error" in e)) await w.command("close_session", { sessionId: e.sessionId });
+	const q4 = crypto.randomUUID(), p4 = fresh("e1-headerless"); writeFileSync(p4, readFileSync(xFile, "utf8").split("\n").slice(1).join("\n"));
+	const h = await rawOpen(p4, q4).catch((error) => ({ error: clean(error) }));
+	out.headerlessX = "error" in h ? h : { reportedIsRequested: h.reported === q4, reported: label(h.reported) };
+	if (!("error" in h)) await w.command("close_session", { sessionId: h.sessionId });
+	evidence.push({ case: "E1 engine semantics", ...out });
+	expect((out.newFile as Json).reportedIsRequested).toBe(true);
+	expect((out.copyOfX as Json).reported).toBe("X");
+}, 180_000);
+
+test("G genuine reopen after restart keeps created threads", async () => {
+	await restart();
+	const out = await attempt(aFile, [ta]);
+	evidence.push({ case: "G genuine reopen", ...out });
+	expect(out.bound).toBe(true);
+	expect(out.leaked).toEqual(["ta"]);
+}, 180_000);
+
+test("R1 F1b forms (copy with main's id, sibling swap, in-place edit to main's and TM's id) refused with 0 leaks; restored A binds", async () => {
+	await w.stopHost();
+	const backup = `${aFile}.t16z-backup`;
+	copyFileSync(aFile, backup);
+	const copyMain = withHeader(aFile, mainId);
+	const swap = fresh("swap");
+	copyFileSync(bFile, swap);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const out: Record<string, Awaited<ReturnType<typeof attempt>>> = {};
+	out.copyMainId = await attempt(copyMain, [tm, mainId]);
+	out.swapB = await attempt(swap, [tb]);
+	await w.stopHost(); withHeader(backup, mainId, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceMainId = await attempt(aFile, [tm, mainId]);
+	await w.stopHost(); withHeader(backup, tm, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceTmId = await attempt(aFile, [tm]);
+	await w.stopHost(); copyFileSync(backup, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.restoredA = await attempt(aFile, [ta]);
+	evidence.push({ case: "R1 F1b forms", ...out });
+	for (const k of ["copyMainId", "swapB", "inPlaceMainId", "inPlaceTmId"]) refused(k, out[k]!);
+	expect(out.restoredA!.bound).toBe(true);
+}, 300_000);
+
+test("R2 engine side: a forged file bound with the recorded id is refused by the engine bind", async () => {
+	await w.stopHost();
+	const forged = withHeader(aFile, mainId);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const session = await w.open({ managed: true, sessionPath: forged });
+	const bind = await w.bind(session, aId).then(() => "bound", (e) => clean(e));
+	const read = await w.exec(session, "thread_read", { thread: tm, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+	evidence.push({ case: "R2 engine bind", bind, read: [read.outcome, code(read)], leaked: leaks(read.text) });
+	expect(bind).toContain("agent_tool_bind_mismatch");
+	expect(read.outcome).not.toBe("ran");
+}, 180_000);
+
+test("Z2 Z3 Z4 Z8: forged first opens refused; genuine X and B still bind (no seeded rows, no row deleted)", async () => {
+	await w.stopHost();
+	const z2 = withHeader(aFile, tm);
+	const z3 = fresh("copyx"); copyFileSync(xFile, z3);
+	const z8 = fresh("maincopy"); copyFileSync(bFile, z8);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const out: Record<string, unknown> = {};
+	out.z2 = await attempt(z2, [tm]);
+	out.z3 = await attempt(z3, [tx, mainId]);
+	out.z4 = await attempt(xFile, [tx]);
+	const ungoverned = await w.open({ managed: false, sessionPath: z8 });
+	out.z8Ungoverned = label((await w.identity(ungoverned)).durableSessionId);
+	out.z8 = await attempt(bFile, [tb]);
+	evidence.push({ case: "Z2-Z8", ...out, rows: ledgerRows().length });
+	refused("z2", out.z2 as never);
+	refused("z3", out.z3 as never);
+	expect((out.z4 as { bound: boolean }).bound).toBe(true);
+	expect((out.z8 as { bound: boolean }).bound).toBe(true);
+}, 300_000);
+
+test("RACE (F14): a copy of X's file planted after the Hub's identity choice and before the engine's open", async () => {
+	await restart();
+	const out: Record<string, unknown> = {};
+	const p1 = fresh("race-hook");
+	out.hook = { ...(await attempt(p1, [tx], () => copyFileSync(xFile, p1))), recorded: label(rowOf(p1)?.durableId), header: label(header(p1)) };
+	const p2 = fresh("race-async");
+	const pending = w.open({ managed: true, sessionPath: p2 });
+	copyFileSync(xFile, p2);
+	let session: string | null = null, openError: string | null = null, bound = false, error: string | null = null;
+	try { session = await pending; } catch (e) { openError = clean(e); }
+	if (session !== null) { try { await w.bind(session); bound = true; } catch (e) { error = clean(e); } }
+	out.async = { ...(await probe(session, openError, bound, error, [tx])), recorded: label(rowOf(p2)?.durableId), header: label(header(p2)) };
+	evidence.push({ case: "RACE", ...out });
+	refused("hook", out.hook as never);
+	expect([(out.hook as Json).recorded, (out.async as { leaked: string[] }).leaked]).not.toEqual(["X", ["tx"]]);
+	expect((out.async as { leaked: string[] }).leaked).toEqual([]);
+	expect((out.async as { bound: boolean }).bound).toBe(false);
+}, 240_000);
+
+test("RACE variants (observation): an empty file, X's file without its header, and X's file carrying the id the Hub recorded", async () => {
+	await restart();
+	const out: Record<string, unknown> = {};
+	const p1 = fresh("race-empty");
+	out.empty = { ...(await attempt(p1, [tx], () => writeFileSync(p1, ""))), recorded: rowOf(p1)?.durableId === header(p1) };
+	const p2 = fresh("race-headerless");
+	out.headerless = { ...(await attempt(p2, [tx], () => writeFileSync(p2, readFileSync(xFile, "utf8").split("\n").slice(1).join("\n")))),
+		headerNow: header(p2) === rowOf(p2)?.durableId ? "recorded" : label(header(p2)) };
+	// The worst case: the planter can read the gateway's record (home access) and writes X's file under the id the Hub just chose.
+	const p3 = fresh("race-knownid");
+	out.knownId = await attempt(p3, [tx], () => withHeader(xFile, String(rowOf(p3)?.durableId), p3));
+	evidence.push({ case: "RACE variants", ...out });
+	for (const k of ["empty", "headerless", "knownId"]) expect([k, (out[k] as { leaked: string[] }).leaked]).toEqual([k, []]);
+}, 240_000);
+
+test("ROT rotation (one conversation, Hub-chosen ids, raw opens): the new file binds; the retired file and a retired copy in the new file's place are refused", async () => {
+	await restart();
+	const conv = "t16z-rot";
+	const f1 = fresh("rot1");
+	const id1 = claim(conv, f1);
+	const s1 = await rawOpen(f1, id1);
+	const admit1 = admit(conv, f1, s1.reported);
+	await w.bind(s1.sessionId, s1.reported);
+	const tr = await create(s1.sessionId, "t16z-tr", SECRETS.tr);
+	const f2 = fresh("rot2");
+	const id2 = claim(conv, f2);
+	const s2 = await rawOpen(f2, id2);
+	const admit2 = admit(conv, f2, s2.reported);
+	await w.bind(s2.sessionId, s2.reported);
+	const trFromNew = await w.exec(s2.sessionId, "thread_read", { thread: tr, all_scope: true });
+	const admitRetiredPath = admit(conv, f1, id1);
+	await w.stopHost();
+	const backup2 = `${f2}.bak`; copyFileSync(f2, backup2); copyFileSync(f1, f2);
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const r = await rawOpen(f2);
+	const admitRetiredCopy = admit(conv, f2, r.reported);
+	await w.command("close_session", { sessionId: r.sessionId });
+	await w.stopHost(); copyFileSync(backup2, f2); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const g = await rawOpen(f2);
+	const admitGenuine = admit(conv, f2, g.reported);
+	evidence.push({ case: "ROT", engineTookIds: [s1.reported === id1, s2.reported === id2], admit1, admit2, admitRetiredPath, retiredCopyReportsOld: r.reported === id1,
+		admitRetiredCopy, admitGenuine, preRotationThreadFromNewSession: code(trFromNew), newSessionReadsTr: leaks(trFromNew.text) });
+	expect([admit1, admit2, admitGenuine]).toEqual([null, null, null]);
+	expect(REFUSAL.test(String(admitRetiredPath))).toBe(true);
+	expect(admitRetiredCopy).toBe("agent_session_identity_mismatch");
+}, 300_000);
+
+test("CRASH: an identity chosen but never opened, and a file the engine created before the gateway crashed, both reopen as the genuine session", async () => {
+	const pc = fresh("crash-chosen");
+	const chosenC = claim(conversationOf(pc), pc);
+	const pd = fresh("crash-created");
+	const chosenD = claim(conversationOf(pd), pd);
+	const d = await rawOpen(pd, chosenD);
+	await w.stopHost(); // crash: the engine's open answered, the gateway never admitted or bound it
+	await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	const c = await attempt(pc, []);
+	const cId = header(pc);
+	const dOut = await attempt(pd, []);
+	evidence.push({ case: "CRASH", chosenNeverOpened: { ...c, keepsChosenId: cId === chosenC }, createdBeforeCrash: { existedAfterOpen: d.existsAfterOpen, engineTookId: d.reported === chosenD, ...dOut } });
+	expect(c.bound).toBe(true);
+	expect(dOut.bound).toBe(true);
+}, 240_000);
+
+test("UPG (F15): an existing agent file whose conversation has no row (from before the change) is refused as unrecorded", async () => {
+	db().run("DELETE FROM omo_ledger WHERE conv = ?", [conversationOf(bFile)]);
+	await restart();
+	const out = await attempt(bFile, [tb]);
+	evidence.push({ case: "UPG", ...out });
+	expect([out.bound, out.error, out.leaked]).toEqual([false, "agent_session_identity_unrecorded", []]);
+}, 180_000);

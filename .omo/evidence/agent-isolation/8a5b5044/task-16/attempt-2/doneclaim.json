@@ -1,0 +1,70 @@
+{
+ "DoneClaim": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (attempt 2, E2 OMO 5.1.79)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "executors": "st_01a21434 (F1, F3 first form, F7, F5 helper/relocate sentinels, paused by the gateway restart) and its replacement (F2, F3 root fix, F5 wiring sentinels, all re-runs and evidence)",
+  "root_causes": {
+   "F1": "confirmed (fail-first run): ownership was read from plain zgw-agent-thread entries in the session file; now only from the engine store's thread_creations record (creator_durable_id = the governed caller), which the session file cannot change",
+   "F2": "operator decision 3755c9bf applied at one decision point: dispatch.js agentSelfThreadOwned (t16 patch :29) returns false for thread_close and thread_archive; agentThreadRefusal returns agent_thread_self_refused (:61). Gateway mirror ownedThread (agent-tool-adapters.ts :466)",
+   "F3": "confirmed by engine code: message persistence is queued after the model request may leave (agent-session.js _agentEventQueue); the read now waits for the thread's agent_settled event via thread_read wait_ms",
+   "F5": "the omo.js wiring and omo-thread-client.js lines had no sentinel; 4 guards now evaluate those lines whole",
+   "F7": "own binding report/outbox/ack and own handoff run on the real engine",
+   "F4_F6": "notes only, no change: todo 30 must ship the t16 engine patch with these gateway changes (F4); relocation carries no ceiling/workspace in the engine, the destination Hub binds (F6, plan owner)"
+  },
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch (5 engine files: permission-system/dispatch.js, relocate-session/index.js, omo-ai/plugin/extensions/omo.js, omo-thread-client.js, gateway-store-worker.mjs; sha256 4ca6bbd08f8e0aea...)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (12 patches, t16 last, 67 rows; sha256 f08d0d4c860b01e5...; re-derived 67/67, attempt-2/rederive.json)",
+   "host/omo-bridge/agent-tool-adapters.ts (ownedThread self_refused; THREAD_SELF_DEFAULT rename only; AdapterDeny self_refused)",
+   "src/agent/tool-catalog.ts, src/agent/tool-permissions.ts, src/hub.ts (attempt 1, unchanged in attempt 2)",
+   "test/contract/agent-thread-ownership.contract.test.ts (13 cases; settledRead)",
+   "test/unit/agent-isolation-t16.guards.ts (18 guards), test/unit/agent-isolation-t16.test.ts, test/mutation/agent-isolation-t16.test.ts",
+   "shared test files: test/fixtures/agent-child-engine.ts (received + comment), test/fixtures/agent-terminal-engine.ts (cli, socketPath), test/unit/agent-isolation-t13.guards.ts (exported buildEngineTree), test/unit/agent-isolation-t01-gate.test.ts (sorted compare), test/unit/agent-isolation-t01.guards.ts (thread_close/archive refuse self, runs 4)",
+   "attempt-1 test edits kept: test/contract/agent-process-children, agent-tool-policy-gate, agent-tool-registry; test/unit/agent-tool-adapters(.guards), agent-tool-catalog",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (5 attempt-2 rows appended)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-2/"
+  ],
+  "tests": [
+   "contract agent-thread-ownership: f2-fail-first.log 12/1 (F2 case fails as expected); contract-f2-repeat-1..3.log 13/0 each",
+   "unit agent-isolation-t16: units-t16-2.log 18/0",
+   "36 call-path unit files incl. engine-boundary and the 2 F8 files: units36-4.log 729/0 (units36-3.log 728/1 before aligning the T01 guard)",
+   "18 call-path contract files: contracts18-2.log 62/4 (P01 extra host-capture send, 3 descendant-drain timeouts); reruns: provider-process and baseline pass, aside-hold passes alone on this tree (contract-aside-hold-POST-2.log 5/0) and on HEAD (5/0); drain timeouts intermittent, inferred host load",
+   "plan QA from a home scratch copy: plan-qa-home-2.log 65/0",
+   "bunx tsc --noEmit: tsc.log exit 0",
+   "known failures group D: known-failures-D-2.log 11/19, same 19 names (0 new, 0 gone)",
+   "candidate manifest re-derived: 67/67 original and patched, 0 mismatches; shipped manifest revision 3 and src/engine/compat.json unchanged (git diff --quiet HEAD)",
+   "temp-index scan incl. untracked files after the last edit: in the final report"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-2/A.md"
+  ],
+  "mutation": {
+   "new_cases": 32,
+   "sentinels": 18,
+   "seed": 1398343697,
+   "mutants": 30,
+   "survivors": 0,
+   "sweep": {
+    "seed": 222097525,
+    "mutants": 145,
+    "survivors": 0
+   },
+   "equivalent": 0
+  },
+  "cleanup": [
+   "processes 0, launchd test labels 0, temp folders 0; 4 folders and 9 model-log files moved to ~/.Trash (cleanup.md)"
+  ],
+  "risks": [
+   "F4 ship-together: the gateway changes need the t16 engine patch in the same release (todo 30)",
+   "F6 for the plan owner: relocation gates the destination name; the engine transfers no ceiling or workspace",
+   "Harness: 'owned process <pid> descendant drain did not complete within 30000ms' recurs under host load in aside-hold/baseline (also tasks 9, 10); cause not determined",
+   "Harness: provider-process P01 extra plain host-capture send seen once (task-9 attempt-5 records the same pre-existing attribution)",
+   "Inferred, not tested: a writer that edits the session header id (not the entries) is out of scope; the governed identity comes from the Hub binding"
+  ]
+ }
+}

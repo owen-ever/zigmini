@@ -15,7 +15,8 @@
     "omo-5.1.79-agent-isolation-t10.patch",
     "omo-5.1.79-agent-isolation-t13.patch",
     "omo-5.1.79-agent-isolation-t12.patch",
-    "omo-5.1.79-agent-isolation-t14.patch"
+    "omo-5.1.79-agent-isolation-t14.patch",
+    "omo-5.1.79-agent-isolation-t16.patch"
   ],
   "files": [
     {
@@ -26,7 +27,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
       "originalSha256": "7dc2455df0af34259049419e7f2840926341699ab6575552f5fb609bbc8b6c07",
-      "patchedSha256": "f3ab05f18325ec053a5f26a4ae020d12c256aec81a2f689514dad217a2441362"
+      "patchedSha256": "21b08b369292c6fc3fd8993efbf79643f54559c554ef01ec7e08a6dd08f80983"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
@@ -121,7 +122,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1",
-      "patchedSha256": "65aa1ccdd3317a4751a4d8bedc1aa092847d3fb8796263ca031c503b06672091"
+      "patchedSha256": "fa6dd9841d1daa71a8f28eb1061e9ded8954486dfb7a8864d8c72933e7d09e26"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -337,6 +338,21 @@
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
       "patchedSha256": "bba58db65f6cc915d8e2466ae867c2dc40a8b762f71678b5907f81059a9a6e34"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+      "originalSha256": "fdd46773618152dcd6aaf911a43379a5fb8ee1948e1fdab12e531dae722d5ec3",
+      "patchedSha256": "5f4e21e554d181ed76ddb1c8552d537e4e701dcc96739772ba245e5cc6fe7674"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-thread-client.js",
+      "originalSha256": "19394a4543b5a8c9c394ebc1b72d921ae068491bb3bd5667002e621911eee5ef",
+      "patchedSha256": "6bed7d2eca8c9b0ab325d6a35ccdd2e6ea5351bdcb812b910560d15f5e297319"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs",
+      "originalSha256": "a4671a33545458313e8c8c0eac700110af478c184b9c133031845951cc01fb02",
+      "patchedSha256": "cb78054692378493deb4a1cda423b739280b92405119a0578f1a922233218b7a"
     }
   ]
 }

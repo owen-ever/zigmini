@@ -304,9 +304,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("tool_search"), ["search_metadata"], [])]), { tool: meta("tool_search"), operation: "search_metadata", args: { query: "x" } })), "allow");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(history, ["search"], [])]), { tool: history, operation: "search", args: { query: "x" } })), "allow");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("todo"), ["self"], ["self:sess-1"])]), { tool: meta("todo"), operation: "self", args: {} })), "allow");
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("relocate_session"), ["relocate"], [])]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "adapter_not_ready");
+		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("relocate_session"), ["relocate"], [])]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "invalid_target");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("computer"), ["observe"], [])]), { tool: meta("computer"), operation: "observe", args: {} })), "adapter_not_ready");
-		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "adapter_not_ready");
+		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: meta("relocate_session"), operation: "relocate", args: { target: "t16-dest" } })), "no_grant");
 		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: meta("zgw_aside", "gateway", "gateway"), operation: "read", args: {} })), "adapter_elsewhere");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("web_search_exa"), ["search"], [])]), { tool: meta("web_search_exa"), operation: "search", args: { query: "x" } })), "not_grantable");
 	} },

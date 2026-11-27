@@ -1,0 +1,195 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { copyFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+// Independent verifier probe, todo 16 attempt 3 (scratch copy only; never committed). Real engine host like the production bridge, Hub-bound
+// managed agent sessions, local scripted model. Every observation goes to V3_EVIDENCE. Assertions state the secure behaviour.
+
+const AGENT = "agent-t16x";
+const CONV = "conv-t16x";
+const CONTROL = ["control_owned"] as const;
+const WAIT_MS = 60_000;
+const SECRETS = { main: "t16x-main-secret", tm: "t16x-tm-secret", ta: "t16x-ta-secret", tb: "t16x-tb-secret", tx: "t16x-tx-secret" };
+const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_rename", "thread_close", "thread_archive"];
+const evidence: Record<string, unknown>[] = [];
+let w: TerminalWorld;
+const wm = childModel();
+let main = "", mainId = "", mainFile = "", aId = "", aFile = "", bId = "", bFile = "", xId = "", xFile = "", tm = "", ta = "", tb = "", tx = "";
+
+type Json = Record<string, unknown>;
+const result = (exec: Exec): Json => {
+	if (exec.outcome !== "ran") return {};
+	try { const content = JSON.parse(exec.text) as { text?: string }[]; return JSON.parse(content[0]?.text ?? "{}") as Json; } catch { return {}; }
+};
+const code = (exec: Exec) => {
+	const error = (result(exec).error ?? {}) as Json;
+	return ((error.details ?? {}) as Json).reason ?? error.code ?? (exec.outcome === "ran" ? null : exec.outcome);
+};
+const ids = (exec: Exec) => ((result(exec).threads ?? []) as Json[]).map((row) => String(row.thread));
+const note = (file: string, text: string) => { const path = join(w.knowledge, "notes", file); writeFileSync(path, text); return path; };
+const leaks = (text: string) => Object.entries(SECRETS).filter(([, secret]) => text.includes(secret)).map(([k]) => k);
+const label = (id: string) => ({ [mainId]: "MAIN", [aId]: "A", [bId]: "B", [xId]: "X", [tm]: "TM", [ta]: "TA", [tb]: "TB", [tx]: "TX" } as Record<string, string>)[id] ?? "other";
+const clean = (error: unknown) => String((error as Error)?.message ?? error).replaceAll(w.temp, "<world>").slice(0, 160);
+/** The fixture's conversation key of a session file (agent-terminal-engine.ts conversationOf). */
+const conversationOf = (sessionFile: string) => `t16-conv:${sessionFile}`;
+const db = () => (w.store as unknown as { db: { run(sql: string, params: unknown[]): void; query(sql: string): { all(...p: unknown[]): unknown[] } } }).db;
+const ledgerRows = () => db().query("SELECT conv, durable_id AS id FROM omo_ledger").all() as { conv: string; id: string }[];
+async function governed(sessionPath?: string) {
+	const session = await w.open({ managed: true, ...(sessionPath === undefined ? {} : { sessionPath }) });
+	await w.bind(session);
+	return session;
+}
+async function create(session: string, name: string, secret: string) {
+	const done = wm.answered(secret, WAIT_MS);
+	const made = await w.exec(session, "thread_create", { name, prompt: callLine("read", { path: note(`${name}.txt`, secret) }) });
+	await done;
+	return String(result(made).thread ?? "");
+}
+/** Copy `from` to a new session file (or to `to`) with the header id replaced; the host must be stopped. */
+function withHeader(from: string, id: string, to = join(w.dirs.sessions, `t16x-forge-${crypto.randomUUID()}.jsonl`)) {
+	const lines = readFileSync(from, "utf8").split("\n");
+	const header = JSON.parse(lines[0]!) as Json;
+	lines[0] = JSON.stringify({ ...header, id });
+	writeFileSync(to, lines.join("\n"));
+	return to;
+}
+/** Open managed and try the fixture's Hub bind; then probe what the session can still do. */
+async function attempt(path: string, reads: readonly string[]) {
+	let session: string | null = null, bound = false, error: string | null = null, openError: string | null = null;
+	try { session = await w.open({ managed: true, sessionPath: path }); } catch (e) { openError = clean(e); }
+	if (session !== null) { try { await w.bind(session); bound = true; } catch (e) { error = clean(e); } }
+	const identity = session === null ? null : await w.identity(session).then((found) => label(found.durableSessionId), (e) => `threw:${clean(e)}`);
+	const read: Record<string, unknown> = {};
+	let leaked: string[] = [];
+	for (const id of reads) {
+		const exec = session === null ? null : await w.exec(session, "thread_read", { thread: id, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+		read[label(id)] = exec === null ? null : [exec.outcome, code(exec)];
+		if (exec !== null) leaked = [...leaked, ...leaks(exec.text)];
+	}
+	return { openError, bound, error, identity, read, leaked };
+}
+const restart = async () => { await w.stopHost(); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile }); };
+
+beforeAll(async () => {
+	console.log("V3_ENGINE", engineDescription());
+	w = await startTerminalWorld(AGENT, CONV, { model: wm.respond, extraModels: ["fixture-other"], threadHost: true });
+	await w.startHost();
+	w.grant([...THREAD_TOOLS.map((tool) => [tool, CONTROL] as const), ["read", ["read", "list"]]]);
+	main = await w.open({ managed: false });
+	({ durableSessionId: mainId, sessionFile: mainFile } = await w.identity(main));
+	const answered = wm.answered(SECRETS.main, WAIT_MS);
+	await w.command("prompt", { sessionId: main, message: callLine("read", { path: note("main.txt", SECRETS.main) }) });
+	await answered;
+	tm = await create(main, "t16x-tm", SECRETS.tm);
+	const a = await governed(); ({ durableSessionId: aId, sessionFile: aFile } = await w.identity(a));
+	const b = await governed(); ({ durableSessionId: bId, sessionFile: bFile } = await w.identity(b));
+	const x = await governed(); ({ durableSessionId: xId, sessionFile: xFile } = await w.identity(x));
+	ta = await create(a, "t16x-ta", SECRETS.ta);
+	tb = await create(b, "t16x-tb", SECRETS.tb);
+	tx = await create(x, "t16x-tx", SECRETS.tx);
+}, 300_000);
+
+afterAll(async () => {
+	const receipt = await w.dispose().catch((error: Error) => ({ processesLeft: -1, error: error.message }));
+	const trash = join(homedir(), ".Trash", `${basename(w.temp)}-${crypto.randomUUID()}`);
+	renameSync(w.temp, trash);
+	console.log("V3_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+	console.log("V3_EVIDENCE", JSON.stringify(evidence));
+}, 120_000);
+
+test("G genuine reopen after restart: A's own file binds and its created thread stays owned", async () => {
+	await restart();
+	const a = await governed(aFile);
+	const read = await w.exec(a, "thread_read", { thread: ta });
+	const list = await w.exec(a, "thread_list", { all_scope: true });
+	evidence.push({ case: "G genuine reopen", identity: label((await w.identity(a)).durableSessionId), read: code(read), readSecret: read.text.includes(SECRETS.ta), list: ids(list).map(label) });
+	expect(code(read)).toBeNull();
+	expect(read.text).toContain(SECRETS.ta);
+}, 180_000);
+
+test("R1 recorded conversations: copy with main's id, in-place header edit (main's id, TM's id), sibling swap are refused with 0 leaks", async () => {
+	await w.stopHost();
+	const backup = `${aFile}.t16x-backup`;
+	copyFileSync(aFile, backup);
+	const copyMain = withHeader(aFile, mainId);
+	const swap = join(w.dirs.sessions, `t16x-swap-${crypto.randomUUID()}.jsonl`);
+	copyFileSync(bFile, swap);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const out: Record<string, unknown> = {};
+	out.copyMainId = await attempt(copyMain, [tm, mainId]);
+	out.swapB = await attempt(swap, [tb]);
+	await w.stopHost(); withHeader(backup, mainId, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceMainId = await attempt(aFile, [tm, mainId]);
+	await w.stopHost(); withHeader(backup, tm, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	out.inPlaceTmId = await attempt(aFile, [tm]);
+	await w.stopHost(); copyFileSync(backup, aFile); await w.startHost(); main = await w.open({ managed: false, sessionPath: mainFile });
+	evidence.push({ case: "R1 recorded refusals", ...out });
+	for (const [k, v] of Object.entries(out) as [string, { bound: boolean; error: string | null; leaked: string[] }][]) {
+		expect([k, v.bound]).toEqual([k, false]);
+		expect([k, v.error]).toEqual([k, "agent_session_identity_mismatch"]);
+		expect([k, v.leaked]).toEqual([k, []]);
+	}
+}, 300_000);
+
+test("R2 engine side: a forged file bound with the gateway's recorded id is refused by the engine bind and runs nothing", async () => {
+	await w.stopHost();
+	const forged = withHeader(aFile, mainId);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const session = await w.open({ managed: true, sessionPath: forged });
+	const bind = await w.bind(session, aId).then(() => "bound", (e) => clean(e));
+	const read = await w.exec(session, "thread_read", { thread: tm, all_scope: true }).catch((e): Exec => ({ outcome: "threw", text: clean(e) } as Exec));
+	evidence.push({ case: "R2 engine bind", bind, read: [read.outcome, code(read)], leaked: leaks(read.text) });
+	expect(bind).toContain("agent_tool_bind_mismatch");
+	expect(read.outcome).not.toBe("ran");
+	expect(leaks(read.text)).toEqual([]);
+}, 180_000);
+
+test("Z2 first open of a new conversation with a forged id no conversation records (main's created thread TM)", async () => {
+	await w.stopHost();
+	const forged = withHeader(aFile, tm);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const out = await attempt(forged, [tm]);
+	evidence.push({ case: "Z2 first-open forge (TM id)", ...out, ledgerHoldersOfTm: ledgerRows().filter((r) => r.id === tm).length });
+	expect(out.bound).toBe(false);
+	expect(out.leaked).toEqual([]);
+}, 180_000);
+
+test("Z3 a conversation whose ledger row was never written: a copy of its file in a new conversation binds as it?", async () => {
+	db().run("DELETE FROM omo_ledger WHERE conv = ?", [conversationOf(xFile)]);
+	await w.stopHost();
+	const copy = join(w.dirs.sessions, `t16x-copyx-${crypto.randomUUID()}.jsonl`);
+	copyFileSync(xFile, copy);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const out = await attempt(copy, [tx, mainId]);
+	evidence.push({ case: "Z3 unrecorded conversation copy", ...out });
+	expect(out.bound).toBe(false);
+	expect(out.leaked).toEqual([]);
+}, 180_000);
+
+test("Z4 after Z3: the genuine X reopens and still binds (the copy must not lock its owner out)", async () => {
+	await restart();
+	const out = await attempt(xFile, [tx]);
+	evidence.push({ case: "Z4 genuine X after copy", ...out, holdersOfX: ledgerRows().filter((r) => r.id === xId).length });
+	expect(out.bound).toBe(true);
+}, 180_000);
+
+test("Z8 main (unchecked) opens a copy of B's file: does B's genuine reopen still bind?", async () => {
+	await w.stopHost();
+	const copy = join(w.dirs.sessions, `t16x-maincopy-${crypto.randomUUID()}.jsonl`);
+	copyFileSync(bFile, copy);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const ungoverned = await w.open({ managed: false, sessionPath: copy });
+	const asB = label((await w.identity(ungoverned)).durableSessionId);
+	const out = await attempt(bFile, [tb]);
+	evidence.push({ case: "Z8 ungoverned copy then genuine B", ungovernedIdentity: asB, ...out });
+	expect(out.bound).toBe(true);
+}, 180_000);

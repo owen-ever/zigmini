@@ -73,6 +73,11 @@ export interface AdapterContext {
 	readonly sessionId: string;
 	/** `execOwner`: the current binding's execOwnerKey; without one no handle is owned. */
 	readonly owned: { readonly children: readonly string[]; readonly sessions: readonly string[]; readonly execs: readonly ExecHandle[]; readonly execOwner?: string };
+	/**
+	 * Todo 16: the agent's own model and allowed fallbacks ("provider/id", the engine's agentAllowedModels). thread_set_model and a
+	 * thread_create model must be one of them; without the list no model change is allowed.
+	 */
+	readonly models?: readonly string[];
 	readonly attachments: readonly SelectedAttachment[];
 	/** Resolves the inner tool and arguments of an MCP proxy call. null when it cannot be resolved. */
 	readonly resolveProxy: (args: Record<string, unknown>) => { tool: RegisteredToolMeta; args: Record<string, unknown> } | null;
@@ -92,7 +97,7 @@ export interface ToolCall {
 }
 
 export type AdapterDeny = DenyReason | "scope_not_granted" | "protected_path" | "protected_origin" | "invalid_target" | "not_owned"
-	| "full_access_child" | "user_answer_proxy" | "adapter_elsewhere" | "nesting_too_deep";
+	| "full_access_child" | "user_answer_proxy" | "adapter_elsewhere" | "nesting_too_deep" | "model_outside_ceiling" | "self_refused";
 
 export type AdapterOutcome =
 	| { readonly decision: "allow"; readonly grantId: string | null; readonly resources: readonly string[]; readonly descriptor: ToolDescriptor }
@@ -108,6 +113,8 @@ export class AdapterDenied extends Error {
 const MAX_DEPTH = 4;
 const SPAWN = new Set(["task", "task_create", "workflow", "workpool", "team_create"]);
 const SCHEDULE = new Set(["schedule_wakeup", "schedule_prompt"]);
+/** owned_session thread controls whose omitted target is the calling session itself (the engine's schema: thread optional, "Omit or pass self"). */
+const THREAD_SELF_DEFAULT = new Set(["thread_rename"]);
 
 function canonical(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(canonical);
@@ -324,6 +331,8 @@ export class AgentToolAdapters {
 		if (d.restrictionAdapter === "web_origin") {
 			return d.key.sourceKind === "mcp" || (d.key.sourceKind === "builtin" && d.key.ownerId === "engine" && WHOLE_WEB_TOOLS.includes(d.key.originalName));
 		}
+		// Todo 16: a thread control's `session:` resource is the agent itself or a session it owns (ownedSession checked it); the grant names none.
+		if (d.restrictionAdapter === "owned_session" || d.restrictionAdapter === "owned_thread") return wants.every((want) => want.startsWith("session:"));
 		const servers = this.mcpToolServers(ctx);
 		return d.restrictionAdapter === "mcp_resource" && wants.every((want) => servers.includes(want));
 	}
@@ -391,10 +400,15 @@ export class AgentToolAdapters {
 			}
 			case "owned_session": {
 				if (name === "thread_answer") return { deny: "user_answer_proxy" };
-				if (name === "thread_create" || name === "thread_list" || name === "thread_bindings") return { resources: [`session:${name}`] };
-				const id = str(a.thread_id ?? a.threadId ?? a.session_id ?? a.target);
-				if (id === null) return { deny: "invalid_target" };
-				return ctx.owned.sessions.includes(id) ? { resources: [`session:${id}`] } : { deny: "not_owned" };
+				if (name === "thread_create") {
+					// Todo 16: opening an existing thread needs one the agent owns; a new thread starts on one of the agent's own models.
+					if (a.thread !== undefined || a.fork_from !== undefined) return this.ownedSession(ctx, a.thread ?? a.fork_from);
+					return a.model === undefined ? { resources: [`session:${name}`] } : this.modelCeiling(ctx, a.model, [`session:${name}`]);
+				}
+				if (name === "thread_list" || name === "thread_bindings") return { resources: [`session:${name}`] };
+				const target = a.thread ?? a.thread_id ?? a.threadId ?? a.session_id ?? a.target;
+				const owned = this.ownedSession(ctx, target === undefined && THREAD_SELF_DEFAULT.has(name) ? "self" : target);
+				return name === "thread_set_model" && "resources" in owned ? this.modelCeiling(ctx, a.model, owned.resources) : owned;
 			}
 			case "owned_child": {
 				if (SPAWN.has(name)) {
@@ -427,13 +441,36 @@ export class AgentToolAdapters {
 			case "browser_target":
 				// zgw_aside has its own C7 adapter (host/omo-bridge/agent-control.ts); the other browser tools have none yet.
 				return { deny: d.adapterReady ? "adapter_elsewhere" : "adapter_not_ready" };
-			case "relocation_target":
 			case "owned_thread":
-				// thread_close and thread_archive: the owned-thread check comes with todo 16; until then a grant runs nothing.
-				return { deny: "adapter_not_ready" };
+				// thread_close and thread_archive (todo 16, operator decision 3755c9bf): only a thread the agent owns, never its own session
+				// (an omitted thread means itself), as the engine's agentSelfThreadOwned decides. Like the engine, only `thread` names the target.
+				return this.ownedThread(ctx, a.thread ?? "self");
+			case "relocation_target":
+				// Todo 16: listing reaches only the offering app; a move needs a grant naming that destination (unnamed covers nothing).
+				if (name === "list_relocation_targets") return { resources: [] };
+				return str(a.target) === null ? { deny: "invalid_target" } : { resources: [`relocation:${a.target}`] };
 			default:
 				return { deny: "not_grantable" };
 		}
+	}
+
+	/** Todo 16: "self" or the agent's own session id is the agent itself; any other id must be a session it owns. A name or link is never one. */
+	private ownedSession(ctx: AdapterContext, raw: unknown): Resolved {
+		const id = str(raw);
+		if (id === null) return { deny: "invalid_target" };
+		if (id === "self" || id === ctx.sessionId) return { resources: [`session:${ctx.sessionId}`] };
+		return ctx.owned.sessions.includes(id) ? { resources: [`session:${id}`] } : { deny: "not_owned" };
+	}
+
+	/** Todo 16: close or archive reaches a session the agent owns; the agent itself ("self" or its own id) is refused. */
+	private ownedThread(ctx: AdapterContext, raw: unknown): Resolved {
+		return raw === "self" || raw === ctx.sessionId ? { deny: "self_refused" } : this.ownedSession(ctx, raw);
+	}
+
+	/** Todo 16: a model a thread is put on must be one of the agent's own models and allowed fallbacks ("provider/id"). */
+	private modelCeiling(ctx: AdapterContext, raw: unknown, resources: string[]): Resolved {
+		const model = str(raw);
+		return model !== null && ctx.models !== undefined && ctx.models.includes(model) ? { resources } : { deny: "model_outside_ceiling" };
 	}
 
 	/** Todo 13: a handle the current binding started (same id and owner key), or not_owned; a handle of an earlier binding is never one. */

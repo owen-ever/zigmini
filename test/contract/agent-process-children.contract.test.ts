@@ -201,13 +201,15 @@ test("T14P-F legacy revive (F1): a process child created before the change, revi
 	const post = JSON.parse(readFileSync(CANDIDATE_MANIFEST, "utf8")) as { patches: string[]; patchRoot: string; files: { path: string; patchedSha256: string }[] };
 	const upgrades = post.patches.filter((patch) => !pre.patches.includes(patch));
 	const base = join(l.engineRoot, post.patchRoot);
-	const hashed: boolean[] = [];
+	// Each upgraded file is checked once, in its final state: a later candidate patch may change a file an earlier one did (todo 16).
+	const upgraded = new Map<string, string>();
 	for (const patch of upgrades) {
 		for (const [path, text] of applyPatch(readFileSync(join(import.meta.dir, "../../host/omo-check/patches", patch), "utf8"), (p0) => readFileSync(join(base, p0), "utf8"))) {
 			writeFileSync(join(base, path), text);
-			hashed.push(createHash("sha256").update(text).digest("hex") === post.files.find((file) => file.path === `${post.patchRoot}/${path}`)?.patchedSha256);
+			upgraded.set(path, text);
 		}
 	}
+	const hashed = [...upgraded].map(([path, text]) => createHash("sha256").update(text).digest("hex") === post.files.find((file) => file.path === `${post.patchRoot}/${path}`)?.patchedSha256);
 	await l.startHost();
 	const reopened = await l.open({ managed: true, sessionPath });
 	await l.bind(reopened);
