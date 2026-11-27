@@ -43,8 +43,10 @@ async function build(): Promise<string> {
 	}
 	await once(() => installStock("5.1.51", omo), () => complete("5.1.51"));
 	cpSync(join(candidateSources, manifestName), join(stage, manifestName));
+	// A patch this candidate keeps its own copy of (the document patch, and the agent tool authority patch rebased onto it
+	// for improvement 474) comes from candidateSources; the others are the shared baseline patches.
 	for (const patch of manifest.patches) {
-		cpSync(join(patch === "omo-5.1.51-documents.patch" ? candidateSources : patches, patch), join(stage, patch));
+		cpSync(join(existsSync(join(candidateSources, patch)) ? candidateSources : patches, patch), join(stage, patch));
 	}
 	await once(() => buildPatched("5.1.51", omo, stage), () => complete("5.1.51-zgw.4"));
 	candidateExecutable(engineRoot);

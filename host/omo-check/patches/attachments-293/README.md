@@ -12,10 +12,19 @@ or installed engine.
 `omo-ai@5.1.51` package with the existing `installStock` (npm registry, or
 `ZIGMINI_REGISTRY_URL`) as its input. It reads nothing from `.omo/evidence`
 (bug 304), so a fresh clone, CI and another Mac build the same tree. It stages this manifest, the
-unchanged baseline patches and the document patch, then calls the existing
+unchanged baseline patches, the document patch and the agent tool authority patch, then calls the existing
 `buildPatched(version, omoDir, patchDir)` with both directories explicit. The
 builder checks fixed original and patched hashes. It never derives expected
 hashes from the candidate it is checking.
+
+Improvement 474: the agent tool authority patch (294) is applied last. The
+shared `omo-5.1.51-agent-tool-authority.patch` was made against the baseline
+patches without the document patch, and the builder matches hunks by exact line
+number, so this folder keeps a copy whose hunk headers are moved to the lines
+after the document patch. Its hunk bodies are the same as the shared patch. With
+it, the candidate has the authority every installed engine must have
+(`agent_tool_authority` in `src/engine/compat.json`), so managed agents in the
+attachment tests run under a tool policy, as they do on an installed gateway.
 
 The output is `<cache>/<manifest-sha>/omo/5.1.51-zgw.4`, where `<cache>` is
 `ATTACHMENT_ENGINE_CACHE` or `zgw-attachment-engine` in the OS temp folder.

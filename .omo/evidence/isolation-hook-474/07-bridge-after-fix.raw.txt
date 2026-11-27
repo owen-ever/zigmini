@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/agent-authority-guard-bridge.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-authority-guard-bridge.contract.test.ts:
+(pass) a managed agent session the Hub never governed cannot write, and the refusal is logged [2797.76ms]
+(pass) after the engine applies a policy that grants write, the same session writes [881.25ms]
+(pass) a main session on the same bridge keeps writing without any agent authority [493.37ms]
+
+ 3 pass
+ 0 fail
+ 7 expect() calls
+Ran 3 tests across 1 file. [9.30s]
+EXIT 0
