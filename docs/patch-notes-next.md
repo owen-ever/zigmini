@@ -962,6 +962,41 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄, 작업 `3a4f6f8a` 조사 결과, foundation-android `1.10.0` 원본(sources jar, 이 기록 때 570줄·47-80줄·1272줄을 다시 확인), https://issuetracker.google.com/issues/295666701 , https://developer.android.com/develop/ui/compose/touch-input/focus , AOSP frameworks/native·frameworks/base main(작업 3a4f6f8a 기준 줄, 이 기록 때 다시 보지 않음).
 
+### 469. 게이트웨이 시험(test:all)이 `$TMPDIR`에 임시 폴더를 지우지 않고 남겨 디스크를 채움
+
+- **발견:** 2026-11-27 KST, 운영자의 디스크 사용량 조사("디스크 또 왜이리 꽉 찼냐") 3-1. 운영자 결정(확인함 카드 "다시 커짐"): "3-1 버그 수정". 수정은 작업 `433015ae`가 합니다.
+- **증상(확인됨, 측정):** `$TMPDIR`에 시험 폴더가 쌓입니다. 이름은 `collaboration-store-*`, `retired-zgw-agent-session-*`, `retired-zgw-agent-session-contract-*`, `api-world-*`, `admission-world-*`, `mutable-core-*`, `artifact-limits-*` 등입니다. 생긴 수는 11-25 10,915개, 11-26 19,556개, 11-27 4,879개(약 31GiB)입니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 시험 픽스처가 `mkdtempSync(join(tmpdir(), ...))`로 폴더를 만들고 지우지 않습니다(origin/dev `61a89523`).
+     - `test/fixtures/agent-collaboration-store.ts:9` (`close()`는 DB만 닫음. 주석: "The owning command moves its inspected TMPDIR to Trash after all cases finish")
+     - `test/fixtures/agent-collaboration-api.ts:24`, `test/fixtures/agent-collaboration-admission-world.ts:9`
+     - `test/unit/agent-collaboration-mutable-core.guards.ts:14`, `:28`, `:257`(`-moved`로 옮긴 폴더)
+     - `test/unit/agent-collaboration-artifacts.guards.ts:39`, `:53`, `:73`(`artifact-limits-*`는 10MiB 파일을 남김)
+     - `test/unit/agent-collaboration-read.guards.ts:53`, `test/unit/agent-collaboration-admission.guards.ts:17`, `test/fixtures/agent-collaboration-store-adversarial.ts:17`
+  2. `test/unit/agent-session.guards.ts:70`과 `test/contract/agent-session.contract.test.ts:366`은 시험 홈을 지우지 않고 `$TMPDIR/retired-*`로 이름만 바꿉니다. 주석: "Keep runtime artifacts under the owning RUN_TMP until its whole root moves to Trash." 이 방식은 `d82723aa`(2026-11-14, 개선 348)에서 `rmSync`를 바꾼 것입니다. 그 작업은 자기 검증 명령에서 TMPDIR을 `$RUN_TMP`로 주고 끝난 뒤 통째로 휴지통에 옮겼습니다(`.omo/evidence/agent-model348-middlebug-20261114/models/task-1-verify.json`의 wrapper). 그래서 그 작업 안에서는 남지 않았습니다.
+  3. 그런데 dev 머지 전 검사인 `bun run test:all`(`scripts/test-split.ts`)은 TMPDIR을 실행마다 바꾸지 않습니다. 실행마다 자기 TMPDIR을 만드는 것은 뮤테이션 실행기(`scripts/mutation-run.ts:109`, 버그 133)뿐입니다. 그래서 1·2의 "부르는 쪽의 임시 루트가 지운다"는 전제가 test:all에서는 맞지 않고, 남은 폴더가 실제 `$TMPDIR`에 쌓입니다.
+- **재현(확인됨):** 고치기 전 origin/dev `61a89523`에서 위 픽스처를 쓰는 단위 시험 파일 24개를 빈 TMPDIR로 돌리면 342개(326MB)가 남습니다(406 통과). 고친 뒤 같은 입력에서 0개입니다(413 통과). 같은 기준에서 빈 TMPDIR로 test:all을 한 번 돌리면 432개(약 1.59GiB)가 남습니다. 위 픽스처 밖에도 엔진 프로세스의 `senpi-rpc-host-*`, `node-compile-cache`, `omo-host-warmup-*`, 엔진 테스트의 `zgw-question-capability-*`, `zgw-phantom-attach-*`, `zgw-image-replay-*`, `agent-tool-aside-*` 등이 남습니다(`.omo/evidence/test-tmpdir-leftovers-433015ae/README.md`).
+- **수정(작업 `433015ae`):**
+  1. `scripts/test-split.ts`가 suite 실행마다 자기 TMPDIR(`/tmp/zgw-test-*`)을 만들고, 통과·실패·SIGINT/SIGTERM/SIGHUP 뒤에 `test/fixtures/owned-temp.ts`의 `removeOwnedTemp`로 지웁니다. 신호로 멈출 때는 실행 중인 `bun test`가 끝난 뒤에 지우고, 다음 파일을 시작하지 않습니다. 지우기가 실패하면 실행이 실패합니다. `/tmp`를 쓴 이유는 버그 228(Unix 소켓 경로 103바이트 한도)이고, 폴더 그룹은 뮤테이션 실행기처럼 사용자 그룹으로 바꿉니다. 이것이 "부르는 쪽의 임시 루트가 통째로 지워진다"는 전제를 test:all에서도 참으로 만듭니다. 시간 한도로 멈춘 시험처럼 finally가 돌지 않는 경우도 이 단계가 막습니다.
+  2. 픽스처가 닫을 때(`close()`, dispose) 자기 폴더를 지웁니다. 그래서 직접 돌리는 `bun test`도 남기지 않고, test:all 중 디스크 사용량도 늘지 않습니다. `retired-*` 이름 바꾸기는 삭제로 바꿨습니다. 픽스처가 지우므로 호출처의 중복 삭제 4곳(`agent-collaboration-stop`, `-gaps-race`, `-f3`, `-f4` 가드)을 뺐습니다.
+  3. 첨부 엔진 후보 캐시(`test/fixtures/attachments/engine/candidate.ts`, 약 1.1GiB)는 실행 사이에 다시 쓰는 캐시입니다. 1의 실행 폴더에 두면 매번 다시 만들어지므로, contract 엔진과 같은 캐시 폴더(`defaultCacheRoot()`, 버그 449)로 옮겼습니다.
+  - 이미 `$TMPDIR`에 남은 폴더는 지우지 않았습니다(운영자가 따로 정함).
+- **영향 범위:** 시험을 돌리는 맥의 디스크입니다(dev 머지 전 test:all, 작업이 직접 돌리는 `bun test`). 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
+- **검증(작업 `433015ae`):** 커밋 `2683e849`의 test:all을 빈 TMPDIR로 돌렸습니다. tsc·unit 통과, `/tmp/zgw-a433/`와 `/tmp/zgw-test-*`에 남은 항목 0개(고치기 전 432개). contract의 기존 실패 14건(버그 471)은 엔진 사본이 다시 생긴 뒤 같은 커밋의 contract 재실행에서 모두 통과했습니다. 뮤테이션: test-split 변이 후보 63개 전체 죽음(시드 812425410) 등(`.omo/evidence/test-tmpdir-leftovers-433015ae/`).
+- **담당 / 예정 버전 / 상태:** 작업 `433015ae` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄, `git log -S` 결과 `d82723aa`, 운영자 조사 문서 3-1.
+
+### 471. 도구 권한(294) contract 시험이 설치된 옛 엔진 `~/.zigmini/omo/5.1.51-zgw.4`을 복사해 쓰므로, 그 사본이 없는 맥에서 test:all이 실패함
+
+- **발견:** 2026-11-27 KST, 작업 `433015ae`의 고치기 전 기준 test:all(origin/dev `61a89523`). 운영자는 아직 모릅니다.
+- **증상(확인됨):** contract 함께 실행에서 14건이 실패합니다. 오류는 `engine_clone_failed:cp: ~/.zigmini/omo/5.1.51-zgw.4: No such file or directory`와 `agent_eval_engine_missing`입니다. 파일은 `agent-tool-engine`, `agent-tool-migration`, `agent-tool-races`, `agent-tool-resume`, `agent-tool-isolation`, Aside 권한(D1/D2, tool unit), 협업(F3-D2, F4-1, Q-07) contract 시험입니다.
+- **원인(확인됨, 코드 흐름):** `test/fixtures/agent-tool-engine.ts:23`의 `ENGINE_SOURCE`는 `AGENT_TOOL_ENGINE_SOURCE`가 없으면 설치된 게이트웨이의 `~/.zigmini/omo/5.1.51-zgw.4`입니다. `buildEngineClone`(`:43-45`)이 그 폴더를 `cp -cR`로 복사합니다. 2026-11-27 13:27 KST에 디스크 정리로 `~/.zigmini/omo`의 옛 엔진 사본을 지웠고(운영자 조사 문서 4절), 지금 그 폴더에는 `5.1.79-zgw.3`과 `5.1.79-zgw.6`만 있습니다. 그래서 시험이 엔진을 만들지 못합니다. 시험이 저장소가 아닌 설치본 폴더에 기대는 것이 근본 원인입니다. 다른 맥이나 CI처럼 그 사본이 없는 곳에서도 같은 실패가 납니다.
+- **영향 범위:** 이 맥에서 모든 작업의 dev 머지 전 test:all입니다. 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
+- **지금 상태(확인됨):** 같은 날 15:18:05 KST에 `~/.zigmini/omo/5.1.51-zgw.4`가 다시 생겼습니다(만든 주체는 확인하지 않음). 그 뒤 작업 `433015ae`의 contract 재실행에서 14건이 모두 통과했습니다. 시험이 설치본 폴더에 기대는 원인은 그대로라, 그 사본을 다시 지우면 같은 실패가 납니다.
+- **고칠 방향 후보:** 시험이 기준 엔진을 저장소 패치로 직접 만들게 합니다(첨부 엔진 후보 `test/fixtures/attachments/engine/candidate.ts`나 contract 엔진 `test/fixtures/contract-engine.ts`처럼 캐시 폴더에 만듦). 설치본 사본을 다시 만드는 것은 증상만 막습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `test/fixtures/agent-tool-engine.ts:23`, `:43-45`, `test/contract/agent-tool-isolation.contract.test.ts:14`(같은 기본 경로를 `engineRoot`로 씀), `host/omo-bridge/agent-execution.ts:136`, 작업 `433015ae`의 기준 test:all 로그(저장소 밖 임시 로그).
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
@@ -2781,6 +2816,22 @@
 - **시점(권장):** 협업 작업(292, 작업 56c69b17)이 `src/decisions.ts`·`src/store.ts`·`src/hub.ts`를 크게 바꿉니다. 구현은 협업 기능 dev 머지 뒤에 시작하기를 권장합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 버그 329 항목의 사례, 위 2026-11-12 15:24 중복 사례(main·작업 56c69b17 세션 기록), 기록 작업 a17eda2f.
+
+### 470. dev에 머지한 단위 브랜치의 worktree가 자동으로 지워지지 않아 계속 쌓임
+
+- **요청 내용:** 2026-11-27 KST 운영자 디스크 사용량 조사 3-3. 운영자 결정(확인함 카드 "다시 커짐"): "3-3 기록". 이번에는 코드를 고치지 않고 기록만 합니다.
+- **현재 상태(확인됨, 측정):** 등록된 worktree는 약 180개(62.3GiB)입니다. 이 중 dev에 머지된 것이 129개입니다. worktree 1개는 약 0.38GiB입니다. 이 중 저장소가 추적하는 `.omo/evidence`가 약 285MiB입니다.
+- **원인(추정):** 작업이 단위 브랜치를 dev에 머지한 뒤 그 worktree를 지우는 단계가 없습니다. 머지 차례(`zgw_merge`)의 `release`(outcome `merged`)도 worktree를 다루지 않습니다. 코드로 확인하지 않았습니다.
+- **고칠 방향 후보:**
+
+  | 후보 | 내용 | 주의 |
+  | --- | --- | --- |
+  | 1 | `zgw_merge` `release`(outcome `merged`) 뒤 그 작업의 worktree를 정리합니다. | 작업 규칙상 worktree는 폴더 전체를 휴지통으로 옮기고 `git worktree prune`으로 등록만 지웁니다. 로컬 브랜치는 지우지 않습니다. |
+  | 2 | 주기적으로 dev에 머지된 브랜치의 worktree를 찾아 정리합니다. | 아직 쓰는 worktree(살아 있는 작업, 진행 중 검사)를 빼야 합니다. |
+  | 3 | worktree마다 들어가는 `.omo/evidence` 크기를 줄입니다(sparse checkout, 증거 보관 위치 변경 등). | 증거 파일의 추적 방식과 개인정보 검사 범위가 바뀝니다. |
+
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 운영자 조사 문서 3-3(`git worktree list`, `du` 측정).
 
 ## 운영 메모 (제품 버그 아님)
 
