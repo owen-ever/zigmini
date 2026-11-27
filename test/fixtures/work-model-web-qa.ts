@@ -14,6 +14,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Store } from "../../src/store.ts";
+import type { DecisionUpdatedData } from "../../src/protocol.ts";
 import type { WorkStatusData } from "../../src/work-status.ts";
 import { FAKE_PROVIDER, SECOND_FAKE_MODEL } from "../contract/harness.ts";
 import { startInboxServer } from "./inbox-server.ts";
@@ -56,12 +57,32 @@ if (import.meta.main) {
 		},
 	});
 	let stopping = false;
+	// The read-only preset asks before the live work's task call; a paired device allows it once, as the operator would.
+	const device = await server.pair();
+	const socket = await device.connect();
+	const allowed = new Set<string>();
+	void (async () => {
+		let from = 0;
+		while (!stopping) {
+			const event = await socket.wait((e) => {
+				const decision = e.type === "decision.updated" ? (e.data as DecisionUpdatedData).decision : undefined;
+				return decision !== undefined && decision.permission && decision.status === "pending" && !allowed.has(decision.id);
+			}, from, 120_000).catch(() => null);
+			if (event === null) return;
+			const decision = (event.data as DecisionUpdatedData).decision;
+			allowed.add(decision.id);
+			from = socket.events.indexOf(event) + 1;
+			await device.request(`/api/decisions/${decision.id}/answer`, { method: "POST", headers: { "content-type": "application/json" },
+				body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value: "Allow once" } }) });
+		}
+	})();
 	const stopped = Promise.withResolvers<void>();
 	const shutdown = () => {
 		if (stopping) return;
 		stopping = true;
 		clearInterval(watch);
 		clearTimeout(deadline);
+		socket.close();
 		void server.stop().then(() => { console.log("WMQ_CLEANED"); stopped.resolve(); }, stopped.reject);
 	};
 	const watch = setInterval(() => { if (existsSync(stopFile)) shutdown(); }, 500);
