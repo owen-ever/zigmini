@@ -315,7 +315,7 @@ fun ZigApp(state: UiState, actions: AppActions) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
                 Screen.Pairing -> PairingScreen(state, actions)
-                Screen.Chat -> ChatSurface(state, actions)
+                Screen.Chat, Screen.Unreachable -> ChatSurface(state, actions)
             }
         }
     }
@@ -332,7 +332,10 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
     var versionOpen by rememberSaveable { mutableStateOf(false) }
     val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
-    if (versionOpen) {
+    val failure = state.gatewayFailure
+    if (failure != null && !state.gatewaysOpen) {
+        UnreachableGateway(state, actions, failure)
+    } else if (versionOpen && failure == null) {
         BackHandler { versionOpen = false }
         Column(Modifier.fillMaxSize().testTag("app-version")) {
             Row(

@@ -560,7 +560,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gc-audit[hidden] { display: none; }
 .gc-audit li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gc-audit li.error { color: #f38b8d; }
-.settings.manual { z-index: 31; }
+.settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }
 .manual-card { width: min(100%, 760px); height: 100%; }
 .manual-status { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
 .manual-status.error { color: #f38b8d; }

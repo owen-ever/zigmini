@@ -1,0 +1,190 @@
+{
+  "target": "bugs 465 and 334: work card state line and work-started line",
+  "seed": 2120481236,
+  "count": 16,
+  "candidates": 23,
+  "excluded": {
+    "web/i18n.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "가 is the only code point the two compare differently, and (0xac00 - 0xac00) % 28 === 0 picks 가 just like the non-Hangul branch",
+    "web/workstatus.js#relational-flip#0#if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };": "at units === STATE_LINE.units the next line computes size Math.floor(100) / 10 === 10 and returns the same { text, size: 10, full: true }"
+  },
+  "ms": 2233,
+  "results": [
+    {
+      "id": "web/workstatus.js#boolean-flip#0#if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };",
+      "file": "web/workstatus.js",
+      "line": 284,
+      "operator": "boolean-flip",
+      "before": "\tif (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };",
+      "after": "\tif (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: false };",
+      "killedBy": "a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/workstatus.js#number-shift#0#const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);",
+      "file": "web/workstatus.js",
+      "line": 283,
+      "operator": "number-shift",
+      "before": "\tconst units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);",
+      "after": "\tconst units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 1);",
+      "killedBy": "every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/workstatus.js#boolean-flip#0#return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };",
+      "file": "web/workstatus.js",
+      "line": 287,
+      "operator": "boolean-flip",
+      "before": "\treturn { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };",
+      "after": "\treturn { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: true };",
+      "killedBy": "a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/i18n.js#number-shift#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/i18n.js",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul && (last - 0xac00) % 29 !== 0 ? \"이\" : \"가\"}`;",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/workstatus.js#number-shift#1#const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;",
+      "file": "web/workstatus.js",
+      "line": 285,
+      "operator": "number-shift",
+      "before": "\tconst size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;",
+      "after": "\tconst size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 11;",
+      "killedBy": "every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/i18n.js#number-shift#0#const last = name.codePointAt(name.length - 1);",
+      "file": "web/i18n.js",
+      "line": 25,
+      "operator": "number-shift",
+      "before": "\tconst last = name.codePointAt(name.length - 1);",
+      "after": "\tconst last = name.codePointAt(name.length - 2);",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/i18n.js#logical-flip#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/i18n.js",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul || (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "web/i18n.js#number-shift#1#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/i18n.js",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 1 ? \"이\" : \"가\"}`;",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#if (size >= STATE_LINE.minSize) return { text, size, full: true };",
+      "file": "web/workstatus.js",
+      "line": 286,
+      "operator": "statement-deletion",
+      "before": "\tif (size >= STATE_LINE.minSize) return { text, size, full: true };",
+      "after": "",
+      "killedBy": "every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/i18n.js#relational-flip#1#const hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "file": "web/i18n.js",
+      "line": 26,
+      "operator": "relational-flip",
+      "before": "\tconst hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "after": "\tconst hangul = last >= 0xac00 && last < 0xd7a3;",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#if (lang !== \"ko\") return name;",
+      "file": "web/i18n.js",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\tif (lang !== \"ko\") return name;",
+      "after": "",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/workstatus.js#boolean-flip#0#if (size >= STATE_LINE.minSize) return { text, size, full: true };",
+      "file": "web/workstatus.js",
+      "line": 286,
+      "operator": "boolean-flip",
+      "before": "\tif (size >= STATE_LINE.minSize) return { text, size, full: true };",
+      "after": "\tif (size >= STATE_LINE.minSize) return { text, size, full: false };",
+      "killedBy": "the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size: drawn whole, so the card detail does not repeat it",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/i18n.js",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };",
+      "file": "web/workstatus.js",
+      "line": 287,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };",
+      "after": "",
+      "killedBy": "a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: undefined is not an object (evaluating 'line.size')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/i18n.js#logical-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "file": "web/i18n.js",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\tconst hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "after": "\tconst hangul = last >= 0xac00 || last <= 0xd7a3;",
+      "killedBy": "the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/workstatus.js#number-shift#1#export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });",
+      "file": "web/workstatus.js",
+      "line": 281,
+      "operator": "number-shift",
+      "before": "export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });",
+      "after": "export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 9 });",
+      "killedBy": "every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}

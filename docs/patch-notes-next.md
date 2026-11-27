@@ -962,6 +962,67 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄, 작업 `3a4f6f8a` 조사 결과, foundation-android `1.10.0` 원본(sources jar, 이 기록 때 570줄·47-80줄·1272줄을 다시 확인), https://issuetracker.google.com/issues/295666701 , https://developer.android.com/develop/ui/compose/touch-input/focus , AOSP frameworks/native·frameworks/base main(작업 3a4f6f8a 기준 줄, 이 기록 때 다시 보지 않음).
 
+### 464. 앱에서 연결할 수 없는 게이트웨이가 선택되어 있으면 "게이트웨이 확인 중"에서 멈춤
+
+- **발견:** 2026-11-27 KST, 운영자 보고. 작업 `ad9fe476`이 고칩니다.
+- **증상(운영자 보고):** 앱에 게이트웨이를 여러 개 등록했습니다. 선택한 게이트웨이에 닿지 못하면(Tailscale 꺼짐, LAN 끊김, 도메인 연결 불가, 게이트웨이 죽음 등) 화면이 "Checking the gateway…"("게이트웨이 확인 중…")에서 멈춥니다. 다른 게이트웨이로 바꿀 수도 없습니다. 원문: "tailscale이 꺼져있거나 게이트웨이가 죽어서 연결할 수 없는 게이트웨이가 선택되어있는 경우 checking에서 멈춰있다."
+- **원인(확인됨, 코드 흐름):**
+  1. 게이트웨이를 고르거나 앱을 켜면 `AppModel.activate()`와 `init`이 화면을 `Screen.Loading`으로 두고 `refresh()`를 부릅니다(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:471`, `:624`, `:636-645`, origin/dev `61a89523`).
+  2. `refresh()`의 `statusRetrying()`(`AppModel.kt:670-682`)은 연결 실패마다 알림만 쓰고 `POLL_MS` 뒤에 다시 묻습니다. 실패로는 이 고리를 빠져나가지 않으므로 화면이 `Screen.Loading`에 그대로 있습니다. 실패가 `onPairingStatus`에 닿지 않게 한 것은 버그 51(기기 등록 정보 보존)의 수정입니다.
+  3. `Screen.Loading` 화면은 "게이트웨이 확인 중…" 글자만 그립니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:316`). 알림, 게이트웨이 목록, 다시 시도 버튼이 없습니다. 게이트웨이 목록은 채팅 화면에서만 열립니다.
+  4. 채팅 중에는 WebSocket이 실패 원인을 버리고 HTTP 401 여부만 넘깁니다(`android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt:509-529`). 그래서 화면은 이유 없이 "다시 연결 중"만 보입니다(`Screens.kt:836`).
+- **재현(확인됨):** 수정 전 코드에서 새 시험 `GatewayUnreachableTest` 11건이 모두 `Loading`에 남아 실패했고, WebSocket 실패 4건은 연결 불가 제목이 없어 실패했습니다(`.omo/evidence/bug464-app-unreachable-ad9fe476/before.txt`, `before-websocket.txt`).
+- **영향 범위:** 연결할 수 없는 게이트웨이를 고른 모든 경우입니다. 앱을 다시 켜도 같은 게이트웨이를 다시 고르므로 계속 멈춥니다.
+- **수정(작업 `ad9fe476`):** 연결 실패를 원인별로 나눕니다(`GatewayFailure.kt`). 기기 오프라인, 주소 찾기 실패(DNS), 이 네트워크에서 닿지 않음(Tailscale 꺼짐·LAN 이탈 포함), 연결 거부(게이트웨이 꺼짐), 응답 시간 초과, 보안 연결 실패(TLS·인증서), HTTP 오류 코드(5xx·Cloudflare 포함), 읽을 수 없는 응답, 채팅 연결 시작 실패(WebSocket 핸드셰이크), 연결 끊김, 인증 거절(401·403·4401)입니다. 실패가 확인되면 "이 게이트웨이에 연결할 수 없어요" 화면(`ui/UnreachableGateway.kt`)에 이유, 저장된 게이트웨이 목록(기존 `StatusGatewayList` → `selectGateway`), 다시 시도를 보입니다. 인증 거절이면 다시 등록 버튼도 보입니다. 백그라운드 재시도는 그대로이고, 연결되면 채팅으로 돌아갑니다. 연결 오류로는 기기 등록 정보를 지우지 않습니다(버그 51 유지). 앱은 Tailscale 상태를 직접 확인하지 않으므로 Tailscale 꺼짐은 "이 네트워크에서 게이트웨이에 연결할 수 없어요"로 보입니다. 시험: `GatewayUnreachableTest`, `GatewayUnreachableScreenTest`, `GatewayFailureMutationTest`(변이 감시 5건, 새 시험 23건 중 21.7%). 증거: `.omo/evidence/bug464-app-unreachable-ad9fe476/`(폰·태블릿, 영어·한국어 화면).
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev `61a89523`).
+
+### 465. 웹에서 언어가 영어이면 작업 카드의 "Waiting for child tasks" 상태 글자가 카드 밖으로 나감
+
+- **발견:** 2026-11-27 KST, 운영자 보고(작업 카드 "ux-control-tower" 화면). 작업 `ad9fe476`이 고칩니다.
+- **증상(운영자 보고):** 작업 상태 그림에서 하위 작업을 기다리는 작업 카드의 상태 줄 "● Waiting for child tasks"가 카드 오른쪽 테두리 밖으로 나갑니다.
+- **원인(확인됨, 코드 흐름과 계산):**
+  1. 카드의 상태 글자는 SVG `text`입니다(`web/workstatus.js:604`). SVG `text`는 줄을 바꾸지 않고 상자에서 잘리지도 않습니다. 같은 카드의 제목은 `fitLines`, 모델 줄은 `fitLabel`로 폭에 맞추지만, 상태 글자만 폭 맞춤이 없습니다.
+  2. 카드 폭은 148 단위(`GRAPH.chipW`, `web/workstatus.js:242`)이고 상태 글자는 왼쪽 20 단위에서 시작합니다. 글꼴은 10px 모노스페이스, 글자 간격 0.04em입니다(`web/style.css:656`). 영어 한 글자는 약 6.4 단위이므로 23글자인 "Waiting for child tasks"는 약 147 단위입니다. 카드 안 자리(약 120 단위)를 넘습니다. 그림 전체가 같은 비율로 커지거나 줄어들므로 창 폭과 관계없이 넘칩니다.
+  3. 한국어 "하위 작업 대기"(약 75 단위)와 다른 영어 상태(가장 긴 "Waiting for input" 약 109 단위)는 들어갑니다.
+- **재현(확인됨):** 미리보기 페이지(`test/preview/work-status-server.ts`)를 headless Chrome 157에서 열었습니다. 영어 "Waiting for child tasks"의 글자 길이는 147.5 단위이고, 카드 오른쪽 테두리를 19.5px(1440·2048 폭), 14px(390 폭) 넘었습니다. 한국어 "하위 작업 대기"는 67.1 단위로 들어갑니다.
+- **영향 범위:** 웹 작업 상태 그림의 작업 카드입니다. 지금 사전에서는 영어 "Waiting for child tasks"만 넘치지만, 같은 원인으로 긴 상태 글자는 모두 넘칠 수 있습니다. 카드의 다른 줄(제목은 `fitLines`, 모델은 `fitLabel`)은 이미 폭에 맞추고, 시간 줄의 가장 긴 영어 문구("3 min ago · Select to clear", 120.6 단위)는 카드 안에 들어갑니다.
+- **수정(작업 `ad9fe476`):** 상태 줄도 폭에 맞춥니다(`fitStateLine`, `web/workstatus.js`). 자리보다 긴 상태는 글자 크기를 8px까지 줄여 문구 전체를 카드 안에 둡니다. 8px에서도 길면 줄임표로 자르고 카드 자세히 보기(툴팁)에 전체 문구를 보입니다. 수정 뒤 같은 카드는 8px, 118 단위로 테두리 안쪽 9.2px(1440 폭), 6.5px(390 폭)에 끝납니다. 문구 자체는 바꾸지 않았습니다. 웹에는 다크 테마만 있습니다. 시험: `test/unit/work-state-line-web.guards.ts`(변이 감시 포함). 증거: `.omo/evidence/bug465-334-web-ad9fe476/`.
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 파일:줄(origin/dev `61a89523`).
+
+### 466. 웹 설정에서 매뉴얼을 열면 매뉴얼 창이 화면 오른쪽 밖으로 밀림
+
+- **발견:** 2026-11-27 KST, 운영자 보고(약 2048x1237 화면, 확장 디스플레이 연결 상태, 설정 언어 한국어, 게이트웨이 1.3.0-beta). 작업 `ad9fe476`이 고칩니다.
+- **증상(운영자 보고):** 설정 패널이 가운데에 있고, 매뉴얼 패널이 그 오른쪽에 열리는데 창 오른쪽 밖으로 밀려 표와 문장 오른쪽이 잘립니다. 원문: "확장 디스플레이 연결 상태에서 설정에 있는 매뉴얼 켰을 때 매뉴얼 위치 깨짐. (확장 디스플레이 때문인지는 확인하지않음)"
+- **원인(확인됨, 재현과 코드 흐름):** 설정 창과 매뉴얼 창은 나란히 놓인 패널이 아닙니다. 둘 다 화면 전체를 덮는 고정 오버레이이고, 매뉴얼 창이 설정 창 위에 겹칩니다(`web/index.html:140`, `:311`, `web/style.css:482-484`). 매뉴얼 오버레이(`.settings.manual`, `web/style.css:563`)는 grid인데 열 폭을 정하지 않았습니다. 그래서 암시적 열이 매뉴얼 본문(넓은 표·코드 블록)의 고유 폭만큼 늘어납니다. 데스크톱에서 열 폭은 영어 약 4971px, 한국어 약 3025px이었고, 760px 카드는 화면이 아니라 이 넓은 열의 가운데에 놓였습니다. 한국어 카드는 x 1157-1917에 놓여 1440·900 폭에서 잘리고 2048 폭에서는 오른쪽으로 밀렸습니다. 390 폭에서는 카드가 넓은 열을 채워 잘렸습니다.
+- **조건(확인됨):** 확장 디스플레이와 관계없습니다. 확장 디스플레이 없이 2048x1237, 1440x900, 900x900, 390x844에서 재현했고, 배율 1x와 2x의 좌표가 같았습니다. 실제 확장 디스플레이에서는 시험하지 않았습니다.
+- **운영(코드로 확인):** 운영 1.4.0-beta(태그 `v1.4.0-beta`)의 관련 HTML·CSS·JS·API·매뉴얼 파일이 수정 전 dev와 같습니다. 운영 브라우저에서는 재현하지 않았습니다.
+- **수정(작업 `ad9fe476`):** 매뉴얼 오버레이의 열을 `grid-template-columns: minmax(0, 1fr)`로 묶었습니다(`web/style.css:563`). 본문 폭이 더 이상 카드 위치를 바꾸지 않습니다. 수정 뒤 두 언어, 네 크기, 두 배율 모두 카드가 화면 안에 있고 본문과 표가 보입니다. 시험: `test/unit/manual-layout.guards.ts`(변이 감시). 증거: `.omo/evidence/bug466-467-manual-ad9fe476/`.
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+
+### 467. 웹에서 언어가 영어이면 매뉴얼이 보이지 않음
+
+- **발견:** 2026-11-27 KST, 운영자 보고. 작업 `ad9fe476`이 고칩니다.
+- **증상(운영자 보고):** 언어를 영어로 설정하면 설정의 매뉴얼이 아예 보이지 않습니다. 원문: "언어를 영어로 설정한 상태에서는 매뉴얼이 아예 안보임."
+- **원인(확인됨, 재현과 코드 흐름):** 버그 466과 같은 원인입니다. 영어 매뉴얼은 정상으로 불러옵니다. `GET /api/manual?lang=en`은 `docs/manual.md`를 HTTP 200으로 돌려주고 웹도 본문을 그립니다(`src/manual.ts:24-37`, `web/manual.js:13-15`, `web/app.js:5529-5552`). 그러나 영어 본문이 더 넓어서 매뉴얼 오버레이의 암시적 grid 열이 약 4971px로 늘어나고, 카드가 x 2130-2890에 놓였습니다. 2048, 1440, 900 폭 화면 어디에서도 카드 전체가 화면 밖이라 "아예 안 보임"으로 보였습니다. 파일 누락이나 불러오기 실패가 아니므로 API와 오류 처리는 바꾸지 않았습니다.
+- **운영(코드로 확인):** 운영 1.4.0-beta에도 같은 코드가 있습니다(버그 466과 같은 대조).
+- **수정(작업 `ad9fe476`):** 버그 466과 같은 CSS 한 줄입니다. 수정 뒤 영어 카드도 화면 안에 놓이고 본문이 보입니다.
+- **함께 확인한 매뉴얼 내용 차이(고치지 않음, 결정 후보):** 두 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`) 28-31줄의 엔진 `5.1.51-zgw.4`·GPT-6.1 Terra 설명(지금은 OMO 5.1.79, 엔진 `5.1.79-zgw.6`, ChatGPT 구독 GPT-6.2 Sol·Astra), 395줄의 "항상 영어로 전환"(실제는 반대 언어로 전환), 397줄의 누락 안내(실제는 404일 때만, 다른 오류는 따로 안내), 455줄의 도구 권한 전제 `5.1.51-zgw.6`(과거 최소 버전), 611줄 근처 작업 카드 설명에 모델·사고 수준·모델 기록·"기록 없음"이 빠짐.
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+
+### 468. 개인정보 검사의 git 객체 검사가 출력 한도 1GiB를 넘어 실패함(test:all, zigmini scan)
+
+- **발견:** 2026-11-27 KST, 작업 `ad9fe476`의 dev 머지 전 검사(시험 커밋 `c1effd18`).
+- **증상(확인됨):** `bun run test:all`의 `test/unit/private-strings.test.ts` "every commit, tag and file reachable from the refs has no private string, home folder path or user name"가 `spawnSync git ENOBUFS (stdout or stderr buffer reached maxBuffer size limit)`로 실패합니다. 같은 작업 트리에서 `zigmini scan`(설치된 1.4.0-beta)은 종료 코드 2, `scan_execution_failed`로 끝납니다.
+- **원인(확인됨, 코드 흐름과 측정):** `scanGitObjects`(`src/security/repo-scan.ts:373`)는 검사 범위(현재 HEAD, dev, origin/dev, 태그)에서 닿는 모든 객체를 `git cat-file --batch` 한 번으로 읽어 버퍼 하나에 담습니다. 이 버퍼의 한도는 `GIT_OUTPUT_LIMIT` 1GiB(1,073,741,824바이트, `:177`)입니다. 측정한 `cat-file --batch` 출력 크기는 origin/dev와 태그만으로 약 1,070,613,632바이트이고, 작업 브랜치를 더하면 약 1,075,601,514바이트라 한도를 넘습니다. 남은 여유는 약 3MB입니다. `docs/patch-notes-next.md`(약 530KB)와 `CHANGELOG.md`(약 490KB)를 고치는 커밋마다 약 1MB씩 늘어나므로, 어느 작업이든 커밋 몇 개만 더하면 같은 실패가 납니다. 이 작업의 변경 내용이 원인이 아니라 저장소 이력이 한도에 닿은 것입니다.
+- **영향 범위:** 모든 작업의 dev 머지 전 검사(`test:all`의 개인정보 검사)와 `zigmini scan`의 git 객체 검사입니다. 검사를 못 하면 dev에 머지할 수 없습니다. 설치된 게이트웨이(1.4.0-beta)의 `zigmini scan`도 같은 코드라, 저장소를 고쳐도 배포 전에는 계속 실패합니다.
+- **결정:** 운영자가 "이 작업에 468 수정 넣기"를 골랐습니다(2026-11-27 KST, 작업 `ad9fe476` 확인함 질문). 설치본 `zigmini scan`은 배포 전까지 같은 이유로 실패하므로, 이번 머지의 보안검사는 저장소의 고친 scan(전체 범위)과 설치본 scan의 파일 범위(`--scope tracked`)로 대신하는 것도 함께 허가했습니다.
+- **수정(작업 `ad9fe476`):** `scanGitObjects`가 먼저 `git cat-file --batch-check`로 객체 크기를 읽고, 객체를 256MiB(`GIT_BATCH_BYTES`) 이하 묶음(`objectBatches`)으로 나눠 `cat-file --batch`를 묶음마다 부릅니다. 이보다 큰 객체 하나는 혼자 읽습니다. 검사 범위·규칙·기준·허용 목록은 바꾸지 않았습니다. 고친 뒤 같은 작업 트리에서 `test/unit/private-strings.test.ts`가 28건 모두 통과했습니다(고치기 전에는 ENOBUFS로 실패). 시험: `test/unit/private-git-scope.guards.ts`의 `scope-batches-read-every-object`(변이 감시 4개, `test/mutation/private-git-scope.test.ts`).
+- **남은 일:** 설치된 게이트웨이의 `zigmini scan`은 이 수정이 배포될 때까지 `scan_execution_failed`로 끝납니다.
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `src/security/repo-scan.ts:177`, `:363-373`(origin/dev `61a89523`), `.omo/evidence/final-gate-ad9fe476/test-all.raw.log`, `scan.raw.log`.
+
 ### 469. 게이트웨이 시험(test:all)이 `$TMPDIR`에 임시 폴더를 지우지 않고 남겨 디스크를 채움
 
 - **발견:** 2026-11-27 KST, 운영자의 디스크 사용량 조사("디스크 또 왜이리 꽉 찼냐") 3-1. 운영자 결정(확인함 카드 "다시 커짐"): "3-1 버그 수정". 수정은 작업 `433015ae`가 합니다.
@@ -994,6 +1055,7 @@
 - **영향 범위:** 이 맥에서 모든 작업의 dev 머지 전 test:all입니다. 제품 코드와 운영 게이트웨이는 해당하지 않습니다.
 - **15:18 사본(확인됨, 세션 기록과 파일 시각):** 작업 `ad9fe476`이 만들었습니다. 그 작업은 06:03 UTC(15:03 KST)에 확인함 질문 "옛 엔진 없음"을 올렸고, 운영자 답은 "운영 홈에 옛 엔진 되살리기"였습니다. 작업은 15:06 KST에 manifest revision 4(커밋 `7d6351ff`)와 그 패치 8개로 임시 폴더 `/tmp/zgw-engine5151z4-ad9fe476.*`에 `buildPatched`로 다시 만들고, 15:18:05 KST에 `cp -cR`로 `~/.zigmini/omo/5.1.51-zgw.4`에 복사했습니다. 폴더 생성 시각 15:18:05와 안쪽 `package.json`·`bun.lock`·`ZIGMINI-MODIFIED.md`의 생성 시각 15:06:27~28(복제가 원래 시각을 지님)이 이 기록과 맞습니다. 시험 자체가 운영 홈에 쓴 기록은 찾지 못했습니다.
 - **같은 종류의 다른 곳(확인됨, origin/dev `dea0753c` 전체 검색):** 운영 홈의 엔진 사본을 기본값으로 쓰는 곳은 다섯 곳이었습니다. `test/fixtures/agent-tool-engine.ts:23`, `test/contract/agent-tool-aside-hold.contract.test.ts:27`, `test/contract/agent-tool-isolation.contract.test.ts:14`, `test/contract/agent-tool-migration.contract.inproc.ts:20`, `test/contract/agent-tool-resume.contract.inproc.ts:19`입니다. 이 경로를 쓰는 시험 파일은 8개입니다(위 다섯 파일과 `agent-collaboration-baseline`, `agent-collaboration-tool-permission`, `agent-tool-races`).
+- **임시 조치와의 관계:** 작업 `ad9fe476`은 운영자 결정 "운영 홈에 옛 엔진 되살리기"에 따라 `~/.zigmini/omo/5.1.51-zgw.4`를 되살렸습니다(manifest revision 4와 그 패치 8개로 `buildPatched`, 위 15:18 사본). 이 수정 뒤 시험은 그 사본을 읽지 않습니다. 사본은 운영 홈의 파일이라 이 작업에서 지우지 않았습니다.
 - **수정:** 이 시험들은 이제 다른 contract 시험과 같은 contract 엔진(`test/fixtures/contract-engine.ts`)을 복제해 씁니다. 엔진 버전은 하드코딩하지 않습니다. `src/engine/compat.json`의 고정 버전과 그 버전의 manifest(지금 5.1.79, revision 6, agent-tool-authority 패치 포함)에서 정해지고, 캐시는 버그 449의 사용자 캐시 폴더(`defaultCacheRoot`)입니다. 새 함수 `contractEngineRoot()`가 `ZGW_OMO_BIN`의 엔진 폴더, 없으면 캐시의 빌드 엔진 폴더를 돌려줍니다. `buildEngineClone`은 그 폴더를 APFS로 복제하고 manifest의 패치 뒤 해시를 모두 확인합니다. 5.1.51 전용 "기준 뒤 패치 적용" 단계(`BASE_LAST_PATCH`)는 없앴습니다. 운영 게이트웨이도 5.1.79 엔진을 쓰므로, 이 시험이 출하 엔진을 확인하게 됩니다. `AGENT_TOOL_ENGINE_SOURCE`로 다른 후보를 고르는 길은 그대로입니다. 5.1.79의 Cursor 다리(`core/cursor-exec-bridge.js`)는 실행 범위와 배치 저장소 옵션을 받으므로, `agent-tool-engine` 시험 Q10/Q12는 엔진 자신의 연결(`core/cursor-exec-bridge-session.js`)과 같은 두 옵션을 넘깁니다.
 - **담당 / 예정 버전 / 상태:** 작업 `82478317` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄, `host/omo-bridge/agent-execution.ts:136`, 작업 `ad9fe476`의 세션 기록(06:03~06:18 UTC), 재현과 확인 증거 `.omo/evidence/bug471-82478317/`.
@@ -1299,9 +1361,10 @@
   - 한국어 조사(이/가)는 이름 끝 글자의 받침에 맞춥니다.
   - 영어 문구도 같은 방식으로 이름을 넣습니다(예: "Peanut started working.").
   - 지금 채팅창의 말하는 쪽 정보는 웹에 이미 있습니다(`web/app.js:202`의 `speakerView(currentConversation(), agentState.list, { name: agentName, ... })`). 이 값을 쓸 수 있는지는 구현 때 확인합니다(추정).
-- **구현 때 정할 점(기록만):** 끝 글자가 한글이 아닌 이름(영문·숫자)의 조사 처리.
+- **구현 때 정할 점(작업 `ad9fe476`이 정함):** 끝 글자가 한글이 아닌 이름(영문·숫자)은 "가"를 붙입니다(예: "Zig가 작업을 시작했습니다."). 안내 투어가 이미 쓰던 규칙과 같습니다.
 - **영향 범위(확인됨):** 웹 채팅창의 작업 시작 줄만 해당합니다. Android 앱 코드(`android/`)에는 같은 문구가 없습니다(`turnStarted`, `turn_started`, "작업을 시작했습니다", "started working" grep 결과 0건). 서버 코드(`src/`)에도 같은 문구가 없습니다(grep 0건). 개발 로그의 "작업 시작"(`web/i18n/devlog.js:7`, `:36`)은 이름이 없는 다른 문구이므로 이 항목에 넣지 않습니다. 관련 항목: 버그 284(에이전트 대화창의 말풍선 이름·아바타가 지그로 보임).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정(작업 `ad9fe476`):** `chat.turnStarted` 문구를 "{name} started working." / "{name} 작업을 시작했습니다."로 바꾸고, 웹은 `turn.started`를 받으면 `turnStartedLine(speaker())`(`web/agents.js`)로 지금 채팅창의 말하는 쪽 이름을 넣습니다. main 창은 프로필의 에이전트 이름, 등록 에이전트 창은 그 에이전트 이름입니다. 조사 함수 `subjectName`은 안내 투어(`web/tour.js`)에서 `web/i18n.js`로 옮겨 두 곳이 같이 씁니다. 프로필 이름이 바뀌면(`profile.updated`) 다음 줄부터 새 이름이 나옵니다. 시험: `test/unit/turn-started-web.guards.ts`(변이 감시 포함).
+- **담당 / 예정 버전 / 상태:** 작업 `ad9fe476` / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `web/i18n/main.js:129`, `web/app.js:1424`, `web/app.js:202`(dev 49c3689b 기준), 2026-11-12 형님 화면 확인. 기록 작업 216525a6.
 
 ### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
