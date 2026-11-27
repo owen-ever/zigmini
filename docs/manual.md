@@ -363,18 +363,6 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 
 The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
-#### Scheduled bug fixes
-
-The "Scheduled bug fixes" switch is in the "Main conversation" group. It is on by default. While it is on, the gateway does this:
-
-1. Once a day, it reads when the 7-day usage of the Claude default account (`anthropic-subscription`, slot `default`) resets next. It reads it the same way `/usage` does and changes nothing.
-2. On the day after a reset, at 10:00 local time, it checks for unfinished works.
-3. With no unfinished work, it gives main one instruction. Main picks the three most important bugs: first the bugs you called high priority, then by its own judgment (data loss, security or stopped work, then wrong display, then inconvenience). Bugs put off for later count; bugs you said to only record don't. Main starts one work per bug. Each work goes up to the dev merge and doesn't deploy.
-4. While works are unfinished, it checks again every hour. When works still remain at 23:00, it skips that week and posts a notice in main.
-5. When it can't read the usage, it sends nothing and tries again at the next check. After three failures in a row, it posts one notice in main.
-
-Each reset gets the instruction at most once, also after a gateway restart, a new main session or an update. The gateway only gives the instruction; main picks the bugs. Turn the switch off to stop the checks.
-
 #### Voice settings
 
 Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.

@@ -1,0 +1,178 @@
+{
+  "target": "web/app.js command21 conversation-scope header",
+  "seed": 1744974268,
+  "count": 14,
+  "candidates": 38,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 2221,
+    "operator": "scoped-put-off",
+    "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "after": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 96
+  },
+  "ms": 42097,
+  "budgetMs": 120000,
+  "maxMutants": 14,
+  "results": [
+    {
+      "id": "web/app.js#scoped-put-off#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2221,
+      "operator": "scoped-put-off",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = false && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10090
+    },
+    {
+      "id": "web/app.js#conversation-locked#0#const changeable = source === \"global\" || source === \"conversation\";",
+      "file": "web/app.js",
+      "line": 2117,
+      "operator": "conversation-locked",
+      "before": "\tconst changeable = source === \"global\" || source === \"conversation\";",
+      "after": "\tconst changeable = source === \"global\";",
+      "killedBy": "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "web/app.js#agent-update-refresh-removed#0#if (state.current !== \"main\") void loadModels();",
+      "file": "web/app.js",
+      "line": 1779,
+      "operator": "agent-update-refresh-removed",
+      "before": "\t\t\tif (state.current !== \"main\") void loadModels();",
+      "after": "\t\t\t",
+      "killedBy": "C21-I3 agent.updated rereads the current agent conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/app.js#stale-retry-removed#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2193,
+      "operator": "stale-retry-removed",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\t",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#follow-global-hidden#0#if (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "file": "web/app.js",
+      "line": 2135,
+      "operator": "follow-global-hidden",
+      "before": "\t\tif (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "after": "\t\tif (false) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10053
+    },
+    {
+      "id": "web/app.js#follow-global-not-selected#0#modelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "file": "web/app.js",
+      "line": 2150,
+      "operator": "follow-global-not-selected",
+      "before": "\tmodelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "after": "\tmodelSelect.value = false ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "killedBy": "C27 an undesignated agent conversation returns to the global model with a scoped DELETE: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#follow-global-sends-put#0#const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", followGlobal ? { method: \"DELETE\" }",
+      "file": "web/app.js",
+      "line": 2230,
+      "operator": "follow-global-sends-put",
+      "before": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", followGlobal ? { method: \"DELETE\" }",
+      "after": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", false ? { method: \"DELETE\" }",
+      "killedBy": "C27 an undesignated agent conversation returns to the global model with a scoped DELETE: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/app.js#scoped-placeholder-hidden#0#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "file": "web/app.js",
+      "line": 2137,
+      "operator": "scoped-placeholder-hidden",
+      "before": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "after": "\t\tif (!followable && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "killedBy": "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (state.current !== \"main\") void loadModels();",
+      "file": "web/app.js",
+      "line": 1779,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (state.current !== \"main\") void loadModels();",
+      "after": "\t\t\tif (state.current === \"main\") void loadModels();",
+      "killedBy": "C21-I3 agent.updated rereads the current agent conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#logical-flip#1#const followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+      "file": "web/app.js",
+      "line": 2120,
+      "operator": "logical-flip",
+      "before": "\tconst followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+      "after": "\tconst followable = changeable && state.current !== \"main\" || Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+      "killedBy": "C27 follow-global is offered only in undesignated agent conversations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2193,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\tif (retry && body.error !== \"stale_model_state\") return loadModels(false);",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#logical-flip#0#const followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;",
+      "file": "web/app.js",
+      "line": 2223,
+      "operator": "logical-flip",
+      "before": "\tconst followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;",
+      "after": "\tconst followGlobal = scopedPut || modelSelect.value === FOLLOW_GLOBAL;",
+      "killedBy": "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT: JSON Parse error: Unexpected identifier \"undefined\"",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#negation-removal#1#if (!chosen && !followGlobal) { renderModels(modelInfo); return; }",
+      "file": "web/app.js",
+      "line": 2225,
+      "operator": "negation-removal",
+      "before": "\tif (!chosen && !followGlobal) { renderModels(modelInfo); return; }",
+      "after": "\tif (!chosen && followGlobal) { renderModels(modelInfo); return; }",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10056
+    },
+    {
+      "id": "web/app.js#equality-flip#1#const followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+      "file": "web/app.js",
+      "line": 2120,
+      "operator": "equality-flip",
+      "before": "\tconst followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+      "after": "\tconst followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id !== state.current)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10100
+    }
+  ],
+  "survivors": []
+}

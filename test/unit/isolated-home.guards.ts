@@ -83,7 +83,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const calls: unknown[][] = [];
 		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
 		const spawn = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
-		for (const command of [GATEWAY, ["bun", "/r/test/fixtures/maintenance-gateway.ts"], ["/b/bun", "/r/test/fixtures/bug-fix-schedule-gateway.ts"]]) {
+		for (const command of [GATEWAY, ["bun", "/r/test/fixtures/maintenance-gateway.ts"], ["/b/bun", "/r/test/fixtures/maintenance-gateway.ts"]]) {
 			throws(() => spawn(command), /^Error: test_real_trash: /, command.join(" "));
 			throws(() => spawn(command, { env: { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "" } }), /^Error: test_real_trash: /);
 		}
