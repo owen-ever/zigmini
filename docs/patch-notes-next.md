@@ -263,6 +263,7 @@
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
 | 461 | [engine-5179 변이 시험 두 개의 원본 대조 실행이 한도 3초 근처라 맥 부하에 따라 `mutation_control_slow`로 실패함](#461-engine-5179-변이-시험-두-개의-원본-대조-실행이-한도-3초-근처라-맥-부하에-따라-mutation_control_slow로-실패함) | 미착수 | 미정 | 미배정 |
 | 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 미착수 | 미정 | 미배정 |
+| 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -920,6 +921,46 @@
 - **고칠 방향:** 파일마다 고치기 전 실패·고친 뒤 통과하는 감시 사례를 더합니다. 동작이 같은 변이면 근거와 함께 제외 목록에 넣습니다. 1.4.0-beta 발행은 운영자 결정("기록하고 배포 계속")으로 고치지 않고 나갑니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/release/1.4.0-beta/local-checks.md`(두 번째 전체 실행과 같은 시드 재현).
+
+### 463. 앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김
+
+- **발견:** 2026-11-27 KST, 운영자 보고. 원인 조사는 작업 `3a4f6f8a`가 했습니다(조사 기준 origin/dev `bbc412e5`와 `v1.0.0-beta.3` `b3f73026`). 이 기록의 앱 코드 줄은 origin/dev `9b828dc7`에서 다시 대조했습니다. 운영자 결정("기록만")으로 지금은 고치지 않습니다.
+- **증상(운영자 보고):** 갤럭시탭에 정품 물리 키보드를 연결하고 앱 채팅 입력칸에 글을 씁니다. 왼쪽 방향키를 누르면 포커스가 쪽지 버튼으로 갑니다. 오른쪽 방향키를 누르면 전송 버튼으로 갑니다. 커서는 움직이지 않습니다. 예전에는 정상이었다고 합니다. 원문: "입력칸에서 텍스트 입력후 방향키로 커서를 옮기려고하면 왼쪽방향키 누르면 쪽지 버튼으로 포커스 이동되고, 오른쪽방향키 누르면 전송 버튼으로 포커스 이동되는 버그 있음. 이거 이전에 쓸때는 안그랬는데 어느 순간 이렇게 되었음."
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 입력칸은 Material3 `OutlinedTextField`(`TextFieldValue` 방식)입니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:2500-2512`). Compose BOM `2025.12.01`(`android/app/build.gradle.kts:93`)은 foundation `1.10.0`을 고릅니다. 이 입력칸은 옛 `CoreTextField`를 쓰고, `CoreTextField.kt:570`이 `interceptDPadAndMoveFocus`를 붙입니다.
+  2. `interceptDPadAndMoveFocus`(`TextFieldFocusModifier.android.kt:47-80`)는 다음 조건이 모두 맞으면 방향키를 `focusManager.moveFocus(Up/Down/Left/Right)`로 바꿉니다.
+     - 키 장치가 `SOURCE_DPAD`를 지원합니다.
+     - 키 장치가 가상 장치가 아닙니다.
+     - KeyDown 이벤트입니다.
+     - 이벤트 source가 `SOURCE_KEYBOARD`만이 아닙니다.
+
+     포커스가 옮겨지면 `moveFocus`가 `true`를 돌려주고 키를 소비합니다. 그래서 커서는 움직이지 않습니다.
+  3. 입력칸 줄은 쪽지 | 입력칸 | 전송 순서입니다(`Screens.kt:2498-2513`). 앱의 키 처리(`Screens.kt:638-686`, `onPreviewKeyEvent`)는 왼쪽·오른쪽 키에 `false`를 돌려줍니다. 그래서 가로채기를 막지 않습니다.
+  4. 실제 기기에서는 방향키가 터치 모드를 끕니다(AOSP `ViewRootImpl.java`의 `EarlyPostImeInputStage`, 작업 3a4f6f8a 기준 7752, 9026-9043, 9060-9100줄). 그래서 버튼이 포커스 후보가 됩니다. 버튼의 포커스 설정은 `Clickable.kt:1272` `Focusability.SystemDefined`입니다.
+- **재현(확인됨, 작업 3a4f6f8a):** Robolectric(sdk 35, 1280x800)에서 실제 `ZigApp` 채팅 화면을 띄웠습니다. 입력칸에 `abcdef`를 넣고 커서를 3에 두었습니다.
+
+  | 키 장치 source | 왼쪽 키 | 오른쪽 키 | 커서 |
+  | --- | --- | --- | --- |
+  | `0x101`(키보드만) | 커서 이동 | 커서 이동 | 정상 |
+  | `0x301`(DPAD를 지원하는 키보드) | 쪽지 버튼에 포커스 | 전송 버튼에 포커스 | 그대로(증상과 같음) |
+
+  `v1.0.0-beta.3`에서도 결과가 같았습니다. 재현 시험 파일은 저장소에 넣지 않았습니다. Robolectric에서는 `KeyEvent.getDevice()`를 `Shadow.extract<ShadowInputEvent>(event).setDevice(device)`로 정해야 장치 조건이 적용됩니다.
+- **앱 코드 회귀가 아님(확인됨, git 기록):** Compose BOM 줄은 첫 커밋 `2790006f`(2026-09-26)부터 같습니다(`git log -S`). 쪽지 | 입력칸 | 전송 배치는 `dbccf570`(2026-09-28)부터 같습니다. 입력칸 키 처리를 바꾼 `3a1581f3`(2026-10-01)과 `54d054bb`(2026-11-08)는 왼쪽·오른쪽 키를 다루지 않습니다. 이 버그가 처음 들어간 앱 버전은 없습니다.
+- **"예전엔 정상"의 이유(추정):** Android는 키보드의 키 배치에 DPAD_UP/DOWN/LEFT/RIGHT/CENTER가 모두 있을 때만 그 장치에 DPAD source를 붙입니다(frameworks/native `KeyCodeClassifications.h`의 `DPAD_REQUIRED_KEYCODES`, `EventHub.cpp:2488-2490`, `KeyboardInputMapper.cpp:502-511`). 그래서 태블릿 쪽 변화로 키보드가 DPAD 장치로 보이게 된 것으로 추정합니다. 후보는 One UI·Android 업데이트, 키보드 커버 펌웨어, 삼성 키보드 앱의 방향키 처리 변경입니다. 태블릿이 adb에 연결되지 않아 확인하지 않았습니다.
+  - 확인 방법: 태블릿을 adb에 연결합니다. 읽기 전용 `adb shell dumpsys input`에서 그 키보드의 `Sources`에 `DPAD`가 있는지 봅니다.
+- **같은 원인의 다른 증상(추정, 재현 안 함):** 가로채기는 위·아래 키도 바꿉니다(`TextFieldFocusModifier.android.kt:68-69`). 여러 줄 입력에서 위·아래 키도 커서 대신 포커스를 옮길 수 있습니다.
+- **영향 범위:** DPAD source가 붙은 물리 키보드로 앱 채팅 입력칸을 쓰는 경우입니다. 화면 키보드(가상 장치)와 키보드 source만 있는 장치에서는 생기지 않습니다(위 재현). 웹은 해당하지 않습니다. 앱의 다른 입력칸도 같은 가로채기를 받지만, 옆에 포커스 후보가 있어 증상이 생기는지는 모릅니다.
+- **고칠 방향 후보:**
+
+  | 후보 | 내용 | 범위와 위험 |
+  | --- | --- | --- |
+  | 1(추천) | 입력칸 Modifier에 `focusProperties { left = FocusRequester.Cancel; right = FocusRequester.Cancel }`를 넣습니다. 필요하면 up/down도 넣습니다. 이동이 취소되면 `moveFocus`가 `false`를 돌려주므로(compose ui `FocusOwnerImpl.kt:296-298`) 가로채기가 키를 소비하지 않고 커서가 움직입니다. | `Screens.kt` 한 곳입니다. Tab 이동은 그대로입니다. 위 재현(source `0x301`)을 고치기 전 실패·고친 뒤 통과 시험으로 씁니다. |
+  | 2 | `TextFieldState` 방식 `OutlinedTextField`로 옮깁니다. 새 입력칸의 DPAD 처리는 `isTextFieldDpadNavigationEnabled` 설정(기본값)을 따르므로, 옮긴 뒤에도 같은 확인이 필요합니다. | 범위가 큽니다. 슬래시 메뉴, @ 파일 메뉴, 조합 검사, 전송 draft 흐름을 다시 맞춰야 합니다. |
+  | 3(비추천) | 앱 키 처리(`onKey`)에서 커서를 직접 옮깁니다. | 선택 영역과 여러 줄 이동을 다시 만들어야 합니다. |
+
+- **관련:** 같은 입력칸 줄을 바꾸는 예정 작업이 있습니다(배포 뒤 시작할 앱 게이트웨이 연결 실패 UI와 웹 상태 줄 수정). 고칠 때 겹침을 확인합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄, 작업 `3a4f6f8a` 조사 결과, foundation-android `1.10.0` 원본(sources jar, 이 기록 때 570줄·47-80줄·1272줄을 다시 확인), https://issuetracker.google.com/issues/295666701 , https://developer.android.com/develop/ui/compose/touch-input/focus , AOSP frameworks/native·frameworks/base main(작업 3a4f6f8a 기준 줄, 이 기록 때 다시 보지 않음).
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 

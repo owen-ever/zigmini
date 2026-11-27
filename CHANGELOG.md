@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 463 in `docs/patch-notes-next.md`; no code changed. In the Android app chat composer, the Left and Right arrow keys of a hardware keyboard move focus to the Memo and Send buttons instead of moving the cursor (reported on a Galaxy Tab with its keyboard). Cause (confirmed by code reading and a Robolectric reproduction): the legacy Compose text field in foundation 1.10.0 turns arrow keys into focus moves when the key device reports a D-pad source. It isn't an app regression; the tablet side presumably started to report the D-pad source (not checked, the tablet wasn't on adb). Not fixed yet; the recommended fix cancels left and right focus moves on the composer field.
+
 ## 1.4.0-beta - 2026-11-27
 
 Release scope: **1.4.0-beta** (MINOR by semantic versioning: the bundle has a new feature, improvement 349, the work model on work cards and its history; operator instruction "게이트웨이 다음 배포 진행해."), Android versionCode **45**. The engine moves from `5.1.79-zgw.3` (manifest revision 3) to `5.1.79-zgw.6` (manifest revision 6: new patches of bugs 452 and 459); OMO 5.1.79 / senpi 2026.11.18-3 and `src/engine/compat.json` (thread schema 14) are unchanged.
