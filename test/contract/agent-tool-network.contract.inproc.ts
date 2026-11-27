@@ -6,14 +6,14 @@
  * stay protected. No real DNS, internet, real MCP service or paid model is used.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { argsDigest } from "../../host/omo-bridge/agent-tool-adapters.ts";
 import { agentToolKey } from "../../src/agent/tool-catalog.ts";
 import { enginePolicy, type GrantView, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
-import { object, REAL_HOME, startAgentToolEngine, STEP_TIMEOUT, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { object, startAgentToolEngine, STEP_TIMEOUT, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const AGENT = "agent-t08";
 const CONV = "conv-t08";
@@ -136,9 +136,8 @@ describe("registered path: webfetch, document MCP, proxy MCP, MCP resources and 
 		try {
 			if (h && !h.disposed) await h.dispose({ file: "t08-registered-network.json", body: { evidence } });
 		} finally {
-			const trash = join(REAL_HOME, ".Trash", `${basename(mcpRoot)}-${randomUUID()}`);
-			renameSync(mcpRoot, trash);
-			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(mcpRoot), destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+			removeOwnedTemp(mcpRoot);
+			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(mcpRoot), action: "remove" }));
 		}
 	}, 60_000);
 

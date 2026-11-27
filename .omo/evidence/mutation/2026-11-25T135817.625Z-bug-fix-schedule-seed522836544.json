@@ -1,0 +1,280 @@
+{
+  "target": "improvement 441: scheduled bug fixes (src/bug-fix-schedule.ts, usage weeklyReset, store writeOnce)",
+  "seed": 522836544,
+  "count": 24,
+  "candidates": 119,
+  "excluded": {},
+  "ms": 3818,
+  "results": [
+    {
+      "id": "src/bug-fix-schedule.ts#negation-removal#0#else if (!this.deps.store.getConversation(\"main\")) reason = \"no_main\";",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 224,
+      "operator": "negation-removal",
+      "before": "\t\telse if (!this.deps.store.getConversation(\"main\")) reason = \"no_main\";",
+      "after": "\t\telse if (this.deps.store.getConversation(\"main\")) reason = \"no_main\";",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-deletion#0#if (now < first) return { action: \"before_check\", cycle: due.cycle };",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 208,
+      "operator": "statement-deletion",
+      "before": "\t\tif (now < first) return { action: \"before_check\", cycle: due.cycle };",
+      "after": "",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: reset day itself: wait",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.setSetting(onceKey, String(event.seq));",
+      "file": "src/store.ts",
+      "line": 3112,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.setSetting(onceKey, String(event.seq));",
+      "after": "",
+      "killedBy": "a-restart-in-the-same-cycle-never-sends-twice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (\"broken\" in auth) return { ok: false, reason: \"auth.json invalid\" };",
+      "file": "src/usage.ts",
+      "line": 437,
+      "operator": "statement-deletion",
+      "before": "\tif (\"broken\" in auth) return { ok: false, reason: \"auth.json invalid\" };",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 157
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#number-shift#2#const HOUR_MS = 60 * 60 * 1000;",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 29,
+      "operator": "number-shift",
+      "before": "const HOUR_MS = 60 * 60 * 1000;",
+      "after": "const HOUR_MS = 60 * 60 * 1001;",
+      "killedBy": "unfinished-work-waits-and-checks-again-each-hour: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#logical-flip#0#if (state.due === null && state.nextResetAt !== null && now >= state.nextResetAt) {",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 188,
+      "operator": "logical-flip",
+      "before": "\t\tif (state.due === null && state.nextResetAt !== null && now >= state.nextResetAt) {",
+      "after": "\t\tif (state.due === null || state.nextResetAt !== null && now >= state.nextResetAt) {",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (this.getSetting(onceKey) !== null) return null;",
+      "file": "src/store.ts",
+      "line": 3110,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (this.getSetting(onceKey) !== null) return null;",
+      "after": "",
+      "killedBy": "a-failed-lookup-sends-nothing-retries-next-hour-and-tells-main-once: once per run of failures",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#relational-flip#0#nextResetAt: result.resetsAt > now ? result.resetsAt : before.nextResetAt };",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 236,
+      "operator": "relational-flip",
+      "before": "\t\t\t\tnextResetAt: result.resetsAt > now ? result.resetsAt : before.nextResetAt };",
+      "after": "\t\t\t\tnextResetAt: result.resetsAt >= now ? result.resetsAt : before.nextResetAt };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 158
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-removed#0#this.save(state);",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 190,
+      "operator": "statement-removed",
+      "before": "\t\t\tthis.save(state);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 161
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-deletion#0#return run;",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\t\treturn run;",
+      "after": "",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-deletion#0#return { action: \"waiting\", cycle: due.cycle, reason };",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { action: \"waiting\", cycle: due.cycle, reason };",
+      "after": "",
+      "killedBy": "unfinished-work-waits-and-checks-again-each-hour: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-deletion#0#this.save(closed);",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 261,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.save(closed);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 168
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return event;",
+      "file": "src/store.ts",
+      "line": 3114,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn event;",
+      "after": "",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: undefined is not an object (evaluating 'input.seq')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#number-shift#0#const day = addDays(due.cycle, 1);",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 205,
+      "operator": "number-shift",
+      "before": "\t\tconst day = addDays(due.cycle, 1);",
+      "after": "\t\tconst day = addDays(due.cycle, 2);",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#equality-flip#1#if (state.due !== null && this.deps.store.getSetting(cycleKey(state.due.cycle)) !== null) {",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "\t\tif (state.due !== null && this.deps.store.getSetting(cycleKey(state.due.cycle)) !== null) {",
+      "after": "\t\tif (state.due !== null && this.deps.store.getSetting(cycleKey(state.due.cycle)) === null) {",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: reset day itself: wait",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return resetsAt === null ? { ok: false, reason: \"no 7d reset time\" } : { ok: true, resetsAt };",
+      "file": "src/usage.ts",
+      "line": 443,
+      "operator": "equality-flip",
+      "before": "\treturn resetsAt === null ? { ok: false, reason: \"no 7d reset time\" } : { ok: true, resetsAt };",
+      "after": "\treturn resetsAt !== null ? { ok: false, reason: \"no 7d reset time\" } : { ok: true, resetsAt };",
+      "killedBy": "weekly-reset-asks-only-the-default-claude-slot-for-its-7d-reset: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 165,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\t\tif (typeof body?.enabled === \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "killedBy": "the-switch-defaults-on-turns-off-from-the-trusted-port-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#logical-flip#0#if (state.failures >= FAILURE_NOTICE_AFTER && this.deps.store.getConversation(\"main\")) {",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 242,
+      "operator": "logical-flip",
+      "before": "\t\tif (state.failures >= FAILURE_NOTICE_AFTER && this.deps.store.getConversation(\"main\")) {",
+      "after": "\t\tif (state.failures >= FAILURE_NOTICE_AFTER || this.deps.store.getConversation(\"main\")) {",
+      "killedBy": "a-failed-lookup-sends-nothing-retries-next-hour-and-tells-main-once: two failures: no notice yet",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#minus-to-plus#0#if (fresh || (state.lookupAt !== null && now - state.lookupAt < HOUR_MS)) return { action: \"idle\" };",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 198,
+      "operator": "minus-to-plus",
+      "before": "\t\tif (fresh || (state.lookupAt !== null && now - state.lookupAt < HOUR_MS)) return { action: \"idle\" };",
+      "after": "\t\tif (fresh || (state.lookupAt !== null && now + state.lookupAt < HOUR_MS)) return { action: \"idle\" };",
+      "killedBy": "lookups-refresh-daily-and-retry-hourly: a failure waits an hour",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#number-shift#0#else if (this.deps.store.unfinishedWorkCount() > 0) reason = \"works\";",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 223,
+      "operator": "number-shift",
+      "before": "\t\telse if (this.deps.store.unfinishedWorkCount() > 0) reason = \"works\";",
+      "after": "\t\telse if (this.deps.store.unfinishedWorkCount() > 1) reason = \"works\";",
+      "killedBy": "unfinished-work-waits-and-checks-again-each-hour: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#equality-flip#0#return this.deps.store.getSetting(ENABLED_KEY) !== \"off\";",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.deps.store.getSetting(ENABLED_KEY) !== \"off\";",
+      "after": "\t\treturn this.deps.store.getSetting(ENABLED_KEY) === \"off\";",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#statement-deletion#0#if (reason === null) return this.send(state, due);",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 225,
+      "operator": "statement-deletion",
+      "before": "\t\tif (reason === null) return this.send(state, due);",
+      "after": "",
+      "killedBy": "the-day-after-the-reset-sends-one-main-input-at-10-and-never-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#equality-flip#0#const fresh = state.nextResetAt !== null && state.lookupOkAt !== null && now - state.lookupOkAt < DAY_MS;",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 197,
+      "operator": "equality-flip",
+      "before": "\t\tconst fresh = state.nextResetAt !== null && state.lookupOkAt !== null && now - state.lookupOkAt < DAY_MS;",
+      "after": "\t\tconst fresh = state.nextResetAt === null && state.lookupOkAt !== null && now - state.lookupOkAt < DAY_MS;",
+      "killedBy": "a-restart-in-the-same-cycle-never-sends-twice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/bug-fix-schedule.ts#number-shift#0#const HOUR_MS = 60 * 60 * 1000;",
+      "file": "src/bug-fix-schedule.ts",
+      "line": 29,
+      "operator": "number-shift",
+      "before": "const HOUR_MS = 60 * 60 * 1000;",
+      "after": "const HOUR_MS = 61 * 60 * 1000;",
+      "killedBy": "unfinished-work-waits-and-checks-again-each-hour: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    }
+  ],
+  "survivors": [
+    "src/usage.ts#statement-deletion#0#if (\"broken\" in auth) return { ok: false, reason: \"auth.json invalid\" };",
+    "src/bug-fix-schedule.ts#relational-flip#0#nextResetAt: result.resetsAt > now ? result.resetsAt : before.nextResetAt };",
+    "src/bug-fix-schedule.ts#statement-removed#0#this.save(state);",
+    "src/bug-fix-schedule.ts#statement-deletion#0#this.save(closed);"
+  ]
+}

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, watch, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/agent/tool-delivery.ts";
@@ -154,9 +155,8 @@ test("a registered agent's stored grants for thread_close, thread_archive, js_ke
 		if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGTERM"); await child.exited; }
 		store?.close();
 		const left = Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
-		const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-		renameSync(realpathSync(temp), trash);
-		console.log("AGENT_TOOL_POLICY_GATE_CLEANUP", JSON.stringify({ processesLeft: left.length, destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+		removeOwnedTemp(realpathSync(temp));
+		console.log("AGENT_TOOL_POLICY_GATE_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
 		expect(left).toEqual([]);
 	}
 }, 120_000);

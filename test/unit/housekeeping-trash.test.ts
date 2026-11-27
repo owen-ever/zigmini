@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as gc from "../../src/gc.ts";
 import { moveToTrash, systemTrashTools, type TrashTools } from "../../src/housekeeping/trash.ts";
@@ -122,29 +122,4 @@ test("systemGcDeps.remove hands the path to the injected trash instead of deleti
 	const failed = await gc.clean(roots, { ...refused, commands: () => [], rpcUnits: () => [] }, { ids: [], kinds: ["db-backup"] });
 	expect(failed.failed).toEqual([{ id: `db-backup:${join(roots.backups, "b10.sqlite")}`, error: "no_macos_trash" }]);
 	expect(existsSync(join(roots.backups, "b10.sqlite"))).toBe(true);
-});
-
-test.skipIf(!existsSync("/usr/bin/trash"))("a real temp file goes to the macOS Trash and is moved back out", async () => {
-	const dir = root();
-	const name = `zgw-trash-real-${process.pid}-${Date.now()}.txt`;
-	const file = join(dir, name);
-	writeFileSync(file, "housekeeping trash test");
-	expect(await moveToTrash(file, "temp-dir")).toEqual({ ok: true, method: "trash" });
-	expect(existsSync(file)).toBe(false);
-	const userTrash = join(homedir(), ".Trash");
-	try {
-		expect(readdirSync(userTrash)).toContain(name);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
-		console.log("housekeeping-trash: reading ~/.Trash failed with EPERM (no Full Disk Access); asserted gone-from-source + ok");
-	}
-	try {
-		renameSync(join(userTrash, name), join(dir, name));
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
-		console.log(`housekeeping-trash: moving ~/.Trash/${name} back failed with EPERM; it stays in the Trash`);
-		return;
-	}
-	expect(existsSync(join(dir, name))).toBe(true);
-	console.log("housekeeping-trash: moved the file back out of ~/.Trash to the test root");
 });

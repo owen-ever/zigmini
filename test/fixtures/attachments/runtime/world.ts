@@ -11,6 +11,7 @@ import { buildCandidate, engineRoot } from "../engine/candidate.ts";
 import { cleanup as cleanupSelector, fixture as selectorFixture, root as repository, type World as SelectorWorld } from "../host-selector/harness.ts";
 import { connectInboxSocket, startInboxServer, type InboxServer, type InboxSocket } from "../../inbox-server.ts";
 import type { HarnessOptions } from "../../../contract/harness.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const sha = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 export const safe = (value: string) => value.replaceAll(homedir(), "~");
@@ -20,9 +21,8 @@ const packaged = join(repository, "assets/document-reader");
 export interface Ledger { readonly resources: { kind: string; path?: string; pid?: number; state: string }[] }
 export const ledger: Ledger = { resources: [] };
 const trash = async (root: string) => {
-	const destination = join(homedir(), ".Trash", `${basename(root)}-${Date.now()}`);
-	renameSync(root, destination);
-	ledger.resources.push({ kind: "gateway-root", path: safe(root), state: `trashed:${safe(destination)}` });
+	removeOwnedTemp(root);
+	ledger.resources.push({ kind: "gateway-root", path: safe(root), state: "removed" });
 };
 
 // One test-flag selector build per source digest: a per-world compile and module cache was the main disk cost of a run.
@@ -44,7 +44,7 @@ async function cachedSelector(): Promise<string> {
 }
 process.once("exit", () => {
 	if (!selectorCache || process.env.ATTACHMENT_KEEP_CACHE === "1" || !existsSync(selectorCache)) return;
-	renameSync(selectorCache, join(homedir(), ".Trash", `${basename(selectorCache)}-${Date.now()}`));
+	removeOwnedTemp(selectorCache);
 });
 async function assets(temp: string, readerControl: string | null): Promise<string> {
 	const selector = await cachedSelector();
@@ -223,7 +223,10 @@ export class RuntimeWorld {
 	}
 	private saveModelLog(): void {
 		if (this.q03) return;
-		const dir = join(repository, ".omo/evidence/attachments-293/runtime/model-logs");
+		// Bug 405: a plain run keeps the log in this world's temp folder; QA names its evidence folder with ZGW_TEST_EVIDENCE_DIR
+		// (the 293 QA used .omo/evidence/attachments-293/runtime), and the log goes to its model-logs folder.
+		const evidence = process.env.ZGW_TEST_EVIDENCE_DIR;
+		const dir = evidence ? join(evidence, "model-logs") : this.files.temp;
 		mkdirSync(dir, { recursive: true });
 		const rows = this.requests().map(row => { const { tools: _tools, ...rest } = row.body; return { path: row.path, body: rest }; });
 		writeFileSync(join(dir, `${basename(this.files.temp)}-${this.route}.json`), safe(JSON.stringify(rows, null, 1)));

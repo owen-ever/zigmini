@@ -1,6 +1,7 @@
-import { mkdtempSync, realpathSync, renameSync } from "node:fs";
+import { mkdtempSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const root = resolve(import.meta.dir, "../../../..");
 let owned: string | undefined;
@@ -50,9 +51,8 @@ export function cleanup() {
 	if (!exact.startsWith(`${realpathSync(tmpdir())}/`) || !basename(exact).startsWith("attachment-protocol-")) {
 		throw new RangeError("cleanup_ownership_mismatch");
 	}
-	const destination = join(homedir(), ".Trash", basename(exact));
-	console.log(`PROTOCOL_CLEANUP ${JSON.stringify({ source: safe(exact), destination: safe(destination) })}`);
-	renameSync(exact, destination);
+	console.log(`PROTOCOL_CLEANUP ${JSON.stringify({ source: safe(exact), action: "remove" })}`);
+	removeOwnedTemp(exact);
 	owned = undefined;
 	executable = undefined;
 }

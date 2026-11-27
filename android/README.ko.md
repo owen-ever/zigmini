@@ -59,6 +59,12 @@
 
 1.2.0-beta(`versionCode` 42)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.2.0-beta.ko.md](../docs/releases/1.2.0-beta.ko.md).
 
+1.2.1-beta(`versionCode` 43)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.2.1-beta.ko.md](../docs/releases/1.2.1-beta.ko.md).
+
+1.3.0-beta(`versionCode` 44)는 질문 카드를 바꿉니다. 질문마다 고른 선택지나 직접 쓴 답 중 하나만 받습니다. "덧붙일 말 (선택)" 칸은 그대로 켜져 있습니다. 릴리스 노트: [docs/releases/1.3.0-beta.ko.md](../docs/releases/1.3.0-beta.ko.md).
+
+1.4.0-beta(`versionCode` 45)는 작업 카드에 작업이 쓰는 모델을 보여 줍니다. 카드를 길게 누르면 모델 기록이 보입니다. 릴리스 노트: [docs/releases/1.4.0-beta.ko.md](../docs/releases/1.4.0-beta.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

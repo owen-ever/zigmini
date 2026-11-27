@@ -6,6 +6,7 @@ import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/prot
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // Bug 127: two works each ask an optional question (waitForAnswer false), then the update's zero-downtime handoff
 // (improvement 77) promotes a second bridge+OMO generation and drains the first, which closes both native waits. The
@@ -76,7 +77,7 @@ test("optional work questions closed by an update handoff stay answerable; a JSO
 			ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: "full-access",
 			ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
 			ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"), ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),
-			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
+			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
 		};
 		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => {

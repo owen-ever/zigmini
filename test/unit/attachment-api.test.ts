@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { connectInboxSocket, startInboxServer } from "../fixtures/inbox-server.ts";
 import { load } from "../fixtures/attachments/api/world.ts";
 import { GUARDS } from "./attachment-api.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test.skipIf(process.platform !== "darwin")("real WS hello reports the host-file capability only when declared and available", async () => {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "attachment-capability-")));
@@ -30,7 +31,7 @@ test.skipIf(process.platform !== "darwin")("real WS hello reports the host-file 
 		expect((await snapshotFor(closed, { hostFileAttachments: 1 })).capabilities).toBeUndefined();
 	} finally {
 		await closed.stop();
-		renameSync(root, join(homedir(), ".Trash", `${basename(root)}-${Date.now()}`));
+		removeOwnedTemp(root);
 	}
 }, 90_000);
 

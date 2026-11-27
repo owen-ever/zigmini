@@ -14,6 +14,7 @@ import { dlopen, FFIType, ptr } from "bun:ffi";
 import { AgentContentError, AgentContentFiles } from "../../src/agent/file-core.ts";
 import type { AuthorizationOutcome } from "../../src/agent/tool-permission-types.ts";
 import { SANDBOX_CELL_MODULE } from "../../src/engine/sandbox-cell.ts";
+import { moveToTrash as moveToMacTrash } from "../../src/housekeeping/trash.ts";
 
 export { installRestrictedExecution } from "../../src/engine/restricted-execution.ts";
 
@@ -459,13 +460,15 @@ export async function stopOwnedProcesses(root: string, probe: LaunchProbe = laun
 	throw new Error(`agent_exec_processes_left:${root}`);
 }
 
-/** Moves one exact temp folder to the macOS Trash. Relative paths and '..' are refused. */
+/**
+ * Moves one exact temp folder to the macOS Trash through the product's single Trash call (src/housekeeping/trash.ts), so its test seam
+ * ZGW_TRASH_BIN applies here too (bug 450: test/preload.ts refuses it, a test injects its own trash). Relative paths and '..' are refused.
+ */
 export async function moveToTrash(path: string): Promise<void> {
 	checkRoot(path);
 	if (!existsSync(path)) return;
-	const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
-	const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-	if (code !== 0) throw new Error(`agent_exec_trash_failed:${code}:${stderr.trim()}`);
+	const result = await moveToMacTrash(path, "agent-exec");
+	if (!result.ok) throw new Error(`agent_exec_trash_failed:${result.error}`);
 }
 
 /** A host-selected executable and its immutable runtime dependencies. No command or environment comes from the project. */

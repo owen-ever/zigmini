@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { engineRoot } from "../fixtures/attachments/engine/candidate-ready.ts";
@@ -8,6 +8,7 @@ import { GUARDS } from "../unit/attachment-engine.guards.ts";
 import { document, sha } from "../fixtures/attachments/engine/runtime.ts";
 import { documentParams, withRealRpcHost } from "../fixtures/attachments/engine/real-rpc.ts";
 import { secondOwnerExtensions } from "../fixtures/attachments/engine/resolver-paths.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("seeded actual-code mutants are killed by document contract watchers", async () => {
 	const home = process.env.HOME;
@@ -68,9 +69,8 @@ test("seeded actual-code mutants are killed by document contract watchers", asyn
 			survivors: results.filter(result => result.killed !== true).length, equivalents: [] }));
 		expect(results.every(result => result.killed === true)).toBe(true);
 	} finally {
-		const destination = join(home, ".Trash", `${basename(root)}-${crypto.randomUUID()}`);
-		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(root), destination: destination.replace(home, "~"), action: "move_to_trash" }));
-		renameSync(root, destination);
+		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(root), action: "remove" }));
+		removeOwnedTemp(root);
 	}
 }, 30_000);
 
@@ -119,8 +119,7 @@ test("seeded real RPC host mutants are killed by the resolver registration watch
 		console.log("T5_HOST_MUTATIONS", JSON.stringify({ seed, results, survivors: results.filter(result => result.killed !== true).length, equivalents: [] }));
 		expect(results.every(result => result.killed === true)).toBe(true);
 	} finally {
-		const destination = join(home, ".Trash", `${basename(root)}-${crypto.randomUUID()}`);
-		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(root), destination: destination.replace(home, "~"), action: "move_to_trash" }));
-		renameSync(root, destination);
+		console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(root), action: "remove" }));
+		removeOwnedTemp(root);
 	}
 }, 300_000);

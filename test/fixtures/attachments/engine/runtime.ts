@@ -1,9 +1,10 @@
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
 import { engineRoot } from "./candidate-ready.ts";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export function object(value: unknown): Record<string, unknown> {
 	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("fixture_object_required");
@@ -251,9 +252,8 @@ export async function withNativeEngine(run: (fixture: {
 			process.chdir(cwd);
 			for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
 			Object.assign(process.env, savedEnv);
-			const trash = join(realHome, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-			console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(temp), destination: trash.replace(realHome, "~"), action: "move_to_trash" }));
-			renameSync(temp, trash);
+			console.log("T5_OWNED_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
+			removeOwnedTemp(temp);
 		}
 	}
 }

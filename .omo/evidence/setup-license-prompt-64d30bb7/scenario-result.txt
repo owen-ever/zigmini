@@ -1,0 +1,10 @@
+OLD typedDuringInstall="" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=false
+OLD typedDuringInstall="\n" terminal=true -> consent="동의" license="" answeredBeforeUserTyped=true
+OLD typedDuringInstall="y\n" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=true
+OLD typedDuringInstall="의" terminal=true -> consent="동의" license="의y" answeredBeforeUserTyped=false
+OLD typedDuringInstall="y\n" terminal=false -> consent="동의" license="y" answeredBeforeUserTyped=true
+NEW typedDuringInstall="" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=false
+NEW typedDuringInstall="\n" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=false
+NEW typedDuringInstall="y\n" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=false
+NEW typedDuringInstall="의" terminal=true -> consent="동의" license="y" answeredBeforeUserTyped=false
+NEW typedDuringInstall="y\n" terminal=false -> consent="동의" license="y" answeredBeforeUserTyped=true

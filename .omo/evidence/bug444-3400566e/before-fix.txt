@@ -1,0 +1,146 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/release-publish.test.ts:
+(pass) bug 222: the default registry read parses a 200 body and keeps other statuses without a body [2.35ms]
+(pass) bug 222: publish preflight uses baseline source without real npm calls [2.08ms]
+(pass) bug 222: publish preflight uses legacy source without real npm calls [0.78ms]
+(pass) bug 222: publish preflight uses both source without real npm calls [1.07ms]
+(pass) bug 222: publish preflight uses missing source without real npm calls [0.25ms]
+150 | 		},
+151 | 	})),
+152 | {
+153 | 	name: "arguments-allow-check-only-or-publish-with-a-numeric-otp",
+154 | 	run: ({ parseArgs }) => {
+155 | 		deepStrictEqual(parseArgs([]), { publish: false, otp: null, verifyPublished: false });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    otp: null,
+    publish: false,
+-   verifyPublished: false
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:155:3)
+(fail) bug 222: arguments-allow-check-only-or-publish-with-a-numeric-otp [3.40ms]
+(pass) bug 222: a-clean-manifest-passes-and-each-location-field-is-reported-by-path [1.53ms]
+(pass) bug 222: home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values [0.21ms]
+(pass) bug 222: registry-account-fields-at-the-top-are-skipped-but-not-nested-copies [0.17ms]
+(pass) bug 222: the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball [1.06ms]
+(pass) bug 222: every-field-of-the-publish-document-is-scanned-except-the-attachment-bytes [0.26ms]
+(pass) bug 222: a-missing-private-string-list-stops-before-any-npm-call [1.42ms]
+(pass) bug 222: the-capture-registry-keeps-each-put-body-and-refuses-other-methods [1.50ms]
+(pass) bug 222: a-child-process-gets-its-put-answered-by-the-in-process-capture-registry [19.18ms]
+(pass) bug 222: check-only-captures-from-the-extracted-package-and-never-publishes [2.31ms]
+(pass) bug 222: a-captured-location-field-stops-before-the-real-publish [2.00ms]
+(pass) bug 222: a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call [9.08ms]
+(pass) bug 222: publish-runs-the-install-gate-on-the-checked-tarball-between-the-capture-and-the-real-publish [1.73ms]
+(pass) bug 222: a-failed-install-gate-stops-before-npm-publish-and-records-why [1.51ms]
+385 | 			const real = f.calls.filter((c) => c[0] === "npm")[1]!;
+386 | 			ok(real.includes("cwd=package") && !real.includes("--registry"));
+387 | 			deepStrictEqual(real.slice(real.indexOf("--otp"), real.indexOf("--otp") + 2), ["--otp", "654321"]);
+388 | 			deepStrictEqual(f.errs, []);
+389 | 			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+390 | 			deepStrictEqual([evidence.published, evidence.registry], [true, { state: "checked", tries: 3, problems: [] }]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    true,
+    {
+      problems: [],
+-     state: 'checked',
+-     tries: 3
+    }
+  ]
+
+ generatedMessage: true,
+     actual: [ true, [Object ...] ],
+   expected: [ true, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:390:4
+(fail) bug 222: publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries [2.00ms]
+(pass) bug 222: registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish [6.55ms]
+423 | 	// Bug 444 (1.2.1-beta): npm accepted the publish (PUT 202) and the registry showed the version about 13.5 minutes later.
+424 | 	name: "bug 444: a publish the registry shows 13.5 minutes later passes the after-publish check",
+425 | 	run: async ({ releasePublish }) => {
+426 | 		const f = fake({ captured: doc(), visibleAfterMs: 13.5 * 60_000 });
+427 | 		try {
+428 | 			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 0, f.errs.join(" | "));
+         ^
+AssertionError: release-publish: 발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다 | release-publish: registry_unavailable $
+
+1 !== 0
+
+ generatedMessage: false,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:428:4
+(fail) bug 222: bug 444: a publish the registry shows 13.5 minutes later passes the after-publish check [1.80ms]
+438 | 	// Bug 444: a version that is still missing after the whole wait is "published, check pending" (exit 3), not a failed publish.
+439 | 	name: "bug 444: a version still missing after the wait ends with exit 3 and says not to publish again",
+440 | 	run: async ({ releasePublish, REGISTRY_TRIES }) => {
+441 | 		const f = fake({ captured: doc(), statuses: [] });
+442 | 		try {
+443 | 			strictEqual(await releasePublish(f.deps, { publish: true, otp: null, verifyPublished: false }), 3);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 3
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 3,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:443:4
+(fail) bug 222: bug 444: a version still missing after the wait ends with exit 3 and says not to publish again [2.46ms]
+70 | 		},
+71 | 		fetchVersion: async () => {
+72 | 			calls.push(["fetch"]);
+73 | 			if (fetchErrors > 0) {
+74 | 				fetchErrors--;
+75 | 				throw new TypeError("fetch failed");
+                   ^
+TypeError: fetch failed
+      at fetchVersion (~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:75:15)
+      at releasePublish (~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/scripts/release-publish.ts:205:32)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:462:22)
+(fail) bug 222: bug 444: a registry read that throws after the publish keeps waiting [1.90ms]
+487 | 		for (const [options, code, expected] of cases) {
+488 | 			const f = fake(options);
+489 | 			const record = join(f.root, `.omo/evidence/release/${VERSION}/publish.json`);
+490 | 			writeFileSync(record, "{\"published\":true}\n");
+491 | 			try {
+492 | 				strictEqual(await releasePublish(f.deps, { publish: false, otp: null, verifyPublished: true }), code, f.errs.join(" | "));
+          ^
+AssertionError: release-publish: capture_publish_failed: 
+
+1 !== 0
+
+ generatedMessage: false,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-bug444-registry-wait-3400566e/test/unit/release-publish.guards.ts:492:5
+(fail) bug 222: bug 444: --verify-published checks the registry only and keeps the publish record [1.84ms]
+
+ 19 pass
+ 6 fail
+Ran 25 tests across 1 file. [98.00ms]

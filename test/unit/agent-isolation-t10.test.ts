@@ -8,11 +8,11 @@ import * as execution from "../../host/omo-bridge/agent-execution.ts";
 import * as control from "../../host/omo-bridge/agent-control.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
 import * as delivery from "../../src/agent/tool-delivery.ts";
-import { moveToTrash } from "../../host/omo-bridge/agent-execution.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { GUARD_ROOTS, GUARDS } from "./agent-isolation-t10.guards.ts";
 
 const roots: string[] = [];
-afterAll(async () => { for (const root of [...roots, ...GUARD_ROOTS]) await moveToTrash(root); });
+afterAll(() => { for (const root of [...roots, ...GUARD_ROOTS]) removeOwnedTemp(root); });
 for (const guard of GUARDS) test(guard.name, () => guard.run({ adapters, execution, control, catalog, delivery }));
 
 // The mutation control times the guard module against a fixed ceiling, so the module itself must start no process (its temp roots are

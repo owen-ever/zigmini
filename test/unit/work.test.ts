@@ -52,6 +52,8 @@ class FakeOmo {
 	/** The answer to `omo.task.list`: a value, a refusal, or "never" (no answer). Null: an OMO without that request. */
 	taskList: Record<string, unknown> | Error | "never" | null = null;
 	pendingQuestions: OmoEvent[] = [];
+	/** Bug 453: the session's open dialogs in open_session and get_state; null like an engine that does not list them. */
+	pendingDialogs: OmoEvent[] | null = null;
 	/** Bug 426: the reply to an extension_ui_response command fails with this; the answered-request ledger of get_state. */
 	uiResponseError: Error | null = null;
 	answered: { uiRequestId: string; answerId?: string }[] = [];
@@ -107,6 +109,7 @@ class FakeOmo {
 			value = { sessionId, attached: Boolean(existing), state: {
 				sessionId: `durable-${sessionId}`,
 				pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true,
+				...(this.pendingDialogs ? { pendingDialogs: this.pendingDialogs } : {}),
 			} };
 		} else if (type === "get_entries") {
 			if (this.entriesGate) await this.entriesGate;
@@ -125,6 +128,7 @@ class FakeOmo {
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
 				retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
 				answeredUiRequests: this.answered, ...(this.lifecycle ? { lifecycle: this.lifecycle } : {}),
+				...(this.pendingDialogs ? { pendingDialogs: this.pendingDialogs } : {}),
 			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
@@ -485,7 +489,9 @@ test.each([
 	{ scheduled: true, level: "info" },
 	{ scheduled: true, level: "error" },
 	{ scheduled: false, level: "info" },
-])("native notice policy preserves work identity for %j", async ({ scheduled, level }) => {
+	{ scheduled: false, level: "warning" },
+	{ scheduled: false, level: "error" },
+])("native notice of a work stays in the work's record, never main's chat (bug 442), for %j", async ({ scheduled, level }) => {
 	const h = setup(30_000, true);
 	await h.mainReady;
 	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T04:00:00+09:00"));
@@ -504,18 +510,17 @@ test.each([
 			id: "native-notice", message: "fixture native notice", notifyType: level };
 		expect(h.router.onEvent(frame)).toBe(true);
 		await h.hub?.notifyWorkUpdates("main");
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 		expect(h.omo.count("send_custom_message")).toBe(0);
-		if (scheduled) {
-			expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "omo-check-notice:native-notice"))
-				.toMatchObject([{ kind: level === "error" ? "failed" : "observation", commandSeq: null }]);
-		}
+		expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "native-notice:native-notice")).toMatchObject([{
+			kind: scheduled && level === "error" ? "failed" : "observation", commandSeq: null, summary: "fixture native notice",
+			details: { origin: "native_notice", level } }]);
 		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
 		expect(h.store.getWork(id)?.status).toBe(work.status);
 		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
 		await h.hub?.notifyWorkUpdates("main");
 		expect(h.omo.count("send_custom_message")).toBe(scheduled && level === "error" ? 1 : 0);
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 	} finally { clock.mockRestore(); }
 });
 
@@ -1022,6 +1027,35 @@ test("interrupt ACK and settled do not claim cancellation; only worker cleanup r
 	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "permission", sessionId: sid, cancelled: true });
 	expect(h.store.getWork(work.id)?.status).not.toBe("cancelled");
 	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("turn_aborted_cleanup_unconfirmed");
+});
+
+test("bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs", async () => {
+	const pendingUi: { questions: readonly OmoEvent[] | null; dialogs: readonly OmoEvent[] | null }[] = [];
+	const interrupted: WorkSessionOwner[] = [];
+	const h = setup(30_000, false, false, undefined, {
+		onPendingUi: (_owner, questions, dialogs) => pendingUi.push({ questions, dialogs }),
+		onInterrupted: (owner) => interrupted.push(owner),
+	});
+	const dialog: OmoEvent = { type: "extension_ui_request", id: "guard-select", method: "select", title: "Git security check: commit refused", options: ["Fix and try again"] };
+	h.omo.pendingDialogs = [dialog];
+	const { work } = await h.start(); await h.router.dispatch(work.id);
+	await h.router.reconcile(work.id);
+	expect(pendingUi.at(-1)).toEqual({ questions: h.omo.pendingQuestions, dialogs: [dialog] });
+	const sid = h.bound[0]!.owner.sessionId;
+	h.router.onEvent({ ...dialog, sessionId: sid });
+	await h.router.request(h.request("cancel", { work_id: work.id, reason: "stop", mode: "interrupt" }));
+	await h.router.dispatch(work.id);
+	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "guard-select", sessionId: sid, cancelled: true });
+	expect(interrupted).toEqual([h.bound[0]!.owner]);
+});
+
+test("bug 453: an engine that does not list dialogs leaves them unknown, not empty", async () => {
+	const pendingUi: (readonly OmoEvent[] | null)[] = [];
+	const h = setup(30_000, false, false, undefined, { onPendingUi: (_owner, _questions, dialogs) => pendingUi.push(dialogs) });
+	const { work } = await h.start(); await h.router.dispatch(work.id);
+	await h.router.reconcile(work.id);
+	expect(pendingUi.length).toBeGreaterThan(0);
+	expect(pendingUi.every((dialogs) => dialogs === null)).toBe(true);
 });
 
 test("cooperative cancellation is a steer command and publish emits precisely the committed event once", async () => {

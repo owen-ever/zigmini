@@ -23,6 +23,7 @@ import { AgentToolBindings, AgentToolInternalApi } from "../../src/hub.ts";
 import { boundEngineCommand, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type EngineBinding, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
 import { BRIDGE_EXTENSIONS, buildEngineClone, managedAgentContext, OWNER } from "./agent-tool-engine.ts";
 import { definition } from "./agent-control.ts";
+import { testTrashEnv } from "./owned-temp.ts";
 import { responseEvents } from "./attachments/engine/runtime.ts";
 
 export const TERMINAL_WAIT_MS = 60_000;
@@ -150,7 +151,9 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 			cwd: temp, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 			env: { PATH: process.env.PATH, HOME: dirs.home, TMPDIR: dirs.tmp, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1", PI_RULES_DISABLED: "1",
 				OMO_CODING_AGENT_DIR: dirs.agentDir, SENPI_CODING_AGENT_DIR: dirs.agentDir, OMO_OFFLINE: "1", SENPI_OFFLINE: "1",
-				ZIGMINI_HOME: dirs.runtime, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}`, ZGW_OMO_BIN: join(engineRoot, "node_modules/.bin/omo"), ...options.env },
+				ZIGMINI_HOME: dirs.runtime, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}`, ZGW_OMO_BIN: join(engineRoot, "node_modules/.bin/omo"),
+				// Bug 450: the bridge executor in this engine trashes each launch root through the tests' trash stand-in into this temp root.
+				...testTrashEnv(join(temp, "trash")), ...options.env },
 		});
 		const failure = Promise.withResolvers<never>();
 		void failure.promise.catch(() => {});

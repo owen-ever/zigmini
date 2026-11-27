@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-gaps-http.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ file: "src/agent/api.ts", anchor: "this.files.save(id, value);", match: /this\.files\.save\(id, value\)/g,
@@ -75,8 +76,6 @@ test("Q-12/Q-20 HTTP source mutations are killed by the gap assertions", async (
 		console.log("GAPS_HTTP_MUTATION_JSON", JSON.stringify({ seed, created: results.length, killed: results.length, survivors: 0, watchers: selected.length, newCases: GUARDS.length + 1, results }));
 	} finally {
 		console.log("GAPS_HTTP_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 290000);

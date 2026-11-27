@@ -1,0 +1,192 @@
+{
+ "probes": [
+  {
+   "run": "old-1",
+   "algo": "old",
+   "cycles": {
+    "A": 150,
+    "B": 2
+   },
+   "failures": [
+    {
+     "phase": "A",
+     "cycle": 1,
+     "pid": 84294,
+     "ppid": 84284,
+     "stat": "R",
+     "command": "(ps)",
+     "error": "SystemError: kill() failed: ESRCH: No such process"
+    },
+    {
+     "phase": "A",
+     "cycle": 101,
+     "pid": 84438,
+     "ppid": 84295,
+     "stat": "?E",
+     "command": "(ps)",
+     "error": "SystemError: kill() failed: ESRCH: No such process"
+    }
+   ]
+  },
+  {
+   "run": "old-2",
+   "algo": "old",
+   "cycles": {
+    "A": 150,
+    "B": 2
+   },
+   "failures": [
+    {
+     "phase": "A",
+     "cycle": 75,
+     "pid": 86279,
+     "ppid": 86018,
+     "stat": "S+",
+     "command": "(ps)",
+     "parent": {
+      "pid": 86018,
+      "command": "bun …/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/cli.js --extension <tmp> --mode rpc --listen unix://<tmp> --session-dir <tmp> -e <worktree>/…"
+     },
+     "error": "SystemError: kill() failed: ESRCH: No such process"
+    }
+   ]
+  },
+  {
+   "run": "new-1",
+   "algo": "new",
+   "cycles": {
+    "A": 150,
+    "B": 400
+   },
+   "failures": []
+  },
+  {
+   "run": "new-2",
+   "algo": "new",
+   "cycles": {
+    "A": 150,
+    "B": 400
+   },
+   "failures": []
+  }
+ ],
+ "helperLifetimes": {
+  "note": "probe run 2: every process seen under the bridge from harness start to the SIGSTOP point, sampled with ps (first/last ms after harness start)",
+  "bridgePid": 69510,
+  "samples": 155,
+  "life": [
+   {
+    "pid": 69512,
+    "first": 20,
+    "last": 3115,
+    "ppid": 69510,
+    "command": "bun …/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/cli.js --extension <tmp> --mode rpc --listen unix://<tmp> --session-dir <tmp>",
+    "n": 155
+   },
+   {
+    "pid": 69585,
+    "first": 690,
+    "last": 711,
+    "ppid": 69512,
+    "command": "ps -A -o pid=,ppid=,pgid=,sess=,uid=,comm=,args=",
+    "n": 2
+   },
+   {
+    "pid": 69587,
+    "first": 731,
+    "last": 731,
+    "ppid": 69512,
+    "command": "(git)",
+    "n": 1
+   },
+   {
+    "pid": 69588,
+    "first": 731,
+    "last": 731,
+    "ppid": 69512,
+    "command": "(git)",
+    "n": 1
+   },
+   {
+    "pid": 69592,
+    "first": 751,
+    "last": 751,
+    "ppid": 69512,
+    "command": "(python3.14)",
+    "n": 1
+   },
+   {
+    "pid": 69595,
+    "first": 774,
+    "last": 813,
+    "ppid": 69512,
+    "command": "(ps)",
+    "n": 3
+   },
+   {
+    "pid": 69608,
+    "first": 935,
+    "last": 955,
+    "ppid": 69512,
+    "command": "<tmp>",
+    "n": 2
+   },
+   {
+    "pid": 69656,
+    "first": 1523,
+    "last": 1523,
+    "ppid": 69512,
+    "command": "(git)",
+    "n": 1
+   },
+   {
+    "pid": 69757,
+    "first": 3053,
+    "last": 3053,
+    "ppid": 69512,
+    "command": "<defunct>",
+    "n": 1
+   },
+   {
+    "pid": 69759,
+    "first": 3053,
+    "last": 3053,
+    "ppid": 69512,
+    "command": "<defunct>",
+    "n": 1
+   },
+   {
+    "pid": 69760,
+    "first": 3053,
+    "last": 3053,
+    "ppid": 69512,
+    "command": "<defunct>",
+    "n": 1
+   },
+   {
+    "pid": 69764,
+    "first": 3074,
+    "last": 3115,
+    "ppid": 69512,
+    "command": "bun …/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-5768795b/p-16c6a2cc89613e4f.sock --owner-fd 3 --session-runtime in-process --extension <tmp> --extension <tmp>",
+    "n": 3
+   },
+   {
+    "pid": 69766,
+    "first": 3074,
+    "last": 3095,
+    "ppid": 69512,
+    "command": "<defunct>",
+    "n": 2
+   },
+   {
+    "pid": 69770,
+    "first": 3115,
+    "last": 3115,
+    "ppid": 69764,
+    "command": "bun …/omo/5.1.79-zgw.3/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix://<tmp> --session-runtime in-process --extension <tmp>",
+    "n": 1
+   }
+  ]
+ }
+}

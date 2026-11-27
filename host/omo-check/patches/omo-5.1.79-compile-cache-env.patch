@@ -1,0 +1,12 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js
+@@ -24,6 +24,9 @@
+     /^(SENPI|OMO|PI)_/u,
+     /^BSK_(HOME|BIN)$/u,
+     /^(HTTPS?_PROXY|NO_PROXY)$/u,
++    // zigmini bug 452: the compile cache folder of the ensuring process (compile-cache.js publishes it for its children),
++    // so a daemon does not fall back to $TMPDIR/node-compile-cache. A folder path, never a credential.
++    /^NODE_COMPILE_CACHE$/u,
+     /^[A-Z0-9_]+_API_KEY$/u,
+     /^(ANTHROPIC|OPENAI|GOOGLE|GEMINI|AZURE|AWS|OPENROUTER|XAI|MISTRAL|DEEPSEEK|GROQ|CEREBRAS|MINIMAX)_/u,
+ ];

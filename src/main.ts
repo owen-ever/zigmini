@@ -67,11 +67,12 @@ import { NotificationSettingsApi, ReplyNotifications } from "./reply-notificatio
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
-import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+import { WorkSlotError, WorkStatusFeed, workModelHistory } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport } from "./usage.ts";
+import { createUsageReport, weeklyReset } from "./usage.ts";
+import { BUG_FIX_ACCOUNT, BUG_FIX_SCHEDULE_PATH, BugFixSchedule } from "./bug-fix-schedule.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts";
@@ -410,6 +411,9 @@ const work = new WorkRouter(store, omo, {
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
+	onModelChanged() {
+		workStatus.schedule();
+	},
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
@@ -428,6 +432,10 @@ const work = new WorkRouter(store, omo, {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
 		}
 	},
+	onPendingUi(owner, pendingQuestions, pendingDialogs) {
+		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
+	},
+	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},
@@ -452,6 +460,13 @@ const omoCheck = new OmoCheckScheduler(store, {
 	sessionDir: config.omoSessionDir,
 	token: omoToken,
 	dispatch: (id) => { void work.dispatch(id).catch((error) => console.error("omo check dispatch:", error)); },
+});
+const bugFixSchedule = new BugFixSchedule({
+	store,
+	timeZone: config.timeZone,
+	weeklyReset: (now) => weeklyReset({ dir: agentDir() }, BUG_FIX_ACCOUNT.provider, BUG_FIX_ACCOUNT.name, now),
+	deliver: (input) => hub.dispatchDecisionMain(input),
+	publish: (event) => hub.publishStored(event),
 });
 const decisions = new DecisionService(store, {
 	liveBinding: (decision) => hub.decisionLiveBinding(decision),
@@ -924,6 +939,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}));
 		if (response) return response;
 	}
+	if (url.pathname === BUG_FIX_SCHEDULE_PATH) {
+		const response = await bugFixSchedule.handle(req, trusted, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "bug-fix-schedule.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
 	if (url.pathname === MAIN_GOAL_PATH) {
 		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
 			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
@@ -1042,6 +1063,13 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
+	// Improvement 349: the models one work ran on, oldest first; an empty list for a work without a record.
+	if (url.pathname === "/api/work-status/models" && req.method === "GET") {
+		const id = url.searchParams.get("id");
+		if (!id) return Response.json({ error: "id_required" }, { status: 400 });
+		if (!store.getWork(id)) return Response.json({ error: "work_not_found" }, { status: 404 });
+		return Response.json({ id, models: workModelHistory(store, id) });
+	}
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
 		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });
@@ -1246,6 +1274,7 @@ function tickReminders(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
+	void bugFixSchedule.tick(Date.now()).catch((error) => console.error("bug-fix schedule:", error));
 }
 const reminderTick = setInterval(tickReminders, config.reminderTickMs);
 tickReminders();

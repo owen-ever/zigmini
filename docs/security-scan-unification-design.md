@@ -123,7 +123,7 @@ npm 패키지가 담는 파일 목록은 `package.json:8-33`입니다. 규칙 �
 4. `ZIGMINI_PRIVATE_STRINGS` 또는 `~/.zigmini-release/private-strings`(이전 호환. 경고를 한 줄 출력합니다).
 5. 없음 → 종료 코드 3. "기준이 없어 검사하지 않았습니다"를 출력합니다. 통과로 처리하지 않습니다.
 
-게이트웨이가 켜져 있으면 `zigmini scan`이 `GET /api/settings/security-check/baseline/revision`을 1초 안에 확인합니다. 파일의 `revision`이 더 낮으면 종료 코드 3으로 "기준이 낡았습니다"를 알립니다. 게이트웨이에 닿지 못하면 파일 그대로 검사합니다(결정 3).
+게이트웨이가 켜져 있으면 `zigmini scan`이 `GET /api/settings/security-check/baseline/revision`을 1초 안에 확인합니다(버그 381 뒤로는 연결 1초, 연결 뒤 응답 30초. `docs/security-check.md`의 "개정 확인"). 파일의 `revision`이 더 낮으면 종료 코드 3으로 "기준이 낡았습니다"를 알립니다. 게이트웨이에 닿지 못하면 파일 그대로 검사합니다(결정 3).
 
 해시 목록(`scripts/private-strings.hashes.json`)은 검사하는 저장소 안에서 읽습니다. 없으면 해시 검사만 건너뛰고 나머지를 검사합니다.
 

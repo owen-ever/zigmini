@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { startHarness, type Harness } from "./harness.ts";
 import { buildEngineClone, managedAgentContext } from "../fixtures/agent-tool-engine.ts";
 import { definition } from "../fixtures/agent-control.ts";
-import { moveToTrash } from "../../host/omo-bridge/agent-execution.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import { Store } from "../../src/store.ts";
 import { AgentToolBindings } from "../../src/hub.ts";
 import { boundEngineCommand, engineBinding, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
@@ -121,7 +121,8 @@ async function codeSession(temp: string, grants: (live: Live) => readonly Grant[
 			...(options.servers ? { mcpServers: options.servers(server, servers, gate) }
 				: options.mcp ? { mcpServers: { context7: server(["query-docs", "resolve-library-id"]), grep_app: server(["searchGitHub"]),
 				late_docs: server(["lookup", "private"], gate) } } : {}),
-			inheritedEnv: env, cleanupRoot: moveToTrash });
+			// Bug 450: the bridge's executor trashes each launch root through the tests' trash stand-in into this temp root.
+			inheritedEnv: { ...env, ...testTrashEnv(join(temp, "trash")) }, cleanupRoot: async (root) => { removeOwnedTemp(root); } });
 		const harness = h;
 		const knowledge = join(h.home, "agents", AGENT, "knowledge");
 		for (const dir of ["outputs", "source"]) mkdirSync(join(knowledge, dir), { recursive: true });
@@ -258,7 +259,7 @@ test("T10 real registered engine answers every granted LSP tool from model turns
 			localModelRequests: requests.length }));
 	} finally {
 		await s?.stop();
-		await moveToTrash(temp);
+		removeOwnedTemp(temp);
 	}
 }, 240_000);
 
@@ -339,7 +340,7 @@ test("T10 registered _ast_grep and MCP tools run from model turns only as grante
 			ungrantedRefused: 2, lateGrantedCalls: 1, revokedRewriteChanged: 0, releases, localModelRequests: requests.length }));
 	} finally {
 		await s?.stop();
-		await moveToTrash(temp);
+		removeOwnedTemp(temp);
 	}
 }, 300_000);
 
@@ -432,6 +433,6 @@ test("T10 a granted MCP tool its server re-registers with another schema is susp
 		console.log("T10_TOOL_CHANGED", JSON.stringify({ changedRuns: 0, staleRuns: 0, regrantedRuns: 1, offeredChanged: 0 }));
 	} finally {
 		await s?.stop();
-		await moveToTrash(temp);
+		removeOwnedTemp(temp);
 	}
 }, 300_000);

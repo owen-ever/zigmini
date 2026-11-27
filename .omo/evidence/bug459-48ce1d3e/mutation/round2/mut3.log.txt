@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "PATH=~/.omo/agent/kill-guard/2026.11.18-3:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.79-zgw.3/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=$TMPDIR/" "LANG=en_US.UTF-8" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-bug459-resume-barrier-48ce1d3e/.omo/evidence/bug459-48ce1d3e/mutation" bun run test:mutation "engine-5179-resume-release-barrier"
+슬롯 대기: mutation (사용 중: 986, 21549)
+$ bun scripts/mutation-run.ts "engine-5179-resume-release-barrier"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=22892
+MUTATION_RUN contract engine $DARWIN_USER_CACHE_DIR/zgw-contract-engine/5.1.79-820acd332a79d313/omo/5.1.79-zgw.6/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-resume-release-barrier.test.ts:
+328 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+329 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+330 | 	const limitMs = mutantLimitMs(spec);
+331 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+332 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+333 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 3366 ms is over a tenth of the 30000 ms mutant limit
+      at runControl (~/Developer/zgw-wt/fix-bug459-resume-barrier-48ce1d3e/test/fixtures/mutation.ts:333:54)
+      at async <anonymous> (~/Developer/zgw-wt/fix-bug459-resume-barrier-48ce1d3e/test/mutation/engine-5179-resume-release-barrier.test.ts:26:8)
+(fail) (unnamed) [3444.31ms]
+MUTATION_RESULT seed=2049981547 killed=0/0
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [3.82s]
+MUTATION_FILE_FAILED file=engine-5179-resume-release-barrier.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=4
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+EXIT=1

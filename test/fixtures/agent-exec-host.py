@@ -17,7 +17,10 @@ to this process. The host runs only:
   INTERPRETER /bin/bash, then /bin/bash -c <command>, with only the launch's four constant variables,
   on the relay's own streams; it reports the exit status, and kills the launch's process group when the
   relay goes away (the executor's release stops whatever else the launch started);
-- /usr/bin/trash of such a root.
+- the test trash of such a root: the fixture's ZGW_TRASH_BIN (test/fixtures/test-trash.sh, testTrashEnv in
+  test/fixtures/owned-temp.ts) moves it into ZGW_TEST_TRASH_DIR, a folder inside the fixture's own temp root, which
+  the fixture removes at its release (bug 450: a test never moves anything into the operator's Trash). The host
+  refuses to start without both variables or with a trash folder outside the roots' parent.
 
 Anything else is refused. When the fixture closes stdin the host kills what it still runs and ends.
 This is test infrastructure, not a production runtime dependency.
@@ -74,6 +77,15 @@ def receive(conn: socket.socket):
     return json.loads(body[:size]), fds
 
 
+def test_trash(parent: str, home: str):
+    """The fixture's test trash command and folder; the folder must sit under the roots' parent, never under the real home."""
+    command, folder = os.environ.get("ZGW_TRASH_BIN", ""), os.environ.get("ZGW_TEST_TRASH_DIR", "")
+    if not command or not os.path.isabs(folder) or not folder.startswith(parent + "/") or folder.startswith(home + "/") \
+            or ".." in folder.split("/"):
+        raise SystemExit("agent_exec_host_test_trash_missing")
+    return command, folder
+
+
 class Host:
     def __init__(self, profile_path: str, parent: str, home: str):
         self.profile_path = profile_path
@@ -81,6 +93,7 @@ class Host:
             self.profile = handle.read()
         self.parent = parent
         self.home = home
+        self.trash, self.trash_dir = test_trash(parent, home)
         self.children = set()
         self.lock = threading.Lock()
 
@@ -139,8 +152,9 @@ class Host:
                 os.close(fd)
             if mode == "trash" and isinstance(args, list) and len(args) == 1 and isinstance(args[0], str) \
                     and valid_root(args[0], self.parent, self.home):
-                done = subprocess.run(["/usr/bin/trash", args[0]], stdin=subprocess.DEVNULL,
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                done = subprocess.run([self.trash, args[0]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL,
+                                      env={"PATH": "/usr/bin:/bin", "ZGW_TEST_TRASH_DIR": self.trash_dir})
                 self.answer(conn, {"exit": done.returncode})
                 return
             self.answer(conn, {"error": "agent_exec_host_refused"})

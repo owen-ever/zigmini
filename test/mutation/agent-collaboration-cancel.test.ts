@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { CANCEL_GUARDS } from "../unit/agent-collaboration-cancel.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ anchor: "this.closeQueuedAgentInputs(child.id);", pattern: /this\.closeQueuedAgentInputs\(child\.id\);/g,
@@ -63,8 +64,6 @@ test("source mutation guards reject cancellation regressions", async () => {
 			watchers: selected.length, newCases: CANCEL_GUARDS.length }));
 	} finally {
 		console.log("CANCEL_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 240000);

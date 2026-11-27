@@ -1,0 +1,11 @@
+REPRO before start entries=0 kib=0
+REPRO before wt=wt-before-1 run=1 exit=0 s=671 entries=3605 kib=52788 engineCloneEntries=3518 tmpdirDefaultCache=88 leftTestCaches=0
+REPRO before wt=wt-before-1 run=2 exit=0 s=61 entries=7123 kib=101964 engineCloneEntries=7036 tmpdirDefaultCache=176 leftTestCaches=0
+REPRO before wt=wt-before-2 run=1 exit=0 s=79 entries=10728 kib=154752 engineCloneEntries=10554 tmpdirDefaultCache=264 leftTestCaches=0
+REPRO before wt=wt-before-2 run=2 exit=0 s=108 entries=14246 kib=203928 engineCloneEntries=14072 tmpdirDefaultCache=352 leftTestCaches=0
+REPRO after start entries=0 kib=0
+REPRO after wt=wt-after-1 run=1 exit=0 s=777 entries=84 kib=3496 engineCloneEntries=0 tmpdirDefaultCache=88 leftTestCaches=0
+REPRO after wt=wt-after-1 run=2 exit=0 s=1335 entries=84 kib=3496 engineCloneEntries=0 tmpdirDefaultCache=176 leftTestCaches=0
+REPRO after wt=wt-after-2 run=1 exit=0 s=161 entries=168 kib=6992 engineCloneEntries=0 tmpdirDefaultCache=264 leftTestCaches=0
+REPRO after wt=wt-after-2 run=2 exit=0 s=4709 entries=168 kib=6992 engineCloneEntries=0 tmpdirDefaultCache=352 leftTestCaches=0
+SEQ done

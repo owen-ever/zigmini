@@ -6,6 +6,7 @@ import type * as Extension from "../../host/omo-bridge/agent-collaboration.ts";
 import type { NativeFileSdk } from "../../host/omo-bridge/agent-collaboration-files.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import { fixture } from "./agent-collaboration-extension.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 /** Unit operations exercise the real core; these definitions are not native algorithm or queue acceptance. */
 async function fileFixture(m: typeof Extension, run: (f: {
@@ -73,9 +74,8 @@ async function fileFixture(m: typeof Extension, run: (f: {
 		};
 		await run({ call, control: f.control, root, cwd, native: f.native, beforeWrite, readGate, bind: f.bind });
 	} finally {
-		console.log("FILE_ROOT_TO_TRASH", root);
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		strictEqual(await trash.exited, 0);
+		console.log("FILE_ROOT_REMOVE", root);
+		removeOwnedTemp(root);
 	}
 }
 export const FILE_GUARDS: readonly Guard<typeof Extension>[] = [

@@ -1,8 +1,9 @@
 import { strict as assert } from "node:assert";
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { createServer } from "node:net";
+import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export const root = resolve(import.meta.dir, "../../../..");
 export const safe = (s: string) => s.replaceAll(homedir(), "~");
@@ -98,9 +99,8 @@ export async function barrier(w: World, stage: string, action: () => void | Prom
 export function cleanup() {
 	for (const path of owned.splice(0)) {
 		assert(path.startsWith(realpathSync(tmpdir()) + "/") && basename(path).startsWith("host-selector-"));
-		const destination = join(homedir(), ".Trash", basename(path));
-		console.log("SELECTOR_TRASH", JSON.stringify({ source: safe(path), destination: safe(destination) }));
-		renameSync(path, destination);
+		console.log("SELECTOR_CLEANUP", JSON.stringify({ source: safe(path), action: "remove" }));
+		removeOwnedTemp(path);
 	}
 	binary = undefined; buildRoot = undefined;
 }

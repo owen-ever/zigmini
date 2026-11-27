@@ -1,0 +1,43 @@
+$ bun host/heavy-slot.ts run test -- sh -c "export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1) && bun test test/contract/work-model.contract.test.ts"
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+슬롯 대기: test (사용 중: 986, 5090)
+bun test v1.4.2 (744846f84)
+
+test/contract/work-model.contract.test.ts:
+(pass) a work records its applied start model, each engine change once, and keeps the record across a restart [6262.30ms]
+
+ 1 pass
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [6.30s]

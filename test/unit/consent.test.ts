@@ -7,6 +7,7 @@ import * as setup from "../../src/cli/setup.ts";
 import * as kind from "../../src/runtime/install-kind.ts";
 import { GUARDS } from "./consent.guards.ts";
 import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 const modules = { consent, setup, kind };
 const ROOT = join(import.meta.dir, "../..");
@@ -51,6 +52,7 @@ function npmEnv(extra: Record<string, string> = {}) {
 		ZGW_STT_PORT: "18763",
 		ZGW_TTS_PORT: "18764",
 		ZGW_HEAVY_SLOTS: "off",
+		...testTrashEnv(join(root, "test-trash")),
 		...extra,
 	};
 	return { root, home, user, env };

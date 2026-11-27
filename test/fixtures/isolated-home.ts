@@ -9,7 +9,8 @@ import { tildeHome } from "../../src/security/terms.ts";
  * breaks the security check of test:all. test/preload.ts wraps Bun.spawn and Bun.spawnSync with guardSpawn for every
  * `bun test` run, so such a spawn throws before the child starts.
  */
-export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts"] as const;
+export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts", "test/fixtures/bug-fix-schedule-gateway.ts"] as const;
+const BRIDGE_ENTRY = "host/omo-bridge/bridge.ts";
 
 /** The account's home from the user database, which a test's HOME variable cannot change. */
 export function accountHome(): string {
@@ -49,11 +50,24 @@ export function assertIsolatedChild(command: readonly string[], env: Env, userHo
 		+ "give the child ZIGMINI_HOME and ZGW_HOME in a temp folder (bug 255)");
 }
 
+/**
+ * Bug 450: a gateway child runs product housekeeping and attachment cleanup, which move files through
+ * src/housekeeping/trash.ts. Without ZGW_TRASH_BIN that is the macOS trash command, the operator's Trash, so a gateway child needs
+ * one: the refusal program that test/preload.ts sets, or a test trash (testTrashEnv in test/fixtures/owned-temp.ts).
+ */
+export function assertTestTrash(command: readonly string[], env: Env): void {
+	const entry = guardedEntry(command);
+	if (entry === null || entry === BRIDGE_ENTRY || env.ZGW_TRASH_BIN) return;
+	throw new Error(`test_real_trash: ${entry} would move files to the operator's Trash; `
+		+ "give the child ZGW_TRASH_BIN (testTrashEnv in test/fixtures/owned-temp.ts, bug 450)");
+}
+
 type SpawnOptions = { readonly cmd?: readonly string[]; readonly env?: Env } | undefined;
 
 /**
- * Wraps Bun.spawn or Bun.spawnSync. Both take `(command, options)` or `({ cmd, ...options })`; a child without `env`
- * inherits the test process environment.
+ * Wraps Bun.spawn or Bun.spawnSync. Both take `(command, options)` or `({ cmd, ...options })`. A child without `env` gets a
+ * copy of process.env: Bun's own default is the environment the test process started with, so the changes test/preload.ts
+ * makes (bugs 306/309/451) would not reach it.
  */
 export function guardSpawn<F extends (...args: never[]) => unknown>(original: F, userHome: string = accountHome(),
 	inherited: () => Env = () => process.env): F {
@@ -61,7 +75,11 @@ export function guardSpawn<F extends (...args: never[]) => unknown>(original: F,
 		const first = args[0] as unknown;
 		const options = (Array.isArray(first) ? args[1] : first) as SpawnOptions;
 		const command = Array.isArray(first) ? first as readonly unknown[] : options?.cmd ?? [];
-		assertIsolatedChild(command.map(String), options?.env ?? inherited(), userHome);
-		return original(...args);
+		const argv = command.map(String), env = options?.env ?? { ...inherited() };
+		assertIsolatedChild(argv, env, userHome);
+		assertTestTrash(argv, env);
+		if (options?.env !== undefined) return original(...args);
+		const withEnv = { ...options, env };
+		return original(...(Array.isArray(first) ? [first, withEnv] : [withEnv]) as never[]);
 	}) as F;
 }

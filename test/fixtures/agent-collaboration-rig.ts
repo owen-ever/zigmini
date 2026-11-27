@@ -7,7 +7,7 @@ import { connectSocket, freePort, startQuestionGateway, stopQuestionGateway, wit
 	type GatewayProcess, type SocketClient } from "../contract/question-notifications.harness.ts";
 import { DependencyNotReady, requireBaseline, VERIFIED_UX_SHA } from "./agent-collaboration-fixture-baseline.ts";
 import { startSessionRpc } from "./agent-session.ts";
-import { moveOwnedTempToTrash } from "./owned-trash.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const definition = "---\nname: Collaboration fixture\ndescription: T1 isolated agent\nmodel: { provider: fake, modelId: fake-1 }\nrules: { gateway: false, install: false }\n---\nROLE_292\n";
@@ -46,8 +46,8 @@ async function closedPort(port: number): Promise<void> {
 }
 function trash(root: string): void {
 	// Every root passed here is created by this fixture, never supplied by a caller.
-	console.log("T1_OWNED_ROOT_TO_TRASH", root);
-	moveOwnedTempToTrash(root);
+	console.log("T1_OWNED_ROOT_REMOVE", root);
+	removeOwnedTemp(root);
 }
 
 /** Real HTTP/WS gateway plus the existing controllable engine wire double; no collaboration product is simulated. */

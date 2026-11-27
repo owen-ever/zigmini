@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Plan agent-isolation-review-20261114 todo 14, QA-T14-H/F/A on the registered path: the candidate engine runs as the production bridge runs
 // it, the agent session is managed from its creation and bound by the Hub, and the real task tools (task, task_send, task_output) spawn and
@@ -63,9 +63,8 @@ afterAll(async () => {
 	for (const world of [w]) {
 		if (!world) continue;
 		const receipt = await world.dispose();
-		const trash = join(homedir(), ".Trash", `${basename(world.temp)}-${crypto.randomUUID()}`);
-		renameSync(world.temp, trash);
-		console.log("T14_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+		removeOwnedTemp(world.temp);
+		console.log("T14_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, action: "remove" }));
 	}
 	console.log("T14_CONTRACT_EVIDENCE", JSON.stringify(evidence));
 }, 120_000);

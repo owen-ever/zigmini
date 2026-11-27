@@ -1,8 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { agentContext, explicitIdentity, filesBelow, MARK, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine, type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -75,7 +76,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 			const state = await built;
 			built = undefined;
 			await state.host.stop();
-			renameSync(state.temp, join(homedir(), ".Trash", `${basename(state.temp)}-${crypto.randomUUID()}`));
+			removeOwnedTemp(state.temp);
 		},
 	};
 }

@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 import { startHarness, type Harness } from "./harness.ts";
 import { buildEngineClone, managedAgentContext } from "../fixtures/agent-tool-engine.ts";
 import { definition } from "../fixtures/agent-control.ts";
-import { moveToTrash } from "../../host/omo-bridge/agent-execution.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import { Store } from "../../src/store.ts";
 import { AgentToolBindings } from "../../src/hub.ts";
 import { boundEngineCommand, engineBinding, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
@@ -56,7 +56,9 @@ test("T12 media input, outbound bytes, outputs and HTML display of a registered 
 		const engine = buildEngineClone(temp);
 		h = await startHarness({ omoBin: join(engine, "node_modules/.bin/omo"), workUrl: `http://127.0.0.1:${gateway.port}`,
 			modelFixture: join(REPO, "test/fixtures/agent-media-model.ts"), modelInput: ["text", "image", "video"],
-			extensions: [join(REPO, "host/omo-bridge/agent-control.ts"), join(REPO, "test/fixtures/agent-media-probe.ts")], inheritedEnv: process.env, cleanupRoot: moveToTrash });
+			extensions: [join(REPO, "host/omo-bridge/agent-control.ts"), join(REPO, "test/fixtures/agent-media-probe.ts")],
+			// Bug 450: the bridge's executor trashes each launch root through the tests' trash stand-in into this temp root.
+			inheritedEnv: { ...process.env, ...testTrashEnv(join(temp, "trash")) }, cleanupRoot: async (root) => { removeOwnedTemp(root); } });
 		const harness = h;
 		const knowledge = join(h.home, "agents", AGENT, "knowledge");
 		const other = join(h.home, "agents", "other-agent", "knowledge");
@@ -255,6 +257,6 @@ test("T12 media input, outbound bytes, outputs and HTML display of a registered 
 		await h?.stop();
 		gateway.stop(true);
 		store.close();
-		await moveToTrash(temp);
+		removeOwnedTemp(temp);
 	}
 }, 600_000);

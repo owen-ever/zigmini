@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, renameSync } from "node:fs";
-import { homedir, networkInterfaces, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync, realpathSync } from "node:fs";
+import { networkInterfaces, tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Subprocess } from "bun";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function ipv4(value: string): number {
 	const parts = value.split(".").map(Number);
@@ -13,7 +14,6 @@ function ipv4(value: string): number {
 }
 
 test("Q03 native sandbox allows loopback and denies external TCP", async () => {
-	const actualHome = homedir();
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-q03-sandbox-")));
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("ok") });
 	const profile = '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))';
@@ -95,6 +95,6 @@ test("Q03 native sandbox allows loopback and denies external TCP", async () => {
 			await child.exited;
 		}
 		server.stop(true);
-		renameSync(temp, join(actualHome, ".Trash", `${basename(temp)}-${Date.now()}`));
+		removeOwnedTemp(temp);
 	}
 }, 20_000);

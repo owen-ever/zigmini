@@ -218,6 +218,21 @@ export interface WorkItem {
 	readonly thinkingLevel: string | null;
 }
 
+/** Why a work's model changed: the engine's own reason for the switch, or the work's first model. */
+export type WorkModelReason = "start" | "fallback" | "fallback_revert" | "changed";
+
+/**
+ * Improvement 349: one model a work ran on, as the engine applied it (its session state), from [at] until the next row.
+ * Works created before this record have no rows; nothing is guessed for them.
+ */
+export interface WorkModel {
+	readonly provider: string;
+	readonly modelId: string;
+	readonly thinkingLevel: string | null;
+	readonly reason: WorkModelReason | null;
+	readonly at: string;
+}
+
 export interface WorkCommand {
 	readonly id: string;
 	readonly workId: string;
@@ -272,6 +287,7 @@ export class WorkStoreError extends Error {
 const workColumns = `id, owner_conv AS ownerConv, title, goal, cwd, session_path AS sessionPath,
 	status, status_reason AS statusReason, latest_command_seq AS latestCommandSeq, omo_cursor AS omoCursor,
 	created_at AS createdAt, updated_at AS updatedAt, thinking_level AS thinkingLevel`;
+const workModelColumns = "provider, model_id AS modelId, thinking_level AS thinkingLevel, reason, at";
 const commandColumns = `id, work_id AS workId, seq, request_key AS requestKey, kind, payload, delivery,
 	disposition, source_session_path AS sourceSessionPath, created_at AS createdAt, accepted_at AS acceptedAt, error`;
 const updateColumns = `id, work_id AS workId, source_key AS sourceKey, kind, command_seq AS commandSeq,
@@ -561,6 +577,9 @@ export class Store {
 				ts TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS events_conv ON events(conv, seq);
+			-- Bug 445: lookups by event type (decision operations, native permission evidence, collaboration reads) read only
+			-- that type's rows. Without it each one read the whole table on the gateway's one thread.
+			CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);
 			CREATE TABLE IF NOT EXISTS devices (
 				id TEXT PRIMARY KEY,
 				name TEXT NOT NULL,
@@ -695,6 +714,13 @@ export class Store {
 						notified_session_path TEXT, reported_event_seq INTEGER REFERENCES events(seq), UNIQUE(work_id, source_key)
 					);
 					CREATE INDEX IF NOT EXISTS work_updates_unreported ON work_updates(reported_event_seq, work_id);
+					-- Improvement 349: the model each work ran on, one row per actual change the engine applied.
+					CREATE TABLE IF NOT EXISTS work_models (
+						seq INTEGER PRIMARY KEY AUTOINCREMENT, work_id TEXT NOT NULL REFERENCES work_items(id),
+						provider TEXT NOT NULL, model_id TEXT NOT NULL, thinking_level TEXT,
+						reason TEXT CHECK(reason IS NULL OR reason IN ('start','fallback','fallback_revert','changed')), at TEXT NOT NULL
+					);
+					CREATE INDEX IF NOT EXISTS work_models_by_work ON work_models(work_id, seq);
 				`);
 				const workItemColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(work_items)").all();
 				if (!workItemColumns.some((c) => c.name === "entry_cursor")) this.db.exec("ALTER TABLE work_items ADD COLUMN entry_cursor TEXT");
@@ -724,6 +750,8 @@ export class Store {
 					CREATE INDEX IF NOT EXISTS decisions_inbox ON decisions(created_at DESC, id DESC) WHERE ${unresolvedDecisions};
 					CREATE INDEX IF NOT EXISTS decisions_work ON decisions(work_id, required, status);
 					CREATE UNIQUE INDEX IF NOT EXISTS decision_operation_submission ON events(json_extract(data, '$.request.submissionId'))
+						WHERE type = 'decision.operation';
+					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
 						WHERE type = 'decision.operation';
 				`);
 				this.backfillDecisions();
@@ -3101,6 +3129,20 @@ export class Store {
 		this.db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 	}
 
+	/**
+	 * Improvement 443: one event per `onceKey`, committed with the settings that record it, so a restart or a second
+	 * caller never writes it twice. Null when the key was already used.
+	 */
+	writeOnce(onceKey: string, settings: Readonly<Record<string, string>>, write: () => StoredEvent): StoredEvent | null {
+		return this.db.transaction(() => {
+			if (this.getSetting(onceKey) !== null) return null;
+			const event = write();
+			this.setSetting(onceKey, String(event.seq));
+			for (const [key, value] of Object.entries(settings)) this.setSetting(key, value);
+			return event;
+		}).immediate();
+	}
+
 	deleteSetting(key: string): void {
 		this.db.query("DELETE FROM settings WHERE key = ?").run(key);
 	}
@@ -3242,8 +3284,47 @@ export class Store {
 		this.db.query("UPDATE work_items SET entry_cursor = ? WHERE id = ?").run(entryId, workId);
 	}
 
+	/** Improvement 443: works of every owner that have not ended (completed, failed or cancelled). */
+	unfinishedWorkCount(): number {
+		return this.db.query<{ n: number }, []>("SELECT COUNT(*) AS n FROM work_items WHERE status NOT IN ('completed', 'failed', 'cancelled')").get()?.n ?? 0;
+	}
+
 	listWorks(ownerConv: string): WorkItem[] {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? ORDER BY created_at, id`).all(ownerConv);
+	}
+
+	/**
+	 * Improvement 349: records the model [workId] runs on now. A repeat of the last row's model and thinking level adds
+	 * nothing and returns null; a change adds one row and returns it.
+	 */
+	recordWorkModel(workId: string, model: WorkModel): WorkModel | null {
+		return this.db.transaction(() => {
+			const last = this.currentWorkModel(workId);
+			if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;
+			this.db.query("INSERT INTO work_models (work_id, provider, model_id, thinking_level, reason, at) VALUES (?, ?, ?, ?, ?, ?)")
+				.run(workId, model.provider, model.modelId, model.thinkingLevel, model.reason, model.at);
+			return model;
+		}).immediate();
+	}
+
+	/** The models [workId] ran on, oldest first; the newest [limit] when given. Empty for a work without a record. */
+	workModels(workId: string, limit?: number): WorkModel[] {
+		if (limit === undefined) {
+			return this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq`).all(workId);
+		}
+		return this.db.query<WorkModel, [string, number]>(`SELECT * FROM (SELECT seq, ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq DESC LIMIT ?) ORDER BY seq`)
+			.all(workId, limit).map(({ provider, modelId, thinkingLevel, reason, at }) => ({ provider, modelId, thinkingLevel, reason, at }));
+	}
+
+	currentWorkModel(workId: string): WorkModel | null {
+		return this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq DESC LIMIT 1`).get(workId);
+	}
+
+	/** The current model of every work that has a record, by work id: one query for the work status board. */
+	currentWorkModels(): Map<string, WorkModel> {
+		const rows = this.db.query<WorkModel & { workId: string }, []>(`SELECT work_id AS workId, ${workModelColumns} FROM work_models m
+			WHERE seq = (SELECT MAX(seq) FROM work_models WHERE work_id = m.work_id)`).all();
+		return new Map(rows.map(({ workId, provider, modelId, thinkingLevel, reason, at }) => [workId, { provider, modelId, thinkingLevel, reason, at }]));
 	}
 
 	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */

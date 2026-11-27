@@ -17,12 +17,12 @@
  *   recorded, and the teardown fails while one is recorded, while an owned process is left or when the installed engine changed.
  *   A start that fails at any step tears down what it made.
  * - The operator's real home is guarded by the kernel (installHomeGuard): an access to file contents or a write under it kills the
- *   accessing process (this test process or a child) at once, and a reaper started first stops and trashes what the fixture owned.
+ *   accessing process (this test process or a child) at once, and a reaper started first stops and removes what the fixture owned.
  * Every wait is an exact event (RPC event, barrier arrival, file-system event) with a bounded timeout; no fixed sleep.
  */
 import { EventEmitter } from "node:events";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { CString, dlopen, FFIType, ptr } from "bun:ffi";
@@ -36,6 +36,7 @@ import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBin
 import type { ManagedPolicyAck } from "../../src/agent/tool-permissions.ts";
 import type { AgentToolBindings } from "../../src/hub.ts";
 import { installExecutionHost, SANDBOX_PROFILE } from "../../host/omo-bridge/agent-execution.ts";
+import { removeOwnedTemp, testTrashEnv } from "./owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
@@ -218,15 +219,16 @@ const inside = (root: string, path: string) => { const part = relative(root, pat
  * (utils/paths.js resolvePath) and gateway code that calls homedir() (agent-control's `~` expansion) resolve to the operator's real
  * home although the fixture points HOME and ZIGMINI_HOME into its temp root. A macOS kernel sandbox therefore guards file contents
  * and writes under the real home for the whole test process and its children, except what the test run itself needs: the worktree
- * under test (sources, evidence), the Trash (the cleanup destination), the test runtime's own Bun folders, the CoreFoundation
- * text-encoding file a child reads at start, the engine source (read only) and the listings of the worktree's ancestor folders
- * (Bun's module resolver lists them; their files stay guarded).
+ * under test (sources, evidence), the test runtime's own Bun folders, the CoreFoundation text-encoding file a child reads at start,
+ * the engine source (read only) and the listings of the worktree's ancestor folders (Bun's module resolver lists them; their files
+ * stay guarded). The Trash is guarded like the rest of the home: a fixture removes its own temp roots (bug 450, owned-temp.ts) and the
+ * executor's roots go through the execution host's test trash, so nothing a test does may write there.
  */
 export interface HomeGuardSpec { readonly home: string; readonly readWrite: readonly string[]; readonly readOnly: readonly string[]; readonly listOnly: readonly string[] }
 export function homeGuardSpec(home: string, repo: string, sources: readonly string[]): HomeGuardSpec {
 	const listOnly: string[] = [];
 	for (let dir = dirname(repo); inside(home, dir); dir = dirname(dir)) listOnly.push(dir);
-	return { home, readWrite: [repo, join(home, ".Trash"), join(home, ".bun"), join(home, "Library/Caches/bun")],
+	return { home, readWrite: [repo, join(home, ".bun"), join(home, "Library/Caches/bun")],
 		readOnly: [...sources.filter((source) => inside(home, source)), join(home, ".CFUserTextEncoding")], listOnly };
 }
 /**
@@ -275,7 +277,8 @@ const EXEC_HOST = join(REPO, "test/fixtures/agent-exec-host.py");
  * Agent isolation todo 7: the execution host of the registered path. The home guard stays exactly as it is, and a guarded process cannot
  * apply another profile, so the restricted executor's launch and trash go through test/fixtures/agent-exec-host.py: its server starts here,
  * before the guard, and runs only the executor's exact sandbox-exec launch (the repo's default-deny profile, a zgw-agent-exec-* root under
- * the temp folder) and the trash of such a root. The executor reaches it through two relay commands in the fixture's temp root, registered
+ * the temp folder) and the trash of such a root, through the tests' trash stand-in into a folder of this temp root (bug 450: never the
+ * operator's Trash; the temp root's removal at release takes it). The executor reaches it through two relay commands in the fixture's temp root, registered
  * as its execution host. stop() unregisters it, ends the server and returns how many launches it still had to kill (0 expected).
  */
 async function startExecHost(temp: string): Promise<{ stop(): Promise<number> }> {
@@ -285,7 +288,7 @@ async function startExecHost(temp: string): Promise<{ stop(): Promise<number> }>
 	if (which === null) throw new Error("fixture_exec_host_python_missing");
 	const python = realpathSync(which);
 	const server = Bun.spawn([python, "-I", EXEC_HOST, "serve", dir, realpathSync(SANDBOX_PROFILE), realpathSync(tmpdir()), realpathSync(REAL_HOME)],
-		{ cwd: "/", stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+		{ cwd: "/", stdin: "pipe", stdout: "pipe", stderr: "inherit", env: { ...process.env, ...testTrashEnv(join(temp, "exec-host-trash")) } });
 	const output = server.stdout.getReader();
 	let printed = "";
 	const until = async (line: string) => {
@@ -464,7 +467,7 @@ let processEngine: string | undefined;
 export const fixtureRootPrefix = (prefix: string) => `zgw-contract-${prefix}`;
 
 export async function startAgentToolEngine(prefix: string, options: AgentToolEngineOptions = {}) {
-	// Started before anything is made: when this process dies without its teardown, the reaper stops and trashes every root it was told.
+	// Started before anything is made: when this process dies without its teardown, the reaper stops and removes every root it was told.
 	const reaper = Bun.spawn([process.execPath, REAPER], { cwd: "/", stdin: "pipe", stdout: "inherit", stderr: "inherit" });
 	const own = (root: string) => { reaper.stdin.write(`root ${root}\n`); reaper.stdin.flush(); };
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), fixtureRootPrefix(prefix))));
@@ -504,7 +507,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 
 	/**
 	 * Stops and restores everything the fixture owns (session handler, servers, listeners, fetch, cwd, env, Store), checks what is
-	 * left (listening servers, owned processes, recorded external calls, installed-engine changes), moves the temp root to the Trash
+	 * left (listening servers, owned processes, recorded external calls, installed-engine changes), removes the temp root (bug 450)
 	 * and fails when any count is not zero. Each step runs even when an earlier one failed; the failures are reported together.
 	 */
 	async function releaseOwned(): Promise<CleanupReceipt> {
@@ -528,10 +531,9 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		execHost = undefined;
 		await step(() => { processes += ownedProcesses(temp); });
 		await step(() => { engineChanged = changedSince(source, marker); });
-		const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${randomUUID()}`);
 		await step(() => {
-			renameSync(temp, trash);
-			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(temp), destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+			removeOwnedTemp(temp);
+			console.log("AGENT_TOOL_FIXTURE_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
 		});
 		// The teardown ran: the reaper is released and must end without touching anything.
 		await step(async () => {

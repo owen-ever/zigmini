@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { CANDIDATE_MANIFEST, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { processesNaming, startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Plan agent-isolation-review-20261114 todo 14 (attempt 2, operator decision "build it now"): a registered agent's task children that run
 // in another engine process get the parent's CURRENT authority through the transfer channel. Real engine hosts started like the production
@@ -91,11 +91,10 @@ afterAll(async () => {
 	for (const world of [p, f, l]) {
 		if (!world) continue;
 		const receipt = await world.dispose();
-		const trash = join(homedir(), ".Trash", `${basename(world.temp)}-${crypto.randomUUID()}`);
-		renameSync(world.temp, trash);
-		console.log("T14P_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+		removeOwnedTemp(world.temp);
+		console.log("T14P_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, action: "remove" }));
 	}
-	for (const file of blockedFiles) renameSync(file, join(homedir(), ".Trash", `${basename(file)}-${crypto.randomUUID()}`));
+	for (const file of blockedFiles) removeOwnedTemp(file);
 	console.log("T14P_CONTRACT_EVIDENCE", JSON.stringify(evidence));
 }, 120_000);
 
