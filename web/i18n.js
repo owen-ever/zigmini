@@ -19,6 +19,14 @@ export function getLanguage() {
 	return current;
 }
 
+/** The Korean subject form of [name]: 이 after a final consonant, 가 otherwise (and for any other script); bare in English. */
+export function subjectName(name, lang = getLanguage()) {
+	if (lang !== "ko") return name;
+	const last = name.codePointAt(name.length - 1);
+	const hangul = last >= 0xac00 && last <= 0xd7a3;
+	return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? "이" : "가"}`;
+}
+
 export function t(key, params = {}) {
 	const text = strings[current][key] ?? strings.en[key] ?? key;
 	return text.replace(/\{(\w+)\}/g, (placeholder, name) => Object.hasOwn(params, name) ? String(params[name]) : placeholder);
