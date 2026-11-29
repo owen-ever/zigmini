@@ -7,16 +7,16 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { Store } from "../../src/store.ts";
 import { legacyToolScopes } from "../../src/agent/definition.ts";
 import { agentToolHttp, type AgentToolClients } from "../../src/agent/tool-permissions.ts";
 import { enginePolicy } from "../../src/agent/tool-delivery.ts";
-import { buildEngineClone, ENGINE_SOURCE } from "../fixtures/agent-tool-engine.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
-const SOURCE = ENGINE_SOURCE;
 const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
@@ -201,12 +201,11 @@ afterAll(async () => {
 		const evidenceDir = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ?? savedEnv.ZGW_AGENT_TOOL_EVIDENCE_DIR;
 		const out = evidenceDir ? join(evidenceDir, "migration-contract.json") : null;
 		if (out) mkdirSync(join(out, ".."), { recursive: true });
-		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-migration.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-migration.contract.test.ts", engine: engineDescription(),
 			model: "local scripted HTTP fixture (no paid or subscription model)", scenarios: evidence }, null, 2) + "\n");
 		if (temp) {
-			const trash = join(REAL_HOME, ".Trash", basename(temp) + "-" + crypto.randomUUID());
-			renameSync(temp, trash);
-			console.log("AGENT_TOOL_MIGRATION_CLEANUP", JSON.stringify({ source: basename(temp), destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+			removeOwnedTemp(temp);
+			console.log("AGENT_TOOL_MIGRATION_CLEANUP", JSON.stringify({ source: basename(temp), action: "remove" }));
 		}
 	}
 }, 60_000);

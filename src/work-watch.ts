@@ -21,8 +21,6 @@ export interface WatchConfig {
 	readonly reportRequestMs: number;
 	/** Stopped with the status request (or an unconfirmed command) unanswered for this long is broken. */
 	readonly reportResponseMs: number;
-	/** A stop this long after an accepted cancel shows the work cancelled. */
-	readonly settleMs: number;
 	/** A run this short inside a sub-task wait still shows as the wait. */
 	readonly childHoldMs: number;
 }
@@ -33,7 +31,6 @@ export const DEFAULT_WATCH: WatchConfig = {
 	brokenAfterMs: 20 * 60_000,
 	reportRequestMs: 10 * 60_000,
 	reportResponseMs: 10 * 60_000,
-	settleMs: 60_000,
 	childHoldMs: 30_000,
 };
 
@@ -48,7 +45,6 @@ export function watchConfigFromEnv(env: Record<string, string | undefined> = pro
 		brokenAfterMs: read("ZGW_WATCH_BROKEN_AFTER_MS", DEFAULT_WATCH.brokenAfterMs),
 		reportRequestMs: read("ZGW_WATCH_REPORT_REQUEST_MS", DEFAULT_WATCH.reportRequestMs),
 		reportResponseMs: read("ZGW_WATCH_REPORT_RESPONSE_MS", DEFAULT_WATCH.reportResponseMs),
-		settleMs: read("ZGW_WATCH_SETTLE_MS", DEFAULT_WATCH.settleMs),
 		childHoldMs: read("ZGW_WATCH_CHILD_HOLD_MS", DEFAULT_WATCH.childHoldMs),
 	};
 }
@@ -81,14 +77,105 @@ export interface Live {
 	runObserved: boolean;
 	stoppedAt: number | null;
 	readonly openTools: Map<string, { name: string; at: number }>;
-	/** Running sub-tasks from senpi-task's `omo.task.updated`; null while unknown. */
-	children: { active: number; at: number } | null;
+	/** Running sub-tasks from senpi-task's `omo.task.updated` and the models of the running ones; null while unknown. */
+	children: { active: number; models: readonly ChildModel[]; at: number } | null;
 	readonly compactionTerminals: Set<string>;
 	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
+	/** Bug 453: requests the latest state read listed as waiting on a person with no gateway card, since the first read that did. */
+	uncardedSeen: { readonly ids: readonly string[]; readonly since: number } | null;
+	/**
+	 * Bug 453: of those, the ones the read before listed the same way. A card can follow its state read by a moment (the
+	 * bridge sends a dialog it learned from that read right after it), so one read alone is no evidence.
+	 */
+	uncardedHuman: { readonly ids: readonly string[]; readonly since: number } | null;
+	/**
+	 * Agent isolation todo 18: the engine's latest session lifecycle (a `session_lifecycle` event or a state read) as `quiet` (nothing of
+	 * the session runs and it owns no live child task or background source) and when this connection observed it; null while unread.
+	 */
+	lifecycle: { readonly quiet: boolean; readonly at: number } | null;
+}
+
+/** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
+export interface ChildModel {
+	readonly provider: string;
+	readonly id: string;
+	readonly count: number;
+}
+
+/**
+ * Work 3b1ff69b: the models of the running tasks in a senpi-task list, grouped in first-seen order. Each comes from the
+ * task's `effective_model`, which the engine sets from the child session it started and moves with the provider and
+ * model of each reply and each fallback switch; a task without one yet is left out, never guessed from its request.
+ */
+export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
+	const models: { provider: string; id: string; count: number }[] = [];
+	for (const task of tasks) {
+		if (!record(task) || task.status !== "running" || !record(task.effective_model)) continue;
+		const { provider, model_id: id } = task.effective_model;
+		if (typeof provider !== "string" || !provider || typeof id !== "string" || !id) continue;
+		const same = models.find((model) => model.provider === provider && model.id === id);
+		if (same) same.count++;
+		else models.push({ provider, id, count: 1 });
+	}
+	return models;
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, uncardedSeen: null, uncardedHuman: null, lifecycle: null };
+}
+
+const OWNED_RUNNING = new Set(["running", "waiting_children", "waiting_background"]);
+/**
+ * Agent isolation todo 18: whether an engine lifecycle snapshot shows the session quiet: no run, no live child task and no live
+ * background source (terminal sessions and watches, eval cells, timers). null when the snapshot is missing or unreadable.
+ */
+export function ownedQuiet(lifecycle: unknown): boolean | null {
+	if (!record(lifecycle) || typeof lifecycle.state !== "string" || !record(lifecycle.waitingOn)) return null;
+	const { children, background } = lifecycle.waitingOn;
+	if (typeof children !== "number" || !Array.isArray(background)) return null;
+	return !OWNED_RUNNING.has(lifecycle.state) && children === 0 &&
+		background.every((source) => record(source) && source.activeCount === 0);
+}
+
+/** One owned execution in an engine Stop receipt: what it was and, for a failed stop, why. */
+export interface OwnedStopItem {
+	readonly kind: string;
+	readonly id: string;
+	readonly reason?: string;
+}
+/** Agent isolation todo 18: the engine's receipt of a session Stop, as the work router stores it (`owned-stop:<command id>`). */
+export interface OwnedStopReceipt {
+	readonly stopped: readonly OwnedStopItem[];
+	readonly failed: readonly OwnedStopItem[];
+}
+export const OWNED_STOP_KEY = "owned-stop:";
+
+function stopItems(value: unknown): OwnedStopItem[] | null {
+	if (!Array.isArray(value)) return null;
+	const items: OwnedStopItem[] = [];
+	for (const item of value) {
+		if (!record(item) || typeof item.kind !== "string" || typeof item.id !== "string") return null;
+		items.push({ kind: item.kind, id: item.id, ...(typeof item.reason === "string" ? { reason: item.reason } : {}) });
+	}
+	return items;
+}
+/**
+ * The receipt of an engine `interrupt { background: "session" }` answer. An answer without a readable receipt is one failed item:
+ * nothing it did not name can count as stopped.
+ */
+export function ownedStopReceipt(answer: unknown): OwnedStopReceipt {
+	const background = record(answer) ? answer.background : undefined;
+	const stopped = record(background) ? stopItems(background.stopped) : null;
+	const failed = record(background) ? stopItems(background.failed) : null;
+	if (stopped === null || failed === null) return { stopped: [], failed: [{ kind: "engine", id: "receipt", reason: "stop_receipt_unreadable" }] };
+	return { stopped, failed };
+}
+
+/** The stored Stop receipt of one cancel command and when it was stored; null before it arrived. */
+function storedStopReceipt(updates: readonly WorkUpdate[], commandId: string): (OwnedStopReceipt & { readonly at: number }) | null {
+	const update = updates.find((candidate) => candidate.kind === "observation" && candidate.sourceKey === `${OWNED_STOP_KEY}${commandId}`);
+	if (!update) return null;
+	return { ...ownedStopReceipt({ background: update.details }), at: Date.parse(update.receivedAt) };
 }
 
 export interface JudgeInput {
@@ -115,6 +202,7 @@ const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 �
 const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
 const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
+const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} execution(s) of the work", ko: "취소가 작업의 실행 {count}개를 멈추지 못했습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
 const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
@@ -151,6 +239,7 @@ const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
 const NOTE_STOPPED: Text = { en: "Stopped without a report", ko: "보고 없이 멈췄습니다" };
+const NOTE_UNCARDED: Text = { en: "The work waits for an answer, but no card is open for it", ko: "작업이 답을 기다리지만 답할 카드가 없습니다" };
 const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
 const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
 const ALERT_SUMMARY: Text = {
@@ -204,6 +293,12 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
 	}
+	// Bug 453: the engine waits on a person's answer that no card asks for; nothing but main can unblock the work.
+	const uncarded = live.uncardedHuman;
+	if (uncarded !== null) {
+		return { state: "broken", reason: "human_request_without_card", note: say(NOTE_UNCARDED), since: uncarded.since, next: Infinity,
+			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
+	}
 	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
 	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
 	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
@@ -253,10 +348,23 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (children > 0) return childWait(Infinity);
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
-		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen.
-		if (live.children === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
-		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: at, next: Infinity };
-		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
+		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen. The engine's lifecycle
+		// counts the session's child tasks itself, so a lifecycle read is a known count too.
+		if (live.children === null && live.lifecycle === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
+		// Agent isolation todo 18: a cancel closes the work only on evidence that everything the session owns stopped, never on elapsed
+		// time. An interrupt needs the engine's Stop receipt, with no execution it failed to stop; then (both modes) a lifecycle read
+		// after the cancel's acceptance, the run's stop and that receipt must show nothing running or owned live.
+		const interrupt = record(command.payload) && command.payload.mode === "interrupt";
+		const receipt = interrupt ? storedStopReceipt(updates, command.id) : null;
+		if (interrupt && receipt === null) return { state: "unknown", reason: "cancel_receipt_pending", since: at, next: Infinity };
+		if (receipt && receipt.failed.length > 0) {
+			return { state: "broken", reason: "cancel_stop_failed", note: say(NOTE_CANCEL_STOP_FAILED, { count: receipt.failed.length }), since: receipt.at, next: Infinity,
+				evidence: { signal: "cancel_stop_failed", command_seq: command.seq, failed: receipt.failed.slice(0, 8) } };
+		}
+		const after = Math.max(at, receipt?.at ?? 0);
+		if (live.lifecycle === null || live.lifecycle.at < after) return { state: "unknown", reason: "cancel_unconfirmed", since: at, next: Infinity };
+		if (!live.lifecycle.quiet) return { state: "unknown", reason: "cancel_owned_running", since: at, next: Infinity };
+		return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: after, next: Infinity };
 	}
 	const error = live.lastError;
 	if (error && error.at >= commandAt && !(latestReport && Date.parse(latestReport.receivedAt) > error.at)) {
@@ -360,6 +468,11 @@ export class WorkWatcher {
 	/** Active child tasks of a work from its live signals; null when none were seen since OMO came back (unknown). */
 	children(workId: string): number | null {
 		return this.lives.get(workId)?.children?.active ?? null;
+	}
+
+	/** Work 3b1ff69b: the models of a work's running sub-tasks, judged like a verdict (none before reconciliation finished). */
+	childModels(workId: string): readonly ChildModel[] {
+		return this.ready ? this.lives.get(workId)?.children?.models ?? [] : [];
 	}
 
 	/** OMO is away: forget every live signal; judge and act on nothing. */
@@ -490,6 +603,8 @@ export class WorkWatcher {
 				if (event.success !== false || event.finalError === "Retry cancelled") return false;
 				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
+			case "session_lifecycle":
+				return this.setLifecycle(live, event.lifecycle, now);
 			case "extension_event":
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
 				return this.setChildren(live, event.data.tasks, now);
@@ -498,18 +613,44 @@ export class WorkWatcher {
 		}
 	}
 
-	/** Counts the running sub-tasks of a task list; true when the count changed. */
+	/** Counts the running sub-tasks of a task list and keeps their models; true when the count or a model changed. */
 	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
 		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
-		const before = live.children?.active;
-		live.children = { active, at: now };
-		return before !== active;
+		const models = runningChildModels(tasks);
+		const before = live.children;
+		live.children = { active, models, at: now };
+		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
+	}
+
+	/** Agent isolation todo 18: keeps a readable lifecycle snapshot as the latest; true when it is quiet, the only evidence that can close a cancel. */
+	private setLifecycle(live: Live, lifecycle: unknown, now: number): boolean {
+		const quiet = ownedQuiet(lifecycle);
+		if (quiet !== null) live.lifecycle = { quiet, at: now };
+		return quiet === true;
+	}
+
+	/** Agent isolation todo 18: the lifecycle a state read returned (the work router reads one after each Stop receipt and at reconcile). */
+	lifecycle(workId: string, lifecycle: unknown): void {
+		if (!this.observing) return;
+		if (this.setLifecycle(this.live(workId), lifecycle, this.clock())) this.schedule();
 	}
 
 	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
 	childTasks(workId: string, tasks: readonly unknown[]): void {
 		if (!this.observing) return;
 		if (this.setChildren(this.live(workId), tasks, this.clock())) this.schedule();
+	}
+
+	/** Bug 453: a state read listed these waiting requests without a gateway card (empty: none). */
+	humanRequests(workId: string, uncarded: readonly string[]): void {
+		if (!this.observing) return;
+		const live = this.live(workId);
+		const previous = live.uncardedSeen;
+		const still = uncarded.filter((id) => previous?.ids.includes(id) === true);
+		const since = previous !== null && still.length > 0 ? previous.since : this.clock();
+		live.uncardedSeen = uncarded.length === 0 ? null : { ids: [...uncarded], since };
+		live.uncardedHuman = still.length === 0 ? null : { ids: still, since };
+		this.schedule();
 	}
 
 	/** A reconciliation read the native isStreaming. */
@@ -593,7 +734,8 @@ export class WorkWatcher {
 				}
 				if (verdict.state === "broken") this.alert(work, verdict);
 				next = Math.min(next, verdict.next);
-				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}`;
+				// The card shows the running sub-tasks' models too, so a change of them alone refreshes the board.
+				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}|${JSON.stringify(this.childModels(work.id))}`;
 				if (this.lastKeys.get(work.id) !== key) {
 					this.lastKeys.set(work.id, key);
 					changed = true;

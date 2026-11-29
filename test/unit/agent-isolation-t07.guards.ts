@@ -6,6 +6,7 @@ import { basename, dirname, join } from "node:path";
 import type * as Execution from "../../host/omo-bridge/agent-execution.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { testTrashEnv } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 7 (real eval, shell and raw RPC run in the restricted executor). The modules
@@ -89,7 +90,7 @@ export async function load(_src: string, root: string): Promise<Modules> {
 	};
 }
 
-/** Temp roots the guards create; the unit file moves them to the Trash afterwards. */
+/** Temp roots the guards create; the unit file removes them afterwards (test/fixtures/owned-temp.ts, bug 450). */
 export const GUARD_TEMPS: string[] = [];
 function temp(): string {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t07-guard-")));
@@ -524,27 +525,31 @@ console.log(JSON.stringify({ exitCode: run.exitCode, signal: run.signalCode ?? n
 `;
 /**
  * Fixture guards (agent isolation todo 7, attempt 2): the kernel home guard of test/fixtures/agent-tool-engine.ts lets no binary leave it
- * except the setuid /bin/ps. A permissive sandbox-exec cannot write into the guarded home and the trash tool cannot move a guarded file
- * out; the restricted executor's launch and trash run through the fixture's execution host instead (test/fixtures/agent-exec-host.py).
+ * except the setuid /bin/ps. A permissive sandbox-exec cannot write into the guarded home and a trash command cannot move a guarded file
+ * out (bug 450: the guard proves it with the tests' own trash stand-in, test/fixtures/test-trash.sh, so no real Trash command is named or
+ * run); the restricted executor's launch and trash run through the fixture's execution host instead (test/fixtures/agent-exec-host.py).
  */
 export const FIXTURE_GUARDS: readonly Guard<{ readonly root: string }>[] = [
-	{ name: "T07 home guard: sandbox-exec and the trash tool started under the guard do not get past it", run: async ({ root }) => {
+	{ name: "T07 home guard: sandbox-exec and a trash command started under the guard do not get past it", run: async ({ root }) => {
 		const home = temp();
 		const repo = join(home, "repo");
 		mkdirSync(repo);
 		writeFileSync(join(home, "secret.txt"), "scratch\n");
+		// The stand-in moves its path into a folder outside the guarded home, as a trash command would move it out.
+		const bin = temp();
+		const trash = testTrashEnv(bin);
 		const outcome = async (argv: string[]) => {
 			const child = Bun.spawn([process.execPath, "-e", GUARDED_CHILD], { cwd: repo, stdout: "pipe", stderr: "pipe",
-				env: { PATH: "/usr/bin:/bin", T07_GUARD: JSON.stringify({ fixturePath: join(root, "test/fixtures/agent-tool-engine.ts"), home, repo, argv }) } });
+				env: { PATH: "/usr/bin:/bin", ZGW_TEST_TRASH_DIR: trash.ZGW_TEST_TRASH_DIR, T07_GUARD: JSON.stringify({ fixturePath: join(root, "test/fixtures/agent-tool-engine.ts"), home, repo, argv }) } });
 			const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 			strictEqual(code, 0, stdout);
 			return JSON.parse(stdout.trim().split("\n").at(-1)!) as { exitCode: number | null; signal: string | null };
 		};
 		const sandboxed = await outcome(["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)", "/bin/sh", "-c", `echo x > ${home}/via-sandbox-exec.txt`]);
-		const trashed = await outcome(["/usr/bin/trash", join(home, "secret.txt")]);
+		const trashed = await outcome([trash.ZGW_TRASH_BIN, join(home, "secret.txt")]);
 		ok(sandboxed.exitCode !== 0, JSON.stringify(sandboxed));
 		ok(trashed.exitCode !== 0, JSON.stringify(trashed));
-		deepStrictEqual([existsSync(join(home, "via-sandbox-exec.txt")), readFileSync(join(home, "secret.txt"), "utf8")], [false, "scratch\n"]);
+		deepStrictEqual([existsSync(join(home, "via-sandbox-exec.txt")), readFileSync(join(home, "secret.txt"), "utf8"), readdirSync(bin)], [false, "scratch\n", []]);
 	} },
 ];
 

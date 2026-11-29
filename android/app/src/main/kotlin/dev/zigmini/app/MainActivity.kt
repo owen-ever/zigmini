@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
             selectGateway = model::selectGateway,
             removeGateway = model::removeGateway,
             setGatewaysOpen = model::setGatewaysOpen,
-            refresh = { model.refresh() },
+            refresh = model::retryGateway,
             send = model::sendText,
             sendWithImages = model::sendWithImages,
             addReference = model::addReference,

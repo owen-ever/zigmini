@@ -1,0 +1,22 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "600" bun test "test/unit/agent-isolation-t14.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-isolation-t14.test.ts:
+(pass) T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants [0.18ms]
+(pass) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused [157.65ms]
+(pass) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command [0.36ms]
+(pass) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity [0.10ms]
+(pass) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it [0.13ms]
+(pass) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone [0.15ms]
+(pass) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes [0.79ms]
+(pass) T14 engine: a second session object holding the parent's own id never inherits from that parent [0.04ms]
+(pass) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start [3.54ms]
+(pass) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [1.07ms]
+(pass) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one [52.81ms]
+(pass) T14 transfer wire: only a hello with the token opens a channel; the parent answers asks only, reports a failed ask, sends a snapshot only when it changed, and releases a launch when the child goes [1.26ms]
+(pass) T14 transfer: a child holds nothing its parent cannot give now: no file rule, no unreadable snapshot, no replaced parent, no later grant over a denied start, no launch after the channel closed [5.42ms]
+(pass) T14 transfer: a refresh reaches through a child that is itself the child of a parent in another process [0.37ms]
+
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [254.00ms]

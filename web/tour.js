@@ -1,13 +1,16 @@
-import { getLanguage, onLanguageChange, registerStrings, t } from "./i18n.js";
+import { onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
 import { TIP_QUIET_ATTR } from "./tooltip.js";
 
 registerStrings(strings);
 
-// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of seven steps in the
+// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of eight steps in the
 // operator's order. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to
-// go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". Only the
-// 새 세션 step ends with a 다음 button, because the real click would start a new engine session. Esc skips the rest.
+// go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". The
+// composer and sidebar steps also show 다음, so a user who does not see that the element is the way on can still go on.
+// The 새 세션 step ends with 다음 only, because the real click would start a new engine session. The profile step
+// frames the user's own name and leaves it usable: a double-click edits the nickname through the page (the tour saves
+// nothing itself) and 다음 goes on. Esc skips the rest.
 // A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
 // as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
@@ -25,12 +28,15 @@ export const BUBBLE_MARGIN = 8;
 /**
  * The steps. `target`: the selector the hole frames (comma-separated selectors frame their union); `advance`: how the
  * step ends - "input" (the user types in the target), "click" (a click on `hit`, by default the target, after the page
- * handled it) or "next" (the 다음 button). `drawer`: the sidebar step, which opens the sidebar as a drawer where it is
- * hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target that index.html does not hold.
+ * handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real element
+ * shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
+ * sidebar as a drawer where it is hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target
+ * that index.html does not hold.
  */
 export const TOUR_STEPS = Object.freeze([
-	Object.freeze({ id: "input", target: "#input", advance: "input" }),
-	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", drawer: true }),
+	Object.freeze({ id: "input", target: "#input", advance: "input", next: true }),
+	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", next: true, drawer: true }),
+	Object.freeze({ id: "profile", target: "#owner-profile", advance: "edit", drawer: true }),
 	Object.freeze({ id: "newSession", target: "#rotate-session", advance: "next" }),
 	Object.freeze({ id: "inbox", target: "#toggle-inbox", advance: "click" }),
 	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click" }),
@@ -77,31 +83,34 @@ export function stepLabel(at, count = TOUR_STEPS.length) {
 	return t("tour.count", { n: at + 1, total: count });
 }
 
-/** A click or input step whose element is missing or disabled (an empty list, an offline composer) falls back to 다음. */
+/** A click, input or edit step whose element is missing or disabled (an empty list, an offline composer) falls back to 다음. */
 export function advanceMode(step, hasHit) {
 	return step.advance !== "next" && !hasHit ? "next" : step.advance;
 }
 
-/** 다음 shows on a 다음 step and on the composer step, where typing a character also goes on. */
-export function nextShown(mode) {
-	return mode === "next" || mode === "input";
+/** 다음 shows on a 다음 step, on an edit step (nothing else goes on there) and on a step marked `next`. */
+export function nextShown(mode, step) {
+	return mode === "next" || mode === "edit" || step.next === true;
 }
 
 /** The step id while the tour runs; the stylesheet draws the composer's focus outline only while its step is shown. */
 export const TOUR_STEP_ATTR = "data-tour-step";
 
-export function hintKey(mode) {
-	return mode === "input" ? "tour.hint.input" : mode === "next" ? "tour.hint.next" : "tour.hint.click";
+/** The hint line names every way the step goes on; `next` tells whether 다음 is shown beside a click. */
+export function hintKey(mode, next = false) {
+	if (mode === "click") return next ? "tour.hint.clickNext" : "tour.hint.click";
+	return mode === "input" ? "tour.hint.input" : mode === "edit" ? "tour.hint.edit" : "tour.hint.next";
 }
 
 /**
  * What a key does while the tour runs. `place` is where the key landed: "shielded" (on the 다음 step's real element),
- * "input" (in the composer step's textarea), "row" (on an element the tour made focusable for its click) or "other".
- * "skip" (Esc), "tab" (move inside the focus cycle), "block" (an activation the step must not let through), "activate"
+ * "input" (in the composer step's textarea or in the profile step's element), "row" (on an element the tour made
+ * focusable for its click) or "other". "skip" (Esc, except in the profile step's open nickname field, where Esc keeps the
+ * old name), "tab" (move inside the focus cycle), "block" (an activation the step must not let through), "activate"
  * (Enter or Space does the row's click), null (left to the page).
  */
 export function keyAction(mode, key, place, shift = false) {
-	if (key === "Escape") return "skip";
+	if (key === "Escape") return mode === "edit" && place === "input" ? null : "skip";
 	if (key === "Tab") return "tab";
 	const activation = key === "Enter" || key === " " || key === "Spacebar";
 	if (!activation) return null;
@@ -115,14 +124,6 @@ export function keyAction(mode, key, place, shift = false) {
 export function cycleIndex(length, at, shift) {
 	if (at < 0) return shift ? length - 1 : 0;
 	return (at + (shift ? length - 1 : 1)) % length;
-}
-
-/** The Korean subject form of the agent's name: 이 after a final consonant, 가 otherwise (and for any other script). */
-export function subjectName(name, lang = getLanguage()) {
-	if (lang !== "ko") return name;
-	const last = name.codePointAt(name.length - 1);
-	const hangul = last >= 0xac00 && last <= 0xd7a3;
-	return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? "이" : "가"}`;
 }
 
 /** The padded union of the target boxes, clamped to the view; null when no target has a size. */
@@ -250,6 +251,8 @@ export function installTour(doc, win, storage) {
 			if (!doc.querySelector("#agents:not([hidden])")) doc.querySelector("#toggle-agents")?.click();
 			if (!doc.querySelector(current.target)) doc.querySelector("#agents-nav-list")?.click();
 		}
+		// The step mark goes first: the phone's drawer shows the sidebar foot only for the profile step (style.css).
+		doc.body.setAttribute(TOUR_STEP_ATTR, current.id);
 		const first = firstSelector(current);
 		closeCovers(current.opens, first);
 		if (current.drawer && covered(first)) app()?.classList.add("tour-drawer");
@@ -296,9 +299,13 @@ export function installTour(doc, win, storage) {
 		releaseHits();
 	};
 
-	/** The step's real elements the keyboard can act on, then 다음 (when shown), then 건너뛰기; a shielded element is never in it. */
+	/**
+	 * The step's real elements the keyboard can act on (on the profile step the fields the page opened inside it), then
+	 * 다음 (when shown), then 건너뛰기; a shielded element is never in it.
+	 */
 	const focusCycle = () => {
-		const list = mode === "next" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));
+		const real = mode === "next" ? [] : mode === "edit" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();
+		const list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));
 		if (!next.hidden) list.push(next);
 		list.push(skip);
 		return list;
@@ -307,6 +314,7 @@ export function installTour(doc, win, storage) {
 		if (!el) return "other";
 		return mode === "next" && el.closest(step.target) ? "shielded"
 			: mode === "input" && el.matches(step.target) ? "input"
+			: mode === "edit" && el.closest(step.target) ? "input"
 			: mode === "click" && el.closest("[data-tour-focus]") ? "row"
 			: "other";
 	};
@@ -349,13 +357,12 @@ export function installTour(doc, win, storage) {
 	const render = () => {
 		if (!step) return;
 		text.textContent = sentence();
-		hint.textContent = t(hintKey(mode));
+		hint.textContent = t(hintKey(mode, nextShown(mode, step)));
 		count.textContent = stepLabel(state.at);
 		next.textContent = t("tour.next");
 		skip.textContent = t("tour.skip");
 		root.setAttribute("aria-label", t("tour.label"));
-		next.hidden = !nextShown(mode);
-		doc.body.setAttribute(TOUR_STEP_ATTR, step.id);
+		next.hidden = !nextShown(mode, step);
 		paint();
 	};
 
@@ -411,7 +418,7 @@ export function installTour(doc, win, storage) {
 	};
 
 	next.addEventListener("click", () => {
-		if (nextShown(mode)) advance();
+		if (step && nextShown(mode, step)) advance();
 	});
 	skip.addEventListener("click", skipTour);
 

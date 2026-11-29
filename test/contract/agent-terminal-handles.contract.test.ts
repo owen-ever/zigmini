@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { processesNaming, startTerminalWorld, type Exec, type Frame, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
 
@@ -98,9 +99,8 @@ afterAll(async () => {
 	const receipt = w ? await w.dispose() : { processesLeft: 0 };
 	console.log(`AGENT_ISOLATION_T13_EVIDENCE ${JSON.stringify({ engine: w ? engineDescription() : null, evidence })}`.replaceAll(homedir(), "~"));
 	if (w) {
-		const trash = join(homedir(), ".Trash", `${basename(w.temp)}-${crypto.randomUUID()}`);
-		renameSync(w.temp, trash);
-		console.log("T13_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+		removeOwnedTemp(w.temp);
+		console.log("T13_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, action: "remove" }));
 	}
 	expect(receipt.processesLeft).toBe(0);
 }, 120_000);

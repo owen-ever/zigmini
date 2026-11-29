@@ -77,7 +77,6 @@ function gatewayEnv(root: string, h: { home: string; url: string; agentDir: stri
 		ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_SESSION_SWEEP_MS: "600000",
 		ZGW_REMINDER_TICK_MS: "600000",
-		ZGW_WATCH_SETTLE_MS: "1000",
 		ZGW_TRASH_BIN: fakeTrash(root),
 		ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
 		ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"),

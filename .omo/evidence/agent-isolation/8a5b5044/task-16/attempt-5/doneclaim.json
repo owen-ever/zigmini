@@ -1,0 +1,73 @@
+{
+ "DoneClaim": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (attempt 5, E2 OMO 5.1.79, on origin/dev dea0753c)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16d",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16d",
+  "head": "3eb1391a4db9d4837ff4e32dd62947112f94a09e",
+  "merges": {
+   "75667a7721318279698183db21738ae452a58159": "origin/dev 61a89523",
+   "3eb1391a4db9d4837ff4e32dd62947112f94a09e": "origin/dev dea0753c"
+  },
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "root_causes": {
+   "F14": "confirmed: creation was decided from existsSync before the engine's open; fixed by the Hub choosing the identity (claimAgentSessionIdentity) and sending it as durableSessionId, which the engine applies only when it creates the file; admission compares with that record",
+   "F15": "confirmed: one code and a tamper message for a file with no record, and rotateSession opened the refused file first; fixed with two codes and honest messages and a rotation that retires a refused or unrecorded file without opening it",
+   "merge": "T07 launch failed after the bug 450 merge because the product trash call is refused in tests; the test now gives the release the tests' trash stand-in"
+  },
+  "changed_files": [
+   "src/hub.ts",
+   "test/fixtures/agent-terminal-engine.ts",
+   "test/fixtures/agent-session.ts",
+   "test/unit/agent-isolation-t02.guards.ts",
+   "test/unit/agent-isolation-t16.guards.ts",
+   "test/unit/agent-isolation-t16.test.ts",
+   "test/contract/agent-thread-ownership.contract.test.ts",
+   "attempt 1-4 files otherwise as before",
+   "merge 1: test/contract/agent-tool-isolation.contract.test.ts, t14 unit, native/process children contracts, harness.ts, contract-engine.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (2 rows)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-5/"
+  ],
+  "tests": [
+   "fail-first on the attempt-4 tree: race case bound as X and leaked; verifier RACE bound, H1 rotation refused, H2 planted id recorded",
+   "ownership contract --rerun-each 3: 48/0",
+   "t16 units 21/0",
+   "74 call-path units 1634/0",
+   "19 call-path contracts 87/0, policy-gate/registry 2/0 on revision 6",
+   "plan QA (home scratch copy) 65/0",
+   "bunx tsc --noEmit exit 0",
+   "known failures 11/19, same 19",
+   "verifier probes rounds 1-4: forged forms refused, 0 forged leaks (before the merge)",
+   "candidate manifest 67/67, 0 mismatches; shipped manifest and compat.json equal origin/dev",
+   "temp-index scan --scope tracked: final report"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-5/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-5/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-16/attempt-5/A.md"
+  ],
+  "mutation": {
+   "new_cases": 38,
+   "sentinels": 21,
+   "seed": 1865967561,
+   "mutants": 38,
+   "survivors": 0,
+   "sweep": {
+    "seed": 1121300772,
+    "mutants": 180,
+    "survivors": 0
+   },
+   "equivalent": 0
+  },
+  "cleanup": [
+   "see cleanup.md"
+  ],
+  "risks": [
+   "An engine without the durable_session_id capability refuses new managed files (fails closed)",
+   "The identityRefused marker is in memory; after a gateway restart the first open finds the refusal again",
+   "After a rotation, threads the old session created are not owned (F17)",
+   "Baseline/candidate manifests are still on revision 3; re-derive on dev's revision 6 is owed",
+   "F4 ship-together, F6 for the plan owner, F13 follow-up carried"
+  ]
+ }
+}

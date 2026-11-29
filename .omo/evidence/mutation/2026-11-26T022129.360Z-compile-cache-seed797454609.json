@@ -1,0 +1,192 @@
+{
+  "target": "bug 451 src/runtime/compile-cache.ts, test/fixtures/test-compile-cache.ts",
+  "seed": 797454609,
+  "count": 16,
+  "candidates": 36,
+  "excluded": {},
+  "ms": 1591,
+  "results": [
+    {
+      "id": "src/runtime/compile-cache.ts#statement-deletion#0#if (missing(error)) return null;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (missing(error)) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 47
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#number-shift#0#removedBytes: remove.reduce((sum, entry) => sum + entry.bytes, 0),",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\t\tremovedBytes: remove.reduce((sum, entry) => sum + entry.bytes, 0),",
+      "after": "\t\tremovedBytes: remove.reduce((sum, entry) => sum + entry.bytes, 1),",
+      "killedBy": "pruning reads only Bun's version folders, removes the picked files and counts what it saw: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#negation-removal#0#if (!missing(error)) throw error;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 100,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!missing(error)) throw error;",
+      "after": "\t\t\tif (missing(error)) throw error;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/test-compile-cache.ts#equality-flip#0#if (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "file": "test/fixtures/test-compile-cache.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\tif (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "after": "\tif (parent === undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "killedBy": "a test process owns a new cache unless its parent test process already gave it one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#statement-deletion#0#return remove;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\treturn remove;",
+      "after": "",
+      "killedBy": "entries unused past the age limit go even when the cache is under the size cap: undefined is not an object (evaluating 'entries.map')",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#return-change#0#if (missing(error)) return null;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 77,
+      "operator": "return-change",
+      "before": "\t\t\t\tif (missing(error)) return null;",
+      "after": "\t\t\t\tif (missing(error)) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/test-compile-cache.ts#equality-flip#1#if (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "file": "test/fixtures/test-compile-cache.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\tif (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "after": "\tif (parent !== undefined && parent === \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "killedBy": "a test process owns a new cache unless its parent test process already gave it one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#statement-deletion#0#return entries;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\treturn entries;",
+      "after": "",
+      "killedBy": "pruning reads only Bun's version folders, removes the picked files and counts what it saw: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#statement-deletion#0#if (missing(error)) return [];",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\t\tif (missing(error)) return [];",
+      "after": "",
+      "killedBy": "pruning reads only Bun's version folders, removes the picked files and counts what it saw: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-bJ0879/zgw-compile-cache-guard-Ho6ItX/node-compile-cache'",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/test-compile-cache.ts#logical-flip#1#if (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "file": "test/fixtures/test-compile-cache.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\tif (parent !== undefined && parent !== \"\" && env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "after": "\tif (parent !== undefined && parent !== \"\" || env.NODE_COMPILE_CACHE === parent) return { dir: parent, owned: false };",
+      "killedBy": "a test process owns a new cache unless its parent test process already gave it one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "test/fixtures/test-compile-cache.ts#statement-deletion#0#return { dir: makeTemp(), owned: true };",
+      "file": "test/fixtures/test-compile-cache.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\treturn { dir: makeTemp(), owned: true };",
+      "after": "",
+      "killedBy": "a test process owns a new cache unless its parent test process already gave it one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#relational-flip#0#if (idle < limits.inUseMs) break;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 41,
+      "operator": "relational-flip",
+      "before": "\t\tif (idle < limits.inUseMs) break;",
+      "after": "\t\tif (idle <= limits.inUseMs) break;",
+      "killedBy": "an entry used within the in-use window stays even past the cap and the age limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#number-shift#0#for (let at = 0; at < files.length; at += STAT_BATCH) {",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\tfor (let at = 0; at < files.length; at += STAT_BATCH) {",
+      "after": "\tfor (let at = 1; at < files.length; at += STAT_BATCH) {",
+      "killedBy": "pruning reads only Bun's version folders, removes the picked files and counts what it saw: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#number-shift#0#export const COMPILE_CACHE_LIMITS: CacheLimits = { maxBytes: 2 * 1024 ** 3, maxAgeMs: 7 * DAY_MS, inUseMs: HOUR_MS };",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 21,
+      "operator": "number-shift",
+      "before": "export const COMPILE_CACHE_LIMITS: CacheLimits = { maxBytes: 2 * 1024 ** 3, maxAgeMs: 7 * DAY_MS, inUseMs: HOUR_MS };",
+      "after": "export const COMPILE_CACHE_LIMITS: CacheLimits = { maxBytes: 3 * 1024 ** 3, maxAgeMs: 7 * DAY_MS, inUseMs: HOUR_MS };",
+      "killedBy": "the cache folder and limits are the gateway-owned ones: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#relational-flip#0#if (idle <= limits.maxAgeMs && total <= limits.maxBytes) break;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 42,
+      "operator": "relational-flip",
+      "before": "\t\tif (idle <= limits.maxAgeMs && total <= limits.maxBytes) break;",
+      "after": "\t\tif (idle < limits.maxAgeMs && total <= limits.maxBytes) break;",
+      "killedBy": "entries unused past the age limit go even when the cache is under the size cap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/compile-cache.ts#statement-deletion#0#if (!missing(error)) throw error;",
+      "file": "src/runtime/compile-cache.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!missing(error)) throw error;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 45
+    }
+  ],
+  "survivors": [
+    "src/runtime/compile-cache.ts#statement-deletion#0#if (missing(error)) return null;",
+    "src/runtime/compile-cache.ts#negation-removal#0#if (!missing(error)) throw error;",
+    "src/runtime/compile-cache.ts#return-change#0#if (missing(error)) return null;",
+    "src/runtime/compile-cache.ts#statement-deletion#0#if (!missing(error)) throw error;"
+  ]
+}

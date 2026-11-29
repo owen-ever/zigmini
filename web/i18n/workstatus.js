@@ -7,6 +7,8 @@ export default {
 		"workstatus.caption.unavailable": "Checking work status…", "workstatus.caption.empty": "No active work",
 		"workstatus.user": "User", "workstatus.user.me": "Me", "workstatus.slot.empty": "Empty", "workstatus.slot.clear": "Select to clear this slot.", "workstatus.slot.clear.short": "Select to clear",
 		"workstatus.queued.badge": "+{count} waiting", "workstatus.queued.title": "{count} work items waiting for a free slot", "workstatus.queued.item": "{count} work items waiting for a free slot",
+		"workstatus.model.none": "No record", "workstatus.model.assigned": "Assigned model: {model}",
+		"workstatus.model.now": "now {model}", "workstatus.model.children": "sub {models}",
 	},
 	ko: {
 		"workstatus.fold.expand": "작업 상태 펼치기", "workstatus.fold.hide": "작업 상태 숨기기",
@@ -16,5 +18,7 @@ export default {
 		"workstatus.caption.unavailable": "작업 상태를 확인하는 중입니다.", "workstatus.caption.empty": "지금 하고 있는 작업이 없습니다.",
 		"workstatus.user": "사용자", "workstatus.user.me": "나", "workstatus.slot.empty": "빈 칸", "workstatus.slot.clear": "누르면 이 칸을 비웁니다.", "workstatus.slot.clear.short": "눌러 비우기",
 		"workstatus.queued.badge": "+{count} 대기", "workstatus.queued.title": "빈 칸을 기다리는 작업 {count}개", "workstatus.queued.item": "빈 칸을 기다리는 작업 {count}개",
+		"workstatus.model.none": "기록 없음", "workstatus.model.assigned": "맡긴 모델: {model}",
+		"workstatus.model.now": "지금 {model}", "workstatus.model.children": "하위 {models}",
 	},
 };

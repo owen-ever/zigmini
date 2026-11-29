@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { randomInt } from "node:crypto";
-import { mkdtempSync, mkdirSync, renameSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { enumerateMutants, sampleMutants, type MutationOperator } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const file = "test/fixtures/attachments/runtime/q03-sdk-proxy.py";
 const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 31) : Number(process.env.ZGW_MUTATION_SEED);
@@ -51,7 +52,6 @@ test("Q03 SDK proxy detects directional descriptor mutations", async () => {
 	const sample = sampleMutants(candidates, seed, 1);
 	expect(sample).toHaveLength(1);
 	const root = mkdtempSync(join(tmpdir(), "q03-sdk-proxy-mutation-"));
-	const trash = join(homedir(), ".Trash");
 	try {
 		const mutant = sample[0];
 		if (!mutant) throw new Error("missing_proxy_mutant");
@@ -65,7 +65,6 @@ test("Q03 SDK proxy detects directional descriptor mutations", async () => {
 		console.log("Q03_SDK_PROXY_MUTATION", JSON.stringify({ seed, candidates: candidates.length, sampled: 1, results: [{ id: mutant.id, killed }], excluded: [] }));
 		expect(killed).toBe(true);
 	} finally {
-		mkdirSync(trash, { recursive: true });
-		renameSync(root, join(trash, basename(root)));
+		removeOwnedTemp(root);
 	}
 });

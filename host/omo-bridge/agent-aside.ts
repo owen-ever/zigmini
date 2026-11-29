@@ -79,6 +79,8 @@ class AsideSession {
 	private seq = 0;
 	private queue: Promise<unknown> = Promise.resolve();
 	private wake: (() => void) | null = null;
+	/** Agent isolation todo 18: each user Stop drops the scripts queued before it; a script already written to the CLI runs to its end. */
+	private stops = 0;
 
 	constructor(readonly account: string, private readonly proc: AsideProcess) {
 		this.exited = proc.exited.then(() => this.markClosed(), () => this.markClosed());
@@ -108,8 +110,13 @@ class AsideSession {
 		this.markClosed();
 	}
 
+	cancelQueued(): void {
+		this.stops += 1;
+	}
+
 	run(script: string, ms: number): Promise<AsideRun> {
-		const next = this.queue.then(() => this.send(script, ms));
+		const stops = this.stops;
+		const next = this.queue.then(() => stops === this.stops ? this.send(script, ms) : { code: -1, stdout: "" });
 		this.queue = next;
 		return next;
 	}
@@ -518,10 +525,22 @@ export class AsideAdapter {
 		return closed ? { ok: true, targetHandle: target.handle, closed: true } : refuse(typeof out === "string" ? out : "aside_failed", target.handle);
 	}
 
-	/** Work end, cancel, revoke, exception or restart: close every owned tab of the agent, never a borrowed one. */
-	async cleanup(agentId: string, reason: string): Promise<void> {
-		for (const target of this.deps.registry.ownedActive(agentId)) await this.close(target, reason);
+	/**
+	 * Work end, cancel, revoke, exception, restart or a user Stop (agent isolation todo 18): browser scripts queued and not yet started
+	 * are dropped, then every owned tab of the agent is closed, never a borrowed one. One receipt per owned tab: stopped only when the
+	 * tab is confirmed gone.
+	 */
+	async cleanup(agentId: string, reason: string): Promise<{ stopped: { id: string }[]; failed: { id: string; reason: string }[] }> {
+		this.session?.cancelQueued();
+		const stopped: { id: string }[] = [];
+		const failed: { id: string; reason: string }[] = [];
+		for (const target of this.deps.registry.ownedActive(agentId)) {
+			const closed = await this.close(target, reason);
+			if (closed.ok) stopped.push({ id: target.handle });
+			else failed.push({ id: target.handle, reason: closed.refused });
+		}
 		for (const target of this.deps.registry.borrowed(agentId)) this.deps.registry.recordClose(target, reason, "kept_borrowed");
+		return { stopped, failed };
 	}
 
 	/** Adapter end (gateway stop): closes every owned tab the live session opened, then ends the CLI process. */

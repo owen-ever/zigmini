@@ -147,13 +147,13 @@ const identity = (sourceKind: string, ownerId: string, originalName: string) => 
 const BY_IDENTITY = new Map([...CATALOG, ...CONDITIONAL_TOOLS].map((row) => [identity(row.sourceKind, row.ownerId, row.originalName), row]));
 
 /**
- * Whether an enforcing adapter exists for a catalogued tool. Relocation has none, and of the browser tools only zgw_aside has
- * one (its C7 adapter in host/omo-bridge/agent-control.ts). thread_close and thread_archive (owned_thread) have none until todo 16
- * adds the owned-thread check, so a grant runs nothing. A role tool is enforced by its role; an internal provider and a tool the
- * engine no longer provides never run.
+ * Whether an enforcing adapter exists for a catalogued tool. Of the browser tools only zgw_aside has one (its C7 adapter in
+ * host/omo-bridge/agent-control.ts). thread_close and thread_archive (owned_thread) and the relocation tools have theirs since todo 16
+ * (the engine's thread and relocation fence, t16 patch). A role tool is enforced by its role; an internal provider and a tool the engine no
+ * longer provides never run.
  */
 const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === "browser_target" ? row.sourceKind === "gateway"
-	: row.availability !== "not_provided" && !["relocation_target", "owned_thread", "not_grantable"].includes(row.restrictionAdapter);
+	: row.availability !== "not_provided" && row.restrictionAdapter !== "not_grantable";
 
 /** The folder of the gateway's own engine extensions (host/omo-bridge/bridge.ts loads them from there with -e). */
 export const GATEWAY_EXTENSION_DIR = resolve(import.meta.dir, "../../host/omo-bridge");
@@ -300,19 +300,19 @@ export function describeTool(meta: RegisteredToolMeta): ToolDescriptor {
 }
 
 /** Why a stored grant never reaches a registered agent's engine policy. */
-export type PolicyExclusion = "not_provided" | "not_grantable" | "role_only" | "adapter_pending";
+export type PolicyExclusion = "not_provided" | "not_grantable" | "role_only";
 const BY_ENGINE_NAME = new Map(CATALOG.filter((row) => row.sourceKind !== "mcp").map((row) => [row.exposedName, row]));
 
 /**
  * The gate the engine honours: its policy authority allows a call when the tool name matches a granted name
  * (permission-system/dispatch.js checkStart), and AgentToolAdapters has no production caller. So a grant must not reach
  * the policy (src/agent/tool-delivery.ts enginePolicy) when its tool must not run for a registered agent: a tool the engine no
- * longer provides, a tool that is never grantable, a role tool (enginePolicy is only for the agent role), and owned_thread
- * (thread_close, thread_archive) until todo 16 adds the owned-thread check. The row is found by the key's identity, else (any
- * non-MCP source) by the engine name the policy would carry, because the engine matches the name.
+ * longer provides, a tool that is never grantable, and a role tool (enginePolicy is only for the agent role). thread_close and
+ * thread_archive reach the policy since todo 16: the engine runs them only on a thread the agent owns. The row is found by the key's
+ * identity, else (any non-MCP source) by the engine name the policy would carry, because the engine matches the name.
  *
- * This is an explicit rule, not adapterReady. adapterReady is false for computer, omo_browser_bridge, omo_desktop_toolkit,
- * list_relocation_targets and relocate_session (no enforcing adapter yet), and for an unclassified execution tool. Those can be
+ * This is an explicit rule, not adapterReady. adapterReady is false for computer, omo_browser_bridge, omo_desktop_toolkit
+ * (no enforcing adapter yet) and for an unclassified execution tool. Those can be
  * granted today through a held-call card (agent-control's agentRefusal returns no_grant for them), and a grant runs them. Filtering
  * by adapterReady would stop them, and that change is not part of this decision. A key the catalog does not know keeps today's
  * delivery (an opaque exact-args grant).
@@ -324,7 +324,6 @@ export function policyExclusion(toolKey: { readonly sourceKind: string; readonly
 	if (row.availability === "not_provided") return "not_provided";
 	if (!row.grantable) return "not_grantable";
 	if (row.roleOnly !== null) return "role_only";
-	if (row.restrictionAdapter === "owned_thread") return "adapter_pending";
 	return null;
 }
 

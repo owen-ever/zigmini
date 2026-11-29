@@ -91,7 +91,7 @@ import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
 import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
 import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
-import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
+import { systemWorkWorktreeDeps, systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
 import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
@@ -133,6 +133,9 @@ const housekeepingCollectors = housekeepingRegistry({
 	orphan: systemOrphanDeps({ home: gcHome.home, kind: gcRoots.kind }),
 	// Worktrees are an npm-install collector: a checkout (Docker) gateway sees no host worktrees.
 	worktree: systemWorktreeDeps({ workRepos: () => gcRoots.kind === "npm" ? workCwds(false) : [], unfinishedWorkCwds: () => workCwds(true) }),
+	// Improvement 470: the worktrees of branches works announced with zgw_merge, removed once those works finished.
+	workWorktree: systemWorkWorktreeDeps({ branches: () => gcRoots.kind === "npm" ? work.workBranches() : [], finished: (workId) => work.finished(workId),
+		forget: (workId, repo, branch) => work.forgetWorkBranch(workId, repo, branch), unfinishedWorkCwds: () => workCwds(true) }),
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
 	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
@@ -410,6 +413,9 @@ const work = new WorkRouter(store, omo, {
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
+	onModelChanged() {
+		workStatus.schedule();
+	},
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
@@ -423,11 +429,16 @@ const work = new WorkRouter(store, omo, {
 	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
+	onWorkEnded: () => housekeepingScan("work_event"),
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
 		}
 	},
+	onPendingUi(owner, pendingQuestions, pendingDialogs) {
+		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
+	},
+	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},

@@ -1,0 +1,889 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -1,5 +1,7 @@
+-import { createHash } from "node:crypto";
+-import { constants, realpathSync } from "node:fs";
++import { createHash, randomBytes } from "node:crypto";
++import { constants, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
++import { connect, createServer } from "node:net";
++import { tmpdir } from "node:os";
+ import { open } from "node:fs/promises";
+ import { isAbsolute, join, relative, resolve, sep } from "node:path";
+ import { types } from "node:util";
+@@ -160,8 +162,10 @@
+     }
+     const registration = { authority, retired: false };
+     externalAuthorities.set(session, registration);
++    agentAuthorityChanged();
+     return () => {
+         registration.retired = true;
++        agentAuthorityChanged();
+     };
+ }
+ export function hasExternalPermissionAuthority(session) {
+@@ -174,10 +178,20 @@
+ const RESTRICTED_EXECUTION_REGISTRY = Symbol.for("senpi.restrictedExecution");
+ const restrictedExecutors = (globalThis[RESTRICTED_EXECUTION_REGISTRY] ??= new WeakMap());
+ const REFUSING_EXECUTOR = { prepare: async () => { throw new Error("agent_exec_restricted_unavailable"); } };
+-/** The executor a session's commands must use, or undefined for an ordinary session. */
++/**
++ * The executor a session's commands must use, or undefined for an ordinary session. A native child of a governed session (todo 14)
++ * without its own uses its live parent's; a child whose parent is gone runs no command.
++ */
+ export function restrictedExecutor(session) {
+     // A WeakMap lookup of a missing session (undefined or null) finds nothing.
+-    return restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);
++    const own = restrictedExecutors.get(session);
++    if (own !== undefined)
++        return own;
++    if (agentLineage.parents.has(session)) {
++        const parent = liveAgentParent(session);
++        return parent === null ? REFUSING_EXECUTOR : restrictedExecutor(parent) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);
++    }
++    return requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined;
+ }
+ const launchText = (value) => typeof value === "string" && value.length > 0 && !value.includes("\0");
+ function validLaunch(launch) {
+@@ -204,6 +218,592 @@
+     }
+     return launch;
+ }
++// Native children of a governed session (zigmini agent isolation todo 14, plan GAP-4). A session the engine opens for a task of a
++// session an external authority governs (the session file's spawnedBy names a live parent of this process) gets an inherited authority:
++// each start and each resource asks the parent's CURRENT authority at that moment, so a grant revoked after the spawn is revoked for the
++// child, a resume is checked against today's ceiling and a grandchild is bounded by its parent the same way. A call the parent would hold
++// is refused (a child never asks for more than its parent holds). The child also uses the parent's restricted executor, terminal owner,
++// applied skill manifest and allowed models; once the parent session is gone the child starts nothing. One registry per process, shared
++// with the task extension, which refuses an out-of-process child of a governed session (its authority cannot follow it there).
++const AGENT_LINEAGE_REGISTRY = Symbol.for("senpi.agentLineage");
++const agentLineage = (globalThis[AGENT_LINEAGE_REGISTRY] ??= {
++    sessions: new Map(),
++    views: new WeakMap(),
++    parents: new WeakMap(),
++    /** Whether the live session with this id is governed by an external authority (its children must inherit it). */
++    governed: (sessionId) => {
++        const session = agentLineage.sessions.get(sessionId);
++        return session !== undefined && externalAuthorities.has(session);
++    },
++    /** Why the skills a task prepends to its child's prompt are refused under the governed parent's applied manifest, or undefined. */
++    skillRefusal: (sessionId, skills) => agentSkillRefusal(agentLineage.sessions.get(sessionId), skills),
++    /** Open the channel that carries the governed session's current authority to a task child in another process (todo 14). */
++    transfer: (sessionId, taskId) => openAgentChildTransfer(sessionId, taskId),
++});
++/** Register a live session: its id finds it, `view` gives its own allowed models and applied skill manifest. Returns the release. */
++export function registerAgentLineage(session, view) {
++    const id = session.getSessionId();
++    agentLineage.sessions.set(id, session);
++    agentLineage.views.set(session, view);
++    return () => {
++        if (agentLineage.sessions.get(id) === session)
++            agentLineage.sessions.delete(id);
++        closeAgentChildLink(session);
++        agentAuthorityChanged();
++    };
++}
++/** The child's parent while it is still the live session of its id; null when the parent is gone; undefined for a session with none. */
++function liveAgentParent(session) {
++    const link = agentLineage.parents.get(session);
++    if (link === undefined)
++        return undefined;
++    return agentLineage.sessions.get(link.parentId) === link.parent && link.parent.getSessionId() === link.parentId ? link.parent : null;
++}
++/** The live parent's view (undefined: no parent, null: the parent is gone). */
++export function agentParentView(session) {
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined)
++        return link.snapshot.state === "gone" ? null : link.view;
++    const parent = liveAgentParent(session);
++    return parent === undefined || parent === null ? parent : agentLineage.views.get(parent) ?? null;
++}
++function inheritedPermissionAuthority(session) {
++    return {
++        describe: () => {
++            const parent = liveAgentParent(session);
++            return { state: "inherited", parent: parent ? externalAuthorities.get(parent)?.authority.describe() ?? null : null };
++        },
++        request: () => {
++            throw new Error("agent_child_hold_refused");
++        },
++        checkStart: (call) => {
++            const parent = liveAgentParent(session);
++            if (!parent)
++                return { action: "deny", reason: "agent_parent_session_gone" };
++            const decision = checkExternalToolStart(parent, call);
++            if (decision === undefined)
++                return { action: "deny", reason: "agent_parent_authority_missing" };
++            return decision.action === "hold" ? { action: "deny", reason: `agent_child_no_grant:${decision.reason ?? "hold"}` } : decision;
++        },
++        checkResource: (call, resource) => {
++            const parent = liveAgentParent(session);
++            if (!parent)
++                return { action: "deny", reason: "agent_parent_session_gone" };
++            return checkExternalToolResource(parent, call, resource) ?? { action: "deny", reason: "agent_parent_authority_missing" };
++        },
++        settle: () => undefined,
++    };
++}
++/**
++ * Bind a session the engine opens for a task to its governed parent (`parentId`, the session file's spawnedBy). Nothing happens for a
++ * parent that is not a live governed session of this process (CLI, main, work, a registered peer opened by its host), for a loop, or
++ * when the session already holds another managed identity (its own refusal stays). Returns whether it now inherits.
++ */
++export function inheritAgentAuthority(session, parentId) {
++    if (typeof parentId !== "string" || parentId === session.getSessionId() || agentTransfer.links.has(session))
++        return false;
++    const parent = agentLineage.sessions.get(parentId);
++    if (parent === undefined || !externalAuthorities.has(parent))
++        return false;
++    for (let up = parent; up !== undefined; up = agentLineage.parents.get(up)?.parent) {
++        if (up === session)
++            return false;
++    }
++    const required = requiredAuthorities.get(parent);
++    const own = requiredAuthorities.get(session);
++    if (own !== undefined && JSON.stringify(own) !== JSON.stringify(required))
++        return false;
++    if (required !== undefined)
++        requiredAuthorities.set(session, required);
++    agentLineage.parents.set(session, { parent, parentId });
++    externalAuthorities.set(session, { authority: inheritedPermissionAuthority(session), retired: false });
++    return true;
++}
++/**
++ * The file policy of a task child's built-in file tools: its live parent's composed policy (the knowledge-folder rules a registered agent's
++ * extension adds) must allow the request too, and nothing is allowed once the parent is gone. Any other session keeps its own.
++ */
++export function agentInheritedFilesystemPolicy(session, own) {
++    const link = session === undefined ? undefined : agentTransfer.links.get(session);
++    if (link !== undefined) {
++        return async (request) => {
++            let decision;
++            try {
++                decision = await askAgentLink(link, { kind: "fs", request: { operation: request.operation, canonicalPath: request.canonicalPath, toolName: request.toolName } });
++            }
++            catch {
++                return { allow: false, reason: "agent_parent_path_policy_unavailable" };
++            }
++            if (decision?.allow !== true)
++                return { allow: false, reason: typeof decision?.reason === "string" ? decision.reason : "agent_path_denied" };
++            return own === undefined ? { allow: true } : own(request);
++        };
++    }
++    if (session === undefined || !agentLineage.parents.has(session))
++        return own;
++    return async (request) => {
++        const parent = liveAgentParent(session);
++        const policy = parent ? agentExec.filesystem.get(parent) : undefined;
++        if (typeof policy !== "function")
++            return { allow: false, reason: "agent_parent_path_policy_unavailable" };
++        const inherited = await policy(request);
++        if (inherited?.allow !== true)
++            return { allow: false, reason: inherited?.reason ?? "agent_path_denied" };
++        return own === undefined ? { allow: true } : own(request);
++    };
++}
++/** The models a session may send to: a child's are its live parent's, a root's its view's (its own model and allowed fallbacks). */
++export function agentAllowedModels(session) {
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined)
++        return Array.isArray(link.snapshot.models) ? link.snapshot.models : [];
++    if (agentLineage.parents.has(session)) {
++        const parent = liveAgentParent(session);
++        return parent ? agentAllowedModels(parent) : [];
++    }
++    return agentLineage.views.get(session)?.models() ?? [];
++}
++function assertAgentChildModel(session, model) {
++    if (!agentLineage.parents.has(session) && !agentTransfer.links.has(session))
++        return;
++    if (agentAllowedModels(session).some((allowed) => allowed.provider === model?.provider && allowed.id === model?.id))
++        return;
++    throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_child_model_outside_parent:${model?.provider}/${model?.id}`), { code: "agent_child_model_outside_parent" });
++}
++/** Every skill a task prepends must be one the governed parent's applied manifest binds, with the bound bytes; undefined when none applies. */
++function agentSkillRefusal(parent, skills) {
++    if (parent === undefined)
++        return "agent_parent_session_gone";
++    const binding = agentLineage.views.get(parent)?.skillBinding();
++    if (binding === undefined)
++        return undefined;
++    for (const skill of skills ?? []) {
++        const entry = binding.skills.get(skill?.name);
++        let text;
++        try {
++            if (entry === undefined || typeof skill.location !== "string" || realpathSync(skill.location) !== entry.filePath)
++                return `skill_not_applied: ${skill?.name}`;
++            text = readFileSync(skill.location, "utf8");
++        }
++        catch {
++            return `skill_not_applied: ${skill?.name}`;
++        }
++        if (sha256(text) !== entry.digest || typeof skill.content !== "string" || !text.includes(skill.content))
++            return `skill_changed: ${skill.name}`;
++    }
++    return undefined;
++}
++// Task children in another process (zigmini agent isolation todo 14). A child the task extension opens on another engine host for a session
++// an external authority governs gets that session's CURRENT authority over a channel the parent's process serves: a Unix socket in a private
++// folder, bound to one child by a one-time token. The parent sends a snapshot of what it may do (its policy grants, managed identity, terminal
++// owner, allowed models and applied skill manifest) at once and again at every change; the child also asks the parent before every tool start,
++// model request and skill expansion, and the parent answers from its authority at that moment. File-rule checks and restricted launches run in
++// the parent (its knowledge-folder rule and its executor). A call the parent would hold is refused. Once the channel closes (the parent ended,
++// was replaced or its process stopped) the child starts nothing. A child whose parent cannot be confirmed is not opened.
++const AGENT_POLICY_SOURCE = Symbol.for("senpi.agentPolicySource");
++// Per module copy, not process-global: a copy's channel server answers from this copy's state (its required identities among them).
++const agentTransfer = { servers: new Map(), tokens: new Map(), links: new WeakMap() };
++const AGENT_TRANSFER_WAIT_MS = 15_000;
++const AGENT_TRANSFER_GONE = Object.freeze({ state: "gone" });
++function transferWait(promise, ms, reason) {
++    let timer;
++    const timeout = new Promise((_, reject) => {
++        timer = setTimeout(() => reject(new Error(reason)), ms);
++        timer.unref?.();
++    });
++    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
++}
++/** Newline-delimited JSON on a socket; anything that is not one JSON value per line ends the connection. */
++function transferLines(socket, onMessage) {
++    let pending = "";
++    socket.setEncoding("utf8");
++    socket.on("data", (chunk) => {
++        pending += chunk;
++        if (pending.length > 8 * 1024 * 1024) {
++            socket.destroy();
++            return;
++        }
++        for (let at = pending.indexOf("\n"); at !== -1; at = pending.indexOf("\n")) {
++            const line = pending.slice(0, at);
++            pending = pending.slice(at + 1);
++            let message;
++            try {
++                message = JSON.parse(line);
++            }
++            catch {
++                socket.destroy();
++                return;
++            }
++            onMessage(message);
++        }
++    });
++}
++const skillList = (binding) => binding === undefined ? null
++    : [...binding.skills].map(([name, entry]) => [name, { filePath: entry.filePath, digest: entry.digest, sidecar: entry.sidecar ?? null }]);
++/** What a session may do now, as data a child in another process can hold: "policy", "pending" (nothing runs yet) or "gone". */
++export function agentAuthoritySnapshot(session) {
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined)
++        return link.snapshot;
++    if (agentLineage.parents.has(session)) {
++        const parent = liveAgentParent(session);
++        return parent ? agentAuthoritySnapshot(parent) : AGENT_TRANSFER_GONE;
++    }
++    const registration = externalAuthorities.get(session);
++    if (registration === undefined)
++        return AGENT_TRANSFER_GONE;
++    const base = { required: requiredAuthorities.get(session) ?? null, owner: agentExecOwner(session) ?? null, models: agentAllowedModels(session),
++        skills: skillList(agentLineage.views.get(session)?.skillBinding()) };
++    const policy = registration.retired ? undefined : registration.authority[AGENT_POLICY_SOURCE];
++    return policy === undefined ? { state: "pending", ...base } : { state: "policy", policy, ...base };
++}
++function liveTransferParent(entry) {
++    return agentLineage.sessions.get(entry.parentId) === entry.parent && entry.parent.getSessionId() === entry.parentId ? entry.parent : undefined;
++}
++function pushTransfer(entry) {
++    if (entry.send === undefined || entry.closed)
++        return;
++    const parent = liveTransferParent(entry);
++    const snapshot = parent === undefined ? AGENT_TRANSFER_GONE : agentAuthoritySnapshot(parent);
++    const text = JSON.stringify(snapshot);
++    if (text !== entry.sent) {
++        entry.sent = text;
++        entry.send({ t: "state", snapshot });
++    }
++    if (snapshot.state === "gone")
++        closeTransfer(entry);
++}
++/** An authority, owner or lineage change: every open channel sends its parent's new snapshot when it differs from the last one sent. */
++function agentAuthorityChanged() {
++    for (const entry of agentTransfer.tokens.values())
++        pushTransfer(entry);
++}
++function closeTransfer(entry) {
++    if (entry.closed)
++        return;
++    entry.closed = true;
++    agentTransfer.tokens.delete(entry.token);
++    entry.socket?.destroy();
++    for (const launch of entry.launches.values())
++        launch.release({ exitCode: null }).catch(() => { });
++    entry.launches.clear();
++}
++async function agentTransferServer() {
++    const base = process.env.SENPI_AGENT_AUTHORITY_DIR || tmpdir();
++    let listening = agentTransfer.servers.get(base);
++    if (listening === undefined) {
++        listening = (async () => {
++            const dir = mkdtempSync(join(base, "senpi-ca-"));
++            const path = join(dir, "s");
++            const server = createServer(serveTransfer);
++            await new Promise((done, fail) => {
++                server.once("error", fail);
++                server.listen(path, () => {
++                    server.off("error", fail);
++                    done();
++                });
++            });
++            server.unref();
++            process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
++            return path;
++        })();
++        agentTransfer.servers.set(base, listening);
++        listening.catch(() => agentTransfer.servers.delete(base));
++    }
++    return await listening;
++}
++/**
++ * The parent's side for a task child of the live governed session `parentId`: a one-time context for the child's open_session and
++ * `confirmed()`, true once that child connected with it. Refuses when the parent is not a live governed session of this process.
++ */
++export async function openAgentChildTransfer(parentId, taskId) {
++    const parent = agentLineage.sessions.get(parentId);
++    if (parent === undefined || !externalAuthorities.has(parent))
++        throw new Error("agent_child_parent_unconfirmed");
++    const path = await agentTransferServer();
++    const token = randomBytes(24).toString("hex");
++    const entry = { token, parent, parentId, taskId, send: undefined, socket: undefined, sent: undefined, closed: false, launches: new Map(), nextLaunch: 0,
++        confirmed: Promise.withResolvers() };
++    entry.confirmed.promise.catch(() => { });
++    agentTransfer.tokens.set(token, entry);
++    return {
++        context: JSON.stringify({ v: 1, socket: path, token, parent: parentId, task: String(taskId ?? "") }),
++        confirmed: async (ms = AGENT_TRANSFER_WAIT_MS) => {
++            // A reattached child session keeps the channel it took at its first open: this parent's live channel for the same task.
++            for (const other of agentTransfer.tokens.values()) {
++                if (other !== entry && other.socket !== undefined && other.parentId === parentId && other.taskId === entry.taskId && liveTransferParent(other) === parent) {
++                    closeTransfer(entry);
++                    return true;
++                }
++            }
++            return await transferWait(entry.confirmed.promise, ms, "agent_child_authority_unconfirmed").then(() => !entry.closed, () => false);
++        },
++        close: () => closeTransfer(entry),
++    };
++}
++function serveTransfer(socket) {
++    let entry;
++    socket.on("error", () => { });
++    socket.on("close", () => {
++        if (entry !== undefined)
++            closeTransfer(entry);
++    });
++    transferLines(socket, (message) => {
++        if (entry === undefined) {
++            const found = message?.t === "hello" && typeof message.token === "string" ? agentTransfer.tokens.get(message.token) : undefined;
++            if (found === undefined || found.socket !== undefined || found.closed) {
++                socket.destroy();
++                return;
++            }
++            entry = found;
++            entry.socket = socket;
++            entry.send = (value) => {
++                if (!socket.destroyed)
++                    socket.write(`${JSON.stringify(value)}\n`);
++            };
++            pushTransfer(entry);
++            entry.confirmed.resolve();
++            return;
++        }
++        if (message?.t !== "ask" || !Number.isSafeInteger(message.id))
++            return;
++        answerTransfer(entry, message).then((result) => ({ t: "answer", id: message.id, result: result ?? null }), (error) => ({ t: "answer", id: message.id,
++            error: error instanceof Error ? error.message : String(error) })).then((reply) => {
++            pushTransfer(entry);
++            entry.send(reply);
++        });
++    });
++}
++async function answerTransfer(entry, message) {
++    const parent = liveTransferParent(entry);
++    if (parent === undefined || entry.closed)
++        throw new Error("agent_parent_session_gone");
++    switch (message.kind) {
++        case "start": {
++            await agentConfirmStart(parent, message.call);
++            const decision = checkExternalToolStart(parent, message.call) ?? { action: "deny", reason: "agent_parent_authority_missing" };
++            return decision.action === "hold" ? { action: "deny", reason: `agent_child_no_grant:${decision.reason ?? "hold"}` } : decision;
++        }
++        case "refresh":
++            return agentRefresh(parent);
++        case "fs":
++            return await agentFilesystemDecision(parent, message.request);
++        case "prepare": {
++            const executor = restrictedExecutor(parent);
++            if (executor === undefined)
++                throw new Error("agent_exec_restricted_unavailable");
++            const launch = await prepareRestrictedLaunch(executor, { kind: message.exec });
++            if (entry.closed) {
++                await launch.release({ exitCode: null });
++                throw new Error("agent_parent_session_gone");
++            }
++            const id = ++entry.nextLaunch;
++            entry.launches.set(id, launch);
++            return { id, shell: launch.shell, args: launch.args, cwd: launch.cwd, env: launch.env };
++        }
++        case "release": {
++            const launch = entry.launches.get(message.launch);
++            if (launch === undefined)
++                throw new Error("agent_exec_launch_unknown");
++            entry.launches.delete(message.launch);
++            const outcome = await launch.release({ exitCode: Number.isSafeInteger(message.exitCode) ? message.exitCode : null });
++            return JSON.parse(JSON.stringify(outcome ?? {}));
++        }
++        default:
++            throw new Error("agent_transfer_ask_invalid");
++    }
++}
++/** The decision of a session's own composed file policy (its knowledge-folder rule), for a child in another process. */
++async function agentFilesystemDecision(session, request) {
++    const policy = agentExec.filesystem.get(session);
++    if (typeof policy !== "function")
++        return { allow: false, reason: "agent_parent_path_policy_unavailable" };
++    try {
++        const decision = await policy(request);
++        return decision?.allow === true ? { allow: true } : { allow: false, reason: decision?.reason ?? "agent_path_denied" };
++    }
++    catch {
++        return { allow: false, reason: "agent_parent_path_policy_unavailable" };
++    }
++}
++function setLinkSnapshot(link, snapshot) {
++    let held;
++    if (snapshot?.state === "policy") {
++        try {
++            held = createPolicyPermissionAuthority(snapshot.policy);
++        }
++        catch {
++            snapshot = AGENT_TRANSFER_GONE;
++        }
++    }
++    else if (snapshot?.state !== "pending")
++        snapshot = AGENT_TRANSFER_GONE;
++    link.snapshot = snapshot;
++    link.held = held;
++    agentAuthorityChanged();
++}
++function askAgentLink(link, payload) {
++    if (link.snapshot.state === "gone" || link.socket.destroyed)
++        return Promise.reject(new Error("agent_parent_session_gone"));
++    const id = ++link.next;
++    const answer = Promise.withResolvers();
++    link.asks.set(id, answer);
++    link.socket.write(`${JSON.stringify({ t: "ask", id, ...payload })}\n`);
++    return transferWait(answer.promise, AGENT_TRANSFER_WAIT_MS, "agent_parent_unreachable").finally(() => link.asks.delete(id));
++}
++function transferDenial(link) {
++    if (link.snapshot.state === "gone")
++        return { action: "deny", reason: "agent_parent_session_gone" };
++    if (link.snapshot.state !== "policy")
++        return { action: "deny", reason: "agent_authority_pending" };
++    return undefined;
++}
++function transferredAuthority(link) {
++    return {
++        describe: () => ({ state: "transferred", parent: link.snapshot.state, revision: link.snapshot.policy?.revision ?? null }),
++        request: () => {
++            throw new Error("agent_child_hold_refused");
++        },
++        checkStart: (call) => {
++            const denied = transferDenial(link);
++            if (denied !== undefined)
++                return denied;
++            const confirmed = link.confirmed.get(call?.toolCallId);
++            if (confirmed !== undefined && confirmed.action !== "allow")
++                return confirmed;
++            const decision = link.held.checkStart(call);
++            return decision.action === "hold" ? { action: "deny", reason: `agent_child_no_grant:${decision.reason ?? "hold"}` } : decision;
++        },
++        checkResource: (call, resource) => transferDenial(link) ?? link.held.checkResource(call, resource),
++        settle: () => undefined,
++    };
++}
++function transferredExecutor(link) {
++    return {
++        prepare: async ({ kind, signal }) => {
++            const launch = await askAgentLink(link, { kind: "prepare", exec: kind });
++            let released;
++            const release = (outcome) => released ??= askAgentLink(link, { kind: "release", launch: launch.id, exitCode: outcome?.exitCode ?? null });
++            if (signal?.aborted) {
++                await release({ exitCode: null }).catch(() => { });
++                throw new Error("agent_exec_aborted");
++            }
++            return { shell: launch.shell, args: launch.args, cwd: launch.cwd, env: launch.env, release };
++        },
++    };
++}
++/**
++ * The child's side: connect to the parent's channel named by the open_session context `text`, take its first snapshot and govern
++ * `session` with it. Throws (the open fails) when the context is invalid, names another parent than the session file, the parent does not
++ * answer, or the session already holds another managed identity.
++ */
++export async function connectAgentChildAuthority(session, text) {
++    if (agentTransfer.links.has(session))
++        return;
++    let spec;
++    try {
++        spec = JSON.parse(text);
++    }
++    catch {
++        spec = undefined;
++    }
++    if (spec?.v !== 1 || !launchText(spec.socket) || !launchText(spec.token) || !bindingText(spec.parent))
++        throw new Error("agent_child_authority_invalid");
++    const spawnedBy = session.getHeader?.()?.spawnedBy?.parentSessionId;
++    if (spawnedBy !== undefined && spawnedBy !== spec.parent)
++        throw new Error("agent_child_authority_parent_mismatch");
++    const link = { snapshot: AGENT_TRANSFER_GONE, held: undefined, asks: new Map(), next: 0, confirmed: new Map(), ready: Promise.withResolvers() };
++    link.ready.promise.catch(() => { });
++    link.view = { models: () => agentAllowedModels(session), skillBinding: () => !Array.isArray(link.snapshot.skills) ? undefined
++            : { sessionId: session.getSessionId(), skills: new Map(link.snapshot.skills) } };
++    const socket = connect(spec.socket);
++    link.socket = socket;
++    socket.on("error", () => { });
++    socket.on("connect", () => socket.write(`${JSON.stringify({ t: "hello", token: spec.token })}\n`));
++    socket.on("close", () => {
++        setLinkSnapshot(link, AGENT_TRANSFER_GONE);
++        link.ready.reject(new Error("agent_child_authority_unconfirmed"));
++        for (const ask of link.asks.values())
++            ask.reject(new Error("agent_parent_session_gone"));
++    });
++    transferLines(socket, (message) => {
++        if (message?.t === "state") {
++            setLinkSnapshot(link, message.snapshot);
++            link.ready.resolve();
++        }
++        else if (message?.t === "answer") {
++            const ask = link.asks.get(message.id);
++            if (ask === undefined)
++                return;
++            if (message.error === undefined)
++                ask.resolve(message.result);
++            else
++                ask.reject(new Error(String(message.error)));
++        }
++    });
++    try {
++        await transferWait(link.ready.promise, AGENT_TRANSFER_WAIT_MS, "agent_child_authority_unconfirmed");
++        if (link.snapshot.state === "gone")
++            throw new Error("agent_child_authority_unconfirmed");
++        const own = requiredAuthorities.get(session);
++        const required = link.snapshot.required ?? undefined;
++        if (own !== undefined && JSON.stringify(own) !== JSON.stringify(required))
++            throw new Error("agent_child_authority_identity_conflict");
++        if (required !== undefined)
++            requiredAuthorities.set(session, required);
++    }
++    catch (error) {
++        socket.destroy();
++        throw error;
++    }
++    agentTransfer.links.set(session, link);
++    externalAuthorities.set(session, { authority: transferredAuthority(link), retired: false });
++    restrictedExecutors.set(session, transferredExecutor(link));
++}
++/** Whether `session` holds its authority from a parent in another process. */
++export function agentChildTransferred(session) {
++    return agentTransfer.links.has(session);
++}
++function closeAgentChildLink(session) {
++    agentTransfer.links.get(session)?.socket.destroy();
++}
++const transferCall = (call) => JSON.parse(JSON.stringify(call ?? null));
++/**
++ * Before a tool start: a session governed by a parent in another process (directly, or through in-process parents) asks that parent now; the
++ * answer decides this start together with the refreshed snapshot. Nothing happens for any other session.
++ */
++export async function agentConfirmStart(session, call) {
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined) {
++        let decision;
++        try {
++            decision = await askAgentLink(link, { kind: "start", call: transferCall(call) });
++        }
++        catch (error) {
++            decision = { action: "deny", reason: error.message.startsWith("agent_") ? error.message : "agent_parent_unreachable" };
++        }
++        if (decision?.action !== "allow" && decision?.action !== "deny")
++            decision = { action: "deny", reason: "agent_authority_invalid_decision" };
++        link.confirmed.set(call?.toolCallId, decision);
++        if (link.confirmed.size > 256)
++            link.confirmed.delete(link.confirmed.keys().next().value);
++        return;
++    }
++    const parent = agentLineage.parents.has(session) ? liveAgentParent(session) : undefined;
++    if (parent)
++        await agentConfirmStart(parent, call);
++}
++/** Take the current snapshot of a parent in another process now (model requests, skill expansion); a lost parent leaves "gone". */
++export async function agentRefresh(session) {
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined) {
++        await askAgentLink(link, { kind: "refresh" }).catch(() => { });
++        return;
++    }
++    const parent = agentLineage.parents.has(session) ? liveAgentParent(session) : undefined;
++    if (parent)
++        await agentRefresh(parent);
++}
+ /** Synchronous so it can run inside the last fence before dispatch. Any fault refuses. */
+ export function checkExternalToolStart(session, call) {
+     const registration = externalAuthorities.get(session);
+@@ -484,6 +1084,7 @@
+ }
+ /** The Cursor CLI runs its own tools and Cursor's API server resolves some (connect_scm, update_todos, read_todos): no host check sees them. */
+ export function assertAgentProviderModel(session, model) {
++    assertAgentChildModel(session, model);
+     if (externalAuthorities.has(session) && (model?.provider === "cursor-cli-oauth" || model?.provider === "cursor" || model?.api === "cursor-cli-oauth" || model?.api === "cursor-agent"))
+         throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_model_lane_unsupported`), { code: "agent_model_lane_unsupported" });
+ }
+@@ -505,6 +1106,8 @@
+             if (key !== "prepareRequest")
+                 return Reflect.get(target, key, receiver);
+             return async (model, options, slotAuth) => {
++                // Todo 14: a task child takes its parent's current allowed models before every request.
++                await agentRefresh(session);
+                 assertAgentProviderModel(session, model);
+                 const prepared = await target.prepareRequest.call(receiver, model, options, slotAuth);
+                 if (!externalAuthorities.has(session))
+@@ -631,6 +1234,8 @@
+     const grants = policy.grants.map((grant) => ({ ...grant }));
+     const missing = policy.missing ?? "hold";
+     return {
++        // Todo 14: the data a task child in another process receives (agentAuthoritySnapshot).
++        [AGENT_POLICY_SOURCE]: { revision: policy.revision, grants: grants.map((grant) => ({ ...grant })), missing },
+         describe: () => ({ revision: policy.revision, grants: grants.length, missing }),
+         request: (call) => ({ requestId: `agent-tool-request:${call.operationId ?? call.toolCallId}` }),
+         checkStart: (call) => grants.some((grant) => policyGrantMatches(grant, call))
+@@ -789,16 +1394,26 @@
+ export function agentExecOwner(session) {
+     if (!requiredAuthorities.has(session))
+         return undefined;
++    // Todo 14: a child's handles belong to its live parent's current owner, so a rebind of the parent makes them unreachable too.
++    const link = agentTransfer.links.get(session);
++    if (link !== undefined)
++        return link.snapshot.state === "gone" ? null : link.snapshot.owner ?? null;
++    if (agentLineage.parents.has(session)) {
++        const parent = liveAgentParent(session);
++        return parent ? agentExecOwner(parent) ?? null : null;
++    }
+     return agentExec.owners.get(session) ?? null;
+ }
+ /** The host installed a policy (`binding` undefined: none is active until its activate) or activated the policy of `binding`. */
+ export function noteAgentExecOwner(session, binding) {
+     if (binding === undefined) {
+         agentExec.owners.delete(session);
++        agentAuthorityChanged();
+         return;
+     }
+     const owner = { durableSessionId: binding.durableSessionId, sessionIncarnation: binding.sessionIncarnation, gatewayGeneration: binding.gatewayGeneration };
+     agentExec.owners.set(session, owner);
++    agentAuthorityChanged();
+     const waiting = agentExec.waiters.get(session);
+     agentExec.waiters.delete(session);
+     for (const resolve of waiting ?? [])
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -13,7 +13,7 @@
+  * Modes use this class and add their own I/O layer on top.
+  */
+ import { randomUUID } from "node:crypto";
+-import { assertAgentProviderModel, AGENT_TOOL_AUTHORITY_ENTRY, agentBindingDigest, agentPolicyActivation, agentPolicyDigest, agentPolicyFence, agentToolBinding, checkExternalToolStart, createPendingPermissionAuthority, createPolicyPermissionAuthority, hasExternalPermissionAuthority, retireAgentBinding, registerExternalPermissionAuthority as registerExternalAuthorityFor, requestExternalToolStart, requireExternalPermissionAuthority, requiredExternalPermissionAuthority, settleExternalToolStart, } from "./extensions/builtin/permission-system/dispatch.js";
++import { agentChildTransferred, agentConfirmStart, agentRefresh, agentParentView, inheritAgentAuthority, registerAgentLineage, assertAgentProviderModel, AGENT_TOOL_AUTHORITY_ENTRY, agentBindingDigest, agentPolicyActivation, agentPolicyDigest, agentPolicyFence, agentToolBinding, checkExternalToolStart, createPendingPermissionAuthority, createPolicyPermissionAuthority, hasExternalPermissionAuthority, retireAgentBinding, registerExternalPermissionAuthority as registerExternalAuthorityFor, requestExternalToolStart, requireExternalPermissionAuthority, requiredExternalPermissionAuthority, settleExternalToolStart, } from "./extensions/builtin/permission-system/dispatch.js";
+ import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.js";
+ // Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
+ // its single execution and its single continuation idempotent across restarts.
+@@ -847,6 +847,18 @@
+             this._agentEventQueue = this._agentEventQueue.then(tracked, tracked);
+         }, (control) => this._recoveryIdentity?.own(control));
+         this.sessionManager = config.sessionManager;
++        // zigmini agent isolation todo 14: a session opened for a task of a governed session inherits its live parent's authority
++        // (permission-system/dispatch.js inheritAgentAuthority) before anything runs, and keeps the managed marker in its file, so a
++        // reopen without that parent refuses every start. Every session registers its view for its own children.
++        if (inheritAgentAuthority(this.sessionManager, this.sessionManager.getHeader?.()?.spawnedBy?.parentSessionId) || agentChildTransferred(this.sessionManager)) {
++            const required = requiredExternalPermissionAuthority(this.sessionManager);
++            if (required !== undefined && this._findAgentToolEntry(AGENT_TOOL_AUTHORITY_ENTRY, required.agentId, "agentId") === undefined)
++                this.sessionManager.appendCustomEntry(AGENT_TOOL_AUTHORITY_ENTRY, { role: required.role, agentId: required.agentId, convId: required.convId });
++        }
++        this._releaseAgentLineage = registerAgentLineage(this.sessionManager, {
++            models: () => this._agentOwnModels(),
++            skillBinding: () => this._agentSkillBinding(),
++        });
+         this._unsubscribeRecovery = this.sessionManager.onRecovery((recovery) => {
+             this._standingRecovery = { type: "session_recovered", ...recovery };
+             this._emit(this._standingRecovery);
+@@ -1424,6 +1436,9 @@
+             }
+             // The registered-agent authority runs before every hook, so no preset, internal-tool
+             // exemption or extension answer can start a call it has not allowed.
++            // zigmini agent isolation todo 14: a session governed by a parent in another process asks that parent about this start first.
++            if (hasExternalPermissionAuthority(this.sessionManager))
++                await agentConfirmStart(this.sessionManager, this._agentToolCall(toolCall, args, options));
+             const external = this._checkAgentToolStart(toolCall, args, options);
+             if (external !== undefined) {
+                 return external;
+@@ -1516,6 +1531,33 @@
+         }
+         return { ...state.authority.describe(), digest: state.digest, binding: state.bindingDigest, phase: "active", ...(step === "duplicate" ? { duplicate: true } : {}) };
+     }
++    /**
++     * Todo 14: the applied skill manifest this session's invocations follow: a task child's is its live parent's (none applies when the
++     * parent is gone), any other session's the one its extensions bound to its id.
++     */
++    _agentSkillBinding() {
++        const parent = agentParentView(this.sessionManager);
++        if (parent === undefined)
++            return this._skillBindings?.get(this.sessionManager.getSessionId());
++        return parent === null ? { sessionId: this.sessionManager.getSessionId(), skills: new Map() } : parent.skillBinding();
++    }
++    /** Todo 14: the models this session's task children may send to: its current model and, with model fallback on, that model's chain. */
++    _agentOwnModels() {
++        const model = this.model;
++        if (model === undefined)
++            return [];
++        const allowed = [{ provider: model.provider, id: model.id }];
++        const fallback = this.settingsManager.getRetryFallbackSettings();
++        if (!fallback.modelFallback)
++            return allowed;
++        for (const entry of fallback.chains[`${model.provider}/${model.id}`] ?? fallback.chains[model.id] ?? []) {
++            const base = entry.replace(/:[a-z]+$/, "");
++            const slash = base.indexOf("/");
++            // A bare family stays on this session's provider; a rung never moves a child to another provider by its name alone.
++            allowed.push(slash > 0 ? { provider: base.slice(0, slash), id: base.slice(slash + 1) } : { provider: model.provider, id: base });
++        }
++        return allowed;
++    }
+     _agentToolSource(toolName, args) {
+         const info = this._toolDefinitions.get(toolName);
+         if (info === undefined)
+@@ -1527,20 +1569,24 @@
+             ...(identity === undefined ? {} : { identity: { owner: identity.owner, operation: identity.operation } }),
+         };
+     }
+-    /** Decide one start against the external authority; undefined when none is registered or it allows. */
+-    _checkAgentToolStart(toolCall, args, options = {}) {
+-        if (!hasExternalPermissionAuthority(this.sessionManager))
+-            return undefined;
+-        const operationId = options.agentToolOperationId ?? `agent-op:${toolCall.id}`;
+-        const call = {
++    /** The external authority's view of one tool start. */
++    _agentToolCall(toolCall, args, options = {}) {
++        return {
+             path: options.agentToolPath ?? (options.parentToolCallId ? "nested" : "direct"),
+             toolName: toolCall.name,
+             toolCallId: toolCall.id,
+-            operationId,
++            operationId: options.agentToolOperationId ?? `agent-op:${toolCall.id}`,
+             input: args,
+             ...(options.parentToolCallId ? { parentToolCallId: options.parentToolCallId } : {}),
+             ...this._agentToolSource(toolCall.name, args),
+         };
++    }
++    /** Decide one start against the external authority; undefined when none is registered or it allows. */
++    _checkAgentToolStart(toolCall, args, options = {}) {
++        if (!hasExternalPermissionAuthority(this.sessionManager))
++            return undefined;
++        const call = this._agentToolCall(toolCall, args, options);
++        const operationId = call.operationId;
+         const decision = checkExternalToolStart(this.sessionManager, call);
+         if (decision === undefined || decision.action === "allow")
+             return undefined;
+@@ -3885,6 +3931,7 @@
+     dispose() {
+         this._disposed = true;
+         releaseDecisionPreset(this.sessionManager);
++        this._releaseAgentLineage?.();
+         this._unsubscribeSecurityNotices?.();
+         this._unfollowProviderAccountChanges();
+         this.securityNotices.dispose();
+@@ -5665,7 +5712,9 @@
+         const invocationMetadata = [];
+         const removedTokens = [];
+         // zigmini agent isolation todo 5: with an applied skill manifest only its skills expand, and only from bytes with the bound digest.
+-        const binding = this._skillBindings?.get(this.sessionManager.getSessionId());
++        // Todo 14: a task child of a parent in another process takes that parent's current manifest first.
++        await agentRefresh(this.sessionManager);
++        const binding = this._agentSkillBinding();
+         for (const token of invocationTokens) {
+             const skill = skills.find((candidate) => candidate.name === token.name);
+             if (!skill) {
+--- a/@code-yeongyu/senpi/dist/core/runtime/bootstrap.js
++++ b/@code-yeongyu/senpi/dist/core/runtime/bootstrap.js
+@@ -1,6 +1,7 @@
+ import { ExtensionRunner, wrapRegisteredTools, } from "../extensions/index.js";
+ import { BUILTIN_PATH_PREFIX, createSyntheticSourceInfo } from "../source-info.js";
+ import { composeFilesystemPolicies } from "../tools/filesystem-policy.js";
++import { agentInheritedFilesystemPolicy } from "../extensions/builtin/permission-system/dispatch.js";
+ import { createAllToolDefinitions } from "../tools/index.js";
+ import { createToolDefinitionFromAgentTool } from "../tools/tool-definition-wrapper.js";
+ /**
+@@ -9,7 +10,8 @@
+  */
+ export function bootstrapRuntime(options) {
+     const { cwd, settingsManager, extensionsResult } = options;
+-    const filesystemPolicy = composeFilesystemPolicies(extensionsResult.extensions.flatMap((extension) => extension.filesystemPolicies ?? []));
++    // zigmini agent isolation todo 14: a task child of a governed session also asks its live parent's file policy.
++    const filesystemPolicy = agentInheritedFilesystemPolicy(options.sessionManager, composeFilesystemPolicies(extensionsResult.extensions.flatMap((extension) => extension.filesystemPolicies ?? [])));
+     const shellPath = settingsManager.getShellPath();
+     // A runtime without a session has no model and no session state for the built-in tools to read (senpi#5413).
+     const sessionless = options.sessionManager === undefined;
+--- a/@code-yeongyu/senpi/dist/main.js
++++ b/@code-yeongyu/senpi/dist/main.js
+@@ -55,7 +55,7 @@
+ import { resolveResumeTarget } from "./core/resume-target.js";
+ import { formatMissingSessionCwdPrompt, getMissingSessionCwdIssue, MissingSessionCwdError, } from "./core/session-cwd.js";
+ import { sessionExtensionFlagValues } from "./core/session-extension-flags.js";
+-import { managedAgentAuthority, requireExternalPermissionAuthority } from "./core/extensions/builtin/permission-system/dispatch.js";
++import { connectAgentChildAuthority, managedAgentAuthority, requireExternalPermissionAuthority } from "./core/extensions/builtin/permission-system/dispatch.js";
+ import { assertValidSessionId, SessionManager, sessionFileNameId } from "./core/session-manager.js";
+ import { classifySessionRepository, readSessionCwd, rebindSessionFile } from "./core/session-rebind.js";
+ import { collectSettingsDiagnosticsWithContext } from "./core/settings-diagnostics.js";
+@@ -859,6 +859,14 @@
+         const managedAuthority = managedAgentAuthority(launchProfile?.sessionContext, sessionManager.getEntries());
+         if (managedAuthority !== undefined)
+             requireExternalPermissionAuthority(sessionManager, managedAuthority);
++        // zigmini agent isolation todo 14: a task child that a governed session in another process opens on this host takes that parent's
++        // current authority over the parent's channel before anything runs; when the parent cannot be confirmed the open fails.
++        const childAuthority = launchProfile?.sessionContext?.zgw_child_authority;
++        if (childAuthority !== undefined) {
++            if (launchProfile?.sessionContext?.zgw_tool_binding !== undefined)
++                throw new Error("agent_child_authority_conflict");
++            await connectAgentChildAuthority(sessionManager, childAuthority);
++        }
+         const isInitialRuntime = sessionStartEvent === undefined;
+         const markSwitch = (label) => {
+             if (sessionStartEvent?.reason === "resume")
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-d=ZY({agentMode:o.agentExecutionMode,configMode:t.config.default_execution_mode,...void 0===a?{}:{autoMode:a}});return{start:{...r,execution_mode:d},plan:o}
++d=ZY({agentMode:o.agentExecutionMode,configMode:t.config.default_execution_mode,...void 0===a?{}:{autoMode:a}});if("process"===d&&!0===globalThis[Symbol.for("senpi.agentLineage")]?.governed?.(r.parent_session_id))throw new Us("policy_denied","agent_child_process_refused: a child of a governed session runs only in-process, under its parent's current authority");return{start:{...r,execution_mode:d},plan:o}
+@@ replace @@
+-a=(r.loadSkills??O6())(e.load_skills??[],i),
++a=(r.loadSkills??O6())(e.load_skills??[],i),zgwSkillRefusal=(t=>{if(void 0!==t)throw Error(t)})(!0===globalThis[Symbol.for("senpi.agentLineage")]?.governed?.(n)?globalThis[Symbol.for("senpi.agentLineage")].skillRefusal(n,a.skills):void 0),
+@@ replace @@
+-i=Ex(e.spec);try{t=await e.client.open({sessionPath:e.sessionPath,cwd:e.spec.cwd,...void 0===i?{}:{spawnedBy:i},...void 0===n?{}:{provider:n.provider,modelId:n.modelId},...void 0===r?{}:{thinkingLevel:r},...iJ(e.spec),retainOnDisconnect:!0
++i=Ex(e.spec),zgwT=await(async t=>{if(!0!==t?.governed?.(e.spec.parent_session_id))return;if(void 0!==e.spec.memberEnv)throw new AE({kind:"session_unavailable",message:"agent_child_process_refused: a team member of a governed session is not yet given its parent's authority"});try{return await t.transfer(e.spec.parent_session_id,e.spec.task_id)}catch(t){throw new AE({kind:"session_unavailable",message:`agent_child_authority_transfer_failed: ${t instanceof Error?t.message:String(t)}`,cause:t})}})(globalThis[Symbol.for("senpi.agentLineage")]);try{t=await e.client.open({sessionPath:e.sessionPath,cwd:e.spec.cwd,...void 0===i?{}:{spawnedBy:i},...void 0===n?{}:{provider:n.provider,modelId:n.modelId},...void 0===r?{}:{thinkingLevel:r},...(t=>void 0===zgwT?t:{...t,context:{...t.context,zgw_child_authority:zgwT.context}})(iJ(e.spec)),retainOnDisconnect:!0
+@@ replace @@
+-}catch(e){if(e instanceof KE)throw e;let t=function(e){return e instanceof wA?"session_path_in_use"
++}catch(e){if(zgwT?.close(),e instanceof KE)throw e;let t=function(e){return e instanceof wA?"session_path_in_use"
+@@ replace @@
+-throw new AE({kind:"session_unavailable",message:e instanceof Error?e.message:String(e),...void 0===t?{}:{reason:t},cause:e})}let o=!0!==t.attached;
++throw new AE({kind:"session_unavailable",message:e instanceof Error?e.message:String(e),...void 0===t?{}:{reason:t},cause:e})}if(void 0!==zgwT&&!await zgwT.confirmed())throw zgwT.close(),await(e.client.close?.().catch(()=>{})),new AE({kind:"session_unavailable",message:"agent_child_authority_unconfirmed: the child did not take its governed parent's authority; refusing to start it"});let o=!0!==t.attached;
+@@ replace @@
+-this.buildSpawn=e.buildSpawn??(e=>function(e,t){let n={...fE(),...t},
++this.buildSpawn=e.buildSpawn??(e=>function(e,t){if(!0===globalThis[Symbol.for("senpi.agentLineage")]?.governed?.(e.parent_session_id))throw new AE({kind:"session_unavailable",message:"agent_child_authority_transfer_unavailable: the child-process runner cannot carry a governed parent's authority; use the host runner"});let n={...fE(),...t},
+@@ replace @@
+-function UX(e){if(!AE.is(e))return{errorMessage:qX};
++function UX(e){if(!AE.is(e))return{errorMessage:qX};let zgwR=zgwChildRefusal(e.failure);if(void 0!==zgwR)return{errorMessage:zgwR};
+@@ replace @@
+-,FX=new Set(eb),
++,zgwRefusals={agent_child_process_refused:"a team member of a governed session cannot be given its parent's authority yet",agent_child_authority_transfer_failed:"the parent's authority could not be handed to the child process",agent_child_authority_unconfirmed:"the child process did not confirm that it holds the parent's authority",agent_child_authority_transfer_unavailable:"this task runner cannot carry the parent's authority",agent_child_model_outside_parent:"its model is outside the parent's model and allowed fallbacks"},zgwChildRefusal=e=>{let t=[e.message,e.cause instanceof Error?e.cause.message:void 0].map(e=>"string"==typeof e?e.match(/\bagent_child_[a-z_]+/)?.[0]:void 0).find(e=>void 0!==e&&Object.hasOwn(zgwRefusals,e));return void 0===t?void 0:`The task host refused the child session (${t}): ${zgwRefusals[t]}.`},FX=new Set(eb),

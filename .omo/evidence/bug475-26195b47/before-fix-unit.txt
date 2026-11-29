@@ -1,0 +1,159 @@
+(fail) bug-475-a-merge-notice-is-not-the-command-a-quiet-work-answers
+Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    a: [
++     'unknown',
++     'runtime_not_running',
++     [
++       [
++         true,
++         2,
++         'A2'
++       ]
++     ]
+-     'running',
+-     'working',
+-     []
+    ],
+    bReported: [
+      'unknown',
+      'runtime_not_running',
++     [
++       [
++         true,
++         2,
++         'A2'
++       ]
++     ]
+-     []
+    ],
+    bReportedOnNotice: [
+      'unknown',
+      'runtime_not_running',
+      []
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ]
+  }
+
+(fail) bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running
+Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    'c children 1': [
++     'unknown',
++     'runtime_not_running',
+-     'running',
+-     'working',
+      []
+    ],
+    'c children null': [
++     'unknown',
++     'runtime_not_running',
++     [
++       [
++         true,
++         1,
++         'A2'
++       ]
++     ]
+-     'running',
+-     'session_waiting',
+-     []
+    ],
+    'c monitor 1': [
++     'unknown',
++     'runtime_not_running',
+-     'running',
+-     'working',
+      []
+    ],
+    'c monitor null': [
++     'unknown',
++     'runtime_not_running',
++     [
++       [
++         true,
++         1,
++         'A2'
++       ]
++     ]
+-     'running',
+-     'session_waiting',
+-     []
+    ],
+    'd {"state":"done"} notice=false': [
+      'unknown',
+      'runtime_not_running',
+      [
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ],
+    'd {"state":"held","waitingOn":{"children":0,"background":[{"source":"terminal-monitors","activeCount":1}],"human":[]}} notice=false': [
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ],
+    'd {"state":"paused","waitingOn":{"children":1,"background":[{"source":"terminal-monitors","activeCount":1}],"human":[]}} notice=false': [
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ],
+    'd {"state":"waiting_human","waitingOn":{"children":0,"background":[],"human":[{"requestId":"question:run-1"}]}} notice=false': [
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ],
+    'd {"state":"waiting_human","waitingOn":{"children":0,"background":[{"source":"terminal-monitors","activeCount":0}],"human":[{"requestId":"question:run-1"}]}} notice=false': [
+...
+          true,
++         2,
+-         1,
+          'A2'
+        ]
+      ]
+    ]
+  }
+
+(pass) bug-475-an-open-question-is-not-hidden-by-live-background-work
+(fail) bug-475-session-waiting-reads-the-engine-waits
+Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   false,
++   false
+-   true,
+-   true,
+-   true
+  ]
+
+fail=3

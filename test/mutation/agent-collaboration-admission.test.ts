@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-admission.guards.ts";
 import { RESERVATION_GUARDS } from "../fixtures/agent-collaboration-admission-reservations.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ anchor: '?? sources.find((source) => source.origin !== undefined)', pattern: /source\.origin !== undefined/g,
@@ -90,18 +91,14 @@ test("source mutation guards reject admission invariant regressions", async () =
 			survivors: 0, watchers: selected.length, newCases: GUARDS.length + RESERVATION_GUARDS.length + 9 }));
 	} finally {
 		console.log("ADMISSION_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		console.log("ADMISSION_MUTATION_ROOT_TO_TRASH", root);
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		console.log("ADMISSION_MUTATION_ROOT_REMOVE", root);
+		removeOwnedTemp(root);
 		// All mutation children exited above. Preserve this run's supervisor root before the stock runner's removeTemp.
 		const supervisorRoot = process.env.ZGW_MUTATION_TMP;
 		if (supervisorRoot !== undefined) {
 			expect(supervisorRoot).toMatch(/^\/(?:private\/)?tmp\/zgw-mutant-run-[^/]+$/);
-			console.log("ADMISSION_SUPERVISOR_ROOT_TO_TRASH", supervisorRoot);
-			const supervisorTrash = Bun.spawn(["/usr/bin/trash", supervisorRoot], { stdout: "ignore", stderr: "pipe" });
-			const [supervisorExit, supervisorError] = await Promise.all([supervisorTrash.exited, new Response(supervisorTrash.stderr).text()]);
-			expect(supervisorExit, supervisorError).toBe(0);
+			console.log("ADMISSION_SUPERVISOR_ROOT_REMOVE", supervisorRoot);
+			removeOwnedTemp(supervisorRoot);
 		}
 	}
 }, 240000);

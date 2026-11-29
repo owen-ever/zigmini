@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { candidateExecutable } from "../../src/engine/install.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
 import { createQ03Relay } from "../fixtures/attachments/runtime/live-q03-relay.ts";
 import q03HostNetworkProbe from "../fixtures/attachments/runtime/q03-host-network-probe.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 function ipv4(value: string): number {
 	const parts = value.split(".").map(Number);
@@ -55,7 +56,7 @@ test("Q03 host network sandbox permits only its owned endpoints", async () => {
 	const sockets = Array.from({ length: 4 }, () => createServer((socket) => socket.destroy()));
 	const [allowedTcp, deniedTcp, allowedUnix, deniedUnix] = sockets;
 	if (!allowedTcp || !deniedTcp || !allowedUnix || !deniedUnix) throw new Error("probe_servers_missing");
-	const trash = async (path: string) => renameSync(path, join(home, ".Trash", `${basename(path)}-${Date.now()}`));
+	const trash = async (path: string) => removeOwnedTemp(path);
 	let server: Awaited<ReturnType<typeof startInboxServer>> | undefined;
 	try {
 		await listen(allowedTcp, { host: "127.0.0.1", port: 0 });

@@ -124,23 +124,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const work = { id: "w", status: "running", statusReason: null, updatedAt: new Date(t0).toISOString(), createdAt: new Date(t0).toISOString() };
 		const cancel = { id: "c", seq: 2, kind: "cancel", delivery: "accepted", error: null, payload: { mode: "cooperative" },
 			createdAt: new Date(t0 + 1000).toISOString(), acceptedAt: new Date(t0 + 1000).toISOString() };
-		const judge = (children: { active: number; at: number } | null, now: number) => {
-			const live = { ...m.watch.newLive(t0), streaming: false, stoppedAt: t0 + 2000, children };
-			return m.watch.judge({ work, commands: [cancel], updates: [], live, now, ready: true, openDecisions: 0 } as never);
+		// Agent isolation todo 18: a quiet lifecycle read after the stop is the evidence; elapsed time is not.
+		const quiet = { quiet: true, at: t0 + 2000 };
+		const judge = (children: { active: number; at: number } | null, lifecycle: { quiet: boolean; at: number } | null = quiet) => {
+			const live = { ...m.watch.newLive(t0), streaming: false, stoppedAt: t0 + 2000, children, lifecycle };
+			return m.watch.judge({ work, commands: [cancel], updates: [], live, now: t0 + 86_400_000, ready: true, openDecisions: 0 } as never);
 		};
-		const late = t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs + 1;
-		strictEqual(judge(null, late).reason, "children_unknown", "unknown children never close");
-		strictEqual(judge(null, late).state, "unknown");
-		deepStrictEqual([judge({ active: 0, at: t0 }, late).state, judge({ active: 0, at: t0 }, late).reason], ["cancelled", "cancel_stopped"]);
-		deepStrictEqual([judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs - 1).state, judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs - 1).reason], ["unknown", "cancel_settling"]);
-		strictEqual(judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs).reason, "cancel_stopped");
-		strictEqual(judge({ active: 1, at: t0 }, late).reason, "children_running");
+		strictEqual(judge(null, null).reason, "children_unknown", "unknown children never close");
+		strictEqual(judge(null, null).state, "unknown");
+		deepStrictEqual([judge({ active: 0, at: t0 }).state, judge({ active: 0, at: t0 }).reason], ["cancelled", "cancel_stopped"]);
+		deepStrictEqual([judge({ active: 0, at: t0 }, null).state, judge({ active: 0, at: t0 }, null).reason], ["unknown", "cancel_unconfirmed"]);
+		strictEqual(judge({ active: 1, at: t0 }).reason, "children_running");
 	} },
 	{ name: "list-default-is-active-short-rows-and-unreported-is-narrow", run: (m) => withRouter(m, async (t) => {
 		const works = t.works(6);
 		const listing = await t.call("list", {});
 		deepStrictEqual(ids(listing.works).sort(), works.filter((_, i) => i % 2 === 1).sort(), "default lists unfinished works only");
-		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "status", "status_reason", "title", "updated_at"]);
+		// Improvement 349: a row also names the work's current model (null without a record).
+		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "model", "status", "status_reason", "title", "updated_at"]);
 		strictEqual((await t.call("list", { filter: "unreported" })).unreported_remaining, 0, "nothing remains under the page size");
 		const seq = t.store.listWorkCommands(works[1]!)[0]!.seq;
 		for (let i = 0; i < 23; i++) t.store.recordWorkUpdate(works[1]!, { sourceKey: `p${i}`, kind: "progress", commandSeq: seq, summary: `p${i}`, details: {} });

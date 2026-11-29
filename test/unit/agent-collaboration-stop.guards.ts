@@ -20,15 +20,10 @@ export interface Modules {
 }
 type World = ReturnType<typeof world>;
 
-async function trash(path: string): Promise<void> {
-	const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
-	const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-	expect(exit, stderr).toBe(0);
-}
-
 async function using(m: Modules, body: (w: World) => void | Promise<void>): Promise<void> {
 	const w = world(m.storage);
-	try { await body(w); } finally { w.close(); await trash(w.dir); }
+	// close() removes the world's folder (bug 469).
+	try { await body(w); } finally { w.close(); }
 }
 
 /** main asked A and A's result committed: A's reply to main is queued, the only collaboration input of main. */

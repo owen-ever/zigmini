@@ -1,0 +1,81 @@
+$ curl -s -i "http://127.0.0.1:<port>/api/work-status/models?id=9b11d7ae-4240-4e2a-a886-7059a765ea16"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 26 Nov 2026 16:23:19 GMT
+Content-Length: 548
+
+{"id":"9b11d7ae-4240-4e2a-a886-7059a765ea16","models":[{"provider":"anthropic","id":"claude-opus-5-5","thinkingLevel":"high","at":"2026-11-26T15:28:54.146Z","reason":"start"},{"provider":"openai","id":"gpt-6.2-astra","thinkingLevel":"high","at":"2026-11-26T15:43:54.146Z","reason":"fallback"},{"provider":"anthropic","id":"claude-opus-5-5","thinkingLevel":"high","at":"2026-11-26T15:58:54.146Z","reason":"fallback_revert"},{"provider":"anthropic","id":"claude-opus-5-5","thinkingLevel":"medium","at":"2026-11-26T16:08:54.146Z","reason":"changed"}]}
+
+$ curl -s -i "http://127.0.0.1:<port>/api/work-status/models?id=0c12cbb6-751f-4d32-9c85-326091b6d32f"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 26 Nov 2026 16:23:19 GMT
+Content-Length: 161
+
+{"id":"0c12cbb6-751f-4d32-9c85-326091b6d32f","models":[{"provider":"fake","id":"fake-1","thinkingLevel":"medium","at":"2026-11-26T16:18:57.526Z","reason":null}]}
+
+$ curl -s -i "http://127.0.0.1:<port>/api/work-status/models?id=fc8e798c-9d28-4226-b8e4-090b03eac398"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 26 Nov 2026 16:23:19 GMT
+Content-Length: 57
+
+{"id":"fc8e798c-9d28-4226-b8e4-090b03eac398","models":[]}
+
+$ curl -s -i "http://127.0.0.1:<port>/api/work-status/models?id=no-such-work"
+HTTP/1.1 404 Not Found
+Content-Type: application/json;charset=utf-8
+Date: Thu, 26 Nov 2026 16:23:19 GMT
+Content-Length: 26
+
+{"error":"work_not_found"}
+
+$ curl -s -i "http://127.0.0.1:<port>/api/work-status/models"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Date: Thu, 26 Nov 2026 16:23:19 GMT
+Content-Length: 23
+
+{"error":"id_required"}
+
+$ curl -s "http://127.0.0.1:<port>/api/work-status" | <slots: title, state, model>
+[
+ {
+  "title": "지금 진행 중인 작업",
+  "state": "waiting_input",
+  "model": {
+   "provider": "fake",
+   "id": "fake-1",
+   "thinkingLevel": "medium",
+   "at": "2026-11-26T16:18:57.526Z"
+  }
+ },
+ {
+  "title": "대체 모델을 거친 작업",
+  "state": "completed",
+  "model": {
+   "provider": "anthropic",
+   "id": "claude-opus-5-5",
+   "thinkingLevel": "medium",
+   "at": "2026-11-26T16:08:54.146Z"
+  }
+ },
+ {
+  "title": "Astra로 맡긴 작업",
+  "state": "completed",
+  "model": {
+   "provider": "openai",
+   "id": "gpt-6.2-astra",
+   "thinkingLevel": "xhigh",
+   "at": "2026-11-26T15:48:54.146Z"
+  }
+ },
+ {
+  "title": "기록 전에 시작한 작업",
+  "state": "completed",
+  "model": null
+ },
+ null,
+ null
+]
+

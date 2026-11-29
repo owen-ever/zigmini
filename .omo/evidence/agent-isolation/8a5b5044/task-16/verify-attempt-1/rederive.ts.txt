@@ -1,0 +1,21 @@
+import { createHash } from "node:crypto"; import { readFileSync, existsSync } from "node:fs"; import { join } from "node:path";
+const [wt, rev3] = process.argv.slice(2);
+const { applyPatch } = await import(join(wt, "src/engine/apply-patch.ts"));
+const m = JSON.parse(readFileSync(join(wt, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8"));
+const base = join(rev3, m.patchRoot);
+const overlay = new Map<string, string>();
+const read = (p: string) => overlay.get(p) ?? readFileSync(join(base, p), "utf8");
+const touched: Record<string, string[]> = {};
+for (const patch of m.patches) for (const [p, text] of applyPatch(readFileSync(join(wt, "host/omo-check/patches", patch), "utf8"), read)) { overlay.set(p, text); (touched[p] ??= []).push(patch.replace("omo-5.1.79-agent-isolation-", "")); }
+const h = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
+let patchedOk = 0, origOk = 0; const mism: string[] = [];
+for (const f of m.files) {
+  const rel = f.path.slice(m.patchRoot.length + 1);
+  const orig = existsSync(join(rev3, f.path)) ? h(readFileSync(join(rev3, f.path))) : "missing";
+  if (orig === f.originalSha256) origOk++; else mism.push(`orig ${rel}`);
+  const fin = overlay.has(rel) ? h(overlay.get(rel)!) : orig;
+  if (fin === f.patchedSha256) patchedOk++; else mism.push(`patched ${rel}`);
+}
+const unlisted = [...overlay.keys()].filter((p) => !m.files.some((f: { path: string }) => f.path === `${m.patchRoot}/${p}`));
+const t16files = Object.entries(touched).filter(([, ps]) => ps.includes("t16.patch")).map(([p, ps]) => `${p} <- ${ps.join(">")}`);
+console.log(JSON.stringify({ patches: m.patches.length, lastTwo: m.patches.slice(-2), files: m.files.length, origOk, patchedOk, mismatches: mism, unlisted, t16files }, null, 1));

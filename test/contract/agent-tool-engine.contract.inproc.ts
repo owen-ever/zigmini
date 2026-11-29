@@ -9,11 +9,12 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { PatchManifest } from "../../src/engine/install.ts";
-import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, ENGINE_SOURCE, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, engineSource, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { GUARDS, load } from "../unit/agent-isolation-t06.guards.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
@@ -433,7 +434,7 @@ describe("registered path: the shared candidate engine with the production bridg
 		expect(child.signalCode).toBe("SIGKILL");
 		expect(out).toContain("AGENT_TOOL_HOME_CHILD_TURN");
 		expect(out).not.toContain("AGENT_TOOL_HOME_CHILD_SURVIVED");
-		// And: its reaper stopped what the child owned and moved its root to the Trash.
+		// And: its reaper stopped what the child owned and removed its root.
 		const reaped = out.split("\n").find((line) => line.startsWith("AGENT_TOOL_FIXTURE_REAPED "));
 		expect(JSON.parse(reaped?.slice("AGENT_TOOL_FIXTURE_REAPED ".length) ?? "null")).toMatchObject({ roots: 1, trashed: 1 });
 		expect(readdirSync(tmpdir()).filter((name) => name.startsWith(fixtureRootPrefix(prefix)))).toEqual([]);
@@ -511,12 +512,12 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 	beforeAll(() => { scratch = realpathSync(mkdtempSync(join(tmpdir(), "t06-scratch-"))); });
 	afterAll(() => {
 		for (const file of locked) chmodSync(file, 0o644);
-		if (scratch) renameSync(scratch, join(homedir(), ".Trash", `${basename(scratch)}-${randomUUID()}`));
+		if (scratch) removeOwnedTemp(scratch);
 	});
 	/** An APFS clone (a plain copy elsewhere) of the E1 source inside this file's scratch folder; the installed engine is only read. */
 	function sourceCopy(name: string): string {
 		const dest = join(scratch, name);
-		const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", ENGINE_SOURCE, dest] : ["cp", "-R", ENGINE_SOURCE, dest]);
+		const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", engineSource(), dest] : ["cp", "-R", engineSource(), dest]);
 		if (copy.exitCode !== 0) throw new Error(`scratch_copy_failed:${copy.stderr.toString()}`);
 		return dest;
 	}

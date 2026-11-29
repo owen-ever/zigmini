@@ -1,0 +1,125 @@
+{
+ "task": "agent-isolation-review-20261114 todo 18 attempt 2 (work 8a5b5044)",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18",
+ "branch": "feat/agent-isolation-8a5b5044-w3-t18",
+ "head": "56046f7f0a265d12b1385d0743767d4b420b9905",
+ "todo18Committed": false,
+ "staged": 0,
+ "inputs": [
+  "verify-attempt-1.json (needs-fix)",
+  "operator q2 (\uac00): fix the todo-17 restore loop here",
+  "operator q1 (A): one Stop state; design task-18/arch-review-stop-turns.md"
+ ],
+ "candidateSource": {
+  "files": {
+   "docs/work-watcher-design.md": "155b91b6fe70ae460244c834bf03db6efcc765f20e7e3476b6c3bdb0a96a319c",
+   "host/omo-bridge/agent-aside.ts": "44996b59f948e27eb2607f54453cf63a7971de5ad28104509c0a4cbf4f9a370a",
+   "host/omo-bridge/agent-control.ts": "045b8aef65dab6aedc861e818c692767be4d81a440c3caff2802444f010328bf",
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "ebbab93ff1791fdc4e904bff1764fe1e79b25a0217dbc7db506661fef27adb70",
+   "src/housekeeping/reconcile/work.ts": "4df1d0d7cbf860b39b26f16aab12277624b46a65683ef8a00923be91d5e3253c",
+   "src/hub.ts": "660f5c0cb33713b5d6f34fcaab6707ee219c0623c581d2b852372b09d10b4e01",
+   "src/store.ts": "2d2b4f2cbbb425915b710b11a94b021bf0537fbfc853e1e9eaa968a6c014254d",
+   "src/work-watch.ts": "98020744fd5803c8c833018bb1a6a3fa7190ff268c73de949a549b0870a248a8",
+   "src/work.ts": "0252df0efc72d0e241c0accaa9c8eed4f196d22c783baf34f9e60d5b6ecb911b",
+   "test/contract/agent-collaboration-gaps-race.contract.test.ts": "53a807031a640ffab734fdfc3842504f9c29006364b936a950a3cf7fbe057660",
+   "test/contract/agent-collaboration-stop.contract.test.ts": "b647e3600e7f1184621cfe15b1d1402bc1f265a7a4e880814d17ce7b300b7cd3",
+   "test/contract/agent-goal-wake-hub.contract.test.ts": "2b908920739abada14e20b89dc43b8ce43119debd90f120707d011c01c8f4f46",
+   "test/contract/housekeeping.contract.test.ts": "9a3004c49a4f660d3b4f8be5af9e7974a6dca6bc072052916413c1122da3ade9",
+   "test/fixtures/agent-isolation-candidate.manifest.json": "e98e235acb294e428363d1a935739910499fce27ce6c100b8bb098324a73af68",
+   "test/unit/agent-isolation-t17.guards.ts": "25fb894eccfb6cb99da36693ae32e1fd451e1aa9e07af516ac7c6a2e2ee4a1f7",
+   "test/unit/reconcile-stall.guards.ts": "8fe84f1fb564f971e5ed9107b33a4a439e0c881a169c5312abc0b23e8b9a5356",
+   "test/unit/reconcile-work.guards.ts": "86f9f81f8bf4466f3af9680f2ccda7947d7f2ccf7d0a44c9d04a155a9d72b46f",
+   "test/unit/reconcile-work.test.ts": "528d2ff0b2793ed808dfd06bfb28d5e108482884760c5b8e385362bd5b9e0366",
+   "test/unit/rotation-hold.guards.ts": "6281edeed33dbef2fa19245796966e66e61e01d9600eea0db3a2b6f437453a8b",
+   "test/unit/settings-text.guards.ts": "f9afaccf54ff13646f470cf94068bb5d05e82bad2726eb6f610e8a466c86f1ff",
+   "test/unit/work-bounds.guards.ts": "1c5ef4717a63adb53442a0d22ea00771779cb80370b2ac94031d1d26d4eb002d",
+   "test/unit/work-watch.test.ts": "5fcc4c291199f3102b7430b042e5dfefe9ffc7f477a205b55479488541a808e9",
+   "test/unit/work.test.ts": "74e0d8c4e927ba53f3a4aba4cf29717cd19c831d83b422e26bd094b1c8495e86",
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch": "038619dd0fda6284358d74667b6f31f3d45dcd2bc5e0b292614b85cfc87cc156",
+   "src/engine/owned-execution.ts": "917745dccff1fc7d4efff252e418d5da4d544ef08070ef8673e2f2e4eaf976a9",
+   "test/contract/agent-stop-evidence.contract.test.ts": "c3c1b20d8af302f30bcb3c5b3838555721321efbc516d0bf9ab91a0445a91ffe",
+   "test/contract/work-stop-evidence.contract.test.ts": "d9041ec0bc56e433b93e9c3ecc78c7d5168ce1b7d510b1267079778a7a49809a",
+   "test/fixtures/t18-failing-source.ts": "e30ec01704c041344a51b95b73edfc3947cff7a92753564dbaa967b3f4ceda99",
+   "test/fixtures/work-stop-model.ts": "adfe632c7eb3e586c083ab65e21f5351cfa4d40f60b7d9c5cb132567dc3b20c2",
+   "test/mutation/agent-isolation-t18.test.ts": "83acc0328aefdecb5f5ec70d277e3a3b2c2039eb2b6a0828aa7453945fde0005",
+   "test/unit/agent-isolation-t18.guards.ts": "8bff9ef53d6ee6cd60d8e67f0607caa02b392d7e789bcaf4c446414a25c92823",
+   "test/unit/agent-isolation-t18.test.ts": "afffebe893ba7d4dc6b91aabb717dee56c7bd6f05a33207d533187fe6b097495"
+  },
+  "t17PatchSha256": "ebbab93ff1791fdc4e904bff1764fe1e79b25a0217dbc7db506661fef27adb70",
+  "t18PatchSha256": "038619dd0fda6284358d74667b6f31f3d45dcd2bc5e0b292614b85cfc87cc156",
+  "candidateManifestSha256": "e98e235acb294e428363d1a935739910499fce27ce6c100b8bb098324a73af68"
+ },
+ "rederive": {
+  "manifestSha256": "e98e235acb294e428363d1a935739910499fce27ce6c100b8bb098324a73af68",
+  "patches": 14,
+  "files": 78,
+  "originalMatch": 78,
+  "patchedMatch": 78,
+  "mismatches": []
+ },
+ "fixes": {
+  "F-ABORT": {
+   "change": "Q-11 (cancel race, steer) and F2-2 assert the stop's effect (one engine-taken stop on the run's session and no other, one agent_end aborted, receipt failed [] for a session Stop, the single terminal transition); steer: no stop and no aborted turn",
+   "defectFoundOnTheWay": "an agent owner Stop sent two stops to the same run (session Stop + run Stop); fixed in src/hub.ts",
+   "result": "rev-7 6/0, candidate 6/0"
+  },
+  "F-D1": {
+   "failFirst": "housekeeping-guards 81/2 on the unfixed tree (lost cancel over paused + live shell closed cancelled)",
+   "fix": "state read carries ownedQuiet; a cancel whose read shows live owned execution is kept (owned_running); D1 closes from an idle read only when quiet",
+   "result": "guards pass; router D1 wiring guard in t18 suite"
+  },
+  "F-RESTORE (q2)": {
+   "failFirst": "20 s unbound: 10.32 claims/s (413 firing events); T17-H/A restore x10: 2 pass / 8 fail",
+   "fix": "t17 patch: a deferring pass records deferredUntil; the pending-folder watch skips passes while it is set; the armed retry still runs; onAgentAuthorityChange re-plans a deferred session at once (the bind)",
+   "after": "0.05 claims/s (2 events in 20 s), 1 wake after the bind; x10: 10/0, 6.5-7.7 s each"
+  },
+  "q1 one Stop state": {
+   "attacks": {
+    "exit notice wakes a turn after an owner Stop": {
+     "before": "pre-tree: lifecycle done, B started a turn by itself (turnsBeforeOwner 1)",
+     "after": "lifecycle paused, 0 turns before the owner, 1 turn after"
+    },
+    "peer request runs after an owner Stop": {
+     "before": "C's request completed, B ran a turn, C told nothing",
+     "after": "queued, told once (target_owner_stopped), 0 prompts to B; after the owner: [owner, collaboration], completed once"
+    },
+    "work Stop holds main's next instruct as a notice": {
+     "before": "pre-tree: instruct accepted, never reached the model",
+     "after": "instruct reached the model and ran"
+    }
+   },
+   "engine": "stopOwnedExecution stamps the hold for every session; held registered agents refuse non-interactive input (agent_session_stopped)",
+   "gateway": "Hub agent.owner_stop marker (owner_input_revision), idle Stop included (+ session Stop); queue gate + one requester notice; resume_session release right before the owner's own input (human receipt, written after the Stop; owner native commands included); WorkRouter release before main's own instruct after an interrupt cancel"
+  }
+ },
+ "gates": {
+  "tsc": "exit 0",
+  "callPathUnits": "127 files 2505 pass / 0 fail; one between-tests error in engine-5151-thinking-scope (cache path must be named zgw-contract-engine); rerun through a cache alias 5/0",
+  "callPathContracts": "64 files: batch A 30 files 106/3 (agent-code-tools T10 x3: missing t10 probe extension, same on the verifier's PRE tree); batch B 29 files 87/4 (diagrams x2 need ZGW_OMO_BIN on the shipped build; policy-gate + registry need the shipped build) -> reruns: diagrams on rev-7 18/0, policy-gate + registry on rev-7 2/0; timing-sensitive alone: reopened-rotation 2/0, update-restart-continuity 2/0, work-routing 13/0",
+  "targeted": "agent-stop-evidence 2/2, work-stop-evidence 6/6 (incl. later instruct), F2-2 + gaps-race rev-7 6/0 and candidate 6/0, agent-goal-wake-hub 2/2 (T17-A per decision, F7), T17-H/A restore x10 10/0",
+  "planQA": "fresh clone: work-watch, work, agent-collaboration-stop 169/0",
+  "knownFailures": "6 files 11 pass / 19 fail, the same 19 names as the verifier's reference (0 new, 0 gone)",
+  "mutation": {
+   "t18": "seed 1284460307 176/176, 4 equivalent with reasons",
+   "t17": "seed 917654099 30/30",
+   "reconcileWork": "seed 395806128 182/182",
+   "sentinels": "8 of 10 new cases (80 %), 2 reach the wiring"
+  },
+  "manifest": "14 patches, 78 files, original 78/78, patched 78/78, 0 mismatches; shipped manifest and compat.json equal dev and HEAD",
+  "scan": "see scan"
+ },
+ "residualRisks": [
+  "after the release, a command watch's pending exit-notice delivery runs a short turn just before the owner's input (observed in the work probe); no notice wakes a turn while the Stop stands",
+  "a recovery replay without a human receipt cannot lift an agent's Stop and is refused by a held registered agent; the owner's next message lifts it",
+  "Hub queue gate, requester notice and prompt lift call are covered by real-Hub contracts, not by mutation (need the collaboration lifecycle)",
+  "agent-tool-provider-process contract was intermittent earlier (pre-existing); passed in this sweep"
+ ],
+ "cleanup": "see cleanup.md",
+ "scan": {
+  "command": "zigmini scan <worktree> --scope tracked, temp index of every tracked and untracked file (git add -A)",
+  "exit": 0,
+  "listed": 14336,
+  "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"error\":null,\"probe\":{\"reason\":\"answered\",\"status\":200,\"code\":null,\"startMs\":62.5,\"connectMs\":2.6,\"responseMs\":3.4,\"elapsedMs\":3.9},\"allowedRepo\":0,\"hashes\":16}",
+  "stagedInRealIndex": 0
+ }
+}

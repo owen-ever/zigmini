@@ -4,15 +4,15 @@
  * The fixture starts this process before it makes anything and keeps its stdin open. It names each temp root it owns
  * ("root <absolute path>") and writes "released" once its own teardown has run. When stdin closes without "released" (the
  * fixture's process died: killed by the kernel at an access to the operator's home, or by a crash), this process stops every
- * process a contract root owns (test/fixtures/owned-processes.py --stop) and moves each root to the Trash, then prints one
+ * process a contract root owns (test/fixtures/owned-processes.py --stop) and removes each root (test/fixtures/owned-temp.ts, bug 450), then prints one
  * receipt line. It only ever touches roots of the fixture's own kinds directly under the temp folder.
  */
-import { randomUUID } from "node:crypto";
-import { existsSync, realpathSync, renameSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
-/** A root this reaper may stop and move: a contract root or an attachment world root directly under `tmp`. */
+/** A root this reaper may stop and remove: a contract root or an attachment world root directly under `tmp`. */
 export function reapable(root: string, tmp: string): boolean {
 	const name = root.startsWith(`${tmp}/`) ? root.slice(tmp.length + 1) : "";
 	return !name.includes("/") && (name.startsWith("zgw-contract-") || name.startsWith("attachment-api-"));
@@ -36,7 +36,7 @@ if (import.meta.main) {
 				if (stopped.exitCode !== 0) throw new Error(`fixture_reaper_stop_failed:${stopped.stderr.toString().trim()}`);
 				processes += (JSON.parse(stopped.stdout.toString()) as { stopped: number[] }).stopped.length;
 			}
-			renameSync(root, join(homedir(), ".Trash", `${basename(root)}-${randomUUID()}`));
+			removeOwnedTemp(root);
 			trashed++;
 		}
 		console.log("AGENT_TOOL_FIXTURE_REAPED", JSON.stringify({ roots: roots.length, processes, trashed }));

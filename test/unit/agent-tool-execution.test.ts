@@ -2,12 +2,13 @@ import { afterAll, expect, test } from "bun:test";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
 import { GUARD_TEMPS, GUARDS } from "./agent-tool-execution.guards.ts";
 import { ENGINE_GUARDS as T07_ENGINE_GUARDS, FIXTURE_GUARDS as T07_FIXTURE_GUARDS, GUARD_TEMPS as T07_TEMPS, GUARDS as T07_GUARDS, load as loadT07 } from "./agent-isolation-t07.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 let t07: ReturnType<typeof loadT07> | undefined;
 
-afterAll(async () => {
-	for (const dir of [...GUARD_TEMPS.splice(0), ...T07_TEMPS.splice(0)]) await execution.moveToTrash(dir);
+afterAll(() => {
+	for (const dir of [...GUARD_TEMPS.splice(0), ...T07_TEMPS.splice(0)]) removeOwnedTemp(dir);
 });
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(execution));

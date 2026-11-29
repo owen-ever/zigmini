@@ -26,4 +26,8 @@ val WorkStatusUiStrings: Map<String, Pair<String, String>> = mapOf(
     "ws.copyId" to ("Copy ID" to "ID 복사"),
     "ws.copyWorkId" to ("Copy work ID" to "작업 ID 복사"),
     "ws.workId" to ("Work ID" to "작업 ID"),
+    "ws.assignedModel" to ("Assigned model" to "맡긴 모델"),
+    "ws.modelNow" to ("now {model}" to "지금 {model}"),
+    "ws.modelSub" to ("sub {models}" to "하위 {models}"),
+    "ws.noModelRecord" to ("No record" to "기록 없음"),
 )

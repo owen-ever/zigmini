@@ -1,9 +1,10 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type * as Fixture from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 6 (the real registered-path failure fixture). The fixture module is a
@@ -41,14 +42,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 async function scratch<T>(label: string, run: (dir: string) => T | Promise<T>): Promise<T> {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), `t06-guard-${label}-`)));
 	try { return await run(dir); }
-	finally { renameSync(dir, join(homedir(), ".Trash", `${basename(dir)}-${randomUUID()}`)); }
+	finally { removeOwnedTemp(dir); }
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "t06 clone: a candidate patch missing from the patch folder is refused before any copy", run: ({ fixture }) => scratch("patch", (dir) => {
 		const patches = join(dir, "patches");
 		mkdirSync(patches);
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, patches), { message: `candidate_patch_missing:${T02_PATCH}` });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource(), patches), { message: `candidate_patch_missing:${T02_PATCH}` });
 		strictEqual(existsSync(join(dir, "engine")), false);
 	}) },
 	{ name: "t06 clone: a source whose baseline hash differs is refused before any copy", run: ({ fixture }) => scratch("hash", (dir) => {
@@ -59,13 +60,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error", run: ({ fixture }) => scratch("copy", (dir) => {
 		writeFileSync(join(dir, "engine"), "occupied");
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE), { message: /^engine_clone_failed:/ });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource()), { message: /^engine_clone_failed:/ });
 	}) },
 	{ name: "t06 clone: a candidate patch the baseline already carries is refused before any copy", run: ({ fixture }) => scratch("in-base", (dir) => {
 		const manifest = join(dir, "candidate.json");
 		writeFileSync(manifest, JSON.stringify({ schema: 1, revision: 9, patchRoot: "node_modules", patches: ["omo-5.1.79-rpc-port.patch"],
 			files: [{ path: "node_modules/@code-yeongyu/senpi/dist/main.js", originalSha256: "0".repeat(64), patchedSha256: "1".repeat(64) }] }));
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.79-rpc-port.patch" });
+		throws(() => fixture.buildEngineClone(dir, fixture.engineSource(), undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.79-rpc-port.patch" });
 		strictEqual(existsSync(join(dir, "engine")), false);
 	}) },
 	{ name: "t06 capability: an engine without the managed binding capability is refused by name", run: ({ fixture }) => {
@@ -106,9 +107,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(process.cwd(), cwd);
 		strictEqual(globalThis.fetch, realFetch);
 	}) },
-	{ name: "t06 home guard: the kernel kills a process at a read or write of the home's files and keeps the worktree, Trash, the read-only engine source, the ancestor listings and ps", run: ({ fixturePath }) => scratch("profile", async (dir) => {
+	{ name: "t06 home guard: the kernel kills a process at a read or write of the home's files, the Trash and every other home folder included, and keeps only the worktree, the Bun folders, the read-only engine source, the ancestor listings and ps", run: ({ fixture, fixturePath }) => scratch("profile", async (dir) => {
 		const home = join(dir, "home"), repo = join(home, "Developer", "repo"), source = join(home, ".zigmini", "omo", "E1"), tmp = join(dir, "tmp");
-		for (const folder of [repo, source, join(home, ".Trash"), tmp]) mkdirSync(folder, { recursive: true });
+		for (const folder of [repo, source, join(home, "Documents"), tmp]) mkdirSync(folder, { recursive: true });
+		// Bug 450: the only writable home folders are the worktree and Bun's own; no Trash or other home folder is an exception.
+		deepStrictEqual(fixture.homeGuardSpec(home, repo, [source]).readWrite, [repo, join(home, ".bun"), join(home, "Library/Caches/bun")]);
 		for (const [path, text] of [[join(home, ".zigmini", "secret.txt"), "s"], [join(repo, "file.txt"), "r"], [join(source, "package.json"), "{}"], [join(tmp, "plain.txt"), "p"]]) writeFileSync(path!, text!);
 		// Each run is a child process: a sandbox can never be removed from the process that applied it, and a refused access kills it.
 		const run = async (ops: readonly string[]) => {
@@ -118,13 +121,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await child.exited;
 			return { done: out.includes("PROFILE_CHILD_DONE"), applied: out.includes("PROFILE_CHILD_APPLIED"), signal: child.signalCode, code: child.exitCode, err };
 		};
-		const allowed = await run(["homeList", "repoRead", "repoWrite", "sourceRead", "trashWrite", "otherTmp", "ps"]);
+		const allowed = await run(["homeList", "repoRead", "repoWrite", "sourceRead", "otherTmp", "ps"]);
 		deepStrictEqual({ done: allowed.done, code: allowed.code }, { done: true, code: 0 }, allowed.err);
-		for (const op of ["homeFile", "homeWrite", "zigminiList", "sourceWrite"]) {
+		for (const op of ["homeFile", "homeWrite", "homeFolderWrite", "zigminiList", "sourceWrite"]) {
 			deepStrictEqual({ op, ...(({ applied, done, signal }) => ({ applied, done, signal }))(await run([op])) }, { op, applied: true, done: false, signal: "SIGKILL" });
 		}
 		strictEqual(readFileSync(join(source, "package.json"), "utf8"), "{}");
 		strictEqual(existsSync(join(home, "new.txt")), false);
+		strictEqual(existsSync(join(home, "Documents", "t.txt")), false);
 	}) },
 	{ name: "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing", run: ({ reaperPath }) => scratch("reaper", async () => {
 		const tmp = realpathSync(tmpdir());
@@ -151,7 +155,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([existsSync(root), existsSync(world), existsSync(foreign), sleeper.signalCode !== null], [false, false, true, true]);
 		} finally {
 			sleeper.kill("SIGKILL");
-			for (const left of [root, world, foreign]) if (existsSync(left)) renameSync(left, join(homedir(), ".Trash", `${basename(left)}-${randomUUID()}`));
+			for (const left of [root, world, foreign]) if (existsSync(left)) removeOwnedTemp(left);
 		}
 	}) },
 	{ name: "t06 publication release: the real attachment service holds its final release at the barrier; a crash there releases nothing and frees the read, a revoke that lands while held wins", run: ({ fixture }) => scratch("release", async () => {
@@ -216,7 +220,7 @@ const access = {
 	repoWrite: () => fs.writeFileSync(c.repo + "/out.txt", "x"),
 	sourceRead: () => fs.readFileSync(c.source + "/package.json"),
 	sourceWrite: () => fs.writeFileSync(c.source + "/package.json", "x"),
-	trashWrite: () => fs.writeFileSync(c.home + "/.Trash/t.txt", "x"),
+	homeFolderWrite: () => fs.writeFileSync(c.home + "/Documents/t.txt", "x"),
 	otherTmp: () => fs.readdirSync(require("node:os").tmpdir()),
 	ps: () => { if (Bun.spawnSync(["/bin/ps", "-p", String(process.pid)]).exitCode !== 0) throw new Error("ps_refused"); },
 };

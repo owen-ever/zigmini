@@ -50,6 +50,42 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Improvement 349: a work's model as the gateway recorded it from the engine; null when malformed. */
+function parseModel(value) {
+	if (!record(value)) return null;
+	const { provider, id, thinkingLevel, at } = value;
+	if (typeof provider !== "string" || !provider || typeof id !== "string" || !id || typeof at !== "string") return null;
+	return { provider, id, thinkingLevel: typeof thinkingLevel === "string" && thinkingLevel ? thinkingLevel : null, at };
+}
+
+/** Work 3b1ff69b: the models of a work's running sub-tasks; malformed entries are dropped, none is null. */
+function parseChildModels(value) {
+	if (!Array.isArray(value)) return null;
+	const models = value.filter((entry) => record(entry) && typeof entry.provider === "string" && entry.provider &&
+		typeof entry.id === "string" && entry.id && Number.isInteger(entry.count) && entry.count >= 1)
+		.map(({ provider, id, count }) => ({ provider, id, count }));
+	return models.length > 0 ? models : null;
+}
+
+/** A model's id and thinking level, or "no record" for a work the gateway has no model for. */
+export function modelLabel(model) {
+	if (!model) return t("workstatus.model.none");
+	return model.thinkingLevel ? `${model.id} · ${model.thinkingLevel}` : model.id;
+}
+
+/**
+ * Work 3b1ff69b: what a work card adds after its assigned model, or null: the model its session runs on now when that
+ * changed, and the models of its running sub-tasks ("×N" when N of them run on one).
+ */
+export function modelExtra(item) {
+	const parts = [];
+	if (item.currentModel) parts.push(t("workstatus.model.now", { model: modelLabel(item.currentModel) }));
+	if (item.childModels) {
+		parts.push(t("workstatus.model.children", { models: item.childModels.map(({ id, count }) => (count > 1 ? `${id} ×${count}` : id)).join(", ") }));
+	}
+	return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 function parseItem(value) {
 	if (!record(value)) return null;
 	const { kind, id, conv, title, state, updatedAt } = value;
@@ -60,6 +96,12 @@ function parseItem(value) {
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
 	const item = { kind, id, conv, title, state, updatedAt, reported };
 	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
+	const model = parseModel(value.model);
+	if (model) item.model = model;
+	const currentModel = parseModel(value.currentModel);
+	if (currentModel) item.currentModel = currentModel;
+	const childModels = parseChildModels(value.childModels);
+	if (childModels) item.childModels = childModels;
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -154,6 +196,9 @@ export function workStatusView(status, conversationTitles, now) {
 		finished: FINISHED.has(item.state),
 		reported: item.reported ?? 0,
 		note: item.note ?? null,
+		model: item.model ?? null,
+		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
+		modelExtra: item.kind === "work" ? modelExtra(item) : null,
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -203,7 +248,7 @@ export function captionText(view) {
 // ---- The hub diagram: one fixed drawing as wide as the sidebar region, so nothing is ever placed outside it. ----
 
 /** SVG units; 1 unit = 1px at the 512px sidebar. Six slots sit in three fixed rows, left and right of the Zig hub. */
-export const GRAPH = { width: 488, height: 400, chipW: 148, chipH: 92, rowGap: 120, top: 60, hubR: 62 };
+export const GRAPH = { width: 488, height: 412, chipW: 148, chipH: 104, rowGap: 120, top: 60, hubR: 62 };
 /** One shot every SHOT_PERIOD_S per running card; several running cards take turns inside one period. */
 export const SHOT_PERIOD_S = 2.4;
 /** The fraction of a period a shot spends travelling; the rest is the hit ripple and a pause. */
@@ -235,6 +280,20 @@ export function fitLabel(text, units) {
 		out += ch;
 	}
 	return out;
+}
+
+/**
+ * Bug 465: a card's state line (600 10px monospace, 0.04em spacing: 6.4px a Latin glyph, about 9px a Hangul one) starts 20px
+ * into the 148px card and has 120px before its right bracket, 10.8 units at 10px. A longer state is drawn smaller, down to
+ * 8px, so its whole wording stays on the card; only beyond that is it shortened, and the card's detail then shows it in full.
+ */
+export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });
+export function fitStateLine(text) {
+	const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);
+	if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };
+	const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;
+	if (size >= STATE_LINE.minSize) return { text, size, full: true };
+	return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth("…")), size: STATE_LINE.minSize, full: false };
 }
 
 /** Breaks [text] into at most [maxLines] lines about [units] wide; the last line is shortened with an ellipsis. */
@@ -284,6 +343,7 @@ export function graphLayout(view) {
 			...box,
 			empty: false,
 			lines: fitLines(row.title, 10.4, 2),
+			stateLine: fitStateLine(row.stateLabel),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
 			target: { x: ex, y: ey },
@@ -359,12 +419,27 @@ function shotNodes(shot) {
 
 /**
  * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
- * watcher's reason line under it when there is one.
+ * watcher's reason line and, for a work, its full model line under it.
  */
-function showTip(tip, region, g, title, note) {
+function showTip(tip, region, g, node) {
 	if (!tip || !region) return;
-	tip.replaceChildren(document.createTextNode(title));
-	if (note) tip.append(el("span", "ws-tip-note", note));
+	tip.replaceChildren(document.createTextNode(node.title));
+	if (node.stateLine && !node.stateLine.full) tip.append(el("span", "ws-tip-note", node.stateLabel));
+	if (node.note) tip.append(el("span", "ws-tip-note", node.note));
+	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.assigned", { model: modelLine(node) })));
+	tip.dataset.key = node.key;
+	placeTip(tip, region, g);
+}
+
+/** A work row's whole model line: the assigned model, then what modelExtra adds. */
+export function modelLine(row) {
+	return row.modelExtra ? `${row.modelText} · ${row.modelExtra}` : row.modelText;
+}
+
+/** The card's model lines are monospace at 9px (measured about 5.4px a glyph): 24 glyphs fit its 130px, 0.58 units each. */
+const MODEL_LINE_UNITS = 13.92;
+
+function placeTip(tip, region, g) {
 	tip.hidden = false;
 	const box = g.getBoundingClientRect();
 	const area = region.getBoundingClientRect();
@@ -511,7 +586,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}`;
 		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
@@ -521,11 +596,17 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
 		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
-		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
-		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title, node.note));
+		const stateSize = node.stateLine.size === STATE_LINE.size ? {} : { style: `font-size:${node.stateLine.size}px` };
+		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state", ...stateSize }, node.stateLine.text));
+		// Improvement 349, work 3b1ff69b: the model the work was assigned with, so works started on different models read
+		// apart at a glance; a second line, only when there is one, names the session's changed model and running sub-tasks.
+		const extra = node.modelExtra;
+		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 75 : 79), class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
+		if (extra) g.append(svg("text", { x: node.x + 9, y: node.y + 86, class: "ws-node-model ws-node-model-extra" }, fitLabel(extra, MODEL_LINE_UNITS)));
+		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node));
 		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node.title, node.note));
+		g.addEventListener("focus", () => showTip(tip, region, g, node));
 		g.addEventListener("blur", () => hideTip(tip));
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
@@ -579,7 +660,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? t("workstatus.queued.badge", { count: view.queued }) : "";
 	more.title = view.queued > 0 ? t("workstatus.queued.title", { count: view.queued }) : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.assigned", { model: modelLine(row) })}` : ""}`)));
 	if (view.queued > 0) list.append(el("li", "", t("workstatus.queued.item", { count: view.queued })));
 	return signatures;
 }

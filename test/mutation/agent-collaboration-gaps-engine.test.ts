@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSyn
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const CONTRACT = "test/contract/agent-collaboration-gaps-engine.contract.test.ts";
 const NEW_CASES = 7;
@@ -79,8 +80,6 @@ test("source mutation guards reject engine gap regressions in the real engine co
 		console.log("GAPS_MUTATION_RESULT", JSON.stringify({ seed, controls: 1, mutants: selected.length, kills: results.length, survivors: 0, watchers, newCases: NEW_CASES }));
 	} finally {
 		console.log("GAPS_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 290000);

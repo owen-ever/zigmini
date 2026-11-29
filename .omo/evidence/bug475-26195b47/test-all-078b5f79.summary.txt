@@ -1,0 +1,58 @@
+# test:all on 078b5f7943396e31f2a38da6386f73cb0c3b4afc (bug 475 final test)
+
+Command: clean env -i, bun run heavy test -- bun run test:all (no ZIGMINI_HOME/ZGW_HOME, default security baseline lookup)
+
+Result lines:
+
+ 5761 pass
+ 0 fail
+Ran 5761 tests across 354 files. [321.65s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [4.00s]
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.21s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [706.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [186.20s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.93s]
+TEST_SPLIT result shared=354 alone=5 failed=none
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.86s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [9.25s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.19s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [9.75s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [8.55s]
+ 324 pass
+ 0 fail
+Ran 325 tests across 109 files. [1927.43s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [22.81s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [26.82s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [78.77s]
+TEST_SPLIT result shared=109 alone=3 failed=none
+EXIT 0
+
+Production home check: files changed under ~/.zigmini during the run were cache/node-compile-cache (written by the production engine
+processes of ~/.zigmini/omo/5.1.79-zgw.6, lsof), data and logs (production gateway), git-guard/state and heavy-slots; the tests used
+isolated homes and the contract engine under TMPDIR. The full raw log stays outside Git (fixture output trips the secret scanner).

@@ -5,13 +5,13 @@ import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
 import type { RepositoryScanResult, ScanReport } from "../../src/cli/scan.ts";
 import { hashTerm } from "../../src/security/terms.ts";
-import { harness, options } from "./security-scan-cli.guards.ts";
+import { harness, options, revised, TRACE } from "./security-scan-cli.guards.ts";
 
 interface Modules { readonly scan: typeof import("../../src/cli/scan.ts") }
 const TERM = ["zorb", "lax"].join("");
 const HOME = ["", "Users", "fixture"].join("/");
 const COMPLETE: ScanReport = { status: "complete", didScan: true, source: "baseline", revision: 7,
-	freshness: "unchecked_offline", counts: { total: 2 }, error: null };
+	freshness: "unchecked_offline", counts: { total: 2 }, error: null, probe: null };
 
 export function reportResult(): RepositoryScanResult {
 	return { findings: [
@@ -114,7 +114,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 			const result = { ...reportResult(), findings: code === 0 ? [] : reportResult().findings,
 				counts: { total: code === 0 ? 0 : 2 } };
 			const actual = await scan.runScan(options(scan, ["--json"]), { ...h.deps,
-				revision: async () => code === 3 ? "stale" : "verified",
+				revision: async () => revised(code === 3 ? "stale" : "verified"),
 				scan: async () => { if (code === 2) throw new scan.ScanError("read_failed"); return result; },
 				report: (report, input, found) => { rendered.push(scan.renderScanReport(report, input, found)); },
 			});
@@ -123,7 +123,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(summary, { type: "summary", status: code === 3 ? "not_scanned" : code === 2 ? "incomplete" : "complete",
 				didScan: code !== 3, source: "baseline", revision: 7, freshness: code === 3 ? "stale" : "verified",
 				counts: code >= 2 ? null : { total: result.counts.total, byRule: code === 0 ? {} : { "private-list": 2 } },
-				error: code === 3 ? "baseline_stale" : code === 2 ? "read_failed" : null,
+				error: code === 3 ? "baseline_stale" : code === 2 ? "read_failed" : null, probe: TRACE,
 				allowedRepo: code >= 2 ? null : 3, hashes: code >= 2 ? null : "absent" });
 		}
 	} },
@@ -134,7 +134,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 			report: (report, input, result) => { rendered.push(scan.renderScanReport(report, input, result)); },
 		}), 3);
 		deepStrictEqual(JSON.parse(rendered[0] ?? ""), { type: "summary", status: "not_scanned", didScan: false,
-			source: null, revision: null, freshness: null, counts: null, error: "baseline_missing", allowedRepo: null, hashes: null });
+			source: null, revision: null, freshness: null, counts: null, error: "baseline_missing", probe: null, allowedRepo: null, hashes: null });
 		strictEqual(h.errors.length, 1);
 	} },
 	{ name: "out-exclusive-create-keeps-existing-files-and-symlink-targets", run: async ({ scan }) => {
@@ -174,7 +174,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(scan), rendered: string[] = [];
 		strictEqual(await scan.runScan(options(scan, ["--quiet"]), { ...h.deps,
 			baseline: () => { h.deps.err("fixture_warning\n"); return { source: "legacy-list", revision: null }; },
-			revision: async () => "unchecked_offline",
+			revision: async () => revised("unchecked_offline"),
 			scan: async () => { throw new scan.ScanError("read_failed"); },
 			report: (report, input, result) => { rendered.push(scan.renderScanReport(report, input, result)); },
 		}), 2);

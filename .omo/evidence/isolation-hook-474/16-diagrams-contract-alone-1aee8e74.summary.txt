@@ -1,0 +1,25 @@
+# test/contract/diagrams.contract.test.ts alone after the final test:all (its one contract failure was the bug 456 ECONNRESET on /api/commands).
+# Two first alone runs (on 1aee8e74 and on origin/dev 3941939d) were invalid: they ran without ZGW_OMO_BIN, so the fixture stopped at
+# diagram_delivery_requires_explicit_immutable_pinned_engine (test/fixtures/diagram-server.ts:17) on both trees alike.
+# Valid run: f98cdea8 (1aee8e74 plus docs-only origin/dev 3941939d), ZGW_OMO_BIN = the contract engine test-split.ts uses (scripts/test-split.ts:176).
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > flow keeps exact unfinished and complete source on web and paired app [485.04ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > branching keeps exact unfinished and complete source on web and paired app [57.86ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > malformed keeps exact unfinished and complete source on web and paired app [47.04ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > unfinished keeps exact unfinished and complete source on web and paired app [123.80ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > unsupported keeps exact unfinished and complete source on web and paired app [120.22ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > cyclic keeps exact unfinished and complete source on web and paired app [253.15ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > hostile keeps exact unfinished and complete source on web and paired app [369.64ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > mixed keeps exact unfinished and complete source on web and paired app [390.87ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > unregistered app cannot read status, history websocket or local mixed image [2.44ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > history and fresh web/app connections preserve all source before and after gateway restart [460.23ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > paired app references retain canonical diagram source in native input and history [98.74ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > unrelated conversation reference is denied before reaching the provider [1.21ms]
+(pass) controlled diagrams through real native, bridge, gateway and authenticated clients > separate live gateway has no delivered source and rejects the first gateway device [11913.96ms]
+(pass) reusable QA entrypoint announces loopback controls and cleans its native children on SIGTERM [7405.79ms]
+(pass) diagram delivery source guard: canonical diagram source is unchanged in references [27.65ms]
+(pass) diagram delivery source guard: unrelated diagram reference is denied [14.91ms]
+(pass) diagram delivery source guard: nonmessage diagram event cannot become a reference [8.86ms]
+(pass) diagram delivery source guard: diagram user source retains its original role [9.26ms]
+ 18 pass
+ 0 fail
+EXIT 0

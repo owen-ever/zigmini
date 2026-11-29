@@ -31,6 +31,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// F3 F-1: the child-task read at every bind.
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
+	// Bug 475: the command a quiet work answers, and a human wait over live child or background work.
+	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !isMergeNotice(c.payload)).at(-1);", lines: 3 },
+	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
+	{ file: "src/work.ts", anchor: "function liveWaits(" },
 ];
 
 const CREATED = "2026-11-04T01:00:00.000Z";
@@ -46,7 +50,7 @@ type Patch = Omit<Partial<ReconcileEvidence>, "latest"> & { latest?: Partial<Lat
 function evidence(patch: Patch = {}): ReconcileEvidence {
 	const { latest, ...rest } = patch;
 	return {
-		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: AFTER },
+		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: AFTER },
 		lifecycle: null, children: 0, openDecisions: 0, inFlight: false, blockedBy: null, ...rest,
 		latest: latest === null ? null : { id: "cmd-17", seq: 17, kind: "instruct", delivery: "unknown", error: null, createdAt: CREATED, acceptedAt: null,
 			admissionFailed: false, inSession: false, reported: false, ...latest },
@@ -74,7 +78,9 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 	const main = join(dir, "main.jsonl");
 	store.setThread("main", main);
 	// taskList: the `omo.task.list` answer (a value, a thrown Error, or a promise); durable: open_session names the durable id.
-	const world = { streaming: false, openError: null as Error | null, taskList: {} as unknown, durable: true, asked: [] as Record<string, unknown>[] };
+	// lifecycle, pendingQuestions: the get_state fields of the same names when set.
+	const world = { streaming: false, openError: null as Error | null, taskList: {} as unknown, durable: true, asked: [] as Record<string, unknown>[],
+		lifecycle: undefined as unknown, pendingQuestions: undefined as unknown };
 	const audit: AuditLine[] = [];
 	const errors: unknown[] = [];
 	const omo = {
@@ -91,7 +97,10 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 				if (world.taskList instanceof Error) throw world.taskList;
 				result = await world.taskList;
 			} else if (type === "get_entries") result = { entries: [] };
-			else if (type === "get_state") result = { isStreaming: world.streaming };
+			else if (type === "get_state") {
+				result = { isStreaming: world.streaming, ...(world.lifecycle === undefined ? {} : { lifecycle: world.lifecycle }),
+					...(world.pendingQuestions === undefined ? {} : { pendingQuestions: world.pendingQuestions }) };
+			}
 			else if (type === "prompt") result = { disposition: "started" };
 			return result as T;
 		},
@@ -101,10 +110,10 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 	const created = store.createWork({ ownerConv: "main", title: "work", goal: "goal", cwd: dir, sessionPath: join(dir, "work.jsonl"),
 		requestKey: "start", sourceSessionPath: main, payload: { instructions: "work" } });
 	const db = Reflect.get(store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
-	/** Moves the command's own timestamps a minute back, so later router reads are strictly newer without a clock. */
+	/** Moves the work's command timestamps a minute back, so later router reads are strictly newer without a clock. */
 	const backdate = (columns: readonly ("created_at" | "accepted_at")[]) => {
 		const past = new Date(clock.now - 60_000).toISOString();
-		for (const column of columns) db.query(`UPDATE work_commands SET ${column} = ? WHERE id = ?`).run(past, created.command.id);
+		for (const column of columns) db.query(`UPDATE work_commands SET ${column} = ? WHERE work_id = ?`).run(past, created.work.id);
 	};
 	const alerts = () => store.listWorkUpdates(created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
 	/** Awaits the router's own reconcile and dispatch promises for the work, as many rounds as the event chain has. */
@@ -146,6 +155,58 @@ async function withChildTasks(m: Modules, run: (t: ReturnType<typeof rig>, seen:
 	try { await run(t, seen); } finally { t.cleanup(); }
 }
 
+// Bug 475 (work 76206a54, 2026-11-27 23:41 KST): after an answered ask_user_question the engine ranks a synthetic question wait
+// above the work's live monitor, so its lifecycle reads waiting_human while waitingOn.background names the monitor.
+const MONITOR = { source: "terminal-monitors", activeCount: 1 };
+const waitingHuman = (background: readonly unknown[], children = 0, human: readonly unknown[] = [{ requestId: "question:run-1" }]) =>
+	({ state: "waiting_human", waitingOn: { children, background, human } });
+
+/** noise: a watcher alert and an observation on seq 1, which are no report of the work. */
+type Settle = { readonly notice?: boolean; readonly reportSeq?: number | null; readonly pendingQuestions?: unknown; readonly decision?: boolean; readonly noise?: boolean };
+/**
+ * Bug 475: the start command (seq 1) is received, then (by default) a merge notice (seq 2) and a progress report on seq 1. The
+ * session then settles quietly in `lifecycle` and the engine says so (agent_settled). Returns what the router made of it.
+ */
+async function settledIn(m: Modules, lifecycle: unknown, { notice = true, reportSeq = 1, pendingQuestions, decision = false, noise = false }: Settle = {}) {
+	let result: { status?: string; reason?: string | null; alerts: unknown[][] } = { alerts: [] };
+	await withRig(m, async (t) => {
+		await t.bind();
+		if (notice) {
+			const merge = t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey: "merge-notice:k1", sourceSessionPath: t.work.sessionPath,
+				payload: { notice: "merge", instructions: "merged: feat/other into dev" } });
+			t.store.setWorkCommandDelivery(merge.id, "accepted");
+		}
+		if (reportSeq !== null) t.store.recordWorkUpdate(t.work.id, { sourceKey: "report", kind: "progress", commandSeq: reportSeq, summary: "working", details: {} });
+		if (noise) {
+			t.store.recordWatchAlert(t.work.id, { sourceKey: "watch:broken:1", commandSeq: 1, summary: "broken", details: { source: "watcher" } });
+			t.store.recordWorkUpdate(t.work.id, { sourceKey: "observation", kind: "observation", commandSeq: 1, summary: "seen", details: {} });
+		}
+		if (decision) {
+			t.store.createDecision({ ownerConv: "main", scope: `work:${t.work.id}`, workId: t.work.id, sourceSessionPath: t.work.sessionPath,
+				sourceRequestId: "ask-1", sourceCommandSeq: 1, method: "question", permission: false, required: true, bindingState: "live",
+				payload: { title: "Q", questions: [{ id: "q", header: "Q", question: "Q?", options: [{ label: "A" }] }] } });
+		}
+		t.backdate(["created_at", "accepted_at"]);
+		t.world.lifecycle = lifecycle;
+		t.world.pendingQuestions = pendingQuestions;
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		const work = t.store.getWork(t.work.id);
+		result = { status: work?.status, reason: work?.statusReason,
+			alerts: t.alerts().map((u) => [u.sourceKey, u.commandSeq, (u.details as Record<string, unknown>).row]) };
+		deepStrictEqual(t.errors, []);
+	});
+	return result;
+}
+/** The start command's id differs per rig, so bug 475 compares A2 alerts by kind, seq and row. */
+const seqRows = (alerts: unknown[][]) => alerts.map(([key, seq, row]) => [String(key).startsWith("reconcile:reconcile_confirm_no_report:"), seq, row]);
+const A2_ON_START = [[true, 1, "A2"]];
+const view = (r: { status?: string; reason?: string | null; alerts: unknown[][] }) => [r.status, r.reason, seqRows(r.alerts)];
+const RUNNING = ["running", "session_waiting", []];
+/** A work that reported stays running with its report's reason. */
+const REPORTED = ["running", "working", []];
+const STOPPED = ["unknown", "runtime_not_running", []];
+
 async function closedBy(m: Modules, fields: Record<string, unknown>) {
 	let result: { status: string | undefined; reason: string | null | undefined; audit: AuditLine[] } | null = null;
 	await withRig(m, async (t) => {
@@ -161,7 +222,7 @@ async function closedBy(m: Modules, fields: Record<string, unknown>) {
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed", run: ({ classifier: { classify } }) => {
-		const waiting = { kind: "readable" as const, waiting: true, isStreaming: false, stateReadAt: AFTER };
+		const waiting = { kind: "readable" as const, waiting: true, quiet: false, isStreaming: false, stateReadAt: AFTER };
 		deepStrictEqual(classify(a2({ session: waiting })), keep("session_waiting"));
 		const idle = a2();
 		deepStrictEqual(classify(idle), { kind: "confirm", reason: "reconcile_confirm_no_report", evidence: full(idle, "A2") });
@@ -171,7 +232,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "classifier-rows-with-full-evidence", run: ({ classifier: { classify } }) => {
 		const a1 = evidence();
 		deepStrictEqual(classify(a1), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(a1, "A1") });
-		const atCreated = evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: CREATED } });
+		const atCreated = evidence({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: CREATED } });
 		deepStrictEqual(classify(atCreated), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(atCreated, "A1") });
 		const admission = evidence({ status: "submitted", latest: { delivery: "pending", error: "open failed", admissionFailed: true } });
 		deepStrictEqual(classify(admission), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(admission, "A1") });
@@ -204,7 +265,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "classifier-each-guard-alone-keeps", run: ({ classifier: { classify } }) => {
 		const cases: [Patch, string][] = [
 			[{ omoReady: false }, "omo_not_ready"], [{ evaluatedAfterDispatch: false }, "dispatch_not_settled"],
-			[{ session: { kind: "readable", waiting: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
+			[{ session: { kind: "readable", waiting: false, quiet: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
 			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"],
 		];
 		for (const [patch, why] of cases) {
@@ -228,22 +289,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(classify(evidence({ children: null, latest: { delivery: "pending" }, blockedBy: blocked() })).kind, "confirm");
 	} },
 	{ name: "classifier-fresh-reads-and-close-event-timing", run: ({ classifier: { classify } }) => {
-		const stale = { kind: "readable" as const, waiting: false, isStreaming: true, stateReadAt: CREATED };
+		const stale = { kind: "readable" as const, waiting: false, quiet: false, isStreaming: true, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: stale })).kind, "close", "a streaming read before the close is ignored");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: AFTER } })), keep("streaming"), "a read at the close counts");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: LATER } })), keep("streaming"));
-		const quiet = { kind: "readable" as const, waiting: false, isStreaming: false, stateReadAt: CREATED };
+		const quiet = { kind: "readable" as const, waiting: false, quiet: true, isStreaming: false, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: quiet })).kind, "close");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(CREATED) })), keep("no_row"), "a close at the command's creation is not after it");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(BEFORE) })), keep("no_row"));
 		for (const reason of ["handoff_parked", "generation_ended"]) deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(AFTER, reason) })), keep("no_row"), reason);
-		deepStrictEqual(classify(d1({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
+		deepStrictEqual(classify(d1({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
 		deepStrictEqual(classify(d1({ session: { kind: "unread" } })), keep("no_row"));
 	} },
 	{ name: "classifier-a1-a4-a2-boundaries-keep", run: ({ classifier: { classify } }) => {
 		deepStrictEqual(classify(evidence({ latest: { inSession: true } })), keep("no_row"), "found in the session");
 		deepStrictEqual(classify(evidence({ latest: { inSession: null }, session: { kind: "unread" } })), keep("no_row"), "session not read");
-		deepStrictEqual(classify(evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
+		deepStrictEqual(classify(evidence({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending", error: "x" } })), keep("no_row"), "error without admission failure");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" } })), keep("no_row"), "K: nothing blocking");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked(true) })), keep("no_row"));
@@ -388,6 +449,98 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(t.store.getWork(t.work.id)?.status, "submitted", "a confirm does not close the work");
 			});
 		}
+	} },
+	// Each case result is [status, statusReason, A2 alerts]; every case is compared at once, so a failure shows them all.
+	{ name: "bug-475-a-merge-notice-is-not-the-command-a-quiet-work-answers", run: async (m) => {
+		const seen = {
+			// (a) The incident: notice last, a synthetic human wait over the live monitor.
+			a: view(await settledIn(m, waitingHuman([MONITOR]))),
+			// (b) A work that really ended after the notice is judged on the command before it.
+			bReported: view(await settledIn(m, { state: "done" })),
+			bUnreported: view(await settledIn(m, { state: "done" }, { reportSeq: null })),
+			// A report sent with the notice's seq (the highest the work received) answers the command before it, as in the store.
+			bReportedOnNotice: view(await settledIn(m, { state: "done" }, { reportSeq: 2 })),
+		};
+		deepStrictEqual(seen, { a: REPORTED, bReported: STOPPED, bUnreported: [...STOPPED.slice(0, 2), A2_ON_START], bReportedOnNotice: STOPPED });
+	} },
+	{ name: "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running", run: async (m) => {
+		const seen: Record<string, unknown> = {};
+		const expected: Record<string, unknown> = {};
+		// (c) No notice: the waits under a human wait keep the work running, reported or not.
+		for (const reportSeq of [1, null]) {
+			seen[`c monitor ${reportSeq}`] = view(await settledIn(m, waitingHuman([MONITOR]), { notice: false, reportSeq }));
+			seen[`c children ${reportSeq}`] = view(await settledIn(m, waitingHuman([], 1), { notice: false, reportSeq }));
+			expected[`c monitor ${reportSeq}`] = expected[`c children ${reportSeq}`] = reportSeq === null ? RUNNING : REPORTED;
+		}
+		// (d) Nothing left to wake the work: a real stop still asks main, with and without the notice.
+		for (const lifecycle of [{ state: "done" }, waitingHuman([]), waitingHuman([{ ...MONITOR, activeCount: 0 }]),
+			{ state: "paused", waitingOn: { children: 1, background: [MONITOR], human: [] } }, { state: "held", waitingOn: { children: 0, background: [MONITOR], human: [] } }]) {
+			for (const notice of [false, true]) {
+				const key = `d ${JSON.stringify(lifecycle)} notice=${notice}`;
+				seen[key] = view(await settledIn(m, lifecycle, { notice, reportSeq: null }));
+				expected[key] = [...STOPPED.slice(0, 2), A2_ON_START];
+			}
+		}
+		// A watcher alert or an observation on the command is no report of the work: a real stop still asks main.
+		for (const notice of [false, true]) {
+			seen[`d noise notice=${notice}`] = view(await settledIn(m, { state: "done" }, { notice, reportSeq: null, noise: true }));
+			expected[`d noise notice=${notice}`] = [...STOPPED.slice(0, 2), A2_ON_START];
+		}
+		deepStrictEqual(seen, expected);
+	} },
+	{ name: "bug-475-an-open-question-is-not-hidden-by-live-background-work", run: async (m) => {
+		// (e) The engine lists the work's unanswered question: the gateway reads that as before, monitor or not.
+		const open = [{ id: "ask-1", questions: [{ id: "q" }] }];
+		for (const background of [[], [MONITOR]]) {
+			const asked = await settledIn(m, waitingHuman(background, 0, [{ requestId: "ask-1" }]), { notice: false, reportSeq: null, pendingQuestions: open, decision: true });
+			deepStrictEqual(asked, { status: "unknown", reason: "runtime_not_running", alerts: [] }, `(e) ${background.length}`);
+		}
+	} },
+	// Agent isolation todo 18 (verify-attempt-1 F-D1): after a session Stop the engine's lifecycle is `paused` (its session hold ranks
+	// above background waits) while an execution that survived the Stop is still live. A cancel whose answer was lost must not close
+	// as cancelled from that idle read; it closes once a read shows every owned execution ended.
+	{ name: "t18-d1-a-lost-cancel-closes-only-after-a-read-shows-every-owned-execution-ended", run: (m) => withRig(m, async (t) => {
+		await t.bind();
+		const cancel = t.store.addWorkCommand(t.work.id, { kind: "cancel", requestKey: "cancel:t18", sourceSessionPath: t.work.sessionPath, payload: { mode: "interrupt" } });
+		// The Stop was sent and its answer was lost.
+		t.store.setWorkCommandDelivery(cancel.id, "sending");
+		t.store.setWorkCommandDelivery(cancel.id, "unknown");
+		t.backdate(["created_at"]);
+		const paused = (activeCount: number) => ({ state: "paused", waitingOn: { children: 0, background: [{ source: "terminal-sessions", activeCount }], human: [] } });
+		t.world.lifecycle = paused(1);
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		const live = t.store.getWork(t.work.id);
+		deepStrictEqual([live?.status === "cancelled", t.alerts().length], [false, 0]);
+		t.world.lifecycle = paused(0);
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		const ended = t.store.getWork(t.work.id);
+		deepStrictEqual([ended?.status, ended?.statusReason], ["cancelled", "reconcile_cancel_unreachable"]);
+		deepStrictEqual(t.errors, []);
+	}) },
+	{ name: "t18-d1-classifier-needs-a-quiet-read-to-close-a-cancel-from-an-idle-session", run: ({ classifier: { classify } }) => {
+		const read = (quiet: boolean | null) => ({ kind: "readable" as const, waiting: false, quiet, isStreaming: false, stateReadAt: AFTER });
+		deepStrictEqual(classify(d1({ session: read(false) })), keep("owned_running"));
+		notStrictEqual(classify(d1({ session: read(null) })).kind, "close");
+		const quiet = d1({ session: read(true) });
+		deepStrictEqual(classify(quiet), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(quiet, "D1") });
+		// A closed session or a hard refusal still closes: no execution of that session can run on.
+		strictEqual(classify(d1({ session: { kind: "unread" }, lifecycle: closed() })).kind, "close");
+		strictEqual(classify(d1({ session: refusedHard })).kind, "close");
+	} },
+	{ name: "bug-475-session-waiting-reads-the-engine-waits", run: ({ work: { sessionWaiting } }) => {
+		const waits = (lifecycle: unknown, extra: Record<string, unknown> = {}) => sessionWaiting({ isStreaming: false, lifecycle, ...extra } as never);
+		deepStrictEqual([waits({ state: "waiting_children" }), waits({ state: "waiting_background" })], [true, true], "bug 343");
+		deepStrictEqual([waits(waitingHuman([MONITOR])), waits(waitingHuman([], 1)), waits(waitingHuman([{ source: "eval", activeCount: 2 }, MONITOR]))], [true, true, true]);
+		deepStrictEqual([waits(waitingHuman([])), waits(waitingHuman([{ ...MONITOR, activeCount: 0 }])), waits(waitingHuman([], 0)), waits({ state: "waiting_human" })],
+			[false, false, false, false], "no live wait under the human wait");
+		deepStrictEqual([waits({ state: "waiting_human", waitingOn: { children: "1", background: {} } }), waits({ state: "waiting_human", waitingOn: { children: 0, background: [null, { activeCount: "1" }] } }),
+			waits({ state: "waiting_human", waitingOn: null })], [false, false, false], "malformed waits");
+		for (const state of ["running", "paused", "held", "done", "failed"]) strictEqual(waits({ state, waitingOn: { children: 1, background: [MONITOR] } }), false, state);
+		deepStrictEqual([waits(waitingHuman([MONITOR]), { pendingQuestions: [{ id: "ask-1" }] }), waits(waitingHuman([MONITOR]), { pendingDialogs: [{ id: "d-1" }] })],
+			[false, false], "an open question or dialog is a person's wait");
+		deepStrictEqual([waits(waitingHuman([MONITOR]), { pendingQuestions: [], pendingDialogs: [] }), waits(waitingHuman([MONITOR]), { pendingQuestions: null })], [true, true]);
 	} },
 ];
 

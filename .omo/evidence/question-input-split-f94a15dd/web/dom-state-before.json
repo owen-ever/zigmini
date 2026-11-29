@@ -1,0 +1,410 @@
+[
+ [
+  "desktop",
+  "initial",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "desktop",
+  "choice",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "desktop",
+  "unpicked",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "desktop",
+  "typed",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "desktop",
+  "cleared",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "desktop",
+  "free",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "initial",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "choice",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "unpicked",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "typed",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "cleared",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ],
+ [
+  "mobile",
+  "free",
+  [
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [
+     false,
+     false,
+     false
+    ],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   },
+   {
+    "inputDisabled": false,
+    "buttonsDisabled": [],
+    "hint": null,
+    "describedBy": null,
+    "noteDisabled": false
+   }
+  ]
+ ]
+]

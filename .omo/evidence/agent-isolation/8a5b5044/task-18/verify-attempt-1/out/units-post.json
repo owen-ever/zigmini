@@ -1,0 +1,64 @@
+{
+ "U1": {
+  "engineState": "paused",
+  "sessionWaiting": false,
+  "ownedQuiet": false
+ },
+ "U1D1": {
+  "kind": "close",
+  "status": "cancelled",
+  "reason": "reconcile_cancel_unreachable",
+  "evidence": {
+   "row": "D1",
+   "commandId": "c",
+   "commandSeq": 2,
+   "kind": "cancel",
+   "delivery": "unknown",
+   "error": null,
+   "session": {
+    "kind": "readable",
+    "isStreaming": false,
+    "waiting": false,
+    "stateReadAt": "2026-11-28T00:00:05.000Z"
+   },
+   "lifecycle": null
+  }
+ },
+ "U2": {
+  "calls": [
+   "interrupt:session",
+   "abort:"
+  ],
+  "answer": {
+   "interrupted": null,
+   "background": {
+    "stopped": [],
+    "failed": [
+     {
+      "kind": "engine",
+      "id": "session-stop",
+      "reason": "engine_without_session_stop"
+     }
+    ]
+   }
+  },
+  "verdict": {
+   "state": "broken",
+   "reason": "cancel_stop_failed"
+  }
+ },
+ "U3": {
+  "before": [
+   "unknown",
+   "cancel_unconfirmed"
+  ],
+  "equal": [
+   "cancelled",
+   "cancel_stopped"
+  ],
+  "after": [
+   "cancelled",
+   "cancel_stopped"
+  ]
+ }
+}

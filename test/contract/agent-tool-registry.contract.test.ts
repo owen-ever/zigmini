@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, watch, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, watch, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import REGISTRY from "../unit/agent-isolation-t01.registry.json";
@@ -159,11 +160,11 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 		const mcpRoutes = MCP_NAMES.map((name) => routed[name]);
 		expect(mcpRoutes).toEqual(["mcp/_ast_grep/rewrite:adapter", "mcp/_ast_grep/scan:adapter", "mcp/_ast_grep/search:adapter", "mcp/context7/query-docs:adapter",
 			"mcp/context7/resolve-library-id:adapter", "mcp/grep_app/searchGitHub:adapter"]);
-		// Operator decision 2026-11-21 (command_seq 64): the new thread_close and thread_archive route to their adapter (not ready until
-		// todo 16), js_kernel_guard is prohibited by role, and the audited tools 5.1.79 no longer registers stay "not provided".
+		// Operator decision 2026-11-21 (command_seq 64): the new thread_close and thread_archive route to their adapter (ready since todo 16,
+		// owned threads only), js_kernel_guard is prohibited by role, and the audited tools 5.1.79 no longer registers stay "not provided".
 		expect(["thread_close", "thread_archive", "js_kernel_guard"].map((name) => routed[name])).toEqual(["builtin/engine/thread_close:adapter",
 			"builtin/engine/thread_archive:adapter", "builtin/engine/js_kernel_guard:role_only"]);
-		expect(contract.filter((row) => row.name === "thread_close" || row.name === "thread_archive").map((row) => row.adapterReady)).toEqual([false, false]);
+		expect(contract.filter((row) => row.name === "thread_close" || row.name === "thread_archive").map((row) => row.adapterReady)).toEqual([true, true]);
 		expect(catalog.NOT_PROVIDED_TOOLS.filter((name) => final.some((tool) => tool.name === name))).toEqual([]);
 		for (const name of catalog.NOT_PROVIDED_TOOLS)
 			expect(contract.find((row) => row.name === name)).toMatchObject({ availability: "not_provided", route: "not_grantable", adapterReady: false });
@@ -178,9 +179,8 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 	} finally {
 		if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGKILL"); await child.exited; }
 		const left = Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
-		const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-		renameSync(temp, trash);
-		console.log("AGENT_TOOL_REGISTRY_CLEANUP", JSON.stringify({ processesLeft: left.length, destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+		removeOwnedTemp(temp);
+		console.log("AGENT_TOOL_REGISTRY_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
 		expect(left).toEqual([]);
 	}
 }, 120_000);

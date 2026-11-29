@@ -1,0 +1,29 @@
+{
+  "engine": "Aside CLI aside repl (own background tabs, closed after)",
+  "before": "v1.4.0-beta fcfbd014, isolated home, port 18943",
+  "after": "release/1.4.1-beta 6412fa60, isolated home, port 18944",
+  "result": {
+    "before": {
+      "bugFixSwitch": true,
+      "switchesInMainGroup": [
+        "toggle-main-goal",
+        "toggle-bug-fix-schedule"
+      ],
+      "labels": [
+        "Automatic continuation (goal)",
+        "Scheduled bug fixes"
+      ],
+      "api": 200
+    },
+    "after": {
+      "bugFixSwitch": false,
+      "switchesInMainGroup": [
+        "toggle-main-goal"
+      ],
+      "labels": [
+        "Automatic continuation (goal)"
+      ],
+      "api": 404
+    }
+  }
+}

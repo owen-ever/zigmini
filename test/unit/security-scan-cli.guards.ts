@@ -1,7 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import type { ScanDeps, ScanOptions, ScanReport, ScanTarget } from "../../src/cli/scan.ts";
+import type { ScanDeps, ScanFreshness, ScanOptions, ScanReport, ScanTarget } from "../../src/cli/scan.ts";
+import type { RevisionResult, RevisionTrace } from "../../src/security/revision-probe.ts";
 
 export const ROOT = join(import.meta.dir, "../..");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -10,12 +11,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export async function scanRepository",
 	"export function redactScanLocation", "export function renderScanReport", "export function reportScan",
 	"export function hashSyncExclusion", "export async function syncHashes",
-].map((anchor) => ({ file: "src/cli/scan.ts", anchor })).concat([
+].map((anchor): MutationRegion => ({ file: "src/cli/scan.ts", anchor })).concat([
 	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
 	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
 	{ file: "src/security/revision-probe.ts", anchor: "export function classifyRevision" },
 	{ file: "src/security/revision-probe.ts", anchor: "export function probeRevision" },
 	{ file: "src/security/revision-probe.ts", anchor: "export function nodeRevisionTransport" },
+	{ file: "src/security/revision-probe.ts", anchor: "const errorCode", lines: 1 },
 ]);
 export { BASELINE_GUARDS } from "./security-scan-cli-baseline.guards.ts";
 export { GUARDS as FILE_GUARDS } from "./security-baseline.guards.ts";
@@ -37,6 +39,11 @@ export const VALUE_FLAGS = ["--scope", "--dev-ref", "--git-dir", "--baseline", "
 export const FLAG_VALUES = ["all", "dev", "metadata", "baseline.json", "report.json", "exceptions.json"] as const;
 export const SWITCHES = ["--json", "--quiet", "--sync-hashes", "--prune"] as const;
 
+export const TRACE: RevisionTrace = { reason: "answered", status: 200, code: null, startMs: 0, connectMs: 0, responseMs: 0, elapsedMs: 0 };
+export function revised(freshness: ScanFreshness): RevisionResult {
+	return { freshness, trace: TRACE };
+}
+
 export function options(scan: Modules["scan"], argv: readonly string[] = []): ScanOptions {
 	const parsed = scan.parseScanArgs(argv, "/fixture");
 	if (typeof parsed === "string") throw new Error(parsed);
@@ -54,7 +61,7 @@ export function harness(scan: Modules["scan"]) {
 		lang: "en", out: () => { events.push("out"); }, err: (text) => { errors.push(text); },
 		prepare: () => { events.push("prepare"); return target; },
 		baseline: () => { events.push("baseline"); return baseline; },
-		revision: async () => { events.push("revision"); return "verified"; },
+		revision: async () => { events.push("revision"); return revised("verified"); },
 		scan: async () => { events.push("scan"); return { counts: { total: 0 } }; },
 		syncHashes: async () => { events.push("sync"); return { counts: { total: 0 } }; },
 		report: async (report) => { events.push("report"); reports.push(report); },
@@ -67,6 +74,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(options(scan), { repo: "/fixture", scope: "all", json: false, quiet: false,
 			syncHashes: false, prune: false, help: false, devRef: undefined, gitDir: undefined,
 			baseline: undefined, out: undefined, exceptions: undefined });
+	} },
+	{ name: "guard-scopes-refuse-history-options", run: ({ scan }) => {
+		// staged and range check the files a commit or push adds; dev refs, object exceptions and hash sync belong to history scans.
+		for (const scope of [["--scope", "staged"], ["--scope", "range", "--tip", "HEAD", "--base", "dev"]]) {
+			strictEqual(typeof scan.parseScanArgs(scope, "/fixture"), "object", scope.join(" "));
+			for (const extra of [["--dev-ref", "dev"], ["--exceptions", "exceptions.json"]]) {
+				strictEqual(typeof scan.parseScanArgs([...scope, ...extra], "/fixture"), "string", [...scope, ...extra].join(" "));
+			}
+		}
 	} },
 	{ name: "help-wins-over-every-invalid-argument", run: async ({ scan }) => {
 		for (const flag of ["--help", "-h"]) for (const argv of INVALID_ARGS) {
@@ -116,7 +132,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await scan.runScan(options(scan), h.deps), 0);
 		deepStrictEqual(h.events, ["prepare", "baseline", "revision", "scan", "report"]);
 		deepStrictEqual(h.reports[0], { status: "complete", didScan: true, source: "baseline", revision: 7,
-			freshness: "verified", counts: { total: 0 }, error: null });
+			freshness: "verified", counts: { total: 0 }, error: null, probe: TRACE });
 	} },
 	{ name: "scan-receives-the-selected-target-and-baseline-unchanged", run: async ({ scan }) => {
 		const h = harness(scan);
@@ -153,13 +169,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}), code);
 			deepStrictEqual(h.events, ["prepare", "report"]);
 			deepStrictEqual(h.reports[0], { status: "not_scanned", didScan: false, source: null,
-				revision: null, freshness: null, counts: null, error: "baseline_invalid" });
+				revision: null, freshness: null, counts: null, error: "baseline_invalid", probe: null });
 		}
 	} },
 	{ name: "freshness-failures-stop-before-scan", run: async ({ scan }) => {
 		for (const freshness of ["stale", "mismatch", "probe_failed", "legacy_unverifiable"] as const) {
 			const h = harness(scan);
-			strictEqual(await scan.runScan(options(scan), { ...h.deps, revision: async () => freshness }), 3);
+			strictEqual(await scan.runScan(options(scan), { ...h.deps, revision: async () => revised(freshness) }), 3);
 			deepStrictEqual(h.events, ["prepare", "baseline", "report"]);
 			strictEqual(h.reports[0]?.freshness, freshness);
 			strictEqual(h.reports[0]?.didScan, false);
@@ -170,7 +186,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(scan);
 		strictEqual(await scan.runScan(options(scan), { ...h.deps,
 			baseline: () => ({ source: "legacy-list", revision: null }),
-			revision: async () => "unchecked_offline",
+			revision: async () => revised("unchecked_offline"),
 		}), 0);
 		strictEqual(h.reports[0]?.source, "legacy-list");
 		strictEqual(h.reports[0]?.revision, null);

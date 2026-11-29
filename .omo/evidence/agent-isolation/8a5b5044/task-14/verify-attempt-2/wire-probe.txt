@@ -1,0 +1,46 @@
+{
+ "goneFirst": "agent_child_authority_unconfirmed",
+ "openModels": [
+  {
+   "provider": "openai",
+   "id": "m"
+  }
+ ],
+ "afterGoneModels": [],
+ "afterGoneStart": {
+  "action": "deny",
+  "reason": "agent_parent_session_gone"
+ },
+ "afterGoneModelFence": "senpi:no-turn-retry:agent_child_model_outside_parent:openai/m",
+ "pendingModels": [],
+ "pendingStart": {
+  "action": "deny",
+  "reason": "agent_authority_pending"
+ },
+ "badPolicyStart": {
+  "action": "deny",
+  "reason": "agent_parent_session_gone"
+ },
+ "badPolicyModels": [],
+ "nonErrorFailure": {
+  "action": "deny",
+  "reason": "agent_parent_unreachable"
+ },
+ "holdAnswer": {
+  "action": "deny",
+  "reason": "agent_authority_invalid_decision"
+ },
+ "unknownIdThenDeny": {
+  "action": "deny",
+  "reason": "parent_says_no"
+ },
+ "allowOverSnapshotWithoutGrant": {
+  "action": "deny",
+  "reason": "agent_child_no_grant:no_grant"
+ },
+ "afterCloseStart": {
+  "action": "deny",
+  "reason": "agent_parent_session_gone"
+ },
+ "afterCloseModels": []
+}

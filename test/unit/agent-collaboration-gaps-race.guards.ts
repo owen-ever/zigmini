@@ -25,15 +25,10 @@ type World = ReturnType<typeof world>;
 
 const TERMINAL = ["completed", "failed", "interrupted", "cancelled", "version_conflict"];
 
-async function trash(path: string): Promise<void> {
-	const child = Bun.spawn(["/usr/bin/trash", path], { stdout: "ignore", stderr: "pipe" });
-	const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-	expect(exit, stderr).toBe(0);
-}
-
 async function using(m: Modules, body: (w: World) => void | Promise<void>): Promise<void> {
 	const w = world(m.storage);
-	try { await body(w); } finally { w.close(); await trash(w.dir); }
+	// close() removes the world's folder (bug 469).
+	try { await body(w); } finally { w.close(); }
 }
 
 /** The Hub, its owner HTTP boundary and an injected owner principal, on the same Store as the world. */

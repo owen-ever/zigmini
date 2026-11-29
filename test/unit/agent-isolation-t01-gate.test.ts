@@ -10,8 +10,8 @@ import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 
 // Plan agent-isolation-review-20261114 todo 1, attempt 2 (operator decision 2026-11-21, command_seq 64): the request route makes no card
 // for a tool an agent may never hold, and a stored grant of such a tool is neither listed as active nor delivered. thread_close and
-// thread_archive stay grantable; their grants only stay out of the engine policy until todo 16. The real-engine side is
-// test/contract/agent-tool-policy-gate.contract.test.ts.
+// thread_archive stay grantable and, since todo 16, are delivered (the engine runs them only on a thread the agent owns). The real-engine
+// side is test/contract/agent-tool-policy-gate.contract.test.ts and test/contract/agent-thread-ownership.contract.test.ts.
 
 const modules = { store, decisions, tools };
 const key = (originalName: string, sourceKind = "builtin", ownerId = "engine") => ({ sourceKind, ownerId, originalName, registrationDigest: "d".repeat(64) });
@@ -66,6 +66,6 @@ test("T01 attempt 2 list: a stored grant of a tool an agent may never hold is li
 		expect(db(t.store).query<{ n: number }, []>("SELECT COUNT(*) AS n FROM agent_tool_grants WHERE state = 'active'").get()!.n).toBe(4);
 		const { view, grants, mode } = t.store.toolPermissions.policyGrants("agent-a");
 		expect(grants.map((row) => row.toolKey.originalName).sort()).toEqual(["js_kernel_guard", "read", "thread_bind", "thread_close"]);
-		expect(enginePolicy(view, grants, mode).grants.map((row) => row.toolName)).toEqual(["read"]);
+		expect(enginePolicy(view, grants, mode).grants.map((row) => row.toolName).sort()).toEqual(["read", "thread_close"]);
 	});
 });

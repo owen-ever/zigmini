@@ -131,7 +131,7 @@ const STRINGS = [
 	["chat.thinking", "thinking", "생각"],
 	["chat.tag.voice", "Voice", "음성"],
 	["chat.tag.notice", "Notice", "안내"],
-	["chat.turnStarted", "zigmini started working.", "zigmini가 작업을 시작했습니다."],
+	["chat.turnStarted", "{name} started working.", "{name} 작업을 시작했습니다."],
 	["chat.error", "Error: {message}", "오류: {message}"],
 	["chat.notice", "Notice: {message}", "알림: {message}"],
 	["progress.bash", "Command", "명령"],
@@ -223,6 +223,8 @@ const STRINGS = [
 	["approval.multiSelect", " (multiple choices allowed)", " (여러 개 선택 가능)"],
 	["approval.otherPlaceholder", "Type your own (optional)", "직접 입력 (선택)"],
 	["approval.otherFor", "{question} – type your own", "{question} 직접 입력"],
+	["approval.lockedByChoice", "A choice is picked, so you can't type your own answer. You can still add a note.", "선택지를 골라서 직접 입력은 막혔습니다. 덧붙일 말은 쓸 수 있습니다."],
+	["approval.lockedByText", "You typed your own answer, so the choices are off. Clear it to pick a choice.", "직접 입력을 써서 선택지는 막혔습니다. 입력을 지우면 다시 고를 수 있습니다."],
 	["approval.commentPlaceholder", "Anything to add (optional)", "덧붙일 말 (선택)"],
 	["approval.comment", "Anything to add", "덧붙일 말"],
 	["approval.answerInput", "Answer", "답변 입력"],
@@ -467,7 +469,7 @@ const STRINGS = [
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in seven steps.", "앱의 주요 기능을 7단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again in eight steps.", "앱의 주요 기능을 8단계로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)

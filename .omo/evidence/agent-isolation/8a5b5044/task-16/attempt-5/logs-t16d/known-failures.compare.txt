@@ -1,0 +1,6 @@
+{
+ "sum": "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion [107.14ms]\n(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [7147.70ms]\n(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed [6131.16ms]\n(fail) Q06 holds on a real isolated gateway [95618.92ms]\n(fail) J01-ux holds on a real isolated gateway [95070.88ms]\n(fail) J01-isolation holds on a real isolated gateway [95867.59ms]\n(fail) J01-traversal holds on a real isolated gateway [96570.21ms]\n(fail) J01-revoke holds on a real isolated gateway [96674.53ms]\n 11 pass\n 19 fail",
+ "names": 19,
+ "new": [],
+ "gone": []
+}

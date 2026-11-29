@@ -78,10 +78,13 @@ test("F2-1 real engine: a failed get_state RPC in A's dispatch is logged and rep
 
 test("F2-2 real engine: a user stop of A's collaboration run cancels its request once, main gets one final reply, and A takes later input with its delete gate open", async () => {
 	const watch = watchProcess();
-	const aborts: unknown[] = [];
+	// Every stop command the engine took (the old abort, or todo 18's session Stop `interrupt {background}`), with its answer.
+	const stops: { type: string; session: unknown; answer: unknown }[] = [];
 	const rig = await gapsRig("f2stop", async (command, forward) => {
-		if (command.type === "abort") aborts.push(command.params.sessionId);
-		return forward();
+		if (command.type !== "abort" && command.type !== "interrupt") return forward();
+		const answer = await forward();
+		stops.push({ type: command.type, session: command.params.sessionId, answer });
+		return answer;
 	});
 	try {
 		// Given: main asked A and A's run is in flight (parked in the model).
@@ -102,6 +105,7 @@ test("F2-2 real engine: a user stop of A's collaboration run cancels its request
 		if (!request) throw new TypeError("f2stop_request_missing");
 		expect(request.state).toBe("running");
 		// When: the owner presses stop on A.
+		const eventsBefore = rig.h.events.length;
 		await rig.hub().interrupt(convA);
 		await rig.waitUntil("A's stopped run settled and main consumed the final reply", () => rig.store.getAgentRequest(request.id)?.state === "cancelled" &&
 			rig.store.mainTurn(convA) === null && replySettled(rig, request.id) && rig.store.mainTurn("main") === null, 60000);
@@ -109,7 +113,13 @@ test("F2-2 real engine: a user stop of A's collaboration run cancels its request
 		expect(rig.store.getAgentRequest(request.id)).toMatchObject({ state: "cancelled", cancelReason: "owner_stopped", resultId: null });
 		expect(terminalWrites(rig, "main", request.id)).toEqual(["cancelled"]);
 		expect(rig.store.agentActivations(request.id).find(x => x.direction === "request")).toMatchObject({ state: "consumed", quiesced: true });
-		expect(aborts).toEqual([await rig.sessionId(convA)]);
+		// A's run was stopped once, by a stop the engine took: the engine ended A's turn aborted, and a session Stop's receipt names
+		// no execution it failed to end. No other session was stopped.
+		const sessionA = await rig.sessionId(convA);
+		expect(stops.map(s => s.session)).toEqual([sessionA]);
+		expect(rig.h.events.slice(eventsBefore).filter(e => e.type === "agent_end" && e.sessionId === sessionA && (e as { aborted?: unknown }).aborted === true)).toHaveLength(1);
+		const [stop] = stops;
+		if (stop?.type === "interrupt") expect(stop.answer).toMatchObject({ interrupted: true, background: { failed: [] } });
 		expect((await rig.observations()).filter(o => o.actor === "A" && o.phase === "request").map(o => o.ordinal)).toEqual([0]);
 		// And: main got exactly one result-less final reply.
 		expect(finalReplies(rig, "main", request.id)).toEqual([{ requestId: request.id, rootId: request.rootId, direction: "reply", trust: "delegated",
@@ -136,7 +146,7 @@ test("F2-2 real engine: a user stop of A's collaboration run cancels its request
 		expect(rig.errors).toEqual([]);
 		expect(watch.rejections).toEqual([]);
 		evidence("F2-2-stop", { requestId: request.id, final: finalReplies(rig, "main", request.id), statuses: terminalWrites(rig, "main", request.id),
-			aborts: aborts.length, later: { requestId: next.id, state: next.state } }, rig.h.home);
+			stops: stops.map(s => s.type), later: { requestId: next.id, state: next.state } }, rig.h.home);
 	} finally { watch.release(); await rig.stop(); }
 }, 300000);
 

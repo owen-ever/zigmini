@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Store } from "../../src/store.ts";
 import { engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { agentContext, explicitIdentity, filesBelow, hostTree, MARK, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine, type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
 
 // Plan agent-isolation-review-20261114 todo 11, QA-T11-H/F/A on the registered path: the candidate engine (E2 + candidate patches, t11
@@ -34,9 +35,8 @@ beforeAll(async () => {
 afterAll(async () => {
 	await engine?.stop();
 	const left = world ? hostTree(world, engineRoot).length : 0;
-	const trash = join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-	renameSync(temp, trash);
-	console.log("T11_CONTRACT_CLEANUP", JSON.stringify({ processesLeft: left, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+	removeOwnedTemp(temp);
+	console.log("T11_CONTRACT_CLEANUP", JSON.stringify({ processesLeft: left, action: "remove" }));
 	expect(left).toBe(0);
 });
 

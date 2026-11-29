@@ -7,6 +7,7 @@ import type { Database } from "bun:sqlite";
 import type { Guard } from "../fixtures/mutation.ts";
 import type { CollaborationBinding, CollaborationGate } from "../../src/agent/collaboration-types.ts";
 import type { ManagedCallIdentity } from "../../src/agent/managed-call.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Q-07 (292 x 294): a 294 grant card asked inside a collaboration execution holds that request (and its dependents)
 // until the owner answers; the answer continues it exactly once. The modules are parameters so
@@ -117,9 +118,7 @@ async function build(m: Modules, ownerMessage = true) {
 			service.stop();
 			await hub.onOmoStatus("disconnected");
 			store.close();
-			const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-			strictEqual(exit, 0, stderr);
+			removeOwnedTemp(root);
 		} };
 }
 

@@ -42,6 +42,7 @@ zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-di
 ```
 
 - `--scope all`(기본)은 추적 파일과 Git 객체를 모두 검사합니다. `tracked`는 추적 파일만, `git`은 Git 객체만 봅니다. bare 저장소는 `git`만 됩니다. Git 객체 범위는 아래 "Git 객체 검사 범위"와 같습니다(작업 브랜치 + dev).
+- 깨끗함 기록(개선 472): `zigmini scan`은 발견이 없던 Git 객체를 `<zigmini 홈>/cache/security-scan/clean-objects`(운영 설치는 `~/.zigmini/cache/security-scan/clean-objects`)에 기록하고, 다음 실행에서 같은 입력이면 다시 읽지 않습니다. 기록 키는 (객체 ID, 검사에 쓴 이름)의 해시입니다. 기록 전체의 지문에는 검사 코드(`repo-scan.ts`에서 import로 닿는 파일 전부와 Bun 판), 검사어·해시 목록, 기준 출처·개정·허용 목록이 들어갑니다. 지문이 다르거나 기록이 없거나 깨졌으면 모든 객체를 읽습니다. 발견이 있는 객체는 기록하지 않아 매번 다시 검사합니다. stderr의 `SCAN_CACHE {...}` 줄에 기록 상태(`loaded`, `missing`, `unreadable`, `invalid`, `stale`)와 건너뛴·읽은 객체 수를 씁니다. `test:all`의 개인정보 검사는 기록을 쓰지 않고 매번 모두 읽습니다. 기록을 지워도 다음 실행이 모두 읽을 뿐입니다.
 - `--sync-hashes`는 검사하지 않고 기준 용어로 저장소의 해시 목록만 갱신합니다. `--prune`을 함께 주면 기준에 없는 해시를 뺍니다. 스테이징·커밋은 하지 않습니다.
 - 보고에는 규칙, 파일, 줄만 씁니다. 값은 `<redacted>`로 가립니다. 마지막 줄은 `SECURITY_SCAN_SUMMARY`입니다. `--json`은 한 줄에 객체 하나씩 씁니다. `--out`은 새 파일만 만들고 기준 파일, 해시 목록, `.git` 안에는 쓰지 않습니다.
 - 종료 코드:
@@ -59,11 +60,13 @@ zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-di
 
 ### 개정 확인
 
-`zigmini scan`은 검사 전에 돌고 있는 게이트웨이에 `GET /api/settings/security-check/baseline/revision`을 한 번 보냅니다. 인증 없는 읽기 전용 요청이고, 응답은 `revision`과 `baselineId`뿐입니다. 상한은 1초입니다.
+`zigmini scan`은 검사 전에 돌고 있는 게이트웨이에 `GET /api/settings/security-check/baseline/revision`을 한 번 보냅니다. 인증 없는 읽기 전용 요청이고, 응답은 `revision`과 `baselineId`뿐입니다. 연결 상한은 1초입니다. 연결된 뒤에는 응답을 30초까지 기다립니다(버그 381). 게이트웨이는 연결을 바로 받아도, 부하가 클 때 처리가 몇 초 멈춘 뒤에 바른 답을 줄 수 있기 때문입니다. 30초는 git 가드가 scan을 멈춘 것으로 보는 60초보다 짧습니다.
+
+보고 요약(`--json` 행과 `SECURITY_SCAN_SUMMARY`)의 `probe`에는 확인이 끝난 이유(`reason`: `answered`, `timeout`, `http_status`, `content_type`, `body_too_large`, `body_invalid`, `connection_error`)와 상태 코드, 오류 코드, 시작 시각(`startMs`, scan 프로세스가 뜬 뒤 걸린 시간), 연결·응답·끝까지 걸린 시간(ms)이 남습니다. 응답 본문이나 경로는 남기지 않습니다. 확인을 하지 않은 실행이면 `null`입니다.
 
 - 같으면 `verified`입니다. 검사합니다.
 - 연결이 거부되면 `unchecked_offline`입니다. 파일로 검사합니다. 게이트웨이가 꺼져 있으면 파일이 낡았는지 알 수 없습니다. 이것이 오프라인의 한계입니다.
-- 게이트웨이 개정이 더 크면 `stale`, ID가 다르거나 개정이 더 작으면 `mismatch`, 연결 뒤 응답이 잘못되면 `probe_failed`, 옛 평문 목록으로 읽었으면 `legacy_unverifiable`입니다. 이 넷은 종료 코드 3입니다.
+- 게이트웨이 개정이 더 크면 `stale`, ID가 다르거나 개정이 더 작으면 `mismatch`, 연결 뒤 응답이 잘못되거나 30초 안에 오지 않으면 `probe_failed`, 옛 평문 목록으로 읽었으면 `legacy_unverifiable`입니다. 이 넷은 종료 코드 3입니다.
 
 작업 세션(에이전트)에도 이 개정 경로의 읽기 전용 GET을 허용합니다. 다른 운영 API 호출은 그대로 금지입니다.
 

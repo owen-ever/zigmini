@@ -1,0 +1,16 @@
+// Attempt-3 stand-in: attempt-3 admission semantics (row written at every first open from the file; refuse a recorded path reporting another
+// id, or an id another conversation records) inside the attempt-4 tree. Scratch only.
+const root = process.argv[2];
+const edit = async (rel: string, a: string, b: string) => { const p = `${root}/${rel}`; const s = await Bun.file(p).text(); if (!s.includes(a)) throw new Error("missing in " + rel + ": " + a.slice(0, 50)); await Bun.write(p, s.replace(a, b)); };
+await edit("src/hub.ts", `	if (created) store.rebuildLedger(convId, sessionPath, reported, [], null);
+	const recorded = store.getLedger(convId);
+	return recorded !== null && recorded.sessionPath === sessionPath && recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;`,
+`	void created;
+	const recorded = store.getLedger(convId);
+	if (recorded !== null && recorded.sessionPath === sessionPath && recorded.durableId !== reported) return AGENT_SESSION_IDENTITY_MISMATCH;
+	const others = (store as unknown as { db: { query(s: string): { all(...p: unknown[]): { conv: string }[] } } }).db.query("SELECT conv FROM omo_ledger WHERE durable_id = ?").all(reported);
+	return others.some((row) => row.conv !== convId) ? AGENT_SESSION_IDENTITY_MISMATCH : null;`);
+await edit("test/fixtures/agent-terminal-engine.ts", `		lastOpen.set(sessionId, { sessionPath, created });`,
+`		lastOpen.set(sessionId, { sessionPath, created });
+		{ const found = await identity(sessionId); if (store!.getLedger(conversationOf(found.sessionFile)) === null) store!.rebuildLedger(conversationOf(found.sessionFile), found.sessionFile, found.durableSessionId, [], null); }`);
+console.log("a3 ok");

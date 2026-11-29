@@ -7,6 +7,7 @@ import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
 import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
+import type { RevisionResult, RevisionTrace } from "../security/revision-probe.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
@@ -303,8 +304,15 @@ export interface RepositoryScanResult extends ScanResult {
 	readonly redaction: { readonly home: string; readonly set: PrivateSet };
 }
 
-/** Scan the selected snapshot, then apply repository permissions before counting or reporting. */
-export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<RepositoryScanResult> {
+/** Where the Git object check keeps its clean-object record (improvement 472) and where its SCAN_CACHE line goes. */
+export interface ScanCacheTarget {
+	readonly file: string;
+	readonly err: (text: string) => void;
+}
+
+/** Scan the selected snapshot, then apply repository permissions before counting or reporting. Without a cache target every
+ * reachable object is read. */
+export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline, cache?: ScanCacheTarget): Promise<RepositoryScanResult> {
 	const machine = { home: baseline.home, user: baseline.user };
 	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
 	const set = { hashes: loaded.hashes, terms: baseline.terms };
@@ -313,7 +321,11 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
 		: [
 			...(options.scope === "git" ? [] : scanTracked(target.root, set)),
-			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
+			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions, undefined, cache === undefined ? undefined : {
+				file: cache.file,
+				context: { source: baseline.source, revision: baseline.revision, allow: baseline.file?.allow ?? [] },
+				onStats: (stats) => cache.err(`SCAN_CACHE ${JSON.stringify(stats)}\n`),
+			})),
 		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
 	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
@@ -330,6 +342,8 @@ export interface ScanReport {
 	readonly counts: ScanResult["counts"] | null;
 	/** Bug 381: why a run failed (a ScanError code such as baseline_probe_failed, never a value or path); null otherwise. */
 	readonly error: string | null;
+	/** Bug 381: how the revision check ended (reason code and milliseconds); null when no check ran. */
+	readonly probe: RevisionTrace | null;
 }
 
 /** Remove complete values before escaping terminal controls; never leave a value prefix. */
@@ -380,7 +394,7 @@ export interface ScanDeps<B extends ScanBaseline = ScanBaseline, R extends ScanR
 	readonly err: (text: string) => void;
 	readonly prepare: (options: ScanOptions) => ScanTarget | Promise<ScanTarget>;
 	readonly baseline: (options: ScanOptions, target: ScanTarget) => B | Promise<B>;
-	readonly revision: (baseline: B) => Promise<ScanFreshness>;
+	readonly revision: (baseline: B) => Promise<RevisionResult>;
 	readonly scan: (options: ScanOptions, target: ScanTarget, baseline: B) => Promise<R>;
 	readonly syncHashes: (options: ScanOptions, target: ScanTarget, baseline: B) => Promise<R>;
 	readonly report: (report: ScanReport, options: ScanOptions, result: R | null) => void | Promise<void>;
@@ -395,7 +409,7 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 		if (typeof options === "string") { deps.err(`${options}\n${scanHelp(deps.lang)}`); return 2; }
 		if (options.help) { deps.out(scanHelp(deps.lang)); return 0; }
 		let phase: "input" | "baseline" | "revision" | "execution" = "input";
-		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null, error: null };
+		let report: ScanReport = { status: "not_scanned", didScan: false, source: null, revision: null, freshness: null, counts: null, error: null, probe: null };
 		let result: R | null = null;
 		let code: ScanExitCode;
 		try {
@@ -404,8 +418,8 @@ export async function runScan<B extends ScanBaseline, R extends ScanResult>(opti
 			const baseline = await deps.baseline(options, target);
 			report = { ...report, source: baseline.source, revision: baseline.revision };
 			phase = "revision";
-			const freshness = await deps.revision(baseline);
-			report = { ...report, freshness };
+			const { freshness, trace } = await deps.revision(baseline);
+			report = { ...report, freshness, probe: trace };
 			if (freshness !== "verified" && freshness !== "unchecked_offline") throw new ScanError(`baseline_${freshness}`, 3);
 			phase = "execution";
 			report = { ...report, status: "incomplete", didScan: !options.syncHashes };

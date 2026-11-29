@@ -15,11 +15,15 @@ const SPEC: GuardSpec = {
 	// must be ten times an ordinary run (runControl); 30 s keeps that ratio, as release-publish does.
 	timeoutMs: 30_000,
 };
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/security/revision-probe.ts#statement-deletion#0#return false;":
+		"the last statement of active() in probeRevision; every caller reads active() only as a condition (`!active()`, `if (active())`), so the undefined it returns without the statement is falsy like false, and expired() has already run",
+};
 
 test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutations", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
+	// Bug 381 added two critical operators (25 critical mutants); the sample keeps room for seeded non-critical ones.
+	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 32);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
 		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode|\? 3 : 2/g,
@@ -32,6 +36,9 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		{ name: "sync-prune-invert", pattern: /options\.prune \? \[\] : existing/g, replace: () => "options.prune ? existing : []" },
 		{ name: "sync-length-change", pattern: /length < 8|length < 10/g,
 			replace: (value) => value === "length < 8" ? "length < 7" : "length < 9" },
+		// Bug 381: back to one second for the answer of a gateway that took the connection, and raw error text in the trace.
+		{ name: "probe-budget-revert", pattern: /connected \? ANSWER_MS : CONNECT_MS/g, replace: () => "CONNECT_MS" },
+		{ name: "probe-code-filter-bypass", pattern: /\/\^\[A-Z\]\[A-Z0-9_\]\{0,31\}\$\/\.test\(code\)/g, replace: () => "true" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
 	const critical = candidates.filter(({ operator, before }) =>
 		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
@@ -39,14 +46,15 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		|| (operator === "permission-change" && before.includes("opened.mode"))
 		|| (operator === "exit-code-change" && before.includes('result.error === "empty"'))
 		|| (operator === "relational-flip" && (before.includes("input.revision > file.revision")
-			|| before.includes("clock.now() - started < 1000")))
+			|| before.includes("clock.now() - started < budget()")))
 		|| (operator === "negation-removal" && before.includes("const offline = !connected"))
 		|| (operator === "equality-flip" && before.includes('throw new ScanError(error.code === "ENOENT"'))
 		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;'))
 		|| (operator === "logical-flip" && before.includes('|| !("baselineId" in input)'))
 		|| operator === "repo-allow-bypass" || operator === "redaction-bypass" || operator === "out-overwrite"
 		|| (operator === "negation-removal" && before.includes("didScan: !options.syncHashes"))
-		|| operator === "sync-prune-invert" || operator === "sync-length-change");
+		|| operator === "sync-prune-invert" || operator === "sync-length-change"
+		|| operator === "probe-budget-revert" || operator === "probe-code-filter-bypass");
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));

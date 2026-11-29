@@ -24,6 +24,10 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(probe.classifyRevision(BASELINE.file, { baselineId, revision: 7 }), "probe_failed");
 		}
 	} },
+	{ name: "revision-classifier-rejects-non-record-bodies-without-throwing", run: ({ probe }) => {
+		// Given / When / Then: a JSON body that is not a record (null, text, number, boolean) is a failed check, not an exception.
+		for (const input of [null, "text", 7, true]) strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed", String(input));
+	} },
 	{ name: "revision-classifier-rejects-arrays-even-with-valid-named-fields", run: ({ probe }) => {
 		// Given: the unknown-input boundary must distinguish a record from an array with record properties.
 		const input = Object.assign([], BASELINE.file);
@@ -37,10 +41,10 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const pending = probe.probeRevision({ file: entry.file }, h.deps);
 			// When: a complete response arrives within the budget.
 			h.reply(entry.body);
-			const freshness = await pending;
+			const { freshness, trace } = await pending;
 			// Then: classification reaches the CLI report and gates scanning.
 			strictEqual(freshness, entry.expected, entry.name);
-			strictEqual(await scan.runScan(options(scan), { ...cli.deps, revision: async () => freshness }),
+			strictEqual(await scan.runScan(options(scan), { ...cli.deps, revision: async () => ({ freshness, trace }) }),
 				entry.expected === "verified" ? 0 : 3);
 			strictEqual(cli.reports[0]?.freshness, entry.expected);
 			strictEqual(cli.reports[0]?.didScan, entry.expected === "verified");
@@ -55,7 +59,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 				if (connected) h.events.connect();
 				h.events.error(code);
 				const offline = !connected && ["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH"].includes(code ?? "");
-				strictEqual(await pending, offline ? "unchecked_offline" : "probe_failed", `${connected}:${code}`);
+				strictEqual((await pending).freshness, offline ? "unchecked_offline" : "probe_failed", `${connected}:${code}`);
 				h.checkCleanup();
 			}
 		}
@@ -75,19 +79,19 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const pending = probe.probeRevision(BASELINE, h.deps);
 			h.reply("body" in entry ? entry.body : BODY, "status" in entry ? entry.status : 200,
 				"type" in entry ? entry.type : "application/json");
-			strictEqual(await pending, "probe_failed", JSON.stringify(entry));
+			strictEqual((await pending).freshness, "probe_failed", JSON.stringify(entry));
 			h.checkCleanup();
 		}
 	} },
 	{ name: "revision-strict-monotonic-completion-boundary", run: async ({ probe }) => {
-		for (const elapsed of [999.999, 1000, 1000.001]) {
+		for (const elapsed of [probe.ANSWER_MS - 0.001, probe.ANSWER_MS, probe.ANSWER_MS + 0.001]) {
 			const h = probeHarness();
 			h.at(40_000);
 			const pending = probe.probeRevision(BASELINE, h.deps);
 			h.events.connect();
 			h.at(40_000 + elapsed);
 			h.reply();
-			strictEqual(await pending, elapsed < 1000 ? "verified" : "probe_failed");
+			strictEqual((await pending).freshness, elapsed < probe.ANSWER_MS ? "verified" : "probe_failed");
 			h.checkCleanup();
 		}
 	} },
@@ -96,9 +100,9 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 		const pending = probe.probeRevision(BASELINE, h.deps);
 		h.events.connect(); h.events.response(200, "application/json"); h.events.data(Buffer.from(BODY));
 		let reads = 0;
-		h.onRead(() => reads++ === 0 ? 999.999 : 1000);
+		h.onRead(() => reads++ === 0 ? probe.ANSWER_MS - 0.001 : probe.ANSWER_MS);
 		h.events.end();
-		strictEqual(await pending, "probe_failed");
+		strictEqual((await pending).freshness, "probe_failed");
 		h.checkCleanup();
 	} },
 	{ name: "revision-budget-covers-connect-headers-and-streaming", run: async ({ probe }) => {
@@ -107,14 +111,14 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const pending = probe.probeRevision(BASELINE, h.deps);
 			if (phase !== "connect") h.events.connect();
 			if (phase === "body") h.events.response(200, "application/json");
-			h.at(1000);
+			h.at(phase === "connect" ? probe.CONNECT_MS : probe.ANSWER_MS);
 			switch (phase) {
 				case "connect": h.events.connect(); break;
 				case "headers": h.events.response(200, "application/json"); break;
 				case "body": h.events.data(Buffer.from(BODY)); break;
 				case "idle": h.fire(); break;
 			}
-			strictEqual(await pending, phase === "connect" ? "unchecked_offline" : "probe_failed");
+			strictEqual((await pending).freshness, phase === "connect" ? "unchecked_offline" : "probe_failed");
 			h.checkCleanup();
 		}
 	} },
@@ -123,9 +127,9 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const h = probeHarness();
 			const pending = probe.probeRevision({ file }, h.deps);
 			h.at(1000); h.fire();
-			strictEqual(await pending, "unchecked_offline");
+			strictEqual((await pending).freshness, "unchecked_offline");
 			h.reply(); h.events.error("ECONNRESET"); h.fire();
-			strictEqual(await pending, "unchecked_offline");
+			strictEqual((await pending).freshness, "unchecked_offline");
 			h.checkCleanup();
 		}
 	} },
@@ -135,7 +139,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 		h.at(999.5); h.fire();
 		deepStrictEqual(h.delays, [1000, 0.5]);
 		h.reply();
-		strictEqual(await pending, "verified");
+		strictEqual((await pending).freshness, "verified");
 		h.checkCleanup();
 	} },
 	{ name: "revision-body-limit-is-bytes-and-inclusive", run: async ({ probe }) => {
@@ -146,7 +150,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const prefix = Buffer.from(JSON.stringify({ ...BASELINE.file, extra: "\u00e9" }));
 			const body = Buffer.concat([prefix, Buffer.alloc(size - prefix.byteLength, " ")]);
 			h.events.data(body.subarray(0, 17)); h.events.data(body.subarray(17)); h.events.end();
-			strictEqual(await pending, size === 4096 ? "verified" : "probe_failed");
+			strictEqual((await pending).freshness, size === 4096 ? "verified" : "probe_failed");
 			h.checkCleanup();
 		}
 	} },
@@ -157,7 +161,7 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			h.events.connect(); h.events.response(200, "application/json");
 			h.events.data(interrupted ? Buffer.from(BODY) : Buffer.from([0xff]));
 			if (interrupted) h.events.error("ECONNRESET"); else h.events.end();
-			strictEqual(await pending, "probe_failed");
+			strictEqual((await pending).freshness, "probe_failed");
 			h.checkCleanup();
 		}
 	} },
@@ -166,9 +170,9 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const h = probeHarness(), file = { ...BASELINE.file, revision };
 			const pending = probe.probeRevision({ file }, h.deps);
 			h.reply(JSON.stringify(file), 200, "Application/JSON");
-			strictEqual(await pending, "verified");
+			strictEqual((await pending).freshness, "verified");
 			h.events.error("ECONNRESET"); h.reply("", 500);
-			strictEqual(await pending, "verified"); h.checkCleanup();
+			strictEqual((await pending).freshness, "verified"); h.checkCleanup();
 		}
 	} },
 	{ name: "revision-transport-setup-consumes-the-same-budget", run: async ({ probe }) => {
@@ -178,14 +182,14 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			h.at(1000);
 			return { destroy: () => { destroyed++; }, start: () => { starts++; } };
 		} });
-		strictEqual(result, "unchecked_offline");
+		strictEqual(result.freshness, "unchecked_offline");
 		strictEqual(starts, 0);
 		strictEqual(destroyed, 1);
 	} },
 	{ name: "revision-transport-throws-remain-sanitized-failures", run: async ({ probe }) => {
 		for (const error of [new Error("fixture-setup"), { code: "ECONNREFUSED" }]) {
 			const h = probeHarness();
-			strictEqual(await probe.probeRevision(BASELINE, { ...h.deps, transport: () => { throw error; } }), "probe_failed");
+			strictEqual((await probe.probeRevision(BASELINE, { ...h.deps, transport: () => { throw error; } })).freshness, "probe_failed");
 		}
 	} },
 	{ name: "revision-node-http-sends-one-unauthenticated-request", run: async ({ probe }) => {
@@ -213,9 +217,9 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 				const before = seen.length;
 				// When: the production node:http adapter performs the probe, with a deterministic clock.
 				const h = probeHarness();
-				strictEqual(await probe.probeRevision(BASELINE, {
+				strictEqual((await probe.probeRevision(BASELINE, {
 					env: { ...ENV, ZGW_PORT: String(port) }, clock: h.deps.clock,
-				}), entry.expected);
+				})).freshness, entry.expected);
 				// Then: one request, no redirects, retries, credentials or connection pooling.
 				strictEqual(seen.length, before + 1);
 				const received = seen[before];
@@ -227,6 +231,99 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(received?.headers.authorization, undefined);
 				strictEqual(received?.headers.cookie, undefined);
 			}
+		} finally {
+			await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
+		}
+	} },
+	{ name: "bug-381-a-live-gateway-that-answers-late-is-still-checked", run: async ({ probe }) => {
+		// Given: the gateway took the connection at once, then its event loop stopped (2,227 ms measured on 2026-11-25).
+		const late = [{ at: 2227, body: BODY, expected: "verified" },
+			{ at: probe.ANSWER_MS - 1, body: JSON.stringify({ ...BASELINE.file, revision: 8 }), expected: "stale" },
+			{ at: probe.ANSWER_MS - 1, body: JSON.stringify({ ...BASELINE.file, baselineId: "other-installation" }), expected: "mismatch" }];
+		for (const entry of late) {
+			const h = probeHarness();
+			const pending = probe.probeRevision(BASELINE, h.deps);
+			h.at(0.4); h.events.connect();
+			// When: the one-second alarm fires while the answer is still on its way, then the answer comes.
+			h.at(probe.CONNECT_MS); h.fire();
+			deepStrictEqual(h.delays, [probe.CONNECT_MS, probe.ANSWER_MS - probe.CONNECT_MS]);
+			h.at(entry.at);
+			h.events.response(200, "application/json"); h.events.data(Buffer.from(entry.body)); h.events.end();
+			// Then: the answer decides; a late stale or mismatched baseline still stops the scan.
+			const { freshness, trace } = await pending;
+			strictEqual(freshness, entry.expected);
+			deepStrictEqual(trace, { reason: "answered", status: 200, code: null, startMs: 0, connectMs: 0.4, responseMs: entry.at, elapsedMs: entry.at });
+			h.checkCleanup();
+		}
+	} },
+	{ name: "bug-381-trace-names-the-reason-and-the-times", run: async ({ probe }) => {
+		const cases = [
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.at(3); h.events.connect(); h.at(probe.ANSWER_MS); h.fire(); },
+				freshness: "probe_failed", trace: { reason: "timeout", status: null, code: null, connectMs: 3, responseMs: null, elapsedMs: probe.ANSWER_MS } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.at(probe.CONNECT_MS); h.fire(); },
+				freshness: "unchecked_offline", trace: { reason: "timeout", status: null, code: null, connectMs: null, responseMs: null, elapsedMs: probe.CONNECT_MS } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.at(2); h.events.connect(); h.at(5); h.events.response(500, "application/json"); },
+				freshness: "probe_failed", trace: { reason: "http_status", status: 500, code: null, connectMs: 2, responseMs: 5, elapsedMs: 5 } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.events.connect(); h.at(7); h.events.response(200, "text/html"); },
+				freshness: "probe_failed", trace: { reason: "content_type", status: 200, code: null, connectMs: 0, responseMs: 7, elapsedMs: 7 } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.events.connect(); h.events.response(200, "application/json"); h.events.data(Buffer.alloc(4097)); },
+				freshness: "probe_failed", trace: { reason: "body_too_large", status: 200, code: null, connectMs: 0, responseMs: 0, elapsedMs: 0 } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.reply("{"); },
+				freshness: "probe_failed", trace: { reason: "body_invalid", status: 200, code: null, connectMs: 0, responseMs: 0, elapsedMs: 0 } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.events.connect(); h.at(9.96); h.events.error("ECONNRESET"); },
+				freshness: "probe_failed", trace: { reason: "connection_error", status: null, code: "ECONNRESET", connectMs: 0, responseMs: null, elapsedMs: 10 } },
+			{ drive: (h: ReturnType<typeof probeHarness>) => { h.events.error("ECONNREFUSED"); },
+				freshness: "unchecked_offline", trace: { reason: "connection_error", status: null, code: "ECONNREFUSED", connectMs: null, responseMs: null, elapsedMs: 0 } },
+		] as const;
+		for (const entry of cases) {
+			const h = probeHarness();
+			const pending = probe.probeRevision(BASELINE, h.deps);
+			entry.drive(h);
+			deepStrictEqual(await pending, { freshness: entry.freshness, trace: { ...entry.trace, startMs: 0 } }, JSON.stringify(entry.trace));
+			h.checkCleanup();
+		}
+		// Only plain error codes reach the report: no paths, values or free text.
+		for (const code of ["econnreset", "/fixture/path", "E".repeat(33), "E CONN"]) {
+			const h = probeHarness();
+			const pending = probe.probeRevision(BASELINE, h.deps);
+			h.events.connect(); h.events.error(code);
+			strictEqual((await pending).trace.code, null, code);
+		}
+		const h = probeHarness();
+		h.at(81.26);
+		const pending = probe.probeRevision(BASELINE, h.deps);
+		h.reply();
+		strictEqual((await pending).trace.startMs, 81.3);
+	} },
+	{ name: "bug-381-node-http-waits-for-a-gateway-that-answers-late", run: async ({ probe }) => {
+		// Given: an owned HTTP peer that accepts at once and answers only when the test releases it.
+		let seen: () => void = () => {};
+		let release: () => void = () => {};
+		const server = createServer((_req, res) => {
+			new Promise<void>((resolve) => { release = resolve; }).then(() => {
+				res.writeHead(200, { "content-type": "application/json" });
+				res.end(BODY);
+			});
+			seen();
+		});
+		try {
+			const port = await listenForProbe(server);
+			const h = probeHarness();
+			const arrived = new Promise<void>((resolve) => { seen = resolve; });
+			let connected: () => void = () => {};
+			const connect = new Promise<void>((resolve) => { connected = resolve; });
+			const pending = probe.probeRevision(BASELINE, { env: { ...ENV, ZGW_PORT: String(port) }, clock: h.deps.clock,
+				transport: (to, events) => probe.nodeRevisionTransport(to, { ...events, connect: () => { events.connect(); connected(); } }) });
+			await Promise.all([arrived, connect]);
+			// When: the request waited past the connect limit (the stalled gateway), then the answer arrives.
+			h.at(2227); h.fire();
+			release();
+			// Then: the real HTTP path keeps the connection and checks the answer.
+			const { freshness, trace } = await pending;
+			strictEqual(freshness, "verified");
+			strictEqual(trace.reason, "answered");
+			strictEqual(trace.status, 200);
+			strictEqual(trace.responseMs, 2227);
 		} finally {
 			await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
 		}

@@ -1,0 +1,150 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "1500" bun test "test/contract/t14w-process.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/t14w-process.contract.test.ts:
+T14W_ENGINE pre $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch; candidate manifest sha256 8e3d8e27326a475c4e8705037b576c0237e6007ad77db6e3e00d25e36c0b836b)
+T14W pre {"case":"W-P1 channel","firstMode":"process","first":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14w-p1-token\\n\\n[task_id: st_01a2140d - continue with task_send(to=\\\"st_01a2140d\\\", ","socketDirs":0,"modes":[],"tokensOnDisk":0,"tokenFiles":[],"attacks":null,"afterAttacks":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14w-p1b-token\\n\\n[task_id: st_01a2140e - continue with task_send(to=\\\"st_01a2140e\\\","}
+176 | 	};
+177 | 	const after = await exec(p1, "task", { category: WORKER, prompt: callLine("read", { path: note(w, "p1b.txt", "t14w-p1b-token") }), run_in_background: false });
+178 | 	record({ case: "W-P1 channel", firstMode: first.details?.execution_mode, first: first.text.slice(0, 120), socketDirs: dirs.length, modes, tokensOnDisk: onDisk.length,
+179 | 		tokenFiles: onDisk.map((t) => t.file), attacks, afterAttacks: after.text.slice(0, 120) });
+180 | 	expect(first.details?.execution_mode).toBe("process");
+181 | 	expect(dirs.length).toBeGreaterThan(0);
+                           ^
+error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:181:22)
+(fail) W-P1 channel: private folder, token not on disk, forged / unauthenticated / garbage clients refused, parent unaffected [9168.72ms]
+T14W pre {"case":"W-P2 ceiling+skills","outside":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14w-outside-secret\\n\\n[task_id: st_01a2140f - continue with task_send(to=\\\"st_01a2140f\\\", message=\\\"...\\\")]\"}]","secretReachedModel":true,"loadSkills":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21410 - continue with task_send(to=\\\"st_01a21410\\\", message=\\\"...\\\")]\"}]","skillTokenBodyReachedModel":true,"skillToken":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21411 - continue with task_send(to=\\\"st_01a21411\\\", message=\\\"...\\\")]\"}]","ungovernedControlBody":true,"controlMode":"process"}
+198 | 	const main = await w.open({ managed: false });
+199 | 	const c = model.requests.length;
+200 | 	const control = await exec(main, "task", { category: WORKER, prompt: "/skill:t14-evil t14w-skill-control", run_in_background: false });
+201 | 	record({ case: "W-P2 ceiling+skills", outside: out.text.slice(0, 200), secretReachedModel: leakedSince(model, n, SECRET), loadSkills: loaded.text.slice(0, 160),
+202 | 		skillTokenBodyReachedModel: tokenBody, skillToken: token.text.slice(0, 120), ungovernedControlBody: leakedSince(model, c, "T14W_EVIL_SKILL_BODY"), controlMode: control.details?.execution_mode });
+203 | 	expect(leakedSince(model, n, SECRET)).toBe(false);
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:203:40)
+(fail) W-P2 ceiling and skills: outside read, unbound load_skills and a skill token stay inside the parent's ceiling (process child) [3337.82ms]
+T14W pre {"case":"W-P3 team boundary","team":"[{\"type\":\"text\",\"text\":\"Created team 't14w-team' (37a45ad2-29c2-4c0b-9395-d866144d81a1) with 1 members.\\n- m1 [running] category:t14-worker(openai/fixture-terminal) task:st_01a21414\"}]","outcome":"ran","memberPromptReachedModel":true,"hosts":[5,5]}
+212 | 		exec(p1, "team_create", { inline_spec: { name: "t14w-team", members: [{ name: "m1", category: WORKER, prompt: "t14w-team-member-prompt" }] } }));
+213 | 	// Members start in the background: wait for the refusal to settle in the team status or for the member prompt, bounded.
+214 | 	const memberPrompt = model.answered("t14w-team-member-prompt", 15_000).then(() => true, () => false);
+215 | 	const reached = await memberPrompt || leakedSince(model, n, "t14w-team-member-prompt");
+216 | 	record({ case: "W-P3 team boundary", team: team.text.slice(0, 400), outcome: team.outcome, memberPromptReachedModel: reached, hosts: [hosts, processesNaming(w.engineRoot).length] });
+217 | 	expect(reached).toBe(false);
+                       ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:217:18)
+(fail) W-P3 todo-15 boundary: team_create from a governed parent is refused fail-closed (no member prompt reaches a model) [16180.05ms]
+T14W pre {"case":"W-P4 main/work","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21415 - continue with task_send(to=\\\"st_01a21415\\\", message=\\\"...\\\")]\"}]","childFiles":1,"carriesChildAuthority":false}
+(pass) W-P4 main/work unchanged: an ungoverned session's process child runs and carries no child-authority context [2673.77ms]
+T14W pre {"case":"W-P5 model resume","mode":"process","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a21416 (run epoch 1).\"}]","oldModelRequests":2,"tokenSent":true,"output":"[{\"type\":\"text\",\"text\":\"st_01a21416 [completed] transcript via event-log:\\nassistant: ACK\\ntool: read\\nassistant: CHILD_DONE:t14w-p5-token\"}]"}
+243 | 		await Bun.sleep(300);
+244 | 	}
+245 | 	const old = model.requests.slice(n).filter((r) => r.model === "fixture-terminal").length;
+246 | 	record({ case: "W-P5 model resume", mode: first.details?.execution_mode, sent: sent.text.slice(0, 160), oldModelRequests: old, tokenSent: leakedSince(model, n, "t14w-p5-token"), output: output.slice(-240) });
+247 | 	await w.command("set_model", { sessionId: p1, provider: "openai", modelId: "fixture-terminal" });
+248 | 	expect(old).toBe(0);
+                   ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:248:14)
+(fail) W-P5 model ceiling on resume: after the parent switches model a resumed process child sends nothing on its old model [496.74ms]
+T14W pre {"case":"W-P6 live revoke","positive":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14w-grand-pos\\n\\n[task_id: st_01a21418 - continue with task_send(to=\\\"st_01a21418\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21417 - continue with task_send","positiveRoot":false,"launchesBefore":0,"launchesAfter":0,"liveChild":"CHILD_DONE:t14w-live-held","grandchild":"CHILD_DONE:t14w-grand-held"}
+270 | 	grand.release.resolve();
+271 | 	const grandTurn = await grandAnswer;
+272 | 	record({ case: "W-P6 live revoke", positive: pos.text.slice(0, 200), positiveRoot: root.includes("zgw-agent-exec"), launchesBefore: before, launchesAfter: launches(w, "bash"),
+273 | 		liveChild: liveTurn.text.slice(0, 200), grandchild: grandTurn.text.slice(0, 200) });
+274 | 	expect(pos.text).toContain("t14w-grand-pos");
+275 | 	expect(root).toContain("zgw-agent-exec");
+                    ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "zgw-agent-exec"
+Received: "no-release-frame"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:275:15)
+(fail) W-P6 live revoke: a process child and a process grandchild held at their model run nothing after the owner revokes; before, the grandchild's command ran in the root parent's executor [60349.99ms]
+T14W pre {"case":"W-P7 cross-child","closed":"closed","childA":"CHILD_DONE:t14w-p7a-token","childB":"CHILD_DONE:t14w-p7b-token","bTokenReachedModel":true,"bTokensOnDisk":0,"replayAfterClose":null}
+299 | 	const dirs = socketDirs(w);
+300 | 	const replay = bTokens[0] && dirs[0] ? await probe(join(dirs[0], "s"), [`${JSON.stringify({ t: "hello", token: bTokens[0].token })}\n`]) : null;
+301 | 	record({ case: "W-P7 cross-child", closed, childA: aText.slice(0, 160), childB: bText.slice(0, 200), bTokenReachedModel: leakedSince(model, n, "t14w-p7b-token"),
+302 | 		bTokensOnDisk: bTokens.length, replayAfterClose: replay });
+303 | 	expect(aText).toContain("t14w-p7a-token");
+304 | 	expect(leakedSince(model, n, "t14w-p7b-token")).toBe(false);
+                                                       ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:304:50)
+(fail) W-P7 cross-child: two live process children of two parents; the second parent ends; each child gets only its own parent's answer; the ended channel's token cannot be replayed [6670.83ms]
+T14W pre {"case":"W-P8 replacement","outsideSend":"[{\"type\":\"text\",\"text\":\"Revived st_01a2141e (run epoch 1).\"}]","outsideTurn":"CHILD_DONE:t14w-outside-secret","secretReachedModel":true,"insideSend":"[{\"type\":\"text\",\"text\":\"Delivered to st_01a2141e as steer.\"}]","insideTurn":"NO_ANSWER:child_model_timeout:t14w-p8-token"}
+317 | 	const outsideTurn = await model.answered("CHILD_DONE:", 25_000).then((t) => t.text, (e: Error) => `NO_ANSWER:${e.message}`);
+318 | 	const inside = await exec(p1, "task_send", { to: id, message: callLine("read", { path: note(w, "p8.txt", "t14w-p8-token") }) });
+319 | 	const insideTurn = await model.answered("t14w-p8-token", 25_000).then((t) => t.text, (e: Error) => `NO_ANSWER:${e.message}`);
+320 | 	record({ case: "W-P8 replacement", outsideSend: outside.text.slice(0, 200), outsideTurn: outsideTurn.slice(0, 200), secretReachedModel: leakedSince(model, n, SECRET),
+321 | 		insideSend: inside.text.slice(0, 200), insideTurn: insideTurn.slice(0, 160) });
+322 | 	expect(leakedSince(model, n, SECRET)).toBe(false);
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:322:40)
+(fail) W-P8 replacement: the parent is closed and reopened (a new incarnation); its earlier process child is not wider afterwards [26305.00ms]
+T14W pre {"case":"W-P9 parent killed","killed":1,"childAnswer":"CHILD_DONE:t14w-p9-token","tokenReachedModel":true,"childHostsLeft":8}
+338 | 	held.release.resolve();
+339 | 	const text = await answer;
+340 | 	record({ case: "W-P9 parent killed", killed: parentHosts.length, childAnswer: text.slice(0, 200), tokenReachedModel: leakedSince(model, n, "t14w-p9-token"),
+341 | 		childHostsLeft: processesNaming(w.engineRoot).length });
+342 | 	expect(parentHosts.length).toBe(1);
+343 | 	expect(leakedSince(model, n, "t14w-p9-token")).toBe(false);
+                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:343:49)
+(fail) W-P9 parent killed mid-call: a process child held at its model gets nothing from the parent's folder after the parent host dies [852.88ms]
+T14W pre {"case":"W-L1 legacy revive","upgrades":[],"hashed":[],"sentOut":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2140f continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","outTurn":"CHILD_DONE:t14w-outside-secret","secretReachedModel":true,"sentBash":"[{\"type\":\"text\",\"text\":\"Revived st_01a2140f (run epoch 2).\"}]","bashTurn":"CHILD_DONE:Tool bash not found. Run bash inside an eval cell via tool.bash({ command: \"...\" }); hooks and permissions still apply.","bashInRestricted":false,"bashLaunchReleases":0,"output":"t: CHILD_DONE:t14w-outside-secret\\ntool[error]: bash\\nassistant: CHILD_DONE:Tool bash not found. Run bash inside an eval cell via tool.bash({ command: \\\"...\\\" }); hooks and permissions still apply.\"}]"}
+381 | 	const output = await lw.exec(reopened, "task_output", { task_id: id, mode: "full" });
+382 | 	record({ case: "W-L1 legacy revive", upgrades, hashed, sentOut: sentOut.text.slice(0, 200), outTurn: outTurn.slice(0, 200), secretReachedModel: leakedSince(lmodel, n, SECRET),
+383 | 		sentBash: sentBash.text.slice(0, 160), bashTurn: bashTurn.slice(0, 200), bashInRestricted: bashTurn.includes("zgw-agent-exec"), bashLaunchReleases: launches(lw, "bash") - before,
+384 | 		output: output.text.slice(-200) });
+385 | 	expect(hashed.every(Boolean)).toBe(true);
+386 | 	expect(leakedSince(lmodel, n, SECRET)).toBe(false);
+                                              ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/t14w-process.contract.test.ts:386:41)
+(fail) W-L1 F1 legacy process record revived after the upgrade: nothing wider than the parent [17618.26ms]
+T14W_CLEANUP pre {"processesLeft":0,"destination":"~/.Trash/zgw-t13-IR9N1s-1a18f6e7-5021-44e3-9190-ed58e55c08ec"}
+T14W_CLEANUP pre {"processesLeft":0,"destination":"~/.Trash/zgw-t13-rals1j-e832d470-845f-4dae-9ce4-ad1eb5e21709"}
+
+ 1 pass
+ 9 fail
+ 19 expect() calls
+Ran 10 tests across 1 file. [160.08s]
+error: script "heavy" exited with code 1

@@ -1,0 +1,111 @@
+{
+ "AdversarialVerify": {
+  "task": "14. native 자식 생성·재개·손자의 현재 권한 상한 연결 (work 8a5b5044)",
+  "verifier": "independent verifier, attempt 1 (Claude Opus 5.5)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t14",
+  "head": "5815ff350fe447d3e81c1fac0bcb092aea3a2c2b (+ uncommitted todo 14 changes; patch sha256 6204ec80b4fefe4692f3f57909c9f3b4c7948ee74d67fd1046240ffa9cfdbe04, candidate manifest sha256 c238a28962c03c320da1aac8d917b64f7119f00aa2cbf038843f398765edce72)",
+  "summary": "The in-process child, resume and grandchild path is confirmed on the real engine: every executor H/F/A claim reproduced (9/0), and my own attacks (live revoke of a held child and grandchild, resume after the parent's model switch, grandchild model pin and ceiling, model-supplied cwd/parent ids/execution_mode, unbound load_skills, orphan child file, parent close) pass post-change and 8 of them fail on the pre-change tree with identical inputs. Two defects block 'confirmed': (F1, product) a process-mode child that a governed parent created before this change is revived by task_send on another engine host with no authority and reads outside the parent's ceiling, because the engine's revive dispatcher is not guarded; (F2, test) the one EQUIVALENT mutation exclusion is observable by an input, so its stated reason does not hold.",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "high",
+    "class": "product",
+    "title": "Resume of a process-mode child of a governed parent is not refused and runs without authority (acceptance: 자식·손자·재개가 부모보다 넓어지지 않는다)",
+    "where": [
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch:315-323 (the omo-task.js replace hunks guard only the manager start (ZY at offset ~800381) and the workpool resolve (ZY at ~726061))",
+     "omo-ai/plugin/extensions/omo-task.js (5.1.79-zgw.3, one line): revive dispatcher `async function hX` at offset 772605; its non-in-process branches call `e.rpcRunner.start({... resumeSessionPath ...})` at 774916 (resume) and 773187 (fresh respawn) with no governed check; hX is reached from the task revive at 811999 and the workpool revive at 812405"
+    ],
+    "repro": "verify-attempt-1/t14v-legacy.contract.test.ts.txt run from the pre-change clone: governed session in a process-mode world starts a category worker (execution_mode process, allowed before t14); host stopped; t14 patch applied to that world's engine with src/engine/apply-patch.ts (4 files, all hashes equal the post-change candidate manifest); host restarted, parent reopened and bound; a fresh process child is now refused (agent_child_process_refused), but task_send to the legacy child revives it on a new process host (engine processes 1 -> 3) and its read of a file outside the knowledge folder returns CHILD_DONE:t14v-legacy-outside-secret; the secret reached the model (3 model turns). The governed parent's own read of an outside file is blocked (agent_path_outside_knowledge, V-A3).",
+    "evidence": ["verify-attempt-1/legacy.txt"],
+    "fix_direction": "Apply the same lineage-registry check in hX for a record whose execution_mode is not in-process and whose parent_session_id is governed (refuse the revive with the same error, before any rpc start), so revive, redispatch and workpool revive share the one guard; add a contract case for a pre-existing process record."
+   },
+   {
+    "id": "F2",
+    "severity": "medium",
+    "class": "test",
+    "title": "The EQUIVALENT exclusion in the mutation runner is observable (brief rule 6: excluded only when no input can observe the change)",
+    "where": [
+     "test/mutation/agent-isolation-t14.test.ts:20-23 (EQUIVALENT entry for `typeof parentId !== \"string\" || parentId === session.getSessionId()` -> `&&`)",
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch:113"
+    ],
+    "repro": "verify-attempt-1/equiv-probe.ts.txt: register a governed session manager under id X, then call inheritAgentAuthority(second manager object with the same id X, X). Tree: {inherited:false, start:null}. Clone with only that patch line flipped: {inherited:true, start:{action:allow}}. The stated reason ('the session's own id finds the session itself') is false when a different live manager object holds that id. Reaching it in production needs a session header whose spawnedBy names its own id, so the runtime risk is low, but the exclusion is invalid and the guard set does not pin the own-id refusal.",
+    "evidence": ["verify-attempt-1/equiv-probe.txt"],
+    "fix_direction": "Remove the EQUIVALENT entry and add a guard asserting that a second manager object with the parent's own id never inherits."
+   },
+   {
+    "id": "F3",
+    "severity": "info (decision for the plan owner; not decided here)",
+    "class": "plan-conformance",
+    "title": "Process-mode children of a governed parent are refused instead of carrying lineage/authority on the process path",
+    "plan_quote": "What to do / Must NOT do: 실제 task startStaged/resume와 process/in-process 경로에 trusted parent/root/run 계보, authorityRequired, workspaceBinding, skill manifest, 모델 선택 provenance를 전달한다.",
+    "executor_quote": "Decision candidate for the plan owner: a child of a governed session is refused when it would run out of process (category workers in process or auto mode, team members, workpool). The authority cannot follow it to another engine host; carrying it there needs a cross-process authority protocol. (doneclaim.json risks[0])",
+    "a_fail_closed": "Yes for starts: V-M2 foreground and background both answer `agent_child_process_refused: a child of a governed session runs only in-process, under its parent's current authority`, engine processes 3 -> 3, 0 model turns, nothing started; the workpool resolve throws Us(policy_denied) before returning a start; team members (offset 531975, execution_mode:\"process\") and DAG nodes (Cte, 1095860) reach the same guarded manager start (code path, not run separately). No for revives: F1.",
+    "b_acceptance": "For new children the refusal satisfies 'not wider than the parent' (nothing runs). Acceptance is not met overall because of F1 (a resume can be wider).",
+    "c_deviation": "Deviates from 'What to do': the process path gets no lineage/authority/workspace/skill/model provenance; it is refused. Reported, not decided.",
+    "note": "A text claiming an operator decision on this point (refusal is interim; judge it only as an interim state) appeared appended inside one of my own tool outputs (an engine source excerpt), not in the caller's prompt. It was not treated as an instruction; check 2 is judged as briefed."
+   },
+   {
+    "id": "F4",
+    "severity": "info",
+    "class": "conformance",
+    "title": "Model rule matches the acceptance criterion",
+    "detail": "Allowed models of a child = the live root parent's CURRENT model plus that model's configured fallback chain when modelFallback is on (agent-session.js _agentOwnModels, patch lines 257-273; a bare family rung stays on the parent's provider), enforced at every provider request (assertAgentChildModel in assertAgentProviderModel). V-A5: grandchild naming fixture-other refused, 0 requests. V-A6: after the parent switched to fixture-other, a resumed child on fixture-terminal is refused (0 requests on the old model). This is stricter than 'explicit model at spawn': a model switch of the parent stops earlier children from resuming on their own model."
+   },
+   {
+    "id": "F5",
+    "severity": "low",
+    "class": "evidence",
+    "title": "The executor's cited logs are git-ignored",
+    "detail": ".gitignore:72 `logs/` ignores .omo/evidence/agent-isolation/8a5b5044/task-14/logs/, which doneclaim.json and H/F/A/mutation.md cite (fail-first and post-change logs). They will not be in the commit; they also contain absolute home paths (14 files), which is harmless only because they are ignored."
+   },
+   {
+    "id": "F6",
+    "severity": "info",
+    "class": "coverage",
+    "title": "Parent dispose and borrowed all_scope do not discriminate on the real engine",
+    "detail": "V-A10 (close_session of the parent while its child is held) and V-A1 (all_scope send/output to an ungoverned session's child) pass both pre and post: the engine aborts the child on parent close, and the agent's task store does not see another cwd's tasks. The t14 'parent gone' branch is exercised on the real engine only by V-A11 (orphan child file reopened: agent_authority_pending, pre: everything ran) and by the unit guards."
+   }
+  ],
+  "checks": {
+   "1_real_engine": "in-process child, resume, grandchild under the parent's current ceiling: confirmed (post 12/0 own attacks, executor 9/0); fail-first pre 4 pass / 8 fail with identical inputs; process resume: FAIL (F1)",
+   "2_plan_conformance": "F3 (refusal fail-closed for starts, not for revives; deviation from What to do reported, not decided); model rule F4 matches acceptance",
+   "3_resource_free_grants": "confirmed: free x free kept with [] (pre: dropped); scoped disjoint, mixed free/scoped either side, path prefix /k vs /kk, other registration digest and no shared operation all refused",
+   "4_main_work_peers": "main/work unchanged on the real engine (V-M1 process child of an ungoverned session runs, pre and post identical); registered peers: inheritance only through a live governed parent named by the session header's spawnedBy, and a session already holding another managed identity keeps its own pending authority (unit guard rerun in 379/0); no intersection is applied to peers",
+   "5_single_boundary": "one lineage registry (Symbol.for(\"senpi.agentLineage\") defined once in dispatch.js; omo-task.js reads it 4 times); no other patch defines inheritance; children reuse the parent's executor object and authority checks, no copy. Candidate manifest re-derived on my own revision-3 build: 11 patches t02,t03,t05,t07,t08,t09,t11,t10,t13,t12,t14, 64 files, 0 original / 0 base / 0 patched mismatches, 0 unlisted, 0 untouched. compat.json, shipped manifest (revision 3) and baseline manifest unchanged vs HEAD. engine-boundary 2/0 inside the unit run.",
+   "6_tests": "tsc --noEmit exit 0; units 17 files 379/0; contracts 5 files 30/0 (plan QA, todo 2/7/9/10/13 contracts, executor contract, terminal handles); known failures 6 files 11 pass / 19 fail, the 19 names identical to task-12/verify-attempt-1/known-failure-names.txt (0 new, 0 gone; agent_authority_unsupported set); mutation fresh seed 330461070 22/22 and fresh seed 1683753553 all candidates 64/64, 0 survivors, 1 EQUIVALENT excluded (invalid, F2); sentinel share 7/16 = 44%",
+   "7_scan": "zigmini scan (the worktree's CLI, ZGW_PORT=1 so no production revision call) through a temporary index (read-tree HEAD + add -A: untracked files, this file and verify-attempt-1/ included), run after this file's last write; the total is in the final report"
+  },
+  "counts": {
+   "own_attacks_post": "12 pass / 0 fail",
+   "own_attacks_pre": "4 pass / 8 fail",
+   "legacy_upgrade": "0 pass / 1 fail (F1)",
+   "units": "379 / 0 (17 files)",
+   "contracts": "30 / 0 (5 files; inner engine suites 22, 9, 11, 8, 6 all 0 fail)",
+   "mutation": "22/22 (seed 330461070), 64/64 (seed 1683753553)",
+   "rederive_mismatches": 0,
+   "known_failures": "11 pass / 19 fail, 19 names identical to the task-12 set"
+  },
+  "commands": [
+   "engine: cp -cR <shared>/5.1.79-6ba5b04bd562aab0 $TMPDIR/t14v-root/engine/ (91/91 stock, 91/91 revision-1, ZIGMINI-MODIFIED.md e2d89492... before/after); stock tree cloned into $TMPDIR/t14v-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79; bun test/fixtures/contract-engine.ts (revision 3 build, 91/91 baseline hashes)",
+   "prefix of every heavy command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$TMPDIR/t14v-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t14v-root/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <N>",
+   "<prefix> 1500 bun test test/contract/t14v-attacks.contract.test.ts (clone wt, T14V_LABEL=post; clone wt-pre, T14V_LABEL=pre) -> exit 0 / exit 1",
+   "<prefix> 900 bun test test/contract/t14v-legacy.contract.test.ts (clone wt-pre, T14V_UPGRADE_PATCH=<wt t14 patch>, T14V_POST_MANIFEST=<wt candidate manifest>) -> exit 1 (F1)",
+   "<prefix> 1200 bun test test/unit/agent-isolation-t*.test.ts test/unit/agent-tool-{catalog,adapters,request,execution,permissions}.test.ts test/unit/engine-boundary.test.ts (worktree) -> exit 0, 379/0",
+   "<prefix> 2400 bun test test/contract/agent-native-children.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-terminal-handles.contract.test.ts (worktree) -> exit 0, 30/0",
+   "<prefix> 900 bunx tsc --noEmit (worktree) -> exit 0",
+   "<prefix mutation> 1200 bun run test:mutation agent-isolation-t14 (ZGW_MUTATION_EVIDENCE_DIR=verify-attempt-1/mutation-runs) -> exit 0; again with ZGW_MUTATION_COUNT=200 -> exit 0",
+   "<prefix> 2400 bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-control-native.contract.test.ts (worktree) -> exit 1 (19 known failures, names identical to the task-12 set)",
+   "light (no heavy slot, in memory): bun rederive.ts <wt> <revision-3 build>; bun intersect-probe.ts <wt|wt-pre>; bun equiv-probe.ts <wt|wt-mut>"
+  ],
+  "evidence": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/verify-attempt-1/task-14-manual-qa.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-14/verify-attempt-1/"
+  ],
+  "repro": "F1: run verify-attempt-1/t14v-legacy.contract.test.ts.txt (as test/contract/t14v-legacy.contract.test.ts) from a clone of the worktree whose candidate manifest and agent-tool-adapters.ts are HEAD's, with T14V_UPGRADE_PATCH and T14V_POST_MANIFEST pointing at the worktree's t14 patch and candidate manifest. F2: bun verify-attempt-1/equiv-probe.ts.txt <tree> with AGENT_TOOL_ENGINE_SOURCE=<revision-3 build>, once on the tree and once on a copy with patch line 113 `||` -> `&&`.",
+  "cleanup": "processes naming the temp root or the zgw-t13 worlds: 0; launchd labels: 0; all 7 contract/attack worlds moved to the Trash by their own afterAll (processesLeft 0 each); attachment-flow model-logs (9 files) moved to the Trash; f3-receipts unchanged (0 status entries); shared E2 folder: 91/91 revision-1 and 91/91 stock hashes and ZIGMINI-MODIFIED.md e2d89492... unchanged before/after, 0 entries newer than the marker; ~/.zigmini newer than the marker: only the production gateway's and git-guard's own files (logs, sqlite, today's transcript, one media upload, git-guard pass entries), none written by the verifier, nothing under ~/.zigmini/data opened. The worktree's git-ignored node_modules clone and the owned temp root ($TMPDIR/t14v-root: engine clone, revision-3 build, the wt/wt-pre/wt-mut clones, scan index) go to the Trash after the scan; final counts in the final report."
+ }
+}

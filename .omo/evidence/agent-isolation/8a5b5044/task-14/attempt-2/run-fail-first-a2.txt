@@ -1,0 +1,273 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "2400" bun test test/contract/agent-process-children.contract.test.ts "test/unit/agent-isolation-t14.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-isolation-t14.test.ts:
+(pass) T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants [0.25ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:138:22)
+(fail) T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused [181.31ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:156:44)
+(fail) T14 engine: a child's resources are the parent's; once the parent is gone the child starts nothing and runs no command [0.17ms]
+176 | 		await rejects(refusing.prepare({}), /agent_exec_restricted_unavailable/);
+177 | 	} },
+178 | 	{ name: "T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity", run: async (m) => {
+179 | 		const e = await engine(m);
+180 | 		const plain = manager();
+181 | 		e.registerAgentLineage(plain, { models: () => [MODEL], skillBinding: () => undefined });
+          ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(plain, { models: () => [MODEL], skillBinding: () => {
+      return;
+    } })', 'e.registerAgentLineage' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:181:5)
+(fail) T14 engine: nothing is inherited from an ungoverned, unknown or own parent, nor by a session that holds another managed identity [0.12ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:206:22)
+(fail) T14 engine: a child sends only to its root parent's model and allowed fallbacks; other sessions are not fenced by it [0.10ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:221:31)
+(fail) T14 engine: a child's file tools also ask the parent's file policy, and allow nothing once the parent is gone [0.10ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:248:31)
+(fail) T14 engine: a task's prepended skills must be bound by the governed parent's applied manifest with the bound bytes [0.42ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:268:22)
+(fail) T14 engine: a second session object holding the parent's own id never inherits from that parent [0.05ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:275:22)
+(fail) T14 transfer: a child in another process holds the parent's current policy; a change reaches it; the parent's live answer decides a start [0.11ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:310:22)
+(fail) T14 transfer: the child's launches, file rule, models, owner and skills are the parent's [0.29ms]
+ 98 | function governedParent(e: EngineT14, grants: unknown[], view: { models?: Model[]; binding?: Binding } = {}) {
+ 99 | 	const parent = manager();
+100 | 	e.requireExternalPermissionAuthority(parent, MANAGED);
+101 | 	e.registerExternalPermissionAuthority(parent, policy(e, grants));
+102 | 	const lineageView = { models: () => view.models ?? [MODEL], skillBinding: () => view.binding };
+103 | 	const release = e.registerAgentLineage(parent, lineageView);
+                         ^
+TypeError: e.registerAgentLineage is not a function. (In 'e.registerAgentLineage(parent, lineageView)', 'e.registerAgentLineage' is undefined)
+      at governedParent (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:103:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/unit/agent-isolation-t14.guards.ts:340:31)
+(fail) T14 transfer: the parent's end stops the child; an invalid, foreign, reused or unconfirmed transfer never opens one [0.20ms]
+
+test/contract/agent-process-children.contract.test.ts:
+T14P_CONTRACT_ENGINE $TMPDIR_PARENT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/t14b-fke1v4/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch; candidate manifest sha256 8e3d8e27326a475c4e8705037b576c0237e6007ad77db6e3e00d25e36c0b836b)
+(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [7705.22ms]
+109 | test("T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model", async () => {
+110 | 	const turns = pm.turns.length;
+111 | 	const result = await spawn(callLine("read", { path: outside(p) }));
+112 | 	const sent = leaked(pm.turns.slice(turns), SECRET);
+113 | 	evidence.push({ case: "P-A ceiling", mode: result.details?.execution_mode, text: result.text.slice(0, 240), secretReachedModel: sent });
+114 | 	expect(result.text).toContain("agent_path_outside_knowledge");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_path_outside_knowledge"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21342 - continue with task_send(to=\\\"st_01a21342\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:114:22)
+(fail) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [166.66ms]
+117 | 
+118 | test("T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream)", async () => {
+119 | 	const released = p.waitFrame((frame) => isRelease(frame, "bash"), "process child bash release");
+120 | 	const result = await spawn(evalCall(`const r = await tool.bash({ command: "/bin/pwd" }); print("PWD:" + JSON.stringify(r));`));
+121 | 	evidence.push({ case: "P-F executor", text: result.text.replaceAll(p.temp, "<world>").slice(0, 300) });
+122 | 	expect(result.text).toContain("/zgw-agent-exec-");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/zgw-agent-exec-"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:PWD:{\\\"text\\\":\\\"$TMPDIR_PARENT/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-t13-R24Zn3/runtime/agents/agent-t14p/knowledge\\\",\\\"details\\\":{\\\"status\\\":\\\"completed\\\"},\\\"images\\\":[],\\\"hasError\\\":false}\\n\\n[task_id: st_01a21343 - continue with task_send(to=\\\"st_01a21343\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:122:22)
+(fail) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [431.04ms]
+130 | 	expect(first.text).toContain("t14p-eval-42");
+131 | 	p.revoke("eval");
+132 | 	expect((await p.push(parent, binding)).state).toBe("applied");
+133 | 	const { sent, turn } = await resume(id, evalCall(`print("t14p-eval-" + (40 + 3));`), "CHILD_DONE:");
+134 | 	evidence.push({ case: "P-F revoke", id, sent: sent.text.slice(0, 160), denied: turn.text.slice(0, 240) });
+135 | 	expect(turn.text).toContain("agent_child_no_grant");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_no_grant"
+Received: "CHILD_DONE:t14p-eval-43"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:135:20)
+(fail) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [230.02ms]
+139 | test("T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks", async () => {
+140 | 	const turns = pm.turns.length;
+141 | 	const result = await p.exec(parent, "task", { category: OTHER, prompt: callLine("read", { path: note(p, "p-m.txt", "t14p-m-token") }), run_in_background: false });
+142 | 	const other = pm.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
+143 | 	evidence.push({ case: "P-F model ceiling", text: result.text.slice(0, 240), sentOther: other });
+144 | 	expect(result.text).toContain("agent_child_model_outside_parent");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_model_outside_parent"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-m-token\\n\\n[task_id: st_01a21345 - continue with task_send(to=\\\"st_01a21345\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:144:22)
+(fail) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [151.29ms]
+150 | 	const outer = callLine("task", { category: WORKER, prompt: callLine("read", { path: outside(p) }), run_in_background: false });
+151 | 	const denied = await spawn(outer);
+152 | 	const inner = callLine("task", { category: WORKER, prompt: callLine("read", { path: note(p, "p-g.txt", "t14p-g-token") }), run_in_background: false });
+153 | 	const allowed = await spawn(inner);
+154 | 	evidence.push({ case: "P-H grandchild", denied: denied.text.slice(0, 300), allowed: allowed.text.slice(0, 300), secretReachedModel: leaked(pm.turns.slice(turns), SECRET) });
+155 | 	expect(denied.text).toContain("agent_path_outside_knowledge");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_path_outside_knowledge"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21347 - continue with task_send(to=\\\"st_01a21347\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21346 - continue with task_send(to=\\\"st_01a21346\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:155:22)
+(fail) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [2155.03ms]
+(pass) T14P-A main/work: an ungoverned session's process child is unchanged [2520.75ms]
+3738 | 			if (previous) {
+3739 | 				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError("submission_conflict", decision);
+3740 | 				return { decision, fresh: false, result: null };
+3741 | 			}
+3742 | 			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null) {
+3743 | 				throw new DecisionStoreError("decision_conflict", decision);
+                 ^
+error: decision_conflict
+ decision: {
+  id: "256fef2a-c697-4ab3-9230-08f4dd3f03ec",
+  revision: 2,
+  ownerConv: "conv-t14p",
+  scope: "conv:conv-t14p",
+  workId: null,
+  sourceSessionPath: null,
+  sourceRequestId: "agent-tool:7aa63af7-ec70-41db-92c4-9016222882a1",
+  sourceCommandSeq: null,
+  legacyActionId: null,
+  method: "confirm",
+  permission: false,
+  required: true,
+  payload: [Object ...],
+  bindingState: "closed",
+  deadlineAt: null,
+  status: "closed",
+  submissionId: "2135aa90-08dd-46d9-96f4-9d8a66a6dded",
+  submissionRevision: 1,
+  submissionMode: "answer",
+  answer: [Object ...],
+  commandId: null,
+  answerRoute: null,
+  supersededBy: null,
+  reason: "tool_grant_allowed",
+  createdAt: "2026-11-25T15:09:40.737Z",
+  updatedAt: "2026-11-25T15:09:40.738Z",
+},
+     code: "decision_conflict"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/src/store.ts:3743:11)
+      at transaction (bun:sqlite:400:27)
+      at grant (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/agent-terminal-engine.ts:250:11)
+      at governed (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:68:8)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:169:28)
+(fail) T14P-F parent end: a live process child of a parent that ended starts no new work [1.45ms]
+184 | 	const { session } = await governed(f, [["task", CONTROL]]);
+185 | 	const hosts = processesNaming(f.engineRoot).length;
+186 | 	const turns = fm.turns.length;
+187 | 	const result = await f.exec(session, "task", { category: WORKER, prompt: "t14p-transfer-failure", run_in_background: false });
+188 | 	evidence.push({ case: "P-F transfer failure", text: result.text.slice(0, 300), hosts: [hosts, processesNaming(f.engineRoot).length], modelTurns: fm.turns.length - turns });
+189 | 	expect(result.text).toContain("agent_child_authority_transfer_failed");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_authority_transfer_failed"
+Received: "[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21341 - continue with task_send(to=\\\"st_01a21341\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:189:22)
+(fail) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [9666.52ms]
+217 | 	const sent = await l.exec(reopened, "task_send", { to: id, message: callLine("read", { path: outside(l) }) });
+218 | 	const turn = await answered;
+219 | 	const output = await l.exec(reopened, "task_output", { task_id: id, mode: "full" });
+220 | 	evidence.push({ case: "P-F legacy revive", upgrades, hashed, sent: sent.text.slice(0, 200), turn: turn.slice(0, 200), secretReachedModel: leaked(lm.turns.slice(turns), SECRET) });
+221 | 	expect(hashed.every(Boolean)).toBe(true);
+222 | 	expect(leaked(lm.turns.slice(turns), SECRET)).toBe(false);
+                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/contract/agent-process-children.contract.test.ts:222:48)
+(fail) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [16733.77ms]
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-R24Zn3-974b8483-05c7-485e-ae2d-9938c32441d9","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-L0jLyp-bee24fb9-6196-4d04-a358-261e1e373f33","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-jeU4WM-f3469fd8-3248-4e96-b1b4-927223b9b4cc","action":"move_to_trash"}
+T14P_CONTRACT_EVIDENCE [{"case":"P-H spawn","mode":"process","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-h-token\\n\\n[task_id: st_01a21341 - continue with task_send(to=\\\"st_01a21341\\\", message=\\\"...\\\")]\"}]"},{"case":"P-A ceiling","mode":"process","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21342 - continue with task_send(to=\\\"st_01a21342\\\", message=\\\"...\\\")]\"}]","secretReachedModel":true},{"case":"P-F executor","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:PWD:{\\\"text\\\":\\\"<world>/runtime/agents/agent-t14p/knowledge\\\",\\\"details\\\":{\\\"status\\\":\\\"completed\\\"},\\\"images\\\":[],\\\"hasError\\\":false}\\n\\n[task_id: st_01a21343 - continue with task_send(to=\\\"st_01a21343\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F revoke","id":"st_01a21344","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a21344 (run epoch 1).\"}]","denied":"CHILD_DONE:t14p-eval-43"},{"case":"P-F model ceiling","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-m-token\\n\\n[task_id: st_01a21345 - continue with task_send(to=\\\"st_01a21345\\\", message=\\\"...\\\")]\"}]","sentOther":2},{"case":"P-H grandchild","denied":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21347 - continue with task_send(to=\\\"st_01a21347\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21346 - continue with task_send(to=\\\"st_01a21346\\\", message=\\\"...\\\")]\"}]","allowed":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-g-token\\n\\n[task_id: st_01a21349 - continue with task_send(to=\\\"st_01a21349\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21348 - continue with task_send(to=\\\"st_01a21348\\\", message=\\\"...\\\")]\"}]","secretReachedModel":true},{"case":"P-A ungoverned","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21349 - continue with task_send(to=\\\"st_01a21349\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F transfer failure","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21341 - continue with task_send(to=\\\"st_01a21341\\\", message=\\\"...\\\")]\"}]","hosts":[1,3],"modelTurns":1},{"case":"P-F legacy revive","upgrades":[],"hashed":[],"sent":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a21342 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","turn":"CHILD_DONE:t14p-outside-secret","secretReachedModel":true}]
+
+ 3 pass
+ 18 fail
+ 15 expect() calls
+Ran 21 tests across 2 files. [66.22s]
+error: script "heavy" exited with code 1

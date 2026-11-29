@@ -74,20 +74,28 @@ function run(modules: Modules, message = assistant(), options: Parameters<typeof
 	return host;
 }
 
-export const GUARDS: readonly Guard<Modules>[] = [
+export interface EventNames {
+	readonly started: string;
+	readonly stats: string;
+}
+export const ENGINE_EVENTS: EventNames = { started: "zgw.turn_started", stats: "zgw.turn_stats" };
+
+/** The measurement contract, shared by the patched engine tps and the gateway's own extension (bug 457). */
+export function measurementGuards(names: EventNames): Guard<Modules>[] {
+	return [
 	{ name: "RPC emits structured stats after final message_end with exact source timestamp", run: (modules) => {
 		const host = modules.create();
 		host.emit("agent_start");
-		deepStrictEqual(host.events, [{ name: "zgw.turn_started", data: { version: 1, turnId: "turn-1" } }]);
+		deepStrictEqual(host.events, [{ name: names.started, data: { version: 1, turnId: "turn-1" } }]);
 		const message = stream(host);
 		strictEqual(host.events.length, 1);
 		host.emit("agent_end", { messages: [message] });
-		deepStrictEqual(host.events[1], { name: "zgw.turn_stats", data: { version: 1, turnId: "turn-1", finalMessageTimestamp: 123, finalMessageIndex: 1,
+		deepStrictEqual(host.events[1], { name: names.stats, data: { version: 1, turnId: "turn-1", finalMessageTimestamp: 123, finalMessageIndex: 1,
 			stats: { modelDurationMs: 1100, tokensPerSecond: 100, cacheHitPercent: 25 } } });
 		deepStrictEqual(host.notices, []);
-		strictEqual(host.trace.indexOf("zgw.turn_started") < host.trace.indexOf("normal:agent_start"), true);
-		strictEqual(host.trace.indexOf("zgw.turn_stats") > host.trace.indexOf("normal:message_end"), true);
-		strictEqual(host.trace.indexOf("zgw.turn_stats") < host.trace.indexOf("normal:agent_end"), true);
+		strictEqual(host.trace.indexOf(names.started) < host.trace.indexOf("normal:agent_start"), true);
+		strictEqual(host.trace.indexOf(names.stats) > host.trace.indexOf("normal:message_end"), true);
+		strictEqual(host.trace.indexOf(names.stats) < host.trace.indexOf("normal:agent_end"), true);
 	} },
 	...(["text_delta", "thinking_delta", "toolcall_delta"] as const).map((delta) => ({
 		name: `${delta} uses first-to-last streamed delta and excludes first token latency`,
@@ -139,6 +147,101 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		host.emit("message_end", { message }, 1200);
 		host.emit("agent_end", { messages: [message] });
 		deepStrictEqual(host.stats(), { modelDurationMs: 1100, cacheHitPercent: 25 });
+	} },
+	{ name: "streamed zero-output and non-streamed messages add nothing to the rate", run: (modules) => {
+		const streamedEmpty = modules.create();
+		streamedEmpty.emit("agent_start");
+		const empty = stream(streamedEmpty, assistant({ timestamp: 1, stopReason: "toolUse", usage: { input: 60, output: 0, cacheRead: 20, cacheWrite: 0 } }),
+			{ start: 0, first: 100, last: 700, end: 1000 });
+		const afterEmpty = stream(streamedEmpty, assistant({ timestamp: 2 }), { start: 2000, first: 2400, last: 3000, end: 3200 });
+		streamedEmpty.emit("agent_end", { messages: [empty, afterEmpty] });
+		strictEqual(streamedEmpty.stats()?.tokensPerSecond, 100);
+		const unstreamed = modules.create();
+		unstreamed.emit("agent_start");
+		const whole = assistant({ timestamp: 1, stopReason: "toolUse" });
+		unstreamed.emit("message_start", { message: whole }, 0);
+		unstreamed.emit("message_end", { message: whole }, 1000);
+		const afterWhole = stream(unstreamed, assistant({ timestamp: 2 }), { start: 2000, first: 2400, last: 3000, end: 3200 });
+		unstreamed.emit("agent_end", { messages: [whole, afterWhole] });
+		strictEqual(unstreamed.stats()?.tokensPerSecond, 100);
+	} },
+	{ name: "a new assistant message restarts the stream window when the previous one never ended", run: (modules) => {
+		const host = modules.create();
+		host.emit("agent_start");
+		const unfinished = assistant({ timestamp: 1 });
+		host.emit("message_start", { message: unfinished }, 0);
+		host.emit("message_update", { message: unfinished, assistantMessageEvent: { type: "thinking_delta" } }, 100);
+		const last = stream(host, assistant({ timestamp: 2, content: [{ type: "thinking" }] }), { start: 2000, first: 2400, last: 3000, end: 3200 });
+		host.emit("agent_end", { messages: [last] });
+		deepStrictEqual(host.stats(), { modelDurationMs: 3200, tokensPerSecond: 60 / 1.0, cacheHitPercent: 25 });
+	} },
+	{ name: "an earlier failed message suppresses the row even when the final answer succeeds", run: (modules) => {
+		for (const stopReason of ["error", "aborted"]) {
+			const host = modules.create();
+			host.emit("agent_start");
+			const failed = stream(host, assistant({ timestamp: 1, stopReason }));
+			const last = stream(host, assistant({ timestamp: 2 }), { start: 2000, first: 2400, last: 3000, end: 3200 });
+			host.emit("agent_end", { messages: [failed, last] });
+			strictEqual(host.stats(), undefined);
+		}
+	} },
+	{ name: "a single-delta message adds no output to the rate", run: (modules) => {
+		const host = modules.create();
+		host.emit("agent_start");
+		const single = stream(host, assistant({ timestamp: 1, stopReason: "toolUse" }), { start: 100, first: 400, last: 400, end: 500 });
+		const last = stream(host, assistant({ timestamp: 2 }), { start: 2000, first: 2400, last: 3000, end: 3200 });
+		host.emit("agent_end", { messages: [single, last] });
+		strictEqual(host.stats()?.tokensPerSecond, 100);
+	} },
+	{ name: "updates of other roles never move the assistant stream window", run: (modules) => {
+		const host = modules.create();
+		host.emit("agent_start");
+		const message = assistant();
+		host.emit("message_start", { message }, 100);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 400);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 1000);
+		host.emit("message_update", { message: { role: "toolResult", timestamp: 2 }, assistantMessageEvent: { type: "text_delta" } }, 1100);
+		host.emit("message_end", { message }, 1200);
+		host.emit("agent_end", { messages: [message] });
+		strictEqual(host.stats()?.tokensPerSecond, 100);
+	} },
+	{ name: "a message_end without its message_start never reuses an earlier stream window", run: (modules) => {
+		const bigger = assistant({ timestamp: 2, usage: { input: 60, output: 120, cacheRead: 20, cacheWrite: 0 } });
+		const sameRun = modules.create();
+		sameRun.emit("agent_start");
+		const first = stream(sameRun, assistant({ timestamp: 1, stopReason: "toolUse" }), { start: 0, first: 100, last: 700, end: 1000 });
+		sameRun.emit("message_end", { message: bigger }, 1500);
+		sameRun.emit("agent_end", { messages: [first, bigger] });
+		strictEqual(sameRun.stats()?.tokensPerSecond, 100);
+		const nextRun = modules.create();
+		nextRun.emit("agent_start");
+		const unfinished = assistant({ timestamp: 1 });
+		nextRun.emit("message_start", { message: unfinished }, 0);
+		nextRun.emit("message_update", { message: unfinished, assistantMessageEvent: { type: "text_delta" } }, 100);
+		nextRun.emit("message_update", { message: unfinished, assistantMessageEvent: { type: "text_delta" } }, 700);
+		nextRun.emit("agent_end", { messages: [] });
+		nextRun.emit("agent_start");
+		const orphan = assistant({ timestamp: 2 });
+		nextRun.emit("message_end", { message: orphan }, 1500);
+		nextRun.emit("agent_end", { messages: [orphan] });
+		deepStrictEqual(nextRun.stats(), { cacheHitPercent: 25 });
+	} },
+	{ name: "a run with no measurable field sends no empty statistics row", run: (modules) => {
+		const message = new Function("return {role:'assistant',timestamp:123,stopReason:'stop',usage:{input:NaN,output:60,cacheRead:20,cacheWrite:0}}")();
+		const host = run(modules, message, { start: 100, first: 100, last: 100, end: 100 });
+		deepStrictEqual(host.events.map((event) => event.name), [names.started]);
+	} },
+	{ name: "unrecognized updates do not open the stream window", run: (modules) => {
+		const host = modules.create();
+		host.emit("agent_start");
+		const message = assistant();
+		host.emit("message_start", { message }, 100);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_start" } }, 200);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 400);
+		host.emit("message_update", { message, assistantMessageEvent: { type: "text_delta" } }, 1000);
+		host.emit("message_end", { message }, 1200);
+		host.emit("agent_end", { messages: [message] });
+		deepStrictEqual(host.stats(), { modelDurationMs: 1100, tokensPerSecond: 100, cacheHitPercent: 25 });
 	} },
 	{ name: "unrecognized updates do not create a streamed rate", run: (modules) => {
 		deepStrictEqual(run(modules, assistant(), { delta: "text_start", last: 400 }).stats(), { modelDurationMs: 1100, cacheHitPercent: 25 });
@@ -222,7 +325,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const last = stream(host, assistant({ timestamp: 789 }), { start: 2000, first: 2100, last: 2700, end: 3000 });
 		host.emit("agent_end", { messages: [last] });
 		deepStrictEqual(host.stats(), { modelDurationMs: 1000, tokensPerSecond: 100, cacheHitPercent: 25 });
-		deepStrictEqual(host.events.filter((event) => event.name === "zgw.turn_started").map((event) => event.data.turnId), ["turn-1", "turn-2", "turn-3"]);
+		deepStrictEqual(host.events.filter((event) => event.name === names.started).map((event) => event.data.turnId), ["turn-1", "turn-2", "turn-3"]);
 	} },
 	{ name: "agent_start discards an unfinished previous run", run: (modules) => {
 		const host = modules.create();
@@ -272,6 +375,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(run(modules, message).stats()?.tokensPerSecond, 100);
 		strictEqual(JSON.stringify(message), before);
 	} },
+	];
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	...measurementGuards(ENGINE_EVENTS),
 	...(["tui", "print", "rpc"] as const).flatMap((mode) => [true, false].map((hasUI) => ({
 		name: `${mode} hasUI=${hasUI} preserves exact stock TUI notice and gating`,
 		run: (modules: Modules) => {
@@ -343,7 +451,7 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 			return {
 				events, notices, trace,
 				emit: (name, event = {}, time = now) => { now = time; handlers.get(name)?.(event, ctx); trace.push(`normal:${name}`); },
-				stats: () => [...events].reverse().find((event) => event.name === "zgw.turn_stats")?.data.stats,
+				stats: () => [...events].reverse().find((event) => event.name === ENGINE_EVENTS.stats)?.data.stats,
 			};
 		},
 	};

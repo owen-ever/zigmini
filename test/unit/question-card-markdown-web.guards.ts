@@ -29,7 +29,7 @@ const PURIFY = { name: "DOMPurify" };
 interface Rendered { el: FakeNode; text: string; markdown: unknown; purify: unknown }
 
 const FUNCTIONS = [
-	"make", "renderMarkdown", "cardMarkdown", "detailBlock", "questionHead", "formFor", "renderAnswerFields", "renderSavedChoices", "renderReference",
+	"make", "renderMarkdown", "cardMarkdown", "detailBlock", "questionHead", "formFor", "makeQuestionLockHint", "syncQuestionLock", "renderAnswerFields", "renderSavedChoices", "renderReference",
 	"renderDecisionActions", "renderInboxItem", "renderLegacyBody",
 ] as const;
 type Fn = (...args: unknown[]) => FakeNode | FakeNode[] | null | undefined;
@@ -49,7 +49,7 @@ export function harness(m: Modules) {
 	const state = m.decisions.createInbox();
 	const inbox = { state, online: true, forms: new Map(), notes: new Map(), nodes: new Map(), dismissing: new Set(), dismissBusy: new Set() };
 	const context = {
-		document, t: m.i18n.t, inbox, renderDiagramMarkdown, marked: MARKED, DOMPurify: PURIFY, OPTION_STYLE: {},
+		document, t: m.i18n.t, inbox, renderDiagramMarkdown, questionLockHintId: 0, marked: MARKED, DOMPurify: PURIFY, OPTION_STYLE: {},
 		agentState: { list: [] }, state: { conversations: [] }, toolTargets: new Map(),
 		submitDecision: () => Promise.resolve(), submitDecisionForm: () => Promise.resolve(), loadToolTargets: () => Promise.resolve(),
 		designateToolTarget: () => Promise.resolve(), syncDecisionSurfaces: () => {}, reviewLatest: () => {}, openDismiss: () => {}, showOriginal: () => {},

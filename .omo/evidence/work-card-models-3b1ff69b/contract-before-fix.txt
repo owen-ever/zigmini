@@ -1,0 +1,21 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/work-card-models.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-card-models.contract.test.ts:
+WORK_CARD_MODELS_FAILURE {"taskEvents":[{"parent_session_id":"01a21de0-ecd7-728a-b4f4-058243289f45","tasks":[]},{"parent_session_id":"01a21de0-ecd7-728a-b4f4-058243289f45","tasks":[{"task_id":"st_01a21de0","status":"pending","task_summary":"Work card model child","name":"st_01a21de0","category":"quick","execution_mode":"process","model":"fake/fake-2","description":"Work card model child","residency_state":"resident","depth":1,"created_at":"2026-11-27T16:40:11.927Z","updated_at":"2026-11-27T16:40:11.927Z"}]},{"parent_session_id":"01a21de0-ecd7-728a-b4f4-058243289f45","tasks":[{"task_id":"st_01a21de0","status":"running","task_summary":"Work card model child","name":"st_01a21de0","category":"quick","execution_mode":"process","model":"fake/fake-2","description":"Work card model child","residency_state":"resident","depth":1,"created_at":"2026-11-27T16:40:11.927Z","updated_at":"2026-11-27T16:40:11.931Z"}]},{"parent_session_id":"01a21de0-ecd7-728a-b4f4-058243289f45","tasks":[{"task_id":"st_01a21de0","status":"running","task_summary":"Work card model child","name":"st_01a21de0","category":"quick","execution_mode":"process","model":"fake/fake-2","run_stats":{"runtime_ms":1,"turns":0,"tool_calls":0,"duration_status":"monotonic","token_status":"unavailable","cost_status":"unavailable"},"effective_model":{"provider":"fake","model_id":"fake-2","display":"fake/fake-2","source":"category"},"description":"Work card model child","residency_state":"resident","depth":1,"created_at":"2026-11-27T16:40:11.927Z","updated_at":"2026-11-27T16:40:11.931Z","child_session_id":"01a21de1-08be-79ac-8b06-9aa69be781fb"}]}],"requests":[{"kind":"work","model":"fake-1","tools":["read","edit","write","todo","bash_output","kill_bash","web_search","webfetch","create_goal","update_goal","eval","task","task_send","task_output","memory","zgw_merge","zgw_work_report","ask_user_question","tool_search"],"first":"<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\n- /tasks shows this session's childre"},{"kind":"work","model":"fake-1","tools":["read","edit","write","todo","bash_output","kill_bash","web_search","webfetch","create_goal","update_goal","eval","task","task_send","task_output","memory","zgw_merge","zgw_work_report","ask_user_question","tool_search"],"first":"<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\n- /tasks shows this session's childre"},{"kind":"child","model":"fake-2","tools":["read","edit","write","todo","bash_output","kill_bash","web_search","webfetch","create_goal","update_goal","eval","task","task_send","task_output","memory","ask_user_question","tool_search"],"first":"<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\n- /tasks shows this session's childre"}],"errors":[]}
+22 | 			emitter.off("change", listener);
+23 | 			resolve();
+24 | 		};
+25 | 		const timer = setTimeout(() => {
+26 | 			emitter.off("change", listener);
+27 | 			reject(new Error(`work card model signal timed out: ${label}`));
+                   ^
+error: work card model signal timed out: running child model on the card
+      at <anonymous> (~/Developer/zgw-wt/wcm-before-3b1ff69b/test/contract/work-card-models.contract.test.ts:27:15)
+(fail) a work card keeps its assigned model, adds the running sub-task's model, drops it when the sub-task ends, and adds the session's changed model [103442.57ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [103.48s]
+error: script "heavy" exited with code 1
+EXIT 1

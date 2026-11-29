@@ -1,0 +1,20 @@
+119 GiB free
+$ bun host/heavy-slot.ts run test -- bun test test/contract/session-waiting-human-background.contract.test.ts
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+슬롯 대기: test (사용 중: 1769, 36736)
+bun test v1.4.2 (744846f84)
+
+test/contract/session-waiting-human-background.contract.test.ts:
+(pass) an answered question then a background job: get_state names the job under waiting_human and the session waits [3978.33ms]
+(pass) an open question with a background job stays a person's wait [651.25ms]
+
+ 2 pass
+ 0 fail
+ 10 expect() calls
+Ran 2 tests across 1 file. [16.64s]
+EXIT 0

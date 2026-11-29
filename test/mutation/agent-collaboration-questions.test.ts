@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { QUESTION_GUARDS } from "../unit/agent-collaboration-questions.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
 	{ anchor: '(activation.direction === "owner_answer" && request.state === "waiting_owner")',
@@ -71,8 +72,6 @@ test("source mutation guards reject owner-question regressions", async () => {
 			watchers: selected.length, newCases: QUESTION_GUARDS.length }));
 	} finally {
 		console.log("QUESTIONS_MUTATION_ATTEMPT", JSON.stringify({ seed, results }));
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		removeOwnedTemp(root);
 	}
 }, 240000);

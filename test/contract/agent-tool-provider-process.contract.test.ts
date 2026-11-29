@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { agentToolKey } from "../../src/agent/tool-catalog.ts";
 import { enginePolicy, type GrantView, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
 import { awaitExits } from "../../host/omo-bridge/agent-execution.ts";
 import { buildEngineClone, engineDescription, object, type Json } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { nativeEntries, startProviderCapture } from "../fixtures/provider-capture.ts";
 
 // Plan agent-isolation-review-20261114 todo 9 on a real engine process. An APFS clone of the E2 engine with the test-only candidate
@@ -322,10 +323,9 @@ test("a real engine process sends provider-native variants only under the curren
 	for (const pid of pids) { try { process.kill(pid, "SIGTERM"); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; } }
 	const unexited = awaitExits(pids, 10);
 	const left = owned();
-	const trash = join(REAL_HOME, ".Trash", `${basename(temp)}-${crypto.randomUUID()}`);
-	renameSync(temp, trash);
+	removeOwnedTemp(temp);
 	console.log("AGENT_ISOLATION_T09_PROCESS", JSON.stringify({ ...evidence, hostProcessesStopped: pids.length, unexited, processesLeft: left.length,
-		destination: trash.replace(REAL_HOME, "~"), action: "move_to_trash" }));
+		action: "remove" }));
 	if (failure !== undefined) throw failure;
 	expect([unexited, left]).toEqual([0, []]);
 }, 300_000);

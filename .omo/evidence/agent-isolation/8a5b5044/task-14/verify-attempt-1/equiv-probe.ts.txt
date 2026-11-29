@@ -1,0 +1,17 @@
+// Verifier scratch: can any input observe the EQUIVALENT-listed mutant of inheritAgentAuthority's first guard?
+import { join } from "node:path";
+const root = process.argv[2]!;
+const { load } = await import(join(root, "test/unit/agent-isolation-t13.guards.ts"));
+const m = await load("", root);
+const e = await m.engine();
+const MANAGED = { role: "agent", agentId: "agent-x", convId: "conv-x" };
+const X = `equiv-${crypto.randomUUID()}`;
+const parent = { getSessionId: () => X };
+e.requireExternalPermissionAuthority(parent, MANAGED);
+e.registerExternalPermissionAuthority(parent, e.createPolicyPermissionAuthority({ revision: 1, grants: [{ toolName: "read" }], missing: "hold" }));
+e.registerAgentLineage(parent, { models: () => [], skillBinding: () => undefined });
+// A second, different session manager object with the same session id (e.g. the same session file opened again while the first is live),
+// whose header names its own id as spawnedBy parent.
+const sameId = { getSessionId: () => X };
+const inherited = e.inheritAgentAuthority(sameId, X);
+console.log(JSON.stringify({ root: root.split("/").pop(), inherited, start: e.checkExternalToolStart(sameId, { path: "tool", toolName: "read", toolCallId: "c", input: {} }) ?? null }));

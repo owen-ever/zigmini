@@ -1,0 +1,7 @@
+import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { join } from "node:path";
+const [manifestPath, root] = process.argv.slice(2);
+const m = JSON.parse(readFileSync(manifestPath, "utf8")) as { revision: number; files: { path: string; originalSha256: string; patchedSha256: string }[] };
+const h = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
+let po = 0, oo = 0;
+for (const f of m.files) { if (h(join(root, "omo/5.1.79-zgw", f.path)) === f.patchedSha256) po++; if (h(join(root, "omo/5.1.79", f.path)) === f.originalSha256) oo++; }
+console.log(JSON.stringify({ revision: m.revision, files: m.files.length, patchedOk: po, originalOk: oo, modifiedMd: h(join(root, "omo/5.1.79-zgw/ZIGMINI-MODIFIED.md")) }));

@@ -26,9 +26,11 @@ const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch";
 const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
 /** The files the guards build from the candidate patches: dispatch.js and the patched module it imports (t09). */
-const PATCHED = [DISPATCH, "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js"];
+export const PATCHED = [DISPATCH, "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js"];
 /** The unpatched modules dispatch.js imports, linked to the E2 file so their own imports resolve in the E2 source (read only). */
-const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.js", "@code-yeongyu/senpi/dist/core/turn-retry-eligibility.js"];
+export const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.js", "@code-yeongyu/senpi/dist/core/turn-retry-eligibility.js",
+	// Todo 17: dispatch.js reads the turn deadline stop (turn-deadline.js, no imports of its own).
+	"@code-yeongyu/senpi/dist/core/turn-deadline.js"];
 
 /** Gateway regions killed by GUARDS: the owned-handle, all-handles and rpc-target resolution of the adapters. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -79,17 +81,17 @@ function fileSection(text: string, path: string): string | undefined {
 }
 
 /**
- * E2 dispatch.js (and the patched module it imports) with `root`'s sections of the candidate patches applied in the manifest's order,
- * after each E2 file hash matches the candidate's original hash; the t13 patch must change dispatch.js.
+ * A tree of E2 files under `<temp>/<prefix>`: each of `patched` with `root`'s sections of the candidate patches applied in the manifest's
+ * order (after its E2 hash matches the candidate's original hash), each of `linked` a link to the E2 file (read only). Returns the tree root.
  */
-async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineT13> {
+export function buildEngineTree(root: string, applier: typeof ApplyPatch, patched: readonly string[] = PATCHED, linked: readonly string[] = LINKED, prefix = ""): string {
 	const source = engineSource();
 	const candidate = JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as
 		{ patches: string[]; files: { path: string; originalSha256: string }[] };
-	if (fileSection(readFileSync(join(root, PATCH), "utf8"), DISPATCH) === undefined) throw new Error("dispatch_section_missing");
 	const temp = mkdtempSync(join(tmpdir(), "zgw-t13-engine-"));
 	GUARD_TEMPS.push(temp);
-	for (const path of PATCHED) {
+	const tree = join(temp, prefix);
+	for (const path of patched) {
 		const base = readFileSync(join(source, "node_modules", path), "utf8");
 		strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${path}`)?.originalSha256, `E2 ${path}`);
 		let text = base;
@@ -100,14 +102,20 @@ async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<Eng
 			if (next === undefined) throw new Error(`patch_section_missing:${patch}:${path}`);
 			text = next;
 		}
-		mkdirSync(dirname(join(temp, path)), { recursive: true });
-		writeFileSync(join(temp, path), text);
+		mkdirSync(dirname(join(tree, path)), { recursive: true });
+		writeFileSync(join(tree, path), text);
 	}
-	for (const path of LINKED) {
-		mkdirSync(dirname(join(temp, path)), { recursive: true });
-		symlinkSync(join(source, "node_modules", path), join(temp, path));
+	for (const path of linked) {
+		mkdirSync(dirname(join(tree, path)), { recursive: true });
+		symlinkSync(join(source, "node_modules", path), join(tree, path));
 	}
-	return await import(join(temp, DISPATCH)) as EngineT13;
+	return tree;
+}
+
+/** E2 dispatch.js (and the patched module it imports) of `root`'s candidate patches; the t13 patch must change dispatch.js. */
+async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineT13> {
+	if (fileSection(readFileSync(join(root, PATCH), "utf8"), DISPATCH) === undefined) throw new Error("dispatch_section_missing");
+	return await import(join(buildEngineTree(root, applier), DISPATCH)) as EngineT13;
 }
 
 export async function load(_src: string, root: string): Promise<Modules> {

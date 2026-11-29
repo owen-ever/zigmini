@@ -15,6 +15,7 @@ import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import type { NativeReplyObserver } from "../../src/reply-notifications.ts";
+import { removeOwnedTemp } from "./owned-temp.ts";
 
 export const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[]; readonly reply?: unknown };
@@ -71,9 +72,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent: event => route(event),
 		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	function route(event: OmoEvent): void {

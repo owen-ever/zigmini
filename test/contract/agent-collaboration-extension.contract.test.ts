@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
 import { nativeExtension } from "../fixtures/agent-collaboration-extension-native.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("actual main and agent native execute use trusted per-invocation identity", async () => {
 	if (process.env.ZGW_EXTENSION_NATIVE_CHILD === "1") {
@@ -36,9 +37,7 @@ test("actual main and agent native execute use trusted per-invocation identity",
 			expect(exit, stderr).toBe(0);
 		} finally { child.kill(); await child.exited; }
 	} finally {
-		console.log("EXTENSION_NATIVE_ROOT_TO_TRASH", root);
-		const trash = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		expect(exit, stderr).toBe(0);
+		console.log("EXTENSION_NATIVE_ROOT_REMOVE", root);
+		removeOwnedTemp(root);
 	}
 }, 120000);

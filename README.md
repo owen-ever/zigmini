@@ -233,6 +233,14 @@ Release 1.1.3-beta (2026-11-21 KST, Android `versionCode` 41) is a hotfix for th
 
 Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine to OMO 5.1.79 (`5.1.79-zgw`), which adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions (improvement 413). At the first start, Claude subscription accounts from the old sign-in must sign in again through the Claude Code CLI, and the shared thread store moves to schema 14 for good. Notes: [docs/releases/1.2.0-beta.md](docs/releases/1.2.0-beta.md).
 
+Release 1.2.1-beta (2026-11-25 KST, Android `versionCode` 43) is a bug fix release with engine `5.1.79-zgw.3`. An answered Init-deep card no longer blocks a work, and init-deep runs once per repository (bugs 426-430). `/usage` shows Claude usage again (bug 433). Main keeps its thinking level on a fallback model (bug 432), and an unanswered git guard card closes by itself (bug 419). Notes: [docs/releases/1.2.1-beta.md](docs/releases/1.2.1-beta.md).
+
+Release 1.3.0-beta (2026-11-26 KST, Android `versionCode` 44) adds scheduled bug fixes (improvement 443), a question card that takes either a choice or a typed answer, and an eight-step first-run tour with a nickname step. The gateway no longer stops answering for seconds when many works are busy (bug 445), and work notices stay out of main's chat (bug 442). Engine `5.1.79-zgw.3` is unchanged. Notes: [docs/releases/1.3.0-beta.md](docs/releases/1.3.0-beta.md).
+
+Release 1.4.0-beta (2026-11-27 KST, Android `versionCode` 45) shows the model each work runs on in the web and app work cards, with a model history in the card detail (improvement 349). A dialog raised while the gateway had no link now reaches the inbox after it reconnects (bug 453), answers show the stats line again (bug 457), and a second quick Stop and Resume no longer leaves a sub-task stopped (bug 459). The engine moves to `5.1.79-zgw.6`. Notes: [docs/releases/1.4.0-beta.md](docs/releases/1.4.0-beta.md).
+
+Release 1.4.1-beta (2026-11-28 KST, Android `versionCode` 46) is a hotfix that removes scheduled bug fixes (improvement 443, bug 476). It was one install's work instruction, not a package feature, but it shipped on by default in every install. The "Scheduled bug fixes" switch is gone, and stored settings do nothing. The private-data check of Git history works past 1 GiB again (bug 468). Engine `5.1.79-zgw.6` is unchanged. Notes: [docs/releases/1.4.1-beta.md](docs/releases/1.4.1-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
@@ -419,7 +427,7 @@ Use these workarounds.
   zigmini setup --access lan   # or tailscale, or domain --domain https://<도메인>
   ```
 - **After the installation the agent does not answer.** The model account is not logged in (for example you typed `s` at the login step). Do install steps 15 to 18 (`bun add -g omo-ai@5.1.51`, `omo`, `/login`). Then run `zigmini setup` again. It shows "Model accounts: logged in" and keeps the steps that are already done. If you use `--agent-dir`, start `omo` with `OMO_CODING_AGENT_DIR=<경로> omo` so that it logs in to that folder.
-- Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. See [Housekeeping](docs/operator.md#housekeeping).
+- Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. The worktree of a work that merged and finished is removed on its own with `git worktree remove` when it has no changes, no new or evidence files and no process inside; its branch stays. See [Housekeeping](docs/operator.md#housekeeping).
 
 ## Uninstall
 

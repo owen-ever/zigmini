@@ -314,7 +314,7 @@ fun ZigApp(state: UiState, actions: AppActions) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
                 Screen.Pairing -> PairingScreen(state, actions)
-                Screen.Chat -> ChatSurface(state, actions)
+                Screen.Chat, Screen.Unreachable -> ChatSurface(state, actions)
             }
         }
     }
@@ -331,7 +331,10 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
     var versionOpen by rememberSaveable { mutableStateOf(false) }
     val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
-    if (versionOpen) {
+    val failure = state.gatewayFailure
+    if (failure != null && !state.gatewaysOpen) {
+        UnreachableGateway(state, actions, failure)
+    } else if (versionOpen && failure == null) {
         BackHandler { versionOpen = false }
         Column(Modifier.fillMaxSize().testTag("app-version")) {
             Row(
@@ -394,7 +397,7 @@ internal fun PillButton(
         } else {
             Column {
                 Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                OptionMarkdown(description, Color.White.copy(alpha = 0.85f))
+                OptionMarkdown(description, Color.White.copy(alpha = if (enabled) 0.85f else 0.38f))
             }
         }
         trailing?.invoke(this)
@@ -693,7 +696,12 @@ fun ChatScreen(
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
             StatusGatewayList(state, actions.selectGateway)
-            WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
+            androidx.compose.runtime.key(state.activeGateway) {
+                WorkStatusPanel(
+                    state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot,
+                    userMessageSignal = state.userMessageSignal, userName = state.nickname,
+                )
+            }
             return@Column
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -1508,11 +1516,12 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
         QuestionPrompt(q)
+        val lock = questionInputLock(q.options.isNotEmpty(), draft.picked[q.id].orEmpty(), draft.texts[q.id])
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
                 val chosen = draft.picked[q.id].orEmpty()
                 val on = option.label in chosen
-                PillButton(option.label, if (on) Zig.accent else Zig.neutral, enabled = enabled, description = option.description, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
+                PillButton(option.label, if (on) Zig.accent else Zig.neutral, enabled = enabled && !lock.choices, description = option.description, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
                     draft.picked[q.id] = when {
                         on -> chosen - option.label
                         q.multiSelect -> chosen + option.label
@@ -1524,12 +1533,19 @@ private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Bool
         OutlinedTextField(
             draft.texts[q.id].orEmpty(),
             { draft.texts[q.id] = it },
-            enabled = enabled,
+            enabled = enabled && !lock.text,
             placeholder = { Text(sx("screens.answer.direct")) },
             singleLine = true,
             colors = fieldColors(),
             modifier = Modifier.fillMaxWidth().testTag("question-text"),
         )
+        if (lock.choices || lock.text) {
+            Text(
+                sx(if (lock.text) "screens.answer.lockedByChoice" else "screens.answer.lockedByText"),
+                color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("question-lock-hint"),
+            )
+        }
     }
     OutlinedTextField(
         draft.comment,

@@ -7,6 +7,7 @@ import { AgentFileStore } from "../../src/agent/files.ts";
 import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { startHarness, within, type Harness } from "./harness.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 type Observation = { actor: number; inputRef: string; ordinal: number; requestId: string | null; direction: string | null; held: string | null };
@@ -14,11 +15,11 @@ type Observation = { actor: number; inputRef: string; ordinal: number; requestId
 /** Real engine, Hub, Store and collaboration ingress for agents A and B with a fake model in the given mode. */
 async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 	h: Harness; hub: Hub; store: Store; ingress: AgentCollaboration; convA: string; convB: string;
-	commands: { name: string; params: unknown }[]; model: (path: string) => Promise<unknown>;
+	commands: Command[]; events: readonly Record<string, unknown>[]; model: (path: string) => Promise<unknown>;
 	until: (label: string, predicate: () => boolean, timeoutMs: number) => Promise<void>;
 }) => Promise<void>): Promise<void> {
 	let hub: Hub | undefined, files: AgentFileStore | undefined, ingress: AgentCollaboration | undefined, token = "";
-	const errors: unknown[] = [], eventWork = new Set<Promise<void>>(), commands: { name: string; params: unknown }[] = [];
+	const errors: unknown[] = [], eventWork = new Set<Promise<void>>(), commands: Command[] = [], events: Record<string, unknown>[] = [];
 	// A state wait re-checks after every engine event and every committed Store event, never on a timer.
 	const watchers = new Set<() => void>();
 	const poke = () => queueMicrotask(() => { for (const watcher of [...watchers]) watcher(); });
@@ -37,6 +38,7 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 		modelFixture: join(import.meta.dir, "../fixtures/agent-collaboration-gaps-race-model.ts"), workUrl: server.url.origin,
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent(event) {
+			events.push(event as unknown as Record<string, unknown>);
 			poke();
 			if (!hub) return;
 			const work = hub.onEvent(event);
@@ -44,9 +46,7 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 			void work.catch(error => { errors.push(error); }).finally(() => eventWork.delete(work));
 		},
 		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
+			removeOwnedTemp(root);
 		},
 	}).catch(error => { server.stop(true); throw error; });
 	const store = new Store(join(h.home, "gaps-race-db"));
@@ -69,12 +69,17 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 		expect(configured.ok).toBe(true);
 		const omo = h.omo;
 		hub.attachOmo(new Proxy(omo, { get(target, prop) {
-			if (prop === "command") return (name: string, params?: unknown) => { commands.push({ name, params }); return target.command(name, params as Record<string, unknown>); };
+			if (prop === "command") return async (name: string, params?: unknown) => {
+				const entry: Command = { name, params };
+				commands.push(entry);
+				try { entry.answer = await target.command(name, params as Record<string, unknown>); return entry.answer; }
+				catch (error) { entry.failed = String(error); throw error; }
+			};
 			const value: unknown = Reflect.get(target, prop, target);
 			return typeof value === "function" ? value.bind(target) : value;
 		} }));
 		await hub.onOmoStatus("ready");
-		await body({ h, hub, store, ingress, convA, convB, commands, model, until });
+		await body({ h, hub, store, ingress, convA, convB, commands, events, model, until });
 		await Promise.all([...eventWork]);
 		expect(errors).toEqual([]);
 	} finally {
@@ -93,6 +98,19 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 		try { await h.stop(); } finally { server.stop(true); store.close(); }
 	}
 }
+
+type Command = { name: string; params: unknown; answer?: unknown; failed?: string };
+/** The engine session a conversation's agent runs in, from the gateway's own open_session answer. */
+const sessionOf = (commands: readonly Command[], conv: string) => commands.map(c => c.name === "open_session" && record(c.params) && record(c.params.context) &&
+	c.params.context.zgw_conv === conv && record(c.answer) ? c.answer.sessionId : undefined).find(id => id !== undefined);
+/**
+ * Every command that stopped a run and reached the engine: the old `abort`, or the engine's `interrupt` (todo 18 sends the run Stop
+ * `interrupt {background}`; an engine that refuses it gets the old abort). A refused command stopped nothing.
+ */
+const stops = (commands: readonly Command[]) => commands.filter(c => (c.name === "abort" || c.name === "interrupt") && c.failed === undefined)
+	.map(c => ({ name: c.name, session: record(c.params) ? c.params.sessionId : undefined }));
+/** The engine ended a turn of this session as aborted (agent_end aborted: true). */
+const abortedTurns = (events: readonly Record<string, unknown>[], session: unknown) => events.filter(e => e.type === "agent_end" && e.sessionId === session && e.aborted === true).length;
 
 const observations = async (model: (path: string) => Promise<unknown>): Promise<Observation[]> => {
 	const value = await model("/__observations");
@@ -149,7 +167,7 @@ test("Q-08 real engine: B's reply before A settles and an independent B->A root 
 }, 300000);
 
 test("Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and sends A only the result-less final reply", async () => {
-	await rig("q11", async ({ h, hub, store, ingress, convA, convB, commands, model, until }) => {
+	await rig("q11", async ({ h, hub, store, ingress, convA, convB, commands, events, model, until }) => {
 		// Given: B submitted its explicit result and its run continues (held), so the result is not committed yet.
 		await hub.sendText(convA, "GAP_Q11_START", { channel: "web", adapter: "gaps-race" }, "owner");
 		await within(model("/__reached?name=b-after-result"), "B held after its result", 120000);
@@ -174,17 +192,21 @@ test("Q-11 real engine: an owner cancel racing B's recorded result wins once, ab
 		expect(store.agentActivations(request.id)[0]).toMatchObject({ state: "consumed", quiesced: true });
 		expect(store.eventsAfter(convA, 0).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id)
 			.map(e => (e.data as { state: string }).state).filter(s => ["completed", "failed", "cancelled", "interrupted"].includes(s))).toEqual(["cancelled"]);
-		expect(commands.filter(c => c.name === "abort")).toHaveLength(1);
+		// B's run was stopped once, by a stop the engine took, and the engine ended B's turn aborted; nothing else was stopped.
+		const sessionB = sessionOf(commands, convB);
+		expect(sessionB).toBeString();
+		expect(stops(commands)).toEqual([{ name: expect.stringMatching(/^(abort|interrupt)$/), session: sessionB }]);
+		expect(abortedTurns(events, sessionB)).toBe(1);
 		expect(store.nextAgentInput(convA)).toBeNull();
 		expect(store.nextAgentInput(convB)).toBeNull();
 		console.log("Q11_CANCEL_RACE_TRACE", JSON.stringify({ request: request.id, statuses: store.eventsAfter(convA, 0)
-			.filter(e => e.type === "agent.collaboration.status").map(e => e.data), aborts: commands.filter(c => c.name === "abort").length,
+			.filter(e => e.type === "agent.collaboration.status").map(e => e.data), stops: stops(commands).map(s => s.name), abortedTurnsB: abortedTurns(events, sessionB),
 			observations: await observations(model) }));
 	});
 }, 300000);
 
 test("Q-11 real engine: a late cancel after an owner steer is refused and the steered user run completes without an abort", async () => {
-	await rig("steer", async ({ h, hub, store, ingress, convA, convB, commands, model, until }) => {
+	await rig("steer", async ({ h, hub, store, ingress, convA, convB, commands, events, model, until }) => {
 		// Given: B runs A's request (held), then the owner steers B.
 		await hub.sendText(convA, "GAP_STEER_START", { channel: "web", adapter: "gaps-race" }, "owner");
 		await within(model("/__reached?name=b-running"), "B running A's request", 120000);
@@ -208,12 +230,13 @@ test("Q-11 real engine: a late cancel after an owner steer is refused and the st
 			store.agentActivations(request.id).some(x => x.direction === "reply" && x.quiesced), 120000);
 		// Then: the user run reached the model and finished; nothing was aborted; the request stays interrupted.
 		expect((await observations(model)).filter(o => o.inputRef === "GAP_STEER_NOW")).toHaveLength(1);
-		expect(commands.filter(c => c.name === "abort")).toHaveLength(0);
+		expect(stops(commands)).toEqual([]);
+		expect(abortedTurns(events, sessionOf(commands, convB))).toBe(0);
 		expect(store.getAgentRequest(request.id)).toMatchObject({ state: "interrupted", revision: seen.revision, resultId: null });
 		// And: A hears of the interruption once, and B's request never re-ran.
 		await expectFinalReplyConsumed(store, model, convA, request.id, "interrupted", "owner_input");
 		expect((await observations(model)).filter(o => o.actor === 1 && o.direction === "request").map(o => o.ordinal)).toEqual([0]);
 		for (const conv of [convA, convB]) expect(store.nextAgentInput(conv)).toBeNull();
-		console.log("Q11_STEER_TRACE", JSON.stringify({ request: request.id, aborts: commands.filter(c => c.name === "abort").length, observations: await observations(model) }));
+		console.log("Q11_STEER_TRACE", JSON.stringify({ request: request.id, stops: stops(commands).map(s => s.name), observations: await observations(model) }));
 	});
 }, 300000);

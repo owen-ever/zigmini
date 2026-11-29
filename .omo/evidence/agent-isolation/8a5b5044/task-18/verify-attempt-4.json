@@ -1,0 +1,60 @@
+{
+ "verify": "todo 18 attempt 4 (last, operator card 118bcaca): F-STRAND only; independent adversarial verifier",
+ "model": "claude-opus-5-5",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18",
+ "head": "56046f7f + uncommitted todo 18; all 33 files of attempt-4/doneclaim.json hash-equal",
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "F-STRAND is fixed at its cause and fails first on the exact attempt-3 bytes (hub.ts 660f5c0c, t18 patch 1eca0e11, manifest re-derived 3a2edc58, rebuilt by probes/a3-rebuild.py.txt). The engine session Stop now returns the client ids holdForUserStop cleared; Hub.stopSession settles exactly those main inputs as handled (cancelled_by_stop) and dispatches once. With my attempt-3 inputs, with and without a gateway restart: B's turn is closed after the Stop, C is told exactly once, the steer gets 0 model calls, the owner's turn runs once, then C's request runs once and completes. Inputs sent after the Stop still run once. Everything confirmed in attempt 3 holds on the final bytes and every gate passes.",
+ "item1_FSTRAND": {
+  "pre": "V18C-6 (restart) and V18C-7: turn open after Stop, told 0, after the owner: request queued, prompts ['owner']; executor contracts T18-F (attempt 4) with and without restart FAIL",
+  "post": "V18C-6 and V18C-7: turn closed after Stop, told 1; after the owner: told 1, completed, prompts ['owner','collaboration'], steer calls 0, owner calls 1; executor contracts pass; V18B-1 restart leg now completes"
+ },
+ "item2_scope": {
+  "marks only": "inputs of the stopped conversation's own open main turn whose input_id is in this Stop's engine answer cancelledInputs and not already consumed (src/hub.ts settleCancelledInputs)",
+  "engine source": "cancelledInputs = clientMessageId of holdForUserStop() = clearQueue().ordered, taken synchronously before the turn stops, only for background 'session' (owner Stop); background 'stop' (a cancelled peer run) and main (plain abort) never take this path",
+  "forged/foreign id": "an id matching no open main input of that conversation is ignored; another conversation's inputs are not read",
+  "peer input": "peer inputs are never queued into an owner turn (Hub gate) and while the Stop stands none are dispatched",
+  "input after the Stop": "not in the cleared set; V18C-5 racing and after-Stop owner messages each answered once",
+  "decision path": "one call site (stopSession), one dispatchCollaboration, no timer",
+  "B3": "still fixed: steer calls 0, 0 turns after the Stop"
+ },
+ "item3_still_holds": "B1 gc-web in the unit sweep; B2 0 turns after a quiet work Stop; B3; no post-Stop input dropped (owner race/after, work instruct behind a cancel); q1 attacks; bypass refusals (prompt/steer/follow_up/forged receipt/expectedTurnId); idle Stop; restart queue; F-ABORT rev7 6/0 and candidate 6/0; F-D1 (reconcile units); T17 restore 0.05 claims/s and x10 10/0; F1/F6/F7 (goal-wake contracts in batch aa); child-task receipt; main/ungoverned sessions (batch ac, work-routing, rotations); ownership x3 48/0; task-16 probes in batch ab",
+ "gates": {
+  "tsc": "exit 0 (bunx tsc --noEmit on the final worktree bytes; git status unchanged)",
+  "units": "213 call-path files incl. every web/i18n and gc file: 3924/0; decision-reconcile 9/0",
+  "contracts": "aa 51/0, ab 94/1 (the 1 = F-PROVIDER), ac 30/0; alone reopened-rotation 2/0, update-restart-continuity 2/0, work-routing 13/0, agent-research 2/0; agent-code-tools not run (env T10_AST_GREP_SG)",
+  "t18 contracts": "candidate: agent-stop-evidence + work-stop-evidence + my probes 18/0; revision-7 default engine: work-stop-evidence + agent-collaboration-stop 9/0",
+  "planQA": "169/0 on the home scratch copy",
+  "knownFailures": "11/19, same 19 names",
+  "ownershipX3": "48/0",
+  "mutation": "fresh seeds, full sets: t18 seed 2097108806 188/188 (163 gateway + 25 engine), t17 seed 1741637854 30/30, reconcile-work seed 1054766263 182/182; 0 survivors; 13 mutants on the new F-STRAND code all killed (12 by the new F-STRAND guard = wiring, 1 by the engine order guard); new tests: 1 guard + 2 contracts, all fail-first or mutant-killing (>= 20%)",
+  "manifest": "final re-derives 161fdba5... equal to the worktree; attempt-3 bytes re-derive 3a2edc58...",
+  "fProvider": "failed 1 of 1 run in this sweep (record only)"
+ },
+ "findings": [
+  {
+   "id": "F-RESUME",
+   "severity": "low (record only, unchanged)",
+   "title": "any engine client can lift the hold with resume_session"
+  },
+  {
+   "id": "F-CANCEL-SCOPE",
+   "severity": "info",
+   "title": "cancelled inputs are settled only from the Stop's answer: a lost Stop answer falls back to the bug-72 consumption-unknown path (turn released after 2 carried turns), and an engine without client input identity returns no ids"
+  }
+ ],
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v18d-<id> removed (236174 files)",
+  "processesLeft": 0,
+  "engineBuilds": "revision 3 32b1b0dbccffd34e before and after; revision 7 63343 -> 63344 (OMO first-launch stamp, as before)",
+  "sharedEngine": "fe02032d9c0e04aa before and after (read only)",
+  "environment": "df >= 88 GiB free throughout"
+ },
+ "scan": {
+  "command": "temp index (worktree index + git add -N of every untracked file, this evidence included) ~/.bun/bin/zigmini scan <worktree> --scope tracked, ZGW_PORT unset",
+  "exit": 0,
+  "summary": "total 0, untracked left 0; real index unchanged",
+  "final": "rerun after this write: in the report"
+ }
+}

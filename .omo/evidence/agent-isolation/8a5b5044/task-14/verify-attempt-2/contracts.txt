@@ -1,0 +1,261 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "2400" bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-terminal-handles.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/harness-cleanup.contract.test.ts:
+HARNESS_ARCHIVE_FAILURE_TRACE {"root":"$TMPDIR/zgw-contract-7zuzzd","sourcePreserved":true,"remaining":[]}
+(pass) contract harness cleanup > failed evidence archival preserves its source while stopping owned processes [5075.83ms]
+HARNESS_DRAIN_FAILURE_TRACE {"root":"$TMPDIR/zgw-contract-N4BwWb","before":[{"pid":27945,"command":"fixture cwd or descendant"}],"after":[],"rootRetained":false,"message":"contract test injected bridge stdout read failure"}
+(pass) contract harness cleanup > stop reports an injected pipe read failure, preserves its log, and removes stopped fixtures [2351.32ms]
+HARNESS_CLEANUP_TRACE {"root":"$TMPDIR/zgw-contract-gnxZ2w","sessionId":"rpc-1","before":[{"pid":27968,"command":"fixture cwd or descendant"},{"pid":28004,"command":"fixture cwd or descendant"},{"pid":28010,"command":"fixture cwd or descendant"}],"after":[],"rootExistsAfter":false}
+(pass) contract harness cleanup > stop awaits retained worker host exit before removing its root [3684.74ms]
+
+test/contract/agent-terminal-handles.contract.test.ts:
+(pass) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [966.90ms]
+(pass) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4193.82ms]
+(pass) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [719.39ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2412.43ms]
+T13_RESTART_SAVED [{"id":"mon_XFJB12AXFXG9PE0D","kind":"command","suspended":true},{"id":"mon_94SQ50E4V7NKAMGZ","kind":"file","suspended":true},{"id":"mon_J8XE9EW3S4BZEMJ7","kind":"rpc","suspended":true}]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [5947.89ms]
+T13_RESTART_SAVED [{"id":"mon_94SQ50E4V7NKAMGZ","kind":"file","suspended":true},{"id":"mon_J8XE9EW3S4BZEMJ7","kind":"rpc","suspended":true},{"id":"mon_XFJB12AXFXG9PE0D","kind":"command","suspended":true}]
+T13_RESTART_SAVED [{"id":"mon_94SQ50E4V7NKAMGZ","kind":"file","suspended":true},{"id":"mon_J8XE9EW3S4BZEMJ7","kind":"rpc","suspended":true},{"id":"mon_XFJB12AXFXG9PE0D","kind":"command","suspended":true}]
+(pass) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [8750.50ms]
+T13_RESTART_SAVED [{"id":"mon_J8XE9EW3S4BZEMJ7","kind":"rpc","suspended":true},{"id":"mon_XFJB12AXFXG9PE0D","kind":"command","suspended":true},{"id":"mon_45H4QRJH9TSNK9JB","kind":"file","suspended":true}]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4457.27ms]
+T13_RESTART_SAVED [{"id":"mon_J8XE9EW3S4BZEMJ7","kind":"rpc","suspended":true},{"id":"mon_XFJB12AXFXG9PE0D","kind":"command","suspended":true}]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [2326.17ms]
+AGENT_ISOLATION_T13_EVIDENCE {"engine":"$TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 2757cea805ff6329b14a45d423ec15356f9fbf4fe25b36f4832fd13866f8cf1e)","evidence":[{"id":"QA-T13-H/tool-bash_input+bash_output+bash_resize+kill_bash","input":"echoed","resize":"100x30","killed":1,"left":0},{"id":"QA-T13-H/tool-monitor","command":"line delivered","file":"modify delivered","rpc":["children","self"]},{"id":"QA-T13-F/stale-handle","refused":["output","input","resize","kill","rearm"],"killAll":{"own":1,"other":0}},{"id":"QA-T13-A/rpc-all-content-mirror+path","refused":["all","other","task","outside-path"],"mirrored":0},{"id":"QA-T13-H/restore","digestAfterActivation":true,"restored":["command","file","rpc"],"pidReuse":"unrelated process untouched"},{"id":"QA-T13-F/pre-activation-abort","startedBeforeActivation":0,"restoredAfter":3,"restoredFileEvent":"delivered"},{"id":"QA-T13-A/path-swap","file":"lost","reason":"agent_monitor_path_denied"},{"id":"QA-T13-F/revoke-restore-rearm","restored":0,"processes":0,"rearm":"blocked"}]}
+T13_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-BoyxfW-19e08efd-0a5c-434a-9d16-440e869d4c4c","action":"move_to_trash"}
+
+test/contract/agent-tool-races.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-races-gNtg11","destination":"~/.Trash/zgw-contract-agent-tool-races-gNtg11-d9339eee-9fb9-4f51-abb6-598ec65f20bb","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+
+test/contract/agent-tool-races.contract.inproc.ts:
+(pass) Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask [59.52ms]
+(pass) Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once [32.84ms]
+(pass) Q05/Q07/Q08 crash at policy_acked: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [112.80ms]
+(pass) Q05/Q07/Q08 crash at before_reserve: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [78.06ms]
+(pass) Q05/Q07/Q08 crash at before_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [75.93ms]
+(pass) Q05/Q07/Q08 crash at after_start: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [65.87ms]
+(pass) Q05/Q07/Q08 crash at before_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [64.87ms]
+(pass) Q05/Q07/Q08 crash at after_execute: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [68.41ms]
+(pass) Q05/Q07/Q08 crash at before_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [69.78ms]
+(pass) Q05/Q07/Q08 crash at after_result: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [77.30ms]
+(pass) Q05/Q07/Q08 crash at before_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [75.57ms]
+(pass) Q05/Q07/Q08 crash at after_resume: after the restart the session open trigger alone recovers it; execution, result and resume each happen at most once; an unknown outcome is reviewed, never retried [75.38ms]
+(pass) Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled [50.15ms]
+(pass) Q06/Q12: a revoke after the start CAS reports the call running and does not cut it; later starts are refused [215.77ms]
+(pass) Q02: after one grant a second call in the same scope runs directly: one grant, two real results, no second card [34.21ms]
+(pass) Q09: a restore racing the start CAS cancels the call; the old lifecycle's grant never returns and a clone has none [12.14ms]
+(pass) coverage map: scenarios proven by the sibling contract files [0.07ms]
+
+ 17 pass
+ 0 fail
+ 228 expect() calls
+Ran 17 tests across 1 file. [6.81s]
+(pass) agent-tool-races.contract.inproc.ts passes in its own bun test process [6823.28ms]
+
+test/contract/agent-tool-isolation.contract.test.ts:
+(pass) Q11 bash: a normal calculation and the approved file copy work inside the work root [41.94ms]
+(pass) Q11 bash: runtime home, settings, network, sockets and outside writes are denied [76.85ms]
+(pass) Q11 eval: QuickJS computes, exposes no OS API, and proxies only granted tools [588.06ms]
+(pass) T07 launch: the executor's real launch (env -i, sandbox-exec, the profile) computes in its own root with only the constants; network, home and the source are denied; the release publishes and trashes the root [262.72ms]
+(pass) Q11/Q12: no settings or permission API was called and the grant count did not change [0.06ms]
+
+test/contract/agent-tool-policy-gate.contract.test.ts:
+AGENT_TOOL_POLICY_GATE {"engine":"$TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3","manifestRevision":3,"pushed":["read","ask_user_question","zgw_attachment_read","zgw_agent_request","zgw_agent_result","zgw_agent_requests","zgw_agent_cancel","zgw_agent_files","zgw_tool_catalog","zgw_tool_request","zgw_tool_status"],"gated":{"thread_close self":"blocked","thread_close other":"blocked","thread_archive self":"blocked","thread_archive other":"blocked","js_kernel_guard":"blocked","thread_bind":"unknown_tool"},"executions":0,"effects":0,"control":"ran"}
+AGENT_TOOL_POLICY_GATE_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-agent-tool-policy-gate-rJPbKw-4973ea98-3e7a-4e4e-8d12-4e69865d8cfa","action":"move_to_trash"}
+(pass) a registered agent's stored grants for thread_close, thread_archive, js_kernel_guard and thread_bind run nothing on the real engine; a granted read still runs [9216.99ms]
+
+test/contract/agent-tool-engine.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-start-6f54b2f4-PBRcEe","destination":"~/.Trash/zgw-contract-t06-start-6f54b2f4-PBRcEe-1c29de2a-a615-4009-98c2-d3c2750606db","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_HOME_CHILD_TURN {"root":"zgw-contract-t06-home-ffe45eb4-QtzmoO"}
+AGENT_TOOL_FIXTURE_REAPED {"roots":1,"processes":0,"trashed":1}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-engine-vWwcoD","destination":"~/.Trash/zgw-contract-agent-tool-engine-vWwcoD-8160e549-fd3b-4fb3-8b3b-8c2f6de7eb8d","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-hash-5c814fbc-A3AsPt","destination":"~/.Trash/zgw-contract-t06-hash-5c814fbc-A3AsPt-b961c9ad-00a4-40aa-afa6-984ee73d8f5d","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-patch-ec8b93f7-jEiTFU","destination":"~/.Trash/zgw-contract-t06-patch-ec8b93f7-jEiTFU-0b7edd03-6a2b-4a96-aa82-ed6a4e495551","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-reuse-1d66bbc5-iUuaQ2","destination":"~/.Trash/zgw-contract-t06-reuse-1d66bbc5-iUuaQ2-b94db60a-d50e-41b7-ad56-b54703eb4161","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-capability-67a78c2a-zBp6kO","destination":"~/.Trash/zgw-contract-t06-capability-67a78c2a-zBp6kO-699272b2-0485-4e5a-a3f9-d648d1d91670","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_REFUSAL {"outcome":"fixture_engine_capability_missing:agent_tool_authority_binding","left":0,"restored":true}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-t06-copy-c7a12db7-rTxOe3","destination":"~/.Trash/zgw-contract-t06-copy-c7a12db7-rTxOe3-5429e758-f654-4ffc-afd8-4ed73cd699ed","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_ISOLATION_T06_EVIDENCE [{"id":"QA-T06-guards","guards":["t06 clone: a candidate patch missing from the patch folder is refused before any copy","t06 clone: a source whose baseline hash differs is refused before any copy","t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error","t06 clone: a candidate patch the baseline already carries is refused before any copy","t06 capability: an engine without the managed binding capability is refused by name","t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused","t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch","t06 home guard: the kernel kills a process at a read or write of the home's files and keeps the worktree, Trash, the read-only engine source, the ancestor listings and ps","t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing","t06 publication release: the real attachment service holds its final release at the barrier; a crash there releases nothing and frees the read, a revoke that lands while held wins","t06 publication route: the fixture gateway hands the real route its bridge token, answers a crash at the release as a 500 with no content, and passes other failures on","t06 cleanup: a teardown receipt with any owned resource left fails and names each"]},{"id":"QA-T06-H","launch":"bridge-extensions","engine":"$TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch; candidate manifest sha256 2757cea805ff6329b14a45d423ec15356f9fbf4fe25b36f4832fd13866f8cf1e)","pushed":{"state":"applied","revision":0},"outcome":"resumed","executions":1,"started":1,"results":1,"resumes":1,"finals":1,"providerSends":6,"external":0,"engineCalls":{"zgw.agent_tool_resume":2,"extension_request":3,"zgw.agent_tool_policy":2,"zgw.agent_tool_activate":2,"zgw.agent_tool_inspect":1,"zgw.agent_tool_execute":1},"gatewayCalls":["/internal/agent/agent-t06:200","/api/profile:200","/internal/agent/agent-t06:200","/internal/agent-tools/request:200","/internal/agent-history:200","/api/profile:200","/internal/agent/agent-t06:200"]},{"id":"QA-T06-F/initial-authority","crash":"initial_authority","pendingDenyWriteIo":0,"exposuresAfterCrash":0,"nextOpen":"applied"},{"id":"QA-T06-F/resume-admission","crash":"resume_admission","redelivery":"duplicate","started":1,"results":1,"resumes":1,"finals":1,"executions":1},{"id":"QA-T06-F/provider-send","crash":"provider_send","outcome":"resumed","redelivery":"duplicate","providerSendsForContinuation":1,"finals":0,"started":1,"executions":1},{"id":"QA-T06-F/release","crash":"before_release","sessionKept":true,"lockReleasedOnNextRelease":true},{"id":"QA-T06-A/provider-redirect","caught":"redirect","forwarded":0},{"id":"QA-T06-A/production-gateway","caught":["http://127.0.0.1:8700/api/profile","http://127.0.0.1:8700/internal/agent/agent-t06","http://127.0.0.1:8700/internal/agent-tools/policy"],"forwarded":0},{"id":"QA-T06-A/abort","writeIo":0,"toolResults":0,"waiters":0,"nextTurn":"permission_pending"},{"id":"QA-T06-A/production-home","read":"~/.zigmini","child":"SIGKILL","reaped":{"roots":1,"processes":0,"trashed":1},"rootsLeft":0},{"id":"QA-T06-F/publication-release","crash":"publication_release","releases":[500,200],"sentToModelAfterCrash":0,"sentToModelAfterRelease":1},{"id":"QA-T06-A/publication-release-revoke","held":"publication_release","revoke":200,"release":410,"sentToModel":0},{"id":"QA-T06-A/cleanup-crash","crash":"before_cleanup","receipt":{"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}},{"id":"QA-T06-F/baseline-hash","refused":"engine_hash_mismatch","tempLeft":0},{"id":"QA-T06-F/missing-patch","refused":"candidate_patch_missing","tempLeft":0},{"id":"QA-T06-F/unsupported-capability","refused":"fixture_engine_capability_missing:agent_tool_authority_binding","tempLeft":0},{"id":"QA-T06-F/copy-failure","refused":"engine_clone_failed","tempLeft":0}]
+
+test/contract/agent-tool-engine.contract.inproc.ts:
+(pass) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release [1014.83ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > Q12: an ungranted direct call under the full-access preset is held once and never runs [49.85ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > Q05: after consent and two restarts the stored call runs once and the original work continues once [134.93ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash meet the same authority [2.31ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch [0.60ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > Q11: a governed eval is forced into the QuickJS isolate and its tool proxy meets the authority [52.23ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-H: candidate clone -> patch -> hash -> registered RPC session with agent-control -> scripted held tool, one execution and one continuation [2795.98ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F initial authority: a gateway crash between the managed open and its first policy leaves the session pending-deny (I/O 0, nothing exposed); the next open applies [255.05ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F resume admission: a gateway crash after the engine admitted the continuation never runs the tool again; the redelivery is a duplicate and the work answers once [133.69ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F provider send: a failed final provider send of the continuation never re-runs the tool; a redelivery is a duplicate [139.43ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F release: a crash while the session is released leaves that session current; the next release runs session_shutdown and frees the knowledge lock [207.02ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A provider: a provider send that a redirect would take off the fixture endpoint is refused and recorded; the run fails unless a test owns it [10.10ms]
+gateway profile: keeping last known values
+agent profile: keeping last known name
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A gateway: agent-control's real permission tool aimed at the production gateway (no fixture gateway URL) is refused by the fixture and recorded [117.96ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A abort: a turn aborted while its provider send is held leaves no effect, no tool result and no pending waiter; the session keeps working [128.00ms]
+Traceback (most recent call last):
+  File "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/agent-exec-host.py", line 216, in <module>
+    main()
+    ~~~~^^
+  File "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/agent-exec-host.py", line 208, in main
+    serve(*sys.argv[2:6])
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t14/test/fixtures/agent-exec-host.py", line 178, in serve
+    print("AGENT_EXEC_HOST_STOPPED", json.dumps({"killed": killed}), flush=True)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Exception ignored while flushing sys.stdout:
+BrokenPipeError: [Errno 32] Broken pipe
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process [5986.60ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-F publication release: a gateway crash at the final release of an attachment's bytes (BC11) publishes nothing to the model; the next read releases them once [165.93ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A publication release: an owner revoke that lands while the final release is held wins; the bytes never reach the model (BC11 re-check at release) [125.77ms]
+(pass) registered path: the shared candidate engine with the production bridge extensions > T06-A cleanup: a crash at the start of teardown still stops every owned resource; the receipt is all zero and the failure is reported, not swallowed [450.20ms]
+(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F baseline: a source whose revision-8 hash differs is refused before the clone; no temp root is left [4869.57ms]
+(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F missing patch: a candidate patch absent from the patch folder is refused before the clone; no temp root is left [462.15ms]
+(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F capability: an engine without the managed binding capability (E1 without the candidate patches) is refused after its first open; no temp root is left [10790.97ms]
+(pass) T06-F: a bad candidate engine is refused before any session and leaves no temp root > T06-F copy: a clone that fails part way is refused as engine_clone_failed and its partial copy goes with the temp root [9402.43ms]
+
+ 22 pass
+ 0 fail
+ 142 expect() calls
+Ran 22 tests across 1 file. [42.87s]
+(pass) agent-tool-engine.contract.inproc.ts passes in its own bun test process [42881.29ms]
+bun test v1.4.2 (744846f84)
+AGENT_ISOLATION_T02_EVIDENCE [{"id":"QA-T02-A/main-native","authority":false,"writeIo":1},{"id":"QA-T02-H","baselineFiles":27,"candidateFiles":64,"prePolicyIo":0,"installOnlyIo":0,"grantedWriteIo":2,"idempotentAck":true},{"id":"QA-T02-F/rev3-then-rev2","staleRefused":true,"conflictRefused":true,"writeIo":0},{"id":"QA-T02-A/binding","refusals":["otherSession","otherOpen","otherEpoch","otherGeneration","noBinding","otherAgent","otherConversation","mainRole","activateOtherOpen"],"writeIo":0},{"id":"QA-T02-F/stale-rebind","refusals":["noSequence","lowerSequence","equalSequence","lowerEpoch"],"staleWriteIo":0,"newerInstallIo":0,"newerActiveIo":1,"retiredRebindRefused":true},{"id":"QA-T02-F/first-policy-failure","activateRefusals":["otherDigest","otherRevision","otherBinding","noBinding"],"writeIo":0},{"id":"QA-T02-A/reopen-without-context","pendingAfterReopen":true,"unboundRefused":true,"reboundWriteIo":1},{"id":"QA-T02-F/ack-lost","lostProbeIo":0,"installedProbeIo":0,"redelivery":"resumed","started":1,"writeIo":1,"engineCalls":{"zgw.agent_tool_policy":12,"zgw.agent_tool_activate":7,"extension_request":2,"zgw.agent_tool_inspect":3,"zgw.agent_tool_execute":1,"zgw.agent_tool_resume":2}},{"id":"QA-T02-engine-guards","guards":9}]
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-authority-boundary-tuOvYf","destination":"~/.Trash/zgw-contract-agent-tool-authority-boundary-tuOvYf-3353b3b2-89bf-4b78-a491-df4477d5e7a5","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+
+test/contract/agent-tool-authority-boundary.contract.inproc.ts:
+(pass) T02-A main/work: a session the host opens without the managed binding keeps its native permission (full-access runs write) [54.15ms]
+(pass) T02-H: E1 hashes first; a managed session refuses every effect before its policy; an install ACK keeps it closed; the trusted activate opens the granted tool; a re-sent policy is idempotent [113.42ms]
+(pass) T02-F: rev3 deny then a delayed rev2 allow: rev2 is refused and rev3 stays (write I/O 0); the same revision with other content is a conflict [10.46ms]
+(pass) T02-A: another durable session, another open without rebind, no binding and another agent's binding are refused; rev3 stays [9.52ms]
+(pass) T02-F stale rebind: after rev3 deny an older open's rebind (no sequence, a lower or equal sequence, a lower epoch) is refused and writes nothing; a newer open stays closed until activated; the replaced open never returns [30.45ms]
+(pass) T02-F: a failed first policy RPC and every mismatched activate leave a new managed session closed (write I/O 0) [59.44ms]
+(pass) T02-A: an engine restart whose host passes no context stays managed (pending-deny); an unbound policy cannot release it; only this agent's rebind and activate open it [71.63ms]
+(pass) T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activate never comes, keeps every model write at I/O 0; the Hub's stored install then activate runs the held call once [61.12ms]
+(pass) T02 engine guards: the t02 patch's pending authority, binding check, fence and activation on the E1 dispatch.js [29.62ms]
+
+ 9 pass
+ 0 fail
+ 80 expect() calls
+Ran 9 tests across 1 file. [6.46s]
+(pass) agent-tool-authority-boundary.contract.inproc.ts passes in its own bun test process [6469.51ms]
+bun test v1.4.2 (744846f84)
+AGENT_ISOLATION_T07_EVIDENCE [{"id":"QA-T07-H/bash","rootPrefix":"zgw-agent-exec-","published":["outputs/r.txt"],"rootLeft":0,"processesLeft":0,"copy":["MEMORY.md","source/doc.txt"]},{"id":"QA-T07-H/raw-rpc","kind":"rpc","rootLeft":0},{"id":"QA-T07-H/monitor","kind":"monitor","published":["outputs/m.txt"],"rootLeft":0},{"id":"QA-T07-F/timeout-descendant","timeoutRootLeft":0,"descendantStopped":1,"descendantsLeft":0},{"id":"QA-T07-F/escaped-descendant","stopped":2,"escapedRunning":0,"rootLeft":0},{"id":"QA-T07-F/fork-chain","stopped":5,"chainRunning":0,"rootLeft":0},{"id":"QA-T07-F/copy-abort-publish","copySpawn":0,"abortCreates":0,"abortPrepares":0,"unpublished":[{"name":"outputs/nowrite.txt","reason":"agent_exec_write_not_granted"}],"rootsLeft":0},{"id":"QA-T07-A/shell","denied":["tcp","curl","runtime-home","knowledge-outside-copy","other-interpreter"],"vars":["_","HOME","LANG","PATH","PWD","SHLVL","TMPDIR"],"plantedLink":"refused"},{"id":"QA-T07-H/eval","quickjs":true,"osApi":0,"nestedBash":"restricted","rootLeft":0},{"id":"QA-T07-A/eval","isolateOff":"refused","python":"refused","helpers":"undefined","ungrantedProxy":"refused","memoryCapMb":64},{"id":"QA-T07-A/no-executor","pty":"refused","core":"refused","spawned":0}]
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-restricted-exec-KSSmLt","destination":"~/.Trash/zgw-contract-agent-tool-restricted-exec-KSSmLt-fc1f9dec-d39a-472c-aa0c-7dac17bd80bb","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+
+test/contract/agent-tool-restricted-exec.contract.inproc.ts:
+(pass) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter [4346.27ms]
+(pass) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor [303.42ms]
+(pass) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published [336.82ms]
+(pass) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed [2833.70ms]
+(pass) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again [359.40ms]
+(pass) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root [387.67ms]
+(pass) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported [9464.42ms]
+(pass) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing [378.52ms]
+(pass) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority [972.36ms]
+(pass) T07-A eval: isolate:false, another language, a helper or an ungranted proxy call never runs outside QuickJS, and the environment cannot raise its limits [193.17ms]
+(pass) T07-A: a governed session without a registered executor refuses every shell launch and spawns nothing [1.47ms]
+
+ 11 pass
+ 0 fail
+ 99 expect() calls
+Ran 11 tests across 1 file. [26.01s]
+(pass) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process [26021.44ms]
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-network-k5QZSF","destination":"~/.Trash/zgw-contract-agent-tool-network-k5QZSF-ab6d50a0-735f-43b8-aa48-d69fe2583e1b","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-network-mcp-xY7GlW","destination":"~/.Trash/zgw-contract-agent-tool-network-mcp-xY7GlW-d75b6a21-4aae-4963-9c1b-6c9e805493da","action":"move_to_trash"}
+AGENT_ISOLATION_T08_EVIDENCE [{"id":"QA-T08-H","tool":"webfetch","calls":6,"hops":8,"lookups":8,"pageRequests":7,"gatewayRequests":0,"productGrantNoSite":"public page fetched, gateway redirect refused","legacyByName":"fetched"},{"id":"QA-T08-F/redirect-dns-scope","refused":4,"pageRequests":2,"gatewayRequests":0},{"id":"QA-T08-F/revoke-abort-cap","revokeReleased":false,"abortReleased":false,"capRefused":true},{"id":"QA-T08-A","refusedTargets":4,"lookups":0,"pageRequests":0,"gatewayRequests":0,"opaqueExactArgs":true},{"id":"QA-T08-H/document-mcp","granted":2,"refused":3,"productBuiltGrantRan":true,"serverCalls":["context7:call:query-docs","context7:call:query-docs"]},{"id":"QA-T08-A/proxy-mcp","granted":2,"refused":3,"productBuiltGrantRan":true,"serverCalls":["docsproxy:call:search","docsproxy:call:search"]},{"id":"QA-T08-H/mcp-resources","listedServers":["context7"],"productDerivedServers":["context7"],"serverReads":["context7:read:context7://guide","context7:read:context7://guide"]},{"id":"QA-T08-F/mcp-mention","expanded":["context7","context7 (product-built)"],"refusedMentions":3,"serverReads":["context7:read:context7://guide","context7:read:context7://guide"]}]
+
+test/contract/agent-tool-network.contract.inproc.ts:
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H registered webfetch: the model's call reads an allowed public page and an allowed redirect over the checked connection [117.41ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered webfetch: a redirect to the gateway, a private DNS answer and an ungranted origin release nothing [50.80ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered webfetch: a revoke during the response, an abort and an oversized body release nothing to the model [29.79ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-A encoded URLs, mapped loopback, deferred activation and an opaque HTTP tool cannot pass the boundary [42.05ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H/F registered document MCP: the granted docs tool runs on the fixture MCP server; another docs tool (its schema says readOnly) is refused and never sent [10.63ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-A registered proxy MCP: the model's proxy call runs only the inner tool its grant names [72.79ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-H/F registered MCP resources: a list without a server shows only the granted server; another server's read is refused and never sent [94.22ms]
+(pass) registered path: webfetch, document MCP, proxy MCP, MCP resources and mentions of a governed session > QA-T08-F registered @mcp: mentions: the owner's input expands only the server the read grant names; a refused mention stays as typed and is never read [22.23ms]
+
+ 8 pass
+ 0 fail
+ 84 expect() calls
+Ran 8 tests across 1 file. [7.02s]
+(pass) agent-tool-network.contract.inproc.ts passes in its own bun test process [7027.28ms]
+bun test v1.4.2 (744846f84)
+AGENT_ISOLATION_T09_EVIDENCE [{"id":"QA-T09-H/P01-P08","wireRequests":2,"native":["web_search_preview","image_generation"],"published":["outputs/generated-images/ig_t09_h.png"],"root":"trashed"},{"id":"QA-T09-F/P01-forced","wireRequests":2,"refused":2,"retry":false,"fallback":false},{"id":"QA-T09-F/P08-save","published":0,"transcriptBytes":0},{"id":"QA-T09-H/F/P02-P09-P10","granted":["web_search_20250305","bash_20250124","tool_search_tool_bm25_20251119"],"deferred":"get_goal","deferredRun":"inactive_tool","grantedDeferredRun":"ran","afterRevoke":[]},{"id":"QA-T09-A/hook-revoke-switch-aux","hookErrorSent":0,"revokeBeforeSendSent":0,"switchedNative":[],"auxRefused":true},{"id":"QA-T09-E2/claude-late-hook","governedSends":0,"governedBypassRefused":true,"mainSends":1,"workSends":1,"vendorCalls":0}]
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-provider-VwpDZU","destination":"~/.Trash/zgw-contract-agent-tool-provider-VwpDZU-1bcc2145-2115-4cda-855b-d5706e65f1d1","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+
+test/contract/agent-tool-provider.contract.inproc.ts:
+(pass) QA-T09-H OpenAI Responses: granted web_search and generate_image reach the wire once each; a native image is published under outputs/ by the output owner [3368.50ms]
+(pass) QA-T09-F OpenAI Responses: without grants no native variant is declared; a hook that forces one sends nothing and is not retried [239.49ms]
+(pass) QA-T09-F native image: no write grant, or generate_image revoked before the reply, publishes nothing and keeps no bytes [387.00ms]
+(pass) QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants follow their own grants (P02, P09, P10) [173.35ms]
+(pass) QA-T09-A a failing hook, a revoke just before the send, a model switch and an extension's own request cannot pass the last check [145.37ms]
+(pass) QA-T09-E2 late Claude SDK name tools are refused for a registered agent but unchanged for main and work [372.31ms]
+
+ 6 pass
+ 0 fail
+ 72 expect() calls
+Ran 6 tests across 1 file. [10.54s]
+(pass) agent-tool-provider.contract.inproc.ts passes in its own bun test process [10551.28ms]
+
+test/contract/agent-tool-resume.contract.test.ts:
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_RESUME_CLEANUP {"source":"agent-tool-resume-7kx3lZ","destination":"~/.Trash/agent-tool-resume-7kx3lZ-3fd8979d-7b9e-47de-a4dc-1872f900e0cf","action":"move_to_trash"}
+
+test/contract/agent-tool-resume.contract.inproc.ts:
+(pass) Q02/Q05/Q07: grant stored -> policy ACK -> tool runs once -> the original work answers once; redelivery never re-runs [184.11ms]
+(pass) Q06: a revoke committed before start is enforced at the next start; the tool never runs [15.46ms]
+(pass) Q08: a start without a stored result is outcome_unknown and is never executed or resumed automatically [13.23ms]
+(pass) 292 N6: a collaboration request stores the owner outcome and 294 never prompts the continuation [17.13ms]
+(pass) production: an owner allow through the decision HTTP path persists the ACK, runs the call once and the original work answers once [25.75ms]
+(pass) production Q05: an allow while the session is closed stays ready; the session open delivers it once after an engine restart [77.94ms]
+
+ 6 pass
+ 0 fail
+ 61 expect() calls
+Ran 6 tests across 1 file. [5.75s]
+(pass) agent-tool-resume.contract.inproc.ts passes in its own bun test process [5762.99ms]
+bun test v1.4.2 (744846f84)
+AGENT_TOOL_ORIGIN_EVIDENCE [{"id":"QA-T03-H","operationId":"agent-op:call_1|fc_1","outcome":{"state":"resumed","continuationId":"4ecf8589-f415-4379-b6e2-49301c60772e"},"runs":1,"engine":{"started":1,"results":1,"resumeIntents":1,"admissionReceipts":1,"admittedInputs":1},"finalsAdded":1,"origin":{"origin_input_seq":1,"origin_client_input_id":"input-h"},"continuation":{"id":"4ecf8589-f415-4379-b6e2-49301c60772e","state":"continued","originInputSeq":1,"admittedInputId":"4ecf8589-f415-4379-b6e2-49301c60772e"}},{"id":"QA-T03-F/intent-before-admission","operationId":"agent-op:call_4|fc_4","atCrash":{"started":1,"results":1,"resumeIntents":1,"admissionReceipts":0,"admittedInputs":0},"recovered":[{"state":"resumed","continuationId":"575025d0-9f3c-4860-a778-dfc953dc918b"}],"runs":1,"engine":{"started":1,"results":1,"resumeIntents":1,"admissionReceipts":1,"admittedInputs":1},"finalsAdded":1},{"id":"QA-T03-F/lost-answer-and-duplicate-result","operationId":"agent-op:call_7|fc_7","again":{"state":"duplicate","continuationId":"05a5b5ac-ef94-4aa5-aba8-3c723235aa3a"},"runs":1,"engine":{"started":1,"results":1,"resumeIntents":1,"admissionReceipts":1,"admittedInputs":1},"finalsAdded":1},{"id":"QA-T03-A/u2-arrival","operationId":"agent-op:call_10|fc_10","provisionalSeq":12,"boundSeq":{"origin_input_seq":10,"origin_client_input_id":"input-a-u2"},"outcome":{"state":"resumed","continuationId":"43362a87-d720-4f8f-93cd-f56e36e93d4e"}},{"id":"QA-T03-A/same-call-other-args","operationId":"agent-op:call_14|fc_14","outcome":{"state":"binding_refused","reason":"args_mismatch"},"runs":0,"conflict":"args_conflict"},{"id":"QA-T03-A/abandoned-branch","operationId":"agent-op:call_16|fc_16","operationEntry":"6c9bdda1","runs":0},{"id":"QA-T03-A/cancelled-activation","activation":{"id":"90232fa4-2d19-4df6-8e9d-f9ab9038921d","inputId":"f2eddeff-98fe-4aa7-92ed-226c1bf5c0f7","state":"attempted"},"request":{"state":"cancel_requested","cancelReason":"owner_stop"},"provisionalSeq":32,"outcome":{"state":"binding_refused","reason":"origin_mismatch"},"runs":0,"engine":{"started":0,"results":0,"resumeIntents":0,"admissionReceipts":0,"admittedInputs":0}},{"id":"QA-T03-A/new-durable-session","operationId":"agent-op:call_20|fc_20","oldSession":"01a21418-0f5e-713f-be9a-f4bb401912d1","newSession":"01a21418-1211-7cf5-816f-abe857cd326e","outcome":{"state":"binding_refused","reason":"session_mismatch"},"runs":0}]
+AGENT_TOOL_FIXTURE_CLEANUP {"source":"zgw-contract-agent-tool-origin-Fq19NS","destination":"~/.Trash/zgw-contract-agent-tool-origin-Fq19NS-5d9b3870-7979-4de4-9af7-4f5d6af44f93","action":"move_to_trash"}
+AGENT_TOOL_FIXTURE_RECEIPT {"servers":0,"processes":0,"external":0,"engineChanged":0,"temp":0}
+
+test/contract/agent-tool-origin.contract.inproc.ts:
+(pass) QA-T03-H: U1 hold -> allow -> one effect -> stored result -> the continuation is admitted once, as U1's work [69.03ms]
+(pass) QA-T03-F: the resume intent is stored, then a crash before the admission: the reopened engine admits that continuation once and the tool never runs again [113.10ms]
+(pass) QA-T03-F: an admission whose answer is lost is delivered again as a duplicate of the same admitted input; nothing runs or is admitted twice [24.00ms]
+(pass) QA-T03-A: U2 arriving before the card does not take U1's call: a legacy card on U2 binds the engine-recorded U1 and continues U1's work [26.83ms]
+(pass) QA-T03-A: the same call id with other args neither reuses U1's held call nor runs other args under U1's approval [10.82ms]
+(pass) QA-T03-A: a call on an abandoned branch is neither executed nor continued [11.41ms]
+(pass) QA-T03-A: a cancelled peer activation's call cannot run under the owner's approval: its input names no owner message and a card for it starts nothing [14.86ms]
+(pass) QA-T03-A: a new durable session cannot take the card of the old one: nothing starts and the call stays ready [57.25ms]
+
+ 8 pass
+ 0 fail
+ 79 expect() calls
+Ran 8 tests across 1 file. [6.13s]
+(pass) agent-tool-origin.contract.inproc.ts passes in its own bun test process [6139.10ms]
+
+ 25 pass
+ 0 fail
+ 113 expect() calls
+Ran 25 tests across 7 files. [172.33s]

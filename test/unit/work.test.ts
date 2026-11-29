@@ -1,7 +1,7 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import type { AuditLine } from "../../src/housekeeping/audit.ts";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
@@ -15,6 +15,9 @@ import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
 import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
 import { judge, newLive, WorkWatcher } from "../../src/work-watch.ts";
+import { systemWorkWorktreeDeps, systemWorktreeDeps } from "../../src/housekeeping/collectors/worktree.ts";
+import { createHousekeeping } from "../../src/housekeeping/engine.ts";
+import { registry, type RegistryDeps } from "../../src/housekeeping/registry.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -52,11 +55,13 @@ class FakeOmo {
 	/** The answer to `omo.task.list`: a value, a refusal, or "never" (no answer). Null: an OMO without that request. */
 	taskList: Record<string, unknown> | Error | "never" | null = null;
 	pendingQuestions: OmoEvent[] = [];
+	/** Bug 453: the session's open dialogs in open_session and get_state; null like an engine that does not list them. */
+	pendingDialogs: OmoEvent[] | null = null;
 	/** Bug 426: the reply to an extension_ui_response command fails with this; the answered-request ledger of get_state. */
 	uiResponseError: Error | null = null;
 	answered: { uiRequestId: string; answerId?: string }[] = [];
 	/** Bug 343: the session lifecycle get_state reports. */
-	lifecycle: { state: string } | null = null;
+	lifecycle: { state: string; waitingOn?: unknown } | null = null;
 	/** Every command's result promise, in call order; awaiting one runs the callers' own handlers first. */
 	readonly results: Promise<unknown>[] = [];
 	streaming = false;
@@ -107,6 +112,7 @@ class FakeOmo {
 			value = { sessionId, attached: Boolean(existing), state: {
 				sessionId: `durable-${sessionId}`,
 				pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true,
+				...(this.pendingDialogs ? { pendingDialogs: this.pendingDialogs } : {}),
 			} };
 		} else if (type === "get_entries") {
 			if (this.entriesGate) await this.entriesGate;
@@ -125,6 +131,7 @@ class FakeOmo {
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
 				retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
 				answeredUiRequests: this.answered, ...(this.lifecycle ? { lifecycle: this.lifecycle } : {}),
+				...(this.pendingDialogs ? { pendingDialogs: this.pendingDialogs } : {}),
 			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
@@ -485,7 +492,9 @@ test.each([
 	{ scheduled: true, level: "info" },
 	{ scheduled: true, level: "error" },
 	{ scheduled: false, level: "info" },
-])("native notice policy preserves work identity for %j", async ({ scheduled, level }) => {
+	{ scheduled: false, level: "warning" },
+	{ scheduled: false, level: "error" },
+])("native notice of a work stays in the work's record, never main's chat (bug 442), for %j", async ({ scheduled, level }) => {
 	const h = setup(30_000, true);
 	await h.mainReady;
 	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T04:00:00+09:00"));
@@ -504,18 +513,17 @@ test.each([
 			id: "native-notice", message: "fixture native notice", notifyType: level };
 		expect(h.router.onEvent(frame)).toBe(true);
 		await h.hub?.notifyWorkUpdates("main");
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 		expect(h.omo.count("send_custom_message")).toBe(0);
-		if (scheduled) {
-			expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "omo-check-notice:native-notice"))
-				.toMatchObject([{ kind: level === "error" ? "failed" : "observation", commandSeq: null }]);
-		}
+		expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "native-notice:native-notice")).toMatchObject([{
+			kind: scheduled && level === "error" ? "failed" : "observation", commandSeq: null, summary: "fixture native notice",
+			details: { origin: "native_notice", level } }]);
 		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
 		expect(h.store.getWork(id)?.status).toBe(work.status);
 		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
 		await h.hub?.notifyWorkUpdates("main");
 		expect(h.omo.count("send_custom_message")).toBe(scheduled && level === "error" ? 1 : 0);
-		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 	} finally { clock.mockRestore(); }
 });
 
@@ -1018,10 +1026,43 @@ test("interrupt ACK and settled do not claim cancellation; only worker cleanup r
 	h.router.onEvent({ type: "extension_ui_request", method: "select", id: "permission", sessionId: sid });
 	const cancelled = await h.router.request(h.request("cancel", { work_id: work.id, reason: "stop", mode: "interrupt" })) as { command: WorkCommand };
 	await h.router.dispatch(work.id);
-	expect(h.omo.count("abort")).toBe(1);
+	// Agent isolation todo 18: the interrupt is the engine's session Stop; an answer without a readable receipt stops nothing for sure.
+	expect(h.omo.count("abort")).toBe(0);
+	expect(h.omo.calls.filter((c) => c.type === "interrupt").map((c) => c.params)).toEqual([{ sessionId: sid, background: "session" }]);
 	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "permission", sessionId: sid, cancelled: true });
 	expect(h.store.getWork(work.id)?.status).not.toBe("cancelled");
-	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("turn_aborted_cleanup_unconfirmed");
+	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("stop_receipt");
+	expect(h.store.listWorkUpdates(work.id).find((u) => u.sourceKey === `owned-stop:${cancelled.command.id}`)?.details)
+		.toEqual({ stopped: [], failed: [{ kind: "engine", id: "receipt", reason: "stop_receipt_unreadable" }] });
+});
+
+test("bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs", async () => {
+	const pendingUi: { questions: readonly OmoEvent[] | null; dialogs: readonly OmoEvent[] | null }[] = [];
+	const interrupted: WorkSessionOwner[] = [];
+	const h = setup(30_000, false, false, undefined, {
+		onPendingUi: (_owner, questions, dialogs) => pendingUi.push({ questions, dialogs }),
+		onInterrupted: (owner) => interrupted.push(owner),
+	});
+	const dialog: OmoEvent = { type: "extension_ui_request", id: "guard-select", method: "select", title: "Git security check: commit refused", options: ["Fix and try again"] };
+	h.omo.pendingDialogs = [dialog];
+	const { work } = await h.start(); await h.router.dispatch(work.id);
+	await h.router.reconcile(work.id);
+	expect(pendingUi.at(-1)).toEqual({ questions: h.omo.pendingQuestions, dialogs: [dialog] });
+	const sid = h.bound[0]!.owner.sessionId;
+	h.router.onEvent({ ...dialog, sessionId: sid });
+	await h.router.request(h.request("cancel", { work_id: work.id, reason: "stop", mode: "interrupt" }));
+	await h.router.dispatch(work.id);
+	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "guard-select", sessionId: sid, cancelled: true });
+	expect(interrupted).toEqual([h.bound[0]!.owner]);
+});
+
+test("bug 453: an engine that does not list dialogs leaves them unknown, not empty", async () => {
+	const pendingUi: (readonly OmoEvent[] | null)[] = [];
+	const h = setup(30_000, false, false, undefined, { onPendingUi: (_owner, _questions, dialogs) => pendingUi.push(dialogs) });
+	const { work } = await h.start(); await h.router.dispatch(work.id);
+	await h.router.reconcile(work.id);
+	expect(pendingUi.length).toBeGreaterThan(0);
+	expect(pendingUi.every((dialogs) => dialogs === null)).toBe(true);
 });
 
 test("cooperative cancellation is a steer command and publish emits precisely the committed event once", async () => {
@@ -2595,6 +2636,8 @@ test("reconcile (d): main's cancel closes an undelivered work even if the sessio
 	await settled(router, work.id);
 	expect(t.alerts(work.id)).toHaveLength(1);
 	// The cancel's receipt is lost too; the fresh get_state is read after the cancel was created.
+	// Agent isolation todo 18: the idle read also shows every owned execution ended (the engine's get_state lifecycle).
+	t.omo.lifecycle = { state: "done", waitingOn: { children: 0, background: [], human: [] } };
 	t.omo.promptError = new Error("socket_lost");
 	t.omo.stateHook = () => later();
 	const { command: cancel } = await router.request(t.request("cancel", { work_id: work.id, reason: "operator confirmed" })) as { command: WorkCommand };
@@ -2623,6 +2666,8 @@ test("reconcile (d): a cancel refused by a non-retryable native error closes the
 	const t = reconcileRig();
 	const { work } = await t.start();
 	await settled(t.router, work.id);
+	// Agent isolation todo 18: the idle read also shows every owned execution ended (the engine's get_state lifecycle).
+	t.omo.lifecycle = { state: "done", waitingOn: { children: 0, background: [], human: [] } };
 	t.omo.promptError = new OmoCommandError("prompt", "session_not_accepting");
 	t.omo.stateHook = () => later();
 	const { command: cancel } = await t.router.request(t.request("cancel", { work_id: work.id, reason: "stop" })) as { command: WorkCommand };
@@ -3233,4 +3278,187 @@ test("main still finds the newer delivered permission a replacement report names
 		expect(found.map((d) => d.id)).toEqual([fresh.id]);
 		expect(listing.decisions.map((d) => d.id)).toContain(old.id);
 	}
+});
+
+/**
+ * Improvement 470: a real repository with an origin and a work that makes its own worktree, announces its branch with
+ * zgw_merge, pushes it into origin/dev, releases the merge turn, reports completed and ends its turn. The worktree
+ * collectors of the registry src/main.ts builds then run on every trigger.
+ */
+async function finishedWorkRig() {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-work-worktree-")));
+	cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+	const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+	const git = async (...args: string[]) => {
+		const child = Bun.spawn(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+		if (code !== 0) throw new Error(`git ${args.join(" ")} -> ${code}: ${err}`);
+		return out;
+	};
+	const origin = join(root, "origin.git");
+	const repo = join(root, "repo");
+	const wt = join(root, "wt", "feat-a");
+	await git("init", "-q", "--bare", "-b", "dev", origin);
+	await git("init", "-q", "-b", "dev", repo);
+	writeFileSync(join(repo, "README"), "x\n");
+	writeFileSync(join(repo, ".gitignore"), "*.png\nnode_modules/\n");
+	await git("-C", repo, "add", ".");
+	await git("-C", repo, "commit", "-q", "-m", "base");
+	await git("-C", repo, "remote", "add", "origin", origin);
+	await git("-C", repo, "push", "-q", "-u", "origin", "dev");
+	// The work makes its own worktree and commits there, as work sessions do; node_modules is ignored and not evidence.
+	await git("-C", repo, "worktree", "add", "-q", "-b", "feat/a", wt, "origin/dev");
+	writeFileSync(join(wt, "change.txt"), "y\n");
+	await git("-C", wt, "add", "change.txt");
+	await git("-C", wt, "commit", "-q", "-m", "work");
+	mkdirSync(join(wt, "node_modules", "dep"), { recursive: true });
+	writeFileSync(join(wt, "node_modules", "dep", "index.js"), "ignored\n");
+	const audit: AuditLine[] = [];
+	const ended: Promise<unknown>[] = [];
+	let housekeeping: ReturnType<typeof createHousekeeping> | null = null;
+	const h = setup(30_000, false, false, undefined, { onWorkEnded: () => { ended.push(housekeeping!.scan("work_event")); } });
+	const unfinishedWorkCwds = () => h.store.listWorks("main").filter((item) => !["completed", "failed", "cancelled"].includes(item.status)).map((item) => item.cwd);
+	const deps = {
+		gc: {}, orphan: {}, docker: {}, reconcile: {},
+		worktree: systemWorktreeDeps({ workRepos: () => [repo], unfinishedWorkCwds }),
+		workWorktree: systemWorkWorktreeDeps({ branches: () => h.router.workBranches(), finished: (workId) => h.router.finished(workId),
+			forget: (workId, repoDir, branch) => h.router.forgetWorkBranch(workId, repoDir, branch), unfinishedWorkCwds }),
+	} as unknown as RegistryDeps;
+	const collectors = registry(deps).filter((c) => c.name === "worktree" || c.name === "work-worktree");
+	housekeeping = createHousekeeping({ collectors, audit: { append: (line) => { audit.push(line); } }, now: Date.now });
+	const started = await h.router.request(h.request("start", { title: "work a", goal: "verify", cwd: repo, instructions: "do work" })) as { work: WorkItem; command: WorkCommand };
+	await h.router.dispatch(started.work.id);
+	const sessionId = [...h.omo.sessions.values()].find((s) => s.sessionPath === started.work.sessionPath)!.sessionId;
+	let call = 0;
+	const merge = async (payload: Record<string, unknown>) => {
+		const response = await h.http(h.request("merge", { repo: wt, ...payload }, `merge-${++call}`, started.work.sessionPath));
+		expect(response.status).toBe(200);
+		return await response.json() as Record<string, unknown>;
+	};
+	// The whole merge turn and the push into the target, then the completion report and the end of the turn.
+	const finish = async (o: { push?: boolean; settle?: boolean; kind?: string; beforeReport?: () => void | Promise<void> } = {}) => {
+		h.router.onEvent({ type: "agent_start", sessionId });
+		await merge({ action: "announce", branch: "feat/a", phase: "preparing" });
+		await merge({ action: "announce", branch: "feat/a", phase: "ready" });
+		expect((await merge({ action: "claim" })).granted).toBe(true);
+		if (o.push !== false) await git("-C", wt, "push", "-q", "origin", "HEAD:dev");
+		await merge({ action: "release", outcome: "merged", merged_sha: (await git("-C", wt, "rev-parse", "HEAD")).trim() });
+		await o.beforeReport?.();
+		const r = report(started.command, started.work.sessionPath, o.kind ?? "completed");
+		h.omo.entries.set(sessionId, [r.entry]);
+		await h.router.request(h.request("report", { work_id: started.work.id, entry_id: r.entry.id, report: r.entry.data }, "report-1", started.work.sessionPath));
+		if (o.settle === false) return;
+		h.router.onEvent({ type: "agent_settled", sessionId, reason: "stop" });
+		await h.router.reconcile(started.work.id);
+		await settled(h.router, started.work.id);
+		await Promise.all(ended);
+	};
+	const scanAll = async () => { for (const trigger of ["start", "work_event", "web_open", "doctor"] as const) await housekeeping!.scan(trigger); };
+	const worktrees = async () => (await git("-C", repo, "worktree", "list", "--porcelain")).split("\n").filter((line) => line.startsWith("worktree ")).map((line) => line.slice("worktree ".length));
+	return { ...h, root, repo, wt, git, audit, ended, housekeeping: housekeeping!, work: started.work, sessionId, merge, finish, scanAll, worktrees };
+}
+
+test("improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays", async () => {
+	const t = await finishedWorkRig();
+	await t.finish();
+	expect(t.store.getWork(t.work.id)?.status).toBe("completed");
+	await t.scanAll();
+	expect(existsSync(t.wt)).toBe(false);
+	expect(await t.worktrees()).toEqual([t.repo]);
+	expect((await t.git("-C", t.repo, "rev-parse", "--verify", "refs/heads/feat/a")).trim()).toMatch(/^[0-9a-f]{40}$/);
+	expect(t.ended).toHaveLength(1);
+	expect(t.audit.filter((line) => line.verdict === "act").map((line) => [line.collector, line.trigger, line.target, line.method, line.ok])).toEqual([
+		["work-worktree", "work_event", t.wt, "git_worktree_remove", true]]);
+	expect(t.router.workBranches()).toEqual([]);
+	expect(t.errors).toEqual([]);
+});
+
+const keptLines = (audit: readonly AuditLine[]) => audit.filter((line) => line.collector === "work-worktree").map((line) => [line.verdict, line.evidence?.why ?? line.method]);
+
+test("improvement 470 (a): a branch not in origin/dev is kept with its reason once, and removed by a later scan after the push", async () => {
+	const t = await finishedWorkRig();
+	await t.finish({ push: false });
+	await t.scanAll();
+	expect(existsSync(t.wt)).toBe(true);
+	expect(keptLines(t.audit)).toEqual([["keep", "not_merged_into_target"]]);
+	await t.git("-C", t.wt, "push", "-q", "origin", "HEAD:dev");
+	await t.housekeeping.scan("web_open");
+	expect(existsSync(t.wt)).toBe(false);
+	expect(keptLines(t.audit)).toEqual([["keep", "not_merged_into_target"], ["act", "git_worktree_remove"]]);
+});
+
+test.each([
+	["(b) a tracked change", (wt: string) => writeFileSync(join(wt, "change.txt"), "edited\n"), "change.txt", "uncommitted_changes"],
+	["(c) a new untracked file", (wt: string) => writeFileSync(join(wt, "notes.txt"), "n\n"), "notes.txt", "untracked_files"],
+	["(c) an ignored capture under .omo/evidence", (wt: string) => { mkdirSync(join(wt, ".omo", "evidence", "qa"), { recursive: true }); writeFileSync(join(wt, ".omo", "evidence", "qa", "shot.png"), "png"); },
+		join(".omo", "evidence", "qa", "shot.png"), "evidence_or_secrets_present"],
+] as const)("improvement 470 %s keeps the worktree and its files", async (_name, change, file, why) => {
+	const t = await finishedWorkRig();
+	await t.finish({ beforeReport: () => change(t.wt) });
+	await t.scanAll();
+	expect(existsSync(join(t.wt, file))).toBe(true);
+	expect(await t.worktrees()).toEqual([t.repo, t.wt]);
+	expect(keptLines(t.audit)).toEqual([["keep", why]]);
+});
+
+test("improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends", async () => {
+	const running = await finishedWorkRig();
+	await running.finish({ settle: false });
+	expect(running.store.getWork(running.work.id)?.status).toBe("completed");
+	await running.scanAll();
+	expect(existsSync(running.wt)).toBe(true);
+	expect(running.ended).toEqual([]);
+	expect(keptLines(running.audit)).toEqual([["keep", "work_not_finished"]]);
+	running.router.onEvent({ type: "agent_settled", sessionId: running.sessionId, reason: "stop" });
+	await running.router.reconcile(running.work.id);
+	await settled(running.router, running.work.id);
+	await Promise.all(running.ended);
+	expect(existsSync(running.wt)).toBe(false);
+});
+
+test("improvement 470 (d): a work that only reported progress keeps the worktree", async () => {
+	const progress = await finishedWorkRig();
+	await progress.finish({ kind: "progress" });
+	await progress.scanAll();
+	expect(existsSync(progress.wt)).toBe(true);
+	expect(progress.ended).toEqual([]);
+	expect(keptLines(progress.audit)).toEqual([["keep", "work_not_finished"]]);
+});
+
+test("improvement 470 (d): another unfinished work that announced the same branch keeps the worktree", async () => {
+	const shared = await finishedWorkRig();
+	const other = await shared.router.request(shared.request("start", { title: "work b", goal: "verify", cwd: shared.repo, instructions: "continue" })) as { work: WorkItem };
+	await shared.router.dispatch(other.work.id);
+	const announced = await shared.http(shared.request("merge", { repo: shared.wt, action: "announce", branch: "refs/heads/feat/a", phase: "preparing" }, "merge-b", other.work.sessionPath));
+	expect(announced.status).toBe(200);
+	await shared.finish();
+	await shared.scanAll();
+	expect(existsSync(shared.wt)).toBe(true);
+	expect(keptLines(shared.audit)).toEqual([["keep", "work_not_finished"]]);
+	expect(shared.router.workBranches().map((b) => [b.workId, b.branch])).toEqual([[other.work.id, "feat/a"], [shared.work.id, "feat/a"]]);
+});
+
+test("improvement 470 (e): a process inside the worktree keeps it until the process ends", async () => {
+	const t = await finishedWorkRig();
+	const sleeper = Bun.spawn(["sleep", "60"], { cwd: t.wt, stdin: "ignore", stdout: "ignore", stderr: "ignore" });
+	cleanups.push(() => sleeper.kill());
+	await t.finish();
+	expect(existsSync(t.wt)).toBe(true);
+	expect(keptLines(t.audit)).toEqual([["keep", "in_use_by_process"]]);
+	sleeper.kill();
+	await sleeper.exited;
+	await t.housekeeping.scan("start");
+	expect(existsSync(t.wt)).toBe(false);
+});
+
+test("improvement 470: the main checkout and a worktree no work announced are never touched", async () => {
+	const t = await finishedWorkRig();
+	const own = join(t.root, "own");
+	await t.git("-C", t.repo, "worktree", "add", "-q", "-b", "operator/own", own, "origin/dev");
+	await t.finish();
+	await t.scanAll();
+	expect(existsSync(t.wt)).toBe(false);
+	expect(await t.worktrees()).toEqual([t.repo, own]);
+	expect(existsSync(join(t.repo, "README"))).toBe(true);
+	expect(t.audit.filter((line) => line.target === own || line.target === t.repo).filter((line) => line.collector === "work-worktree")).toEqual([]);
 });

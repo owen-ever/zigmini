@@ -125,6 +125,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(reported.map((r) => [r.name, r.scannedAt, r.trigger, r.items.length]), [["auto", AT, "start", 3], ["operator", AT, "start", 1], ["doctor-only", null, null, 0]]);
 		deepStrictEqual(reported[2], { name: "doctor-only", role: "gc", confirmation: "auto", reversibility: "trash", scannedAt: null, trigger: null, items: [], error: null });
 	} },
+	{ name: "audit-keeps-collectors-log-each-keep-once-per-reason-change-and-forget-items-that-left", run: async (m) => {
+		// Given an automatic collector that audits keeps, whose keep reasons change between scans, beside one that does not.
+		const verdicts: Record<string, Verdict> = { "k:1": { kind: "keep", why: "busy" }, "k:2": { kind: "keep", why: "dirty" } };
+		const items: Candidate[] = [{ ...candidate("k", 1), details: { branch: "feat/a" } }, candidate("k", 2)];
+		const keeps = fake("k", { confirmation: "auto", items, verdicts });
+		const bound = m.registry.bind({ ...keeps.collector, auditKeeps: true, find: () => keeps.collector.find(), judge: (c) => keeps.collector.judge(c), act: (c) => keeps.collector.act(c) }, null);
+		strictEqual(bound.auditKeeps, true);
+		strictEqual("auditKeeps" in m.registry.bind({ ...keeps.collector, find: () => keeps.collector.find(), judge: (c) => keeps.collector.judge(c), act: (c) => keeps.collector.act(c) }, null), false);
+		const quiet = fake("quiet", { confirmation: "auto", items: [candidate("quiet", 1)], verdicts: { "quiet:1": { kind: "keep", why: "busy" } } });
+		const { hk, lines } = engine(m, [bound, quiet.collector]);
+		const keepLine = (id: string, target: string, why: string, trigger: Trigger, extra: Record<string, unknown> = {}): AuditLine =>
+			({ at: AT, trigger, actor: "auto", collector: "k", id, target, verdict: "keep", evidence: { why, ...extra }, method: null, ok: true });
+		// When the same verdicts repeat, only the first scan writes; a changed reason writes again; a gone item is forgotten.
+		await hk.scan("start");
+		await hk.scan("web_open");
+		deepStrictEqual(lines, [keepLine("k:1", "/t/k/1", "busy", "start", { branch: "feat/a" }), keepLine("k:2", "/t/k/2", "dirty", "start")]);
+		verdicts["k:1"] = { kind: "keep", why: "locked" };
+		items.pop();
+		await hk.scan("web_open");
+		deepStrictEqual(lines.slice(2), [keepLine("k:1", "/t/k/1", "locked", "web_open", { branch: "feat/a" })]);
+		items.push(candidate("k", 2));
+		await hk.scan("start");
+		deepStrictEqual(lines.slice(3), [keepLine("k:2", "/t/k/2", "dirty", "start")]);
+		// An act verdict leaves the keep list: a later keep with the old reason is written again.
+		verdicts["k:2"] = { kind: "act", why: "rule", evidence: {} };
+		keeps.collector.act = async () => ({ ok: false, method: "trash", error: "x" });
+		await hk.scan("start");
+		verdicts["k:2"] = { kind: "keep", why: "dirty" };
+		await hk.scan("start");
+		deepStrictEqual(lines.slice(4).map((l) => [l.verdict, l.id, l.evidence?.why]), [["act", "k:2", undefined], ["keep", "k:2", "dirty"]]);
+		// A throwing find writes its error line and keeps the remembered reasons.
+		const failing = fake("k", { confirmation: "auto", findError: "boom" });
+		const withError = engine(m, [{ ...failing.collector, auditKeeps: true }]);
+		await withError.hk.scan("start");
+		deepStrictEqual(withError.lines.map((l) => l.verdict), ["error"]);
+	} },
 	{ name: "a-failed-or-throwing-act-is-audited-once-with-its-error", run: async (m) => {
 		const items = [candidate("auto", 1), candidate("auto", 2)];
 		const auto = fake("auto", { confirmation: "auto", items, results: { "auto:1": { ok: false, method: "sigterm", error: "EPERM" }, "auto:2": new Error("boom") } });

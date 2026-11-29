@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import * as gc from "../../src/gc.ts";
@@ -11,6 +11,7 @@ import { registry, type RegistryDeps } from "../../src/housekeeping/registry.ts"
 import type { ReconcileItem } from "../../src/housekeeping/collectors/reconcile-work.ts";
 import type { BoundCollector, Candidate } from "../../src/housekeeping/types.ts";
 import { fakeDeps, ROOTS } from "./gc.guards.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Todo 5 of the housekeeping plan: /api/housekeeping, the /api/gc adapters and serialized scans and cleans.
 
@@ -22,10 +23,7 @@ const backups = (count: number) => Array.from({ length: count }, (_, i) => file(
 
 const dirs: string[] = [];
 afterEach(async () => {
-	for (const d of dirs.splice(0)) {
-		if (existsSync("/usr/bin/trash")) await Bun.spawn(["/usr/bin/trash", d], { stdout: "ignore", stderr: "ignore" }).exited;
-		else rmSync(d, { recursive: true, force: true });
-	}
+	for (const d of dirs.splice(0)) removeOwnedTemp(d);
 });
 function temp(): string {
 	const d = mkdtempSync(join(tmpdir(), "zgw-housekeeping-api-"));

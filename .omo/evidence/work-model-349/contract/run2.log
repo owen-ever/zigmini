@@ -1,0 +1,48 @@
+$ bun host/heavy-slot.ts run test -- sh -c "export ZGW_OMO_BIN=\$(bun -e \"const m = await import(\\\"./test/fixtures/contract-engine.ts\\\"); console.log(await m.buildContractEngine())\" | tail -1) && bun test test/contract/work-model.contract.test.ts"
+슬롯 대기: test (사용 중: 986, 5681)
+슬롯 대기: test (사용 중: 986, 5681)
+슬롯 대기: test (사용 중: 986, 5681)
+슬롯 대기: test (사용 중: 986, 5681)
+슬롯 대기: test (사용 중: 986, 14966)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 19514)
+슬롯 대기: test (사용 중: 986, 21216)
+슬롯 대기: test (사용 중: 986, 21549)
+슬롯 대기: test (사용 중: 986, 21549)
+슬롯 대기: test (사용 중: 986, 21549)
+슬롯 대기: test (사용 중: 986, 21549)
+슬롯 대기: test (사용 중: 986, 21549)
+슬롯 대기: test (사용 중: 986, 22860)
+bun test v1.4.2 (744846f84)
+
+test/contract/work-model.contract.test.ts:
+DIAG selected {"provider":"fake","modelId":"fake-2","current":{"provider":"fake","modelId":"fake-2"},"pending":null,"applied":true}
+DIAG state {"id":"fake-2","name":"fake-2","api":"openai-completions","provider":"fake","baseUrl":"http://127.0.0.1:53773/v1","reasoning":true,"input":["text"],"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"unknown":true},"contextWindow":128000,"maxTokens":16384}
+DIAG entries ["model_change","thinking_level_change","custom","custom","custom","custom_message","custom","custom","custom","custom","custom_message","message","custom_message","message","custom","custom","model_change"]
+20 | 			emitter.off("change", listener);
+21 | 			resolve();
+22 | 		};
+23 | 		const timer = setTimeout(() => {
+24 | 			emitter.off("change", listener);
+25 | 			reject(new Error(`work model signal timed out: ${label}`));
+                   ^
+error: work model signal timed out: thinking change row
+      at <anonymous> (~/Developer/zgw-wt/feat-work-model-5e0ea718/test/contract/work-model.contract.test.ts:25:15)
+(fail) a work records its applied start model, each engine change once, and keeps the record across a restart [68045.82ms]
+
+ 0 pass
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [68.08s]
+error: script "heavy" exited with code 1

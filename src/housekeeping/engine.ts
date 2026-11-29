@@ -39,6 +39,8 @@ export function createHousekeeping(options: { collectors: readonly BoundCollecto
 		seen.add(c.name);
 	}
 	const latest = new Map<string, CollectorReport>();
+	// The last keep reason written to the audit log per item of an auditKeeps collector (improvement 470).
+	const keptWhy = new Map<string, Map<string, string>>();
 	const at = () => new Date(now()).toISOString();
 
 	const empty = (c: BoundCollector): CollectorReport => ({ name: c.name, role: c.role, confirmation: c.confirmation, reversibility: c.reversibility, scannedAt: null, trigger: null, items: [], error: null });
@@ -70,12 +72,27 @@ export function createHousekeeping(options: { collectors: readonly BoundCollecto
 		return result;
 	}
 
+	/** One keep line per item whose reason changed since the last line; an item that left the keep list is forgotten. */
+	function auditKeeps(c: BoundCollector, items: readonly ScanItem[], trigger: Trigger): void {
+		const before = keptWhy.get(c.name) ?? new Map<string, string>();
+		const after = new Map<string, string>();
+		for (const { candidate, verdict } of items) {
+			if (verdict.kind !== "keep") continue;
+			after.set(candidate.id, verdict.why);
+			if (before.get(candidate.id) === verdict.why) continue;
+			audit.append({ at: at(), trigger, actor: "auto", collector: c.name, id: candidate.id, target: candidate.target, verdict: "keep",
+				evidence: { why: verdict.why, ...candidate.details }, method: null, ok: true });
+		}
+		keptWhy.set(c.name, after);
+	}
+
 	return {
 		async scan(trigger) {
 			const out: CollectorReport[] = [];
 			for (const c of collectors) {
 				if (!c.triggers.includes(trigger)) continue;
 				const { items, error } = await survey(c, trigger, "auto");
+				if (c.auditKeeps === true && error === null) auditKeeps(c, items, trigger);
 				if (c.confirmation === "auto") {
 					for (const item of items) {
 						if (item.verdict.kind !== "act") continue;

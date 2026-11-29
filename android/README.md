@@ -59,6 +59,14 @@ Release 1.1.3-beta (`versionCode` 41) is a gateway release. The app has no behav
 
 Release 1.2.0-beta (`versionCode` 42) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.2.0-beta.md](../docs/releases/1.2.0-beta.md).
 
+Release 1.2.1-beta (`versionCode` 43) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.2.1-beta.md](../docs/releases/1.2.1-beta.md).
+
+Release 1.3.0-beta (`versionCode` 44) changes the question card: each question takes either a picked choice or a typed answer, not both. The "Add a note (optional)" box stays on. Release notes: [docs/releases/1.3.0-beta.md](../docs/releases/1.3.0-beta.md).
+
+Release 1.4.0-beta (`versionCode` 45) shows the model each work runs on in the work cards. The next release names it the assigned model, adds the model the work session moved to ("now") and the models of running sub-tasks ("sub"), and drops the model history from the long press. Release notes: [docs/releases/1.4.0-beta.md](../docs/releases/1.4.0-beta.md).
+
+Release 1.4.1-beta (`versionCode` 46) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.4.1-beta.md](../docs/releases/1.4.1-beta.md).
+
 ## Build (only inside Docker)
 
 ```sh

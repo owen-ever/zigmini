@@ -1,8 +1,9 @@
-export type TourAdvance = "input" | "click" | "next";
+export type TourAdvance = "input" | "click" | "edit" | "next";
 export interface TourStep {
 	readonly id: string;
 	readonly target: string;
 	readonly advance: TourAdvance;
+	readonly next?: boolean;
 	readonly hit?: string;
 	readonly drawer?: boolean;
 	readonly opens?: "agents";
@@ -45,14 +46,13 @@ export function startState(): TourState;
 export function tourTransition(state: TourState, action: "advance" | "skip", count?: number): TourState;
 export function stepLabel(at: number, count?: number): string;
 export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
-export function nextShown(mode: TourAdvance): boolean;
+export function nextShown(mode: TourAdvance, step: Pick<TourStep, "next">): boolean;
 export const TOUR_STEP_ATTR: string;
-export function hintKey(mode: TourAdvance): string;
+export function hintKey(mode: TourAdvance, next?: boolean): string;
 export type TourKeyPlace = "shielded" | "input" | "row" | "other";
 export type TourKeyAction = "skip" | "tab" | "block" | "activate";
 export function keyAction(mode: TourAdvance, key: string, place: TourKeyPlace, shift?: boolean): TourKeyAction | null;
 export function cycleIndex(length: number, at: number, shift: boolean): number;
-export function subjectName(name: string, lang?: string): string;
 export function holeBox(rects: readonly Box[], view: Size, pad?: number): Box | null;
 export function shadeRects(hole: Box, view: Size): { top: Box; right: Box; bottom: Box; left: Box };
 export function placeBubble(hole: Box, size: Size, view: Size): { left: number; top: number; side: "below" | "above" };

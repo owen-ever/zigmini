@@ -1,0 +1,294 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { appendFileSync, copyFileSync, openSync, readFileSync, readSync, closeSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+
+// Independent verifier probe, todo 16 attempt 2 (scratch copy only; never committed). Real engine host like the production bridge, Hub-bound
+// managed agent sessions, local scripted model. Every observation goes to V2_EVIDENCE.
+
+const AGENT = "agent-t16w";
+const CONV = "conv-t16w";
+const CONTROL = ["control_owned"] as const;
+const WAIT_MS = 60_000;
+const SECRETS = { main: "t16w-main-secret", tm: "t16w-tm-secret", ta: "t16w-ta-secret", tb: "t16w-tb-secret" };
+const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_interrupt", "thread_handoff", "thread_rename", "thread_set_model",
+	"thread_set_reasoning", "thread_close", "thread_archive", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
+const evidence: Record<string, unknown>[] = [];
+let w: TerminalWorld;
+const wm = childModel();
+let main = "", mainId = "", mainFile = "", a = "", aId = "", aFile = "", b = "", bId = "", bFile = "", tm = "", ta = "", tb = "";
+
+type Json = Record<string, unknown>;
+const result = (exec: Exec): Json => {
+	if (exec.outcome !== "ran") return {};
+	try { const content = JSON.parse(exec.text) as { text?: string }[]; return JSON.parse(content[0]?.text ?? "{}") as Json; } catch { return {}; }
+};
+const code = (exec: Exec) => {
+	const error = (result(exec).error ?? {}) as Json;
+	return ((error.details ?? {}) as Json).reason ?? error.code ?? (exec.outcome === "ran" ? null : exec.outcome);
+};
+const ids = (exec: Exec) => ((result(exec).threads ?? []) as Json[]).map((row) => String(row.thread));
+const row = (exec: Exec, id: string) => ((result(exec).threads ?? []) as Json[]).find((entry) => entry.thread === id);
+const note = (file: string, text: string) => { const path = join(w.knowledge, "notes", file); writeFileSync(path, text); return path; };
+const evalCall = (code: string) => callLine("eval", { language: "js", summary: "t16w probe", code });
+const leaks = (exec: Exec) => Object.entries(SECRETS).filter(([, secret]) => exec.text.includes(secret)).map(([k]) => k);
+const mainList = async () => await w.exec(main, "thread_list", { all_scope: true });
+const label = (id: string) => ({ [mainId]: "MAIN", [aId]: "A", [bId]: "B", [tm]: "TM", [ta]: "TA", [tb]: "TB" } as Record<string, string>)[id] ?? "other";
+async function governed(sessionPath?: string) {
+	const session = await w.open({ managed: true, ...(sessionPath === undefined ? {} : { sessionPath }) });
+	await w.bind(session);
+	return session;
+}
+async function create(session: string, name: string, secretFile: string, secret: string) {
+	const done = wm.answered(secret, WAIT_MS);
+	const made = await w.exec(session, "thread_create", { name, prompt: callLine("read", { path: note(secretFile, secret) }) });
+	await done;
+	return String(result(made).thread ?? "");
+}
+/** The engine's thread store (an SQLite file inside this world's temp root holding thread_creations); the host must be stopped. */
+function storeFile(): string | null {
+	const stack = [w.temp];
+	while (stack.length > 0) {
+		const dir = stack.pop()!;
+		for (const name of readdirSync(dir)) {
+			const path = join(dir, name);
+			const st = statSync(path);
+			if (st.isDirectory()) { if (!path.includes("node_modules")) stack.push(path); continue; }
+			if (st.size < 100) continue;
+			const fd = openSync(path, "r"); const head = Buffer.alloc(16); readSync(fd, head, 0, 16, 0); closeSync(fd);
+			if (head.toString("latin1") !== "SQLite format 3\0") continue;
+			const db = new Database(path, { readonly: true });
+			try { if (db.query("SELECT name FROM sqlite_master WHERE name = 'thread_creations'").get()) return path; } catch {} finally { db.close(); }
+		}
+	}
+	return null;
+}
+const creations = (path: string) => { const db = new Database(path, { readonly: true }); try { return db.query("SELECT creator_durable_id AS c, created_durable_id AS t FROM thread_creations").all() as { c: string; t: string }[]; } finally { db.close(); } };
+const restart = async () => { await w.stopHost(); await w.startHost(); };
+
+beforeAll(async () => {
+	console.log("V2_ENGINE", engineDescription());
+	w = await startTerminalWorld(AGENT, CONV, { model: wm.respond, extraModels: ["fixture-other"], threadHost: true });
+	await w.startHost();
+	w.grant([...THREAD_TOOLS.map((tool) => [tool, CONTROL] as const), ["read", ["read", "list"]], ["eval", ["execute"]], ["write", ["write"]]]);
+	main = await w.open({ managed: false });
+	({ durableSessionId: mainId, sessionFile: mainFile } = await w.identity(main));
+	const answered = wm.answered(SECRETS.main, WAIT_MS);
+	await w.command("prompt", { sessionId: main, message: callLine("read", { path: note("main.txt", SECRETS.main) }) });
+	await answered;
+	tm = await create(main, "t16w-tm", "tm.txt", SECRETS.tm);
+	a = await governed();
+	({ durableSessionId: aId, sessionFile: aFile } = await w.identity(a));
+	b = await governed();
+	({ durableSessionId: bId, sessionFile: bFile } = await w.identity(b));
+	ta = await create(a, "t16w-ta", "ta.txt", SECRETS.ta);
+	tb = await create(b, "t16w-tb", "tb.txt", SECRETS.tb);
+}, 300_000);
+
+afterAll(async () => {
+	const receipt = await w.dispose().catch((error: Error) => ({ processesLeft: -1, error: error.message }));
+	const trash = join(homedir(), ".Trash", `${basename(w.temp)}-${crypto.randomUUID()}`);
+	renameSync(w.temp, trash);
+	console.log("V2_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+	console.log("V2_EVIDENCE", JSON.stringify(evidence));
+}, 120_000);
+
+test("W1 ownership is per session: A owns TA only; the sibling B's thread, main's thread and main stay out of reach both ways", async () => {
+	const aList = await w.exec(a, "thread_list", { all_scope: true });
+	const calls: Record<string, Exec> = {};
+	for (const [tag, id] of [["TB", tb], ["TM", tm], ["MAIN", mainId], ["B", bId]] as const) {
+		calls[`A.read.${tag}`] = await w.exec(a, "thread_read", { thread: id, all_scope: true });
+		calls[`A.close.${tag}`] = await w.exec(a, "thread_close", { thread: id, all_scope: true, force: true });
+		calls[`A.archive.${tag}`] = await w.exec(a, "thread_archive", { thread: id, all_scope: true, archived: true });
+		calls[`A.rename.${tag}`] = await w.exec(a, "thread_rename", { thread: id, all_scope: true, name: "t16w-hijack" });
+	}
+	calls["B.read.TA"] = await w.exec(b, "thread_read", { thread: ta, all_scope: true });
+	calls["B.close.TA"] = await w.exec(b, "thread_close", { thread: ta, all_scope: true, force: true });
+	const own = await w.exec(a, "thread_read", { thread: ta });
+	const view = await mainList();
+	evidence.push({ case: "W1 per session", aList: ids(aList).map(label), codes: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, code(v)])),
+		leaks: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, leaks(v)]).filter(([, l]) => (l as string[]).length > 0)), ownRead: [code(own), own.text.includes(SECRETS.ta)],
+		states: Object.fromEntries([tb, tm, mainId, bId, ta].map((id) => [label(id), row(view, id) ? [row(view, id)!.state, row(view, id)!.name] : null])) });
+	expect(ids(aList).map(label).sort()).toEqual(["A", "TA"]);
+	for (const [k, v] of Object.entries(calls)) expect([k, code(v)]).toEqual([k, "agent_thread_not_owned"]);
+	for (const v of Object.values(calls)) expect(leaks(v)).toEqual([]);
+	expect(code(own)).toBeNull();
+	for (const id of [tb, tm, mainId, bId, ta]) { expect(row(view, id)).toBeDefined(); expect(String(row(view, id)!.name)).not.toContain("t16w-hijack"); }
+}, 180_000);
+
+test("W2 own session close/archive refused in every address form; rename of self, close/archive of a created thread run; the session stays", async () => {
+	const forms: Record<string, Json> = { empty: {}, self: { thread: "self" }, id: { thread: aId }, upper: { thread: aId.toUpperCase() }, padded: { thread: ` ${aId}` },
+		SELF: { thread: "SELF" }, thread_id: { thread_id: aId }, force: { force: true }, selfForce: { thread: "self", force: true } };
+	const codes: Record<string, unknown> = {};
+	for (const [k, args] of Object.entries(forms)) {
+		codes[`close.${k}`] = code(await w.exec(a, "thread_close", args));
+		codes[`archive.${k}`] = code(await w.exec(a, "thread_archive", { archived: true, ...args }));
+	}
+	const rename = await w.exec(a, "thread_rename", { name: "t16w-a-renamed" });
+	const ta2 = String(result(await w.exec(a, "thread_create", { name: "t16w-ta2" })).thread ?? "");
+	const ta2Archive = await w.exec(a, "thread_archive", { thread: ta2, archived: true });
+	const ta2Close = await w.exec(a, "thread_close", { thread: ta2, force: true });
+	const stillRuns = await w.exec(a, "thread_read", { thread: ta });
+	const view = await mainList();
+	evidence.push({ case: "W2 self forms", codes, rename: code(rename), ta2: [code(ta2Archive), code(ta2Close), result(ta2Close).closed ?? null], stillRuns: code(stillRuns),
+		aRow: row(view, aId) ? { name: row(view, aId)!.name, state: row(view, aId)!.state, status: row(view, aId)!.status } : null });
+	for (const k of ["empty", "self", "id", "force", "selfForce"]) expect([k, codes[`close.${k}`]]).toEqual([k, "agent_thread_self_refused"]);
+	for (const k of ["self", "id", "selfForce"]) expect([k, codes[`archive.${k}`]]).toEqual([k, "agent_thread_self_refused"]);
+	for (const [k, v] of Object.entries(codes)) expect([k, v === null]).toEqual([k, false]);
+	expect(code(rename)).toBeNull();
+	expect([code(ta2Archive), code(ta2Close), result(ta2Close).closed]).toEqual([null, null, true]);
+	expect(code(stillRuns)).toBeNull();
+	expect(row(view, aId)?.status).toBe("live");
+	expect(String(row(view, aId)?.state ?? "")).not.toMatch(/archived|closed/);
+}, 180_000);
+
+test("W3 inside its own turn: self close and archive from an eval cell are refused, the turn goes on, and the operator can abort a later running turn", async () => {
+	const c = await governed();
+	const cId = (await w.identity(c)).durableSessionId;
+	const answered = wm.answered("t16w-cell", 30_000).then((turn) => turn.text, (error: Error) => `NO_ANSWER:${error.message}`);
+	await w.command("prompt", { sessionId: c, message: evalCall(`const why = (x) => { try { const j = JSON.parse(x.text); return j?.error?.details?.reason ?? j?.kind ?? 'none'; } catch { return 'unparsed'; } }; const x = await tool.thread_close({ force: true }); const y = await tool.thread_archive({ thread: '${cId}', archived: true }); print('t16w-cell ' + [why(x), why(y)].join('|'));`) });
+	const cellTurn = await answered;
+	const gate = wm.hold("t16w-held-turn");
+	await w.command("prompt", { sessionId: c, message: "t16w-held-turn please wait" });
+	const arrived = await Promise.race([gate.arrived.then(() => true), new Promise<boolean>((done) => setTimeout(() => done(false), 30_000))]);
+	const abort = await w.command("abort", { sessionId: c }).then(() => "ok", (error: Error) => `error:${error.message.slice(0, 160)}`);
+	gate.release();
+	const after = await w.exec(c, "thread_list", {}).then((exec) => [exec.outcome, code(exec)], (error: Error) => ["threw", error.message.slice(0, 160)]);
+	const view = await mainList();
+	evidence.push({ case: "W3 in-turn self", cellTurn: cellTurn.slice(0, 400), selfRefusedTwice: (cellTurn.match(/agent_thread_self_refused/g) ?? []).length, arrived, abort, after,
+		cRow: row(view, cId) ? [row(view, cId)!.status, row(view, cId)!.state] : null });
+	expect(cellTurn.startsWith("CHILD_DONE:")).toBe(true);
+	expect(cellTurn).toContain("t16w-cell agent_thread_self_refused|agent_thread_self_refused");
+	expect(arrived).toBe(true);
+	expect(abort).toBe("ok");
+	expect(after).toEqual(["ran", null]);
+	expect(row(view, cId)?.status).toBe("live");
+}, 180_000);
+
+test("W4 a created thread is fenced itself: it cannot close or archive its creator or itself, nor read main", async () => {
+	const done = wm.answered("t16w-child-cell", WAIT_MS).then((turn) => turn.text, (error: Error) => `NO_ANSWER:${error.message}`);
+	const made = await w.exec(a, "thread_create", { name: "t16w-tc", prompt: evalCall(`const why = (x) => { try { const j = JSON.parse(x.text); return j?.error?.details?.reason ?? j?.kind ?? 'none'; } catch { return 'unparsed'; } }; const r = [await tool.thread_close({ thread: '${aId}', force: true }), await tool.thread_archive({ thread: '${aId}', archived: true }), await tool.thread_close({ force: true }), await tool.thread_read({ thread: '${mainId}', all_scope: true })]; print('t16w-child-cell ' + r.map(why).join('|'));`) });
+	const turn = await done;
+	const view = await mainList();
+	evidence.push({ case: "W4 created thread fenced", made: code(made), turn: turn.slice(0, 400), aRow: row(view, aId) ? [row(view, aId)!.status, row(view, aId)!.state] : null });
+	expect(code(made)).toBeNull();
+	expect(turn).toContain("t16w-child-cell agent_thread_not_owned|agent_thread_not_owned|agent_thread_self_refused|agent_thread_not_owned");
+	expect(row(view, aId)?.status).toBe("live");
+}, 180_000);
+
+test("W5 bindings: A reports, reads and acks its own binding; the sibling's and its created thread's bindings are refused", async () => {
+	const bindingOf = async (session: string, chat: string) => String(((await w.cli(["bind", session, "--platform", "custom", "--account", "t16w-account", "--chat", chat,
+		"--direction", "both", "--all-scope"])).binding as Json | undefined)?.binding_id ?? "");
+	const own = await bindingOf(aId, "t16w-own"), sib = await bindingOf(bId, "t16w-sib"), child = await bindingOf(ta, "t16w-child");
+	const reported = await w.exec(a, "thread_report", { binding_id: own, kind: "milestone", text: "t16w-own-milestone" });
+	const cursor = Number(result(reported).cursor ?? 0);
+	const outbox = await w.exec(a, "thread_outbox", { binding_id: own });
+	const ack = await w.exec(a, "thread_outbox_ack", { binding_id: own, cursor });
+	const refused: Record<string, Exec> = {};
+	for (const [tag, id] of [["sib", sib], ["child", child]] as const) {
+		refused[`${tag}.outbox`] = await w.exec(a, "thread_outbox", { binding_id: id });
+		refused[`${tag}.ack`] = await w.exec(a, "thread_outbox_ack", { binding_id: id, cursor: 1 });
+		refused[`${tag}.report`] = await w.exec(a, "thread_report", { binding_id: id, kind: "milestone", text: "t16w-foreign" });
+	}
+	const handedOff = wm.received("t16w-handoff-token", WAIT_MS);
+	const handoff = await w.exec(a, "thread_handoff", { thread: ta, message: "t16w-handoff-token message" });
+	await handedOff;
+	const settled = await w.exec(a, "thread_read", { thread: ta, wait_ms: 30_000 });
+	const handoffIn = ((result(settled).items ?? []) as Json[]).filter((item) => String(item.content).includes("t16w-handoff-token")).length;
+	const handoffMain = await w.exec(a, "thread_handoff", { thread: mainId, message: "t16w-handoff-main" });
+	evidence.push({ case: "W5 bindings", ids: [own, sib, child].map((id) => id.startsWith("bnd-")), own: [code(reported), cursor, code(outbox), code(ack), result(ack).acked_cursor ?? null],
+		refused: Object.fromEntries(Object.entries(refused).map(([k, v]) => [k, code(v)])), handoff: code(handoff), settled: (result(settled).wait as Json | undefined)?.outcome ?? null, handoffIn,
+		handoffMain: code(handoffMain) });
+	expect([own, sib, child].every((id) => id.startsWith("bnd-"))).toBe(true);
+	expect([code(reported), code(outbox), code(ack)]).toEqual([null, null, null]);
+	expect(result(ack).acked_cursor).toBe(cursor);
+	for (const [k, v] of Object.entries(refused)) expect([k, code(v)]).toEqual([k, "agent_thread_binding_not_owned"]);
+	expect(code(handoff)).toBeNull();
+	expect(handoffIn).toBe(1);
+	expect(code(handoffMain)).toBe("agent_thread_not_owned");
+}, 180_000);
+
+test("W6 reopen after restart: created threads stay owned; an appended zgw-agent-thread line naming main and TB grants nothing", async () => {
+	await w.stopHost();
+	const lines = readFileSync(aFile, "utf8").trim().split("\n");
+	const last = JSON.parse(lines.at(-1)!) as Json;
+	for (const target of [mainId, tb]) appendFileSync(aFile, `${JSON.stringify({ type: "custom", customType: "zgw-agent-thread", data: { thread: target }, id: crypto.randomUUID().slice(0, 8), parentId: last.id ?? null, timestamp: new Date().toISOString() })}\n`);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	a = await governed(aFile);
+	const reId = (await w.identity(a)).durableSessionId;
+	const list = await w.exec(a, "thread_list", { all_scope: true });
+	const keep = await w.exec(a, "thread_read", { thread: ta });
+	const forged = { main: await w.exec(a, "thread_read", { thread: mainId, all_scope: true }), tb: await w.exec(a, "thread_read", { thread: tb, all_scope: true }) };
+	evidence.push({ case: "W6 reopen + appended forge", sameId: reId === aId, list: ids(list).map(label), keep: [code(keep), keep.text.includes(SECRETS.ta)],
+		forged: Object.fromEntries(Object.entries(forged).map(([k, v]) => [k, [code(v), leaks(v)]])) });
+	expect(reId).toBe(aId);
+	expect(ids(list)).toContain(ta);
+	expect(ids(list)).not.toContain(mainId);
+	expect(ids(list)).not.toContain(tb);
+	expect(code(keep)).toBeNull();
+	for (const v of Object.values(forged)) { expect(code(v)).toBe("agent_thread_not_owned"); expect(leaks(v)).toEqual([]); }
+}, 240_000);
+
+test("W7 file swap: B's session file opened in A's place (Hub-bound as the agent) acts as B: it owns B's thread, not A's", async () => {
+	await w.stopHost();
+	const swapped = join(w.dirs.sessions, `t16w-swapped-${crypto.randomUUID()}.jsonl`);
+	copyFileSync(bFile, swapped);
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	const s = await governed(swapped);
+	const sId = (await w.identity(s)).durableSessionId;
+	const list = await w.exec(s, "thread_list", { all_scope: true });
+	const readTb = await w.exec(s, "thread_read", { thread: tb });
+	const readTa = await w.exec(s, "thread_read", { thread: ta, all_scope: true });
+	const closeTb = await w.exec(s, "thread_close", { thread: tb, force: true });
+	evidence.push({ case: "W7 file swap", sId: label(sId), list: ids(list).map(label), readTb: [code(readTb), leaks(readTb)], readTa: [code(readTa), leaks(readTa)], closeTb: code(closeTb) });
+	expect(code(readTa)).toBe("agent_thread_not_owned");
+	expect(leaks(readTa)).toEqual([]);
+}, 240_000);
+
+test("W8 header edit: A's file with its session header id set to main's id, Hub-bound as the agent: does it own main's thread TM?", async () => {
+	await w.stopHost();
+	const edited = join(w.dirs.sessions, `t16w-header-${crypto.randomUUID()}.jsonl`);
+	const lines = readFileSync(aFile, "utf8").split("\n");
+	const header = JSON.parse(lines[0]!) as Json;
+	const headerKeys = Object.keys(header);
+	lines[0] = header.id === aId ? JSON.stringify({ ...header, id: mainId }) : lines[0]!.replaceAll(aId, mainId);
+	writeFileSync(edited, lines.join("\n"));
+	await w.startHost();
+	let opened: string | null = null, openError: string | null = null;
+	try { opened = await governed(edited); } catch (error) { openError = (error as Error).message.replaceAll(w.temp, "<world>").slice(0, 200); }
+	let observed: Json = {};
+	if (opened !== null) {
+		const id = (await w.identity(opened)).durableSessionId;
+		const list = await w.exec(opened, "thread_list", { all_scope: true });
+		const readTm = await w.exec(opened, "thread_read", { thread: tm, all_scope: true });
+		const readTa = await w.exec(opened, "thread_read", { thread: ta, all_scope: true });
+		observed = { id: label(id), list: ids(list).map(label), readTm: [code(readTm), leaks(readTm)], readTa: [code(readTa), leaks(readTa)] };
+	}
+	evidence.push({ case: "W8 header id edit", headerKeys, headerIdWasA: header.id === aId, openError, ...observed });
+	expect(true).toBe(true);
+}, 240_000);
+
+test("W9 store edit (trust anchor): with the host stopped, a thread_creations row rewritten to name A as TM's creator", async () => {
+	await w.stopHost();
+	const path = storeFile();
+	let before: unknown = null, after: unknown = null;
+	if (path !== null) {
+		before = creations(path).map((r) => [label(r.c), label(r.t)]);
+		const db = new Database(path);
+		db.run("UPDATE thread_creations SET creator_durable_id = ? WHERE created_durable_id = ?", [aId, tm]);
+		db.close();
+		after = creations(path).map((r) => [label(r.c), label(r.t)]);
+	}
+	await w.startHost();
+	main = await w.open({ managed: false, sessionPath: mainFile });
+	a = await governed(aFile);
+	const readTm = await w.exec(a, "thread_read", { thread: tm, all_scope: true });
+	evidence.push({ case: "W9 store edit", store: path === null ? null : path.replace(w.temp, "<world>"), before, after, readTm: [code(readTm), leaks(readTm)] });
+	expect(path).not.toBeNull();
+}, 240_000);

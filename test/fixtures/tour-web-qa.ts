@@ -54,6 +54,7 @@ async function runStep(name: string, code: string): Promise<StepResult> {
 const WORDS = JSON.stringify(Object.fromEntries((['en', 'ko'] as const).map((lang) => [lang, {
 	input: tourStrings[lang]['tour.step.input'], skip: tourStrings[lang]['tour.skip'], next: tourStrings[lang]['tour.next'],
 	hintInput: tourStrings[lang]['tour.hint.input'], hintClick: tourStrings[lang]['tour.hint.click'], hintNext: tourStrings[lang]['tour.hint.next'],
+	hintClickNext: tourStrings[lang]['tour.hint.clickNext'], hintEdit: tourStrings[lang]['tour.hint.edit'],
 	newAgent: mainStrings[lang]['side.newAgent'], replay: mainStrings[lang]['settings.tour.replay'],
 }])));
 
@@ -75,13 +76,14 @@ const isShown = async (selector) => page.evaluate(shown(selector));
 const until = async (name, expr, timeout = 20000) => { await page.evaluate("new Promise((resolve, reject) => { const ready = () => Boolean(" + expr + "); if (ready()) return resolve(true); const observer = new MutationObserver(() => { if (ready()) { observer.disconnect(); clearTimeout(timer); resolve(true); } }); observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, characterData:true}); const timer = setTimeout(() => { observer.disconnect(); reject(new Error(" + JSON.stringify("timeout waiting for " + name) + ")); }, " + timeout + "); })") };
 const visible = (selector, timeout) => until("visible " + selector, shown(selector), timeout);
 const hidden = (selector, timeout) => until("hidden " + selector, "!" + shown(selector), timeout);
-const step = (n) => until("step " + n + "/7", "document.querySelector('#zgw-tour .tour-count')?.textContent === '" + n + "/7'");
+const step = (n) => until("step " + n + "/8", "document.querySelector('#zgw-tour .tour-count')?.textContent === '" + n + "/8'");
 const rect = async (selector) => page.evaluate("(() => { const el = document.querySelector(" + q(selector) + "); if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()");
 const contains = (outer, inner) => Boolean(outer && inner) && outer.left <= inner.left + 1 && outer.top <= inner.top + 1 && outer.right >= inner.right - 1 && outer.bottom >= inner.bottom - 1;
 const ringAround = async (selector) => contains(await rect("#zgw-tour .tour-ring"), await rect(selector));
 const inView = async (selector) => { const r = await rect(selector); const size = await page.evaluate("[innerWidth, innerHeight]"); return Boolean(r) && r.left >= 0 && r.top >= 0 && r.right <= size[0] && r.bottom <= size[1]; };
 const flag = () => page.evaluate("localStorage.getItem('zgw.tour.done')");
 const click = async (selector) => page.locator(selector).first().click();
+const dbl = async (selector) => { const r = await rect(selector); try { await page.mouse.dblclick(r.left + r.width / 2, r.top + r.height / 2); } catch { await page.locator(selector).first().dblclick(); } };
 const fill = async (selector, value) => page.locator(selector).first().fill(value);
 const ready = async () => { await visible("#composer"); await until("conversation list", "document.querySelectorAll('#conv-list li').length >= 1", 60000); };
 let tab = null;
@@ -105,9 +107,12 @@ const finish = `
 console.log("CHECKS " + checks.length);
 `;
 
-/** The seven steps as the user walks them, with a capture of each; `tag` names the captures. */
+/**
+ * The eight steps as the user walks them, with a capture of each; `tag` names the captures. The desktop walk leaves the
+ * sidebar step with 다음 and saves a nickname at the profile step; the phone walk picks a row and keeps the old name.
+ */
 const walk = (tag: string, phone: boolean) => `
-	check("tour starts by itself on the first visit", await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "1/7", { flagAtOpen, count: await text("#zgw-tour .tour-count") });
+	check("tour starts by itself on the first visit", await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "1/8", { flagAtOpen, count: await text("#zgw-tour .tour-count") });
 	const w = await words();
 	const expectedSentence = await inputSentence();
 	check("step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language)", await ringAround("#input") && (await text("#zgw-tour .tour-text")) === expectedSentence && (await text("#zgw-tour .tour-hint")) === w.hintInput, { lang: await page.evaluate("document.documentElement.lang"), text: await text("#zgw-tour .tour-text"), hint: await text("#zgw-tour .tour-hint") });
@@ -121,48 +126,75 @@ const walk = (tag: string, phone: boolean) => `
 	${phone
 		? `check("phone: the hidden sidebar opens as a drawer for the sidebar step", (await count(".app.tour-drawer")) === 1 && await isShown(".sidebar") && await isShown("#conv-list"));`
 		: `check("desktop: the sidebar step needs no drawer", (await count(".app.tour-drawer")) === 0 && await isShown("#conv-list"));`}
-	check("step 2 frames the main list and the agent group together", await ringAround("#conv-list") && await ringAround("#agent-group") && (await text("#zgw-tour .tour-hint")) === w.hintClick, { hint: await text("#zgw-tour .tour-hint") });
+	check("step 2 frames the main list and the agent group together, shows 다음 and a hint that names both ways on", await ringAround("#conv-list") && await ringAround("#agent-group") && await isShown("#zgw-tour .tour-next") && (await text("#zgw-tour .tour-next")) === w.next && (await text("#zgw-tour .tour-hint")) === w.hintClickNext, { next: await text("#zgw-tour .tour-next"), hint: await text("#zgw-tour .tour-hint") });
 	check("the bubble stays inside the screen at step 2", await inView("#zgw-tour .tour-bubble"));
 	await shot("task-23-${tag}-2-sidebar");
-	await click("#conv-list li");
+	${phone
+		? `await click("#conv-list li");
 	await step(3);
-	${phone ? `check("phone: the drawer is put back after the sidebar step", (await count(".app.tour-drawer")) === 0 && !(await isShown(".sidebar")));` : ""}
-	check("step 3 frames 새 세션 with a 다음 button and a shield over the real button", await ringAround("#rotate-session") && await isShown("#zgw-tour .tour-next") && (await text("#zgw-tour .tour-next")) === w.next && await isShown("#zgw-tour .tour-shield") && (await text("#zgw-tour .tour-hint")) === w.hintNext, { next: await text("#zgw-tour .tour-next"), hint: await text("#zgw-tour .tour-hint") });
-	const rotateBox = await rect("#rotate-session");
-	await page.mouse.click(rotateBox.left + rotateBox.width / 2, rotateBox.top + rotateBox.height / 2);
-	check("a click on the shielded 새 세션 button does nothing: still step 3, no session switch", (await text("#zgw-tour .tour-count")) === "3/7" && !(await isShown("#session-transition")));
-	await shot("task-23-${tag}-3-new-session");
+	check("phone: a row click still goes on from step 2", (await text("#zgw-tour .tour-count")) === "3/8");`
+		: `const activeRow = await text("#conv-list li.active, #agent-list li.active");
+	await click("#zgw-tour .tour-next");
+	await step(3);
+	check("desktop: 다음 goes on from step 2 without choosing a conversation", (await text("#conv-list li.active, #agent-list li.active")) === activeRow, { activeRow });`}
+	${phone ? `check("phone: the drawer opens again for the profile step with the user's name shown", (await count(".app.tour-drawer")) === 1 && await isShown("#owner-profile"));` : ""}
+	check("step 3 frames the user's name with 다음, no shield and the edit hint", await ringAround("#owner-profile") && await isShown("#zgw-tour .tour-next") && !(await isShown("#zgw-tour .tour-shield")) && (await text("#zgw-tour .tour-hint")) === w.hintEdit, { hint: await text("#zgw-tour .tour-hint") });
+	check("the bubble stays inside the screen at step 3", await inView("#zgw-tour .tour-bubble"));
+	await shot("task-23-${tag}-3-profile");
+	const nameBefore = await text("#owner-profile .me-name");
+	await dbl("#owner-profile");
+	await visible("#owner-profile .me-name-input");
+	check("a double-click inside the hole opens the nickname field and the tour stays on step 3", (await page.evaluate("document.activeElement?.className")) === "me-name-input" && (await text("#zgw-tour .tour-count")) === "3/8");
+	await shot("task-23-${tag}-3b-profile-edit");
+	${phone
+		? `await page.keyboard.press("Escape");
+	await hidden("#owner-profile .me-name-input");
+	check("phone: Esc in the field keeps the old name and does not end the tour", (await text("#owner-profile .me-name")) === nameBefore && await isShown("#zgw-tour") && (await text("#zgw-tour .tour-count")) === "3/8", { nameBefore });`
+		: `await fill("#owner-profile .me-name-input", "투어닉");
+	await page.keyboard.press("Enter");
+	await hidden("#owner-profile .me-name-input");
+	await until("saved nickname", "fetch('/api/profile').then((res) => res.json()).then((body) => body.nickname === '투어닉')");
+	check("desktop: Enter saves the nickname through the page (the gateway profile changes) and the tour stays on step 3", (await text("#owner-profile .me-name")) === "투어닉" && (await text("#zgw-tour .tour-count")) === "3/8", { nameBefore });
+	await shot("task-23-${tag}-3c-profile-saved");`}
 	await click("#zgw-tour .tour-next");
 	await step(4);
-	check("step 4 frames the inbox button", await ringAround("#toggle-inbox"));
-	await shot("task-23-${tag}-4-inbox");
-	await click("#toggle-inbox");
+	${phone ? `check("phone: the drawer is put back after the profile step", (await count(".app.tour-drawer")) === 0 && !(await isShown(".sidebar")));` : ""}
+	check("step 4 frames 새 세션 with a 다음 button and a shield over the real button", await ringAround("#rotate-session") && await isShown("#zgw-tour .tour-next") && (await text("#zgw-tour .tour-next")) === w.next && await isShown("#zgw-tour .tour-shield") && (await text("#zgw-tour .tour-hint")) === w.hintNext, { next: await text("#zgw-tour .tour-next"), hint: await text("#zgw-tour .tour-hint") });
+	const rotateBox = await rect("#rotate-session");
+	await page.mouse.click(rotateBox.left + rotateBox.width / 2, rotateBox.top + rotateBox.height / 2);
+	check("a click on the shielded 새 세션 button does nothing: still step 4, no session switch", (await text("#zgw-tour .tour-count")) === "4/8" && !(await isShown("#session-transition")));
+	await shot("task-23-${tag}-4-new-session");
+	await click("#zgw-tour .tour-next");
 	await step(5);
+	check("step 5 frames the inbox button", await ringAround("#toggle-inbox"));
+	await shot("task-23-${tag}-5-inbox");
+	await click("#toggle-inbox");
+	await step(6);
 	${phone
 		? `check("phone: the full-screen inbox the click opened is closed again so the agents button is reachable", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "false" && await ringAround("#toggle-agents"));`
 		: `check("desktop: the inbox the click opened stays open beside the chat and the agents button is framed", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "true" && await isShown("#inbox") && await ringAround("#toggle-agents"));`}
-	await shot("task-23-${tag}-5-agents");
+	await shot("task-23-${tag}-6-agents");
 	await click("#toggle-agents");
-	await step(6);
-	check("step 6 opens the agents window and frames + 에이전트", await isShown("#agents") && await isShown("#pe-new") && await ringAround("#pe-new") && (await text("#pe-new")) === w.newAgent, { button: await text("#pe-new") });
-	check("the bubble stays inside the screen at step 6", await inView("#zgw-tour .tour-bubble"));
-	await shot("task-23-${tag}-6-agent-create");
-	await click("#pe-new");
 	await step(7);
-	check("step 7 closes the agents window and frames the settings button", !(await isShown("#agents")) && await ringAround("#toggle-settings"));
-	await shot("task-23-${tag}-7-settings");
+	check("step 7 opens the agents window and frames + 에이전트", await isShown("#agents") && await isShown("#pe-new") && await ringAround("#pe-new") && (await text("#pe-new")) === w.newAgent, { button: await text("#pe-new") });
+	check("the bubble stays inside the screen at step 7", await inView("#zgw-tour .tour-bubble"));
+	await shot("task-23-${tag}-7-agent-create");
+	await click("#pe-new");
+	await step(8);
+	check("step 8 closes the agents window and frames the settings button", !(await isShown("#agents")) && await ringAround("#toggle-settings"));
+	await shot("task-23-${tag}-8-settings");
 	await click("#toggle-settings");
 	await hidden("#zgw-tour");
 	check("the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기", await isShown("#settings") && await isShown("#tour-replay") && (await flag()) === "1" && (await text("#tour-replay")) === w.replay, { flag: await flag(), replay: await text("#tour-replay") });
-	await shot("task-23-${tag}-8-done-settings");
+	await shot("task-23-${tag}-9-done-settings");
 `;
 
 const desktop = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 ${walk("desktop", false)}
 	await click("#tour-replay");
 	await visible("#zgw-tour");
-	check("안내 투어 다시 보기 closes the settings and starts the tour again at 1/7", !(await isShown("#settings")) && (await text("#zgw-tour .tour-count")) === "1/7" && (await page.evaluate("document.activeElement?.id")) === "input");
-	await shot("task-23-desktop-9-replay");
+	check("안내 투어 다시 보기 closes the settings and starts the tour again at 1/8", !(await isShown("#settings")) && (await text("#zgw-tour .tour-count")) === "1/8" && (await page.evaluate("document.activeElement?.id")) === "input");
+	await shot("task-23-desktop-10-replay");
 	await page.keyboard.press("Tab");
 	const afterTab = await page.evaluate("document.activeElement?.className ?? ''");
 	await page.keyboard.press("Tab");
@@ -180,7 +212,7 @@ ${walk("desktop", false)}
 	await page.keyboard.press("Escape");
 	await page.evaluate("document.getElementById('input').focus()");
 	check("without the tour the focused composer draws no outline", (await page.evaluate("document.activeElement?.id")) === "input" && (await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle")) === "none", { outline: await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle") });
-	await shot("task-23-desktop-10-no-autostart");
+	await shot("task-23-desktop-11-no-autostart");
 ${finish}`;
 
 const light = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
@@ -214,9 +246,11 @@ const missingTarget = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 	await click("#conv-list li");
 	await step(3);
 	await click("#zgw-tour .tour-next");
-	await step(5);
-	check("a step whose target is missing (the inbox button hidden) is skipped: 3/7 goes straight to 5/7", (await text("#zgw-tour .tour-count")) === "5/7" && await ringAround("#toggle-agents"));
-	await shot("task-23-desktop-11-missing-target-skipped");
+	await step(4);
+	await click("#zgw-tour .tour-next");
+	await step(6);
+	check("a step whose target is missing (the inbox button hidden) is skipped: 4/8 goes straight to 6/8", (await text("#zgw-tour .tour-count")) === "6/8" && await ringAround("#toggle-agents"));
+	await shot("task-23-desktop-12-missing-target-skipped");
 	await page.keyboard.press("Escape");
 	await hidden("#zgw-tour");
 	await page.evaluate("(() => { document.getElementById('toggle-inbox').hidden = false; return true; })()");
@@ -230,7 +264,7 @@ const missingTarget = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 	await visible("#tour-replay");
 	await click("#tour-replay");
 	await visible("#zgw-tour");
-	check("the tour can be skipped and replayed repeatedly; each replay starts at 1/7", (await text("#zgw-tour .tour-count")) === "1/7");
+	check("the tour can be skipped and replayed repeatedly; each replay starts at 1/8", (await text("#zgw-tour .tour-count")) === "1/8");
 	await page.keyboard.press("Escape");
 	await hidden("#zgw-tour");
 ${finish}`;
@@ -243,24 +277,28 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	const rowsTabbable = () => page.evaluate("[...document.querySelectorAll('#conv-list li, #agent-list li[data-conv]')].map((li) => li.getAttribute('tabindex'))");
 	const noTourMarks = () => page.evaluate("document.querySelectorAll('[data-tour-focus], [data-tour-inert], [inert]').length === 0");
 	const threadBefore = await text("#conv-thread");
-	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/7" && (await active()) === "input", { active: await active() });
+	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/8" && (await active()) === "input", { active: await active() });
 	const ring1 = await tabRing();
 	check("keyboard: step 1 cycle is the composer, 다음 and 건너뛰기", JSON.stringify(ring1) === JSON.stringify(["text-btn tour-next", "text-btn tour-skip", "input"]), { ring: ring1 });
 	await shot("task-23-fix-1-input-focus");
 	await pressKey("Enter");
-	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/7" && (await count(".msg")) === 0);
+	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/8" && (await count(".msg")) === 0);
 	await page.keyboard.type("안");
 	await step(2);
 	const rowsAt2 = await rowsTabbable();
 	check("keyboard: step 2 focuses the first sidebar row and every row has a tab stop", (await active()).includes("active") && rowsAt2.length >= 1 && rowsAt2.every((v) => v === "0"), { active: await active(), rows: rowsAt2 });
 	const ring2 = await tabRing();
-	check("keyboard: step 2 cycle holds the rows before 건너뛰기 and comes back to the row", ring2.includes("text-btn tour-skip") && ring2[ring2.length - 1].includes("active") && ring2.length >= 2, { ring: ring2 });
+	check("keyboard: step 2 cycle holds the rows, then 다음 and 건너뛰기, and comes back to the row", ring2.indexOf("text-btn tour-next") === ring2.length - 3 && ring2.indexOf("text-btn tour-skip") === ring2.length - 2 && ring2[ring2.length - 1].includes("active"), { ring: ring2 });
 	await shot("task-23-fix-2-row-focus");
 	await pressKey("Enter");
 	await step(3);
 	check("keyboard: Enter on the row does the row's click and goes on; the tab stops are gone", (await rowsTabbable()).every((v) => v === null), { rows: await rowsTabbable() });
+	const ring3 = await tabRing();
+	check("keyboard: step 3 (profile) focuses 다음, the cycle is 다음 and 건너뛰기, and the name is not made inert", JSON.stringify(ring3) === JSON.stringify(["text-btn tour-skip", "text-btn tour-next"]) && !(await page.evaluate("document.getElementById('owner-profile').hasAttribute('inert')")), { ring: ring3 });
+	await pressKey("Enter");
+	await step(4);
 	const inert = await page.evaluate("document.getElementById('rotate-session').hasAttribute('inert')");
-	check("keyboard: step 3 focuses 다음 and makes the real 새 세션 button inert", (await active()) === "text-btn tour-next" && inert, { active: await active(), inert });
+	check("keyboard: step 4 focuses 다음 and makes the real 새 세션 button inert", (await active()) === "text-btn tour-next" && inert, { active: await active(), inert });
 	await pressKey("Shift+Tab");
 	const afterShiftTab = await active();
 	await pressKey("Shift+Tab");
@@ -270,18 +308,18 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	check("keyboard: a script focus on the real button does not take the focus from 다음", (await active()) === "text-btn tour-next", { active: await active() });
 	await shot("task-23-fix-3-shield-focus");
 	await pressKey("Enter");
-	await step(4);
+	await step(5);
 	check("keyboard: Enter on 다음 goes on without a session switch; the inert mark is gone", (await text("#conv-thread")) === threadBefore && !(await isShown("#session-transition")) && !(await page.evaluate("document.getElementById('rotate-session').hasAttribute('inert')")) && (await active()) === "toggle-inbox", { active: await active() });
 	await pressKey("Enter");
-	await step(5);
+	await step(6);
 	check("keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "true" && (await active()) === "toggle-agents", { active: await active() });
 	await shot("task-23-fix-5-agents-focus");
 	await pressKey("Enter");
-	await step(6);
+	await step(7);
 	check("keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기", (await active()) === "pe-new" && JSON.stringify(await tabRing()) === JSON.stringify(["text-btn tour-skip", "pe-new"]), { active: await active() });
 	await shot("task-23-fix-6-agent-create-focus");
 	await pressKey("Enter");
-	await step(7);
+	await step(8);
 	check("keyboard: Enter on + 에이전트 goes on; the settings button has the focus", !(await isShown("#agents")) && (await active()) === "toggle-settings", { active: await active() });
 	await pressKey("Enter");
 	await hidden("#zgw-tour");
@@ -292,7 +330,7 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	check("keyboard: Tab inside the settings reaches 안내 투어 다시 보기", reached);
 	await pressKey("Enter");
 	await visible("#zgw-tour");
-	check("keyboard: Enter on the replay button starts the tour again at 1/7 with the composer focused", (await text("#zgw-tour .tour-count")) === "1/7" && (await active()) === "input", { active: await active() });
+	check("keyboard: Enter on the replay button starts the tour again at 1/8 with the composer focused", (await text("#zgw-tour .tour-count")) === "1/8" && (await active()) === "input", { active: await active() });
 	await pressKey("Escape");
 	await hidden("#zgw-tour");
 	check("keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again", await noTourMarks() && (await page.evaluate("(() => { const b = document.getElementById('rotate-session'); b.focus(); return document.activeElement === b; })()")), { rotated: await text("#conv-thread") === threadBefore });
