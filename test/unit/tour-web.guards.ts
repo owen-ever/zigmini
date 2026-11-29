@@ -410,6 +410,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(/가가|이가|가이/.test(ko), false);
 		const en = tourStrings.en["tour.step.input"]!.replace("{name}", subjectName("Zig", "en"));
 		deepStrictEqual([en.includes("Zig "), en.includes("Zig가")], [true, false]);
+		for (const [name, subject] of [["가", "가가"], ["각", "각이"], ["힣", "힣이"], ["Zig", "Zig가"]] as const) {
+			strictEqual(subjectName(name, "ko"), subject);
+			strictEqual(subjectName(name, "en"), name);
+		}
 	} },
 	{ name: "the hole is the padded union of the sized target boxes, clamped to the screen", run: (m) => {
 		strictEqual(m.HOLE_PAD, 6);

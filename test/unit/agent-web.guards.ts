@@ -1059,6 +1059,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.modelSelection(rowFor({ modelId: "model-x" }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "?/model-x (확인 불가)", provider: null, modelId: "model-x" });
 		deepStrictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "provider-a/? (확인 불가)", provider: "provider-a", modelId: null });
 		strictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").value, "saved");
+		// A partly written catalog entry must not turn a partial saved selection into a listed choice.
+		const partial = m.modelSelection(rowFor({ modelId: "model-x" }), [{ provider: null, id: "model-x" }, ...MODELS], "ready");
+		deepStrictEqual([partial.value, partial.current?.kind, partial.groups.map((group) => group.provider)], ["saved", "partial", ["provider-a", "provider-b"]]);
 		// While the list loads, failed or came back empty, choosing is disabled and the saved pair is shown as it is, never dropped or replaced.
 		for (const [status, options, state] of [["loading", null, "loading"], ["idle", null, "loading"], ["failed", null, "failed"], ["ready", [], "empty"]] as const) {
 			const view = m.modelSelection(rowFor({ provider: "provider-b", modelId: "model-x" }), options, status);

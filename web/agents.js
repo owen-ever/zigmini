@@ -753,7 +753,7 @@ export function modelSelection(row, options, status = "ready") {
 	const modelId = typeof pair.modelId === "string" && pair.modelId.trim() !== "" ? pair.modelId : null;
 	let current = null;
 	if (provider !== null || modelId !== null) {
-		const listed = provider !== null && modelId !== null ? list.find((option) => option.provider === provider && option.id === modelId) : undefined;
+		const listed = list.find((option) => option.provider === provider && option.id === modelId);
 		if (listed) current = { kind: "listed", key: modelOptionKey(listed), label: typeof listed.name === "string" && listed.name !== "" ? listed.name : listed.id, provider, modelId };
 		else if (provider === null || modelId === null) current = { kind: "partial", key: SAVED_MODEL_KEY, label: t("agents.model.partial", { model: `${provider ?? "?"}/${modelId ?? "?"}` }), provider, modelId };
 		else if (state === "ready") current = { kind: "unknown", key: SAVED_MODEL_KEY, label: t("agents.model.outside", { model: `${provider}/${modelId}` }), provider, modelId };
