@@ -162,6 +162,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const run = runTour(m);
 		run.toStep(2);
 		strictEqual(run.count(), "2/8");
+		strictEqual(run.app.classList.contains("tour-drawer"), false, "the visible desktop sidebar does not open a drawer");
 		const rows = run.rows();
 		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [["0", true], ["0", true]]);
 		strictEqual(run.query("#agent-list li.agent-empty")!.hasAttribute("tabindex"), false);

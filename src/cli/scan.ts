@@ -247,13 +247,9 @@ export function hashSyncExclusion(term: string, baseline: ResolvedScanBaseline):
 /** Synchronize only the validated in-memory baseline; never scan, stage or commit. */
 export async function syncHashes(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<HashSyncResult> {
 	const scripts = join(target.root, "scripts"), file = join(scripts, "private-strings.hashes.json");
-	try {
-		const parent = lstatSync(scripts);
-		if (!parent.isDirectory()) throw new ScanError("hash_sync_scripts_invalid");
-	} catch (error) {
-		if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
-		mkdirSync(scripts);
-	}
+	const parent = lstatSync(scripts, { throwIfNoEntry: false });
+	if (parent === undefined) mkdirSync(scripts);
+	else if (!parent.isDirectory()) throw new ScanError("hash_sync_scripts_invalid");
 	let previous: string | null = null;
 	try {
 		const entry = lstatSync(file);

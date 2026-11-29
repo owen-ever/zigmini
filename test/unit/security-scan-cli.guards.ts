@@ -74,6 +74,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(options(scan), { repo: "/fixture", scope: "all", json: false, quiet: false,
 			syncHashes: false, prune: false, help: false, devRef: undefined, gitDir: undefined,
 			baseline: undefined, out: undefined, exceptions: undefined });
+		strictEqual(options(scan, ["--progress"]).progress, true);
 	} },
 	{ name: "guard-scopes-refuse-history-options", run: ({ scan }) => {
 		// staged and range check the files a commit or push adds; dev refs, object exceptions and hash sync belong to history scans.

@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { MANIFEST, patchedEngine, PIN } from "./engine-5179-patched.ts";
 import { advisorGit, populateAdvisorRepo } from "./engine-5179-advisor-repo.ts";
@@ -86,6 +86,7 @@ function world(m: Modules) {
 	const runs = join(stateDir, "init-deep-advisor-runs");
 	const key = createHash("sha256").update(realpathSync(resolve(repo, git("rev-parse", "--git-common-dir")))).digest("hex");
 	const lockPath = join(runs, `${key}.lock`);
+	const proposalPath = join(stateDir, "init-deep-advisor-proposals", key);
 	const session = (over: { header?: Record<string, unknown>; role?: string; cwd?: string; id?: string; wait?: Partial<Wait> } = {}) => {
 		const counter = { scheduled: 0 };
 		const handlers = new Map<string, Handler[]>();
@@ -140,7 +141,7 @@ function world(m: Modules) {
 		writeFileSync(join(tree, ".omo", "init-deep.json"), JSON.stringify({ commitSha: head, fileCount: 8, loc: 8, timestamp, mode: "local" }));
 	};
 	const skill = join(dir, "skills", "init-deep", "SKILL.md");
-	return { dir, repo, commit, session, waitingRead, propose, record, lock, lockPath, writeLock, finish, skill, git,
+	return { dir, repo, commit, session, waitingRead, propose, record, proposalPath, lock, lockPath, writeLock, finish, skill, git,
 		clean: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -165,9 +166,13 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await s.read(join(w.repo, "..", "skills", "init-deep", "README.md")), undefined);
 		strictEqual(await s.read(w.skill, { toolName: "write" }), undefined);
 		strictEqual(w.record(), null);
+		// Only an object can be a proposal. Ignore an unrelated JSON string instead of saving its indexed characters.
+		mkdirSync(dirname(w.proposalPath), { recursive: true });
+		writeFileSync(w.proposalPath, JSON.stringify("old"));
 		strictEqual(await s.read(w.skill), undefined);
 		const head = w.git("rev-parse", "HEAD");
 		const marked = w.record()!;
+		strictEqual(Object.hasOwn(marked, "0"), false);
 		deepStrictEqual([marked.lastProposedHead, marked.lastRunHead, marked.lastRunSource], [head, head, "explicit"]);
 		strictEqual((await w.propose()).cards, 0);
 		writeFileSync(join(w.repo, "src", "f9.js"), "export const v9 = 9;\n");

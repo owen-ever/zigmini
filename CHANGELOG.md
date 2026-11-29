@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Test (374): verify that an uncertain execution result requests review, while a successful handoff does not. The delivery behavior is unchanged.
+- Local release tests: cover an unreadable engine directory, one current usage window beside legacy data, the visible desktop sidebar, and a malformed advisor proposal. Hash synchronization now asks the filesystem directly whether its output directory exists. Scan scope, rules and exit codes are unchanged.
 - Reviewer permissions: engine revision 8 applies program-specific deny rules to research tool requests and refuses to start a reviewer without its permission checks. Existing parent presets and ordinary approvals are unchanged.
 
 - Release verification: the isolated update test checks that the LAN app port written by baseline setup remains in the configuration after the candidate starts. It does not read the operating gateway's settings.
