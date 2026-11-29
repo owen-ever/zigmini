@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
@@ -107,9 +107,8 @@ afterAll(async () => {
 	for (const world of [p, q]) {
 		if (!world) continue;
 		const receipt = await world.dispose();
-		const trash = join(homedir(), ".Trash", `${basename(world.temp)}-${crypto.randomUUID()}`);
-		renameSync(world.temp, trash);
-		console.log("T15_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, destination: trash.replace(homedir(), "~"), action: "move_to_trash" }));
+		removeOwnedTemp(world.temp);
+		console.log("T15_CONTRACT_CLEANUP", JSON.stringify({ ...receipt, action: "remove" }));
 	}
 	console.log("T15_CONTRACT_EVIDENCE", JSON.stringify(evidence));
 }, 120_000);
