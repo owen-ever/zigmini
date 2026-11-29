@@ -50,7 +50,7 @@ type Patch = Omit<Partial<ReconcileEvidence>, "latest"> & { latest?: Partial<Lat
 function evidence(patch: Patch = {}): ReconcileEvidence {
 	const { latest, ...rest } = patch;
 	return {
-		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: AFTER },
+		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: AFTER },
 		lifecycle: null, children: 0, openDecisions: 0, inFlight: false, blockedBy: null, ...rest,
 		latest: latest === null ? null : { id: "cmd-17", seq: 17, kind: "instruct", delivery: "unknown", error: null, createdAt: CREATED, acceptedAt: null,
 			admissionFailed: false, inSession: false, reported: false, ...latest },
@@ -222,7 +222,7 @@ async function closedBy(m: Modules, fields: Record<string, unknown>) {
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug-343-a-session-waiting-for-children-or-background-work-is-kept-not-confirmed", run: ({ classifier: { classify } }) => {
-		const waiting = { kind: "readable" as const, waiting: true, isStreaming: false, stateReadAt: AFTER };
+		const waiting = { kind: "readable" as const, waiting: true, quiet: false, isStreaming: false, stateReadAt: AFTER };
 		deepStrictEqual(classify(a2({ session: waiting })), keep("session_waiting"));
 		const idle = a2();
 		deepStrictEqual(classify(idle), { kind: "confirm", reason: "reconcile_confirm_no_report", evidence: full(idle, "A2") });
@@ -232,7 +232,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "classifier-rows-with-full-evidence", run: ({ classifier: { classify } }) => {
 		const a1 = evidence();
 		deepStrictEqual(classify(a1), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(a1, "A1") });
-		const atCreated = evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: CREATED } });
+		const atCreated = evidence({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: CREATED } });
 		deepStrictEqual(classify(atCreated), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(atCreated, "A1") });
 		const admission = evidence({ status: "submitted", latest: { delivery: "pending", error: "open failed", admissionFailed: true } });
 		deepStrictEqual(classify(admission), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(admission, "A1") });
@@ -265,7 +265,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "classifier-each-guard-alone-keeps", run: ({ classifier: { classify } }) => {
 		const cases: [Patch, string][] = [
 			[{ omoReady: false }, "omo_not_ready"], [{ evaluatedAfterDispatch: false }, "dispatch_not_settled"],
-			[{ session: { kind: "readable", waiting: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
+			[{ session: { kind: "readable", waiting: false, quiet: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
 			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"],
 		];
 		for (const [patch, why] of cases) {
@@ -289,22 +289,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(classify(evidence({ children: null, latest: { delivery: "pending" }, blockedBy: blocked() })).kind, "confirm");
 	} },
 	{ name: "classifier-fresh-reads-and-close-event-timing", run: ({ classifier: { classify } }) => {
-		const stale = { kind: "readable" as const, waiting: false, isStreaming: true, stateReadAt: CREATED };
+		const stale = { kind: "readable" as const, waiting: false, quiet: false, isStreaming: true, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: stale })).kind, "close", "a streaming read before the close is ignored");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: AFTER } })), keep("streaming"), "a read at the close counts");
 		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: LATER } })), keep("streaming"));
-		const quiet = { kind: "readable" as const, waiting: false, isStreaming: false, stateReadAt: CREATED };
+		const quiet = { kind: "readable" as const, waiting: false, quiet: true, isStreaming: false, stateReadAt: CREATED };
 		strictEqual(classify(d2({ session: quiet })).kind, "close");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(CREATED) })), keep("no_row"), "a close at the command's creation is not after it");
 		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(BEFORE) })), keep("no_row"));
 		for (const reason of ["handoff_parked", "generation_ended"]) deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(AFTER, reason) })), keep("no_row"), reason);
-		deepStrictEqual(classify(d1({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
+		deepStrictEqual(classify(d1({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
 		deepStrictEqual(classify(d1({ session: { kind: "unread" } })), keep("no_row"));
 	} },
 	{ name: "classifier-a1-a4-a2-boundaries-keep", run: ({ classifier: { classify } }) => {
 		deepStrictEqual(classify(evidence({ latest: { inSession: true } })), keep("no_row"), "found in the session");
 		deepStrictEqual(classify(evidence({ latest: { inSession: null }, session: { kind: "unread" } })), keep("no_row"), "session not read");
-		deepStrictEqual(classify(evidence({ session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
+		deepStrictEqual(classify(evidence({ session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending", error: "x" } })), keep("no_row"), "error without admission failure");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" } })), keep("no_row"), "K: nothing blocking");
 		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked(true) })), keep("no_row"));
@@ -495,6 +495,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const asked = await settledIn(m, waitingHuman(background, 0, [{ requestId: "ask-1" }]), { notice: false, reportSeq: null, pendingQuestions: open, decision: true });
 			deepStrictEqual(asked, { status: "unknown", reason: "runtime_not_running", alerts: [] }, `(e) ${background.length}`);
 		}
+	} },
+	// Agent isolation todo 18 (verify-attempt-1 F-D1): after a session Stop the engine's lifecycle is `paused` (its session hold ranks
+	// above background waits) while an execution that survived the Stop is still live. A cancel whose answer was lost must not close
+	// as cancelled from that idle read; it closes once a read shows every owned execution ended.
+	{ name: "t18-d1-a-lost-cancel-closes-only-after-a-read-shows-every-owned-execution-ended", run: (m) => withRig(m, async (t) => {
+		await t.bind();
+		const cancel = t.store.addWorkCommand(t.work.id, { kind: "cancel", requestKey: "cancel:t18", sourceSessionPath: t.work.sessionPath, payload: { mode: "interrupt" } });
+		// The Stop was sent and its answer was lost.
+		t.store.setWorkCommandDelivery(cancel.id, "sending");
+		t.store.setWorkCommandDelivery(cancel.id, "unknown");
+		t.backdate(["created_at"]);
+		const paused = (activeCount: number) => ({ state: "paused", waitingOn: { children: 0, background: [{ source: "terminal-sessions", activeCount }], human: [] } });
+		t.world.lifecycle = paused(1);
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		const live = t.store.getWork(t.work.id);
+		deepStrictEqual([live?.status === "cancelled", t.alerts().length], [false, 0]);
+		t.world.lifecycle = paused(0);
+		t.event({ type: "agent_settled", reason: "stop" });
+		await t.drain();
+		const ended = t.store.getWork(t.work.id);
+		deepStrictEqual([ended?.status, ended?.statusReason], ["cancelled", "reconcile_cancel_unreachable"]);
+		deepStrictEqual(t.errors, []);
+	}) },
+	{ name: "t18-d1-classifier-needs-a-quiet-read-to-close-a-cancel-from-an-idle-session", run: ({ classifier: { classify } }) => {
+		const read = (quiet: boolean | null) => ({ kind: "readable" as const, waiting: false, quiet, isStreaming: false, stateReadAt: AFTER });
+		deepStrictEqual(classify(d1({ session: read(false) })), keep("owned_running"));
+		notStrictEqual(classify(d1({ session: read(null) })).kind, "close");
+		const quiet = d1({ session: read(true) });
+		deepStrictEqual(classify(quiet), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(quiet, "D1") });
+		// A closed session or a hard refusal still closes: no execution of that session can run on.
+		strictEqual(classify(d1({ session: { kind: "unread" }, lifecycle: closed() })).kind, "close");
+		strictEqual(classify(d1({ session: refusedHard })).kind, "close");
 	} },
 	{ name: "bug-475-session-waiting-reads-the-engine-waits", run: ({ work: { sessionWaiting } }) => {
 		const waits = (lifecycle: unknown, extra: Record<string, unknown> = {}) => sessionWaiting({ isStreaming: false, lifecycle, ...extra } as never);

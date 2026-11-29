@@ -1,0 +1,34 @@
+import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sessionWaiting } from "../../src/work.ts";
+import { ownedQuiet } from "../../src/work-watch.ts";
+import { classify } from "../../src/housekeeping/reconcile/work.ts";
+
+// Verifier probe (todo 18 verify-attempt-2): attempt-1 finding F-D1 with the same inputs (U1): the real engine reducer's state after a session
+// Stop with one live terminal session, a lost Stop answer (delivery unknown), an idle read after the cancel. Also the quiet and the
+// no-lifecycle reads, so the fix is shown not to close more and not to refuse a quiet close.
+const ENGINE = process.env.V18_ENGINE ?? "";
+test("V18B U1: D1 on a paused session with a live owned execution, a quiet one and one without a lifecycle", async () => {
+	const { lifecycleState } = await import(join(ENGINE, "node_modules/@code-yeongyu/senpi/dist/core/session-lifecycle-reducer.js"));
+	const t0 = Date.parse("2026-11-28T00:00:00.000Z");
+	const iso = (ms: number) => new Date(t0 + ms).toISOString();
+	const read = (lifecycle: unknown) => ({ kind: "readable", isStreaming: false, waiting: sessionWaiting({ isStreaming: false, lifecycle } as never),
+		quiet: lifecycle === null ? null : ownedQuiet(lifecycle), stateReadAt: iso(5000) });
+	const verdict = (session: unknown) => classify({
+		status: "running",
+		latest: { id: "c", seq: 2, kind: "cancel", delivery: "unknown", error: null, createdAt: iso(0), acceptedAt: null, admissionFailed: false, inSession: null, reported: false },
+		blockedBy: null, omoReady: true, evaluatedAfterDispatch: true, session, lifecycle: null, children: 0, openDecisions: 0, inFlight: false,
+	} as never);
+	const live = [{ source: "terminal-sessions", activeCount: 1 }];
+	const paused = { state: lifecycleState({ role: "root", holds: [{ kind: "session_hold" }], running: false, waits: { human: [], children: 0, background: live } }),
+		waitingOn: { children: 0, background: live, human: [] } };
+	const quiet = { state: lifecycleState({ role: "root", holds: [{ kind: "session_hold" }], running: false, waits: { human: [], children: 0, background: [] } }),
+		waitingOn: { children: 0, background: [], human: [] } };
+	const outcome = (v: { kind: string; why?: string; reason?: string }) => `${v.kind}:${v.why ?? v.reason}`;
+	const result = { pausedState: paused.state, livePaused: outcome(verdict(read(paused)) as never), quietPaused: outcome(verdict(read(quiet)) as never),
+		noLifecycle: outcome(verdict(read(null)) as never) };
+	writeFileSync(join(process.env.V18_OUT ?? ".", `units-${process.env.V18_LABEL ?? "run"}.json`), JSON.stringify(result, null, 1));
+	console.log("V18B_UNITS", JSON.stringify(result));
+	expect(paused.state).toBe("paused");
+});

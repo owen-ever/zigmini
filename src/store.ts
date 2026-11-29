@@ -3333,7 +3333,8 @@ export class Store {
 	 * Bug 72: the work watcher judged that the work's latest accepted cancel stopped its run (`cancel_stopped`). Store that
 	 * judgment as `cancelled`, so workSummary, zgw_work_list, main session rotation and the status board agree. Nothing
 	 * changes unless that cancel is still the latest command and the work is unfinished. The change is an observation: it
-	 * does not wake main, and a later report on the cancel command can still set the final state.
+	 * does not wake main, and a later failed or cancelled report on the cancel command can still set the final state (a later
+	 * success cannot, agent isolation todo 18).
 	 */
 	closeStoppedCancel(workId: string, commandSeq: number): WorkItem | null {
 		return this.db.transaction(() => {
@@ -3595,7 +3596,10 @@ export class Store {
 				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
 			};
 			const nextStatus = states[report.kind];
-			if (accepted && current && nextStatus !== null) {
+			// Agent isolation todo 18: a success reported on a cancel command arrives after that cancel; it never turns a cancelled work
+			// back into a completed one.
+			const lateSuccess = work.status === "cancelled" && nextStatus === "completed" && command?.kind === "cancel";
+			if (accepted && current && nextStatus !== null && !lateSuccess) {
 				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
 				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
 			}

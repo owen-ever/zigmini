@@ -1,0 +1,131 @@
+{
+ "verify": "todo 18 (Stop, cancel and rotation bound to real evidence that owned execution stopped), attempt 1, independent adversarial verifier",
+ "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md todo 18",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t18",
+ "head": "56046f7f0a265d12b1385d0743767d4b420b9905 + uncommitted todo 18 (all 23 files of doneclaim.json candidateSource match their sha256; t18 patch 866871430e57..., candidate manifest 8a9d5e9effad...)",
+ "model": "claude-opus-5-5",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "The todo-18 behavior holds on the real engine and Hub with fail-first: PRE (56046f7f without t18) fails all 6 t18 contracts, POST passes 6/6 (one terminal transition after every owned receipt; failed stop -> broken; lost answer never closes the watcher; time alone never closes; child task cancelled with a receipt; other work, agent and session untouched; Stop before the Hub saw agent_start now reaches the engine). My own probe on a managed agent (real engine host with agent-control) shows every owned-execution source registered in the process that answers RPC and the session Stop killing the agent's shell and watch while another session of the same agent and an ordinary session keep theirs. Needs-fix for one regression the executor's gates missed: two existing contracts pin the old `abort` wire command. agent-collaboration-gaps-race Q-11 fails on POST with the default (shipped revision-7) contract engine and passes on PRE, so test:all would fail; agent-collaboration-stop F2-2 passes only through the revision-7 fallback abort and fails on the candidate engine (as does Q-11). Questions 3 and 4 are answered with reproductions below; neither is decided here.",
+ "trees": {
+  "POST": "~/Developer/zigmini-gateway-wt/.v18-<id>/post: byte copy of every tracked and untracked worktree file except the task-18 evidence folder (14285/14285 equal) + node_modules clone; git-initialized late only to give two environment-bound unit files a checkout",
+  "PRE": "git archive 56046f7f + node_modules, with only the two t18 contracts, their two fixtures and my probes placed in it",
+  "engines": "built from the read-only shared stock into my own ZGW_CONTRACT_ENGINE_CACHE (outside $TMPDIR): revision 3 (5a774c7f patches, key 4bd5aba13b689e01) and revision 7 (key a08207ad32a97e5e); candidate t02..t18 (POST) or t02..t17 (PRE) applied per world by buildEngineClone; a read clone for code reading and the candidate-engine run"
+ },
+ "cases": {
+  "T18-H running work Stop": {
+   "pre": "FAIL: no receipt, run went on, never closed",
+   "post": "PASS: receipt stopped [bash bash_1, terminal bash_2] failed []; exactly 1 cancelled transition with bg/mon/block dead; 1 cancel-stopped; other work alive (waiting_background); duplicate Stop and late completed changed nothing"
+  },
+  "T18-H child task": {
+   "pre": "FAIL: child kept running, no receipt",
+   "post": "PASS: receipt [bash, terminal, task st_...], closed once after all jobs dead"
+  },
+  "T18-H/F/A Hub Stop before agent_start": {
+   "pre": "FAIL: hubSawStart false, no stop command, B finished normally",
+   "post": "PASS: one interrupt {background:session} to B, B aborted, no command named A, A finished normally"
+  },
+  "T18-F failed termination": {
+   "pre": "FAIL: no receipt; the f-block work was stored cancelled/cancel_stopped",
+   "post": "PASS: failed [fixture fixture-holdout], broken/cancel_stop_failed, 1 alert, 0 closes"
+  },
+  "T18-F lost answer": {
+   "pre": "FAIL",
+   "post": "PASS: 0 receipts, 0 watcher closes; housekeeping D1 closed it only after every job was dead (see F-D1)"
+  },
+  "T18-A elapsed time": {
+   "pre": "FAIL: cancelled at about 60 s with bg and mon alive",
+   "post": "PASS: closed only after the receipt and a quiet read"
+  },
+  "probe P1 managed agent (real engine host with agent-control)": {
+   "pre": "engine refuses background session; shell and watch stay alive",
+   "post": "PASS: receipt stopped [terminal env_1, terminal env_2]; s1 shell and watch dead (pid listing); s2 (same agent) and s3 (ordinary) alive; terminal/eval/task/browser sources of s1 registered in the RPC process"
+  }
+ },
+ "findings": [
+  {
+   "id": "F-ABORT",
+   "severity": "medium (blocks dev merge: test:all)",
+   "title": "Two existing contracts pin the old `abort` wire command that todo 18 replaced with the engine's interrupt",
+   "evidence": "test/contract/agent-collaboration-gaps-race.contract.test.ts:176 `expect(commands.filter(c => c.name === \"abort\")).toHaveLength(1)`: POST with the default revision-7 contract engine fails (Received length 0; every behavioral expectation before line 176 passed), PRE passes 3/3 (logs/contracts-aa.log, logs/pre-gaps-race-codetools.log). Hub.interruptCancelledCollaboration now sends `interrupt {background:\"stop\"}`, which revision 7 accepts, so no abort is sent. test/contract/agent-collaboration-stop.contract.test.ts:112 (F2-2) expects aborts [sessionA]: it passes on revision 7 only because the owner Stop's `background:\"session\"` is refused there and the gateway falls back to abort; on the candidate engine (ZGW_OMO_BIN = t02..t18 clone) F2-2 and Q-11 fail (logs/post-candidate-stop-race.log, 4/2). The executor ran gaps-race in no gate and agent-collaboration-stop only on revision 7.",
+   "fix_direction": "assert the stop of B's run by its effect (agent_end aborted / the Stop receipt and the run's interrupt), not by the command name, in both files; then rerun them on revision 7 and on the candidate engine"
+  },
+  {
+   "id": "F-WAKE (question 3 evidence, no decision)",
+   "severity": "decision input (high impact if the operator wants Stop to end the agent's activity)",
+   "title": "Every owner Stop of a registered agent that owned a shell or watch is followed within about 1 s by an automatic model turn",
+   "evidence": "Probe P1 (out/agent-stop-post*.json): idle managed agent, session Stop -> receipts -> custom_message senpi-monitor:notification 'Monitor event(v18 watch): watcher killed (exit code 1)' -> agent_start -> 1 model call (fixture answered ACK); 3/3 runs with a silent watch. Running-turn Stop (the Hub's path): agent_start, agent_end aborted=true, agent_start again from senpi-terminal:notification 'Background terminal session env_1 finished: killed (exit code 1).', 1 model call; 4/4 runs. Ordinary (unmanaged) session, same Stop: lifecycle paused with session_hold, no agent_start and 0 model calls in 60 s. Cause: stopOwnedExecution stamps the hold only when !hasExternalPermissionAuthority (registered agents excluded to keep the todo-17 rule that a peer request still runs). Peer request after an owner Stop: Hub contract POST `peerRequest: completed, bRanATurn: true, bLifecycle: done` (logs/post-t18-contracts.log). Risk: with a real model and granted tools the extra turn can act on 'killed' (restart the job, call tools) right after the owner pressed Stop; the owner sees the agent running again."
+  },
+  {
+   "id": "F-RESTORE (question 4)",
+   "severity": "medium (todo 17 engine code; not a todo-18 defect)",
+   "title": "T17-H/A restore failure is a real busy re-claim loop, not only a test race",
+   "evidence": "Confirmed by reproduction and code flow. live-delivery.js deliver() answers a not-yet-bound agent's due job {ok:false, sessionHeld:true} (todo-17 admission 'defer'); schedule-runner fireOne restorePending() links firing->pending and removes the firing record; the live-delivery fs.watch(pending) fires and replanFor() runs runDueJobs at once, which claims the job again (rename pending->firing). DEFERRED_RETRY_MS (15 s) only arms the timer. Probe P2: 401 firing/ events in 20.0 s = 10.0 claims/s while unbound (designed <= 1 per 15 s), engine host ps %cpu 12-39 %, job seen in firing/ in 30 of 704 folder samples (4.3 %); after the bind exactly 1 wake (out/restore-spin-post2.json). The test reproduced: --rerun-each 10 -> 4 pass / 6 fail (1x job seen 'firing' = the reported failure, 5x job in neither folder = two-readdir snapshot during the loop) (logs/t17-restore-x10.log). For as long as an agent session stays unbound (Hub down, bind failing) the engine spins and churns the file system (fseventsd).",
+   "suspected_not_confirmed": "none for the loop; whether other deferral reasons (sessionHeld from another process) spin the same way was not measured"
+  },
+  {
+   "id": "F-D1",
+   "severity": "low (needs a lost Stop answer and an execution that survives the Stop)",
+   "title": "Housekeeping D1 can close a lost-answer cancel as cancelled while a background execution is still live, because the session Stop now leaves the lifecycle `paused`",
+   "evidence": "Engine reducer (session-lifecycle-reducer.js) ranks a session_hold 'paused' above waiting_children/waiting_background; todo 18's stopOwnedExecution stamps that hold for works. sessionWaiting() (src/work.ts:53) returns false for 'paused', so D1 (cancel not accepted + idle read) closes reconcile_cancel_unreachable. Unit probe U1 on the real modules and the real engine reducer: state 'paused', sessionWaiting false, ownedQuiet false (the watcher is correct), classify -> close D1 (out/units-post.json). Before t18 the gateway's plain abort set no hold, so waiting_background kept D1 off. Not reproduced end to end (needs a surviving execution)."
+  },
+  {
+   "id": "F-REV7",
+   "severity": "info (medium if todo 18 reaches dev before the candidate engine ships in todo 30)",
+   "title": "On the shipped revision-7 engine every interrupt cancel of a work stays open as broken/cancel_stop_failed with its executions live",
+   "evidence": "Work contract variant on revision 7 (probes/v18-work-rev7..., logs/rev7-work-probe.log): status unknown/interrupt_unconfirmed, verdict cancel_stop_failed, receipt failed [engine session-stop engine_without_session_stop], never closed. Honest (nothing proved stopped) but every user Stop alerts."
+  },
+  {
+   "id": "F-MAIN",
+   "severity": "info",
+   "title": "The F2 fix also changes main",
+   "evidence": "Hub.interrupt now also stops main when a durable mainTurn exists or a prompt is in flight (abort after the prompt is accepted). main-rotation, reopened-rotation, main-question-nonblocking, hub units pass; recorded because 'main unchanged' is a stated contract."
+  },
+  {
+   "id": "F-COVER",
+   "severity": "info",
+   "title": "Coverage limits",
+   "evidence": "Mutation regions do not include the Hub F2 code (src/hub.ts) or the engine's terminal/eval/task/codemode sources (contracts only); 4 of 20 engine mutants count as killed by patch_context_mismatch. The browser source is verified by unit guard and by placement (P1) only; a real Aside run needs the operator's signed-in browser and was not run."
+  },
+  {
+   "id": "F-MERGE",
+   "severity": "info",
+   "title": "Merge 56046f7f adds nothing beyond its parents",
+   "evidence": "git merge-tree --write-tree 4375088c 54101fd7 differs from 56046f7f only in CHANGELOG.md, by the 3 removed conflict-marker lines (both sides kept). A missing newline ('411 added.- Tests') comes from 4375088c, not the merge."
+  }
+ ],
+ "question2_todo17_carry": "Fixed at the Hub's gating cause for Hub-admitted input: interrupt no longer returns on !rt.running when a durable mainTurn exists or a prompt admission is in flight, and an in-flight prompt is stopped once accepted. Fail-first: PRE no stop command and B finished; POST one interrupt {background:session}, B aborted, A untouched. Not covered (not reachable from the UI, whose Stop button appears only after turn.started): an engine-started turn (schedule, goal or exit-notice wake) whose agent_start the Hub has not handled.",
+ "gates": {
+  "tsc": "exit 0 (POST + probes)",
+  "units": "167 call-path files 3032 pass / 11 fail (environment only: no git checkout, cache path name); rerun 13/0 after git-init and cache rename; decision-reconcile alone 9/0",
+  "contracts": "60 call-path files: 170 pass / 6 fail in 3 batches (aa 47/4, ab 89/2, ac 34/0) + 17/0 timing-sensitive alone; failures: gaps-race Q-11 (F-ABORT, new), agent-code-tools T10 x3 (env prerequisite, same on PRE), agent-research x2 (batch-only, 2/0 alone on PRE and POST)",
+  "candidateEngine": "agent-collaboration-stop + gaps-race on the t02..t18 clone 4/2 (F-ABORT)",
+  "planQA": "169/0 on the home scratch copy",
+  "knownFailures": "11/19, same 19 names (0 new, 0 gone)",
+  "ownershipX3": "48/0",
+  "task16_task17": "agent-native-children, agent-process-children, agent-goal-wake(-hub), agent-terminal-handles pass in the contract batches; T17-H/A restore flaky (F-RESTORE)",
+  "mutation": "fresh seed 671436176, full set 112/112 killed, 0 survivors, 0 equivalent; wiring guards killed 15; sentinels: all 6 t18 contracts fail on PRE (>= 6 of 21 new tests = 29 %)",
+  "manifest": "14 patches, 77 files, original 77/77, patched 77/77, 0 mismatches; manifest sha256 8a9d5e9e...; shipped manifest and compat.json equal dev and HEAD",
+  "merge": "56046f7f = automatic merge + conflict-marker removal only",
+  "scan": "see scan field"
+ },
+ "environment": "probes/heavy.sh.txt for every heavy command; df -k ~ >= 106 GiB throughout; fseventsd RSS 9.4-12.8 MB, CPU at most 55 % in one sample, never two high samples in a row",
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v18-<id> removed after the evidence copy (189381 files, 4.0 GiB: POST, PRE, my engine builds, read clone, logs, scripts); a 1-file temp-index folder removed after the final scan",
+  "processesLeft": 0,
+  "engineBuilds": "revision 3 unchanged (63343 files, digest 32b1b0dbccffd34e before and after); revision 7 63343 -> 63344 files: .omo-engine-prepared and rpc-mode.js rewritten by OMO's own first-launch preparation, nothing lost",
+  "sharedEngine": "read only, fe02032d9c0e04aa, 63344 files before and after",
+  "tmpdir": "no folder of mine left; 6 zgw-t13* folders from 11-25/11-26 are not mine and were not touched; engine and unit fixtures of the runs left senpi-rpc-host-internal-*, omo-host-warmup-*, omo-lsp-*, zgw-image-replay-* and similar entries in $TMPDIR during the window, but another bun test ran concurrently, so they were not attributed or deleted",
+  "productionHome": "nothing written under ~/.zigmini by me apart from heavy slots; ~/.zigmini/data not opened; only the read-only revision GET of zigmini scan reached the production gateway"
+ },
+ "scan": {
+  "command": "temp index = copy of the worktree index + `git add -N` of every untracked file (46, incl. this evidence); `~/.bun/bin/zigmini scan <worktree> --scope tracked` with ZGW_PORT unset",
+  "exit": 0,
+  "listed": 14322,
+  "untrackedLeft": 0,
+  "summary": "status complete, didScan true, source baseline, revision 6, freshness verified, counts total 0",
+  "realIndex": "sha256 f1a118483e30926f before and after (unchanged)",
+  "final": "rerun after the last evidence write: result in the report",
+  "log": "verify-attempt-1/logs/scan-tracked.log"
+ }
+}

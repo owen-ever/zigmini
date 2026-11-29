@@ -83,12 +83,15 @@ test("T17-A owner stop through the Hub: a peer agent's request does not lift it;
 			row.stopMarkers = markers(fileB(), "agent-wake-stop");
 			await rig.waitUntil("first prompt outcome", () => delivered(fileB(), "t17h-stopped-wake") > 0 || refused(fileB(), "t17h-stopped-wake", jobs).length > 0, WAIT_MS);
 			row.stoppedWake = { delivered: delivered(fileB(), "t17h-stopped-wake"), refused: refused(fileB(), "t17h-stopped-wake", jobs) };
-			// The peer: the owner talks to A (not to B); A asks B through the collaboration route; B runs that request.
+			// The peer: the owner talks to A (not to B); A asks B through the collaboration route. Operator decision q1 (one Stop state, todo 18):
+			// while B's owner Stop stands the request waits queued, A is told why once, and B runs nothing for it.
 			const promptsBefore = rig.prompts.length;
 			await rig.owner(convA.id, "Q3T17_ASK");
 			const ask = () => rig.store.listAgentRequests(convA.id).requests.find((r) => r.requesterConv === convA.id);
-			await rig.waitUntil("A's request to B completed", () => ask()?.state === "completed"
-				&& rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS);
+			const told = () => rig.store.eventsAfter(convA.id, 0).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
+				&& (e.data as { requestId?: unknown }).requestId === ask()?.id && (e.data as { reason?: unknown }).reason === "target_owner_stopped").length;
+			await rig.waitUntil("A told its request waits for B's owner", () => ask() !== undefined && told() > 0, WAIT_MS);
+			row.peerWhileStopped = { state: ask()?.state, told: told() };
 			row.promptsToB = rig.prompts.slice(promptsBefore).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner");
 			row.releaseAfterPeer = markers(fileB(), "agent-wake-release");
 			// The second scheduled prompt comes due after the peer's request; the owner has not written to B since the Stop.
@@ -101,6 +104,10 @@ test("T17-A owner stop through the Hub: a peer agent's request does not lift it;
 			await rig.waitUntil("owner prompt outcome", () => delivered(fileB(), "t17h-owner-wake") > 0 || refused(fileB(), "t17h-owner-wake", jobs).length > 0, WAIT_MS);
 			row.ownerWake = { delivered: delivered(fileB(), "t17h-owner-wake"), refused: refused(fileB(), "t17h-owner-wake", jobs) };
 			row.releaseAfterOwner = markers(fileB(), "agent-wake-release");
+			// Then the waiting request runs once, after the owner's own turn.
+			await rig.waitUntil("A's request to B completed after B's owner spoke", () => ask()?.state === "completed"
+				&& rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS);
+			row.promptsToBAfterOwner = rig.prompts.slice(promptsBefore).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner");
 			row.timeline = timeline(fileB());
 			row.errors = rig.errors.map(String);
 			await rig.settle();
@@ -110,7 +117,9 @@ test("T17-A owner stop through the Hub: a peer agent's request does not lift it;
 		}
 		expect(row.stopMarkers).toBe(1);
 		expect((row.stoppedWake as { refused: unknown[] }).refused).toEqual(["agent_wake_stopped_by_user"]);
-		expect(row.promptsToB).toEqual(["collaboration"]);
+		expect(row.peerWhileStopped).toEqual({ state: "queued", told: 1 });
+		expect(row.promptsToB).toEqual([]);
+		expect(row.promptsToBAfterOwner).toEqual(["owner", "collaboration"]);
 		expect(row.releaseAfterPeer).toBe(0);
 		expect(row.peerWake).toEqual({ delivered: 0, refused: ["agent_wake_stopped_by_user"] });
 		expect(row.releaseAfterOwner).toBe(1);

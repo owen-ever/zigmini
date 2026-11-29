@@ -61,7 +61,7 @@ class FakeOmo {
 	uiResponseError: Error | null = null;
 	answered: { uiRequestId: string; answerId?: string }[] = [];
 	/** Bug 343: the session lifecycle get_state reports. */
-	lifecycle: { state: string } | null = null;
+	lifecycle: { state: string; waitingOn?: unknown } | null = null;
 	/** Every command's result promise, in call order; awaiting one runs the callers' own handlers first. */
 	readonly results: Promise<unknown>[] = [];
 	streaming = false;
@@ -1026,10 +1026,14 @@ test("interrupt ACK and settled do not claim cancellation; only worker cleanup r
 	h.router.onEvent({ type: "extension_ui_request", method: "select", id: "permission", sessionId: sid });
 	const cancelled = await h.router.request(h.request("cancel", { work_id: work.id, reason: "stop", mode: "interrupt" })) as { command: WorkCommand };
 	await h.router.dispatch(work.id);
-	expect(h.omo.count("abort")).toBe(1);
+	// Agent isolation todo 18: the interrupt is the engine's session Stop; an answer without a readable receipt stops nothing for sure.
+	expect(h.omo.count("abort")).toBe(0);
+	expect(h.omo.calls.filter((c) => c.type === "interrupt").map((c) => c.params)).toEqual([{ sessionId: sid, background: "session" }]);
 	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "permission", sessionId: sid, cancelled: true });
 	expect(h.store.getWork(work.id)?.status).not.toBe("cancelled");
-	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("turn_aborted_cleanup_unconfirmed");
+	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("stop_receipt");
+	expect(h.store.listWorkUpdates(work.id).find((u) => u.sourceKey === `owned-stop:${cancelled.command.id}`)?.details)
+		.toEqual({ stopped: [], failed: [{ kind: "engine", id: "receipt", reason: "stop_receipt_unreadable" }] });
 });
 
 test("bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs", async () => {
@@ -2632,6 +2636,8 @@ test("reconcile (d): main's cancel closes an undelivered work even if the sessio
 	await settled(router, work.id);
 	expect(t.alerts(work.id)).toHaveLength(1);
 	// The cancel's receipt is lost too; the fresh get_state is read after the cancel was created.
+	// Agent isolation todo 18: the idle read also shows every owned execution ended (the engine's get_state lifecycle).
+	t.omo.lifecycle = { state: "done", waitingOn: { children: 0, background: [], human: [] } };
 	t.omo.promptError = new Error("socket_lost");
 	t.omo.stateHook = () => later();
 	const { command: cancel } = await router.request(t.request("cancel", { work_id: work.id, reason: "operator confirmed" })) as { command: WorkCommand };
@@ -2660,6 +2666,8 @@ test("reconcile (d): a cancel refused by a non-retryable native error closes the
 	const t = reconcileRig();
 	const { work } = await t.start();
 	await settled(t.router, work.id);
+	// Agent isolation todo 18: the idle read also shows every owned execution ended (the engine's get_state lifecycle).
+	t.omo.lifecycle = { state: "done", waitingOn: { children: 0, background: [], human: [] } };
 	t.omo.promptError = new OmoCommandError("prompt", "session_not_accepting");
 	t.omo.stateHook = () => later();
 	const { command: cancel } = await t.router.request(t.request("cancel", { work_id: work.id, reason: "stop" })) as { command: WorkCommand };

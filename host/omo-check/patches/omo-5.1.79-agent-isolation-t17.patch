@@ -8,7 +8,26 @@
  import { HOST_TOOL_DENIAL_HOOKS } from "../anthropic-subscription/tools.js";
  import { DeniedError } from "./types.js";
  const authorizers = new WeakMap();
-@@ -1711,7 +1712,122 @@
+@@ -473,10 +474,18 @@
+     if (snapshot.state === "gone")
+         closeTransfer(entry);
+ }
++const authorityListeners = new Set();
++/** Calls `listener` after every authority, owner or lineage change (zigmini agent isolation todo 17: a deferred wake re-plans then). */
++export function onAgentAuthorityChange(listener) {
++    authorityListeners.add(listener);
++    return () => authorityListeners.delete(listener);
++}
+ /** An authority, owner or lineage change: every open channel sends its parent's new snapshot when it differs from the last one sent. */
+ function agentAuthorityChanged() {
+     for (const entry of agentTransfer.tokens.values())
+         pushTransfer(entry);
++    for (const listener of [...authorityListeners])
++        listener();
+ }
+ function closeTransfer(entry) {
+     if (entry.closed)
+@@ -1711,7 +1720,122 @@
  export function agentRelocationAllowed(ctx, toolCallId, target) {
      const guard = agentToolGuard(ctx, "relocate_session", toolCallId);
      return guard === undefined || (typeof target === "string" && agentResourceAllowed(guard, `relocation:${target}`));
@@ -324,7 +343,7 @@
  import { DEFERRED_RETRY_MS, runDueJobs } from "../../../../cli/schedule-runner.js";
  import { ownRunnerIdentity, removeRunnerLease, writeRunnerLease } from "./runner-lease.js";
  import { ensureDir, scheduleDir } from "./store.js";
-+import { AGENT_WAKE_REFUSED_ENTRY, agentWakeAdmission } from "../permission-system/dispatch.js";
++import { AGENT_WAKE_REFUSED_ENTRY, agentWakeAdmission, onAgentAuthorityChange } from "../permission-system/dispatch.js";
  const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
  const NON_LIVE_MODES = new Set(["print", "json"]);
  export function createNodeLiveTimer() {
@@ -346,7 +365,7 @@
          pi.sendUserMessage(event.message, { deliverAs: "steer" });
          return { ok: true };
      };
-@@ -70,7 +80,7 @@
+@@ -70,12 +80,15 @@
              const result = await runDueJobs({
                  dir: session.dir,
                  now: deps.now,
@@ -355,7 +374,41 @@
                  owner: ownRunnerIdentity(),
                  sessionId: session.sessionId,
                  concurrency: 1,
-@@ -119,6 +129,7 @@
+             });
+             nextDueAt = result.nextDueAt;
++            // A deferred job waits for the armed retry (DEFERRED_RETRY_MS) or an authority change; putting it back into pending/ is this
++            // pass's own write, so the watch must not start the next pass for it (that re-claimed the job about ten times a second).
++            session.deferredUntil = result.events.some((event) => event.event === "deferred") ? nextDueAt : undefined;
+             for (const event of result.events) {
+                 // A job that failed inside the pass is retried later; the user still hears why it was not delivered.
+                 if (event.event === "error" && event.id !== undefined) {
+@@ -87,13 +100,15 @@
+             // The schedule directory could not be read or written: say so, and try again later rather than drop the jobs.
+             session.notify(`Scheduled prompts could not be checked: ${error instanceof Error ? error.message : String(error)}`);
+             nextDueAt = deps.now() + DEFERRED_RETRY_MS;
++            session.deferredUntil = nextDueAt;
+         }
+         if (session.stopped || nextDueAt === undefined)
+             return;
+         session.timer.arm(nextDueAt - deps.now(), () => replanFor(session));
+     }
+-    function replanFor(session) {
+-        const run = tail.then(() => pass(session));
++    /** A watch or authority wake is skipped while a deferral waits for its retry; the armed timer, the tool and a bind still re-plan. */
++    function replanFor(session, unlessDeferred = false) {
++        const run = tail.then(() => (unlessDeferred && session.deferredUntil !== undefined ? undefined : pass(session)));
+         tail = run.catch(() => undefined);
+         return run;
+     }
+@@ -105,6 +120,7 @@
+         session.stopped = true;
+         session.timer.cancel();
+         session.watcher?.close();
++        session.unsubscribe?.();
+         // Settle a pass still in flight first: once the lease is gone an outside runner may treat its claim as abandoned.
+         await tail;
+         await session.release();
+@@ -119,20 +135,28 @@
          const session = {
              dir,
              sessionId: ctx.sessionManager.getSessionId(),
@@ -363,6 +416,28 @@
              timer: deps.timer(),
              release: await holdLease(dir, deps.now()),
              notify: (message) => ctx.ui.notify(message, "warning"),
+             watcher: undefined,
++            unsubscribe: undefined,
++            deferredUntil: undefined,
+             stopped: false,
+         };
+         try {
+-            const watcher = watch(pending, () => void replanFor(session));
++            const watcher = watch(pending, () => void replanFor(session, true));
+             watcher.on("error", () => watcher.close());
+             session.watcher = watcher;
+         }
+         catch {
+             // Without a watch, jobs written by another process are picked up at the next armed pass.
+         }
++        // A deferral of a registered agent waits for its policy: when an authority changes (the Hub's bind applied it), re-plan at once.
++        session.unsubscribe = onAgentAuthorityChange(() => {
++            if (session.deferredUntil !== undefined)
++                void replanFor(session);
++        });
+         live = session;
+         await replanFor(session);
+     });
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
 @@ -4777,12 +4777,12 @@

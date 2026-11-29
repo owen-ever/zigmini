@@ -6,6 +6,8 @@ import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
+import { OWNED_STOP_KEY, ownedQuiet, ownedStopReceipt } from "./work-watch.ts";
+import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
@@ -48,6 +50,16 @@ type State = {
  * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
  * monitors). The run goes on; it is neither stopped nor done.
  */
+/** main's own instruct to a work (its owner input): not a watcher status request and not a merge notice. */
+function ownerInstruct(command: WorkCommand): boolean {
+	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload);
+}
+/** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`. */
+function stoppedSince(commands: readonly WorkCommand[], command: WorkCommand): boolean {
+	const earlier = commands.filter((c) => c.seq < command.seq);
+	const stop = earlier.filter((c) => c.kind === "cancel" && record(c.payload) && c.payload.mode === "interrupt" && c.delivery !== "pending").at(-1);
+	return stop !== undefined && !earlier.some((c) => c.seq > stop.seq && ownerInstruct(c) && c.delivery === "accepted");
+}
 export function sessionWaiting(state: State): boolean {
 	const lifecycle = state.lifecycle?.state;
 	if (lifecycle === "waiting_children" || lifecycle === "waiting_background") return true;
@@ -75,7 +87,7 @@ export interface WorkSessionOwner {
 }
 type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean };
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
-type StateRead = { isStreaming: boolean; waiting: boolean; stateReadAt: string; matched: ReadonlySet<string> };
+type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
 	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge";
 	requestKey: string;
@@ -113,6 +125,8 @@ export interface WorkRouterOptions {
 	onWorkEvent?(workId: string, event: OmoEvent): void;
 	/** A reconciliation read the work session's native isStreaming. */
 	onRuntime?(workId: string, streaming: boolean): void;
+	/** Agent isolation todo 18: the engine lifecycle a state read returned (the watcher's evidence that owned execution stopped). */
+	onLifecycle?(workId: string, lifecycle: unknown): void;
 	/** The Hub's incremental main ledger. Without it, a main report is checked against one whole-session read. */
 	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
@@ -807,10 +821,18 @@ export class WorkRouter {
 			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
 			const message = envelope(command);
 			const original = interrupt ? null : delegatedOriginal(command, message, binding.originalInput === true);
-			const call = this.omo.command<RecordValue>(interrupt ? "abort" : "prompt", interrupt ? { sessionId: binding.sessionId } : {
+			// Agent isolation todo 18: an interrupt is a user Stop of the whole work session; its answer is the engine's receipt for each
+			// execution the session owns (the turn, background shells, watches, eval cells, child tasks).
+			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
+			// controlling instruct is that input: the hold is released right before it is sent. A watcher status request, a merge notice or
+			// another cancel never releases it.
+			const lift = !interrupt && ownerInstruct(command) && stoppedSince(current, command);
+			const send = () => this.omo.command<RecordValue>("prompt", {
 				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
 				...(original ? { originalInput: original } : {}),
 			});
+			const call = interrupt ? stopEngineSession(this.omo, binding.sessionId, "session") as Promise<RecordValue>
+				: lift ? this.omo.command("resume_session", { sessionId: binding.sessionId, mode: "release" }).then(send) : send();
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
 				this.options.onInterrupted?.(binding.owner);
@@ -821,7 +843,8 @@ export class WorkRouter {
 			let timer: ReturnType<typeof setTimeout> | undefined;
 			const receipt = call.then((data) => {
 				if (this.stopped) return;
-				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "turn_aborted_cleanup_unconfirmed" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
+				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "stop_receipt" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
+				if (interrupt) this.recordStopReceipt(workId, binding, command, data);
 				this.notify(workId);
 				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
 					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload)) {
@@ -1034,6 +1057,23 @@ export class WorkRouter {
 			sessionId: binding.sessionId, clientInputId: command.id, queueEpoch: state.queueEpoch,
 		}).catch((error) => this.fail(error));
 	}
+	/**
+	 * Agent isolation todo 18: stores the engine's Stop receipt of an interrupt (one item per owned execution, stopped or failed) as
+	 * the observation the watcher judges the cancel by, then reads the session state so a lifecycle after the receipt is observed even
+	 * when the Stop changed nothing the engine announces.
+	 */
+	private recordStopReceipt(workId: string, binding: Binding, command: WorkCommand, answer: unknown): void {
+		const receipt = ownedStopReceipt(answer);
+		this.store.recordWorkUpdate(workId, { sourceKey: `${OWNED_STOP_KEY}${command.id}`, kind: "observation", commandSeq: command.seq,
+			summary: receipt.failed.length > 0 ? "owned_stop_failed" : "owned_stop_received",
+			details: { stopped: receipt.stopped, failed: receipt.failed } });
+		void this.omo.command<State>("get_state", { sessionId: binding.sessionId }).then((state) => {
+			if (!this.current(workId, binding)) return;
+			if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
+			this.options.onLifecycle?.(workId, state.lifecycle);
+		}).catch((error) => this.fail(error));
+	}
+
 	private async readEvidence(workId: string): Promise<void> {
 		const work = this.work(workId);
 		const binding = await this.ensure(work);
@@ -1051,6 +1091,7 @@ export class WorkRouter {
 		this.observeModel(workId, ticket, state, entries, false);
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
+		this.options.onLifecycle?.(workId, state.lifecycle);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
 		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
@@ -1065,7 +1106,7 @@ export class WorkRouter {
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
 		if (typeof state.isStreaming === "boolean") {
 			const matched = new Set(this.store.listWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
-			this.lastState.set(workId, { isStreaming: state.isStreaming, waiting: sessionWaiting(state), stateReadAt, matched });
+			this.lastState.set(workId, { isStreaming: state.isStreaming, waiting: sessionWaiting(state), quiet: ownedQuiet(state.lifecycle), stateReadAt, matched });
 		}
 		for (const command of this.store.listWorkCommands(workId)) {
 			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
@@ -1309,7 +1350,7 @@ export class WorkRouter {
 			omoReady: this.ready,
 			evaluatedAfterDispatch: generation === this.generation,
 			session: refused ? { kind: "refused", retryable: refused.retryable, error: refused.error }
-				: state ? { kind: "readable", isStreaming: state.isStreaming, waiting: state.waiting, stateReadAt: state.stateReadAt } : { kind: "unread" },
+				: state ? { kind: "readable", isStreaming: state.isStreaming, waiting: state.waiting, quiet: state.quiet, stateReadAt: state.stateReadAt } : { kind: "unread" },
 			lifecycle: this.lifecycle.get(workId) ?? null,
 			children: this.options.children?.(workId) ?? null,
 			openDecisions: this.store.unresolvedWorkDecisions(workId),

@@ -126,8 +126,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.getWork(id)?.status, "submitted", "settling: nothing is stored yet");
 		deepStrictEqual(t.gatewayWork(), [{ kind: "work", id, state: "submitted" }]);
 		strictEqual(t.main().blocked, false, "an open work does not hold rotation");
-		t.advance(t.watcher.config.settleMs + 1000);
+		t.advance(6 * HOUR);
+		t.watcher.evaluate();
+		strictEqual(t.store.getWork(id)?.status, "submitted", "time alone never closes the cancel (agent isolation todo 18)");
+		t.store.recordWorkUpdate(id, { sourceKey: `owned-stop:${command.id}`, kind: "observation", commandSeq: command.seq, summary: "owned_stop_received",
+			details: { stopped: [], failed: [] } });
+		t.watcher.evaluate();
+		strictEqual(t.store.getWork(id)?.status, "submitted", "a receipt alone is not the state read after it");
 		const before = t.changed.count;
+		t.watcher.lifecycle(id, { state: "done", waitingOn: { children: 0, background: [], human: [] } });
 		t.watcher.evaluate();
 		const work = t.store.getWork(id);
 		strictEqual(work?.status, "cancelled");
@@ -161,7 +168,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.cancel(streaming);
 		const unobserved = t.start();
 		t.cancel(unobserved);
-		t.advance(t.watcher.config.settleMs + 6 * HOUR);
+		t.advance(6 * HOUR);
 		t.watcher.evaluate();
 		for (const id of [running, streaming, unobserved]) strictEqual(t.store.getWork(id)?.status, "submitted", id);
 		deepStrictEqual(t.gatewayWork().filter((b) => b.kind === "work").map((b) => b.id).sort(), [running, streaming, unobserved].sort());

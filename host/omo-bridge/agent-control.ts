@@ -25,6 +25,7 @@ import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
@@ -582,6 +583,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		},
 	});
 	let root = "", agents = "", sessionId = "", ready = false, agentName = "";
+	// Agent isolation todo 18: this session's browser tabs and queued browser scripts as one source of the engine's owned-execution Stop.
+	let ownedStop: (() => void) | undefined;
 	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
 	let promptParts: string[] = [];
 	let maxBytes = 0;
@@ -1036,6 +1039,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (root !== expected) throw new Error("agent_knowledge_symlink");
 		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
 		sessionId = ctx.sessionManager.getSessionId();
+		ownedStop?.();
+		ownedStop = registerOwnedExecution(sessionId, "browser", async () => aside ? await aside.cleanup(id, "user_stop") : { stopped: [], failed: [] });
 		maxBytes = memory.maxBytes;
 		skills = [...new Set(allowedSkills)];
 		tools = [...BASE_TOOLS, ...COLLABORATION_TOOLS, ...(toolSettings.web === true ? ["web_search", "webfetch"] : [])];
@@ -1096,7 +1101,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint });
 		pi.setActiveTools(activeTools());
 	});
-	pi.on("session_shutdown", () => {
+	pi.on("session_shutdown", async () => {
+		ownedStop?.();
+		ownedStop = undefined;
 		retireActiveTools?.();
 		retireActiveTools = undefined;
 		retireCodeExecution?.();
@@ -1108,9 +1115,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (root && sessionId) claimLock(root, sessionId, true);
 		ready = false;
 		dropSkills();
-		void aside?.shutdown("session_shutdown");
+		// PV-22: the session ends only after its owned tabs were closed and the browser CLI process ended.
+		const ending = aside;
 		aside = null;
 		asideRegistry = new AsideTargetRegistry();
+		await ending?.shutdown("session_shutdown");
 	});
 	pi.on("agent_settled", () => { collaboration?.settle(); });
 	const requestRules = loadRequestRules();

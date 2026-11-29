@@ -1,0 +1,64 @@
+import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sessionWaiting } from "../../src/work.ts";
+import { judge, newLive, ownedQuiet, ownedStopReceipt } from "../../src/work-watch.ts";
+import { classify } from "../../src/housekeeping/reconcile/work.ts";
+import { stopSession } from "../../src/engine/owned-execution.ts";
+import { OmoCommandError } from "../../src/omo/client.ts";
+
+// Verifier probe (todo 18 verify-attempt-1): pure-logic checks on the real gateway modules and the real candidate engine reducer.
+const out: Record<string, unknown> = {};
+const ENGINE = process.env.V18_ENGINE ?? "";
+
+test("V18 U1: after a session Stop the engine lifecycle is `paused` even while a background execution is live", async () => {
+	const { lifecycleState } = await import(join(ENGINE, "node_modules/@code-yeongyu/senpi/dist/core/session-lifecycle-reducer.js"));
+	const facts = { role: "root", holds: [{ kind: "session_hold" }], running: false, waits: { human: [], children: 0, background: [{ source: "terminal-sessions", activeCount: 1 }] } };
+	const state = lifecycleState(facts);
+	const lifecycle = { state, waitingOn: { children: 0, background: [{ source: "terminal-sessions", activeCount: 1 }], human: [] } };
+	out.U1 = { engineState: state, sessionWaiting: sessionWaiting({ isStreaming: false, lifecycle } as never), ownedQuiet: ownedQuiet(lifecycle) };
+	// Housekeeping D1 with a lost Stop answer (delivery unknown) and that state read.
+	const t0 = Date.parse("2026-11-28T00:00:00.000Z");
+	const iso = (ms: number) => new Date(t0 + ms).toISOString();
+	const verdict = classify({
+		status: "running",
+		latest: { id: "c", seq: 2, kind: "cancel", delivery: "unknown", error: null, createdAt: iso(0), acceptedAt: null, admissionFailed: false, inSession: null, reported: false },
+		blockedBy: null, omoReady: true, evaluatedAfterDispatch: true,
+		session: { kind: "readable", isStreaming: false, waiting: sessionWaiting({ isStreaming: false, lifecycle } as never), stateReadAt: iso(5000) },
+		lifecycle: null, children: 0, openDecisions: 0, inFlight: false,
+	} as never);
+	out.U1D1 = verdict;
+	expect(state).toBe("paused");
+});
+
+test("V18 U2: the shipped (revision 7) engine refuses background:'session'; the gateway's fallback receipt makes every interrupt cancel broken", async () => {
+	const calls: string[] = [];
+	const omo = { command: async (type: string, params: Record<string, unknown>) => {
+		calls.push(`${type}:${String(params.background ?? "")}`);
+		if (type === "interrupt") throw new OmoCommandError("interrupt", 'background must be "stop".', 'background must be "stop".');
+		return {};
+	} };
+	let answer: unknown;
+	try { answer = await stopSession(omo as never, "s", "session"); } catch (error) { answer = { threw: String(error) }; }
+	const receipt = ownedStopReceipt(answer);
+	const t0 = Date.parse("2026-11-28T00:00:00.000Z");
+	const iso = (ms: number) => new Date(t0 + ms).toISOString();
+	const work = { id: "w", status: "running", statusReason: null, updatedAt: iso(0), createdAt: iso(0) };
+	const cancel = { id: "c", seq: 2, kind: "cancel", delivery: "accepted", error: null, payload: { mode: "interrupt" }, createdAt: iso(1000), acceptedAt: iso(1000) };
+	const updates = [{ kind: "observation", sourceKey: "owned-stop:c", details: receipt, receivedAt: iso(1500), commandSeq: 2 }];
+	const live = { ...newLive(t0), streaming: false, stoppedAt: t0 + 2000, children: { active: 0, at: t0 }, lifecycle: { quiet: true, at: t0 + 3000 } };
+	const v = judge({ work, commands: [cancel], updates, live, now: t0 + 10_000, ready: true, openDecisions: 0 } as never);
+	out.U2 = { calls, answer, verdict: { state: v.state, reason: v.reason } };
+});
+
+test("V18 U3: a cancel whose quiet lifecycle was read before the receipt stays unknown; after it, it closes", () => {
+	const t0 = Date.parse("2026-11-28T00:00:00.000Z");
+	const iso = (ms: number) => new Date(t0 + ms).toISOString();
+	const work = { id: "w", status: "running", statusReason: null, updatedAt: iso(0), createdAt: iso(0) };
+	const cancel = { id: "c", seq: 2, kind: "cancel", delivery: "accepted", error: null, payload: { mode: "interrupt" }, createdAt: iso(1000), acceptedAt: iso(1000) };
+	const updates = [{ kind: "observation", sourceKey: "owned-stop:c", details: { stopped: [{ kind: "bash", id: "b" }], failed: [] }, receivedAt: iso(5000), commandSeq: 2 }];
+	const at = (lifeAt: number) => judge({ work, commands: [cancel], updates, live: { ...newLive(t0), streaming: false, stoppedAt: t0 + 2000, children: null, lifecycle: { quiet: true, at: t0 + lifeAt } },
+		now: t0 + 864e5 * 30, ready: true, openDecisions: 0 } as never);
+	out.U3 = { before: [at(4999).state, at(4999).reason], equal: [at(5000).state, at(5000).reason], after: [at(5001).state, at(5001).reason] };
+	writeFileSync(join(process.env.V18_OUT ?? ".", `units-${process.env.V18_LABEL ?? "run"}.json`), JSON.stringify(out, null, 1));
+});

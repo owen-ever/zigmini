@@ -33,6 +33,9 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	// Attempt 3 (verifier F6/F7): an owner command reaches the same decision through its command_input event.
 	{ file: PATCH, anchor: "+    onCommandInput(event, ctx) {" },
 	{ file: PATCH, anchor: COMMAND_LINE, lines: 2 },
+	// Todo 18 attempt 2 (verifier F-RESTORE): an authority change re-plans a deferred scheduled wake at once.
+	{ file: PATCH, anchor: "+export function onAgentAuthorityChange(listener) {" },
+	{ file: PATCH, anchor: "+    for (const listener of [...authorityListeners])", lines: 2 },
 ];
 
 type Entry = { type: string; customType?: string; data?: unknown; message?: { role: string } };
@@ -49,6 +52,7 @@ interface EngineT17 {
 	agentGoalBlockedTurns(entries: Entry[], goalId: string, reason: string, turnId: string | undefined): number;
 	agentGoalBlockedRefusal(channels: string[], turns: number): string | undefined;
 	agentOwnerInput(event: unknown): boolean;
+	onAgentAuthorityChange(listener: () => void): () => boolean;
 }
 type Lifecycle = { onInput(event: Record<string, unknown>, ctx: unknown): Promise<void>; onDisposition(event: Record<string, unknown>, ctx: unknown): Promise<void>;
 	onCommandInput(event: Record<string, unknown>, ctx: unknown): void };
@@ -213,5 +217,18 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		ok(early?.startsWith("agent_goal_blocked_too_early: the same blocker has lasted 2 of 3 goal turns"), String(early));
 		strictEqual(e.agentGoalBlockedRefusal([], 3), undefined);
 		strictEqual(e.agentGoalBlockedRefusal([], 4), undefined);
+	} },
+	{ name: "T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing", run: async (m) => {
+		const e = await engine(m);
+		let heard = 0;
+		const off = e.onAgentAuthorityChange(() => { heard += 1; });
+		const session = {};
+		const retire = e.registerExternalPermissionAuthority(session, { describe: () => ({}), request: () => undefined, checkStart: () => ({ action: "allow" }), settle: () => undefined });
+		strictEqual(heard, 1);
+		retire();
+		strictEqual(heard, 2);
+		strictEqual(off(), true);
+		e.registerExternalPermissionAuthority({}, { describe: () => ({}), request: () => undefined, checkStart: () => ({ action: "allow" }), settle: () => undefined });
+		strictEqual(heard, 2);
 	} },
 ];

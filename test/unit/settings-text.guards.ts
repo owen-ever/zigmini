@@ -316,7 +316,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([failed("model_error").state, failed("model_error").reason, failed("model_error").note], ["broken", "model_error", say({ en: "Model error: boom", ko: "모델 오류: boom" })]);
 		strictEqual(failed("compaction_failed").note, say({ en: "Context compaction failed: boom", ko: "컨텍스트 압축 실패: boom" }));
 		strictEqual(failed("retry_exhausted").note, say({ en: "Retry failed: boom", ko: "재시도 실패: boom" }));
-		const cancelled = m.watch.judge(judgeInput(m, T0 + MIN + 1, { kind: "cancel", live: (live) => { stopped(live); live.children = { active: 0, models: [], at: T0 }; } }));
+		const cancelled = m.watch.judge(judgeInput(m, T0 + MIN + 1, { kind: "cancel", live: (live) => { stopped(live); live.children = { active: 0, models: [], at: T0 }; live.lifecycle = { quiet: true, at: T0 }; } }));
 		deepStrictEqual([cancelled.state, cancelled.reason, cancelled.note], ["cancelled", "cancel_stopped", say({ en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" })]);
 		strictEqual(note(m, T0 + 1, { delivery: "unknown", live: stopped }), say({ en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" }));
 		strictEqual(note(m, T0 + 11 * MIN, { delivery: "unknown", live: stopped }), say({ en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" }));

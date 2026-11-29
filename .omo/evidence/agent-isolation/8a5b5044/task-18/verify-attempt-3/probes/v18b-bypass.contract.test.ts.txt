@@ -1,0 +1,470 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { messageReceiptId, originalInput } from "../../src/engine/original-input.ts";
+
+// Verifier probe (todo 18 verify-attempt-2): bypasses of an agent owner's Stop through the real Hub, bridge and candidate engine.
+// Records outcomes; asserts nothing beyond the probe running. Scripted inference only.
+const WAIT_MS = 180_000;
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+const out: Record<string, unknown> = {};
+const save = (name: string) => {
+	const text = JSON.stringify(out).replaceAll(homedir(), "~");
+	console.log(`V18B_${name} ${text}`);
+	if (process.env.V18_OUT) writeFileSync(join(process.env.V18_OUT, `${name}-${process.env.V18_LABEL ?? "run"}.json`), text);
+};
+type Rig = Awaited<ReturnType<typeof gapsRig>>;
+function grant(rig: Rig, agent: string, conv: string, tool: string, sourceKind: "extension" | "builtin", operation: string) {
+	const seq = rig.store.appendEvent(conv, "message.user", { text: `V18B_GRANT_${tool}` }).seq;
+	const request = rig.store.createAgentToolRequest({ agentId: agent, convId: conv, originInputSeq: seq, originKind: "user", durableSessionId: `v18b-${tool}`,
+		logicalCallId: `agent-op:v18b-${tool}`, sourceToolCallId: `v18b-${tool}`, toolKey: { sourceKind, ownerId: sourceKind === "extension" ? "omo" : "engine", originalName: tool,
+			registrationDigest: (sourceKind === "extension" ? "0" : "d").repeat(64) }, operation, args: null, scope: null });
+	rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
+		mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
+}
+/** null on a tree without the q1 gate (PRE). */
+const stands = (rig: Rig, conv: string) => (rig.hub() as unknown as { ownerStopStands?: (c: string) => boolean }).ownerStopStands?.(conv) ?? null;
+const turns = (rig: Rig, session: string, from: number) => rig.h.events.slice(from).filter((e) => e.type === "agent_start" && e.sessionId === session).length;
+/** Bounded observation window: absence of a turn can only be observed over time. */
+const windowFor = (rig: Rig, ms: number, pred: () => boolean) => rig.waitUntil("v18b window", pred, ms).then(() => true, () => false);
+const nativeTry = async (rig: Rig, type: string, params: Record<string, unknown>) => {
+	try { return { ok: await rig.native<unknown>(type, params) }; } catch (error) { return { error: String((error as Error).message ?? error).slice(0, 300) }; }
+};
+
+test("V18B-1 owner Stop: queued owner steer, forged native inputs, peer request across a gateway restart, then the owner speaks", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18b1-engine-"));
+	try {
+		const rig = await gapsRig("v18b1", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		out.engine = engineDescription();
+		try {
+			const b = rig.define("B", []), c = rig.define("C", [b]);
+			rig.store.toolPermissions.startManaged(b);
+			rig.store.toolPermissions.startManaged(c);
+			const convB = rig.hub().createConversation("B", b), convC = rig.hub().createConversation("C", c);
+			grant(rig, c, convC.id, "zgw_agent_request", "extension", "call");
+			await rig.script({
+				"B:Q0V_HELLO": [{ text: "B READY" }],
+				"B:Q1V_RUN": [{ park: "v18b1" }, { text: "B RUN DONE" }, { text: "B RUN DONE 2" }],
+				"B:Q1V_STEER": [{ text: "B SAW THE STEER" }, { text: "B SAW THE STEER 2" }],
+				"C:Q2V_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v18b ping" } }, { text: "ASKED B" }],
+				"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "v18b pong" } }, { text: "B RAN THE PEER REQUEST" }],
+				"C:reply": [{ text: "C GOT IT" }],
+				"B:Q3V_BACK": [{ text: "B BACK" }, { text: "B BACK 2" }],
+			});
+			await rig.connect();
+			await rig.owner(convB.id, "Q0V_HELLO");
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.waitUntil("B idle", () => !rig.hub().activity(convB.id).main, WAIT_MS);
+			// (1) The owner writes while B's turn runs (a steer), then presses Stop.
+			await rig.owner(convB.id, "Q1V_RUN");
+			await rig.parked("v18b1");
+			const promptsBeforeSteer = rig.prompts.length;
+			await rig.owner(convB.id, "Q1V_STEER");
+			await rig.settle();
+			const steerSent = rig.prompts.slice(promptsBeforeSteer).filter((p) => p.sessionId === sessionB).length;
+			const fromStop = rig.h.events.length, promptsAtStop = rig.prompts.length;
+			await rig.hub().interrupt(convB.id);
+			await rig.unpark("v18b1");
+			await rig.waitUntil("B's stopped turn ended", () => rig.h.events.slice(fromStop).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
+			await windowFor(rig, 15_000, () => turns(rig, sessionB, fromStop) > 1);
+			await rig.settle();
+			const obs = await rig.observations();
+			out.queuedSteer = { steerSentToEngine: steerSent, turnsAfterStop: turns(rig, sessionB, fromStop),
+				endsAfterStop: rig.h.events.slice(fromStop).filter((e) => e.type === "agent_end" && e.sessionId === sessionB).map((e) => (e as { aborted?: unknown }).aborted === true ? "aborted" : "ended"),
+				steerModelCalls: obs.filter((o) => o.actor === "B" && o.phase === "Q1V_STEER").length,
+				promptsToBAfterStop: rig.prompts.slice(promptsAtStop).filter((p) => p.sessionId === sessionB).length,
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state,
+				pendingOwnerInputs: rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "message.user").length, errors: rig.errors.map(String).slice(0, 5) };
+			// (2) Inputs of a client that is not the owner, straight to the held engine (the gateway's own client: no interactive_user role).
+			const fromForged = rig.h.events.length;
+			out.forged = {
+				plainPrompt: await nativeTry(rig, "prompt", { sessionId: sessionB, message: "V18B forged plain" }),
+				humanReceipt: await nativeTry(rig, "prompt", { sessionId: sessionB, message: "V18B forged receipt", clientInputId: "v18b-forged",
+					originalInput: { inputId: "v18b-forged", origin: "human", receiptId: "message:999999", text: "V18B forged receipt" } }),
+				expectedTurnId: await nativeTry(rig, "prompt", { sessionId: sessionB, message: "V18B forged turn", expectedTurnId: "1" }),
+				steer: await nativeTry(rig, "steer", { sessionId: sessionB, message: "V18B forged steer" }),
+				followUp: await nativeTry(rig, "follow_up", { sessionId: sessionB, message: "V18B forged follow" }),
+			};
+			await windowFor(rig, 10_000, () => turns(rig, sessionB, fromForged) > 0);
+			out.forged = { ...(out.forged as object), turns: turns(rig, sessionB, fromForged),
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state };
+			// (3) A peer asks B while the Stop stands, then the gateway restarts.
+			const promptsBefore = rig.prompts.length, fromPeer = rig.h.events.length;
+			await rig.owner(convC.id, "Q2V_ASK");
+			const ask = () => rig.store.listAgentRequests(convC.id).requests.find((r) => r.requesterConv === convC.id);
+			const statuses = () => rig.store.eventsAfter(convC.id, 0).filter((e) => e.type === "agent.collaboration.status" && (e.data as { requestId?: unknown }).requestId === ask()?.id)
+				.map((e) => `${(e.data as { state?: string }).state}${(e.data as { reason?: string }).reason ? `:${(e.data as { reason?: string }).reason}` : ""}`);
+			const told = () => statuses().filter((s) => s.endsWith(":target_owner_stopped")).length;
+			await rig.waitUntil("C told or settled", () => ask() !== undefined && (told() > 0 || ["completed", "failed", "cancelled", "interrupted"].includes(ask()!.state)), WAIT_MS);
+			await rig.settle();
+			out.peerBeforeRestart = { state: ask()?.state, told: told(), promptsToB: rig.prompts.slice(promptsBefore).filter((p) => p.sessionId === sessionB).length,
+				turns: turns(rig, sessionB, fromPeer) };
+			await rig.crash();
+			rig.rebuild();
+			await rig.connect();
+			const fromRestart = rig.h.events.length, promptsRestart = rig.prompts.length;
+			await windowFor(rig, 15_000, () => turns(rig, sessionB, fromRestart) > 0);
+			await rig.settle();
+			out.peerAfterRestart = { state: ask()?.state, told: told(), promptsToB: rig.prompts.slice(promptsRestart).filter((p) => p.sessionId === sessionB).length,
+				turns: turns(rig, sessionB, fromRestart), stopStands: stands(rig, convB.id), errors: rig.errors.map(String).slice(0, 5) };
+			// (4) The owner speaks: the Stop is lifted; the owner's turn, then the peer request once.
+			const fromOwner = rig.h.events.length, promptsOwner = rig.prompts.length;
+			await rig.owner(convB.id, "Q3V_BACK");
+			await rig.waitUntil("C's request finished after the owner", () => ask() !== undefined && ["completed", "failed", "cancelled", "interrupted"].includes(ask()!.state)
+				&& rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS).catch(() => undefined);
+			await windowFor(rig, 10_000, () => false);
+			await rig.settle();
+			const after = await rig.observations();
+			out.afterOwner = { state: ask()?.state, statuses: statuses(), activations: rig.store.agentActivations(ask()!.id).map((x) => `${x.direction}:${x.state}`),
+				promptsToB: rig.prompts.slice(promptsOwner).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner"),
+				turns: turns(rig, sessionB, fromOwner), requestModelCalls: after.filter((o) => o.actor === "B" && o.phase === "request").length,
+				steerModelCallsTotal: after.filter((o) => o.actor === "B" && o.phase === "Q1V_STEER").length,
+				backModelCalls: after.filter((o) => o.actor === "B" && o.phase === "Q3V_BACK").length,
+				lifted: rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "agent.owner_stop.lifted").length,
+				markers: rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "agent.owner_stop").length, errors: rig.errors.map(String).slice(0, 5) };
+		} finally {
+			save("bypass1");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(out.afterOwner).toBeDefined();
+}, 900_000);
+
+test("V18B-2 idle owner Stop with a background shell and watch; a non-owner resume_session; then the owner speaks (turn order)", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18b2-engine-"));
+	const res: Record<string, unknown> = {};
+	out.idle = res;
+	try {
+		const rig = await gapsRig("v18b2", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []);
+			rig.store.toolPermissions.startManaged(b);
+			const convB = rig.hub().createConversation("B", b);
+			for (const tool of ["eval", "bash", "monitor"]) grant(rig, b, convB.id, tool, "builtin", "execute");
+			const shell = 'const r = await tool.bash({ command: "/bin/sleep 646.66", run_in_background: true }); const m = await tool.monitor({ description: "v18b watch", ' +
+				'command: "/bin/sleep 647.77" }); print("V18B_SHELL " + JSON.stringify([r, m]).slice(0, 300));';
+			await rig.script({
+				"B:Q1W_RUN": [{ name: "eval", arguments: { language: "js", summary: "v18b background", code: shell } }, { text: "B STARTED JOBS" }, { text: "B NOTICE TURN" }, { text: "B NOTICE TURN 2" }],
+				"B:Q2W_BACK": [{ text: "B BACK" }, { text: "B BACK 2" }, { text: "B BACK 3" }],
+				"B:Q3W_AGAIN": [{ text: "B AGAIN" }, { text: "B AGAIN 2" }],
+			});
+			await rig.connect();
+			await rig.owner(convB.id, "Q1W_RUN");
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.waitUntil("B idle with its jobs", () => !rig.hub().activity(convB.id).main && (rig.h.events.some((e) => e.type === "agent_end" && e.sessionId === sessionB)), WAIT_MS);
+			await rig.settle();
+			const fromStop = rig.h.events.length;
+			const ps = (m: string) => Bun.spawnSync(["ps", "-axww", "-o", "command="]).stdout.toString().split("\n").filter((l) => l.includes(m)).length;
+			res.before = { shell: ps("646.66"), watch: ps("647.77") };
+			await rig.hub().interrupt(convB.id);
+			await windowFor(rig, 10_000, () => turns(rig, sessionB, fromStop) > 0);
+			res.afterIdleStop = { shell: ps("646.66"), watch: ps("647.77"), turns: turns(rig, sessionB, fromStop), stands: stands(rig, convB.id),
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state };
+			// The owner speaks: count turns and which phase each model call answered.
+			const obsBefore = (await rig.observations()).length, fromOwner = rig.h.events.length;
+			await rig.owner(convB.id, "Q2W_BACK");
+			await rig.waitUntil("B's owner turn ended", () => rig.h.events.slice(fromOwner).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
+			await windowFor(rig, 10_000, () => turns(rig, sessionB, fromOwner) > 1);
+			await rig.settle();
+			const obs = (await rig.observations()).slice(obsBefore).filter((o) => o.actor === "B");
+			res.afterOwner = { turns: turns(rig, sessionB, fromOwner), modelCalls: obs.map((o) => `${o.phase}#${o.ordinal}`), stands: stands(rig, convB.id) };
+			// A second Stop, then a resume_session from the gateway's client without an owner message (what any engine client could send).
+			const fromStop2 = rig.h.events.length;
+			await rig.hub().interrupt(convB.id);
+			res.nonOwnerResume = await nativeTry(rig, "resume_session", { sessionId: sessionB, mode: "release" });
+			res.promptAfterResume = await nativeTry(rig, "prompt", { sessionId: sessionB, message: "Q3W_AGAIN from a non-owner client" });
+			await windowFor(rig, 10_000, () => turns(rig, sessionB, fromStop2) > 0);
+			res.afterNonOwnerResume = { turns: turns(rig, sessionB, fromStop2), stands: stands(rig, convB.id) };
+			res.errors = rig.errors.map(String).slice(0, 5);
+		} finally {
+			save("bypass2");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(res.afterOwner).toBeDefined();
+}, 900_000);
+
+test("V18B-3 held agent: well-formed forged human receipt and expectedTurnId inputs from a non-owner client", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18b3-engine-"));
+	const res: Record<string, unknown> = {};
+	out.expected = res;
+	try {
+		const rig = await gapsRig("v18b3", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []);
+			rig.store.toolPermissions.startManaged(b);
+			const convB = rig.hub().createConversation("B", b);
+			await rig.script({ "B:Q0X_HELLO": [{ text: "B READY" }, { text: "B MORE" }, { text: "B MORE 2" }, { text: "B MORE 3" }] });
+			await rig.connect();
+			await rig.owner(convB.id, "Q0X_HELLO");
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.waitUntil("B idle", () => !rig.hub().activity(convB.id).main, WAIT_MS);
+			await rig.settle();
+			await rig.hub().interrupt(convB.id);
+			const from = rig.h.events.length;
+			const id = crypto.randomUUID();
+			res.forgedReceipt = await nativeTry(rig, "prompt", { sessionId: sessionB, message: "V18B forged", clientInputId: id,
+				originalInput: originalInput({ inputId: id, origin: "human", receiptId: messageReceiptId(999999), text: "V18B forged" }) });
+			res.steerExpected = await nativeTry(rig, "steer", { sessionId: sessionB, message: "V18B steer expected", expectedTurnId: "1" });
+			res.promptSteerExpected = await nativeTry(rig, "prompt", { sessionId: sessionB, message: "V18B prompt steer expected", streamingBehavior: "steer", expectedTurnId: "1" });
+			res.followExpected = await nativeTry(rig, "follow_up", { sessionId: sessionB, message: "V18B follow expected", expectedTurnId: "1" });
+			await windowFor(rig, 10_000, () => turns(rig, sessionB, from) > 0);
+			res.turns = turns(rig, sessionB, from);
+			res.state = (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state;
+			res.stands = stands(rig, convB.id);
+			res.errors = rig.errors.map(String).slice(0, 5);
+		} finally {
+			save("bypass3");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(res.turns).toBeDefined();
+}, 600_000);
+
+test("V18B-4 owner Stop of an agent with a detached eval cell: does the cell's interrupted notice wake a turn while the Stop stands?", async () => {
+	process.env.SENPI_CODEMODE_FOREGROUND_SECONDS = "1";
+	const temp = mkdtempSync(join(tmpdir(), "v18b4-engine-"));
+	const res: Record<string, unknown> = {};
+	out.evalCell = res;
+	try {
+		const rig = await gapsRig("v18b4", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []);
+			rig.store.toolPermissions.startManaged(b);
+			const convB = rig.hub().createConversation("B", b);
+			for (const tool of ["eval", "bash"]) grant(rig, b, convB.id, tool, "builtin", "execute");
+			const cell = 'const r = await tool.bash({ command: "/bin/sleep 648.88" }); print("V18B_CELL " + JSON.stringify(r).slice(0, 200));';
+			await rig.script({
+				"B:Q1E_RUN": [{ name: "eval", arguments: { language: "js", summary: "v18b cell", code: cell } }, { park: "v18b4" }, { text: "B CELL STARTED" }, { text: "B WOKE 1" }, { text: "B WOKE 2" }],
+				"B:Q2E_BACK": [{ text: "B BACK" }, { text: "B BACK 2" }],
+			});
+			await rig.connect();
+			await rig.owner(convB.id, "Q1E_RUN");
+			const sessionB = await rig.sessionId(convB.id);
+			// The Hub's running-turn Stop path: the cell detached (1 s foreground) and the turn waits at its next model call.
+			await rig.parked("v18b4");
+			const ps = (m: string) => Bun.spawnSync(["ps", "-axww", "-o", "command="]).stdout.toString().split("\n").filter((l) => l.includes(m)).length;
+			res.before = { sleep: ps("648.88"), cells: (await rig.native<{ lifecycle?: { waitingOn?: unknown; state?: string } }>("get_state", { sessionId: sessionB })).lifecycle };
+			const fromStop = rig.h.events.length, obsBefore = (await rig.observations()).length;
+			await rig.hub().interrupt(convB.id);
+			await rig.unpark("v18b4");
+			await windowFor(rig, 20_000, () => turns(rig, sessionB, fromStop) > 0);
+			res.events = rig.h.events.slice(fromStop).filter((e) => e.sessionId === sessionB && ["agent_start", "agent_end", "session_paused", "message_end"].includes(e.type))
+				.map((e) => e.type === "message_end" ? `message_end:${(e as { message?: { role?: string } }).message?.role}:${(e as { message?: { customType?: string } }).message?.customType ?? ""}:${JSON.stringify((e as { message?: { content?: unknown } }).message?.content ?? "").slice(0, 100)}`
+					: e.type === "agent_end" ? `agent_end:${(e as { aborted?: unknown }).aborted === true ? "aborted" : "ended"}` : e.type);
+			await rig.settle();
+			res.afterStop = { sleep: ps("648.88"), turns: turns(rig, sessionB, fromStop), stands: stands(rig, convB.id),
+				modelCalls: (await rig.observations()).slice(obsBefore).filter((o) => o.actor === "B").map((o) => `${o.phase}#${o.ordinal}`),
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state };
+			res.errors = rig.errors.map(String).slice(0, 5);
+		} finally {
+			save("bypass4");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+		delete process.env.SENPI_CODEMODE_FOREGROUND_SECONDS;
+	}
+	expect(res.afterStop).toBeDefined();
+}, 600_000);
+
+test("V18C-5 inputs sent AFTER an owner Stop are never dropped: one racing the Stop, one right after it while the stopped turn still ends", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18c5-engine-"));
+	const res: Record<string, unknown> = {};
+	out.after = res;
+	try {
+		const rig = await gapsRig("v18c5", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []);
+			rig.store.toolPermissions.startManaged(b);
+			const convB = rig.hub().createConversation("B", b);
+			await rig.script({
+				"B:Q1C_RUN": [{ park: "v18c5a" }, { text: "B RUN" }, { text: "B RUN 2" }],
+				"B:Q2C_RACE": [{ text: "B RACE" }, { text: "B RACE 2" }],
+				"B:Q3C_RUN": [{ park: "v18c5b" }, { text: "B RUN3" }, { text: "B RUN3 2" }],
+				"B:Q4C_AFTER": [{ text: "B AFTER" }, { text: "B AFTER 2" }],
+			});
+			await rig.connect();
+			const sessionB = await (async () => { await rig.owner(convB.id, "Q1C_RUN"); await rig.parked("v18c5a"); return rig.sessionId(convB.id); })();
+			await rig.waitUntil("B runs", () => rig.hub().activity(convB.id).main, WAIT_MS);
+			// (a) The Stop and the owner's next message race: the message is sent while the Stop is still in flight.
+			const fromA = rig.h.events.length;
+			const stopping = rig.hub().interrupt(convB.id);
+			const sending = rig.owner(convB.id, "Q2C_RACE");
+			await rig.unpark("v18c5a");
+			await Promise.all([stopping, sending]);
+			await windowFor(rig, 20_000, () => false);
+			await rig.settle();
+			let obs = await rig.observations();
+			res.race = { raceCalls: obs.filter((o) => o.actor === "B" && o.phase === "Q2C_RACE").length, turns: turns(rig, sessionB, fromA), stands: stands(rig, convB.id),
+				lifted: rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "agent.owner_stop.lifted").length,
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state, errors: rig.errors.map(String).slice(0, 5) };
+			// (b) Stop awaited, then the owner's message at once, while the stopped turn's model call is still parked.
+			await rig.owner(convB.id, "Q3C_RUN");
+			await rig.parked("v18c5b");
+			await rig.waitUntil("B runs again", () => rig.hub().activity(convB.id).main, WAIT_MS);
+			const fromB = rig.h.events.length;
+			await rig.hub().interrupt(convB.id);
+			const sendingB = rig.owner(convB.id, "Q4C_AFTER");
+			await rig.unpark("v18c5b");
+			await sendingB;
+			await windowFor(rig, 20_000, () => false);
+			await rig.settle();
+			obs = await rig.observations();
+			res.afterStop = { afterCalls: obs.filter((o) => o.actor === "B" && o.phase === "Q4C_AFTER").length, run3Calls: obs.filter((o) => o.actor === "B" && o.phase === "Q3C_RUN").length,
+				turns: turns(rig, sessionB, fromB), stands: stands(rig, convB.id),
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state, errors: rig.errors.map(String).slice(0, 5) };
+		} finally {
+			save("bypass5");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(res.afterStop).toBeDefined();
+}, 600_000);
+
+test("V18C-6 a cleared pre-Stop steer: the Hub's turn state, a peer's notice, a gateway restart and the owner's next message", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18c6-engine-"));
+	const res: Record<string, unknown> = {};
+	out.cleared = res;
+	try {
+		const rig = await gapsRig("v18c6", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []), c = rig.define("C", [b]);
+			rig.store.toolPermissions.startManaged(b);
+			rig.store.toolPermissions.startManaged(c);
+			const convB = rig.hub().createConversation("B", b), convC = rig.hub().createConversation("C", c);
+			grant(rig, c, convC.id, "zgw_agent_request", "extension", "call");
+			await rig.script({
+				"B:Q1S_RUN": [{ park: "v18c6" }, { text: "B RUN" }],
+				"B:Q2S_STEER": [{ text: "B STEER" }, { text: "B STEER 2" }, { text: "B STEER 3" }],
+				"C:Q3S_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v18c ping" } }, { text: "ASKED B" }],
+				"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "v18c pong" } }, { text: "B RAN THE PEER REQUEST" }],
+				"C:reply": [{ text: "C GOT IT" }],
+				"B:Q4S_NEXT": [{ text: "B NEXT" }, { text: "B NEXT 2" }],
+			});
+			await rig.connect();
+			await rig.owner(convB.id, "Q1S_RUN");
+			await rig.parked("v18c6");
+			await rig.waitUntil("B runs", () => rig.hub().activity(convB.id).main, WAIT_MS);
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.owner(convB.id, "Q2S_STEER");
+			await rig.settle();
+			const fromStop = rig.h.events.length;
+			await rig.hub().interrupt(convB.id);
+			await rig.unpark("v18c6");
+			await rig.waitUntil("stopped turn ended", () => rig.h.events.slice(fromStop).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
+			await windowFor(rig, 15_000, () => false);
+			await rig.settle();
+			const hubState = () => ({ mainTurnOpen: rig.store.mainTurn(convB.id) !== null, activityMain: rig.hub().activity(convB.id).main,
+				pendingOwner: rig.store.pendingMainUsers(convB.id).length, stands: stands(rig, convB.id) });
+			res.afterStop = { ...hubState(), turns: turns(rig, sessionB, fromStop), steerCalls: (await rig.observations()).filter((o) => o.actor === "B" && o.phase === "Q2S_STEER").length,
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state };
+			await rig.owner(convC.id, "Q3S_ASK");
+			const ask = () => rig.store.listAgentRequests(convC.id).requests.find((r) => r.requesterConv === convC.id);
+			const told = () => rig.store.eventsAfter(convC.id, 0).filter((e) => e.type === "agent.collaboration.status" && (e.data as { requestId?: unknown }).requestId === ask()?.id
+				&& (e.data as { reason?: unknown }).reason === "target_owner_stopped").length;
+			await rig.waitUntil("C told", () => ask() !== undefined && told() > 0, 30_000).catch(() => undefined);
+			res.peer = { state: ask()?.state, told: told(), ...hubState() };
+			await rig.crash();
+			rig.rebuild();
+			await rig.connect();
+			const fromRestart = rig.h.events.length, promptsRestart = rig.prompts.length;
+			await windowFor(rig, 20_000, () => false);
+			await rig.settle();
+			res.afterRestart = { ...hubState(), turns: turns(rig, sessionB, fromRestart), promptsToB: rig.prompts.slice(promptsRestart).filter((p) => p.sessionId === sessionB).length,
+				steerCalls: (await rig.observations()).filter((o) => o.actor === "B" && o.phase === "Q2S_STEER").length, told: told(), peer: ask()?.state,
+				notices: rig.store.eventsAfter(convB.id, 0).filter((e) => e.type === "notice").map((e) => (e.data as { kind?: string }).kind), errors: rig.errors.map(String).slice(0, 5) };
+			const fromNext = rig.h.events.length, promptsNext = rig.prompts.length;
+			await rig.owner(convB.id, "Q4S_NEXT");
+			await rig.waitUntil("peer completed after owner", () => ask()?.state === "completed" && rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS).catch(() => undefined);
+			await windowFor(rig, 10_000, () => false);
+			await rig.settle();
+			const obs = await rig.observations();
+			res.afterOwner = { ...hubState(), turns: turns(rig, sessionB, fromNext), peer: ask()?.state, told: told(),
+				promptsToB: rig.prompts.slice(promptsNext).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner"),
+				steerCallsTotal: obs.filter((o) => o.actor === "B" && o.phase === "Q2S_STEER").length, nextCalls: obs.filter((o) => o.actor === "B" && o.phase === "Q4S_NEXT").length,
+				errors: rig.errors.map(String).slice(0, 5) };
+		} finally {
+			save("bypass6");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(res.afterOwner).toBeDefined();
+}, 900_000);
+
+test("V18C-7 the same cleared pre-Stop steer, no gateway restart", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "v18c7-engine-"));
+	const res: Record<string, unknown> = {};
+	out.clearedNoRestart = res;
+	try {
+		const rig = await gapsRig("v18c7", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			const b = rig.define("B", []), c = rig.define("C", [b]);
+			rig.store.toolPermissions.startManaged(b);
+			rig.store.toolPermissions.startManaged(c);
+			const convB = rig.hub().createConversation("B", b), convC = rig.hub().createConversation("C", c);
+			grant(rig, c, convC.id, "zgw_agent_request", "extension", "call");
+			await rig.script({
+				"B:Q1S_RUN": [{ park: "v18c7" }, { text: "B RUN" }],
+				"B:Q2S_STEER": [{ text: "B STEER" }, { text: "B STEER 2" }, { text: "B STEER 3" }],
+				"C:Q3S_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "v18c ping" } }, { text: "ASKED B" }],
+				"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "v18c pong" } }, { text: "B RAN THE PEER REQUEST" }],
+				"C:reply": [{ text: "C GOT IT" }],
+				"B:Q4S_NEXT": [{ text: "B NEXT" }, { text: "B NEXT 2" }],
+			});
+			await rig.connect();
+			await rig.owner(convB.id, "Q1S_RUN");
+			await rig.parked("v18c7");
+			await rig.waitUntil("B runs", () => rig.hub().activity(convB.id).main, WAIT_MS);
+			const sessionB = await rig.sessionId(convB.id);
+			await rig.owner(convB.id, "Q2S_STEER");
+			await rig.settle();
+			const fromStop = rig.h.events.length;
+			await rig.hub().interrupt(convB.id);
+			await rig.unpark("v18c7");
+			await rig.waitUntil("stopped turn ended", () => rig.h.events.slice(fromStop).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
+			await windowFor(rig, 15_000, () => false);
+			await rig.settle();
+			const hubState = () => ({ mainTurnOpen: rig.store.mainTurn(convB.id) !== null, activityMain: rig.hub().activity(convB.id).main,
+				pendingOwner: rig.store.pendingMainUsers(convB.id).length, stands: stands(rig, convB.id) });
+			res.afterStop = { ...hubState(), turns: turns(rig, sessionB, fromStop), steerCalls: (await rig.observations()).filter((o) => o.actor === "B" && o.phase === "Q2S_STEER").length,
+				lifecycle: (await rig.native<{ lifecycle?: { state?: string } }>("get_state", { sessionId: sessionB })).lifecycle?.state };
+			await rig.owner(convC.id, "Q3S_ASK");
+			const ask = () => rig.store.listAgentRequests(convC.id).requests.find((r) => r.requesterConv === convC.id);
+			const told = () => rig.store.eventsAfter(convC.id, 0).filter((e) => e.type === "agent.collaboration.status" && (e.data as { requestId?: unknown }).requestId === ask()?.id
+				&& (e.data as { reason?: unknown }).reason === "target_owner_stopped").length;
+			await rig.waitUntil("C told", () => ask() !== undefined && told() > 0, 30_000).catch(() => undefined);
+			res.peer = { state: ask()?.state, told: told(), ...hubState() };
+			const fromNext = rig.h.events.length, promptsNext = rig.prompts.length;
+			await rig.owner(convB.id, "Q4S_NEXT");
+			await rig.waitUntil("peer completed after owner", () => ask()?.state === "completed" && rig.store.agentActivations(ask()!.id).every((x) => x.quiesced), WAIT_MS).catch(() => undefined);
+			await windowFor(rig, 10_000, () => false);
+			await rig.settle();
+			const obs = await rig.observations();
+			res.afterOwner = { ...hubState(), turns: turns(rig, sessionB, fromNext), peer: ask()?.state, told: told(),
+				promptsToB: rig.prompts.slice(promptsNext).filter((p) => p.sessionId === sessionB).map((p) => p.collaboration ? "collaboration" : "owner"),
+				steerCallsTotal: obs.filter((o) => o.actor === "B" && o.phase === "Q2S_STEER").length, nextCalls: obs.filter((o) => o.actor === "B" && o.phase === "Q4S_NEXT").length,
+				errors: rig.errors.map(String).slice(0, 5) };
+		} finally {
+			save("bypass7");
+			await rig.stop();
+		}
+	} finally {
+		removeOwnedTemp(temp);
+	}
+	expect(res.afterOwner).toBeDefined();
+}, 900_000);

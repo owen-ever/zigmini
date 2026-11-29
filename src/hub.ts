@@ -42,6 +42,8 @@ import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { ownedStopReceipt } from "./work-watch.ts";
+import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -267,6 +269,10 @@ const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
 /** The engine capability of the managed session boundary: creation-time pending-deny, binding-fenced install and activate (agent isolation todo 2). */
 const AGENT_AUTHORITY_CAPABILITY = "agent_tool_authority_binding";
 /** ensureSession/prompt refusals that mean "the session is not ready now", not a dispatch failure. */
+/** Operator decision q1 (todo 18): an agent's owner Stop marker, its lift, and the reason a waiting requester is told. */
+const OWNER_STOP = "agent.owner_stop";
+const OWNER_STOP_LIFTED = "agent.owner_stop.lifted";
+const OWNER_STOPPED_REASON = "target_owner_stopped";
 const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
 const COMPACTION_REQUIRED_MESSAGE: Text = {
 	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
@@ -408,6 +414,8 @@ interface ConvRuntime {
 	rotating: boolean;
 	admitting: number;
 	promptAdmissions: Set<() => void>;
+	/** Agent isolation todo 18 (verifier F2): prompt admissions an owner Stop arrived during; each is stopped once its prompt was accepted. */
+	stopAdmissions: Set<() => void>;
 	clientInputIdentity: boolean;
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
@@ -799,13 +807,15 @@ export class Hub {
 
 	/**
 	 * Cooperative interrupt for executions whose request is cancel_requested, sent only while that exact activation is still
-	 * the conversation's current binding and run. An owner turn or a later activation is never aborted.
+	 * the conversation's current binding and run. An owner turn or a later activation is never aborted. `stoppedConv` is a conversation
+	 * whose whole session the caller stops itself (an owner's Stop of an agent), so its run gets no second stop.
 	 */
-	async interruptCancelledCollaboration(): Promise<void> {
+	async interruptCancelledCollaboration(stoppedConv?: string): Promise<void> {
 		for (const { conv, activationId } of this.store.cancelRequestedExecutions()) {
+			if (conv === stoppedConv) continue;
 			const rt = this.rt(conv), sessionId = rt.sessionId;
-			if (!sessionId || !rt.running || this.omoStatus !== "ready" || this.store.agentBinding(conv)?.activationId !== activationId) continue;
-			await this.requireOmo().command("abort", { sessionId });
+			if (!sessionId || (!rt.running && this.store.mainTurn(conv) === null) || this.omoStatus !== "ready" || this.store.agentBinding(conv)?.activationId !== activationId) continue;
+			await this.stopSession(conv, sessionId, "run");
 		}
 	}
 
@@ -859,6 +869,11 @@ export class Hub {
 		const first = this.store.nextAgentInput(convId);
 		const firstRead = this.store.nextArtifactReadInput(convId);
 		if (!first && !firstRead) return Promise.resolve();
+		// Operator decision q1: while the owner's Stop stands every peer and artifact-read input stays queued; the owner's next message lifts it.
+		if (this.ownerStopStands(convId)) {
+			this.noticeOwnerStopped(convId);
+			return Promise.resolve();
+		}
 		const generation = this.generation, run = rt.run;
 		const flight = (async () => {
 			const conv = this.store.getConversation(convId);
@@ -2859,6 +2874,7 @@ export class Hub {
 		let nativeCommand = false;
 		let sessionId: string | null = null;
 		const releaseAdmission = () => {
+			rt.stopAdmissions.delete(releaseAdmission);
 			if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;
 		};
 		rt.promptAdmissions.add(releaseAdmission);
@@ -2952,9 +2968,16 @@ export class Hub {
 					}
 				} else this.collaboration?.retire(convId);
 			}
+			// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
+			// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
+			if (!authored && originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
 			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
 			const receipt = await sent;
+			// Verifier F2: the owner pressed Stop while this prompt was on its way; the turn it started is stopped now that it exists.
+			if (rt.stopAdmissions.delete(releaseAdmission) && sessionId !== null && rt.sessionId === sessionId && receipt?.disposition !== "handled") {
+				await this.stopSession(convId, sessionId, "owner");
+			}
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
 				if (collaboration) {
@@ -3037,7 +3060,19 @@ export class Hub {
 	async interrupt(convId: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
-		if (!rt.sessionId || !rt.running) return;
+		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
+		// prompt still on its way starts one; both are stopped, never skipped as idle.
+		const inFlight = [...rt.promptAdmissions];
+		// Operator decision q1 (one Stop state): an agent's Stop stands until the owner's next message. The durable marker names the
+		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
+		const agent = Boolean(this.store.getConversation(convId)?.agentId);
+		if (agent) this.store.appendEvent(convId, OWNER_STOP, { owner_input_revision: this.store.lastSeq(convId, "message.user") });
+		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
+			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
+			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+			return;
+		}
+		for (const admission of inFlight) rt.stopAdmissions.add(admission);
 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
 		// so the aborted run settles once on the cancel path and the requester gets one result-less final reply.
 		const activationId = this.store.agentBinding(convId)?.activationId ?? null;
@@ -3048,10 +3083,88 @@ export class Hub {
 		const cancelled = executing ? this.store.cancelStoppedAgentExecution(convId, activationId, "owner_stopped") : null;
 		if (cancelled) {
 			this.wakeCollaborationReplies();
-			// Aborts this run and any running execution of a child cancelled with it.
-			await this.interruptCancelledCollaboration();
-		} else await this.requireOmo().command("abort", { sessionId: rt.sessionId });
+			// An agent's session Stop ends this run first and then everything the session owns, in one command; every other running
+			// execution of a child cancelled with it is stopped on its own session. Main's run is aborted on the cancel path.
+			await this.interruptCancelledCollaboration(agent ? convId : undefined);
+			if (agent) await this.stopSession(convId, rt.sessionId, "owner");
+		} else await this.stopSession(convId, rt.sessionId, "owner");
 		this.dialogs.cancelScope(this.conversationScope(convId), say(HUB_TEXT.userStopped));
+	}
+
+	/**
+	 * Agent isolation todo 18 (verifier F-STRAND): the engine's session Stop cancels every input queued before it and names their client
+	 * ids (`cancelledInputs`). Exactly those main inputs are settled as handled (cancelled as unstarted effects), so the turn that carried
+	 * them closes instead of waiting on an input that will never run; the conversation's queue is then dispatched once, so the Stop
+	 * marker's notice and the owner-first order apply as for any other Stop.
+	 */
+	private settleCancelledInputs(convId: string, answer: unknown): void {
+		const ids = typeof answer === "object" && answer !== null && "cancelledInputs" in answer && Array.isArray(answer.cancelledInputs)
+			? new Set(answer.cancelledInputs.filter((id): id is string => typeof id === "string")) : new Set<string>();
+		if (ids.size === 0) return;
+		for (const input of this.store.mainTurn(convId)?.inputs ?? []) {
+			const inputId = (input.data as MainInput).input_id;
+			if (typeof inputId === "string" && ids.has(inputId) && !this.store.mainInputConsumed(input)) {
+				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "cancelled_by_stop" });
+			}
+		}
+		void this.dispatchCollaboration(convId);
+	}
+
+	/** Operator decision q1: the latest owner Stop of an agent conversation, the owner message it names, and whether it was lifted. */
+	private ownerStop(convId: string): { readonly seq: number; readonly revision: number; readonly lifted: boolean } | null {
+		const seq = this.store.lastSeq(convId, OWNER_STOP);
+		if (seq === 0) return null;
+		const data: unknown = this.store.getEvent(seq)?.data;
+		const revision = typeof data === "object" && data !== null && "owner_input_revision" in data && typeof data.owner_input_revision === "number"
+			? data.owner_input_revision : 0;
+		return { seq, revision, lifted: this.store.lastSeq(convId, OWNER_STOP_LIFTED) > seq };
+	}
+
+	/** The owner's Stop stands while the owner has written nothing since it. */
+	ownerStopStands(convId: string): boolean {
+		const stop = this.ownerStop(convId);
+		return stop !== null && stop.revision === this.store.lastSeq(convId, "message.user");
+	}
+
+	/**
+	 * The owner's own next input (`reference`, written after the Stop) lifts the Stop: the engine's hold is released right before that
+	 * input is sent, once. Peer requests, artifact reads and recovery prompts (no human receipt) never come here.
+	 */
+	private async liftOwnerStop(convId: string, sessionId: string, reference: number): Promise<void> {
+		const stop = this.ownerStop(convId);
+		if (stop === null || stop.lifted || reference <= stop.revision) return;
+		await this.requireOmo().command("resume_session", { sessionId, mode: "release" });
+		this.store.appendEvent(convId, OWNER_STOP_LIFTED, { stop_seq: stop.seq, message_seq: reference });
+	}
+
+	/** Tells each requester whose queued request waits on this agent's owner Stop why, once per Stop. */
+	private noticeOwnerStopped(convId: string): void {
+		const stop = this.ownerStop(convId);
+		if (stop === null) return;
+		for (const request of this.store.listAgentRequests(convId).requests) {
+			if (request.targetConv !== convId || request.state !== "queued") continue;
+			const told = this.store.eventsAfter(request.requesterConv, stop.seq).some((e) => e.type === "agent.collaboration.status" && typeof e.data === "object" &&
+				e.data !== null && "requestId" in e.data && e.data.requestId === request.id && "reason" in e.data && e.data.reason === OWNER_STOPPED_REASON);
+			if (!told) this.emit(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision,
+				reason: OWNER_STOPPED_REASON });
+		}
+	}
+
+	/**
+	 * Agent isolation todo 18. Main keeps its turn abort. An agent session gets the engine's Stop with receipts: the owner's Stop ends
+	 * everything the session owns (`background: "session"`); a cancelled peer request ends only the run that executes it and the
+	 * background work that run started (`background: "stop"`), never another activation's. A receipt that names an execution the
+	 * engine could not stop is logged with the conversation; nothing treats the Stop as complete from the answer alone.
+	 */
+	private async stopSession(convId: string, sessionId: string, scope: "owner" | "run"): Promise<void> {
+		if (!this.store.getConversation(convId)?.agentId) {
+			await this.requireOmo().command("abort", { sessionId });
+			return;
+		}
+		const answer = await stopEngineSession(this.requireOmo(), sessionId, scope === "owner" ? "session" : "stop");
+		this.settleCancelledInputs(convId, answer);
+		const receipt = ownedStopReceipt(answer);
+		if (receipt.failed.length > 0) console.error("agent_stop_incomplete", JSON.stringify({ conv: convId, scope, failed: receipt.failed.slice(0, 8) }));
 	}
 
 	/**
@@ -4314,7 +4427,7 @@ export class Hub {
 			rt = {
 				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
-				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(),
+				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,
 			};
