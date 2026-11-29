@@ -1,12 +1,12 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
+import { seedArchiveRepo } from "../fixtures/private-strings-archive-repo.ts";
 import { hashOnlySource, legacyListSource, resolveBaselineSource, writeBaselineAtomic } from "../../src/security/baseline.ts";
 export { REPO_ALLOW_GUARDS } from "./security-scan-repo-allow.guards.ts";
 
@@ -407,14 +407,8 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	...(["duplicate", "nested-delimiter", "nested-duplicate"] as const).map((kind): Guard<Modules> => ({
 		name: `f2-fix2-git-archive-domain-${kind}`, run: ({ ps }) => withDir((dir) => {
-			const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8",
-				env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
-					GIT_AUTHOR_NAME: "Fixture", GIT_COMMITTER_NAME: "Fixture",
-					GIT_AUTHOR_EMAIL: ["fixture", "example.invalid"].join("@"), GIT_COMMITTER_EMAIL: ["fixture", "example.invalid"].join("@") } });
-			git("init", "-q", "-b", "dev");
-			writeFileSync(join(dir, "fixture.zip"), collidingArchive(kind));
-			git("add", "fixture.zip"); git("commit", "-q", "-m", "fixture");
-			const hits = ps.scanGitObjects(join(dir, ".git"), { terms: [TERM], hashes: new Set() });
+			const gitDir = seedArchiveRepo(dir, collidingArchive(kind));
+			const hits = ps.scanGitObjects(gitDir, { terms: [TERM], hashes: new Set() });
 			strictEqual(hits.length, 2);
 			strictEqual(hits[0]?.file, hits[1]?.file); // Printed locations deliberately still collide.
 			const result = ps.applyRepoAllow(hits, [{ value: TERM, scopes: ["transport", "repo"] }], { home: HOME, user: "fixture" });
@@ -446,16 +440,10 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "f2-git-archive-permissions-stay-entry-local", run: ({ ps }) => withDir((dir) => {
 		// Given: equal capture offsets in two entries, but only one exact approved token.
-		const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8",
-			env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
-				GIT_AUTHOR_NAME: "Fixture", GIT_COMMITTER_NAME: "Fixture",
-				GIT_AUTHOR_EMAIL: ["fixture", "example.invalid"].join("@"), GIT_COMMITTER_EMAIL: ["fixture", "example.invalid"].join("@") } });
-		git("init", "-q", "-b", "dev");
-		writeFileSync(join(dir, "fixture.zip"), makeZip([
+		const gitDir = seedArchiveRepo(dir, makeZip([
 			{ name: "approved.txt", data: utf8(TERM) }, { name: "unapproved.txt", data: utf8(`${TERM}-extra`) },
 		]));
-		git("add", "fixture.zip"); git("commit", "-q", "-m", "fixture");
-		const hits = ps.scanGitObjects(join(dir, ".git"), { terms: [TERM], hashes: new Set() });
+		const hits = ps.scanGitObjects(gitDir, { terms: [TERM], hashes: new Set() });
 		strictEqual(hits.length, 2);
 		deepStrictEqual(hits[0]?.occurrences?.map(({ start, end }) => [start, end]), hits[1]?.occurrences?.map(({ start, end }) => [start, end]));
 		// When / Then: one entry cannot grant a span to the other entry of the same blob.
