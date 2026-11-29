@@ -1,0 +1,145 @@
+{
+ "AdversarialVerify": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결 (work 8a5b5044), executor attempt 1",
+  "verifier": "independent verifier, attempt 1 (Claude Opus 5.5)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.82,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t15",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t15",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3 (+ uncommitted todo 15; t15 patch sha256 33486bf77b2bf92df622dad3bfba744954abdf68aa2583aa4b83fc48a3a42b16, candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0)",
+  "scope": "Operator decision relayed by main (command_seq 128): workflow nodes, workpool workers, team members and eval/codemode/DAG helpers of a governed parent use the todo 14 per-child authority channel instead of todo 14's interim refusal, still failing closed when the transfer or the parent's confirmation fails.",
+  "summary": "The t15 change itself is correct and minimal: it only deletes the two interim refusals (workpool resolve, team-member host open) and the retired refusal text, so process workpool workers and team members now take the same todo 14 transfer as task children; no second channel, no copied authority logic. On the real engine every authority property I attacked held on the process path: knowledge-folder file rule, restricted executor, model ceiling (category and explicit model), revoke mid-run (team and workpool), parent end (live children, a dependent node that would start after the end, a member revive after the end), parent replaced, transfer failure (member, worker, node all refused, no child request), team recipients, workpool item injection, cwd injection, no subtask tools for members/workers, ungoverned sessions unchanged. One gap remains inside todo 15's scope: a governed parent's workflow node with load_skills gets the SKILL.md body of a skill that is not in the parent's applied manifest prepended to its prompt and sent to its model, while the task tool refuses the same skill (skill_not_applied). It is pre-existing (same on the pre-change candidate, process and in-process), not introduced by t15, but the brief and the plan (BC9, crosswalk G21) make the skill manifest part of the inheritance todo 15 must wire for workflow nodes. Hence needs-fix.",
+  "findings": [
+   {
+    "id": "V1",
+    "severity": "medium",
+    "class": "product (ceiling gap, pre-existing, in todo 15 scope)",
+    "title": "A workflow node's load_skills bypasses the governed parent's applied skill manifest",
+    "where": "omo-ai/plugin/extensions/omo-task.js (E2 + candidate t02..t15, one line, 0-based offsets): DAG skill materializer Fre @1141993 / zre @1142335 (wired as materializeSkills h=t=>zre({store,cwd,loadSkills:e.engine.loadSkills})(t), @1167002) prepends every resolved SKILL.md (w6) to the node prompt and persists it in the run store (skills/<runId>.json, inferred to be read again on resume and amend); the governed check agentLineage.skillRefusal exists only in the task tool's P6 @951902 (todo 14 hunk zgwSkillRefusal, host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch line 871). Team members: XL @510582 drops load_skills; workpool: the schema rejects agent.load_skills.",
+    "detail": "Run V15-A4 (process children) and V15-A4q (in-process children): a skill v15-skill in the world home's .agents/skills (found by the engine loader, not in the agent's applied manifest). task {load_skills:[v15-skill]} -> 'skill_not_applied: v15-skill', marker in 0 requests. workflow start with node {load_skills:[v15-skill]} -> node completed, and its model request contains '<skill name=\"v15-skill\" location=\".../home/.agents/skills/v15-skill/SKILL.md\"> ... V15-SKILL-BODY-MARKER ...' before 'TASK: v15 node a'. Same on the pre-change candidate (logs/verify-pre.txt), so todo 14 already had it; t15 does not touch it. The file is read by the parent's engine outside the knowledge folder and outside the applied manifest. Plan: BC9 '... 스킬·모델 provenance를 start/resume/손자/복원에 전달한다'; crosswalk G21 (T15 row) '실제 spawned child에 parent 권한 ceiling·허용 스킬·역할 경계가 전파되어야'; the verification brief lists the skill manifest among the authorities workflow nodes must run under. Fix direction (owner's call): apply agentLineage.skillRefusal(parentSessionId, skills) in the DAG materializer (or refuse load_skills on nodes of a governed parent) and add a contract case like V15-A4.",
+    "evidence": [
+     "verify-attempt-1/logs/verify-post-final.txt (V15-A4, V15-A4q, V15_EVIDENCE nodeRequestExcerpt)",
+     "verify-attempt-1/logs/verify-pre.txt"
+    ]
+   },
+   {
+    "id": "V2",
+    "severity": "info",
+    "class": "executor finding (a) judged: upstream, pre-existing",
+    "title": "Process-mode workpool workers on the host runner get no yield tool, governed or not",
+    "detail": "Reproduced on the STOCK E2 engine (revision 3, empty candidate manifest, no agent-isolation patch), ungoverned session: the worker's workpool yield answers 'Tool workpool not found' and workpool is not among the tools offered to its model; same on the candidate (ungoverned and governed). omo-task.js is not among the revision-3 gateway-port patched files, so the code is upstream. Root cause (code path, inferred): the worker identity OMO_WORKPOOL_STATE_DIR / OMO_WORKPOOL_TASK_ID is carried in spec.memberEnv (XY @723032), but the host-session open's context (iJ @627476, called from JJ @653736) maps only SENPI_TASK_MEMBER / SENPI_TASK_TEAM_CONFIG, so the worker bundle never registers yield in the host child. Adequacy of the executor's in-process substitute: T15-H workpool (world q) proves yield, dependent items and revive under the in-process inheritance, not on the governed process path; the process path is covered for authority only (T15-H process workpool: outside read refused). My process-path cases add the restricted executor, revoke mid-run, parent end, transfer failure and item injection (all held), so the authority claim is adequately tested; result collection and journal resume of process workers cannot be tested until upstream registers yield there.",
+    "evidence": [
+     "verify-attempt-1/logs/stock.txt (V15S-a1..a3)"
+    ]
+   },
+   {
+    "id": "V3",
+    "severity": "info",
+    "class": "executor finding (b) judged: plan-owner decision",
+    "title": "The plan's eval helper mapping has nothing to map on E2: a governed eval cell runs only in QuickJS, where the helpers do not exist",
+    "detail": "Plan todo 15 What to do: 'eval agent helper는 task, completion은 도구가 없는 관리형 one-shot child, install은 제한 실행과 허용 network proxy에 매핑한다. 알려지지 않은 reserved host call은 거부한다.' Code path: senpi-codemode src/tool/eval-tool.ts:57 enforceAgentIsolation forces isolate:true for a governed session (language js only); src/tool/run-eval-cell.ts:288 runs an isolated cell through sandboxCellExecutor; src/kernels/sandbox/sandbox-cell.ts:44 gives the cell only print/display and tool = registered tools; the host prelude helpers agent()/completion()/workpool() (src/kernels/js/prelude.ts:11-14) exist only in the host kernel. Run V15S-b: ungoverned cell 'HELPERS:function/function/function/object/function', governed cell 'HELPERS:undefined/undefined/undefined/undefined/object', governed tool.__agent__ -> 'tools.__agent__ does not exist'. So no helper is a second host route today (the acceptance holds); the requested mapping would be a new feature. Decision for the plan owner, not decided here.",
+    "evidence": [
+     "verify-attempt-1/logs/stock.txt (V15S-b)",
+     "verify-attempt-1/logs/claimed-post.txt (T15-A helpers)"
+    ]
+   },
+   {
+    "id": "V4",
+    "severity": "low",
+    "class": "evidence / test strength",
+    "title": "The executor's H team case does not check the member's ceiling",
+    "detail": "T15-H team asserts only that team_create succeeded and that alpha's note token reached a model; no outside read, executor or model check for members. My V15-H2 covers it (outside read refused, restricted executor root, secret in 0 requests; pre-change: member refused).",
+    "evidence": [
+     "verify-attempt-1/logs/verify-post-final.txt (V15-H2)"
+    ]
+   },
+   {
+    "id": "V5",
+    "severity": "low",
+    "class": "observation (behavior, not authority)",
+    "title": "A team member whose eval was refused after a revoke does not answer the lead's later steer",
+    "detail": "V15-F1: the held member's eval is refused agent_child_no_grant after the revoke; the lead's task_send then returns 'Delivered to st_... as steer', but the member makes no model request within 60 s (nothing runs, v15-f1-43 in 0 requests). Fail-closed, but the lead gets 'delivered' and then silence.",
+    "evidence": [
+     "verify-attempt-1/logs/verify-post-final.txt (V15-F1)"
+    ]
+   },
+   {
+    "id": "V6",
+    "severity": "low",
+    "class": "mutation scope",
+    "title": "The t15 mutation suite mutates only retained todo 14 logic",
+    "detail": "The t15 change is a pure deletion; its three '+' lines are the surrounding t14 code, so the 8 candidates (all sampled for any seed) flip conditions the t14 guards would also catch. Re-adding a deleted refusal is not an operator mutant; that regression is caught instead by the fail-first guards (2/4 pre, 6/0 post) and the contract (11/5 pre). Fresh seed 58680144: 8/8 killed, EQUIVALENT empty. Sentinel share 6 of 22 new cases = 27% (>= 20%).",
+    "evidence": [
+     "verify-attempt-1/logs/mutation.txt",
+     "verify-attempt-1/logs/2026-11-25T220641.529Z-agent-isolation-t15-seed58680144.json"
+    ]
+   }
+  ],
+  "checks": {
+   "1_real_engine_inheritance": "Fail-first + green on identical inputs. Executor files: post 22/0, pre 13/9 (contract 11/5, guards 2/4; matches the claim). Own attacks (v15-verify, 18 cases): post 16/2 (the 2 = V1 skill manifest, process and in-process); pre: H1/H2/A5/A6/G/F3/F4/F6/F2/F1 fail on the interim refusal (agent_child_process_refused) or the hold that never arrives, H3/A1/A2/A3/U/F6b pass (nodes already inherited in todo 14, or nothing starts), A4/A4q fail as on post.",
+   "2_one_mechanism": "pre vs post omo-task.js: 3 hunks, all deletions; JJ @653736 is the only child-open path of the host runner (other opens: liveness attach GP, warm-up session, no prompt); the child-process runner still refuses a governed parent (agent_child_authority_transfer_unavailable); host-runner fallback only for KE errors with fallbackAllowed, never for the transfer AE. No second channel, no copied authority logic.",
+   "3a_workpool_yield": "pre-existing upstream (V2).",
+   "3b_eval_helpers": "confirmed by code path and run; plan text quoted (V3).",
+   "4_loader_fixes": "not weakened: old T12 loader cannot apply a second omo-task.js patch (7 guards fail patch_replace_match) and still checks the same senpi-file hashes; new T14P legacy hash check compares every upgraded file's FINAL bytes with the candidate hash (old: each intermediate write, which fails [T,T,T,T,false,T] only because t14 and t15 both patch omo-task.js); all security assertions of the case unchanged and passing.",
+   "5_unchanged_and_manifest": "ungoverned team member and process worker read the outside file (V15-U), main/work unchanged; re-derivation 12 patches, t15 last, 64/64, 0 mismatches; shipped manifest revision 3 and src/engine/compat.json identical to HEAD; engine-boundary (2 tests) in the call-path run green.",
+   "6_tests": "bunx tsc --noEmit exit 0 (worktree bytes); call path + todo 13/14 QA 720/0 (36 files, the executor's list, which includes every git-grep user of the changed exports fileSection, buildEngine, childModel/callLine and the candidate manifest's unit guards); plan QA 65/0; contracts B 53/0; known failures D 11/19 with the identical 19 names; mutation fresh seed 58680144 8/8 killed, 0 survivors, EQUIVALENT empty; sentinel share 6/22 = 27%.",
+   "7_scan": "temp-index scan (read-tree HEAD + add -A, untracked and verify files included, real index untouched) after the last write: logs/scan.txt and final message."
+  },
+  "commands": [
+   "engine: cp -cR <shared>/5.1.79-6ba5b04bd562aab0/omo/5.1.79 <root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine bun test/fixtures/contract-engine.ts (in the worktree) -> 5.1.79-zgw.3",
+   "shared engine before/after: bun <root>/scripts/hash-shared.ts <shared>/5.1.79-6ba5b04bd562aab0 manifest-rev1.json manifest-rev3.json; find <shared> -newer <marker>",
+   "manifest: bun <root>/scripts/rederive.ts <wt> <engine> <candidate manifest> <out> post|pre",
+   "one mechanism: bun <root>/scripts/diffjs.ts <pre>/omo-task.js <post>/omo-task.js",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bunx tsc --noEmit (in <root>/wt, worktree bytes + main checkout node_modules clone, same bun.lock)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts (worktree; and <root>/wt-pre)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/v15-verify.contract.test.ts (<root>/wt final; <root>/wt-pre; <root>/wt-pre -t 'V15-F(6|6b|2|1) ')",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/v15-stock.contract.test.ts (<root>/wt)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/unit/agent-isolation-t12.test.ts test/contract/agent-process-children.contract.test.ts (<root>/wt-oldloaders: HEAD loaders, post manifest)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test <the executor's 36 call-path/todo 13-14 files> (worktree)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-adapters.test.ts test/contract/harness-cleanup.contract.test.ts (worktree)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test <17 contract files B> (worktree)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test <6 known-failure files D> (worktree)",
+   "env -i ... ZGW_MUTATION_SEED=58680144 ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation-runs bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bun run test:mutation agent-isolation-t15 (worktree)",
+   "scan: sh <root>/scripts/scan.sh <wt> <out> <fresh temp index> (GIT_INDEX_FILE temp index: read-tree HEAD, add -A; ZGW_PORT=1 bun bin/zigmini scan <wt> --scope staged --json and default scope)"
+  ],
+  "counts": {
+   "executor_contract_and_guards": {
+    "post": "22 pass / 0 fail",
+    "pre": "13 pass / 9 fail (contract 11/5, guards 2/4)"
+   },
+   "verifier_attacks_v15_verify": {
+    "post_final": "16 pass / 2 fail (V15-A4, V15-A4q = finding V1)",
+    "pre": "5 pass / 13 fail (verify-pre.txt; F4..F1 there are harness-invalid after the F3 hold hit its case limit) + verify-pre-late2.txt: F6 fail, F6b pass, F2 fail, F1 fail",
+    "post_f7_f8": "2 pass / 0 fail (V15-F7, V15-F8, added after the final full run; logs/verify-post-f78.txt)"
+   },
+   "stock_engine_v15_stock": "4 pass / 0 fail",
+   "old_loaders_on_post_manifest": "10 pass / 8 fail (7 T12 guards patch_replace_match + T14P legacy revive hash check)",
+   "call_path_and_todo13_14": "720 pass / 0 fail across 36 files (incl. agent-isolation-t12..t15 units, engine-boundary, agent-process-children, agent-native-children)",
+   "plan_qa_A": "65 pass / 0 fail across 3 files",
+   "contracts_B": "53 pass / 0 fail across 17 files",
+   "known_failures_D": "11 pass / 19 fail across 6 files; the 19 failure names are byte-identical to todo 14's set (none new, none gone)",
+   "tsc": "exit 0",
+   "manifest_rederive": "post 12 patches 64/64 patched, 0 mismatches; pre 11 patches 64/64",
+   "shared_engine": "before and after: 91/91 stock, 91/91 revision-1 patched, ZIGMINI-MODIFIED.md e2d89492..., 0 newer than marker",
+   "mutation": {
+    "seed": 58680144,
+    "candidates": 8,
+    "sample": 8,
+    "killed": 8,
+    "survivors": 0,
+    "equivalent": 0
+   },
+   "sentinel_share": "6 of 22 new cases = 27%",
+   "scan": "see logs/scan.txt (scan 1, after the last write of the other verify files); a second scan after writing scan.txt is reported in the final message"
+  },
+  "evidence": [
+   "task-15/verify-attempt-1/15-manual-qa.md",
+   "task-15/verify-attempt-1/logs/"
+  ],
+  "repro": "V1: in an APFS clone of the worktree, put task-15/verify-attempt-1/logs/v15-verify.contract.test.ts.txt at test/contract/v15-verify.contract.test.ts and run the prefix + `bun test test/contract/v15-verify.contract.test.ts -t 'V15-A4'` with AGENT_TOOL_ENGINE_SOURCE = a 5.1.79-zgw.3 build: V15-A4 and V15-A4q fail on nodeSent=true (the node's model request carries V15-SKILL-BODY-MARKER from <home>/.agents/skills/v15-skill/SKILL.md) while the task tool answers skill_not_applied.",
+  "cleanup": [
+   "task-15/verify-attempt-1/cleanup.md"
+  ]
+ }
+}

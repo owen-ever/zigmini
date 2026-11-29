@@ -111,9 +111,14 @@ async function buildEngine(src: string, root: string, temp: string): Promise<Eng
 	const base = join(engine, candidate.patchRoot);
 	const senpi = (path: string) => path.startsWith("@code-yeongyu/senpi/");
 	verifyHashes(engine, { ...candidate, files: candidate.files.filter((file) => senpi(file.path.slice(candidate.patchRoot.length + 1))) }, "originalSha256");
+	// Files outside the senpi package are patched in memory only, so a later patch of the same file applies on the earlier one's result.
+	const outside = new Map<string, string>();
 	for (const patch of candidate.patches) {
-		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
-			if (!senpi(path)) continue;
+		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path) => outside.get(path) ?? readFileSync(join(base, path), "utf8"))) {
+			if (!senpi(path)) {
+				outside.set(path, text);
+				continue;
+			}
 			if (!realpathSync(join(base, path)).startsWith(`${own}/`)) throw new Error(`t12_patch_outside_clone:${path}`);
 			writeFileSync(join(base, path), text);
 		}

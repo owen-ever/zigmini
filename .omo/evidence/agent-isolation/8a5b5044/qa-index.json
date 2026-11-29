@@ -4647,6 +4647,283 @@
    "scenario": "QA-T14/unit guard (mutation sentinel): T14 engine: a second session object holding the parent's own id"
   },
   {
+   "task": 15,
+   "id": "roles-runtime:RR-12",
+   "scenario": "QA-T15/roles-runtime:RR-12/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "tools-permissions:B-A08",
+   "scenario": "QA-T15/tools-permissions:B-A08/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "skills-engine:C07",
+   "scenario": "QA-T15/skills-engine:C07/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "collaboration:G21",
+   "scenario": "QA-T15/collaboration:G21/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T033",
+   "scenario": "QA-T15/tool-task/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T034",
+   "scenario": "QA-T15/tool-task_send/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T035",
+   "scenario": "QA-T15/tool-task_cancel/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T036",
+   "scenario": "QA-T15/tool-task_output/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T037",
+   "scenario": "QA-T15/tool-workflow/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T038",
+   "scenario": "QA-T15/tool-workpool/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T039",
+   "scenario": "QA-T15/tool-team_create/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T040",
+   "scenario": "QA-T15/tool-team_delete/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T041",
+   "scenario": "QA-T15/tool-task_create/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T042",
+   "scenario": "QA-T15/tool-task_get/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T043",
+   "scenario": "QA-T15/tool-task_list/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "T044",
+   "scenario": "QA-T15/tool-task_update/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S01",
+   "scenario": "QA-S-ulw-research (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S04",
+   "scenario": "QA-S-dag-library (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S06",
+   "scenario": "QA-S-mass-ulw (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S08",
+   "scenario": "QA-S-ultrawork (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S20",
+   "scenario": "QA-S-ulw-execute (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S21",
+   "scenario": "QA-S-hyperplan (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "id": "S29",
+   "scenario": "QA-S-bun-1-4 (todo 15 part: child ceiling of task/team/workflow/SDK)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a21a315cc9f0217e9df23e075a7f418411fbf7b1da757eb270be1e5feb730bf0"
+  },
+  {
+   "task": 15,
+   "attempt": 2,
+   "id": "skills-engine:C07",
+   "scenario": "QA-T15/skills-engine:C07/A (attempt 2: workflow node load_skills under the applied manifest)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2"
+  },
+  {
+   "task": 15,
+   "attempt": 2,
+   "id": "collaboration:G21",
+   "scenario": "QA-T15/collaboration:G21/A (attempt 2: child skill ceiling)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2"
+  },
+  {
+   "task": 15,
+   "attempt": 2,
+   "id": "T037",
+   "scenario": "QA-T15/tool-workflow/A (attempt 2: load_skills refusal)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2"
+  },
+  {
+   "task": 15,
+   "attempt": 2,
+   "id": "T039",
+   "scenario": "QA-T15/tool-team_create/H (attempt 2: member ceiling)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/H.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2"
+  },
+  {
+   "task": 15,
+   "attempt": 3,
+   "id": "skills-engine:C07",
+   "scenario": "QA-T15/skills-engine:C07/F (attempt 3: skill check at every node launch)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a141dc0925a3cb5841c6d2ddcef05f037c214c927c7023518c8f15830822275d"
+  },
+  {
+   "task": 15,
+   "attempt": 3,
+   "id": "collaboration:G21",
+   "scenario": "QA-T15/collaboration:G21/F (attempt 3: skill check at every node launch)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a141dc0925a3cb5841c6d2ddcef05f037c214c927c7023518c8f15830822275d"
+  },
+  {
+   "task": 15,
+   "attempt": 3,
+   "id": "T037",
+   "scenario": "QA-T15/T037/F (attempt 3: skill check at every node launch)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md",
+   "worktreeHead": "fb53d08f75565ca46205047868cc39a9834823d3",
+   "qaCommand": "bun test test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts",
+   "candidateEngine": "5.1.79-zgw.3 + candidate manifest sha256 a141dc0925a3cb5841c6d2ddcef05f037c214c927c7023518c8f15830822275d"
+  },
+  {
    "task": 16,
    "attempt": "e2",
    "id": "tools-permissions:B-A09",

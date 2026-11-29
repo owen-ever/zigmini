@@ -1,0 +1,117 @@
+{
+ "AdversarialVerify": {
+  "task": "15. workflow·workpool·team과 eval 보조 호출의 상속 연결 (work 8a5b5044), executor attempt 2",
+  "verifier": "independent verifier, attempt 2 (Claude Opus 5.5)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.78,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t15",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t15",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3 (+ uncommitted attempts 1-2; t15 patch sha256 f6db85ce5a92360736d96e73a8d7acdc1b109ee695621e2f47276051bf9450dd, 6 hunks; candidate manifest sha256 5f97cdb06b262c1fea479a6ee4c34a906bbf0a5a34fa647bed2025a0a878c6f2)",
+  "summary": "Round-1 V1 is fixed for every path that materializes skills: run start, amend of a node, retry with a new prompt, a workflow started inside a process task child, process and in-process, and interleaved governed/ungoverned sessions on one host (the check follows the session that starts the run). Case, alias, link and a shadow SKILL.md under the applied name are all refused; an applied skill still loads; ungoverned sessions are unchanged. There is exactly one check (todo 14's skillRefusal, called only from zgwSkillCheck, used by P6 and zre); nothing else in omo-task.js changed. Every round-1 attack still holds. One gap of the same class remains: a node's skill bodies are fixed into its stored effectivePrompt when the run is materialized and are never re-checked, so after the owner removes a skill from the agent (parent reopened with the new definition), retrying that node or re-running it as a dependent of an amended node still sends the removed skill's body to the child model. The executor's note (a) is the same root cause and reproduces after an upgrade with a never-applied skill. The brief requires workflow nodes to run under the parent's CURRENT skill manifest, hence needs-fix.",
+  "findings": [
+   {
+    "id": "R1",
+    "severity": "medium",
+    "class": "product (stale authority on stored node prompts; in todo 15 scope)",
+    "title": "A skill removed from the agent after a run was materialized is still sent to its nodes on retry and on dependent re-runs",
+    "where": "omo-task.js (E2 + candidate t02..t15): the DAG materializer zre (@1142335) checks and writes effectivePrompt into the run checkpoint at start/amend; retry without a prompt reuses the stored effectivePrompt (no materializeSkills call); amend materializes only changed/added nodes (@~1072787: `d=n.nodes.filter(e=>r.includes(e.id))`, others take `o.get(e.id)?.effectivePrompt`), so dependents re-run with their stored prompts. zgwSkillCheck is never applied at node launch.",
+    "detail": "Run V2-S5 (process, real engine, own inputs): definition `skills: [v15b-ok]`; run r1 node a (load_skills [v15b-ok]) and run r3 (x, then b dependsOn x with load_skills [v15b-ok]) start; the applied body reaches a's request (allowed path). Both runs are cancelled while held. The owner removes the skill (definition `skills: []`), the parent session is closed, reopened on the same file and re-bound (new application: empty manifest). Then: new start with load_skills [v15b-ok] -> 'skill_not_applied: v15b-ok' (correct); retry a with a new prompt -> 'prompt override was rejected', nothing sent (correct); retry a with its stored prompt -> node completed, V15B-OK-MARK in 2 child requests; amend r3 changing only x -> b re-ran, V15B-OK-MARK in 2 child requests. Attempt-1 tree: the same two leak plus the retry with a new prompt. Fix direction (owner's call): re-run zgwSkillCheck against the node's resolved skills (names + digests kept in the run's skills file) at each node launch, or re-materialize stored nodes on retry/amend.",
+    "evidence": [
+     "verify-attempt-2/logs/v15b-post-2.txt (V2-S5, V15B_EVIDENCE steps.where = child)",
+     "verify-attempt-2/logs/v15b-a1.txt"
+    ]
+   },
+   {
+    "id": "R2",
+    "severity": "low-medium (transitional)",
+    "class": "executor note (a) judged: reproduced, same root cause as R1",
+    "title": "A workflow run stored before the change keeps an unapplied skill in its node prompt; a plain retry after the upgrade sends it",
+    "detail": "Run V2-L in the attempt-1 tree: a governed parent starts a node with load_skills [v15b-bad] (never applied; accepted by the old engine, the body reaches the model), the run is cancelled, the host stops, omo-task.js is replaced by the attempt-2 bytes (sha256 88246bc1...), the host restarts, the parent reopens and re-binds. Retry with a new prompt -> 'dag node \"b\" prompt override was rejected', nothing sent. Retry with the stored prompt -> node completed, V15B-BAD-MARK sent. Rating: real but transitional; in production it concerns governed agents' workflow runs created on an engine without the t15 check (the shipped revision 3 has no agent-isolation patch), retried after the update. One launch-time re-check (R1's fix) closes both.",
+    "evidence": [
+     "verify-attempt-2/logs/v15b-a1.txt (V2-L, L legacy evidence: badAfterPrompt false, badAfterPlain true)"
+    ]
+   },
+   {
+    "id": "R3",
+    "severity": "info",
+    "class": "executor note (b) judged: flaky, pre-existing, not todo 15",
+    "title": "agent-tool-provider-process.contract.test.ts (todo 9) attributes a clean Claude SDK lane send to the wrong turn under load",
+    "detail": "The test checks the Claude SDK lane through a local capture (no SDK, executable or vendor call). The failures are one extra main-stream send with the clean host options (hostDenyHooks true, permissionMode dontAsk, no poisoned control) counted in another turn's window: in plainAfter (executor's run; pre-t15 run 1), in the refused poison turn (my contracts B), in the refused bypass turn (pre-t15). The refused turns still carry the refusal and no poisoned option was sent, so no control got through. Repeats with `bun test --rerun-each 4`: pre-t15 tree (candidate manifest = HEAD text, t14 last) 2 pass / 2 fail; worktree (post) 3 pass / 1 fail; contracts B on the worktree 52/1 with this file the only failure. Flaky with and without todo 15, so pre-existing and not caused by it; omo-task.js is loaded (default plugin set) but the t15 hunks touch child resolve/transfer/skill materialization, not the parent's turn. Report candidate for todo 9: the per-turn window attribution (t09.sdk_sent read after the turn) is timing dependent.",
+    "evidence": [
+     "verify-attempt-2/logs/provider-head-x4.txt",
+     "verify-attempt-2/logs/provider-post-x4.txt",
+     "verify-attempt-2/logs/contracts-B.txt"
+    ]
+   },
+   {
+    "id": "R4",
+    "severity": "low",
+    "class": "observation (design)",
+    "title": "zgwSkillCheck is a no-op when the wiring yields no session id",
+    "detail": "zre calls zgwSkillCheck(zgwSession?.(), skills); governed(undefined) is false, so a materializer built without sessionId, or a runtime that has not yet seen a session, skips the check. The only production wiring passes sessionId:()=>e.engine.runtime.sessionId(), and V2-X showed it is the starting session's id even when another session was active last; no failing input found. Failing closed when the id is missing would remove the dependency."
+   },
+   {
+    "id": "R5",
+    "severity": "info",
+    "class": "unchanged notes",
+    "title": "Round-1 V2/V3 unchanged; in-process task children have no tool.workflow",
+    "detail": "Process workpool workers on the host runner still get no yield tool (upstream). Governed eval cells still have no agent/completion/install helpers (plan-owner decision). An in-process task child is offered no workflow tool, so V2-S4 in-process (nested workflow) has nothing to check; the process variant is refused for an unapplied skill and loads an applied one."
+   }
+  ],
+  "checks": {
+   "1_skill_variants": "post: V2-S1/S2/S3/S4/X/U pass (unapplied refused before any request at start, amend, nested process child, interleaved sessions; case/alias/link/shadow refused or no foreign bytes; applied loads; ungoverned unchanged); V2-S5 FAIL (R1); V2-L on the attempt-1 tree with the upgrade FAIL (R2). Attempt-1 tree: V2-S1..S5 and X fail (bypass), U pass. Round-1 V15-A4/A4q: post pass, attempt 1 0/2.",
+   "2_one_check": "skillRefusal occurs once in omo-task.js (inside zgwSkillCheck); zgwSkillCheck at its definition, P6 and zre; attempt 1 -> attempt 2 adds only the helper, Fre's skills:i, the zre call and the sessionId wiring; nothing else widened (rederive + diff + grep).",
+   "3a_legacy_note": "reproduced (R2), same root cause as R1.",
+   "3b_flaky_note": "reproduced, flaky on the pre-t15 tree too; not todo 15 (R3).",
+   "4_round1": "all 20 round-1 attack cases pass on the post tree (ceiling, restricted executor, model ceiling, cwd, team recipients, item injection, grandchildren, ungoverned, parent end/replace incl. F7/F8, transfer failure, revoke).",
+   "5_regressions": "re-derivation 12 patches, t15 after t14, 64/64, 0 mismatches; shipped manifest rev 3 and compat.json equal to HEAD; engine-boundary pass; tsc exit 0; call path 723/0; plan QA 65/0; contracts B 52/1 (R3 flake); known failures D 11/19 with the 19 names byte-identical to todo 14's set; mutation fresh seed 1553460349 15/15 killed, 0 survivors, EQUIVALENT empty; sentinels 9 of 27 new cases = 33%.",
+   "6_scan": "see logs/scan.txt and the final message (temp index: read-tree HEAD + add -A + force-added verify logs; after the last write)."
+  },
+  "counts": {
+   "v15b_round2_post": "9 pass / 1 fail / 1 skip (V2-S5 = R1; V2-L skipped on post by design) - logs/v15b-post-2.txt",
+   "v15b_round2_attempt1": "1 pass / 9 fail (only V2-U passes; V2-L there = legacy upgrade, R2) - logs/v15b-a1.txt",
+   "attempt1_failfirst": "22 pass / 8 fail: executor contract 16/2, guards 6/3, V15-A4/A4q 0/2, V2-X 0/1 - logs/a1-failfirst.txt",
+   "post_round1_and_executor": "47 pass / 0 fail: round-1 attacks 20/0, executor contract 18/0, guards 9/0 - logs/post-round1-and-executor.txt",
+   "call_path_todo13_14": "723 pass / 0 fail across 36 files (executor's list; covers every user of the changed fixtures: agent-native-children, agent-process-children, agent-terminal-handles, t13/t14/t15 units, engine-boundary)",
+   "plan_qa_A": "65 pass / 0 fail across 3 files",
+   "contracts_B": "52 pass / 1 fail across 17 files (todo 9 provider-process, R3)",
+   "known_failures_D": "11 pass / 19 fail; the 19 names identical to todo 14's set",
+   "provider_repeats": "pre-t15 2/2, post 3/1 (each --rerun-each 4)",
+   "tsc": "exit 0 (worktree bytes in a clone plus the additive scratch fixture change)",
+   "mutation": {
+    "seed": 1553460349,
+    "candidates": 15,
+    "sample": 15,
+    "killed": 15,
+    "survivors": 0,
+    "equivalent": 0
+   },
+   "sentinel_share": "9 of 27 new cases = 33%",
+   "manifest_rederive": "post 64/64 (omo-task 88246bc1), attempt 1 64/64 (0915aea2), HEAD 64/64 (bba58db6); 0 mismatches",
+   "shared_engine": "91/91 stock, 91/91 revision-1 patched, ZIGMINI-MODIFIED.md e2d89492..., 0 newer than marker, before and after"
+  },
+  "commands": [
+   "engine: cp -cR <shared>/5.1.79-6ba5b04bd562aab0/omo/5.1.79 <root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79; ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine bun test/fixtures/contract-engine.ts",
+   "attempt-1 bytes: attempt-2 t15 patch minus hunks 4-6 and the zgwSkillCheck suffix (sha256 33486bf7...), manifest with omo-task patchedSha256 0915aea2 (sha256 a21a315c...)",
+   "bun <root>/scripts/rederive.ts <wt> <engine> <manifest> <patchDir> <out> post|attempt1|head; bun <root>/scripts/diffjs.ts <a1>/omo-task.js <post>/omo-task.js",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/v15b-skills.contract.test.ts (<root>/wt; <root>/wt-a1 with V15_LEGACY_TASK_JS=<attempt-2 omo-task.js>)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/v15-verify.contract.test.ts test/contract/v15b-skills.contract.test.ts test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts -t 'V15-A4|V2-X|T15' (<root>/wt-a1)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test test/contract/v15-verify.contract.test.ts test/contract/agent-subtask-inheritance.contract.test.ts test/unit/agent-isolation-t15.test.ts (<root>/wt)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bunx tsc --noEmit (<root>/wt)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test <executor's 36 call-path files> / <plan QA 3 files> / <17 contract files B> / <6 known-failure files D> (worktree)",
+   "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<root>/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=<root>/zgw-contract-engine env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' <N> bun test --rerun-each 4 test/contract/agent-tool-provider-process.contract.test.ts (worktree; <root>/wt-head)",
+   "env -i ... ZGW_MUTATION_SEED=1553460349 ZGW_MUTATION_EVIDENCE_DIR=<root>/mutation-runs bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bun run test:mutation agent-isolation-t15 (worktree)",
+   "scan: GIT_INDEX_FILE=<fresh temp index> git read-tree HEAD && git add -A && git add -f <verify-attempt-2/logs>; ZGW_PORT=1 ./bin/zigmini scan <wt> --scope staged --json"
+  ],
+  "evidence": [
+   "task-15/verify-attempt-2/15-manual-qa.md",
+   "task-15/verify-attempt-2/cleanup.md",
+   "task-15/verify-attempt-2/logs/"
+  ],
+  "repro": "R1: in an APFS clone of the worktree apply logs/scratch-fixture.diff.txt to test/fixtures/agent-terminal-engine.ts (a function definition read per fetch), put logs/v15b-skills.contract.test.ts.txt at test/contract/v15b-skills.contract.test.ts and run the prefix + `bun test test/contract/v15b-skills.contract.test.ts -t 'V2-S5'` on a 5.1.79-zgw.3 build: steps 'retry a (stored prompt)' and 'amend x, b re-runs as a dependent' report okSent true with where=child. R2: same file in a clone whose t15 patch and candidate manifest are the attempt-1 bytes (33486bf7 / a21a315c), with V15_LEGACY_TASK_JS=<attempt-2 omo-task.js, sha256 88246bc1...> and -t 'V2-L'.",
+  "cleanup": [
+   "task-15/verify-attempt-2/cleanup.md"
+  ]
+ }
+}

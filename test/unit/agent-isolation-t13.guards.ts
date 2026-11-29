@@ -73,7 +73,7 @@ export interface EngineT13 {
 }
 
 /** One patch's section for `path`, or undefined: its other files apply on top of other candidate patches, which these guards do not load. */
-function fileSection(text: string, path: string): string | undefined {
+export function fileSection(text: string, path: string): string | undefined {
 	const start = text.indexOf(`--- a/${path}\n`);
 	if (start < 0) return undefined;
 	const end = text.indexOf("\n--- a/", start + 1);

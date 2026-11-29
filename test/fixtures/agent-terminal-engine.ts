@@ -69,7 +69,7 @@ export function processesNaming(marker: string): number[] {
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
 export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>) => Response | Promise<Response>; readonly extraModels?: readonly string[];
-	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>;
+	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>; readonly definition?: string | (() => string);
 	/** Todo 16: the engine's thread tools use this host as their shared host (OMO_RPC_SOCKET); without it they find none. */
 	readonly threadHost?: boolean;
 	/** Todo 16: the fixture client offers moving its sessions (session_relocation) and answers the host's requests itself (send). */
@@ -97,13 +97,14 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		throw Object.assign(error as Error, { temp });
 	}
 	const bindings = new AgentToolBindings();
-	const agentDefinition = definition();
+	// Read at every fetch, so a test can change the applied skills between session starts.
+	const currentDefinition = () => definition(typeof options.definition === "function" ? options.definition() : options.definition);
 	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 		const path = new URL(request.url).pathname;
 		if (path === "/api/profile") return Response.json({ nickname: "Fixture", agentName: "Fixture main" });
 		if (AgentToolInternalApi.route(path)) return new AgentToolInternalApi({ store: store!, resolver: bindings.resolver, omoToken: token, changed: () => {}, policy: enginePolicy }).handle(request, true);
 		if (request.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
-		if (path === `/internal/agent/${encodeURIComponent(agentId)}`) return Response.json(agentDefinition);
+		if (path === `/internal/agent/${encodeURIComponent(agentId)}`) return Response.json(currentDefinition());
 		return new Response("not found", { status: 404 });
 	} });
 	servers.push(gateway);

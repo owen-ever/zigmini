@@ -16,6 +16,7 @@
     "omo-5.1.79-agent-isolation-t13.patch",
     "omo-5.1.79-agent-isolation-t12.patch",
     "omo-5.1.79-agent-isolation-t14.patch",
+    "omo-5.1.79-agent-isolation-t15.patch",
     "omo-5.1.79-agent-isolation-t16.patch",
     "omo-5.1.79-agent-isolation-t17.patch",
     "omo-5.1.79-agent-isolation-t18.patch"
@@ -339,7 +340,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "5a0aaf531ce7b50f08954eb2d01a90bebad4181264e9838a070dd01236ba552c"
+      "patchedSha256": "a1a4549bbb1199a91d0012d17469dd97aa5a80184644cfe917ae3104c1acfe45"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",

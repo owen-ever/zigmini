@@ -1,9 +1,11 @@
 /**
  * Agent isolation todo 14: the scripted local model of the native child contracts (test/contract/agent-native-children.contract.test.ts).
  * It runs behind the real engine host of test/fixtures/agent-terminal-engine.ts (started like the production bridge, the managed agent
- * bound by the Hub). A child's prompt or a task_send message names one tool call ("CALL <tool> <json>" on one line); the model makes that
- * call, then answers "CHILD_DONE:<tool output>". Every request is recorded (model, tool names, what was answered), and a waiter can
- * subscribe to the answer that carries a token before the trigger. No paid or subscription model is called.
+ * bound by the Hub). A child's prompt or a task_send message names tool calls ("CALL <tool> <json>", one per line); the model makes them
+ * in order ("$RUN" in a later call is the run id an earlier output named), then answers "CHILD_DONE:<their outputs, one per line>". Todo 15: a line "YIELD <token>" in a workpool worker's prompt is a last call that
+ * yields every assigned item of the prompt's item batch with { token, input }; a team peer message arrives XML-escaped and is decoded
+ * first. Every request is recorded (model, tool names, what was answered), and a waiter can subscribe to the answer that carries a token
+ * before the trigger. No paid or subscription model is called.
  */
 import { EventEmitter } from "node:events";
 
@@ -18,6 +20,21 @@ export interface ModelTurn {
 type Item = Record<string, unknown>;
 const textOf = (item: Item) => Array.isArray(item.content)
 	? (item.content as Item[]).map((part) => String(part.text ?? "")).join("") : String(item.content ?? "");
+const ENTITIES: Record<string, string> = { "&quot;": '"', "&apos;": "'", "&lt;": "<", "&gt;": ">", "&amp;": "&" };
+const decoded = (text: string) => text.replace(/&(?:quot|apos|lt|gt|amp);/g, (entity) => ENTITIES[entity]!);
+
+/**
+ * The calls one request asks for, in order: every "CALL" line of the request, then, when the request carries a workpool item batch, the
+ * yield of the worker prompt's "YIELD <token>" line (`all`: every user text, so a kept-alive worker's later batch is yielded too).
+ */
+function steps(texts: readonly string[], all: readonly string[]): { readonly name: string; readonly arguments: string }[] {
+	const calls = texts.flatMap((text) => [...text.matchAll(/CALL (\w+) (\{[^\n]*\})/g)].map((match) => ({ name: match[1]!, arguments: match[2]! })));
+	const token = all.map((text) => /YIELD (\S+)/.exec(text)?.[1]).find((value) => value !== undefined);
+	const batch = texts.map((text) => /\{"pool_id"[^\n]*\}/.exec(text)?.[0]).find((value) => value !== undefined);
+	if (token === undefined || batch === undefined) return calls;
+	const items = (JSON.parse(batch) as { items: { key: string; input: unknown }[] }).items;
+	return [...calls, { name: "workpool", arguments: JSON.stringify({ op: "yield", results: items.map((item) => ({ key: item.key, data: { token, input: item.input } })) }) }];
+}
 
 export function childModel() {
 	const turns: ModelTurn[] = [];
@@ -37,15 +54,21 @@ export function childModel() {
 			await held[1].released.promise;
 		}
 		const index = turns.length + 1;
-		const output = added.find((item) => item.type === "function_call_output");
+		// One request: everything after the last assistant message (its user entries, the calls made and their outputs).
+		let first = input.length;
+		while (first > 0 && input[first - 1]!.role !== "assistant") first--;
+		const request = input.slice(first);
+		const users = (entries: readonly Item[]) => entries.filter((entry) => entry.role === "user").map((entry) => decoded(textOf(entry)));
+		const planned = steps(users(request), users(input));
+		const made = request.filter((entry) => entry.type === "function_call").length;
+		const outputs = request.filter((entry) => entry.type === "function_call_output").map((entry) => String(entry.output ?? ""));
 		const message = (text: string): Item => ({ type: "message", id: `msg_${index}`, role: "assistant", status: "completed",
 			content: [{ type: "output_text", text, annotations: [] }] });
-		let item: Item;
-		if (output) item = message(`CHILD_DONE:${String(output.output ?? "").slice(0, 4000)}`);
-		else {
-			const call = added.filter((entry) => entry.role === "user").map(textOf).map((text) => /CALL (\w+) (\{[^\n]*\})/.exec(text)).find((match) => match !== null);
-			item = call ? { type: "function_call", id: `fc_${index}`, call_id: `call_${index}`, name: call[1], arguments: call[2], status: "completed" } : message("ACK");
-		}
+		const run = outputs.map((text) => /\b(dag_[0-9a-f-]{36})\b/.exec(text)?.[1]).find((id) => id !== undefined) ?? "";
+		const next = planned[made] && { ...planned[made]!, arguments: planned[made]!.arguments.replaceAll("$RUN", run) };
+		const item: Item = next !== undefined
+			? { type: "function_call", id: `fc_${index}`, call_id: `call_${index}`, name: next.name, arguments: next.arguments, status: "completed" }
+			: message(outputs.length > 0 ? `CHILD_DONE:${outputs.join("\n").slice(0, 4000)}` : "ACK");
 		const turn: ModelTurn = { index, model: body.model, tools: Array.isArray(body.tools) ? (body.tools as Item[]).map((tool) => String(tool.name)) : [],
 			call: item.type === "function_call" ? String(item.name) : null, text: item.type === "message" ? textOf(item) : String(item.arguments) };
 		turns.push(turn);
