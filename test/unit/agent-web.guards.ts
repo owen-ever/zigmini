@@ -1073,6 +1073,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Entries that are not provider/id objects are not options; a name-less option is named by its id.
 		strictEqual(m.modelSelection(rowFor(null), [null, { provider: 1, id: "x" }, "x", { provider: "", id: "x" }], "ready").state, "empty");
 		deepStrictEqual(m.modelSelection(rowFor(null), [{ provider: "p", id: "q" }], "ready").groups, [{ provider: "p", options: [{ key: "p/q", provider: "p", id: "q", name: "q" }] }]);
+		for (const name of ["", undefined, 7]) {
+			const choice = m.modelSelection(rowFor({ provider: "p", modelId: "q" }), [{ provider: "p", id: "q", name }], "ready");
+			strictEqual(choice.current?.label, "q", "a selected model without a usable name displays its ID");
+			strictEqual(choice.groups[0]?.options[0]?.name, "q");
+		}
 	} },
 	{ name: "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused", run: ({ agents: m }) => {
 		deepStrictEqual(m.modelSelectValue(MODELS, "provider-b/model-x"), { value: { provider: "provider-b", modelId: "model-x" } });

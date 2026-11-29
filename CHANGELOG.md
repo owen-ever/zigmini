@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Tests (352, 415, 493): verify that a finished revision check ignores late data, that listing the merge queue notifies only the waiting work once, and that a selected model without a usable name displays its ID. No gateway behavior or compatibility changes.
 - Release tests (395, 491): the draft and cache mutation tests now find the current save-result and cache-context expressions. They still check every case in those two suites.
 - Model selection and usage (462, 492): use exact key matching without coercion and resolve a missing account ID in one place. Invalid selections are still refused. An unreadable or absent claim still uses the configured account ID.
 - Draft saving and collaboration tests (395, 489): an untouched draft needs no save, and an empty or malformed target in a refreshed listing does not replace the target already shown. Store the actual draft save result instead of initializing a redundant success flag.
