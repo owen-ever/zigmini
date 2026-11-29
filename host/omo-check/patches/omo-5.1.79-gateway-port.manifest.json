@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 7,
+  "revision": 8,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.7",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.8",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -27,9 +27,20 @@
     "omo-5.1.79-init-deep-advisor.patch",
     "omo-5.1.79-compile-cache-env.patch",
     "omo-5.1.79-resume-release-barrier.patch",
-    "omo-5.1.79-account-hold-recheck.patch"
+    "omo-5.1.79-account-hold-recheck.patch",
+    "omo-5.1.79-review-policy.patch"
   ],
   "files": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+      "originalSha256": "7639b2d10c7d1a38a5bdc516ecd67c93d2840f298705fa64a9bdb9e141aab432",
+      "patchedSha256": "e0f725972856e11cabb7c87a4bfe78e977949af6bd7063c622a4f699e558cd93"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
+      "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
+      "patchedSha256": "882ddc623d22d31dfff913772cfbf86f7d9c55308d66ab21263d228f079bfd28"
+    },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
       "originalSha256": "4e0237e17c7679e5a909474f3dd1219a379e42ac4bccb151309e8dd6f772f45d",

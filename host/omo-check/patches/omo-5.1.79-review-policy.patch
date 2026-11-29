@@ -1,0 +1,32 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js
+@@ -245,1 +245,14 @@
+-    registry.register("bash", parseBashLikePermission("command"));
++    const parseCommand = parseBashLikePermission("command");
++    registry.register("bash", (name, input, cwd) => {
++        const requests = parseCommand(name, input, cwd);
++        if ((input.program !== "gh" && input.program !== "curl") ||
++            !Array.isArray(input.args) || !input.args.every(arg => typeof arg === "string"))
++            return requests;
++        // The curated research tool takes argv, not a shell command. Retain the old
++        // decision as a floor and also check the same prefix as the native shell.
++        const prefix = BashArity.prefix([input.program, ...input.args]).join(" ");
++        return requests.map(request => request.permission === "bash"
++            ? { ...request, patterns: uniq([...request.patterns, prefix]), always: [] }
++            : request);
++    });
++
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-resourceLoader:$W({cwd:t.cwd,settingsManager:u,
++resourceLoader:$W({cwd:t.cwd,settingsManager:u,reviewPolicy:s||ga.has(t.agentType),
+@@ replace @@
+-settingsManager:e.settingsManager,noExtensions:!0,noSkills:!0,
++settingsManager:e.settingsManager,...e.reviewPolicy?{additionalExtensionPaths:["builtin:permission-system"]}:{},noExtensions:!0,noSkills:!0,
+@@ replace @@
+-extensionsOverride:t=>(t.runtime.flagValues.set("no-ask-user",!0),
++extensionsOverride:t=>{if(e.reviewPolicy&&!t.extensions.some(e=>"<builtin:permission-system>"===e.path||"builtin:permission-system"===e.path))throw Error("Reviewer unavailable: permission-system is not loaded");return(t.runtime.flagValues.set("no-ask-user",!0),
+@@ replace @@
+-e.allowTools.map(e=>`${e}=allow`).join(",")),t)})}
++e.allowTools.map(e=>`${e}=allow`).join(",")),t)}})}

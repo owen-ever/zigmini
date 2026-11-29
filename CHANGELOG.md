@@ -5,6 +5,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Reviewer permissions: engine revision 8 applies program-specific deny rules to research tool requests and refuses to start a reviewer without its permission checks. Existing parent presets and ordinary approvals are unchanged.
+
+- Release verification: the isolated update test checks that the LAN app port written by baseline setup remains in the configuration after the candidate starts. It does not read the operating gateway's settings.
 
 - Tests and model selection (340, 414, 480–482): check that changing browser sessions invalidates old tab handles, a partial saved model stays partial, the tour uses the correct Korean particle, the task count excludes finished tasks, and a work waiting on a child is not mistaken for a stopped work. Remove a redundant model lookup condition. No API or data migration changes.
 
