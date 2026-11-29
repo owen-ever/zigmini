@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { engineRoots } from "../fixtures/engine/compaction-original/lab.ts";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 
 // OMO 5.1.79 counterpart of engine-5151-failover (which stays as the 5.1.51 rollback guard). The pin comes from
@@ -621,6 +622,11 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts"));
 	// Lossless chunks keep public documentation from resembling a credential assignment.
 	const originals = new Map(Object.entries(fixture.sources).map(([path, value]) => [path, typeof value === "string" ? value : value.join("")]));
+	// Use the pinned stock tree for the two review-policy files, not copies of the already patched candidate.
+	const { stock } = engineRoots();
+	for (const path of [`${CORE}extensions/builtin/permission-system/parsers.js`, "omo-ai/plugin/extensions/omo-task.js"]) {
+		originals.set(path, readFileSync(join(stock, "node_modules", path), "utf8"));
+	}
 	const replay = (patches: readonly string[]) => {
 		const sources = new Map(originals);
 		for (const patch of patches) {
