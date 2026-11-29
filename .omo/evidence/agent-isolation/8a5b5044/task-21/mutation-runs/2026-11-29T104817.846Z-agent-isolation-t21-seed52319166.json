@@ -1,0 +1,142 @@
+{
+  "target": "agent isolation todo 21: src/attachments/service.ts current (294 authority of an agent recipient), src/attachments/store.ts modelAccess",
+  "seed": 52319166,
+  "candidates": 12,
+  "excluded": {},
+  "ms": 2552,
+  "results": [
+    {
+      "id": "src/attachments/service.ts#statement-deletion#0#if (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "file": "src/attachments/service.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "after": "",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/attachments/store.ts#negation-removal#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/attachments/store.ts#equality-flip#1#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch !== undefined && epoch === (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"authority_epoch_mismatch\"}",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#0#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch !== undefined || epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: authority_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#1#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) && current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-F: a malformed authority view is a provider fault, policy revision 0 is the first valid revision: {\"epoch\":1,\"policyRevision\":-1}",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/attachments/store.ts#negation-removal#1#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/attachments/service.ts#negation-removal#0#if (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "file": "src/attachments/service.ts",
+      "line": 122,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "after": "\t\tif (row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/attachments/store.ts#equality-flip#0#if (current.authority.accessState === \"blocked\") fail(\"agent_access_blocked\", 403);",
+      "file": "src/attachments/store.ts",
+      "line": 152,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.authority.accessState === \"blocked\") fail(\"agent_access_blocked\", 403);",
+      "after": "\t\t\tif (current.authority.accessState !== \"blocked\") fail(\"agent_access_blocked\", 403);",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: agent_access_blocked",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/attachments/store.ts#relational-flip#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision <= 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#2#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 &&",
+      "killedBy": "T21-F: a malformed authority view is a provider fault, policy revision 0 is the first valid revision: {\"epoch\":1,\"policyRevision\":-1}",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/attachments/store.ts#equality-flip#0#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch === undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: authority_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) && !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-F: a malformed authority view is a provider fault, policy revision 0 is the first valid revision: {\"epoch\":0,\"policyRevision\":0}",
+      "verdict": "killed",
+      "ms": 189
+    }
+  ],
+  "survivors": []
+}
