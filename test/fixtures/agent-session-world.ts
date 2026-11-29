@@ -1,10 +1,11 @@
 import { strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Envelope, ReplyNotification } from "../../src/protocol.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 import { startSessionRpc } from "./agent-session.ts";
+import { openIsolatedEmptyStore } from "./isolated-empty-store.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
 
 export interface Modules {
@@ -18,33 +19,6 @@ export interface Modules {
 	readonly transcript: typeof import("../../src/transcript.ts");
 }
 
-type StoreConstructor = Modules["store"]["Store"];
-const initialDatabases = new WeakMap<StoreConstructor, Buffer>();
-
-function openStore(Store: StoreConstructor, data: string): InstanceType<StoreConstructor> {
-	let image = initialDatabases.get(Store);
-	if (image === undefined) {
-		const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-session-template-")));
-		try {
-			const initial = new Store(join(home, "data"));
-			const snapshot = join(home, "initial.sqlite");
-			try {
-				initial.snapshotTo(snapshot);
-			} finally {
-				initial.close();
-			}
-			image = readFileSync(snapshot);
-			initialDatabases.set(Store, image);
-		} finally {
-			removeOwnedTemp(home);
-		}
-	}
-	// Key by the loaded Store constructor so a copied mutation tree never uses another tree's schema.
-	mkdirSync(data, { mode: 0o700 });
-	writeFileSync(join(data, "gateway.sqlite"), image, { mode: 0o600, flag: "wx" });
-	return new Store(data);
-}
-
 export async function fixture(m: Modules, run: (t: {
 	readonly home: string; readonly hub: InstanceType<Modules["hub"]["Hub"]>;
 	readonly store: InstanceType<Modules["store"]["Store"]>; readonly files: InstanceType<Modules["files"]["AgentFileStore"]>;
@@ -54,7 +28,7 @@ export async function fixture(m: Modules, run: (t: {
 }) => Promise<void>): Promise<void> {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-session-")));
 	try {
-		const store = openStore(m.store.Store, join(home, "data"));
+		const store = openIsolatedEmptyStore(m.store.Store, join(home, "data"));
 		using storeOwner = { [Symbol.dispose]: () => store.close() };
 		const files = new m.files.AgentFileStore({ ZIGMINI_HOME: home });
 		const rpc = startSessionRpc();

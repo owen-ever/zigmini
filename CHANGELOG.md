@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Draft saving and collaboration tests (395, 489): an untouched draft needs no save, and an empty or malformed target in a refreshed listing does not replace the target already shown. Store the actual draft save result instead of initializing a redundant success flag.
+- Scanner and test fixtures (403, 490, 491): keep the final regular-file check together with its atomic replacement; open a clean-object cache only when configured. The compaction tests reuse an empty database image but give every case a separate Store. No scan exclusions, mutation counts, or time limits changed.
 - Tests (486, 487): each session scenario now opens its own copy of the initial SQLite database. Archive scanner tests build independent Git object stores with fewer Git calls. Guard coverage and time limits are unchanged. These changes do not affect installed gateways.
 - Tests (331, 488): check that a malformed JSON reply is refused and that the first advisor run records a positive proposal time matching its start. No change to the browser adapter or engine.
 - Tests (485): replay the reviewer policy patch from the pinned upstream files and check its revision, patch order, and hashes against the built contract engine. No installed gateway behavior changes.

@@ -34,7 +34,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...[
 		"export function binaryStrings", "export function zipEntries", "function isBinary", "function isZip",
 		"export function scanBytes", "export function parseList", "export function loadPrivateSet",
-		"export function scanTracked", "export function scanGitObjects", "export function parseObjectExceptions",
+		"export function scanTracked", "function openObjectCache", "export function scanGitObjects", "export function parseObjectExceptions",
 		"export function applyRepoAllow",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];

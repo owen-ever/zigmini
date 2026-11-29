@@ -244,6 +244,13 @@ export function hashSyncExclusion(term: string, baseline: ResolvedScanBaseline):
 	return null;
 }
 
+/** Publish the complete hash file only if the destination is absent or is still a regular file. */
+export function replacePreparedHashFile(temporary: string, destination: string): void {
+	const current = lstatSync(destination, { throwIfNoEntry: false });
+	if (current !== undefined && !current.isFile()) throw new ScanError("hash_sync_file_invalid");
+	renameSync(temporary, destination);
+}
+
 /** Synchronize only the validated in-memory baseline; never scan, stage or commit. */
 export async function syncHashes(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<HashSyncResult> {
 	const scripts = join(target.root, "scripts"), file = join(scripts, "private-strings.hashes.json");
@@ -277,14 +284,7 @@ export async function syncHashes(options: ScanOptions, target: ScanTarget, basel
 		try {
 			try { writeFileSync(fd, text); fsyncSync(fd); }
 			finally { closeSync(fd); }
-			// A newly introduced symlink must not become the destination of the replacement.
-			try {
-				const current = lstatSync(file);
-				if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");
-			} catch (error) {
-				if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
-			}
-			renameSync(temporary, file);
+			replacePreparedHashFile(temporary, file);
 			renamed = true;
 		} finally { if (!renamed) unlinkSync(temporary); }
 	}

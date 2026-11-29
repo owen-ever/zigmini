@@ -909,7 +909,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 	const laneOf = (id) => {
 		let lane = lanes.get(id);
 		if (!lane) {
-			lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };
+			lane = { latest: null, handle: null, due: [], inflight: null, last: null };
 			lanes.set(id, lane);
 		}
 		return lane;
@@ -961,7 +961,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 				fire(lane);
 			}
 			while (lane.inflight !== null) await lane.inflight;
-			return lane.saved;
+			return lane.saved !== false;
 		},
 		/** The newest state this page holds for a draft (waiting, due or sent), or null: what a reopen falls back to when the wire does not answer. */
 		latest(draftId) { return lanes.get(draftId)?.last ?? null; },

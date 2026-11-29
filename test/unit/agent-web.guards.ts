@@ -48,6 +48,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "settle-reports-whether-the-last-sync-or-async-save-was-saved", run: async ({ agents: m }) => {
 		const answers: unknown[] = [true, undefined, false, Promise.resolve(true), Promise.resolve(undefined), Promise.resolve(false), Promise.reject(new Error("x"))];
 		const got: boolean[] = [];
+		const unused = m.createDraftSaver<{ draftId: string }>(() => { throw new Error("untouched draft must not save"); });
+		strictEqual(await unused.settle("new-draft"), true);
 		for (const [index, answer] of answers.entries()) {
 			if (answer instanceof Promise) answer.catch(() => {});
 			const saver = m.createDraftSaver<{ draftId: string }>(() => answer as boolean, { setTimer: () => 0, clearTimer: () => {} });
