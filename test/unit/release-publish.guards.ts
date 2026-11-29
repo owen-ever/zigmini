@@ -531,3 +531,18 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 
 export const load = async (_src: string, root: string): Promise<typeof Publish> =>
 	await import(join(root, "scripts/release-publish.ts"));
+
+// The real gate writes its receipt beside its own module. Both test runners supply an isolated module tree.
+export const INSTALL_GUARDS: readonly Guard<typeof Publish>[] = [{
+	name: "the default install gate returns its refusal and receipt for a missing candidate",
+	run: async (mod) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-gate-missing-"));
+		try {
+			const result = await mod.defaultDeps(home, { HOME: home, ZIGMINI_HOME: home }).installGate(join(home, "absent.tgz"));
+			strictEqual(result.ok, false);
+			ok(result.problems.some(p => p.startsWith("candidate_unreadable:") && p.includes("absent.tgz")));
+			const receipt = JSON.parse(readFileSync(result.evidence, "utf8"));
+			deepStrictEqual([receipt.ok, receipt.problems], [false, result.problems]);
+		} finally { rmSync(home, { recursive: true, force: true }); }
+	},
+}];

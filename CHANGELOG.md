@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Release checks (409): verify that the default install gate returns a refusal and writes its receipt for an unreadable candidate. The test does not publish or install a package.
+- Message security checks (494): remove an unused map of pending sends. Approval, duplicate-send protection and failure handling retain their existing contracts.
 - Tests (352, 415, 493): verify that a finished revision check ignores late data, that listing the merge queue notifies only the waiting work once, and that a selected model without a usable name displays its ID. No gateway behavior or compatibility changes.
 - Release tests (395, 491): the draft and cache mutation tests now find the current save-result and cache-context expressions. They still check every case in those two suites.
 - Model selection and usage (462, 492): use exact key matching without coercion and resolve a missing account ID in one place. Invalid selections are still refused. An unreadable or absent claim still uses the configured account ID.

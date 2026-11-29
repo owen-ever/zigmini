@@ -185,7 +185,6 @@ export class MessageGuard {
 	private on: boolean;
 	private readonly held = new Map<string, { info: HeldMessage; send: HeldSend; snapshot: unknown }>();
 	private readonly memory = new Map<string, SecurityHoldRecord>();
-	private readonly flights = new Map<string, Promise<void>>();
 	private readonly failures = new Map<string, SecurityRuntimeError>();
 	private readonly alarms = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly waiters = new Map<string, Set<() => void>>();
@@ -394,10 +393,8 @@ export class MessageGuard {
 				} catch {
 					this.failPersistence(id, intent.remember ? "allowlist_persist_failed" : "state_persist_failed");
 				}
-				const flight = this.dispatch(id).finally(() => this.flights.delete(id));
-				this.flights.set(id, flight);
 				// A storage outage may prevent even a terminal record. Retain the durable reservation, never replay.
-				void flight.catch(() => {
+				void this.dispatch(id).catch(() => {
 					this.failures.set(id, new SecurityRuntimeError("state_persist_failed", this.memory.get(id)?.state));
 					for (const resolve of this.waiters.get(id) ?? []) resolve();
 					this.waiters.delete(id);
