@@ -575,7 +575,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		s.fake.stdoutOverride = "secret stack trace";
 		const res = await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle });
 		deepStrictEqual(res, { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle });
-		for (const value of ["null", "[]", "5"]) {
+		for (const value of ["null", "[]", "5", "{"]) {
 			s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${value}`;
 			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle }), { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle }, value);
 		}

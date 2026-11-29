@@ -173,6 +173,8 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		const head = w.git("rev-parse", "HEAD");
 		const marked = w.record()!;
 		strictEqual(Object.hasOwn(marked, "0"), false);
+		strictEqual(marked.lastProposedAt, marked.lastRunAt, "an explicit first run also sets the initial proposal time");
+		ok(typeof marked.lastProposedAt === "number" && marked.lastProposedAt > 0);
 		deepStrictEqual([marked.lastProposedHead, marked.lastRunHead, marked.lastRunSource], [head, head, "explicit"]);
 		strictEqual((await w.propose()).cards, 0);
 		writeFileSync(join(w.repo, "src", "f9.js"), "export const v9 = 9;\n");
