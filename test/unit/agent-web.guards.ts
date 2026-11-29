@@ -1081,6 +1081,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.modelSelectValue(null, ""), { value: undefined });
 		for (const key of ["saved", "model-x", "provider-c/model-x", "provider-a/", "/model-x", "Provider-a/model-x", undefined, null, 0]) ok(m.modelSelectValue(MODELS, key as never).error, String(key));
 		ok(m.modelSelectValue(null, "provider-a/model-x").error);
+		ok(m.modelSelectValue(MODELS, { toString: () => "provider-a/model-x" }).error, "a key must match without coercion");
 		ok(m.modelSelectValue([{ provider: "provider-a", id: "model-x" }, 7, { provider: "provider-a" }], "provider-a/model-x").value);
 		// Two options with one key (a provider name carrying a slash) cannot be told apart, so neither is chosen.
 		ok(m.modelSelectValue([{ provider: "a/b", id: "c", name: "1" }, { provider: "a", id: "b/c", name: "2" }], "a/b/c").error);

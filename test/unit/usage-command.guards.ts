@@ -100,6 +100,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const flat = fake(() => Response.json({}));
 		await usage.collectUsage({ "openai-codex": { access: FLAT } }, null, NOW, { fetch: flat.fetch, endpoints: ENDPOINTS });
 		deepStrictEqual(flat.calls[0]?.headers["ChatGPT-Account-Id"], "flat-claim");
+		const noClaim = fake(() => Response.json({}));
+		await usage.collectUsage({ "openai-codex": { access: jwt({}), accountId: "configured" } }, null, NOW, { fetch: noClaim.fetch, endpoints: ENDPOINTS });
+		deepStrictEqual(noClaim.calls[0]?.headers["ChatGPT-Account-Id"], "configured");
 	} },
 	{ name: "claude-cli-account-reads-its-own-keychain-item", run: async ({ usage }) => {
 		deepStrictEqual(usage.claudeCliKeychainService(join(AGENT, "anthropic-subscription-claude", DIR_ID)), SERVICE);

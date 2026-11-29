@@ -769,7 +769,6 @@ export function modelSelection(row, options, status = "ready") {
  */
 export function modelSelectValue(options, key) {
 	if (key === "") return { value: undefined };
-	if (typeof key !== "string") return { error: t("agents.error.model.option") };
 	const hits = modelOptions(options).filter((option) => modelOptionKey(option) === key);
 	if (hits.length !== 1) return { error: t("agents.error.model.option") };
 	return { value: { provider: hits[0].provider, modelId: hits[0].id } };
