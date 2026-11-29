@@ -6,6 +6,7 @@ import * as os from "node:os";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { load as loadRefusal } from "./engine-compaction-refusal.ts";
 import { readSources } from "./engine/compaction-intent/sources.ts";
+import { compileCompactionModule } from "./engine-compaction-compiled.ts";
 
 export const PATCH = "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch";
 export const FIXTURES = "test/fixtures/engine/compaction-preservation";
@@ -138,15 +139,9 @@ export function evaluator(sources: ReadonlyMap<string, string>, boundaries: Read
 				}
 			}
 		};
-		let body = original.replace(/^(import|export) (\{[^}]*\}|\* as \w+) from "([^"]+)";\n/gm, (_all, kind: string, names: string, from: string) => {
-			bind(names.trim(), from, kind === "export");
-			return "";
-		});
-		const names = [...body.matchAll(/^export (?:async )?(?:function\*?|class|const|let) (\w+)/gm)].map((match) => match[1]).filter((name) => name !== undefined);
-		if (body.includes("export default function")) names.push("compactionExtension");
-		body = body.replace(/^export default function /gm, "function ").replace(/^export /gm, "");
-		const scope = new Proxy(bindings, { has: (target, name) => Object.hasOwn(target, name) });
-		const result: Record<string, unknown> = new Function("scope", `with(scope) { ${body}\nreturn {${names.join(",")}}; }`)(scope);
+		const compiled = compileCompactionModule(sources, original);
+		for (const entry of compiled.imports) bind(entry.names, entry.from, entry.exported);
+		const result = compiled.run(new Proxy(bindings, { has: (target, name) => Object.hasOwn(target, name) }));
 		cache.set(path, result);
 		for (const entry of reexports) Object.defineProperty(result, entry.binding, { get: () => bindings[entry.binding] });
 		return result;

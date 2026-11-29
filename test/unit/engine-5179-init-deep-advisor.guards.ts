@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { MANIFEST, patchedEngine, PIN } from "./engine-5179-patched.ts";
+import { advisorGit, populateAdvisorRepo } from "./engine-5179-advisor-repo.ts";
 
 // Bugs 429 and 430: the init-deep-advisor patch of omo.js. The advisor never proposes in a child session (a task, DAG or
 // member session), and every read of the init-deep skill takes the repository's run claim: one run per repository at a
@@ -70,8 +71,6 @@ export async function load(src: string, root: string): Promise<Modules> {
 	};
 }
 
-const GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid",
-	GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
 const STOP = { messages: [{ role: "assistant", stopReason: "stop" }] };
 
 /** A repository without AGENTS.md whose src/ folder is big enough for a coverage-gap proposal, and an engine state root. */
@@ -79,13 +78,10 @@ function world(m: Modules) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-init-deep-guard-"));
 	const repo = join(dir, "repo");
 	const stateRoot = join(dir, "agent");
-	mkdirSync(join(repo, "src"), { recursive: true });
+	populateAdvisorRepo(repo);
 	mkdirSync(stateRoot);
-	const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, env: GIT_ENV, encoding: "utf8" }).trim();
-	git("init", "-q", "-b", "main");
-	for (let index = 0; index < 8; index += 1) writeFileSync(join(repo, "src", `f${index}.js`), `export const v${index} = ${index};\n`);
-	const commit = (message: string) => { git("add", "src"); git("commit", "-q", "--no-verify", "-m", message); return git("rev-parse", "HEAD"); };
-	commit("init");
+	const git = (...args: string[]) => advisorGit(repo, args);
+	const commit = (message: string) => { git("add", "src"); git("commit", "-q", "-m", message); };
 	const stateDir = join(stateRoot, "init-deep-advisor-state");
 	const runs = join(stateDir, "init-deep-advisor-runs");
 	const key = createHash("sha256").update(realpathSync(resolve(repo, git("rev-parse", "--git-common-dir")))).digest("hex");
@@ -103,11 +99,11 @@ function world(m: Modules) {
 		const turn = (trigger: string, prompt: string, preview = false) => {
 			for (const handler of handlers.get("before_agent_start") ?? []) handler({ type: "before_agent_start", trigger, prompt, ...(preview ? { preview } : {}) }, {});
 		};
-		const read = async (path: string, extra: { signal?: AbortSignal; onWait?: (status: string) => void } = {}) => {
+		const read = async (path: string, extra: { signal?: AbortSignal; onWait?: (status: string) => void; toolName?: string } = {}) => {
 			let result: unknown;
 			const ctx = { cwd, signal: extra.signal, updateToolHookStatus: extra.onWait,
 				...(over.id === undefined ? {} : { sessionManager: { getSessionId: () => over.id } }) };
-			for (const handler of handlers.get("tool_call") ?? []) result ??= await handler({ type: "tool_call", toolName: "read", input: { path } }, ctx);
+			for (const handler of handlers.get("tool_call") ?? []) result ??= await handler({ type: "tool_call", toolName: extra.toolName ?? "read", input: { path } }, ctx);
 			return result as Refusal;
 		};
 		const fire = async (name: string, event: Record<string, unknown>) => {
@@ -167,6 +163,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		const s = w.session();
 		strictEqual(await s.read(join(w.repo, "..", "skills", "other", "SKILL.md")), undefined);
 		strictEqual(await s.read(join(w.repo, "..", "skills", "init-deep", "README.md")), undefined);
+		strictEqual(await s.read(w.skill, { toolName: "write" }), undefined);
 		strictEqual(w.record(), null);
 		strictEqual(await s.read(w.skill), undefined);
 		const head = w.git("rev-parse", "HEAD");
@@ -258,9 +255,14 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(timedOut?.block, true);
 		ok(timedOut.reason!.includes("init-deep is still running in this repository (session unknown started it at"));
 		const abort = new AbortController();
-		const aborted = w.waitingRead(w.session({ id: "C", wait: { limitMs: 1_000 } }), w.skill, abort.signal);
-		await aborted.waiting;
 		abort.abort();
+		const preAborted = await w.session({ id: "C", wait: { limitMs: 1_000 } }).read(w.skill, { signal: abort.signal });
+		strictEqual(preAborted?.block, true);
+		ok(preAborted?.reason?.includes("this read stopped waiting because the turn was aborted"));
+		const whileWaiting = new AbortController();
+		const aborted = w.waitingRead(w.session({ id: "C", wait: { limitMs: 1_000 } }), w.skill, whileWaiting.signal);
+		await aborted.waiting;
+		whileWaiting.abort();
 		ok((await aborted.done)?.reason?.includes("this read stopped waiting because the turn was aborted"));
 		strictEqual(w.lock()?.session, null);
 	}) },

@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+
 - Tests and model selection (340, 414, 480–482): check that changing browser sessions invalidates old tab handles, a partial saved model stays partial, the tour uses the correct Korean particle, the task count excludes finished tasks, and a work waiting on a child is not mistaken for a stopped work. Remove a redundant model lookup condition. No API or data migration changes.
 
 - Tests (308, also 188): the secret scanner's mutation test follows the script's imports. Adding a scanner dependency no longer stops the release check before its first mutation. Scanner rules and package behavior are unchanged.
