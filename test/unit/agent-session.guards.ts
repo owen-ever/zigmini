@@ -1,22 +1,12 @@
 import { deepStrictEqual, strictEqual, ok, rejects } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import type { Envelope, ReplyNotification } from "../../src/protocol.ts";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { MODEL_FIXTURES, startSessionRpc } from "../fixtures/agent-session.ts";
+import { MODEL_FIXTURES } from "../fixtures/agent-session.ts";
+import { fixture, type Modules } from "../fixtures/agent-session-world.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
-interface Modules {
-	readonly hub: typeof import("../../src/hub.ts");
-	readonly store: typeof import("../../src/store.ts");
-	readonly files: typeof import("../../src/agent/files.ts");
-	readonly api: typeof import("../../src/agent/api.ts");
-	readonly approvals: typeof import("../../src/approvals.ts");
-	readonly client: typeof import("../../src/omo/client.ts");
-	readonly notifications: typeof import("../../src/reply-notifications.ts");
-	readonly transcript: typeof import("../../src/transcript.ts");
-}
+export { fixture };
 
 export async function load(src: string): Promise<Modules> {
 	return {
@@ -30,47 +20,6 @@ export async function load(src: string): Promise<Modules> {
 export const definition = (extra = "") => `---\nname: Coach\ndescription: Practice\n${extra}\n---\nROLE_FIXTURE\n`;
 const source = { channel: "web", adapter: "fixture" } as const;
 const answer = (id: string) => ({ id, type: "message", message: { role: "assistant", stopReason: "stop", content: "ANSWER_FIXTURE" } });
-
-export async function fixture(m: Modules, run: (t: {
-	readonly home: string; readonly hub: InstanceType<Modules["hub"]["Hub"]>;
-	readonly store: InstanceType<Modules["store"]["Store"]>; readonly files: InstanceType<Modules["files"]["AgentFileStore"]>;
-	readonly rpc: ReturnType<typeof startSessionRpc>; readonly events: Envelope[];
-	readonly api: InstanceType<Modules["api"]["AgentApi"]>;
-	readonly replies: InstanceType<Modules["notifications"]["ReplyNotifications"]>; readonly sent: ReplyNotification[];
-}) => Promise<void>): Promise<void> {
-	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-session-")));
-	const store = new m.store.Store(join(home, "data"));
-	const files = new m.files.AgentFileStore({ ZIGMINI_HOME: home });
-	const rpc = startSessionRpc();
-	const events: Envelope[] = [];
-	const sent: ReplyNotification[] = [];
-	const replies = new m.notifications.ReplyNotifications<object>(store, (_peer, reply) => sent.push(reply));
-	replies.connectDevice({}, "fixture-phone");
-	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
-		{ cwd: join(home, "work"), sessionDir: join(home, "sessions"), permissionPreset: "read-only", sttLanguage: "ko",
-			agents: files, replies, transcript: new m.transcript.TranscriptLog(join(home, "transcripts"), "UTC") }, event => events.push(event));
-	const ready = Promise.withResolvers<void>();
-	const client = new m.client.OmoClient(rpc.url, "fixture", {
-		onEvent: event => hub.onEvent(event),
-		onStatus(status) {
-			if (status === "ready") void hub.onOmoStatus(status).then(() => ready.resolve(), ready.reject);
-		},
-	});
-	hub.attachOmo(client);
-	client.start();
-	try {
-		await within(ready.promise, "agent RPC ready");
-		await run({ home, store, files, rpc, hub, events, replies, sent, api: new m.api.AgentApi(files, store, hub) });
-	} finally {
-		client.stop();
-		await hub.onOmoStatus("disconnected");
-		rpc.stop();
-		store.close();
-		// Keep runtime artifacts under the owning RUN_TMP until its whole root moves to Trash.
-		renameSync(home, join(tmpdir(), `retired-${basename(home)}`));
-	}
-	strictEqual(existsSync(home), false);
-}
 
 const detail = async (api: InstanceType<Modules["api"]["AgentApi"]>, id: string): Promise<{ definitionSha: string; appliedSha: string | null; stale: boolean; staleReason?: string }> =>
 	(await api.handle(new Request(`http://fixture.invalid/api/agents/${id}`), true)).json();

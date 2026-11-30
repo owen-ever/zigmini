@@ -55,7 +55,7 @@ import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, modelSelection, modelSelectValue, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
-	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
+	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows, turnStartedLine,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
 	scopeDraft, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
@@ -1439,7 +1439,7 @@ function renderEvent(e, fromHistory = false) {
 			break;
 		}
 		case "turn.started":
-			if (!fromHistory) systemLine(t("chat.turnStarted"));
+			if (!fromHistory) systemLine(turnStartedLine(speaker()));
 			break;
 		case "turn.completed": {
 			if (!sink) {

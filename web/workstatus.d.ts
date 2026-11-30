@@ -1,4 +1,4 @@
-import type { SessionState, WorkModelEntry, WorkModelView, WorkState, WorkStatusData, WorkStatusItem } from "../src/work-status.ts";
+import type { SessionState, WorkModelView, WorkState, WorkStatusData, WorkStatusItem } from "../src/work-status.ts";
 
 /** Mutable display state owned by the browser for one socket connection at a time. */
 export interface WorkStatusState {
@@ -23,17 +23,17 @@ export interface WorkStatusRow {
 	readonly reported: number;
 	/** The gateway watcher's reason line, or null. */
 	readonly note: string | null;
-	/** Improvement 349: a work's current model, or null without a record (always null for a session). */
+	/** Improvement 349: the model a work was assigned with, or null without a record (always null for a session). */
 	readonly model: WorkModelView | null;
-	/** The model line a work's card shows ("no record" without one); null for a session. */
+	/** The assigned model a work's card shows ("no record" without one); null for a session. */
 	readonly modelText: string | null;
+	/** Work 3b1ff69b: the session's changed model and the running sub-tasks' models, or null without them. */
+	readonly modelExtra: string | null;
 }
 
-export type ModelHistoryEntry = WorkModelEntry;
-export function parseModelHistory(value: unknown): ModelHistoryEntry[] | null;
 export function modelLabel(model: WorkModelView | null): string;
-export function modelHistoryLine(entry: ModelHistoryEntry): string;
-export function fetchModelHistory(id: string): Promise<ModelHistoryEntry[] | null>;
+export function modelExtra(item: Pick<WorkStatusItem, "currentModel" | "childModels">): string | null;
+export function modelLine(row: Pick<WorkStatusRow, "modelText" | "modelExtra">): string | null;
 
 export interface ReportMark {
 	readonly key: string;
@@ -67,6 +67,7 @@ export interface EmptySlot extends SlotBox {
 export interface GraphNode extends WorkStatusRow, SlotBox {
 	readonly empty: false;
 	readonly lines: readonly string[];
+	readonly stateLine: StateLine;
 	readonly hue: string;
 	readonly anchor: { readonly x: number; readonly y: number };
 	readonly target: { readonly x: number; readonly y: number };
@@ -105,8 +106,6 @@ export interface WorkStatusParts {
 	readonly userName?: string;
 	/** The agent's name (gateway main) on the hub when WebGL is unavailable. */
 	readonly agentName?: string;
-	/** Improvement 349: reads a work's model history for its card detail (default: `GET /api/work-status/models`). */
-	readonly loadModels?: (workId: string) => Promise<ModelHistoryEntry[] | null>;
 }
 
 /** The particle hub handle from workstatus-gl.js. */
@@ -145,5 +144,13 @@ export function workStatusView(status: WorkStatusState, conversationTitles: Read
 export function captionText(view: WorkStatusView): string;
 export function fitLabel(text: string, units: number): string;
 export function fitLines(text: string, units: number, maxLines: number): string[];
+/** Bug 465: the card's state line, drawn at [size]px; [full] is false when [text] is the state shortened. */
+export interface StateLine {
+	readonly text: string;
+	readonly size: number;
+	readonly full: boolean;
+}
+export const STATE_LINE: { readonly units: number; readonly size: number; readonly minSize: number };
+export function fitStateLine(text: string): StateLine;
 export function graphLayout(view: WorkStatusView): GraphLayout;
 export function renderWorkStatus(parts: WorkStatusParts, view: WorkStatusView, previous: ReadonlyMap<string, string>, motion: boolean): Map<string, string>;

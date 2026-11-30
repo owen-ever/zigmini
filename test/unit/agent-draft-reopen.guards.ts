@@ -161,7 +161,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: 'if (local && saved === false) setDraftStatus', lines: 1 },
 	{ file: "web/agents.js", anchor: "lane.saved = result !== false;", lines: 1 },
 	{ file: "web/agents.js", anchor: "lane.inflight = Promise.resolve(result).then((saved)", lines: 1 },
-	{ file: "web/agents.js", anchor: "return lane.saved;", lines: 1 },
+	{ file: "web/agents.js", anchor: "return lane.saved !== false;", lines: 1 },
 ];
 
 export async function load(_src: string, root: string): Promise<Modules> {

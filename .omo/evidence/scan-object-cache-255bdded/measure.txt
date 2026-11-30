@@ -1,0 +1,21 @@
+# Improvement 472 measurement, 2026-11-27 KST (work 255bdded)
+# Target: a local clone of the repository fixed at origin/dev eadff372 (HEAD detached there, refs/remotes/origin/dev = eadff372, 54 tags).
+#   Objects in scope: 2,508 commits, 30 tags, 15,269 trees (55,780,377 bytes), 21,001 blobs (1,030,467,962 bytes); 1,087,389,997 bytes in all.
+#   Tracked files of the working copy: 255,314,444 bytes (read by the tracked check on every run, unchanged by this work).
+# Command: sh <code>/bin/zigmini scan <target> --scope all --baseline ~/.zigmini/secrets/security-baseline.json, ZIGMINI_HOME=<temp home>,
+#   each run through bun run heavy test; bytes = output of every "git cat-file --batch" call (object contents with headers), counted by a PATH shim.
+# before-*: code of origin/dev eadff372. after-*: commit eff8f62b. after-3 follows one new commit 1fbd3ed3 (README.md changed) on the target.
+# Load: other works' heavy test runs held slots while after-1..3 ran; times are wall clock with that load.
+label=before-1 git_cat_file_batch_bytes=1089411012 cat_file_calls=5 max_rss=2299625472 real_s=178.44
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"allowedRepo":0,"hashes":16}
+label=before-2 git_cat_file_batch_bytes=1089411012 cat_file_calls=5 max_rss=2346631168 real_s=180.22
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"allowedRepo":0,"hashes":16}
+label=after-1 git_cat_file_batch_bytes=1032847798 cat_file_calls=4 max_rss=2231091200 real_s=175.02
+SCAN_CACHE {"state":"missing","entries":0,"hits":0,"skippedBytes":0,"read":23539,"readBytes":1031609620,"added":23539,"saved":true,"error":null}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"allowedRepo":0,"hashes":16}
+label=after-2 git_cat_file_batch_bytes=0 cat_file_calls=0 max_rss=613777408 real_s=30.87
+SCAN_CACHE {"state":"loaded","entries":23539,"hits":23539,"skippedBytes":1031609620,"read":0,"readBytes":0,"added":0,"saved":true,"error":null}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"allowedRepo":0,"hashes":16}
+label=after-3 git_cat_file_batch_bytes=46112 cat_file_calls=1 max_rss=633339904 real_s=29.84
+SCAN_CACHE {"state":"loaded","entries":23539,"hits":23539,"skippedBytes":1031609620,"read":2,"readBytes":46006,"added":2,"saved":true,"error":null}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"allowedRepo":0,"hashes":16}

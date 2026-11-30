@@ -1,7 +1,7 @@
 // What the gateway is working on (state.snapshot `workStatus` + `work.status` frames): DTO validation, socket generation
 // and revision gating, the view and the hub diagram drawn inside the sidebar region above the profile block.
 import strings from "./i18n/workstatus.js";
-import { getLanguage, onLanguageChange, registerStrings, t } from "./i18n.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
 
 registerStrings(strings);
 
@@ -50,8 +50,6 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const MODEL_REASONS = new Set(["start", "fallback", "fallback_revert", "changed"]);
-
 /** Improvement 349: a work's model as the gateway recorded it from the engine; null when malformed. */
 function parseModel(value) {
 	if (!record(value)) return null;
@@ -60,26 +58,32 @@ function parseModel(value) {
 	return { provider, id, thinkingLevel: typeof thinkingLevel === "string" && thinkingLevel ? thinkingLevel : null, at };
 }
 
-/** `GET /api/work-status/models` at the protocol boundary: malformed rows are dropped, an unknown reason is none. */
-export function parseModelHistory(value) {
-	if (!record(value) || !Array.isArray(value.models)) return null;
-	return value.models.flatMap((entry) => {
-		const model = parseModel(entry);
-		return model ? [{ ...model, reason: MODEL_REASONS.has(entry.reason) ? entry.reason : null }] : [];
-	});
+/** Work 3b1ff69b: the models of a work's running sub-tasks; malformed entries are dropped, none is null. */
+function parseChildModels(value) {
+	if (!Array.isArray(value)) return null;
+	const models = value.filter((entry) => record(entry) && typeof entry.provider === "string" && entry.provider &&
+		typeof entry.id === "string" && entry.id && Number.isInteger(entry.count) && entry.count >= 1)
+		.map(({ provider, id, count }) => ({ provider, id, count }));
+	return models.length > 0 ? models : null;
 }
 
-/** The model a card shows: its id and thinking level, or "no record" for a work the gateway has no model for. */
+/** A model's id and thinking level, or "no record" for a work the gateway has no model for. */
 export function modelLabel(model) {
 	if (!model) return t("workstatus.model.none");
 	return model.thinkingLevel ? `${model.id} · ${model.thinkingLevel}` : model.id;
 }
 
-/** One history row: local time, model, and the reason the engine gave for the change. */
-export function modelHistoryLine(entry) {
-	const when = new Date(entry.at).toLocaleString(getLanguage() === "ko" ? "ko-KR" : "en-US",
-		{ month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-	return `${when} ${modelLabel(entry)}${entry.reason ? ` (${t(`workstatus.model.reason.${entry.reason}`)})` : ""}`;
+/**
+ * Work 3b1ff69b: what a work card adds after its assigned model, or null: the model its session runs on now when that
+ * changed, and the models of its running sub-tasks ("×N" when N of them run on one).
+ */
+export function modelExtra(item) {
+	const parts = [];
+	if (item.currentModel) parts.push(t("workstatus.model.now", { model: modelLabel(item.currentModel) }));
+	if (item.childModels) {
+		parts.push(t("workstatus.model.children", { models: item.childModels.map(({ id, count }) => (count > 1 ? `${id} ×${count}` : id)).join(", ") }));
+	}
+	return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 function parseItem(value) {
@@ -94,6 +98,10 @@ function parseItem(value) {
 	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
 	const model = parseModel(value.model);
 	if (model) item.model = model;
+	const currentModel = parseModel(value.currentModel);
+	if (currentModel) item.currentModel = currentModel;
+	const childModels = parseChildModels(value.childModels);
+	if (childModels) item.childModels = childModels;
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -190,6 +198,7 @@ export function workStatusView(status, conversationTitles, now) {
 		note: item.note ?? null,
 		model: item.model ?? null,
 		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
+		modelExtra: item.kind === "work" ? modelExtra(item) : null,
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -273,6 +282,20 @@ export function fitLabel(text, units) {
 	return out;
 }
 
+/**
+ * Bug 465: a card's state line (600 10px monospace, 0.04em spacing: 6.4px a Latin glyph, about 9px a Hangul one) starts 20px
+ * into the 148px card and has 120px before its right bracket, 10.8 units at 10px. A longer state is drawn smaller, down to
+ * 8px, so its whole wording stays on the card; only beyond that is it shortened, and the card's detail then shows it in full.
+ */
+export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });
+export function fitStateLine(text) {
+	const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);
+	if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };
+	const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;
+	if (size >= STATE_LINE.minSize) return { text, size, full: true };
+	return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth("…")), size: STATE_LINE.minSize, full: false };
+}
+
 /** Breaks [text] into at most [maxLines] lines about [units] wide; the last line is shortened with an ellipsis. */
 export function fitLines(text, units, maxLines) {
 	const lines = [];
@@ -320,6 +343,7 @@ export function graphLayout(view) {
 			...box,
 			empty: false,
 			lines: fitLines(row.title, 10.4, 2),
+			stateLine: fitStateLine(row.stateLabel),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
 			target: { x: ex, y: ey },
@@ -395,54 +419,25 @@ function shotNodes(shot) {
 
 /**
  * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
- * watcher's reason line and, for a work, its current model under it. The work's model history follows once loaded.
+ * watcher's reason line and, for a work, its full model line under it.
  */
-function showTip(tip, region, g, node, loadModels) {
+function showTip(tip, region, g, node) {
 	if (!tip || !region) return;
 	tip.replaceChildren(document.createTextNode(node.title));
+	if (node.stateLine && !node.stateLine.full) tip.append(el("span", "ws-tip-note", node.stateLabel));
 	if (node.note) tip.append(el("span", "ws-tip-note", node.note));
-	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.current", { model: node.modelText })));
+	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.assigned", { model: modelLine(node) })));
 	tip.dataset.key = node.key;
 	placeTip(tip, region, g);
-	if (node.kind !== "work" || !loadModels) return;
-	void modelHistory(node, loadModels).then((history) => {
-		if (tip.hidden || tip.dataset.key !== node.key) return;
-		const section = el("span", "ws-tip-history");
-		if (history === null) section.append(el("span", "ws-tip-note", t("workstatus.model.history.failed")));
-		else if (history.length === 0) section.append(el("span", "ws-tip-note", t("workstatus.model.history.none")));
-		else {
-			section.append(el("span", "ws-tip-note", t("workstatus.model.history")));
-			for (const entry of history.slice(-HISTORY_ROWS)) section.append(el("span", "ws-tip-model", modelHistoryLine(entry)));
-		}
-		tip.append(section);
-		placeTip(tip, region, g);
-	});
 }
 
-/** The card's model line is monospace at 9px (measured about 5.4px a glyph): 24 glyphs fit its 130px, 0.58 units each. */
+/** A work row's whole model line: the assigned model, then what modelExtra adds. */
+export function modelLine(row) {
+	return row.modelExtra ? `${row.modelText} · ${row.modelExtra}` : row.modelText;
+}
+
+/** The card's model lines are monospace at 9px (measured about 5.4px a glyph): 24 glyphs fit its 130px, 0.58 units each. */
 const MODEL_LINE_UNITS = 13.92;
-/** The newest model rows a card's detail lists. */
-const HISTORY_ROWS = 8;
-const historyCache = new Map();
-
-/** One history read per work and current model: a new model on the card reads the history again, a failed read too. */
-function modelHistory(node, loadModels) {
-	const key = `${node.id}|${node.model?.at ?? ""}`;
-	if (!historyCache.has(key)) {
-		if (historyCache.size >= 64) historyCache.clear();
-		historyCache.set(key, loadModels(node.id).catch(() => null).then((history) => {
-			if (history === null) historyCache.delete(key);
-			return history;
-		}));
-	}
-	return historyCache.get(key);
-}
-
-/** Improvement 349: the default history read through the gateway API. */
-export async function fetchModelHistory(id) {
-	const res = await fetch(`/api/work-status/models?id=${encodeURIComponent(id)}`);
-	return res.ok ? parseModelHistory(await res.json()) : null;
-}
 
 function placeTip(tip, region, g) {
 	tip.hidden = false;
@@ -591,7 +586,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.current", { model: node.modelText })}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}`;
 		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
@@ -601,14 +596,17 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
 		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
-		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
-		// Improvement 349: the model the work runs on now, so works started on different models read apart at a glance.
-		g.append(svg("text", { x: node.x + 9, y: node.y + 79, class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
-		g.append(svg("text", { x: node.x + 9, y: node.y + 95, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
-		const loadModels = parts.loadModels ?? fetchModelHistory;
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node, loadModels));
+		const stateSize = node.stateLine.size === STATE_LINE.size ? {} : { style: `font-size:${node.stateLine.size}px` };
+		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state", ...stateSize }, node.stateLine.text));
+		// Improvement 349, work 3b1ff69b: the model the work was assigned with, so works started on different models read
+		// apart at a glance; a second line, only when there is one, names the session's changed model and running sub-tasks.
+		const extra = node.modelExtra;
+		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 75 : 79), class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
+		if (extra) g.append(svg("text", { x: node.x + 9, y: node.y + 86, class: "ws-node-model ws-node-model-extra" }, fitLabel(extra, MODEL_LINE_UNITS)));
+		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node));
 		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node, loadModels));
+		g.addEventListener("focus", () => showTip(tip, region, g, node));
 		g.addEventListener("blur", () => hideTip(tip));
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
@@ -662,7 +660,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? t("workstatus.queued.badge", { count: view.queued }) : "";
 	more.title = view.queued > 0 ? t("workstatus.queued.title", { count: view.queued }) : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.current", { model: row.modelText })}` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.assigned", { model: modelLine(row) })}` : ""}`)));
 	if (view.queued > 0) list.append(el("li", "", t("workstatus.queued.item", { count: view.queued })));
 	return signatures;
 }

@@ -1,0 +1,23 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation "engine-5179-account-hold-recheck"
+$ bun scripts/mutation-run.ts "engine-5179-account-hold-recheck"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=67189
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-account-hold-recheck.test.ts:
+MUTATION_CONTROL ms=760 limit=30000
+MUTATION_SEED seed=802499421 sample=3 candidates=22
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#0#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)","file":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch","line":49,"operator":"negation-removal","killedBy":"5179 a weekly family hold binds an automated input but lets a delegated input try the family: Missing expected rejection (refused).","verdict":"killed","ms":259}
+(pass) 5179 account-hold-recheck sentinel 1/3 kills a seeded mutant of the deliberate-input recheck [301.25ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#call-reverted-to-stock#0#+                    if (rechecksHeldAccount(options))","file":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch","line":31,"operator":"call-reverted-to-stock","killedBy":"5179 an automated input keeps a guessed account hold after the provider recovered (senpi#3131): The \"refused\" validation function is expected to return \"true\". Received false","verdict":"killed","ms":246}
+(pass) 5179 account-hold-recheck sentinel 2/3 kills a seeded mutant of the deliberate-input recheck [286.86ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch#negation-removal#1#+                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)","file":"host/omo-check/patches/omo-5.1.79-account-hold-recheck.patch","line":49,"operator":"negation-removal","killedBy":"5179 a weekly family hold binds an automated input but lets a delegated input try the family: Missing expected rejection (refused).","verdict":"killed","ms":261}
+(pass) 5179 account-hold-recheck sentinel 3/3 kills a seeded mutant of the deliberate-input recheck [303.50ms]
+MUTATION_RESULT seed=802499421 killed=3/3
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [1.78s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+EXIT=0

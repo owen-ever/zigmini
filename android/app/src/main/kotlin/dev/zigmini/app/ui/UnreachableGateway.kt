@@ -1,0 +1,57 @@
+package dev.zigmini.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.zigmini.app.GatewayFailure
+import dev.zigmini.app.UiState
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.GatewayFailureStrings
+import dev.zigmini.core.strings.ScreensStrings
+
+@Composable
+internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: GatewayFailure) {
+    val language = LocalUiLanguage.current
+    val reason = when (failure) {
+        is GatewayFailure.Http -> I18n.t(GatewayFailureStrings, "gateway.failure.Http", language, "status" to failure.status.toString())
+        is GatewayFailure.Reason -> I18n.t(GatewayFailureStrings, "gateway.failure.${failure.name}", language)
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            I18n.t(GatewayFailureStrings, "gateway.failure.title", language),
+            color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(reason, color = Zig.muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+        StatusGatewayList(state, actions.selectGateway, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        PillButton(
+            I18n.t(ScreensStrings, "screens.retry", language), Zig.accent,
+            modifier = Modifier.testTag("gateway-unreachable-retry"), onClick = actions.refresh,
+        )
+        if (failure == GatewayFailure.Reason.Rejected) {
+            PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), Zig.neutral) {
+                actions.setGatewaysOpen(true)
+            }
+        }
+    }
+}

@@ -1,0 +1,238 @@
+{
+  "target": "housekeeping collectors (src/housekeeping/collectors)",
+  "seed": 1564822194,
+  "count": 20,
+  "candidates": 415,
+  "excluded": {
+    "src/housekeeping/collectors/docker-image.ts#logical-flip#0#return m && unit ? Math.round(Number(m[1]) * unit) : null;": "parseDockerSize: unit is truthy exactly when m matched (every [kMGT]?B suffix is a UNITS key, none is 0) and null when m is null, so m || unit and m && unit pick the same branch for every input",
+    "src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#if (text === null) return null;": "updatedAt: without the early return JSON.parse(null) reads the string \"null\" and gives null, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+    "src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#return null;": "updatedAt: without the catch's return, value stays undefined after a JSON error, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+    "src/agent/files.ts#number-shift#0#if (!match?.[1] || !match[2]) return null;": "parseAgentFileTrashName: groups 1 (the fixed-width time) and 2 (one or more path characters) are both mandatory and never empty, so for a match both !match[1] and !match[2] are false and for no match both !match?.[1] and !match?.[2] are true; the test is the same for every entry"
+  },
+  "ms": 2372,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#number-shift#0#return Number(c.id.slice(NAME.length + 1));",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 52,
+      "operator": "number-shift",
+      "before": "\treturn Number(c.id.slice(NAME.length + 1));",
+      "after": "\treturn Number(c.id.slice(NAME.length + 2));",
+      "killedBy": "orphan-judge-acts-only-when-every-rule-holds-and-act-sends-sigterm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#boolean-flip#0#if (deps.installKind !== \"npm\") return false;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 65,
+      "operator": "boolean-flip",
+      "before": "\tif (deps.installKind !== \"npm\") return false;",
+      "after": "\tif (deps.installKind !== \"npm\") return true;",
+      "killedBy": "docker-usable-only-on-npm-installs-with-docker-info: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#equality-flip#0#if (status.code !== 0) return keep(\"git_failed\");",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (status.code !== 0) return keep(\"git_failed\");",
+      "after": "\tif (status.code === 0) return keep(\"git_failed\");",
+      "killedBy": "worktree-judge-acts-only-on-merged-clean-unused-old-worktrees: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#negation-removal#0#if (!list) return { kind: \"keep\", why: \"docker_images_failed\" };",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 120,
+      "operator": "negation-removal",
+      "before": "\t\tif (!list) return { kind: \"keep\", why: \"docker_images_failed\" };",
+      "after": "\t\tif (list) return { kind: \"keep\", why: \"docker_images_failed\" };",
+      "killedBy": "docker-image-judge-and-act-never-force-remove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#statement-deletion#0#if (!ps || ps.code !== 0) return { kind: \"keep\", why: \"docker_ps_failed\" };",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!ps || ps.code !== 0) return { kind: \"keep\", why: \"docker_ps_failed\" };",
+      "after": "",
+      "killedBy": "docker-image-judge-and-act-never-force-remove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#statement-deletion#0#return out;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "docker-sizes-and-json-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#statement-deletion#0#if (PROTECTED_TAGS.has(tag)) return { kind: \"keep\", why: \"protected_tag\" };",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\tif (PROTECTED_TAGS.has(tag)) return { kind: \"keep\", why: \"protected_tag\" };",
+      "after": "",
+      "killedBy": "docker-image-judge-and-act-never-force-remove: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#statement-deletion#0#if (entry.head === null) return keep(\"git_failed\");",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 214,
+      "operator": "statement-deletion",
+      "before": "\tif (entry.head === null) return keep(\"git_failed\");",
+      "after": "",
+      "killedBy": "work-worktree-judge-acts-only-when-every-rule-holds: /r-wt/nohead git_failed",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#number-shift#0#if (removed.code !== 0) return { ok: false, method: \"git_worktree_remove\", error: \"git_worktree_remove_failed\" };",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 272,
+      "operator": "number-shift",
+      "before": "\t\tif (removed.code !== 0) return { ok: false, method: \"git_worktree_remove\", error: \"git_worktree_remove_failed\" };",
+      "after": "\t\tif (removed.code !== 1) return { ok: false, method: \"git_worktree_remove\", error: \"git_worktree_remove_failed\" };",
+      "killedBy": "work-worktree-act-re-judges-removes-without-force-prunes-then-forgets-and-keeps-branches: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#equality-flip#0#const value = (key: string) => lines.find((line) => line === key || line.startsWith(`${key} `))?.slice(key.length + 1) ?? null;",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst value = (key: string) => lines.find((line) => line === key || line.startsWith(`${key} `))?.slice(key.length + 1) ?? null;",
+      "after": "\t\t\tconst value = (key: string) => lines.find((line) => line !== key || line.startsWith(`${key} `))?.slice(key.length + 1) ?? null;",
+      "killedBy": "worktree-find-lists-linked-worktrees-once-per-repo: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/merge/work-branches.ts#equality-flip#2#if (all.some((b) => b.workId === entry.workId && b.repo === entry.repo && b.branch === branch)) return;",
+      "file": "src/merge/work-branches.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\tif (all.some((b) => b.workId === entry.workId && b.repo === entry.repo && b.branch === branch)) return;",
+      "after": "\t\tif (all.some((b) => b.workId === entry.workId && b.repo === entry.repo && b.branch !== branch)) return;",
+      "killedBy": "work-branches-keep-one-short-name-record-per-work-repo-and-branch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/merge/work-branches.ts#statement-deletion#0#if (raw === null) return [];",
+      "file": "src/merge/work-branches.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\t\tif (raw === null) return [];",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#3#const match = /^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)-((?:[^%/\\u0000-\\u001f\\u007f]|%(?:25|2F|[01][0-9A-F]|7F))+)$/su.exec(entry);",
+      "file": "src/agent/files.ts",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\tconst match = /^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)-((?:[^%/\\u0000-\\u001f\\u007f]|%(?:25|2F|[01][0-9A-F]|7F))+)$/su.exec(entry);",
+      "after": "\tconst match = /^(\\d{4}-\\d{2}-\\d{2}T\\d{3}:\\d{2}:\\d{2}\\.\\d{3}Z)-((?:[^%/\\u0000-\\u001f\\u007f]|%(?:25|2F|[01][0-9A-F]|7F))+)$/su.exec(entry);",
+      "killedBy": "archive-times-parse-strictly-and-impossible-ones-are-never-candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/housekeeping/collectors/docker-image.ts#equality-flip#0#if (deps.installKind !== \"npm\") return false;",
+      "file": "src/housekeeping/collectors/docker-image.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\tif (deps.installKind !== \"npm\") return false;",
+      "after": "\tif (deps.installKind === \"npm\") return false;",
+      "killedBy": "docker-usable-only-on-npm-installs-with-docker-info: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#statement-deletion#0#if (typeof repo !== \"string\") return keep(\"git_failed\");",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof repo !== \"string\") return keep(\"git_failed\");",
+      "after": "",
+      "killedBy": "worktree-judge-acts-only-on-merged-clean-unused-old-worktrees: /r-wt/a git_failed",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#number-shift#0#const name = target.startsWith(`${MERGE_REMOTE}/`) ? target.slice(MERGE_REMOTE.length + 1) : target;",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 96,
+      "operator": "number-shift",
+      "before": "\tconst name = target.startsWith(`${MERGE_REMOTE}/`) ? target.slice(MERGE_REMOTE.length + 1) : target;",
+      "after": "\tconst name = target.startsWith(`${MERGE_REMOTE}/`) ? target.slice(MERGE_REMOTE.length + 2) : target;",
+      "killedBy": "work-worktree-judge-acts-only-when-every-rule-holds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#equality-flip#0#const changes = status.stdout.split(\"\\n\").filter((line) => line.trim() !== \"\");",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\tconst changes = status.stdout.split(\"\\n\").filter((line) => line.trim() !== \"\");",
+      "after": "\tconst changes = status.stdout.split(\"\\n\").filter((line) => line.trim() === \"\");",
+      "killedBy": "worktree-judge-acts-only-on-merged-clean-unused-old-worktrees: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#number-shift#0#out.push({ id: `${NAME}:${p.pid}`, collector: NAME, target: `pid ${p.pid}: ${p.args.slice(0, 200)}`, reason: say(REASON), ageMs: null, bytes: null, details: { pid: p.pid, ppid: p.ppid, args: p.args, paths } });",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\t\t\tout.push({ id: `${NAME}:${p.pid}`, collector: NAME, target: `pid ${p.pid}: ${p.args.slice(0, 200)}`, reason: say(REASON), ageMs: null, bytes: null, details: { pid: p.pid, ppid: p.ppid, args: p.args, paths } });",
+      "after": "\t\t\tout.push({ id: `${NAME}:${p.pid}`, collector: NAME, target: `pid ${p.pid}: ${p.args.slice(1, 200)}`, reason: say(REASON), ageMs: null, bytes: null, details: { pid: p.pid, ppid: p.ppid, args: p.args, paths } });",
+      "killedBy": "orphan-find-lists-own-processes-naming-temp-folders: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/housekeeping/collectors/worktree.ts#statement-deletion#0#return { kind: \"act\", why: \"merged_clean_unused_old\", evidence: { repo, branch: entry.branch, head: entry.head, mergedInto: `${MERGE_REMOTE}/${MERGE_TARGET}`, ageMs } };",
+      "file": "src/housekeeping/collectors/worktree.ts",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"act\", why: \"merged_clean_unused_old\", evidence: { repo, branch: entry.branch, head: entry.head, mergedInto: `${MERGE_REMOTE}/${MERGE_TARGET}`, ageMs } };",
+      "after": "",
+      "killedBy": "worktree-judge-acts-only-on-merged-clean-unused-old-worktrees: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/housekeeping/collectors/orphan-test-process.ts#equality-flip#0#if (live.ppid !== 1) return keep(\"has_parent\");",
+      "file": "src/housekeeping/collectors/orphan-test-process.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\tif (live.ppid !== 1) return keep(\"has_parent\");",
+      "after": "\t\tif (live.ppid === 1) return keep(\"has_parent\");",
+      "killedBy": "orphan-judge-acts-only-when-every-rule-holds-and-act-sends-sigterm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": [
+    "src/merge/work-branches.ts#statement-deletion#0#if (raw === null) return [];"
+  ]
+}

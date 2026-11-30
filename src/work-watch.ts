@@ -81,8 +81,8 @@ export interface Live {
 	runObserved: boolean;
 	stoppedAt: number | null;
 	readonly openTools: Map<string, { name: string; at: number }>;
-	/** Running sub-tasks from senpi-task's `omo.task.updated`; null while unknown. */
-	children: { active: number; at: number } | null;
+	/** Running sub-tasks from senpi-task's `omo.task.updated` and the models of the running ones; null while unknown. */
+	children: { active: number; models: readonly ChildModel[]; at: number } | null;
 	readonly compactionTerminals: Set<string>;
 	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
 	/** Bug 453: requests the latest state read listed as waiting on a person with no gateway card, since the first read that did. */
@@ -92,6 +92,31 @@ export interface Live {
 	 * bridge sends a dialog it learned from that read right after it), so one read alone is no evidence.
 	 */
 	uncardedHuman: { readonly ids: readonly string[]; readonly since: number } | null;
+}
+
+/** One model the engine applied to running sub-tasks of a work, with how many of them run on it. */
+export interface ChildModel {
+	readonly provider: string;
+	readonly id: string;
+	readonly count: number;
+}
+
+/**
+ * Work 3b1ff69b: the models of the running tasks in a senpi-task list, grouped in first-seen order. Each comes from the
+ * task's `effective_model`, which the engine sets from the child session it started and moves with the provider and
+ * model of each reply and each fallback switch; a task without one yet is left out, never guessed from its request.
+ */
+export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
+	const models: { provider: string; id: string; count: number }[] = [];
+	for (const task of tasks) {
+		if (!record(task) || task.status !== "running" || !record(task.effective_model)) continue;
+		const { provider, model_id: id } = task.effective_model;
+		if (typeof provider !== "string" || !provider || typeof id !== "string" || !id) continue;
+		const same = models.find((model) => model.provider === provider && model.id === id);
+		if (same) same.count++;
+		else models.push({ provider, id, count: 1 });
+	}
+	return models;
 }
 
 export function newLive(now: number): Live {
@@ -376,6 +401,11 @@ export class WorkWatcher {
 		return this.lives.get(workId)?.children?.active ?? null;
 	}
 
+	/** Work 3b1ff69b: the models of a work's running sub-tasks, judged like a verdict (none before reconciliation finished). */
+	childModels(workId: string): readonly ChildModel[] {
+		return this.ready ? this.lives.get(workId)?.children?.models ?? [] : [];
+	}
+
 	/** OMO is away: forget every live signal; judge and act on nothing. */
 	pause(): void {
 		if (this.stopped) return;
@@ -512,12 +542,13 @@ export class WorkWatcher {
 		}
 	}
 
-	/** Counts the running sub-tasks of a task list; true when the count changed. */
+	/** Counts the running sub-tasks of a task list and keeps their models; true when the count or a model changed. */
 	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
 		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
-		const before = live.children?.active;
-		live.children = { active, at: now };
-		return before !== active;
+		const models = runningChildModels(tasks);
+		const before = live.children;
+		live.children = { active, models, at: now };
+		return before?.active !== active || JSON.stringify(before.models) !== JSON.stringify(models);
 	}
 
 	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
@@ -619,7 +650,8 @@ export class WorkWatcher {
 				}
 				if (verdict.state === "broken") this.alert(work, verdict);
 				next = Math.min(next, verdict.next);
-				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}`;
+				// The card shows the running sub-tasks' models too, so a change of them alone refreshes the board.
+				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}|${JSON.stringify(this.childModels(work.id))}`;
 				if (this.lastKeys.get(work.id) !== key) {
 					this.lastKeys.set(work.id, key);
 					changed = true;

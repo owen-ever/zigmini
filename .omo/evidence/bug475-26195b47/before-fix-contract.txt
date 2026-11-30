@@ -1,0 +1,95 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/session-waiting-human-background.contract.test.ts
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 2746, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 4664, 36736)
+슬롯 대기: test (사용 중: 14034, 36736)
+슬롯 대기: test (사용 중: 14034, 36736)
+슬롯 대기: test (사용 중: 14034, 36736)
+슬롯 대기: test (사용 중: 14034, 36736)
+bun test v1.4.2 (744846f84)
+
+test/contract/session-waiting-human-background.contract.test.ts:
+86 | 	const state = await settled("answered");
+87 | 	expect(state.isStreaming).toBe(false);
+88 | 	expect(state.lifecycle.state).toBe("waiting_human");
+89 | 	expect(monitorLive(state.lifecycle)).toBe(true);
+90 | 	expect(state.pendingQuestions ?? []).toEqual([]);
+91 | 	expect(sessionWaiting(state)).toBe(true);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zgw-wt/fix-bug475-26195b47/test/contract/session-waiting-human-background.contract.test.ts:91:32)
+(fail) an answered question then a background job: get_state names the job under waiting_human and the session waits [5098.03ms]
+(pass) an open question with a background job stays a person's wait [1035.40ms]
+
+ 1 pass
+ 1 fail
+ 10 expect() calls
+Ran 2 tests across 1 file. [18.83s]
+error: script "heavy" exited with code 1
+NOTE: the heavy command failed (see 'script "heavy" exited with code 1' above). The EXIT/RESTORED lines this run wrote were
+expanded by the outer shell too early and were removed. src/work.ts was restored after the run: cmp against the saved fixed copy showed no difference.

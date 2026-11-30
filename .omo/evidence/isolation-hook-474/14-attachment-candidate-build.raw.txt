@@ -1,0 +1,3 @@
+$ bun host/heavy-slot.ts run omo-check -- perl -e "alarm shift; exec @ARGV" "900" bun test/fixtures/attachments/engine/candidate.ts
+T5_CANDIDATE_READY {"root":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-attachment-engine/4be00e82380af0d42c12051b20486cc9874f32ebda5f89515ecffc8bb8fa104a/omo/5.1.51-zgw.4","manifestSha256":"4be00e82380af0d42c12051b20486cc9874f32ebda5f89515ecffc8bb8fa104a"}
+EXIT 0

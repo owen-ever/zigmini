@@ -49,8 +49,9 @@ function packagedReader(home: string) {
 export async function resultWorld(m: Modules, input: { readonly content: Buffer | string; readonly name?: string; readonly mediaType?: string;
 	readonly reader?: "packaged" | null; readonly dispatchReply?: boolean }) {
 	const guard = new m.MessageGuard(new m.SecurityChecker([{ id: "fixture-marker", severity: "secret", pattern: "HOLDMARK[0-9]{6}" }], []), null);
+	const readerRoot = input.reader === null ? null : realpathSync(mkdtempSync(join(tmpdir(), "read-guard-")));
 	const w = await apiWorld(m, "main", "started", { owner: () => ({ ownerRef: "owner" }), guard,
-		documentReader: input.reader === null ? null : packagedReader(join(realpathSync(mkdtempSync(join(tmpdir(), "read-guard-"))), "reader-home")) });
+		documentReader: readerRoot === null ? null : packagedReader(join(readerRoot, "reader-home")), temps: readerRoot === null ? [] : [readerRoot] });
 	const accepted = await w.execute("request", { agentId: w.target, kind: "task", text: "make the report", files: [] });
 	expect(accepted.status).toBe(202);
 	const { requestId }: { requestId: string } = await accepted.json();

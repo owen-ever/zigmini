@@ -31,6 +31,7 @@ function refreshStrings() {
 		"agent-drafts": t("gc.agentDrafts"),
 		"orphan-test-process": t("gc.orphanTestProcess"),
 		worktree: t("gc.worktree"),
+		"work-worktree": t("gc.workWorktree"),
 		"docker-image": t("gc.dockerImage"),
 		"docker-build-cache": t("gc.dockerBuildCache"),
 		"reconcile-work": t("gc.reconcileWork"),
@@ -163,7 +164,10 @@ export function cleanResultLine(result) {
 function auditRow(line) {
 	const what = rowLabel(line.collector, line.target === null ? null : shortName(line.target));
 	const error = reasonLabel(line.error ?? "");
-	const outcome = line.verdict === "error" ? t("gc.audit.error", { error }) : line.ok ? t(`gc.method.${line.method}`) : t("gc.audit.failedLine", { error });
+	// A keep line (an automatic collector left the item, improvement 470) carries its reason in evidence.why.
+	const outcome = line.verdict === "error" ? t("gc.audit.error", { error })
+		: line.verdict === "keep" ? t("gc.keptReason", { why: reasonLabel(String(line.evidence?.why ?? "")) })
+		: line.ok ? t(`gc.method.${line.method}`) : t("gc.audit.failedLine", { error });
 	return { at: line.at, text: `${t(`gc.actor.${line.actor}`)} · ${what} · ${outcome}`, title: line.target ?? "", error: !line.ok };
 }
 

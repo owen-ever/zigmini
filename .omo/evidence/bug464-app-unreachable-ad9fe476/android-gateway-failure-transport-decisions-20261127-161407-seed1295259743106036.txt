@@ -1,0 +1,5 @@
+seed=1295259743106036 group=transport-decisions mutants=6 excluded=0 chosen=4
+gatewayTransportFailure@IFEQ#1:negate killed: UnknownHostException, online=true expected:<Address> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#2:negate killed: NoRouteToHostException, online=true expected:<Route> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#6:negate killed: ProtocolException, online=true expected:<Handshake> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#3:negate killed: ConnectException, online=true expected:<Refused> but was:<Disconnected>

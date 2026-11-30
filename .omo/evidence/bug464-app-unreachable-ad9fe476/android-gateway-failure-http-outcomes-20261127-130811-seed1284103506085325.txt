@@ -1,0 +1,2 @@
+seed=1284103506085325 group=http-outcomes mutants=1 excluded=0 chosen=1
+gatewayHttpFailure@ARETURN#0:returnNull killed: HTTP 199 expected:<Http(status=199)> but was:<null>

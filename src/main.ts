@@ -67,7 +67,7 @@ import { NotificationSettingsApi, ReplyNotifications } from "./reply-notificatio
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
-import { WorkSlotError, WorkStatusFeed, workModelHistory } from "./work-status.ts";
+import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
@@ -91,7 +91,7 @@ import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
 import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
 import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
-import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
+import { systemWorkWorktreeDeps, systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
 import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
@@ -133,6 +133,9 @@ const housekeepingCollectors = housekeepingRegistry({
 	orphan: systemOrphanDeps({ home: gcHome.home, kind: gcRoots.kind }),
 	// Worktrees are an npm-install collector: a checkout (Docker) gateway sees no host worktrees.
 	worktree: systemWorktreeDeps({ workRepos: () => gcRoots.kind === "npm" ? workCwds(false) : [], unfinishedWorkCwds: () => workCwds(true) }),
+	// Improvement 470: the worktrees of branches works announced with zgw_merge, removed once those works finished.
+	workWorktree: systemWorkWorktreeDeps({ branches: () => gcRoots.kind === "npm" ? work.workBranches() : [], finished: (workId) => work.finished(workId),
+		forget: (workId, repo, branch) => work.forgetWorkBranch(workId, repo, branch), unfinishedWorkCwds: () => workCwds(true) }),
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
 	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
@@ -426,6 +429,7 @@ const work = new WorkRouter(store, omo, {
 	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
+	onWorkEnded: () => housekeepingScan("work_event"),
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
@@ -1049,13 +1053,6 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
-	// Improvement 349: the models one work ran on, oldest first; an empty list for a work without a record.
-	if (url.pathname === "/api/work-status/models" && req.method === "GET") {
-		const id = url.searchParams.get("id");
-		if (!id) return Response.json({ error: "id_required" }, { status: 400 });
-		if (!store.getWork(id)) return Response.json({ error: "work_not_found" }, { status: 404 });
-		return Response.json({ id, models: workModelHistory(store, id) });
-	}
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
 		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });

@@ -24,6 +24,10 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(probe.classifyRevision(BASELINE.file, { baselineId, revision: 7 }), "probe_failed");
 		}
 	} },
+	{ name: "revision-classifier-rejects-non-record-bodies-without-throwing", run: ({ probe }) => {
+		// Given / When / Then: a JSON body that is not a record (null, text, number, boolean) is a failed check, not an exception.
+		for (const input of [null, "text", 7, true]) strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed", String(input));
+	} },
 	{ name: "revision-classifier-rejects-arrays-even-with-valid-named-fields", run: ({ probe }) => {
 		// Given: the unknown-input boundary must distinguish a record from an array with record properties.
 		const input = Object.assign([], BASELINE.file);
@@ -124,6 +128,11 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const pending = probe.probeRevision({ file }, h.deps);
 			h.at(1000); h.fire();
 			strictEqual((await pending).freshness, "unchecked_offline");
+			let reads = 0;
+			const late = Buffer.from("x");
+			Object.defineProperty(late, "byteLength", { get: () => { reads++; return 1; } });
+			h.events.data(late);
+			strictEqual(reads, 0, "the finished probe discards a late body chunk without consuming it");
 			h.reply(); h.events.error("ECONNRESET"); h.fire();
 			strictEqual((await pending).freshness, "unchecked_offline");
 			h.checkCleanup();

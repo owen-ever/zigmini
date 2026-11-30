@@ -31,6 +31,26 @@ export async function withAllowRepo(body: (fixture: {
 }
 
 export const CLI_ALLOW_GUARDS: readonly Guard<Modules>[] = [
+	// Improvement 472: the clean-object record of zigmini scan belongs to one baseline revision and allow list.
+	{ name: "scan-cache-record-follows-baseline-revision-and-allow", run: ({ scan }) => withAllowRepo(async ({ dir, repo, git }) => {
+		writeFileSync(join(repo, "fixture.txt"), "clean\n");
+		git("add", "fixture.txt"); git("commit", "-q", "-m", "fixture");
+		const path = join(dir, "secrets", "baseline.json"), file = join(dir, "cache", "clean-objects");
+		const states: string[] = [];
+		const run = async (snapshot: BaselineFile) => {
+			deepStrictEqual(writeBaselineAtomic(path, snapshot), { ok: true });
+			const input = options(scan, [repo, "--baseline", path, "--scope", "git"]);
+			const baseline = scan.resolveScanBaseline(input, { machine: ALLOW_MACHINE, env: { HOME: dir, ZGW_PORT: "18659" }, err: () => {} });
+			await scan.scanRepository(input, scan.prepareScan(input, [path]), baseline,
+				{ file, err: (text) => { states.push((JSON.parse(text.replace(/^SCAN_CACHE /, "")) as { state: string }).state); } });
+		};
+		const base = allowBaseline([]);
+		await run(base);
+		await run(base);
+		await run({ ...base, revision: base.revision + 1 });
+		await run({ ...base, revision: base.revision + 1, allow: [{ value: "zorblax", scopes: ["transport", "repo"] }] });
+		deepStrictEqual(states, ["missing", "loaded", "stale", "stale"]);
+	}) },
 	{ name: "scan-applies-repo-allow-before-exit-count-and-report", run: ({ scan }) => withAllowRepo(async ({ dir, repo, git }) => {
 		// Given: a tracked synthetic term; no production paths or network adapter.
 		writeFileSync(join(repo, "fixture.txt"), "zorblax\n");

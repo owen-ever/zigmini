@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -156,11 +157,12 @@ internal fun enrollDeviceName(lang: UiLanguage = UiLanguage.EN) = I18n.t(AppStri
  */
 private class Session(@Volatile var entry: GatewayEntry?, @Volatile var credential: String?)
 
-enum class Screen { Loading, Pairing, Chat }
+enum class Screen { Loading, Pairing, Chat, Unreachable }
 
 data class UiState(
     val serverUrl: String = DEFAULT_SERVER,
     val screen: Screen = Screen.Loading,
+    val gatewayFailure: GatewayFailure? = null,
     val pairing: PairingStatus? = null,
     val pairingMessage: String? = null,
     val busy: Boolean = false,
@@ -170,7 +172,7 @@ data class UiState(
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
-    /** The gateway-wide UI language (`/api/settings/language`, `ui-language.updated`); English until the gateway answers. */
+    /** The gateway-wide UI language, using the last known value until the gateway answers. */
     val uiLanguage: UiLanguage = UiLanguage.EN,
     /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
     val securitySettings: SecuritySettingsState = SecuritySettingsState(),
@@ -451,7 +453,7 @@ class AppModel internal constructor(
             if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
         }
     }
-    private var poll: Job? = null
+    private var statusCheck: Job? = null
     private var memoSave: Job? = null
     private var inboxLoad: Job? = null
     /**
@@ -484,9 +486,11 @@ class AppModel internal constructor(
 
     private fun gatewayState(list: GatewayList): UiState {
         val entry = list.activeEntry
+        val settings = entry?.let { gateways.settings(it.gatewayId) }
         return UiState(
             serverUrl = defaultServer(entry?.baseUrl),
-            ttsEnabled = entry?.let { gateways.settings(it.gatewayId).getBoolean(KEY_TTS, false) } ?: false,
+            ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
+            uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
             gateways = list.entries,
             activeGateway = list.active,
         )
@@ -612,7 +616,7 @@ class AppModel internal constructor(
     private fun activate(list: GatewayList) {
         gateways.save(list)
         stopChat()
-        poll?.cancel()
+        statusCheck?.cancel()
         // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
         ConnectionService.start(getApplication())
         sessionJob.cancel()
@@ -633,16 +637,23 @@ class AppModel internal constructor(
         ConnectionService.start(getApplication())
     }
 
-    fun refresh() = io {
-        if (_ui.value.serverUrl.isBlank() || (testHooks == null && session.credential == null)) {
-            _ui.update { it.copy(screen = Screen.Pairing, busy = false) }
-            return@io
+    fun retryGateway() {
+        val currentSocket = socket
+        if (currentSocket == null) refresh() else currentSocket.reconnectNow()
+    }
+
+    fun refresh() = checkStatus()
+
+    private fun checkStatus(firstDelay: Boolean = false) {
+        statusCheck?.cancel()
+        statusCheck = io {
+            if (_ui.value.serverUrl.isBlank() || (testHooks == null && session.credential == null)) {
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null) }
+                return@io
+            }
+            if (!firstDelay) _ui.update { it.copy(busy = it.screen != Screen.Unreachable) }
+            onPairingStatus(statusRetrying(firstDelay))
         }
-        _ui.update { it.copy(busy = true) }
-        confirmGatewayId()
-        val status = statusRetrying(firstDelay = false)
-        _ui.update { it.copy(busy = false) }
-        onPairingStatus(status)
     }
 
     /**
@@ -654,7 +665,7 @@ class AppModel internal constructor(
         val s = session
         val entry = s.entry?.takeIf { it.legacyCookie } ?: return
         val a = api
-        val info = runCatching { withContext(ioDispatcher) { a.gateway() } }.getOrNull() ?: return
+        val info = withContext(ioDispatcher) { a.gateway() } ?: return
         if (s !== session) return
         val list = gateways.list().confirm(entry.gatewayId, info.gatewayId)
         val confirmed = list.entries.first { it.baseUrl == entry.baseUrl && !it.legacyCookie && (it.gatewayId == info.gatewayId || it.gatewayId == entry.gatewayId) }
@@ -665,30 +676,33 @@ class AppModel internal constructor(
     }
 
     /**
-     * The gateway's pairing answer. A failed status call (network error, HTTP error, malformed body) shows a notice and is
-     * tried again after [POLL_MS]; it never reaches [onPairingStatus], so it cannot drop the device credential (bug 51).
+     * Only a valid pairing reply reaches [onPairingStatus]. Failed checks release the loading screen
+     * and are retried without dropping the device credential (bug 51).
      */
     private suspend fun statusRetrying(firstDelay: Boolean): PairingStatus {
         if (firstDelay) delay(POLL_MS)
         while (true) {
             try {
+                confirmGatewayId()
                 return remote { status() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                showErrorNotice(describe(e, tx("app.action.enrollStatus")))
+                _ui.update {
+                    it.copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e),
+                        gatewaysOpen = it.screen == Screen.Unreachable && it.gatewaysOpen)
+                }
             }
             delay(POLL_MS)
         }
     }
 
     private fun onPairingStatus(status: PairingStatus) {
-        poll?.cancel()
         when (status.state) {
             "approved" -> startChat()
             "pending" -> {
-                _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = null) }
-                poll = io { onPairingStatus(statusRetrying(firstDelay = true)) }
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = null) }
+                checkStatus(firstDelay = true)
             }
             else -> {
                 if (clearsCredential(status.state, session.credential != null)) dropCredential()
@@ -697,19 +711,40 @@ class AppModel internal constructor(
                     status.state == "denied" -> tx("app.denied")
                     else -> null
                 }
-                _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = message) }
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = message) }
             }
         }
     }
 
     private fun startChat() {
+        _ui.update {
+            it.copy(screen = if (it.gatewayFailure == null) Screen.Chat else Screen.Unreachable,
+                busy = false, pairing = null, pairingMessage = null)
+        }
         if (socket != null) return
         ConnectionService.start(getApplication())
-        _ui.update { it.copy(screen = Screen.Chat, pairing = null, pairingMessage = null) }
         val socketScope = scope
         socket = GatewaySocket(api, BuildConfig.VERSION_NAME, object : GatewaySocket.Listener {
             override fun onState(state: GatewaySocket.State) {
                 socketScope.launch { onSocketState(state) }
+            }
+
+            override fun onFailure(state: GatewaySocket.State, failure: GatewaySocket.Failure) {
+                socketScope.launch {
+                    val reason = when (failure) {
+                        GatewaySocket.Failure.Closed -> GatewayFailure.Reason.Disconnected
+                        GatewaySocket.Failure.Rejected -> GatewayFailure.Reason.Rejected
+                        is GatewaySocket.Failure.Transport -> {
+                            val status = failure.httpStatus
+                            when (status) {
+                                null, 101 -> transportFailure(failure.cause)
+                                in 200..299 -> GatewayFailure.Reason.Handshake
+                                else -> gatewayHttpFailure(status)
+                            }
+                        }
+                    }
+                    onSocketState(state, reason)
+                }
             }
 
             override fun onEnvelope(envelope: Envelope) {
@@ -751,7 +786,10 @@ class AppModel internal constructor(
         }
     }
 
-    internal fun onSocketState(state: GatewaySocket.State) {
+    private fun transportFailure(error: Throwable): GatewayFailure =
+        gatewayTransportFailure(error, getApplication<Application>().getSystemService(ConnectivityManager::class.java).activeNetwork != null)
+
+    internal fun onSocketState(state: GatewaySocket.State, failure: GatewayFailure? = null) {
         // Anything but OPEN starts a new connection generation: the activity shown belongs to the connection that reported
         // it, and the next connection's snapshot is the new baseline (a restarted gateway may count revisions from 1 again).
         if (state != GatewaySocket.State.OPEN) {
@@ -761,6 +799,18 @@ class AppModel internal constructor(
         }
         _ui.update {
             it.copy(
+                screen = when (state) {
+                    GatewaySocket.State.OPEN -> if (it.screen == Screen.Unreachable) Screen.Chat else it.screen
+                    GatewaySocket.State.CONNECTING -> it.screen
+                    GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> if (failure != null) Screen.Unreachable else it.screen
+                },
+                gatewayFailure = when (state) {
+                    GatewaySocket.State.OPEN -> null
+                    GatewaySocket.State.CONNECTING -> it.gatewayFailure
+                    GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> failure
+                },
+                busy = if (failure != null) false else it.busy,
+                gatewaysOpen = if (failure != null && it.screen != Screen.Unreachable) false else it.gatewaysOpen,
                 connection = state,
                 hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
                 hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
@@ -804,10 +854,8 @@ class AppModel internal constructor(
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
-                dropCredential()
-                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = tx("app.unenrolled")) }
             }
-            else -> Unit
+            GatewaySocket.State.CONNECTING, GatewaySocket.State.CLOSED -> Unit
         }
     }
 
@@ -911,7 +959,7 @@ class AppModel internal constructor(
             "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = newerFormal(it.formal, formal)) } }
             "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
                 languageEvents++
-                _ui.update { it.copy(uiLanguage = lang) }
+                applyUiLanguage(lang)
             }
             "notifications.updated" -> notificationModeOf(e.data)?.let { mode ->
                 notificationGeneration++
@@ -1114,8 +1162,6 @@ class AppModel internal constructor(
     }
 
     fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
-
-    suspend fun loadWorkModelHistory(id: String) = remote { workModelHistory(id) }
 
     /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
     fun openManual(lang: ManualLang) {
@@ -2231,7 +2277,12 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the UI language", e)
             null
         }
-        if (lang != null && before == languageEvents) _ui.update { it.copy(uiLanguage = lang) }
+        if (lang != null && before == languageEvents) applyUiLanguage(lang)
+    }
+
+    private fun applyUiLanguage(lang: UiLanguage) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
+        _ui.update { it.copy(uiLanguage = lang) }
     }
 
     /** A string of the app model in the UI language the gateway set. */
@@ -2373,7 +2424,7 @@ class AppModel internal constructor(
             val saved = if (testHooks != null) testHooks.saveUiLanguage(lang) else remote { saveUiLanguage(lang, auth) }
             if (s !== session) return@io
             languageEvents++
-            _ui.update { it.copy(uiLanguage = saved) }
+            applyUiLanguage(saved)
         }
     }
 

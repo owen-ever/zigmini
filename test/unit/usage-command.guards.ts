@@ -100,6 +100,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const flat = fake(() => Response.json({}));
 		await usage.collectUsage({ "openai-codex": { access: FLAT } }, null, NOW, { fetch: flat.fetch, endpoints: ENDPOINTS });
 		deepStrictEqual(flat.calls[0]?.headers["ChatGPT-Account-Id"], "flat-claim");
+		const noClaim = fake(() => Response.json({}));
+		await usage.collectUsage({ "openai-codex": { access: jwt({}), accountId: "configured" } }, null, NOW, { fetch: noClaim.fetch, endpoints: ENDPOINTS });
+		deepStrictEqual(noClaim.calls[0]?.headers["ChatGPT-Account-Id"], "configured");
 	} },
 	{ name: "claude-cli-account-reads-its-own-keychain-item", run: async ({ usage }) => {
 		deepStrictEqual(usage.claudeCliKeychainService(join(AGENT, "anthropic-subscription-claude", DIR_ID)), SERVICE);
@@ -159,6 +162,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		let body: unknown;
 		const { fetch } = fake(() => Response.json(body));
 		const windows = async (payload: unknown) => { body = payload; return (await usage.collectUsage({ "anthropic-subscription": { access: "t" } }, null, NOW, { fetch, endpoints: ENDPOINTS }))[0]; };
+		deepStrictEqual((await windows({ limits: [{ kind: "session", percent: 28 }], five_hour: { utilization: 1 } }))?.windows,
+			[{ label: "5h", remaining: 72, resetsAt: null }], "even one current window takes precedence over legacy fields");
 		deepStrictEqual((await windows({ limits: [
 			{ kind: "session", percent: 28, resets_at: at }, { kind: "weekly_all", percent: 150 }, { kind: "weekly_scoped", percent: -5, scope: { model: { display_name: "Fable" } } },
 			{ kind: "weekly_scoped", percent: 1 }, { kind: "toString", percent: 1 }, { kind: "monthly", percent: 1 }, { kind: "session", percent: "9" }, null,

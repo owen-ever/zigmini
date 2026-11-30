@@ -264,7 +264,6 @@ class AppActions(
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
     val setStatusOpen: (Boolean) -> Unit = {},
     val dismissWorkSlot: (String) -> Unit = {},
-    val loadWorkModelHistory: suspend (String) -> List<dev.zigmini.core.WorkModelEntry> = { emptyList() },
     /** The connection screen's "매뉴얼" button and the manual's language switch: `GET /api/manual?lang=`. */
     val openManual: (ManualLang) -> Unit = {},
     val closeManual: () -> Unit = {},
@@ -315,7 +314,7 @@ fun ZigApp(state: UiState, actions: AppActions) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
                 Screen.Pairing -> PairingScreen(state, actions)
-                Screen.Chat -> ChatSurface(state, actions)
+                Screen.Chat, Screen.Unreachable -> ChatSurface(state, actions)
             }
         }
     }
@@ -332,7 +331,10 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
     var versionOpen by rememberSaveable { mutableStateOf(false) }
     val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
-    if (versionOpen) {
+    val failure = state.gatewayFailure
+    if (failure != null && !state.gatewaysOpen) {
+        UnreachableGateway(state, actions, failure)
+    } else if (versionOpen && failure == null) {
         BackHandler { versionOpen = false }
         Column(Modifier.fillMaxSize().testTag("app-version")) {
             Row(
@@ -698,7 +700,6 @@ fun ChatScreen(
                 WorkStatusPanel(
                     state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot,
                     userMessageSignal = state.userMessageSignal, userName = state.nickname,
-                    loadModelHistory = actions.loadWorkModelHistory,
                 )
             }
             return@Column

@@ -5,9 +5,12 @@ import {
 	renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "/workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "/profile.js";
+import { setLanguage } from "/i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+// ?lang=en or ?lang=ko draws the cards in that UI language.
+if (params.has("lang")) setLanguage(params.get("lang"));
 const conversations = [["main", "main"], ["c2", "웹 상태창 디자인"], ["c3", "안드로이드 빌드"], ["c4", "주간 리포트"], ["c5", "NAS 동기화"]];
 const titles = new Map(conversations);
 $("conv-list").replaceChildren(...conversations.map(([id, title], i) => {

@@ -3288,24 +3288,26 @@ export class Store {
 		}).immediate();
 	}
 
-	/** The models [workId] ran on, oldest first; the newest [limit] when given. Empty for a work without a record. */
-	workModels(workId: string, limit?: number): WorkModel[] {
-		if (limit === undefined) {
-			return this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq`).all(workId);
-		}
-		return this.db.query<WorkModel, [string, number]>(`SELECT * FROM (SELECT seq, ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq DESC LIMIT ?) ORDER BY seq`)
-			.all(workId, limit).map(({ provider, modelId, thinkingLevel, reason, at }) => ({ provider, modelId, thinkingLevel, reason, at }));
-	}
-
 	currentWorkModel(workId: string): WorkModel | null {
 		return this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq DESC LIMIT 1`).get(workId);
 	}
 
-	/** The current model of every work that has a record, by work id: one query for the work status board. */
-	currentWorkModels(): Map<string, WorkModel> {
+	/**
+	 * The first and the latest model row of every work that has a record, by work id: one query for the work status board.
+	 * The first row is the model the work was assigned with; both are the same row while the session never changed model.
+	 */
+	workModelSpans(): Map<string, { readonly assigned: WorkModel; readonly current: WorkModel }> {
 		const rows = this.db.query<WorkModel & { workId: string }, []>(`SELECT work_id AS workId, ${workModelColumns} FROM work_models m
-			WHERE seq = (SELECT MAX(seq) FROM work_models WHERE work_id = m.work_id)`).all();
-		return new Map(rows.map(({ workId, provider, modelId, thinkingLevel, reason, at }) => [workId, { provider, modelId, thinkingLevel, reason, at }]));
+			WHERE seq = (SELECT MIN(seq) FROM work_models WHERE work_id = m.work_id) OR seq = (SELECT MAX(seq) FROM work_models WHERE work_id = m.work_id)
+			ORDER BY seq`).all();
+		const spans = new Map<string, { assigned: WorkModel; current: WorkModel }>();
+		for (const { workId, provider, modelId, thinkingLevel, reason, at } of rows) {
+			const model = { provider, modelId, thinkingLevel, reason, at };
+			const span = spans.get(workId);
+			if (span) span.current = model;
+			else spans.set(workId, { assigned: model, current: model });
+		}
+		return spans;
 	}
 
 	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */

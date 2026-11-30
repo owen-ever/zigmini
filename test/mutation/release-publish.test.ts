@@ -8,6 +8,7 @@ import { MUTATION_REGIONS } from "../unit/release-publish.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/release-publish.guards.ts"),
+	guards: ["GUARDS", "INSTALL_GUARDS"],
 	copy: ["scripts"],
 	timeoutMs: 30_000,
 };

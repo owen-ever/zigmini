@@ -105,11 +105,14 @@ async function pump(stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream
 }
 
 async function runFile(file: string, limitS: number): Promise<{ outcome: "passed" | "failed" | "timeout"; seed: string }> {
+	const uid = process.getuid?.();
+	const gid = process.getgid?.();
+	if (uid === undefined || gid === undefined) throw new Error("mutation_posix_ids_unavailable");
 	// Bug 228: the os.tmpdir() of a macOS user alone is ~56 bytes of a 103-byte socket path.
 	const temp = mkdtempSync(join(process.env.ZGW_MUTATION_TMP_BASE ?? "/tmp", "zgw-mutant-run-"));
 	// Bug 228: on macOS a dir made in /tmp gets the group wheel and its files inherit it, so chmod drops their setgid bit
 	// (the security baseline guards check 2600). The user's own group keeps temp files like those under os.tmpdir().
-	chownSync(temp, process.getuid!(), process.getgid!());
+	chownSync(temp, uid, gid);
 	currentTemp = temp;
 	const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
 		{ cwd: ROOT, env: { ...withoutProductionInstall(process.env), TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });

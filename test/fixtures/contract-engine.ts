@@ -77,6 +77,16 @@ export function omoUnderTest(): string {
 	return contractEngineOmo(process.env, contractEngineInputs(repository));
 }
 
+/**
+ * Bug 471: the engine tree (the folder that holds node_modules/) of the omo under test: the tree of ZGW_OMO_BIN, else the
+ * built contract engine (contractEngineOmo). The agent tool contracts clone it. They used to clone an installed engine in the
+ * production home (~/.zigmini/omo/5.1.51-zgw.4), so every test:all failed once that copy was gone.
+ */
+export function contractEngineRoot(env: Readonly<Record<string, string | undefined>> = process.env,
+	inputs: ContractEngineInputs = contractEngineInputs(repository), exists: (path: string) => boolean = existsSync): string {
+	return dirname(dirname(dirname(contractEngineOmo(env, inputs, exists))));
+}
+
 /** Bug 449: every regular file under `root`, relative to `root`. */
 export function inventoryOf(root: string): string[] {
 	const files: string[] = [];

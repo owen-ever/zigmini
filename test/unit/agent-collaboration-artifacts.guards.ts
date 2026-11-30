@@ -9,6 +9,7 @@ import type * as Core from "../../src/agent/file-core.ts";
 import type * as Artifacts from "../../src/agent/artifacts.ts";
 import type * as Storage from "../../src/store.ts";
 import { world, request, consume, settle } from "../fixtures/agent-collaboration-store.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 export async function load(src: string) {
 	const core: typeof Core = await import(join(src, "agent/file-core.ts"));
@@ -26,6 +27,11 @@ export function fixture(modules: Modules) {
 	return { ...w, root, files, artifacts: new modules.artifacts.AgentArtifacts(files, w.store, w.gate),
 		[Symbol.dispose]() { files[Symbol.dispose](); w.close(); } };
 }
+/** Bug 469: a temp folder removed when its `using` scope ends (after the files declared later in it). */
+function ownedRoot(prefix: string) {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+	return { root, [Symbol.dispose]() { removeOwnedTemp(root); } };
+}
 export const payload = (text = "INPUT_292") => ({ name: "보고서.txt", mediaType: "text/plain", bytes: Buffer.from(text) });
 export const sha = (bytes: Uint8Array) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 export function start(w: ReturnType<typeof fixture>, source = { kind: "agent_path" as const, path: "source/brief.txt", sha256: sha(payload().bytes) }) {
@@ -36,7 +42,8 @@ export function start(w: ReturnType<typeof fixture>, source = { kind: "agent_pat
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "sealed bytes survive caller mutation and exclusive name collisions", run: ({ core }) => {
 		// Given an owned filesystem and one occupied Unicode name.
-		const root = realpathSync(mkdtempSync(join(tmpdir(), "artifact-core-")));
+		using temp = ownedRoot("artifact-core-");
+		const root = temp.root;
 		using files = new core.AgentContentFiles(root);
 		const input = Buffer.from("original");
 		const first = files.publish({ directory: ["source"], name: "한글.txt", bytes: input, immutable: true });
@@ -50,7 +57,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "artifact file core refuses linked files and linked ancestors", run: ({ core }) => {
 		// Given actual hardlinks and a directory symlink.
-		const root = realpathSync(mkdtempSync(join(tmpdir(), "artifact-links-")));
+		using temp = ownedRoot("artifact-links-");
+		const root = temp.root;
 		mkdirSync(join(root, "source"));
 		writeFileSync(join(root, "original"), "secret");
 		writeFileSync(join(root, "regular"), "separate");
@@ -70,7 +78,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "artifact file core enforces ten MiB and rejects traversal", run: ({ core }) => {
 		// Given the exact per-file boundary.
-		const root = realpathSync(mkdtempSync(join(tmpdir(), "artifact-limits-")));
+		using temp = ownedRoot("artifact-limits-");
+		const root = temp.root;
 		using files = new core.AgentContentFiles(root);
 		const bytes = Buffer.alloc(10 * 1024 * 1024, 42);
 		const result = files.publish({ directory: ["source"], name: "limit.bin", bytes, immutable: true });

@@ -244,16 +244,19 @@ export function hashSyncExclusion(term: string, baseline: ResolvedScanBaseline):
 	return null;
 }
 
+/** Publish the complete hash file only if the destination is absent or is still a regular file. */
+export function replacePreparedHashFile(temporary: string, destination: string): void {
+	const current = lstatSync(destination, { throwIfNoEntry: false });
+	if (current !== undefined && !current.isFile()) throw new ScanError("hash_sync_file_invalid");
+	renameSync(temporary, destination);
+}
+
 /** Synchronize only the validated in-memory baseline; never scan, stage or commit. */
 export async function syncHashes(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<HashSyncResult> {
 	const scripts = join(target.root, "scripts"), file = join(scripts, "private-strings.hashes.json");
-	try {
-		const parent = lstatSync(scripts);
-		if (!parent.isDirectory()) throw new ScanError("hash_sync_scripts_invalid");
-	} catch (error) {
-		if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
-		mkdirSync(scripts);
-	}
+	const parent = lstatSync(scripts, { throwIfNoEntry: false });
+	if (parent === undefined) mkdirSync(scripts);
+	else if (!parent.isDirectory()) throw new ScanError("hash_sync_scripts_invalid");
 	let previous: string | null = null;
 	try {
 		const entry = lstatSync(file);
@@ -281,14 +284,7 @@ export async function syncHashes(options: ScanOptions, target: ScanTarget, basel
 		try {
 			try { writeFileSync(fd, text); fsyncSync(fd); }
 			finally { closeSync(fd); }
-			// A newly introduced symlink must not become the destination of the replacement.
-			try {
-				const current = lstatSync(file);
-				if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");
-			} catch (error) {
-				if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
-			}
-			renameSync(temporary, file);
+			replacePreparedHashFile(temporary, file);
 			renamed = true;
 		} finally { if (!renamed) unlinkSync(temporary); }
 	}
@@ -304,8 +300,15 @@ export interface RepositoryScanResult extends ScanResult {
 	readonly redaction: { readonly home: string; readonly set: PrivateSet };
 }
 
-/** Scan the selected snapshot, then apply repository permissions before counting or reporting. */
-export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<RepositoryScanResult> {
+/** Where the Git object check keeps its clean-object record (improvement 472) and where its SCAN_CACHE line goes. */
+export interface ScanCacheTarget {
+	readonly file: string;
+	readonly err: (text: string) => void;
+}
+
+/** Scan the selected snapshot, then apply repository permissions before counting or reporting. Without a cache target every
+ * reachable object is read. */
+export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline, cache?: ScanCacheTarget): Promise<RepositoryScanResult> {
 	const machine = { home: baseline.home, user: baseline.user };
 	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
 	const set = { hashes: loaded.hashes, terms: baseline.terms };
@@ -314,7 +317,11 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
 		: [
 			...(options.scope === "git" ? [] : scanTracked(target.root, set)),
-			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
+			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions, undefined, cache === undefined ? undefined : {
+				file: cache.file,
+				context: { source: baseline.source, revision: baseline.revision, allow: baseline.file?.allow ?? [] },
+				onStats: (stats) => cache.err(`SCAN_CACHE ${JSON.stringify(stats)}\n`),
+			})),
 		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
 	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,

@@ -1,0 +1,52 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -345,6 +345,15 @@
+     });
+ }
+ /**
++ * zigmini bug 354: whether this input rechecks a held provider account the way a person's turn does. The gateway's
++ * connection never declares interactive_user, so all its input is the agent's, yet an input sent with originalInput
++ * (the operator's message, or a work's start or instruction) is a deliberate turn, not an automated loop. Only this
++ * account-hold recheck reads it; the input's attribution stays the agent's.
++ */
++function rechecksHeldAccount(options) {
++    return attributionOf(options) === "user" || options?.originalInput !== undefined;
++}
++/**
+  * Bind a tool call's invocation signals onto `context`: `steeringSignal` fires when `steering` reports steering and is
+  * never a cancellation. The subscription ends when the call's signal (else the context's) aborts or on `dispose`;
+  * `track`, when given, holds the dispose while the binding is live.
+@@ -4989,13 +4998,13 @@
+                 if (model?.provider === "anthropic-subscription" &&
+                     !this._pendingModelSwitch &&
+                     this._modelRuntime.getRegisteredProviderConfig(model.provider)?.ownsAccountSelection === true &&
+-                    attributionOf(options) === "user")
++                    rechecksHeldAccount(options))
+                     claudeRecheckProvider = model.provider;
+                 // A limit the provider lifted before the reset it stated shows in the account's usage: newer usage under its
+                 // limits releases the hold for any turn. Only a person's turn reads usage early, at most once a minute per
+                 // account, so a loop never probes a held account more often than the poll does (senpi#6536, senpi#3131).
+                 if (model && !this._pendingModelSwitch && this._retryFallback.isProviderSpent(model.provider)) {
+-                    if (attributionOf(options) === "user")
++                    if (rechecksHeldAccount(options))
+                         await refreshSubscriptionUsage(model.provider);
+                     this._retryFallback.releaseAccountHoldShownServable(model.provider, await this._usageOfSelectableAccounts(model.provider));
+                 }
+@@ -5003,7 +5012,7 @@
+                     !this._pendingModelSwitch &&
+                     claudeRecheckProvider !== model.provider &&
+                     this._retryFallback.isProviderSpent(model.provider) &&
+-                    !(attributionOf(options) === "user" && this._retryFallback.releaseGuessedAccountHold(model.provider))) {
++                    !(rechecksHeldAccount(options) && this._retryFallback.releaseGuessedAccountHold(model.provider))) {
+                     this._retryFallback.resetTurn();
+                     this._fallbackTurnFailures = [];
+                     const errorMessage = this._retryFallback.accountError(model.provider);
+@@ -5014,7 +5023,7 @@
+                 }
+                 // A family held by a weekly limit that named no family binds automated turns the same way, so a loop
+                 // moves to another family or stops instead of hammering the held one (senpi#5596, senpi#3131).
+-                const heldFamily = this.model && !this._pendingModelSwitch && attributionOf(options) !== "user"
++                const heldFamily = this.model && !this._pendingModelSwitch && !rechecksHeldAccount(options)
+                     ? this._retryFallback.heldFamily(this.model)
+                     : undefined;
+                 if (this.model && heldFamily) {

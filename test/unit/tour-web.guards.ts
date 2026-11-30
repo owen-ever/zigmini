@@ -1,5 +1,6 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
+import { subjectName } from "../../web/i18n.js";
 import tourStrings from "../../web/i18n/tour.js";
 import type * as WebModule from "../../web/tour.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -161,6 +162,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const run = runTour(m);
 		run.toStep(2);
 		strictEqual(run.count(), "2/8");
+		strictEqual(run.app.classList.contains("tour-drawer"), false, "the visible desktop sidebar does not open a drawer");
 		const rows = run.rows();
 		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [["0", true], ["0", true]]);
 		strictEqual(run.query("#agent-list li.agent-empty")!.hasAttribute("tabindex"), false);
@@ -181,6 +183,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		hiddenRow.toStep(2);
 		hiddenRow.rows()[1]!.hidden = true;
 		deepStrictEqual(ids(hiddenRow.cycle()), ["text-btn tour-next", "text-btn tour-skip", "main"]);
+	} },
+	{ name: "the next target is checked with the tour hidden, so the tour's own shade never counts as covering it", run: (m) => {
+		const run = runTour(m);
+		run.toStep(2);
+		const shade = run.query("#zgw-tour .tour-shade")!;
+		shade.rect = { left: 0, top: 0, right: run.win.innerWidth, bottom: run.win.innerHeight };
+		shade.z = 10_000;
+		run.next().click();
+		run.win.flush();
+		deepStrictEqual([run.count(), run.tour.active()], ["3/8", true]);
 	} },
 	{ name: "the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows", run: (m) => {
 		const run = runTour(m);
@@ -403,16 +415,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the step label counts from one of eight", run: (m) => {
 		deepStrictEqual([m.stepLabel(0), m.stepLabel(7), m.stepLabel(1, 3)], ["1/8", "8/8", "2/3"]);
 	} },
-	{ name: "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English", run: (m) => {
-		deepStrictEqual([m.subjectName("지그", "ko"), m.subjectName("지민", "ko"), m.subjectName("힣", "ko"), m.subjectName("Zig", "ko"), m.subjectName("Zig", "en"), m.subjectName("지민", "en"), m.subjectName("", "ko")],
-			["지그가", "지민이", "힣이", "Zig가", "Zig", "지민", "가"]);
-	} },
-	{ name: "the composer sentence takes the agent's name with exactly one particle in Korean and bare in English", run: (m) => {
-		const ko = tourStrings.ko["tour.step.input"]!.replace("{name}", m.subjectName("지그", "ko"));
+	{ name: "the composer sentence takes the agent's name with exactly one particle in Korean and bare in English", run: () => {
+		const ko = tourStrings.ko["tour.step.input"]!.replace("{name}", subjectName("지그", "ko"));
 		strictEqual(ko.includes("지그가 "), true);
 		strictEqual(/가가|이가|가이/.test(ko), false);
-		const en = tourStrings.en["tour.step.input"]!.replace("{name}", m.subjectName("Zig", "en"));
+		const en = tourStrings.en["tour.step.input"]!.replace("{name}", subjectName("Zig", "en"));
 		deepStrictEqual([en.includes("Zig "), en.includes("Zig가")], [true, false]);
+		for (const [name, subject] of [["가", "가가"], ["각", "각이"], ["힣", "힣이"], ["Zig", "Zig가"]] as const) {
+			strictEqual(subjectName(name, "ko"), subject);
+			strictEqual(subjectName(name, "en"), name);
+		}
 	} },
 	{ name: "the hole is the padded union of the sized target boxes, clamped to the screen", run: (m) => {
 		strictEqual(m.HOLE_PAD, 6);
@@ -490,7 +502,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keydown", (event) => {' },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keyup", (event) => {' },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("focusin", (event) => {' },
-	{ file: "web/tour.js", anchor: "export function subjectName(" },
 	{ file: "web/tour.js", anchor: "export function holeBox(" },
 	{ file: "web/tour.js", anchor: "export function shadeRects(" },
 	{ file: "web/tour.js", anchor: "export function placeBubble(" },

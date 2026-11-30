@@ -46,6 +46,7 @@ class GatewayStore(
         val old = settings(from)
         val moved = settings(to).edit()
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
+        old.getString(KEY_UI_LANGUAGE, null)?.let { moved.putString(KEY_UI_LANGUAGE, it) }
         moved.commit()
         old.edit().clear().commit()
     }
@@ -74,6 +75,7 @@ class GatewayStore(
         internal const val KEY_MIGRATED = "gateways_migrated"
         internal const val KEY_SERVER = "server"
         internal const val KEY_TTS = "tts"
+        internal const val KEY_UI_LANGUAGE = "ui_language"
     }
 }
 

@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { branchFiles } from "./merge/classify.ts";
 import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
+import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -32,8 +33,11 @@ type State = {
 	/** The session's open select, confirm, input and editor dialogs (bug 453); absent on an engine that does not list them. */
 	pendingDialogs?: OmoEvent[];
 	originalInputProtectionVersion?: unknown;
-	/** The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...). */
-	lifecycle?: { state?: unknown } | null;
+	/**
+	 * The engine's session lifecycle (`state`: running, waiting_children, waiting_background, waiting_human, ...) and what it waits
+	 * on (`waitingOn`: `children` count, `background` sources with their `activeCount`, `human` requests).
+	 */
+	lifecycle?: { state?: unknown; waitingOn?: unknown } | null;
 	/** The engine's ledger of answered UI requests, newest 64 (bug 426). */
 	answeredUiRequests?: unknown;
 	/** Improvement 349: the model (`{ provider, id }`) and thinking level the engine applies to the session now. */
@@ -46,7 +50,16 @@ type State = {
  */
 export function sessionWaiting(state: State): boolean {
 	const lifecycle = state.lifecycle?.state;
-	return lifecycle === "waiting_children" || lifecycle === "waiting_background";
+	if (lifecycle === "waiting_children" || lifecycle === "waiting_background") return true;
+	// Bug 475: the engine ranks a person's wait above child and background waits, and a turn of a run that called ask_user_question
+	// ends in a question wait even after the answer came. With no question or dialog open, the run still goes on while the child
+	// tasks or background work it names are live.
+	return lifecycle === "waiting_human" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);
+}
+function liveWaits(waitingOn: unknown): boolean {
+	if (!record(waitingOn)) return false;
+	return (typeof waitingOn.children === "number" && waitingOn.children > 0) || (Array.isArray(waitingOn.background) &&
+		waitingOn.background.some((source) => record(source) && typeof source.activeCount === "number" && source.activeCount > 0));
 }
 export function dialogReceipts(value: unknown): { uiRequestId: string; answerId?: string }[] {
 	if (!Array.isArray(value)) return [];
@@ -112,6 +125,8 @@ export interface WorkRouterOptions {
 	audit?: AuditSink;
 	/** The reconcile items changed; housekeeping rescans its reconcile-work collector. */
 	onReconciled?(): void;
+	/** Improvement 470: the turn of a completed, failed or cancelled work ended; housekeeping looks at its worktree. */
+	onWorkEnded?(workId: string): void;
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
@@ -237,9 +252,6 @@ function workRow(work: WorkItem) {
 		latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt };
 }
 
-/** Improvement 349: the newest model rows zgw_work_get returns. */
-const MODEL_PAGE = 20;
-
 /** Improvement 349: the model and thinking level a session state says the engine applies; null when it names none. */
 function appliedModel(state: State | undefined): { provider: string; modelId: string; thinkingLevel: string | null } | null {
 	const model = state?.model;
@@ -286,6 +298,9 @@ export class WorkRouter {
 	private readonly stallKept = new Map<string, string>();
 	private wholeReads: Promise<unknown> = Promise.resolve();
 	private readonly merges: MergeQueue;
+	private readonly branches: WorkBranches;
+	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
+	private readonly turning = new Set<string>();
 	private generation = 0;
 	private stopped = false;
 	private status: OmoStatus;
@@ -302,6 +317,26 @@ export class WorkRouter {
 			title: (workId) => store.getWork(workId)?.title ?? workId,
 			display: homePath,
 		});
+		this.branches = new WorkBranches({
+			load: () => store.getSetting(WORK_BRANCHES_SETTING),
+			save: (value) => store.setSetting(WORK_BRANCHES_SETTING, value),
+			now: () => new Date().toISOString(),
+		});
+	}
+
+	/** Improvement 470: the branches works announced with zgw_merge, for the work-worktree housekeeping collector. */
+	workBranches(): WorkBranch[] {
+		return this.branches.list();
+	}
+
+	forgetWorkBranch(workId: string, repo: string, branch: string): void {
+		this.branches.forget(workId, repo, branch);
+	}
+
+	/** The work completed, failed or was cancelled and no turn of its session is running. */
+	finished(workId: string): boolean {
+		const work = this.store.getWork(workId);
+		return work !== null && TERMINAL_WORK.has(work.status) && !this.turning.has(workId);
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
@@ -584,7 +619,7 @@ export class WorkRouter {
 			const end = p.before === undefined || p.before === null ? updates.length : updates.findIndex((u) => u.id === p.before);
 			if (end < 0) throw new RoutingError("invalid_cursor", 400);
 			const page = updates.slice(Math.max(0, end - limit), end);
-			return { work: this.work(work.id), models: this.store.workModels(work.id, MODEL_PAGE), commands: commands.slice(-limit), commands_total: commands.length,
+			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
 				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
 				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
@@ -666,6 +701,7 @@ export class WorkRouter {
 			if (p.action === "announce") {
 				const out = await this.merges.announce(work.id, { ...group, branch: required(p.branch), phase: p.phase as WaitingPhase,
 					testedSha: typeof p.tested_sha === "string" && p.tested_sha.trim() ? p.tested_sha.trim() : null });
+				this.branches.remember({ workId: work.id, repo: out.entry.repo, target: out.entry.target, branch: out.entry.branch });
 				result = { entry: mergeView(out.entry) };
 				notices = out.notices;
 			} else if (p.action === "claim") {
@@ -1107,6 +1143,8 @@ export class WorkRouter {
 			return true;
 		}
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
+		if (event.type === "agent_start") this.turning.add(workId);
+		if (event.type === "agent_settled" || event.type === "session_parked" || event.type === "session_closed") this.turning.delete(workId);
 		if (event.type === "agent_start") {
 			this.store.observeWork(workId, "running", "agent_start");
 			this.notify(workId);
@@ -1131,6 +1169,7 @@ export class WorkRouter {
 		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
 			void this.reconcile(workId).then(() => {
 				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+				if (this.finished(workId)) this.options.onWorkEnded?.(workId);
 				this.schedule(workId); // T3
 			}).catch((error) => this.fail(error));
 		}
@@ -1251,18 +1290,20 @@ export class WorkRouter {
 		const work = this.store.getWork(workId);
 		if (!work) return null;
 		const commands = this.store.listWorkCommands(workId);
-		const latest = commands.at(-1);
+		// Bug 475: a merge notice (work 3680071a) asks for no report, so the command a work answers is the one before it, as the work
+		// watcher judges. A report on a later notice's seq answers that command too, as the store's `current` rule reads it.
+		const latest = commands.filter((c) => !isMergeNotice(c.payload)).at(-1);
+		const reported = this.store.listWorkUpdates(workId)
+			.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);
 		const state = this.lastState.get(workId);
 		const inSession = (id: string) => state ? state.matched.has(id) : null;
-		const reported = new Set(this.store.listWorkUpdates(workId)
-			.filter((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher")).map((u) => u.commandSeq));
 		const blocked = latest?.delivery === "pending" ? commands.filter((c) => c.seq < latest.seq && c.delivery === "unknown").at(-1) : undefined;
 		const refused = this.refused.get(workId);
 		return {
 			status: work.status,
 			latest: latest ? {
 				id: latest.id, seq: latest.seq, kind: latest.kind, delivery: latest.delivery, error: latest.error, createdAt: latest.createdAt, acceptedAt: latest.acceptedAt,
-				admissionFailed: this.admissionFailed.get(workId)?.has(latest.id) ?? false, inSession: inSession(latest.id), reported: reported.has(latest.seq),
+				admissionFailed: this.admissionFailed.get(workId)?.has(latest.id) ?? false, inSession: inSession(latest.id), reported,
 			} : null,
 			blockedBy: blocked ? { id: blocked.id, seq: blocked.seq, delivery: blocked.delivery, inSession: inSession(blocked.id) } : null,
 			omoReady: this.ready,

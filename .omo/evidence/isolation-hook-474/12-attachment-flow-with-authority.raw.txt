@@ -1,0 +1,37 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/attachment-flow.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/attachment-flow.contract.test.ts:
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-GEYpN1
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-GEYpN1","action":"remove"}
+(pass) Q01 holds on a real isolated gateway [7450.00ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-rGBcxK
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-rGBcxK","action":"remove"}
+(pass) Q02 holds on a real isolated gateway [5371.55ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-c7dhZS
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-c7dhZS","action":"remove"}
+(pass) Q06 holds on a real isolated gateway [17315.07ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-dLcK2j
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-dLcK2j","action":"remove"}
+(pass) Q07 holds on a real isolated gateway [7220.22ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-GIEFlU
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-GIEFlU","action":"remove"}
+(pass) Q08-swap holds on a real isolated gateway [5865.62ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-8fIBQa
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-8fIBQa","action":"remove"}
+(pass) J01-ux holds on a real isolated gateway [7459.88ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-JHL1Wi
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-JHL1Wi","action":"remove"}
+(pass) J01-isolation holds on a real isolated gateway [7413.08ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-iu0CQA
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-iu0CQA","action":"remove"}
+(pass) J01-traversal holds on a real isolated gateway [7530.83ms]
+SELECTOR_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-5eHrPo
+SELECTOR_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/host-selector-5eHrPo","action":"remove"}
+(pass) J01-revoke holds on a real isolated gateway [8096.02ms]
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [73.76s]
+EXIT 0

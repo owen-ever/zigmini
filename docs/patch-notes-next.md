@@ -214,14 +214,15 @@
 | 364 | [숨은 주입 메시지가 대화에 쌓여 요약을 앞당김](#364-숨은-주입-메시지가-대화에-쌓여-요약을-앞당김) | 미착수 | 미정 | 미배정 |
 | 365 | [작업 중단(interrupt) 취소 뒤 하위 작업 정리를 확인하지 않음](#365-작업-중단interrupt-취소-뒤-하위-작업-정리를-확인하지-않음) | 수정 완료·배포 대기 | 미정 | 작업 90f218a9 |
 | 366 | [게이트웨이 정지 때 OMO 작업 세션을 남김](#366-게이트웨이-정지-때-omo-작업-세션을-남김) | 미착수 | 미정 | 미배정 |
-| 374 | [agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함](#374-agent-tool-resume-변이-시험이-시드-1400948704에서-tool-deliveryts297-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 390 | [agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함](#390-agent-tool-web-변이-시험이-시드-809269868에서-webdecisionsjs-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 374 | [agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함](#374-agent-tool-resume-변이-시험이-시드-1400948704에서-tool-deliveryts297-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
+| 390 | [agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함](#390-agent-tool-web-변이-시험이-시드-809269868에서-webdecisionsjs-조건-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 370 | [에이전트가 쓴 도식이 형식 밖 인자 때문에 그려지지 않고 JSON 코드 블록으로 보임](#370-에이전트가-쓴-도식이-형식-밖-인자-때문에-그려지지-않고-json-코드-블록으로-보임) | 미착수(수정 예정) | 미정 | 미배정 |
+| 376 | [보안검사가 zigmini를 찾지 못해 검사 없이 종료 0으로 끝나도 push가 막히지 않음](#376-보안검사가-zigmini를-찾지-못해-검사-없이-종료-0으로-끝나도-push가-막히지-않음) | 미착수 | 미정 | 미배정 |
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 397 | [Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함) | 미착수 | 미정 | 미배정 |
-| 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -233,7 +234,7 @@
 | 273 | [Android 에이전트 변이 시험의 JVM 감시가 실패함](#273-android-에이전트-변이-시험의-jvm-감시가-실패함) | 미착수 | 미정 | 미배정 |
 | 274 | [에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음](#274-에이전트-규칙-변이-시험에서-매핑로그-변이-7개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 275 | [형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음](#275-형식-검증-변이-시험에서-상태-발행-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
-| 276 | [mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈](#276-mutation-runner-변이-시험이-typescript-비-null-단언--제거를-살아남은-변이로-셈) | 미착수 | 미정 | 미배정 |
+| 276 | [mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈](#276-mutation-runner-변이-시험이-typescript-비-null-단언--제거를-살아남은-변이로-셈) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 277 | [ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음](#277-ui-language-변이-시험에서-i18n-루트-판별-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 278 | [CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함](#278-ci의-hash-only-보안-기준-설정을-보안검사-코드가-읽지-않아-시험-15건이-실패함) | 미착수 | 미정 | 미배정 |
 | 279 | [CI 기계의 계정 이름 "runner"를 개인정보 검사어로 잡아 저장소 전체 검사가 실패함](#279-ci-기계의-계정-이름-runner를-개인정보-검사어로-잡아-저장소-전체-검사가-실패함) | 미착수 | 미정 | 미배정 |
@@ -245,16 +246,14 @@
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
 | 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
-| 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 406 | [main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함](#406-main이-이번만-그대로-진행-뒤-같은-커밋을-bash-도구로-다시-실행하면-확장의-사전-검사가-허가를-보지-않고-다시-거부함) | 미착수 | 미정 | 미배정 |
 | 407 | [정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침](#407-정리-기능의-worktree-후보가-오래된-로컬-dev로-머지-여부를-판정해-머지된-worktree를-후보에서-놓침) | 미착수 | 미정 | 미배정 |
-| 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 409 | [release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함](#409-release-publish-변이-시험이-시드-1799106881에서-scriptsrelease-publishts242-릴리스-게이트-반환-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 409 | [release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함](#409-release-publish-변이-시험이-시드-1799106881에서-scriptsrelease-publishts242-릴리스-게이트-반환-삭제-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 412 | [main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜](#412-main-세션이-첫-메시지-전에-다시-열리면-모델이-엔진-기본값gpt-6-astra으로-바뀜) | 미착수 | 미정 | 미배정 |
-| 414 | [agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함](#414-agent-web-변이-시험의-모델-묶음이-시드-831032803에서-webagentsjs756-모델-목록-조회-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 415 | [work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함](#415-work-bounds-변이-시험이-시드-898326720에서-srcworkts431-머지-예고-전송-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 416 | [agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함](#416-agent-collaboration-extension-변이-시험의-원본-대조-실행이-한도-1000ms-근처9791032ms라-맥-부하에-따라-실패함) | 미착수 | 미정 | 미배정 |
+| 414 | [agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함](#414-agent-web-변이-시험의-모델-묶음이-시드-831032803에서-webagentsjs756-모델-목록-조회-조건-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
+| 415 | [work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함](#415-work-bounds-변이-시험이-시드-898326720에서-srcworkts431-머지-예고-전송-삭제-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
 | 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
 | 420 | [Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음](#420-claude-계정-2개가-모두-막힘으로-판정돼-작업이-멈춤-계정-넘어가기는-동작했고-두-번째-계정도-1850z부터-막혔지만-막힌-이유는-어디에도-남지-않음) | 미착수 | 미정 | 미배정 |
@@ -268,8 +267,9 @@
 | 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 미착수 | 미정 | 미배정 |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
-| 461 | [engine-5179 변이 시험 두 개의 원본 대조 실행이 한도 3초 근처라 맥 부하에 따라 `mutation_control_slow`로 실패함](#461-engine-5179-변이-시험-두-개의-원본-대조-실행이-한도-3초-근처라-맥-부하에-따라-mutation_control_slow로-실패함) | 미착수 | 미정 | 미배정 |
-| 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 미착수 | 미정 | 미배정 |
+| 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
+| 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
+| 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -377,11 +377,13 @@
 
 ### 403. scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함
 
+- **후속 확인(2026-11-30 KST, 개별 검증 후 기록):** `03d312ea`에서 `391842843`은 31/32였다. 기존 시험은 동기화에 들어가기 전의 파일 종류를 검사했지만, 준비한 파일을 교체하는 시점의 거절 사유를 따로 확인하지 않았다. 교체 함수를 분리해 호출 직전 검사와 rename을 함께 두고, 격리된 빈 디렉터리를 대상으로 거절 코드와 준비 파일의 보존을 확인했다. 같은 시드 32/32. 후보 수는 289→292, 예외 1개와 표본 32개는 유지했다. 검사 범위·규칙 변경 없음. 수정 완료·미배포. 근거: `post03d3-security-scan-cli.log`.
+
 - **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/security-scan-cli.test.ts`가 24개 중 23개만 잡았습니다. 살아남은 변이는 `src/cli/scan.ts:286`의 `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` 문장을 지운 것입니다. 같은 시드로 깨끗한 origin/dev(`1021f6fd`)에서도 같은 변이가 살아남습니다.
 - **원인(추정):** 감시 시험이 해시 동기화 대상이 일반 파일이 아닐 때(예: 폴더) 거부하는 경우를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 변이 시험만 실패합니다. 제품 동작의 결함인지는 확인하지 않았습니다(추정: 아님). 이 시드가 뽑히면 dev 머지 전 `test:mutation`이 실패합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
 
 ### 404. agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함
@@ -405,43 +407,40 @@
 
 ### 395. agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함
 
+- **후속 검사:** `deb67b2c`에서는 별도 `agent-draft-reopen.test.ts`가 이전 `return lane.saved;`를 찾다가 표본 추출 전에 실패했다. 395번 수정 때 이 시험의 기준 줄을 함께 갱신하지 않은 것이 원인이다. 새 반환식 `return lane.saved !== false;`를 감시한다. 원래 시드는 미기록이며, 수정 후 새 기록 `516421273`은 가능한 15개를 모두 실행해 15/15였다. `after-deb-agent-draft-reopen.log`, 수정 완료·미배포.
+
+- **후속 확인(2026-11-30 KST, 개별 검증 후 기록):** `03d312ea`, `105272376`에서 23/24였다. 정상 저장 흐름은 첫 응답으로 상태를 갱신한 뒤 결과를 읽는다. 저장 줄 생성 시점의 초기 `true`와 응답으로 설정한 값을 따로 보관할 필요가 없었다. 상태에는 실제 저장 응답만 남기고, 실패 응답이 없으면 `settle`이 성공으로 돌려주도록 했다. 손대지 않은 초안에서 저장 요청이 발생하지 않는지도 확인했다. 같은 시드 24/24, 모델 선택 묶음 `1919327626` 12/12. 일반 후보 수는 596→597. 수정 완료·미배포. 근거: `post03d3-agent-web.log`.
+
 - **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/agent-web.test.ts`의 첫 시험이 시드 `2070372307`로 24개 중 23개만 잡았습니다. 살아남은 변이는 `web/agents.js:912`의 `lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };`에서 `saved: true`를 `false`로 바꾼 것입니다. 같은 시드로 깨끗한 dev(`3820ca28`)에서도 같은 변이가 살아남습니다.
 - **원인(추정):** 감시 시험이 새로 만든 저장 줄(lane)의 처음 `saved` 값이 화면 표시나 저장 흐름에 주는 차이를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **추가 재현(2026-11-20 KST, 작업 `06c35b6c`):** 시드 `1177436319`에서도 같은 변이가 살아남습니다. 깨끗한 origin/dev(`1021f6fd`)에서도 같습니다(작업 `06c35b6c` 증거 `09-mutation-failures-on-clean-dev.txt`).
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
 
 ### 414. agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함
+
+- **이번 사례 (2026-11-30 KST, 검증 후 기록):** 반쪽 값은 기존 시험에도 있었다. 목록이 이미 유효한 문자열 쌍만 남기므로 반쪽 값은 어느 항목과도 같을 수 없었다. 중복된 조회 조건을 없애고, 불완전한 목록 행이 반쪽 선택을 덮어쓰지 않는지도 확인했다. 11월 28일 모델 시드 `338378065` 11/12 → 12/12. 일반 시드 `1929730951` 24/24. 시드·표본 수는 유지했고 중복식 삭제로 후보 수는 줄었다. 선택 동작은 그대로다. 수정 완료·미배포. 근거: `.omo/evidence/release/e79d0b7a/web-additions-mutation.log`.
 
 - **발견:** 2026-11-21 KST, 작업 `383c012a`(엔진 5.1.79)의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/agent-web.test.ts`의 모델 묶음(model-select)이 시드 `831032803`으로 12개 중 11개만 잡았습니다. 살아남은 변이는 `web/agents.js:756` `const listed = provider !== null && modelId !== null ? …`의 `&&`를 `||`로 바꾼 것입니다. 같은 시드에서 첫 묶음도 버그 395의 변이로 24개 중 23개였습니다.
 - **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=831032803 bun test test/mutation/agent-web.test.ts`가 둘 다 같은 변이로 실패합니다. 작업 브랜치는 이 파일을 바꾸지 않았습니다.
 - **원인(추정):** 감시 시험이 공급자나 모델 id 중 하나만 null인 값을 넣지 않아, 조건이 `||`여도 결과가 같습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인하지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
 
 ### 415. work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함
+
+- **후속 확인(2026-11-30 KST):** `70363cc5` 전체 검사에서 시드 `540089517`로 19/20. 목록의 크기만 확인하고, 끝난 작업이 머지 대기열에서 빠졌을 때 기다리는 작업의 명령 기록에 알림이 생기는지는 확인하지 않았다. 격리 Store에서 목록을 두 번 열어도 기다리는 작업만 `turn_free` 알림을 정확히 한 건 받는지 검사했다. 같은 시드 20/20, `after-703-work-bounds.log`. 제품 코드 변경 없음, 이번 사례 수정 완료·미배포.
 
 - **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/work-bounds.test.ts`가 시드 `898326720`으로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/work.ts:431` `this.sendNotices(merges.notices);` 줄 삭제입니다.
 - **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=898326720`으로 같은 변이가 살아남습니다. 작업 브랜치는 `src/work.ts`를 바꾸지 않았습니다.
 - **원인(추정):** 이 줄은 머지 차례(개선, 작업 3680071a)가 더한 머지 예고 전송입니다. work-bounds 감시 시험은 작업 목록·조회 경계를 보며, 머지 예고 전송을 확인하는 시험이 이 묶음에 없습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 없습니다(시험 범위 문제).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
-
-### 416. agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함
-
-- **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
-- **증상(확인됨):** `test/mutation/agent-collaboration-extension.test.ts`가 `mutation_control_slow: 1032 ms is over a tenth of the 10000 ms mutant limit`으로 실패했습니다(`test/fixtures/mutation.ts:333`).
-- **재현(확인됨):** 혼자 다시 돌린 결과입니다. 작업 브랜치 1026ms(실패). 깨끗한 origin/dev(`2ae64e81`) 979ms(통과), 1003ms(실패). 대상 파일 `host/omo-bridge/agent-collaboration.ts`는 작업 브랜치가 바꾸지 않았습니다.
-- **원인(추정):** 원본 대조 실행 자체가 한도(변이 한도의 10분의 1, 1000ms)에 거의 닿아 있어, 작은 부하 차이로 통과와 실패가 갈립니다. 대조 실행이 왜 1초 가까이 걸리는지는 확인하지 않았습니다.
-- **영향 범위:** dev 머지 전 뮤테이션 검사가 맥 부하에 따라 실패합니다. 제품 동작 영향은 없습니다.
-- **고칠 방향:** 한도를 늘리지 말고, 대조 실행이 오래 걸리는 원인(감시 시험 준비 비용)을 찾아 줄입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
 
 ### 417. check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤
@@ -662,22 +661,17 @@
 - **근거:** 위 파일:줄(작업 `2ccd3e47` 브랜치, origin/dev `367a1562` 기준).
 
 
-### 408. agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함
-
-- **발견:** 2026-11-21 KST, 작업 `2ccd3e47`의 dev 머지 전 전체 `bun run test:mutation`.
-- **증상(확인됨):** `test/mutation/agent-api.test.ts`가 시드 `182126570`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/agent/api.ts:376`의 `this.store.toolPermissions.startManaged(id);` 문장 삭제입니다.
-- **원인(추정):** 감시 시험이 이 호출의 효과(관리 시작 기록)를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
-- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인하지 않았습니다. 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=182126570`으로 같은 결과(15/16, 같은 변이)를 재현했습니다(확인됨, 작업 `2ccd3e47`).
-
 ### 409. release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함
+
+- **후속 확인(2026-11-30 KST, 작업 `e79d0b7a`):** `e31d6e5c`의 전체 검사에서 시드 `1728195675`는 19/20이었다. 기존 시험은 `installGate`를 가짜 함수로 바꿔 발행 전 실행 순서를 검사했다. 기본 함수가 실제 설치 검사 결과를 돌려주지 않아도 그 시험은 통과했다. 제품의 설치 검사가 실패했다는 뜻은 아니다.
+- **수정:** 임시 모듈 사본에서 기본 `installGate`에 존재하지 않는 tarball을 전달한다. npm이나 운영 설치를 호출하지 않고, 후보를 읽을 수 없다는 결과와 영수증을 대조한다. 기존 가짜 함수 시험은 유지한다.
+- **검증·상태:** `after-e31-release-publish.log`에서 같은 시드 `1728195675`는 20/20이었다. 원래의 반환문 삭제는 새 시험에서 거절 결과가 없어 실패했다. 관련 세 파일 `after-e31-owner-units.log`에서 98건 통과, 타입 검사 종료 0. 이번 사례는 수정 완료·미배포.
 
 - **발견:** 2026-11-21 KST, 작업 `2ccd3e47`의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/release-publish.test.ts`가 시드 `1799106881`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `scripts/release-publish.ts:242`의 `return await runReleaseGate({ mode: "release-gate", candidate: tarball, out: null });` 문장 삭제입니다.
 - **원인(추정):** 감시 시험이 이 분기의 반환값(릴리스 게이트 결과)을 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=1799106881`로 같은 결과(19/20, 같은 변이)를 재현했습니다(확인됨, 작업 `2ccd3e47`).
 
 ### 412. main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜
@@ -723,20 +717,27 @@
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
+- **후속 확인(2026-11-30 KST):** 후보 `6e436326`, 시드 `1578270708`에서 23/24. `agent-tool-web` 감시는 정상 목록에 빈 검색어를 쓰는 경우는 확인하지만, 검색어가 있고 `tools`가 배열이 아닌 경우를 확인하지 않았다. 이름 사전의 별도 시험은 이 감시 묶음에 속하지 않는다.
+- **검증:** 비어 있지 않은 검색어로 아직 도착하지 않은 목록과 잘못된 목록을 조회해도 빈 결과를 받는지 확인했다. `after-6e-tool-web.log`: 같은 시드 24/24. 시험 수정 완료·미배포.
+
 - **발견:** 2026-11-20 KST, 작업 `d554746c`(개선 357)의 dev 머지 전 전체 `bun run test:mutation`.
 - **증상(확인됨):** `test/mutation/agent-tool-web.test.ts`가 시드 `809269868`로 24개 중 23개만 잡았습니다. 살아남은 변이는 `web/decisions.js`의 `if (needle === "" || !record(catalog) || !Array.isArray(catalog.tools)) return [];`에서 두 번째 `||`를 `&&`로 바꾼 것입니다. 새 시드 `428063763`로 다시 돌리면 24/24입니다.
 - **원인(추정):** 이 줄의 감시 시험이 "목록이 배열이 아님"과 "카탈로그가 객체가 아님"을 따로 확인하지 않아, 두 조건을 합쳐도 결과가 같은 입력만 쓰는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 이 작업은 이 파일을 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`(agent-tool-web 실패 구간), `test-mutation-rerun.txt`.
 - **재발(2026-11-21 KST, 작업 `2ccd3e47`):** 전체 `bun run test:mutation`에서 같은 변이(`web/decisions.js:906`의 두 번째 `||`를 `&&`로 바꿈)가 시드 `2027461601`로 살아남았습니다(23/24). 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=2027461601`로 같은 결과를 재현했습니다(확인됨). 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
 
 ### 374. agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함
 
+- **이번 후속 결과:** 시드 `196285111`에서 19/20 → 20/20(`supplement-374.log`). 정상 완료는 검토 요청 0건, 응답 유실은 검토 요청 1건이다. 수정 완료·미배포.
+
+- **2026-11-30 KST, 작업 `e79d0b7a`에서 추가 확인:** 원본 9건과 별도로 전체 뮤테이션을 실행하던 중 시드 `196285111`이 19/20으로 실패했다. 실행 결과를 알 수 없을 때만 검토 요청을 올리는 비교가 뒤집혔다. 기존 감시는 전달 상태를 확인했지만 실제 전달기의 선택적 검토 콜백을 연결하지 않았다. 그래서 잘못된 검토 요청을 관찰할 수 없었다. 정상 완료와 응답 유실을 구분하는 단언을 추가했다. 최초 기록: `.omo/evidence/release/e79d0b7a/mutation-all-final.log`. 제품의 전달 동작을 바꾸지 않았다.
+
 - **증상:** 전체 `bun run test:mutation`에서 `test/mutation/agent-tool-resume.test.ts`가 시드 `1400948704`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/agent/tool-delivery.ts:297`의 `outcome.state === "duplicate"`를 `!==`로 바꾼 것입니다.
 - **원인:** 추정: 감시 시험이 `resumed`·`duplicate`가 아닌 결과에서 `ledger.continued`를 부르지 않는지 확인하지 않습니다.
 - **영향 범위:** 시험 도구만. 제품 동작 변화 없음. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패할 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 작업 90f218a9가 2026-11-19 깨끗한 origin/dev(7b1660c5)에서 `ZGW_MUTATION_SEED=1400948704`로 같은 결과를 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/resume-dev/`.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 - **재발(2026-11-20, 작업 d554746c):** 전체 `bun run test:mutation`에서 시드 `1362735011`로 20개 중 19개만 잡았습니다. 살아남은 변이는 같은 `src/agent/tool-delivery.ts`의 `outcome.state === "outcome_unknown"` 비교 반전입니다. 이 작업은 이 파일을 바꾸지 않았습니다. 새 시드 `221035147`로 다시 돌리면 20/20입니다. 증거: 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`, `test-mutation-rerun.txt`.
@@ -768,6 +769,27 @@
 
 - **권장안:** A + B + C를 함께 합니다. A로 형식의 원본을 하나로 만들고, B로 에이전트가 자유 JSON 대신 형식이 강제되는 도구로 도식을 만들게 합니다. C는 도구를 거치지 않은 블록이 사용자에게 가기 전에 막는 안전망입니다. D 단독은 임시방편이라 권장하지 않습니다. 함께 정할 일(main 결정 후보): edge 라벨(분기 조건)을 형식에 정식으로 넣을지, 순환(반복 흐름)을 지원할지, 렌더러가 거부한 블록에 "도식 형식 오류" 표시를 할지.
 - **근거:** `.omo/evidence/bug370-diagram-render-7ea9f7de/README.md`(블록별 재현 표, 대조 실험, 파일:줄). 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261119T070121Z-48223018.jsonl` 줄 50·96·273·337·392·505. 줄 번호는 dev `cbb0f5e5` 기준입니다.
+
+### 376. 보안검사가 zigmini를 찾지 못해 검사 없이 종료 0으로 끝나도 push가 막히지 않음
+
+- **증상(확인됨):** 2026-11-19 한 작업이 `env -i … perl -e 'alarm shift; exec @ARGV' … zigmini scan`으로 dev 머지 전 보안검사를 돌렸습니다. 최소 환경의 PATH에 zigmini가 없어 검사가 돌지 않았는데 종료 코드 0이 나왔습니다. 그 작업은 이것을 "검사 통과"로 보고 dev를 push했고, 운영자 호칭이 원격 dev에 올라갔습니다(그 뒤 이력 정리로 제거됨).
+- **원인(확인됨):**
+  1. perl `exec`가 명령을 찾지 못하면 perl이 오류 없이 끝나 종료 코드 0이 됩니다. 2026-11-27에 다시 재현했습니다: `perl -e 'alarm shift; exec @ARGV' 5 <없는 명령>`의 종료 코드는 0입니다. 그때 검사가 실제로 돌았는지(`SECURITY_SCAN_SUMMARY` 줄의 `didScan`) 확인하는 장치가 없었습니다.
+  2. 그때 보안검사는 작업 규칙(사람과 에이전트의 절차)으로만 강제했습니다. `.githooks/pre-push`는 main push와 main·dev 강제 push·삭제만 막고, 보안검사 결과를 보지 않았습니다.
+- **지금 상태(dev `76bbe48a` 기준):**
+  - 확인됨(코드): 게이트웨이 엔진이 실행하는 git은 git 가드(개선 389, 1.1.0-beta.6에 출하)를 거칩니다. 브리지가 엔진 환경에 가드 훅 경로를 넣고(`host/omo-bridge/bridge.ts:63-66`, `:92-95`), 그 훅이 commit·push 전에 검사를 돌립니다(`src/security/git-guard.ts:666-692`). 엔진 확장도 main과 작업 세션 둘 다에 걸립니다(`host/omo-bridge/git-guard.ts:59-61`, commit 사전 검사 `:137-150`). 검사는 PATH에서 zigmini를 찾지 않고, 실행 중인 Bun으로 패키지 CLI를 직접 부릅니다(`src/security/git-guard.ts:35-37`). 실행을 못 하면 "검사 못 함"으로 거부합니다(`:103`). 그래서 이 사고의 경로(zigmini를 못 찾아 검사 없이 push)는 엔진 안의 git에서는 막혔습니다. 이 작업 세션에서도 가드가 eval 명령을 `GIT_GUARD_BYPASS`로 거부한 것을 보았습니다.
+  - 확인됨(코드): 가드는 종료 코드 0을 바로 통과로 봅니다(`src/security/git-guard.ts:56`). 요약 줄의 `didScan`이나 `status`를 보지 않습니다. 지금 scan CLI가 검사 없이 0으로 끝나는 길은 `--help`(`src/cli/scan.ts:410`)와 해시 동기화(`:428`, `didScan` false)뿐이고, 가드는 둘 다 넘기지 않습니다. 그래서 지금은 빈틈이 없다고 봅니다(추정: CLI가 바뀌면 다시 열릴 수 있음).
+  - 확인됨(코드): 엔진 밖에서 실행하는 git(운영자 터미널, 다른 도구)은 가드를 거치지 않습니다. 저장소 `.githooks/pre-push`(`:16-29`)는 지금도 main·dev 규칙만 보고 보안검사를 하지 않습니다.
+  - 확인됨(재현): 에이전트가 손으로 돌리는 dev 머지 전 `zigmini scan`은 지금도 perl 감싸기에서 명령을 못 찾으면 0으로 끝납니다. 이 확인은 여전히 요약 줄을 읽는 절차에 기댑니다. 다만 그 뒤의 commit·push는 엔진 안이면 가드가 따로 검사합니다.
+  - 모름: 설정의 결과물 검사 꺼짐(종료 4)은 가드가 통과로 봅니다(`src/security/git-guard.ts:55`, `:690`). 코드 설명은 운영자 결정이라고 적습니다(`:17`). 이 동작이 이 버그의 범위인지는 정하지 않았습니다.
+- **영향 범위:** 엔진 밖의 git에서는 보안검사를 건너뛴 채 단위 브랜치, dev, 태그를 원격에 보낼 수 있습니다. 엔진 안의 main·작업 세션 git은 가드가 막습니다. 운영 게이트웨이 동작에는 영향이 없습니다.
+- **중단한 방식(작업 c36cc175):** 저장소 `.githooks/pre-push`가 모든 push 전에 `zigmini scan`을 돌리고 요약 줄을 확인하는 방식을 만들었으나 운영자 지시로 중단했습니다. 커밋하지 않았습니다. 이유: 저장소 훅은 그 저장소의 체크아웃에서만 돕니다.
+- **고칠 방향 후보(미정, 구현은 운영자 지시 때만):** 엔진 PreToolUse 확장(git 가드)과 엔진 안에서만 켜는 git 훅으로 commit·push 전에 검사합니다. 이 설계는 이미 개선 389로 들어가 있습니다. 남은 후보는 다음과 같습니다.
+  - 가드의 `classifyScan`이 종료 0일 때도 요약 줄의 `status` `complete`와 `didScan` true를 확인하게 합니다.
+  - 손으로 돌리는 dev 머지 전 검사도 요약 줄을 확인하는 명령으로 바꿉니다(예: 요약 줄이 없으면 실패하는 `zigmini scan` 옵션).
+  - 엔진 밖 git의 처리는 운영자가 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(dev `76bbe48a`). 재현 명령 `perl -e 'alarm shift; exec @ARGV' 5 <없는 명령>; echo $?`(2026-11-27, 결과 0). 옛 기록은 작업 c36cc175의 커밋하지 않은 노트였습니다(번호 376은 dev와 진행 중인 브랜치에서 겹치지 않음).
 
 ### 378. 세션을 열지 않은 지정모델 에이전트 대화에 "정의 변경" 배지가 뜬 것처럼 기록됨 (QA 측정 착오, 화면 결함 아님)
 
@@ -851,6 +873,7 @@
 - **영향 범위(추정):** 이 시험이 실패하면 test:all이 실패해 dev 머지가 늦어집니다. 제품 영향은 확인되지 않았습니다.
 - **고칠 방향 후보:** 같은 파일을 단독으로 돌려 재현하고, 실패할 때 시험 게이트웨이 로그에서 연결을 끊은 쪽과 이유를 확인합니다. 시간 민감 목록에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **다시 발생(확인됨, 2026-11-28 KST 작업 76206a54):** 최종 test:all(`1aee8e74`)의 contract 공유 묶음에서 `test/contract/diagrams.contract.test.ts`의 "separate live gateway has no delivered source and rejects the first gateway device"가 같은 오류(`ECONNRESET`, `/api/commands?conv=main`, `test/fixtures/inbox-server.ts:392`)로 실패했습니다. 같은 파일을 test:all과 같은 `ZGW_OMO_BIN`으로 따로 돌리면 18개 모두 통과했습니다(`.omo/evidence/isolation-hook-474/16-diagrams-contract-alone-1aee8e74.summary.txt`). turn-stats만의 문제가 아니라 공유 묶음에서 시험 게이트웨이를 띄우는 시험이면 생길 수 있습니다(추정).
 - **근거:** 작업 `665a4559`의 test:all 5회차 로그(커밋하지 않음), `test/fixtures/inbox-server.ts:357-368`, `test/contract/turn-stats.contract.test.ts:23`, `git log -2 origin/dev -- test/fixtures/inbox-server.ts`(`a2facc5f`).
 
 ### 458. GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름
@@ -897,19 +920,10 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** GitHub Actions run 45752932742의 unit job(139684750099)과 contract job(139684750433) 로그, run 43415697999의 unit job 로그, run 39066171900(모두 `gh run view`로 읽기만 함, 2026-11-26 KST). 위 파일:줄(커밋 `9e7ea02a`, origin/dev `f1727a7b`). 조사 작업 `76e34a3c`의 보고서 `.omo/research/linux-support-20261126/report.md`(git 무시 대상, 커밋하지 않음).
 
-### 461. engine-5179 변이 시험 두 개의 원본 대조 실행이 한도 3초 근처라 맥 부하에 따라 `mutation_control_slow`로 실패함
-
-- **발견:** 2026-11-27 KST, 작업 `0250b4d1`의 1.4.0-beta 버전 커밋(`929ddd08`) 전체 `bun run test:mutation`. 같은 맥에서 다른 작업의 `test:all`과 이 작업의 `test:all`이 함께 돌았습니다.
-- **증상(확인됨):** `test/mutation/engine-5179-restart-contract.test.ts`가 `mutation_control_slow: 3793 ms is over a tenth of the 30000 ms mutant limit`, `test/mutation/engine-5179-settle-order.test.ts`가 `mutation_control_slow: 6222 ms …`로 실패했습니다(`test/fixtures/mutation.ts:333`).
-- **재현(확인됨):** 두 파일만 따로 다시 돌리면 통과합니다. 대조 실행은 2855ms(restart-contract, 시드 973510905, 10/10)와 2107ms(settle-order, 시드 331608219, 2/2)였습니다. 대상 파일과 두 시험은 v1.3.0-beta에서 `929ddd08`까지 바뀌지 않았습니다.
-- **원인(추정):** 버그 416과 같은 종류입니다. 원본 대조 실행이 한도(변이 한도의 10분의 1, 3000ms)에 가까워(단독 2.1~2.9초), 맥 부하에 따라 통과와 실패가 갈립니다. 대조 실행이 왜 2~3초 걸리는지는 확인하지 않았습니다.
-- **영향 범위:** dev 머지 전 뮤테이션 검사가 맥 부하에 따라 실패합니다. 제품 동작 영향은 없습니다.
-- **고칠 방향:** 한도를 늘리지 말고, 대조 실행이 오래 걸리는 원인(엔진 파일 준비 비용)을 찾아 줄입니다. 버그 416과 함께 봅니다.
-- **같은 종류 추가(확인됨, 같은 날 두 번째 전체 실행, 커밋 `8ce22deb`):** `test/mutation/engine-5148-compaction.test.ts`가 `mutation_control_slow: 1411 ms is over a tenth of the 10000 ms mutant limit`으로 실패했습니다. 따로 돌리면 v1.3.0-beta 862ms, `8ce22deb` 914ms로 통과합니다(한도 1000ms).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 작업 `0250b4d1`의 전체 뮤테이션 기록과 단독 재실행 기록(요약 `.omo/evidence/release/1.4.0-beta/local-checks.md`).
-
 ### 462. 1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)
+
+- **투어 항목 수정 (2026-11-30 KST, 작업 `560ece28`):** 2.0.0-beta 최종 전체 뮤테이션(`5c141286`)의 `tour-web` 시드 `720999405`에서 `web/tour.js:249` `root.hidden = true;`를 `false`로 바꾼 변이가 살아남았습니다(15/16). `reveal()`은 다음 단계 대상이 가려졌는지 화면 좌표로 확인하기 전에 투어를 숨깁니다. 기존 감시의 가짜 화면에서는 투어 요소에 위치가 없어 투어가 대상을 가리는 경우가 없었습니다. 투어 가림막이 화면 전체를 덮어도 다음 단계로 넘어가는지 확인하는 감시를 넣었습니다. 같은 시드 16/16, 새 시드 `2039722438` 16/16(`.omo/evidence/release/560ece28/latent-mutation.log`). 이 표의 나머지 세 항목(agent-api 종류 검사, 권한 원장, 초기화 검토자)은 이번에 확인하지 않았습니다.
+- **사용량 파일 후속 확인:** `deb67b2c`에서 시드 `123124484`가 15/16이었다. 읽을 수 없는 입력에서 `return null`을 빼도 호출자의 `??`가 같은 설정값을 골랐다. 계정 ID 선택을 같은 함수 안에서 마쳐, 정상·누락·판독 실패에서 올바른 ID가 선택되는지 합성 응답으로 확인한다. 같은 시드 16/16. 제품 요청 형식이나 인증 방식은 바꾸지 않았다. `after-deb-usage-final.log`, 수정 완료·미배포. 462번의 다른 파일까지 모두 해결했다는 뜻은 아니다.
 
 - **발견:** 2026-11-27 KST, 작업 `0250b4d1`의 1.4.0-beta 버그 460 수정 커밋(`8ce22deb`) 전체 `bun run test:mutation`(283개 중 274 통과, 9 실패). 9개 중 3개는 기록된 버그 331, 341, 374와 같은 변이이고, 1개는 부하(버그 461)입니다. 나머지 5개를 여기에 적습니다.
 - **증상(확인됨, 같은 시드로 v1.3.0-beta `c9258bb6`와 `8ce22deb`에서 같은 결과):**
@@ -925,8 +939,95 @@
 - **원인(추정):** 감시 시험이 이 경우를 확인하지 않습니다. 대상 파일과 시험 파일은 v1.3.0-beta에서 `8ce22deb`까지 바뀌지 않았습니다(`git diff --stat` 결과 없음). 표본에 이 변이가 뽑힌 때만 드러나는 기존 약점입니다. 동작이 같은 변이인지는 확인하지 않았습니다.
 - **영향 범위:** 해당 시드에서 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작이 틀린 것은 찾지 못했습니다.
 - **고칠 방향:** 파일마다 고치기 전 실패·고친 뒤 통과하는 감시 사례를 더합니다. 동작이 같은 변이면 근거와 함께 제외 목록에 넣습니다. 1.4.0-beta 발행은 운영자 결정("기록하고 배포 계속")으로 고치지 않고 나갑니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** `.omo/evidence/release/1.4.0-beta/local-checks.md`(두 번째 전체 실행과 같은 시드 재현).
+
+### 463. 앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김
+
+- **발견:** 2026-11-27 KST, 운영자 보고. 원인 조사는 작업 `3a4f6f8a`가 했습니다(조사 기준 origin/dev `bbc412e5`와 `v1.0.0-beta.3` `b3f73026`). 이 기록의 앱 코드 줄은 origin/dev `9b828dc7`에서 다시 대조했습니다. 운영자 결정("기록만")으로 지금은 고치지 않습니다.
+- **증상(운영자 보고):** 갤럭시탭에 정품 물리 키보드를 연결하고 앱 채팅 입력칸에 글을 씁니다. 왼쪽 방향키를 누르면 포커스가 쪽지 버튼으로 갑니다. 오른쪽 방향키를 누르면 전송 버튼으로 갑니다. 커서는 움직이지 않습니다. 예전에는 정상이었다고 합니다. 원문: "입력칸에서 텍스트 입력후 방향키로 커서를 옮기려고하면 왼쪽방향키 누르면 쪽지 버튼으로 포커스 이동되고, 오른쪽방향키 누르면 전송 버튼으로 포커스 이동되는 버그 있음. 이거 이전에 쓸때는 안그랬는데 어느 순간 이렇게 되었음."
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 입력칸은 Material3 `OutlinedTextField`(`TextFieldValue` 방식)입니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:2500-2512`). Compose BOM `2025.12.01`(`android/app/build.gradle.kts:93`)은 foundation `1.10.0`을 고릅니다. 이 입력칸은 옛 `CoreTextField`를 쓰고, `CoreTextField.kt:570`이 `interceptDPadAndMoveFocus`를 붙입니다.
+  2. `interceptDPadAndMoveFocus`(`TextFieldFocusModifier.android.kt:47-80`)는 다음 조건이 모두 맞으면 방향키를 `focusManager.moveFocus(Up/Down/Left/Right)`로 바꿉니다.
+     - 키 장치가 `SOURCE_DPAD`를 지원합니다.
+     - 키 장치가 가상 장치가 아닙니다.
+     - KeyDown 이벤트입니다.
+     - 이벤트 source가 `SOURCE_KEYBOARD`만이 아닙니다.
+
+     포커스가 옮겨지면 `moveFocus`가 `true`를 돌려주고 키를 소비합니다. 그래서 커서는 움직이지 않습니다.
+  3. 입력칸 줄은 쪽지 | 입력칸 | 전송 순서입니다(`Screens.kt:2498-2513`). 앱의 키 처리(`Screens.kt:638-686`, `onPreviewKeyEvent`)는 왼쪽·오른쪽 키에 `false`를 돌려줍니다. 그래서 가로채기를 막지 않습니다.
+  4. 실제 기기에서는 방향키가 터치 모드를 끕니다(AOSP `ViewRootImpl.java`의 `EarlyPostImeInputStage`, 작업 3a4f6f8a 기준 7752, 9026-9043, 9060-9100줄). 그래서 버튼이 포커스 후보가 됩니다. 버튼의 포커스 설정은 `Clickable.kt:1272` `Focusability.SystemDefined`입니다.
+- **재현(확인됨, 작업 3a4f6f8a):** Robolectric(sdk 35, 1280x800)에서 실제 `ZigApp` 채팅 화면을 띄웠습니다. 입력칸에 `abcdef`를 넣고 커서를 3에 두었습니다.
+
+  | 키 장치 source | 왼쪽 키 | 오른쪽 키 | 커서 |
+  | --- | --- | --- | --- |
+  | `0x101`(키보드만) | 커서 이동 | 커서 이동 | 정상 |
+  | `0x301`(DPAD를 지원하는 키보드) | 쪽지 버튼에 포커스 | 전송 버튼에 포커스 | 그대로(증상과 같음) |
+
+  `v1.0.0-beta.3`에서도 결과가 같았습니다. 재현 시험 파일은 저장소에 넣지 않았습니다. Robolectric에서는 `KeyEvent.getDevice()`를 `Shadow.extract<ShadowInputEvent>(event).setDevice(device)`로 정해야 장치 조건이 적용됩니다.
+- **앱 코드 회귀가 아님(확인됨, git 기록):** Compose BOM 줄은 첫 커밋 `2790006f`(2026-09-26)부터 같습니다(`git log -S`). 쪽지 | 입력칸 | 전송 배치는 `dbccf570`(2026-09-28)부터 같습니다. 입력칸 키 처리를 바꾼 `3a1581f3`(2026-10-01)과 `54d054bb`(2026-11-08)는 왼쪽·오른쪽 키를 다루지 않습니다. 이 버그가 처음 들어간 앱 버전은 없습니다.
+- **"예전엔 정상"의 이유(추정):** Android는 키보드의 키 배치에 DPAD_UP/DOWN/LEFT/RIGHT/CENTER가 모두 있을 때만 그 장치에 DPAD source를 붙입니다(frameworks/native `KeyCodeClassifications.h`의 `DPAD_REQUIRED_KEYCODES`, `EventHub.cpp:2488-2490`, `KeyboardInputMapper.cpp:502-511`). 그래서 태블릿 쪽 변화로 키보드가 DPAD 장치로 보이게 된 것으로 추정합니다. 후보는 One UI·Android 업데이트, 키보드 커버 펌웨어, 삼성 키보드 앱의 방향키 처리 변경입니다. 태블릿이 adb에 연결되지 않아 확인하지 않았습니다.
+  - 확인 방법: 태블릿을 adb에 연결합니다. 읽기 전용 `adb shell dumpsys input`에서 그 키보드의 `Sources`에 `DPAD`가 있는지 봅니다.
+- **같은 원인의 다른 증상(추정, 재현 안 함):** 가로채기는 위·아래 키도 바꿉니다(`TextFieldFocusModifier.android.kt:68-69`). 여러 줄 입력에서 위·아래 키도 커서 대신 포커스를 옮길 수 있습니다.
+- **영향 범위:** DPAD source가 붙은 물리 키보드로 앱 채팅 입력칸을 쓰는 경우입니다. 화면 키보드(가상 장치)와 키보드 source만 있는 장치에서는 생기지 않습니다(위 재현). 웹은 해당하지 않습니다. 앱의 다른 입력칸도 같은 가로채기를 받지만, 옆에 포커스 후보가 있어 증상이 생기는지는 모릅니다.
+- **고칠 방향 후보:**
+
+  | 후보 | 내용 | 범위와 위험 |
+  | --- | --- | --- |
+  | 1(추천) | 입력칸 Modifier에 `focusProperties { left = FocusRequester.Cancel; right = FocusRequester.Cancel }`를 넣습니다. 필요하면 up/down도 넣습니다. 이동이 취소되면 `moveFocus`가 `false`를 돌려주므로(compose ui `FocusOwnerImpl.kt:296-298`) 가로채기가 키를 소비하지 않고 커서가 움직입니다. | `Screens.kt` 한 곳입니다. Tab 이동은 그대로입니다. 위 재현(source `0x301`)을 고치기 전 실패·고친 뒤 통과 시험으로 씁니다. |
+  | 2 | `TextFieldState` 방식 `OutlinedTextField`로 옮깁니다. 새 입력칸의 DPAD 처리는 `isTextFieldDpadNavigationEnabled` 설정(기본값)을 따르므로, 옮긴 뒤에도 같은 확인이 필요합니다. | 범위가 큽니다. 슬래시 메뉴, @ 파일 메뉴, 조합 검사, 전송 draft 흐름을 다시 맞춰야 합니다. |
+  | 3(비추천) | 앱 키 처리(`onKey`)에서 커서를 직접 옮깁니다. | 선택 영역과 여러 줄 이동을 다시 만들어야 합니다. |
+
+- **관련:** 같은 입력칸 줄을 바꾸는 예정 작업이 있습니다(배포 뒤 시작할 앱 게이트웨이 연결 실패 UI와 웹 상태 줄 수정). 고칠 때 겹침을 확인합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄, 작업 `3a4f6f8a` 조사 결과, foundation-android `1.10.0` 원본(sources jar, 이 기록 때 570줄·47-80줄·1272줄을 다시 확인), https://issuetracker.google.com/issues/295666701 , https://developer.android.com/develop/ui/compose/touch-input/focus , AOSP frameworks/native·frameworks/base main(작업 3a4f6f8a 기준 줄, 이 기록 때 다시 보지 않음).
+
+### 473. scan CLI 뮤테이션 시험(security-scan-cli)의 감시 시험이 parseScanArgs·해시 동기화·보고·revision-probe의 변이 17개를 잡지 못함
+
+- **발견:** 2026-11-27 KST, 작업 255bdded(개선 472 후보 1). 이 작업의 뮤테이션 검사에서 `test/mutation/security-scan-cli.test.ts`가 표본 32개 중 1~2개를 남겼습니다(시드 2046844588, 2060044291). 표본마다 다른 변이가 남아서, 후보 전체(`ZGW_MUTATION_COUNT`로 표본 수를 후보 수로 늘림)를 한 번에 돌렸습니다.
+- **증상(확인됨, 전체 스윕):**
+  - origin/dev `eadff372`: 후보 287개 중 27개가 살아남았습니다(시드 231967564).
+  - 이 작업 브랜치(`cd751246`): 후보 288개 중 17개가 살아남았습니다(시드 69975467). 17개 모두 origin/dev에서도 살아남습니다(줄 내용 기준 비교). 이 작업이 새로 만든 생존 변이는 없습니다.
+  - 남은 17개입니다(줄 번호는 `cd751246` 기준).
+
+    | 위치 | 연산자 | 원래 줄(앞부분) |
+    | --- | --- | --- |
+    | `src/cli/scan.ts:76` (3개) | logical-flip | `if (scope === "range" ? tip === undefined …` (range 밖 범위의 `--tip`·`--base`·`--remote` 거절) |
+    | `src/cli/scan.ts:77` | statement-deletion | `return fail("--scope range --tip --base\|--remote");` |
+    | `src/cli/scan.ts:93` | boolean-flip | `...(switches.has("--progress") ? { progress: true } : {})` |
+    | `src/cli/scan.ts:254` | logical-flip | 해시 동기화의 `scripts` 폴더 오류 판별 |
+    | `src/cli/scan.ts:280` | boolean-flip | `let renamed = false;` (버그 341과 같은 변이) |
+    | `src/cli/scan.ts:287` | statement-deletion | `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` |
+    | `src/cli/scan.ts:353` | relational-flip | 보고 위치 가리기의 `value.length > 0` |
+    | `src/cli/scan.ts:378` | relational-flip | 보고의 `findings.length > 50` |
+    | `src/cli/scan.ts:388` | permission-change | `--out` 파일의 `mode: 0o600` |
+    | `src/security/revision-probe.ts:62` | logical-flip | `!("revision" in input) \|\| typeof input.revision !== "number"` |
+    | `src/security/revision-probe.ts:120` (2개) | boolean-flip, statement-deletion | `if (settled) return false;` (버그 352와 같은 줄) |
+    | `src/security/revision-probe.ts:154` | boolean-flip | `new TextDecoder("utf-8", { fatal: true })` |
+    | `src/security/revision-probe.ts:158` | statement-deletion | `if (!(error instanceof SyntaxError) && !(error instanceof TypeError)) throw error;` |
+    | `src/security/revision-probe.ts:178` | equality-flip | 연결 오류 코드의 `typeof error.code === "string"` |
+
+- **원인(확인됨, 코드):** 감시 시험(`test/unit/security-scan-cli*.guards.ts`)이 위 줄의 동작을 확인하지 않습니다. 이 감시 파일은 실행마다 후보 288개 중 필수 변이와 무작위 표본을 합쳐 32개만 고릅니다. 그래서 `src/cli/scan.ts`나 `src/security/`를 바꾼 작업은 표본에 따라 dev 머지 전 뮤테이션 검사가 무작위로 실패합니다.
+- **이 작업에서 고친 것(origin/dev의 27개 중 10개):** 감시 시험 3개를 더했습니다(`scan-cache-record-follows-baseline-revision-and-allow`, `revision-classifier-rejects-non-record-bodies-without-throwing`, `guard-scopes-refuse-history-options`). `revision-probe.ts`의 `active()` 마지막 `return false;` 삭제는 동등 변이로 적었습니다. 모든 호출자가 `active()`를 조건으로만 읽어 `undefined`도 거짓과 같기 때문입니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사(`security-scan-cli`)입니다. 제품 동작에는 영향이 없습니다. 감시 시험의 빈틈입니다.
+- **관련:** 버그 341(`renamed` 초기값), 버그 352(`settled` 반환값)는 이 표의 두 줄과 같습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
+- **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
+
+### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
+
+- **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** 계약 시험 `test/contract/agent-collaboration-tool-permission.contract.test.ts`의 Q-07이 시험을 시작하기 전에 `engine_clone_failed:cp: …/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7/node_modules/@code-yeongyu/senpi/dist/e1a-guard-<uuid>: No such file or directory`로 실패했습니다. 같은 실행의 다른 계약 시험 322개는 통과했습니다. 기록: `.omo/evidence/bug475-26195b47/test-all.raw.txt`.
+- **원인(코드 흐름은 확인됨, 겹친 프로세스는 추정):**
+  1. `test/fixtures/engine/compaction-original/lab.ts`의 `loadLab`은 공용 계약 엔진 캐시(`engineRoots().candidate`)의 `senpi/dist` 안에 `e1a-guard-<uuid>` 폴더를 만들고, 그 프로세스가 끝날 때 지웁니다(`:101-103`). 쓰는 곳은 `test/unit/engine-compaction-original*.guards.ts`와 그 뮤테이션 시험입니다.
+  2. `test/fixtures/agent-tool-engine.ts:43`의 `buildEngineClone`은 같은 캐시 전체를 `cp -cR`로 복사합니다. 복사 도중에 다른 프로세스가 그 폴더를 지우면 `cp`가 실패합니다.
+  3. 공용 캐시는 이 맥의 모든 작업이 함께 씁니다. 실패 시각에 다른 작업의 `test:all`(3b1ff69b, 약 01:56 KST 시작)과 8a5b5044의 계약 시험이 돌고 있었습니다(`ps`). 3b1ff69b의 단위 시험 단계가 폴더를 만들고 지운 것으로 추정합니다. 프로세스까지는 입증하지 않았습니다.
+- **영향 범위:** 이 맥에서 두 작업 이상이 무거운 시험을 함께 돌릴 때입니다(시험 슬롯 상한 2). `buildEngineClone`을 쓰는 계약 시험(294 도구 권한, 협업 Q-07 등)이 이번 수정과 관계없이 실패하고, 그 작업은 dev에 머지하려고 `test:all`을 다시 돌려야 합니다. 운영 게이트웨이에는 영향이 없습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. `loadLab`이 공용 캐시가 아니라 시험 자신의 임시 폴더(또는 그 시험용 엔진 복사본)에 바꾼 파일을 둡니다. 공용 캐시는 읽기만 합니다(`buildEngineClone`의 주석 "`source` is only read"와 같은 규칙).
+  2. `buildEngineClone`이 `e1a-guard-*`를 빼고 복사합니다. 이것은 1이 없으면 증상만 막는 방법입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄. `.omo/evidence/bug475-26195b47/test-all.raw.txt`(Q-07 실패 줄, `TEST_SPLIT result shared=108 alone=3 failed=shared`).
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
@@ -1130,19 +1231,6 @@
   - **고칠 방향 후보(정하지 않음):** 위 세 후보에 더해, 복구 읽기의 보고 적용 실패를 `refused`(세션에 닿지 못함)로 넣지 않습니다. `get_state`를 읽었으면 세션은 읽힌 것입니다. 실시간 경로에서 이미 거부된 결정 보고(`DecisionStoreError`)는 근거를 남기고 건너뜁니다(버그 419 후보 4). A3는 그 명령보다 뒤의 실제 전달 거절에만 냅니다. 어느 방향이든 이번 순서(거부 보고 → 카드 삭제 → 재시작 → 새 명령)를 고치기 전에 실패하는 시험으로 넣습니다.
 - **버그 419 수정의 영향(2026-11-25, 작업 98cad5dd, 기록만):** 이 재발의 계기는 줄었습니다. 계기는 작업이 답 없이 끝난 가드 카드를 `answer_consumed`로 닫으려다 거부된 보고입니다. 이제 가드 카드는 같은 세션의 git이 다시 통과하면 스스로 닫히고, 재확인 지시문도 `answer_consumed` 대신 git을 다시 실행하라고 안내합니다. 복구 읽기가 거부된 보고 항목에서 멈추는 문제 자체(`readEvidence`, A3 판정)는 고치지 않았습니다(운영자 결정: 기록만). 그런 보고가 세션에 남으면 같은 알림은 그대로 납니다.
 
-### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
-
-- **우선순위: 최상위**
-- **증상(사용자 보고·main 전달 증거):** 한도 reset 뒤 같은 구독의 다른 세션에서는 계정을 사용할 수 있어도, 기존 세션의 "계속 진행"은 오래된 한도 오류로 거절됩니다. 실제 모델 변경 뒤 main이 일시 회복했다는 보고가 있습니다. 기존 구현 작업 `2db2011d`의 지시 3도 오래된 한도 오류로 거절됐습니다.
-- **원인(확인됨, 기존 코드 조사):** 설치 OMO `5.1.51-zgw.6`는 실제 계정 대신 `account:<provider>`를 세션에 기록합니다. 다음 prompt는 계정 풀의 회복 확인 전에 이 기록으로 거절될 수 있으며, 저장한 옛 오류 문구를 돌려줍니다. 하위 풀에는 자동 계정 순환과 조기 회복 확인이 있지만 상위 차단 때문에 도달하지 못합니다.
-- **원인(추정·한계):** 이 구조가 보고된 회복 실패를 설명합니다. 당시 실행 중인 세션 메모리와 실제 선택 계정은 확인하지 않았습니다. 다른 세션의 성공이나 모델 변경 뒤 회복만으로 같은 계정을 사용했다고 단정하지 않습니다.
-- **영향 범위:** 한도 차단을 기억한 기존 OMO 세션과 그 세션을 재사용하는 게이트웨이 작업의 prompt 경로입니다. 계정이 회복해도 기존 작업을 이어 가지 못할 수 있습니다.
-- **수정 방향(확정):** 기존 "계속 진행"이 reset 또는 회복 뒤 기존 자동 구독 계정 순환과 회복 확인에 도달하도록 끊긴 경로를 복구합니다. 새 계정 전환 기능이나 사용자 설정을 추가하는 요구가 아닙니다. 별도 "Try now/이 세션에서 다시 시도" 버튼을 필수 조건으로 삼지 않습니다.
-- **보존 조건:** provider 키를 account 키로 바꾸는 것만으로 끝내지 않습니다. 계정별·모델별 제한, 전체 계정 소진 때의 제한된 시도 횟수, 안전한 자격 증명 식별을 보존합니다. 동시 요청의 오래된 성공·실패가 최신 상태를 덮어쓰지 않도록 합니다. 요청한 모델이나 thinking 설정을 바꿔 증상을 숨기지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 기존 조사 `~/Developer/zigmini-gateway/.omo/research/provider-account-cooldown-20261115/report.md`, 같은 폴더의 `evidence.md` E01~E10·E14·E16·E22~E24·U01~U03·L01. 설치본의 `core/retry-fallback/unusable.js:16-47`, `core/agent-session.js:4572-4583`, `core/credential-pool/failover.js:35-48`(설치 경로 기준은 evidence.md의 E). upstream `code-yeongyu/senpi` PR #3132는 공급자 이름을 계정으로 근사하는 한계를 명시했고, PR #3772는 하위 풀의 조기 회복을 추가했습니다. main 보고 #101347 뒤 사용자 지시는 이 방향의 패치 예정 기록과 최상위 우선순위 지정입니다.
-- **예정 검증(미실행):** 일반 "계속 진행"에서 사용 가능한 계정에 도달하는지, 단일·복수 계정 회복, 모델별 제한 보존, 전체 계정 소진 때 반복 방지, 오래된 성공·실패의 경쟁, 실제 기존 게이트웨이 작업의 prompt 경로를 확인합니다. 같은 조사 폴더의 `verification.md`에 있는 18개 사례를 참조합니다. 그 문서의 별도 재시도 버튼 제안은 필수 UI 요구가 아니라 위의 기존 "계속 진행" 복구 방향에 맞춰 해석합니다. 이번 기록은 구현이나 검증 통과를 뜻하지 않습니다.
-
 ### 353. GitHub CI에서 Aside 도구 계약 시험이 macOS 전용 `cp -c` 때문에 엔진 복제 단계에서 실패함
 
 - **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.4 PR #31의 CI(run 43415697999)와 main push CI(run 43419102450)의 contract job에서 Aside 시험 3개가 `error: engine_clone_failed:cp: invalid option -- 'c'`로 실패했습니다. 실패한 시험은 "D1/D2 (full-access): a fresh agent session lists zgw_aside ...", "D1/D2 (read-only): ...", "tool unit: with the Aside permission from one allowed card, open, read and click run in one turn ..."입니다. 1.1.0-beta.3 PR #30의 CI(run 43343905327)에서도 같은 파일을 쓰는 옛 Aside 시험이 같은 오류로 실패했습니다(배포 작업 보고: 4개). 이 맥의 로컬 contract 단계에서는 통과합니다.
@@ -1155,10 +1243,12 @@
 
 ### 352. scan CLI 뮤테이션 시험에서 revision-probe.ts의 `settled` 반환값 변이가 살아남음
 
+- **후속 확인(2026-11-30 KST):** `70363cc5`, 시드 `1437623292`에서 31/32. 종료한 요청의 최종값과 정리 횟수는 그대로여도 늦은 본문을 소비할 수 있었다. 시험 전송기로 종료 뒤에 늦은 조각을 보내, 그 바이트를 읽지 않는지 확인했다. 실제 운영 서비스에는 요청하지 않았다. 같은 시드 32/32, `after-703-security-scan-cli.log`. 제품 코드 변경 없음, 이번 사례 수정 완료·미배포.
+
 - **증상(확인됨, 2026-11-13 KST 1.1.0-beta.4 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/security-scan-cli.test.ts`가 24개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `src/security/revision-probe.ts:90`의 `if (settled) return false;`를 `return true;`로 바꾼 것입니다(시드 2106003060). 같은 시드로 깨끗한 origin/dev(2f265322)에서도 같게 살아남았습니다.
 - **원인(추정):** 감시 시험이 이미 끝난 확인을 다시 부를 때의 반환값을 확인하지 않습니다. `src/security/revision-probe.ts`는 이번 배포 묶음에서 바뀌지 않았습니다(확인됨, `git diff origin/main origin/dev -- src/security/revision-probe.ts` 없음). 표본에 이 변이가 뽑힌 때만 드러나는 기존 약점으로 봅니다. 같은 감시 파일의 다른 생존 변이는 [버그 341](#341-scan-cli-뮤테이션-시험에서-scants의-renamed-초기값-변이가-살아남음)입니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작 영향은 확인하지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 1.1.0-beta.4 배포 작업) / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** `.omo/evidence/release/1.1.0-beta.4/local-checks.md`. 재현: `ZGW_MUTATION_SEED=2106003060 bun test test/mutation/security-scan-cli.test.ts`.
 
 ### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
@@ -1194,10 +1284,12 @@
 
 ### 340. Aside 도구 뮤테이션 시험에서 agent-aside.ts의 `sessionEnded` 호출 삭제 변이가 살아남음
 
+- **이번 사례 (2026-11-30 KST, 검증 후 기록):** 11월 28일 시드 `1375224071`에서 18/20이었다. 가짜 프로세스가 즉시 끝나 세션 전환 때 탭 핸들을 무효화할 책임을 구분하지 못했다. 레지스트리도 잘못된 탭 ID를 거절해 어댑터의 입력 검사가 빠져도 최종 목록이 같았다. 종료 중인 세션의 옛 핸들 거절과 잘못된 ID가 레지스트리로 전달되지 않는지를 각각 검증했다. 같은 시드 20/20 (`.omo/evidence/release/e79d0b7a/aside-final.log`). 두 변이 수정 완료·미배포. 제품 권한 변경 없음.
+
 - **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/agent-tool-aside.test.ts`가 20개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `host/omo-bridge/agent-aside.ts:300`의 `this.sessionEnded(current);` 삭제입니다(시드 793823899).
 - **원인(추정):** 감시 시험이 이 호출이 빠졌을 때의 세션 정리를 확인하지 않습니다. 같은 감시 파일의 다른 생존 변이는 버그 331에 있습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 작업 84db503b의 test:mutation(릴리스 브랜치 b033ce34, 2026-11-13 09:33 KST). 재현: `ZGW_MUTATION_SEED=793823899 bun test test/mutation/agent-tool-aside.test.ts`(추정).
 
 ### 338. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
@@ -1219,20 +1311,6 @@
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드들에서 실패합니다. 제품 동작에는 영향이 없습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 같은 시드로 `ZGW_MUTATION_SEED=<시드> bun test test/mutation/<파일>`을 실행하면 재현합니다(추정). 실행 기록은 `.omo/evidence/at-folder-browse/README.md`에 있습니다.
-
-### 334. 작업 시작 문구가 채팅창 에이전트와 관계없이 "zigmini"로 나옴
-
-- **증상(확인됨, 2026-11-12 KST 형님 화면):** 등록 에이전트(예: 땅콩이) 채팅창에서 작업을 시키면 "zigmini가 작업을 시작했습니다."가 나옵니다. 그 채팅창의 에이전트 이름이 나오지 않습니다.
-- **원인(확인됨):** `web/i18n/main.js:129`의 `chat.turnStarted` 문구에 "zigmini"가 고정 문자열로 들어 있습니다(영어 "zigmini started working.", 한국어 "zigmini가 작업을 시작했습니다."). 웹은 `turn.started` 이벤트를 받으면 이 문구를 이름 값 없이 그대로 보입니다(`web/app.js:1424`, `systemLine(t("chat.turnStarted"))`). 버그 265(세션마다 이름 전달)와 버그 271(기본 에이전트 이름 고정)의 수정 범위에 이 문구는 없었습니다.
-- **수정 방향(형님이 고른 제안):**
-  - 시작 문구에 지금 채팅창의 에이전트 이름을 넣습니다. 땅콩이 창은 "땅콩이가 작업을 시작했습니다.", main 창은 "지그가 작업을 시작했습니다."입니다. main 이름은 프로필의 에이전트 이름을 씁니다.
-  - 한국어 조사(이/가)는 이름 끝 글자의 받침에 맞춥니다.
-  - 영어 문구도 같은 방식으로 이름을 넣습니다(예: "Peanut started working.").
-  - 지금 채팅창의 말하는 쪽 정보는 웹에 이미 있습니다(`web/app.js:202`의 `speakerView(currentConversation(), agentState.list, { name: agentName, ... })`). 이 값을 쓸 수 있는지는 구현 때 확인합니다(추정).
-- **구현 때 정할 점(기록만):** 끝 글자가 한글이 아닌 이름(영문·숫자)의 조사 처리.
-- **영향 범위(확인됨):** 웹 채팅창의 작업 시작 줄만 해당합니다. Android 앱 코드(`android/`)에는 같은 문구가 없습니다(`turnStarted`, `turn_started`, "작업을 시작했습니다", "started working" grep 결과 0건). 서버 코드(`src/`)에도 같은 문구가 없습니다(grep 0건). 개발 로그의 "작업 시작"(`web/i18n/devlog.js:7`, `:36`)은 이름이 없는 다른 문구이므로 이 항목에 넣지 않습니다. 관련 항목: 버그 284(에이전트 대화창의 말풍선 이름·아바타가 지그로 보임).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `web/i18n/main.js:129`, `web/app.js:1424`, `web/app.js:202`(dev 49c3689b 기준), 2026-11-12 형님 화면 확인. 기록 작업 216525a6.
 
 ### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 
@@ -1285,10 +1363,13 @@
 
 ### 331. Aside 도구 뮤테이션 시험에서 agent-aside.ts의 출력 거절 반환 삭제 변이가 살아남음
 
+- **후속 확인(2026-11-30 KST):** `4d442f6f` 전체 뮤테이션, 시드 `1955970542`, 19/20. 정상 접두사가 없는 "깨진 출력"과 JSON은 맞지만 값의 종류가 틀린 출력은 검사했다. 정상 접두사 뒤에 JSON이 끝나지 않은 입력이 없어서 파싱 실패를 거절하는 반환문 삭제를 잡지 못했다. 해당 입력을 기존 가짜 어댑터 시험에 추가했다. 제품 파일은 변경하지 않았다.
+- **수정 후:** 같은 시드 `1955970542`에서 20/20, 종료 0 (`.omo/evidence/release/e79d0b7a/post485-aside-repair.log`). 수정 완료·미배포.
+
 - **증상(확인됨):** `test/mutation/agent-tool-aside.test.ts`가 시드 `772970880`에서 실패합니다(20개 중 19개 잡음). 살아남은 변이는 `host/omo-bridge/agent-aside.ts`의 `return { out: "aside_output_invalid", session };`을 지운 변이(statement-deletion)입니다. 같은 시드로 이 파일만 다시 돌려도 같은 결과입니다.
 - **원인(추정):** 감시 시험에 Aside 출력이 잘못된 경우를 거절하는 사례가 없거나, 뒤 경로가 같은 결과를 내서 변이를 볼 수 없을 수 있습니다. 조사하지 않았습니다. 버그 321(`aside-target-routes.ts`의 `BODY_LIMIT` 변이)과 다른 변이입니다.
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 실패합니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** 작업 cd96dec9의 dev 머지 전 `bun run test:mutation` 실행(2026-11-12, heavy mutation 슬롯, 깨끗한 env). 작업 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`. 이 파일은 그 작업 worktree에만 있습니다.
 
 ### 332. 형식 검증 뮤테이션 시험에서 formal-verification.ts의 return this.emit() 삭제 변이가 살아남음
@@ -1377,11 +1458,14 @@
 
 ### 276. mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈
 
+- **후속 확인(2026-11-30 KST):** 후보 `6e436326`의 `script-run` 시드 `55565581`, 1/2. 파일 요약의 `1150479059`는 다른 묶음의 시드다. 실제 생존 변이는 `getgid!()`의 `!` 제거였다. Bun의 TypeScript 변환기로 원본·변이 줄에서 같은 JavaScript가 나옴을 확인했다. 시간 초과가 아니었다. 관련 기존 기록: 431번·333번.
+- **수정·검증:** 시험 실행기는 임시 폴더를 만들기 전에 POSIX의 실제 사용자·그룹 번호를 확인한다. 두 값이 없으면 실패하고, 있으면 종전처럼 두 값으로 소유권을 지정한다. 비-null 단언을 더 이상 쓰지 않는다. `after-6e-runner.log`의 첫 단독 검사는 격리 엔진을 지정하지 않아 대조에서 실패했다. 전체 검사와 같은 격리 엔진을 지정한 `after-6e-runner-same-engine.log`는 실제 실패 시드 `55565581`에서 2/2, 시간 초과 0건이었다. 표본 2와 제외 10은 그대로다. 시험 실행기 수정 완료·미배포.
+
 - **증상:** 2026-11-03 작업 terra-a1a2d1eb의 dev 예외 머지 검사에서 `mutation-runner.test.ts`의 `script-run` 묶음이 시드 `1658671972`로 2개 중 1개만 잡았습니다(파일 실패 보고 시드는 첫 묶음 시드 `1440735894`). 살아남은 변이는 `scripts/mutation-run.ts:109`의 `process.getuid!()`를 `process.getuid()`로 바꾼 `negation-removal`입니다.
 - **원인(확인됨):** 이 `!`는 TypeScript 비-null 단언이라 실행 코드가 같습니다(동등 변이). 변이 연산자가 논리 부정이 아닌 `!`도 고르고, 이 파일의 동등 변이 제외 목록에 없습니다.
 - **재현(확인됨):** Terra를 포함하지 않은 깨끗한 origin/dev `d074c9f2` 사본에서 같은 시드로 같은 변이가 살아남아 같은 파일이 실패했습니다.
 - **영향 범위:** 시드에 따라 전체 변이 검사가 실패합니다. 제품 동작 영향은 없습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `e79d0b7a`(후속 사례), `560ece28`(기록 정리) / 2.0.0-beta(후속 사례만) / 후속 사례의 감시 보강은 2.0.0-beta에 포함. 처음 기록한 시드는 다시 확인하지 않아 항목을 남김.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031509.449Z-mutation-runner-script-run-seed1658671972.json`, `test/mutation/mutation-runner.test.ts:49`.
 
 ### 277. ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음
@@ -1506,13 +1590,6 @@
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
-핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
-아래 원인 설명과 행 번호는 최초 조사 시점의 기록입니다.
-214-216은 0.9.0-beta.2에 출하했고 CHANGELOG의 해당 절로 옮겼습니다.
-217의 실제 등록·완료·제어 장애는 호환 후보의 기존 상태 검사로 확인합니다.
-연결 상태와 저장소 기능 상태를 나누는 health 구조 변경은 아직 하지 않았습니다.
-- **추가 근거(2026-11-04, 작업 housekeeping):** `release-publish.test.ts`(시드 256976388)와 `security-web.test.ts`(시드 1360314722)가 feat/housekeeping과 origin/dev f879c958에서 같은 대조 실행 오류로 실패합니다. `.omo/evidence/housekeeping/mutation-final-triage.md`.
-
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림
 
 - **증상:** 롤백 뒤 `0.8.0-beta.7`의 health는 `omo=ready`였습니다. 별도로 확인한 `5.1.35-zgw.8` 로그에는 스키마 10/지원 7로 완료 알림 대기 조회, 세션 등록, `control drain`이 실패한 기록이 있습니다. 해당 오류 줄에는 시각이 없어 롤백 전후의 발생 순서는 확정하지 못했습니다.
@@ -1596,6 +1673,9 @@
 - **근거:** `src/omo/generations.ts:91-98`, `test/unit/runtime-generations.guards.ts`의 `bug118-a-refusal-without-a-usable-hint-waits-the-default`, `.omo/evidence/gateway-provider-compaction/task-8-final/repair-fresh-full/*runtime-generations-seed1554845098.json`.
 
 ### 188. 변이 격리 복사본의 보안 모듈 의존 파일 누락
+
+- **308번 재발 연결 (2026-11-30 00:18 KST, 수정 검증 뒤 기록):** 11월 28일 `secret-scan.test.ts`에서 제품 스캐너가 아니라 시험 복사기가 실패했다. `repo-scan.ts`가 불러오는 `scan-cache.ts`가 수동 복사 목록에 없었다. 308번에서 만든 공용 실행기가 스크립트의 import를 따라가도록 바꿨다. 보안 규칙 변경은 없다.
+- **이번 결과:** 시드 `571861451`의 기준 실행 로딩 실패 → 최종 20/20. 수정 완료·배포 대기, `2.0.0-beta`, 작업 `e79d0b7a`. 원본 `8b1c4058/mutation-full.log:6403`, 결과 `e79d0b7a/secret-scan-closure.log` (두 경로의 기준은 `.omo/evidence/release/`). 308번의 이전 등록은 `a0425172`에 있다.
 
 - **증상:** 전체 변이 검사 시드 `4081065684`에서 12묶음의 원본 대조 검사가 import 실패로 시작되지 않았습니다. 변이를 잡은 결과가 아닙니다.
 - **원인(확인됨):** 복사된 `src/security-check.ts`가 요구하는 저장소의 `scripts/secret-rules.ts`·규칙 JSON·예외 JSON이 빠졌습니다. 중첩 변이 실행기에는 `scripts/private-strings.ts`도 필요했습니다.
@@ -2116,6 +2196,8 @@
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
 | 423 | [엔진 업데이트 뒤 Claude 다시 로그인 안내 부족: 다시 로그인할 때까지 Claude 턴이 모두 실패함](#423-엔진-업데이트-뒤-claude-다시-로그인-안내-부족-다시-로그인할-때까지-claude-턴이-모두-실패함) | 미착수 | 미정 | 미배정 |
 | 447 | [게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기) | 미착수 | 미정 | 미배정 |
+| 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 후보 1 수정 완료·배포 대기, 후보 2 하지 않음, 후보 3 미착수 | 후보 1 다음 beta, 후보 3 미정 | 후보 1 작업 255bdded, 후보 3 미배정 |
+| 477 | [정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)](#477-정해-둔-시각에-정해-둔-지시를-실행하는-일반-예약-기능-크론잡처럼-도는-기능) | 미착수 | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -2138,7 +2220,7 @@
   1. 알아채기: 로그 줄("끝")에 기대지 않습니다. 새 게이트웨이가 시작할 때 DB(settings)의 "마지막 버전"과 지금 버전을 비교하고, 다르면 점검을 예약합니다. 지금은 마지막 버전을 저장하지 않으므로(위 확인됨) 새로 저장합니다.
   2. 시작 시점: 연결 끊긴(`omo_disconnected`) 작업이 0개가 될 때와 마감 시각(`updater.log`의 "최대 겹침 마감", 2026-11-26에는 1시간) 중 먼저 오는 쪽.
   3. 끝을 못 알아챈 경우: 마감이 지나면 그대로 점검합니다. 아직 끊긴 작업은 "다시 연결 안 됨"으로 적어 main에 넘깁니다(숨기지 않음).
-  4. 한 번만: "버전 X 점검 마침"을 DB에 적어 같은 점검을 두 번 넣지 않습니다. 점검 중에 재시작하면 이어서 합니다. 개선 443(1.3.0-beta에 출하)의 main 지시 넣기 방식(`src/store.ts:3108-3116` `writeOnce`로 지시와 주기 표시를 한 거래로 저장, `src/bug-fix-schedule.ts:255-259`)을 다시 씁니다.
+  4. 한 번만: "버전 X 점검 마침"을 DB에 적어 같은 점검을 두 번 넣지 않습니다. 점검 중에 재시작하면 이어서 합니다. 개선 443(1.3.0-beta에 출하)의 main 지시 넣기 방식(`src/store.ts:3108-3116` `writeOnce`로 지시와 주기 표시를 한 거래로 저장, `src/bug-fix-schedule.ts:255-259`)을 다시 씁니다. 이 코드는 버그 476 수정에서 패키지에서 빠졌으므로 커밋 `4ba6e382`의 코드를 참고해 다시 만듭니다.
   5. main이 받는 내용(게이트웨이가 모은 사실): 새 버전, 끝나지 않은 작업별 상태, 마지막 세션 기록 시각, 전달 대기 지시, 업데이트 중 끊긴 명령. main은 운영자에게 짧게 보고하고, 멈췄거나 지시가 맞지 않는 작업에만 이어 가기 지시를 보냅니다.
   6. 시험(구현 때): 실제 업데이트, "끝" 줄 없음, 작업 하나가 끝내 다시 붙지 않음, 점검 중 재시작.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
@@ -2744,6 +2826,141 @@
 - **시점(권장):** 협업 작업(292, 작업 56c69b17)이 `src/decisions.ts`·`src/store.ts`·`src/hub.ts`를 크게 바꿉니다. 구현은 협업 기능 dev 머지 뒤에 시작하기를 권장합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 버그 329 항목의 사례, 위 2026-11-12 15:24 중복 사례(main·작업 56c69b17 세션 기록), 기록 작업 a17eda2f.
+
+### 472. git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐
+
+- **요청 내용:** 2026-11-27 KST 운영자 질문: "이거 용량은 그럼 앞으로 커지기만하고 작아질 일은 없는 리소스인거 같은데 그럼 문제 아니냐?" 운영자 결정(확인함 카드 "이력 크기"): "기록". 이번에는 코드를 고치지 않고 기록만 합니다.
+- **현재 상태(확인됨, 측정 2026-11-27 18시 KST, origin/dev `d36ed8b7`):**
+  - 보안검사가 읽는 이력 객체는 38,737개, 압축 전 1,036.0MiB입니다. blob 981.7MiB, tree 53.2MiB, commit 1.1MiB입니다. 명령: `git rev-list --objects origin/dev --tags | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)'`.
+  - `.git` 디스크(압축)는 278MiB입니다(pack 134.9MiB, 느슨한 객체 16.3MiB).
+  - 지금 트리는 316.8MiB이고, 그중 `.omo/evidence`가 264.6MiB입니다(`git ls-tree -r -l origin/dev`).
+  - 이력 blob의 경로별 크기입니다. git은 blob 하나를 처음 만난 경로 하나로만 세므로, 경로별 값은 순회 순서에 따라 조금 달라집니다.
+
+    | 경로 | 이력 크기 | 판 수 | 지금 크기 |
+    | --- | --- | --- | --- |
+    | `CHANGELOG.md` | 272.4MiB | 1,127 | 491,802바이트 |
+    | `docs/` 전체 | 242.8MiB | 1,383 | |
+    | └ `docs/patch-notes-next.md` | 217.8MiB | 859 | 555,762바이트 |
+    | └ `docs/operator.ko.md`, `docs/operator.md` | 6.8MiB, 6.5MiB | 98, 106 | |
+    | └ `docs/manual.ko.md`, `docs/manual.md` | 5.3MiB, 4.5MiB | 93, 95 | |
+    | `.omo/evidence` | 219.1MiB | 10,706 | |
+    | `test`, `web`, `src`, `android` | 71.5, 68.6, 59.0, 25.4MiB | | |
+
+  - 이력 크기의 변화입니다(origin/dev, 그날 0시 KST 직전 커밋).
+
+    | 날짜 | 커밋 | 커밋 수 | 이력 객체 | 그중 노트+CHANGELOG | 그중 `.omo/evidence` |
+    | --- | --- | --- | --- | --- | --- |
+    | 10-27 | `d2342c19` | 1,258 | 334.5MiB | 148.1MiB | 81.2MiB |
+    | 11-06 | `1bffaf35` | 1,738 | 524.4MiB | 208.1MiB | 135.9MiB |
+    | 11-13 | `73c56bfb` | 1,947 | 653.6MiB | 256.4MiB | 168.7MiB |
+    | 11-20 | `0ab5d011` | 2,116 | 790.0MiB | 314.0MiB | 216.2MiB |
+    | 11-24 | `e2009e2d` | 2,253 | 873.0MiB | 369.5MiB | 227.4MiB |
+    | 11-27 18시 | `d36ed8b7` | 2,471 | 1,036.0MiB | 490.3MiB | 242.7MiB |
+
+  - 11-20부터 7일 동안 이력 객체가 246.0MiB(하루 약 35MiB) 늘었습니다. 그중 176.3MiB(약 72%)가 패치 예정 노트와 CHANGELOG입니다. `.omo/evidence`는 26.5MiB(약 11%)입니다. 같은 기간 origin/dev 커밋 291개 중 172개가 이 두 파일을 고쳤습니다.
+  - 검사 시간: 작업 `ad9fe476`의 test:all(버그 468 수정 뒤, 이력 약 1,070MB)에서 Git 객체 검사 시험이 140.8초, 추적 파일 검사 시험이 36.2초 걸렸습니다(`.omo/evidence/final-gate-ad9fe476/private-strings-after-468.txt`).
+- **원인(확인됨, 코드와 측정):**
+  1. git 이력은 커밋을 더하기만 합니다. 파일을 고치면 고친 판 전체가 새 blob이 됩니다. 그래서 크고 자주 고치는 파일은 고칠 때마다 그 크기만큼 이력을 늘립니다. 패치 예정 노트(약 543KiB)와 CHANGELOG(약 480KiB)가 그런 파일입니다. 두 파일이 커질수록 커밋 하나가 늘리는 양도 커집니다.
+  2. `scanGitObjects`(`src/security/repo-scan.ts:386`)는 실행마다 검사 범위에서 닿는 모든 객체 ID를 모으고(`:391`), 예외 목록만 뺀 뒤(`:397`) 모두 읽어 검사합니다(`:406-407`). 실행 사이에 "이미 검사한 blob"을 기억하는 캐시는 없습니다. `src/security/`에 그런 저장소가 없고, 같은 blob을 한 번만 보는 집합(`seen`)은 `rangeEntries`의 한 실행 안에만 있습니다(`:338-344`). 그래서 검사 시간은 이력 전체 크기를 따라 늘어납니다.
+  3. 버그 468 수정은 읽기를 256MiB 묶음으로 나눌 뿐입니다(`GIT_BATCH_BYTES`, `:183`). 출력 한도 실패는 막지만, 읽는 총량과 시간은 줄이지 않습니다.
+  4. `git cat-file --batch`는 압축을 푼 내용을 냅니다. 그래서 `.git` 압축(278MiB)은 디스크만 줄이고, 검사는 압축 전 1,036.0MiB를 읽습니다.
+  5. 이미 쌓인 이력은 줄일 수 없습니다. 이력 다시 쓰기와 강제 push는 작업 규칙과 pre-push 훅으로 금지합니다(`AGENTS.md`).
+  6. `.omo/evidence`는 추적 파일이라 worktree마다 다시 들어갑니다(지금 264.6MiB). 추적 파일 검사(`scanTracked`)도 실행마다 이 파일을 읽습니다.
+- **원인(추정):** 검사 시간은 읽는 바이트에 거의 비례합니다. 위 140.8초(약 1,020MiB, 초당 약 7MiB)는 버그 455의 측정(글 초당 약 6MiB)과 맞습니다. 이 비율이면 하루 35MiB 증가는 검사 시간 하루 약 5초 증가입니다. 두 파일이 커지는 만큼 증가 폭도 커집니다. 시간 비례는 이 두 측정으로만 추정했고, 따로 재지 않았습니다.
+- **영향 범위:**
+  - 모든 작업의 dev 머지 전 test:all 개인정보 검사와 `zigmini scan` 기본 범위(`all`)입니다. 검사 시간이 계속 늘어납니다.
+  - 이 저장소를 가진 맥의 `.git` 디스크와 clone 시간입니다. 늘기만 합니다.
+  - worktree마다 들어가는 `.omo/evidence`의 디스크입니다(개선 470).
+  - 검사 결과의 정확성에는 영향이 없습니다.
+- **관계:**
+  - 버그 468: 같은 함수입니다. 468은 출력 한도 실패를 고쳤고, 시간 증가는 그대로입니다.
+  - 버그 455: 같은 함수입니다. 455는 다른 큰 저장소에서 메모리와 CPU 때문에 검사가 끝나지 않는 문제입니다. 455의 후보 1(스트림 읽기)은 메모리를 줄이지만 읽는 양은 같습니다. 이 항목은 이력이 늘어 읽는 양이 늘어나는 문제라서 새 번호로 적습니다.
+  - 개선 470: worktree 누적입니다. 이 항목의 후보 2는 470의 후보 3(worktree마다 들어가는 `.omo/evidence` 줄이기)과 겹칩니다.
+- **고칠 방향 후보(미결정):**
+
+  | 후보 | 내용 | 주의 |
+  | --- | --- | --- |
+  | 1 | 보안검사가 이미 깨끗하다고 본 blob ID를 기록하고, 같은 기준 개정·규칙·허용 목록에서는 다시 읽지 않습니다. blob ID는 내용의 해시라서 같은 ID는 같은 내용입니다. | 지금 코드에는 이런 캐시가 없습니다(확인됨). 기준·규칙·허용 목록이 바뀌면 기록을 버려야 합니다. 기록을 둘 곳(사용자 캐시 등)과 변조 대책을 정해야 합니다. |
+  | 2 | 큰 검증 증거(원본 로그, 캡처, 원본 JSON)는 git에 넣지 않고 요약(README, 해시)만 넣습니다. | 하지 않음(운영자 결정 "후보 2 빼기", 아래). 증거는 지금처럼 git에 커밋합니다. |
+  | 3 | CHANGELOG.md의 배포된 절을 버전별 파일로 옮깁니다. 필요하면 패치 예정 노트의 큰 부분(발행 완료 절, 배포 대기 항목 본문)도 나눕니다. 자주 고치는 파일을 작게 두면 커밋 하나가 늘리는 양이 줄어듭니다. | 문서 안의 절 링크(`#…`)를 옮겨야 합니다. npm 꾸러미에는 두 파일이 들어가지 않습니다(`scripts/package-shape.ts:22`). |
+  | 4 | 이미 쌓인 이력은 줄이지 않습니다. | 이력 다시 쓰기와 강제 push는 규칙으로 금지합니다. |
+
+- **후보 1 수정(작업 255bdded, 커밋 `eff8f62b`):**
+  - `zigmini scan`이 깨끗하다고 본 Git 객체(blob, commit, 주석 태그)를 기록하고, 같은 입력에서는 다시 읽지 않습니다. 발견이 있는 객체는 기록하지 않아 매번 다시 검사합니다. tree는 전에도 읽은 뒤 건너뛰었으므로 이제 읽지 않습니다.
+  - 기록 위치는 `<zigmini 홈>/cache/security-scan/clean-objects`입니다(운영 설치는 `~/.zigmini/cache/security-scan/clean-objects`, 엔진 컴파일 캐시와 같은 `cache` 폴더). 새 설정 값은 없습니다.
+  - 기록 키는 (객체 ID, 검사에 쓴 이름)의 해시입니다. 기록 전체에는 지문이 있습니다: 검사 코드(`repo-scan.ts`에서 import로 닿는 모든 파일, 규칙·허용 목록 포함, Bun 판), 검사어·해시 목록, 기준 출처·개정·허용 목록. 지문이 다르거나 기록이 없거나 깨졌으면 모든 객체를 읽습니다.
+  - `test:all`의 개인정보 검사는 기록을 쓰지 않습니다. 시험이 운영 홈에 쓰지 않게 하려는 것입니다. 그래서 `test:all`의 Git 객체 검사 시간은 줄지 않습니다.
+  - 측정(확인됨, origin/dev `eadff372`에 고정한 복제본, 전체 범위, 무거운 명령 슬롯, `.omo/evidence/scan-object-cache-255bdded/measure.txt`):
+
+    | 실행 | git에서 읽은 바이트 | 시간 |
+    | --- | --- | --- |
+    | 고치기 전 1 | 1,089,411,012 | 178.4초 |
+    | 고치기 전 2 | 1,089,411,012 | 180.2초 |
+    | 고친 뒤 1(기록 없음) | 1,032,847,798 | 175.0초 |
+    | 고친 뒤 2(기록 있음) | 0 | 30.9초 |
+    | 고친 뒤 3(새 커밋 1개 뒤) | 46,112(객체 2개: 커밋과 바뀐 blob) | 29.8초 |
+
+    남은 약 30초는 작업 복사본 검사(`scanTracked`, 255,314,444바이트)입니다. 이 부분은 바꾸지 않았습니다(버그 455 후보 2).
+  - 검출력(확인됨): 단위 시험 `test/unit/scan-cache.test.ts` 9개와 실제 CLI 확인(`.omo/evidence/scan-object-cache-255bdded/detection-cli.txt`). 기록이 있어도 옛 이력의 비밀을 찾고, 기준 개정·검사어·허용 목록이 바뀌면 기록을 쓰지 않으며, 기록을 깨뜨리거나 지워도 결과가 같습니다.
+  - 버그 455와의 관계: 첫 실행은 지금과 같은 양을 같은 방식으로 읽으므로 455(메모리·CPU)는 그대로 남습니다.
+- **운영자 결정(2026-11-27 KST 확인함 카드 "원본 증거 · 노트 구조 · 시작 시점"):**
+  - 시작 시점: "1 지금, 2·3 격리 뒤". 후보 1은 지금 합니다. 후보 2·3은 격리 작업 8a5b5044가 dev에 머지한 뒤 별도 작업으로 합니다.
+  - 노트 구조(후보 3): "모든 프로젝트". 이 저장소만이 아니라 모든 프로젝트의 노트 구조에 적용합니다.
+- **운영자 결정(2026-11-27 KST 확인함 카드 "후보 2 빼기"):** "빼기". 후보 2는 하지 않습니다. 근거: 디스크를 채운 원인은 worktree 하나의 크기가 아니라 끝난 worktree가 쌓인 것이고, 개선 470(머지 뒤 worktree 자동 삭제)이 이 원인을 고칩니다. 증거는 지금처럼 git에 커밋합니다. 후보 3(모든 프로젝트, 격리 작업 머지 뒤)은 그대로입니다. 이 결정으로 위 카드의 "원본 증거 위치(후보 2)" 미정 항목은 더 정할 것이 없습니다.
+- **담당 / 예정 버전 / 상태:**
+  - 후보 1: 작업 255bdded / 다음 beta / 수정 완료·배포 대기.
+  - 후보 2: 하지 않음(운영자 결정 "후보 2 빼기").
+  - 후보 3: 미배정 / 미정 / 미착수(격리 작업 8a5b5044 dev 머지 뒤).
+- **근거:** 위 측정 명령(origin/dev `d36ed8b7`, 2026-11-27 18시 KST), `src/security/repo-scan.ts:183`, `:338-344`, `:386-407`, `src/cli/scan.ts:313-318`, `.omo/evidence/final-gate-ad9fe476/private-strings-after-468.txt`, 기록 작업 `a40e02a8`.
+
+### 477. 정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)
+
+- **요청(운영자 원문, 사람 이름·호칭·계정은 '운영자'로 바꾸거나 뺌):**
+  - 2026-11-25 KST: "앞으로 클로드 (default) 계정 리셋된 다음날은 별도의 작업이 없으면 버그 우선순위 높은거 3개씩 수정해라. 내가 말안해도 앞으로 계속해라. 크론잡처럼 이런거 달아둘 수 있냐?"
+  - 2026-11-28 00:2x KST 질문: "게이트웨이에 배치나 크론잡같은 기능 추가하자고 최근에 이야기했던거 그런 내용 있던거 같은데 찾아봐"
+  - 같은 때 설명(욕설은 뺌): "내가 원한건 "크론잡처럼 도는 일반 기능" 이거 기능을 게이트웨이에 추가하자는건데, 예를들면 아침 9시에 어사이드로 메일 확인해서 todo 리스트 만들어서 보고하기 같은 기능 시킬수 있게끔 "크론잡처럼 도는 일반 기능"을 말한거고, … 게이트웨이 버그 주기적으로 고치라는건 그냥 작업 지시야"
+- **요청 내용:** 사용자가 시각(반복 주기)과 지시를 정해 둡니다. 게이트웨이는 그 시각에 그 지시를 실행합니다. 한 가지 일만 하는 기능이 아니라, 어떤 지시든 넣을 수 있는 일반 기능입니다.
+- **예:** 매일 09:00 KST에 Aside로 메일을 확인하고, 할 일 목록을 만들어 보고합니다.
+- **원칙(버그 476의 교훈):**
+  - 설치 직후에는 예약이 하나도 없습니다. 패키지에 예약을 미리 넣지 않습니다.
+  - 특정 사용자의 지시, 계정, 시각을 코드에 넣지 않습니다. 지시와 시각은 그 설치의 사용자 데이터로만 둡니다.
+  - 이 맥 운영자의 "리셋 다음날 버그 3개 수정"은 작업 지시입니다. 이 기능이 생기면 이 설치의 예약 하나로 넣을 수 있습니다. 기능 자체가 아닙니다.
+- **관련 항목:**
+  - 개선 443(정기 버그 수정 예약): 2026-11-25 main이 위 2026-11-25 요청을 "리셋 다음날 버그 3개 수정" 한 가지만 하는 기능으로 잘못 만들었습니다. 1.3.0-beta부터 패키지에 들어 있습니다.
+  - 버그 476(1.4.1-beta에서 고침, [`CHANGELOG.md`](../CHANGELOG.md)의 1.4.1-beta 절): 개선 443이 이 설치의 상시 지시를 패키지 기능으로 넣어, 모든 설치에서 기본으로 켜진 문제입니다. 2026-11-28 기준으로 패키지에서 빼는 수정(작업 3b5c9e8f)과 1.4.1-beta 배포가 진행 중입니다. 이 항목(477)은 476의 수정이 아닙니다. 476과 다른 일반 기능입니다.
+- **지금 있는 비슷한 장치(origin/dev `db2c7d6a`, 엔진 `5.1.79-zgw.6`):**
+
+  | 장치 | 하는 일 | 일반 예약으로 쓸 수 있나 | 근거 | 구분 |
+  | --- | --- | --- | --- | --- |
+  | 반복 알림(reminders, routines) | 노션 "지그미니 반복 알림" DB의 시각(HH:MM)·요일 반복 알림을 1분마다 읽고, 시각이 되면 폰 앱에 알림만 보냅니다. 지시를 실행하지 않습니다. 30분 넘게 늦은 알림은 보내지 않고 넘깁니다. | 아니요. 시각 계산과 중복 방지(발생 시각을 담은 id)는 참고할 수 있습니다. | `src/schedule/reminders.ts:43`, `:79-86`, `:107-118`, `:155-199`(`:193` 늦은 알림 넘김), `src/main.ts:564-573`, `:1276-1284`, `host/schedule/cli.ts:11-17` | 확인됨(코드) |
+  | OMO 검증 예약(omo-check) | launchd가 매일 04:00에 `host/omo-check/scheduler.ts`를 실행하면, 게이트웨이 `/internal/omo-check`가 엔진 버전 검증 작업 하나를 만듭니다. 대상과 지시가 코드에 고정되어 있습니다. 예약 `com.zigmini.omo-check`는 disabled·미등록입니다. | 아니요. "정해 둔 시각에 게이트웨이가 작업을 만든다"는 흐름(작업 생성, 요청 키로 중복 방지)은 참고할 수 있습니다. | `host/omo-check/scheduler.ts:14`, `:50`, `src/omo-check.ts:15-16`, `:45-58`, `src/main.ts:462`, `:842`, `host/omo-check/patches/README.md:976`, `:1091` | 확인됨(코드, 문서) |
+  | 개선 443 정기 버그 수정 | 7일 사용량 초기화 다음날 10:00~23:00에 끝나지 않은 작업이 없으면, 고정 지시문을 main 대화에 owner 입력으로 한 번 넣습니다. 상태와 주기 표시는 설정 값에 두어, 다시 시작·main 교체·업데이트 뒤에도 같은 주기를 다시 넣지 않습니다. | 아니요. 지시·계정·시각이 고정입니다(버그 476). 지시를 main에 넣는 경로와 한 번만 넣기(`Store.writeOnce`)는 참고할 수 있습니다. 패키지에서 빼는 중입니다. | `src/bug-fix-schedule.ts:7-19`, `:22`, `:144`, `:257-264`, `src/main.ts:468-472`, `:1281` | 확인됨(코드) |
+  | 엔진 `schedule_prompt` | 세션이 예약 지시를 `<엔진 에이전트 폴더>/schedule/`(pending, firing, failed)에 저장합니다. 예약마다 만든 세션(`sessionId`, `sessionFile`, `cwd`)이 묶입니다. 그 세션이 RPC로 열려 있으면 그 세션이 직접 받습니다. 닫힌 세션의 예약은 `senpi schedule run [--watch]`가 `senpi -p --session <세션 파일>`로 그 세션을 다시 열어 넣습니다. | 일부만. 게이트웨이는 `senpi schedule run`을 띄우지 않습니다. | 엔진 `@code-yeongyu/senpi/CHANGELOG.md:1413`, `:2982`, `dist/bundle/chunks/chunk-TFP5UXEU.js`(`scheduleDir`, `STATE_DIRS`, `parseScheduledJob`, `sessionResumeDelivery`), 게이트웨이 `git grep 'schedule run' origin/dev -- src host assets` 0건 | 확인됨(엔진 코드·문서, 게이트웨이 검색) |
+  | 엔진 loop `schedule_wakeup` | 실행 중인 세션의 `/loop`가 다음 깨우기 시각을 정합니다. 그 세션 안의 반복입니다. | 아니요. 세션 안에서만 돕니다. | 엔진 `CHANGELOG.md:1414` | 확인됨(문서). 세션이 끝난 뒤의 동작은 확인하지 않음 |
+  | 등록 에이전트의 예약 도구 | 등록 에이전트는 `schedule_wakeup`·`schedule_prompt`를 자기 세션 대상으로만 씁니다. 다른 세션 대상은 `not_owned`로 거부합니다. | 실행 대상을 등록 에이전트로 고르면 이 권한 구조와 겹칩니다. | `src/agent/tool-catalog.ts:42`, `host/omo-bridge/agent-tool-adapters.ts:95`, `:271-273` | 확인됨(코드) |
+
+- **main 세션이 바뀌면 엔진 예약이 남는지:**
+  - 확인됨: 엔진 예약은 만든 세션의 `sessionId`·`sessionFile`에 묶여 저장됩니다(위 엔진 코드). 게이트웨이에는 `senpi schedule run`을 띄우는 경로가 없습니다(위 검색 0건). 작업 세션 기록이 있는 엔진 에이전트 폴더(`~/.zigmini-gateway/omo-agent`)에는 `schedule` 폴더가 없습니다(2026-11-28 00시대 KST 확인). 지금 이 설치에 엔진 예약은 없습니다.
+  - 추정(재현하지 않음): main 세션이 교체되면 옛 세션에 묶인 예약은 새 main으로 옮겨지지 않습니다. 옛 세션이 닫히면 넣어 줄 실행기가 없어 예약이 pending으로 남습니다. 실행기를 띄워도 새 main이 아니라 옛 세션을 다시 엽니다. 그래서 엔진 `schedule_prompt`만으로는 오래 가는 사용자 예약을 맡기기 어렵다고 봅니다.
+  - 모름: 엔진이 세션 교체 때 예약을 새 세션으로 옮기는 장치가 있는지는 시험하지 않았습니다.
+- **격리 작업 8a5b5044의 작업 17과 겹치는 점(브랜치와 계획 읽기만):**
+  - 작업 17 "goal·todo·예약과 실제 wake를 소유 상태로 연결"은 엔진 schedule·continuation을 자기 thread/run의 소유 상태에 묶고, schedule 실행 때 지금 권한을 다시 검사합니다. QA-T17-F에 "취소 후 예약 거부"가 있습니다(커밋되지 않은 계획 파일 `.omo/plans/agent-isolation-review-20261114.md:421-431`). 브랜치 `feat/agent-isolation-8a5b5044-w3-t17`에는 아직 작업 17 커밋이 없습니다. 마지막 커밋 `e475e13d`는 작업 17 전의 origin/dev 머지입니다(확인됨).
+  - 겹치는 점(추정): 이 기능이 실행 대상으로 등록 에이전트를 고르면, 실행 때 권한을 다시 검사하는 규칙(작업 17)과 도구 권한(개선 294)을 따라야 합니다. 이 기능은 엔진 세션 안의 예약이 아니라 게이트웨이의 예약이므로, 작업 17이 고치는 파일(엔진 패치, `agent-tool-adapters.ts`)과 직접 겹치는지는 설계 때 확인합니다.
+- **정할 것(미정, 후보만 적음):**
+
+  | 항목 | 후보 |
+  | --- | --- |
+  | 예약을 만들고 고치는 곳 | 웹 설정 화면의 예약 목록 / main에게 말로 부탁(main이 도구로 등록) / 앱 / CLI |
+  | 반복 주기 표현 | 매일 HH:MM / 요일과 HH:MM / 크론 식 / 한 번만 / N시간마다 |
+  | 실행 대상 | main 대화에 지시로 넣기 / 예약마다 새 작업 만들기 / 등록 에이전트에 보내기 |
+  | 실행 결과 보고 위치 | main 대화 / 작업 카드와 작업 보고 / 앱 알림 / 확인함 |
+  | 게이트웨이가 꺼져 있던 동안 놓친 예약 | 건너뛰고 알림 / 다시 켜지면 한 번만 실행 / 정한 시간 안이면 실행. 참고로 반복 알림은 30분 넘게 늦으면 건너뜁니다(`src/schedule/reminders.ts:43`, `:193`). |
+  | 같은 예약이 겹칠 때(앞 실행이 아직 끝나지 않음) | 이번 회차 건너뜀 / 앞 실행이 끝나면 실행 / 겹쳐 실행 |
+  | 도구 권한(Aside 등 브라우저 사용) | 예약마다 쓸 도구를 허가 / 실행 대상의 권한을 그대로 씀 / 첫 실행 때 확인함으로 허가하고 유지 |
+  | 기본값 | 예약 없음(위 원칙). 새 예약을 켜진 상태로 만들지, 시간대, 예약 개수 상한은 미정 |
+
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 표의 파일:줄(origin/dev `db2c7d6a`), 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `@code-yeongyu/senpi` CHANGELOG와 번들, 버그 476 기록(작업 6f774e82, dev 머지 `04e85851`), 기록 작업 f02c4a2d.
 
 ## 운영 메모 (제품 버그 아님)
 
