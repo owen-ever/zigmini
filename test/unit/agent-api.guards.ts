@@ -150,6 +150,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(files.root, id, "knowledge/MEMORY.md"), "utf8"), "live");
 			deepStrictEqual(store.listConversations(false).filter((row) => row.agentId !== null).map((row) => [row.id, row.agentId]), [[conv.id, id], [detail.convId, detail.id]]);
 			strictEqual(existsSync(join(files.root, ".trash", second)), false);
+			strictEqual(store.toolPermissions.mode(detail.id), "managed", "a restore under a new id starts managed with zero grants (C9)");
 			// And an archive entry that is a plain file, not a folder, is refused without creating an agent.
 			const plain = `${id}-2026-01-03T00:00:00.000Z`;
 			writeFileSync(join(files.root, ".trash", plain), "not a folder");
@@ -171,6 +172,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const rebound = (await (await api.handle(request(`/trash/${encodeURIComponent(archived.entry)}/restore`, "POST", { newId: true }), true)).json()) as { id: string; convId: string };
 			strictEqual(rebound.convId, hidden.id);
 			strictEqual(store.listConversations(false).find((row) => row.id === hidden.id)?.agentId, rebound.id);
+			strictEqual(store.toolPermissions.mode(rebound.id), "managed");
 		});
 	} },
 	{ name: "draft-id-must-be-twelve-lowercase-letters-or-digits", async run(m) {

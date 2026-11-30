@@ -184,6 +184,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		hiddenRow.rows()[1]!.hidden = true;
 		deepStrictEqual(ids(hiddenRow.cycle()), ["text-btn tour-next", "text-btn tour-skip", "main"]);
 	} },
+	{ name: "the next target is checked with the tour hidden, so the tour's own shade never counts as covering it", run: (m) => {
+		const run = runTour(m);
+		run.toStep(2);
+		const shade = run.query("#zgw-tour .tour-shade")!;
+		shade.rect = { left: 0, top: 0, right: run.win.innerWidth, bottom: run.win.innerHeight };
+		shade.z = 10_000;
+		run.next().click();
+		run.win.flush();
+		deepStrictEqual([run.count(), run.tour.active()], ["3/8", true]);
+	} },
 	{ name: "the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows", run: (m) => {
 		const run = runTour(m);
 		run.toStep(2);
