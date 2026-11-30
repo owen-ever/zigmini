@@ -258,6 +258,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "bug-381-a-failed-scan-names-its-own-reason", run: ({ guard }) => {
 		const row = (type: string, error: unknown) => JSON.stringify({ type, status: "not_scanned", error });
+		deepStrictEqual(guard.classifyScan(2, ["null", "[]", "{}", row("summary", "scan_execution_failed")].join("\n")),
+			{ kind: "unable", reason: "scan_execution_failed" });
 		deepStrictEqual(guard.classifyScan(3, `${row("summary", "baseline_probe_failed")}\n`), { kind: "unable", reason: "baseline_probe_failed" });
 		deepStrictEqual(guard.classifyScan(2, `noise\n{not json\n${row("finding", "other_code")}\n${row("summary", "scan_execution_failed")}\n`),
 			{ kind: "unable", reason: "scan_execution_failed" });
@@ -276,7 +278,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const card = (sessionFile: string, repo: string, mode: "commit" | "push", toolCallId: string) =>
 				({ sessionFile, repo, mode, toolCallId, title: "Git security check: commit refused" });
 			const ids = (cards: readonly { toolCallId: string }[]) => cards.map((c) => c.toolCallId).sort();
-			state.recordCard(card("/s/1.jsonl", "/r/a", "commit", "call_a"));
+			const open = state.recordCard(card("/s/1.jsonl", "/r/a", "commit", "call_a"));
 			state.recordCard(card("/s/1.jsonl", "/r/a", "push", "call_push"));
 			state.recordCard(card("/s/1.jsonl", "/r/b", "commit", "call_b"));
 			state.recordCard(card("/s/2.jsonl", "/r/a", "commit", "call_other"));
@@ -289,6 +291,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/a", mode: "commit", at: 2_000 });
 			const cleared = state.claimClearedCards(1_000, "/s/1.jsonl");
 			deepStrictEqual(cleared, [card("/s/1.jsonl", "/r/a", "commit", "call_a")]);
+			// A late answer can arrive after the successful check has already removed this card.
+			state.dropCard(open);
 			deepStrictEqual(state.claimClearedCards(1_000, "/s/1.jsonl"), [], "a pass and a card are used once");
 			state.recordPassed({ sessionFile: "/s/1.jsonl", repo: "/r/a", mode: "push", at: 2_000 });
 			deepStrictEqual(ids(state.claimClearedCards(1_000, "/s/1.jsonl")), ["call_push"]);

@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
+- Tests (390, 496, 498): cover an unavailable tool catalog and mixed empty and nonempty redaction terms. Migration tests open separate copies of an initialized database instead of rebuilding its schema for each case. No changes to permissions or scan rules.
+- Verification (276, 497): check for POSIX IDs before creating a mutation test directory, and use the parsed scan summary's type to select diagnostic rows. Git refusal and approval rules are unchanged.
 - Tests (495): record a simulated Git refusal after the tool call starts, as the real hook does. Gateway behavior and security checks are unchanged.
 - Release checks (409): verify that the default install gate returns a refusal and writes its receipt for an unreadable candidate. The test does not publish or install a package.
 - Message security checks (494): remove an unused map of pending sends. Approval, duplicate-send protection and failure handling retain their existing contracts.

@@ -426,6 +426,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.decisions.searchToolCatalog({ tools: [{ ...catalog.tools[0], granted: [] }] }, "browser")[0]?.granted, false);
 		deepStrictEqual(m.decisions.searchToolCatalog(catalog, ""), []);
 		deepStrictEqual(m.decisions.searchToolCatalog(catalog, "missing"), []);
+		for (const unavailable of [null, {}, { tools: null }]) {
+			deepStrictEqual(m.decisions.searchToolCatalog(unavailable, "read"), []);
+		}
 	} },
 	{ name: "adding-a-tool-sends-every-catalog-operation-without-aliasing", run: ({ agents: m }) => {
 		const operations = ["read", "view", "click"];
