@@ -6,7 +6,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## 2.0.0-beta - 2026-11-30
 
-Regular release, Android versionCode 47, engine `5.1.79-zgw.8`. This is a major version because it removes two ways to read a work's model history that the 1.4.0-beta release notes documented (the operator chose the major version on 2026-11-30). See the [release notes](docs/releases/2.0.0-beta.md) or the [Korean release notes](docs/releases/2.0.0-beta.ko.md).
+Regular release, Android versionCode 47, engine `5.1.79-zgw.8`. This is a major version because it removes two ways to read a work's model history that the 1.4.0-beta release notes documented. MAJOR: improvement 478 removes a public query contract; operator decision (2026-11-28 confirmation card). See the [release notes](docs/releases/2.0.0-beta.md) or the [Korean release notes](docs/releases/2.0.0-beta.ko.md).
 
 **Compatibility:** Stop calling `GET /api/work-status/models` and stop reading `models` from `zgw_work_get`. For a snapshot, use the work status item's `model` (the first model assigned to this work), `currentModel` (when different), and `childModels` (running sub-tasks). These fields do not provide a timeline. Stored model records are not deleted. An older Android app cannot load the history from this gateway.
 
