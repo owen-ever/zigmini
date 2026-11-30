@@ -13,6 +13,11 @@
  * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
  * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
  *
+ * A mutation run is exclusive (bug 461): it takes every total slot, so no other heavy command runs beside it. Its unmutated
+ * control must finish within a tenth of the mutant limit, and another work's test run on the same Mac stretched that wall
+ * time past the limit. While it waits it holds EXCLUSIVE_WAIT, which stops new commands from starting, so a stream of
+ * test runs cannot keep it out. Heavy commands it starts itself (an Android build in a guard) run inside it without a slot.
+ *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -24,6 +29,8 @@ export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as
 export type Kind = keyof typeof KIND_CAPS;
 export const TOTAL_CAP = 2;
 export const NOTICE_MS = 10_000;
+export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
+export const EXCLUSIVE_WAIT = "exclusive-wait";
 const POLL_MS = 500;
 const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
 
@@ -37,8 +44,12 @@ export function isBypassed(env: Env): boolean {
 	return env.ZGW_HEAVY_SLOTS === "off" || env.CI === "true";
 }
 
+export function isExclusive(kind: string): boolean {
+	return isKind(kind) && EXCLUSIVE_KINDS.has(kind);
+}
+
 export function needsSlot(env: Env, kind: Kind): boolean {
-	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;
+	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? "");
 }
 
 export function slotDir(env: Env): string {
@@ -139,28 +150,36 @@ export interface Slot {
 	release(): void;
 }
 
+/** One total slot, or every total slot for an exclusive kind; none while another process holds EXCLUSIVE_WAIT. */
 export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive): Slot | null {
 	mkdirSync(dir, { recursive: true });
 	reap(dir, alive);
+	const waiter = ownerOf(join(dir, EXCLUSIVE_WAIT));
+	if (waiter !== null && waiter !== pid) return null;
+	const exclusive = isExclusive(kind);
+	const totals: string[] = [];
 	for (const total of totalNames()) {
-		if (!claim(dir, total, pid)) continue;
-		for (const name of slotNames(kind)) {
-			if (!claim(dir, name, pid)) continue;
-			const names = [total, name];
-			let held = true;
-			return {
-				names,
-				release() {
-					if (!held) return;
-					held = false;
-					for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
-				},
-			};
+		if (claim(dir, total, pid)) totals.push(total);
+		else if (exclusive) break;
+		if (totals.length > 0 && !exclusive) break;
+	}
+	const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid)) : undefined;
+	if (name === undefined) {
+		for (const total of totals) {
+			rmSync(join(dir, total), { recursive: true, force: true });
 		}
-		rmSync(join(dir, total), { recursive: true, force: true });
 		return null;
 	}
-	return null;
+	const names = [...totals, name];
+	let held = true;
+	return {
+		names,
+		release() {
+			if (!held) return;
+			held = false;
+			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
+		},
+	};
 }
 
 export interface WaitOptions {
@@ -182,10 +201,18 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const now = options.now ?? Date.now;
 	const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms));
 	const notice = options.notice ?? ((line: string) => console.error(line));
+	const exclusive = isExclusive(kind);
 	let told: number | null = null;
 	for (;;) {
+		if (exclusive) {
+			mkdirSync(dir, { recursive: true });
+			claim(dir, EXCLUSIVE_WAIT, pid);
+		}
 		const slot = tryAcquire(dir, kind, pid, alive);
-		if (slot) return slot;
+		if (slot) {
+			if (ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) rmSync(join(dir, EXCLUSIVE_WAIT), { recursive: true, force: true });
+			return slot;
+		}
 		const at = now();
 		if (told === null || at - told >= NOTICE_MS) {
 			notice(waitLine(kind, holders(dir)));

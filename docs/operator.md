@@ -568,7 +568,7 @@ bun run test:contract      # test/contract/*.contract.test.ts; listed timing-sen
 bun run test:all           # type check + unit + contract (both with the timing split)
 ```
 
-When several workers run on the same Mac, run heavy commands through the host slots (improvement 40, `host/heavy-slot.ts`). The slots keep a limit per kind (`android` 1, `test` 2, `mutation` 1, `omo-check` 1) and a total limit of 2. If the slots are full, it waits and prints "슬롯 대기: <종류> (사용 중: <PID 목록>)" (waiting for a slot: kind (in use: PID list)) every 10 seconds.
+When several workers run on the same Mac, run heavy commands through the host slots (improvement 40, `host/heavy-slot.ts`). The slots keep a limit per kind (`android` 1, `test` 2, `mutation` 1, `omo-check` 1) and a total limit of 2. A `mutation` run is exclusive: it takes both total slots, so no other heavy command runs beside it, and while it waits no new heavy command starts. Heavy commands that the mutation run starts itself (for example an Android build in a guard) run inside its slot (bug 461). If the slots are full, it waits and prints "슬롯 대기: <종류> (사용 중: <PID 목록>)" (waiting for a slot: kind (in use: PID list)) every 10 seconds.
 ```sh
 bun run heavy test -- bun run test:all
 bun run heavy mutation -- bun run test:mutation
