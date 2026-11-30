@@ -547,7 +547,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await restart(f.api);
 		// Then: the engine first holds an empty manifest, then a's canonical body, body digest and sidecar digest only.
 		const sent = bindings(f.api);
-		deepStrictEqual(sent[0], { sessionId: "session-a", manifest: null, skills: [] });
+		deepStrictEqual(sent[0], { sessionId: "session-a", manifest: null, skills: [], sdkRoots: [] });
 		deepStrictEqual(sent.at(-1)?.skills, [{ name: "a", filePath: realpathSync(a.filePath), digest: sha(readFileSync(a.filePath, "utf8")), sidecar: sha(server("alpha")) }]);
 		strictEqual(sent.at(-1)?.manifest, report(f.api).manifest);
 		// And a failed reload leaves the engine an empty manifest.
@@ -556,7 +556,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		let failed = false;
 		try { await f.api.emit("session_start"); } catch { failed = true; }
 		ok(failed);
-		deepStrictEqual(bindings(f.api).at(-1), { sessionId: "session-a", manifest: null, skills: [] });
+		deepStrictEqual(bindings(f.api).at(-1), { sessionId: "session-a", manifest: null, skills: [], sdkRoots: [] });
 	}, { extra: "skills: [a]" }) },
 	{ name: "QA-T05-F a package past the bind limits is not bound and is reported over_cap", run: m => withAgent(m.control, async f => {
 		// Given: a skill that links more files than one binding holds.

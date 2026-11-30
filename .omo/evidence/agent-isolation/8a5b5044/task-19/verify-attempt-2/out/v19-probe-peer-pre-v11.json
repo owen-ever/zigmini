@@ -1,0 +1,24 @@
+{
+ "label": "peer-pre-v11",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19b-11526c/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch; candidate manifest sha256 78f9895e34e1112bb3ac12de9d2b9745a5c3d4c86adbf95e3f2cec7fb8897d7c)",
+ "rows": [
+  {
+   "case": "V11 peer child",
+   "results": [
+    "",
+    "CHILD DONE\n\n[task_id: st_01a22854 - continue with task_send(to=\"st_01a22854\", message=\"...\")]",
+    "{\"requestId\":\"4c05a988-5f82-4867-a162-3bb665de670f\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "child": [
+    "",
+    "Successfully wrote to outputs/v19-peer-child.md",
+    "Successfully wrote to outputs/.skill-workspaces/no-workspace-issued/.omo/plans/peer-child.md"
+   ],
+   "publicNew": [
+    ".skill-workspaces/no-workspace-issued/.omo/plans/peer-child.md",
+    "v19-peer-child.md"
+   ],
+   "privateNew": []
+  }
+ ]
+}

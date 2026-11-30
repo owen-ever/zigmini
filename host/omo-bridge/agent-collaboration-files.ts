@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { access as accessFile, readFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { AgentContentError, AgentContentFiles, type ContentVersion } from "../../src/agent/file-core.ts";
 import { collaborationDigest } from "../../src/agent/collaboration-types.ts";
 import { sniffImage } from "../../src/media.ts";
@@ -32,6 +33,11 @@ type SnapshotRuntime = {
 	/** Pass the public queue from the same SDK instance as the registered native definitions. */
 	readonly queue: <T>(path: string, action: () => Promise<T>) => Promise<T>;
 	readonly assertKnowledgeLock: () => void;
+	/**
+	 * Todo 19: why a peer write to these logical parts (from the knowledge folder) is outside the session's skill workspace rule, or
+	 * undefined. The workspace of a peer is the same logical path under its request-private outputs.
+	 */
+	readonly workspaceDenial?: (parts: readonly string[]) => string | undefined;
 };
 const fail = (code: SnapshotError): never => { throw new CollaborationExtensionError(code); };
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -80,6 +86,44 @@ function errorCode(error: unknown): SnapshotError {
 }
 
 // allow: SIZE_OK - T5 path-stage reuses this T4-owned SDK queue and policy closure; unrelated snapshot/writer extraction is forbidden.
+/** Todo 19 (F6): the private outputs of the peer request a session runs, bound to that request when it was taken. */
+export interface PeerOutputs {
+	/** The request's folder; its outputs/ is the peer's whole outputs area. */
+	readonly root: string;
+	/** One file of the request's outputs (parts from the knowledge folder, starting with "outputs"). */
+	read(parts: readonly string[]): Buffer;
+	/** Writes one file of the request's outputs; refused outside outputs/, against the skill workspace rule, or once the request closed. */
+	write(parts: readonly string[], bytes: Uint8Array): void;
+}
+/** The operations an in-process task child's built-in read, write and edit tools use (engine dispatch.js agentChildFileOperations). */
+export interface ChildFileOperations {
+	readonly read: { readFile(path: string): Promise<Buffer>; access(path: string): Promise<void>; detectImageMimeType(path: string): Promise<string | null> };
+	readonly write: { writeFile(path: string, content: string): Promise<void>; mkdir(dir: string): Promise<void> };
+	readonly edit: { readFile(path: string): Promise<Buffer>; writeFile(path: string, content: string): Promise<void>; access(path: string): Promise<void> };
+}
+/**
+ * Todo 19 (F6): a peer request's task child reads and writes the knowledge folder's outputs/ as that request's outputs. It writes nothing
+ * else (a peer writes only its outputs); its other reads (source, notes, MEMORY.md, already admitted by the file policy) read the folder.
+ */
+export function peerFileOperations(peer: PeerOutputs, knowledge: string): ChildFileOperations {
+	const output = (path: string): string[] | undefined => {
+		const parts = relative(knowledge, path).split(sep);
+		return parts[0] === "outputs" && parts.every(segment) ? parts : undefined;
+	};
+	const bytesOf = async (path: string): Promise<Buffer> => {
+		const parts = output(path);
+		return parts ? peer.read(parts) : await readFile(path);
+	};
+	const writeFile = async (path: string, content: string) => peer.write(output(path) ?? fail("path_forbidden"), Buffer.from(content));
+	const access = async (path: string) => { if (output(path)) await bytesOf(path); else await accessFile(path); };
+	return {
+		read: { readFile: bytesOf, access, detectImageMimeType: async (path) => sniffImage(await bytesOf(path))?.type ?? null },
+		// The request's folders are made with each write; a folder outside outputs/ is never made.
+		write: { writeFile, mkdir: async (dir) => { if (relative(knowledge, dir) !== "outputs" && !output(dir)) fail("path_forbidden"); } },
+		edit: { readFile: bytesOf, writeFile, access },
+	};
+}
+
 /** Actual T3 bytes and immutable receipts. SDK writer installation remains the caller's separate obligation. */
 export class CollaborationSnapshots {
 	private readonly running = new Map<string, { readonly payload: string; readonly promise: Promise<SnapshotResult> }>();
@@ -101,6 +145,35 @@ export class CollaborationSnapshots {
 		if (!captured.requestId || !captured.binding.agentId || captured.binding.readContinuationId) return undefined;
 		if (![captured.requestId, captured.binding.agentId].every(segment)) return fail("path_forbidden");
 		return join(this.runtime.root, ".collaboration", "work", captured.binding.agentId, String(captured.binding.lifecycleEpoch), captured.requestId);
+	}
+	/**
+	 * Todo 19 (F6): the output binding of the peer request this session runs now, or undefined when it runs none. Every write of that
+	 * request (its write tool, its shell launches' release, its task children) goes here and only here; it is bound to the request current
+	 * when taken, so a write after that request closed is refused, never redirected.
+	 */
+	peerOutputs(): PeerOutputs | undefined {
+		if (!this.runtime.control.isPeer()) return undefined;
+		const captured = this.runtime.control.capture();
+		captured.assertWritable();
+		const root = this.outputRoot();
+		if (!root) return fail("read_only_continuation");
+		const segments = (parts: readonly string[]): string[] => {
+			if (parts[0] !== "outputs" || !parts.every(segment)) return fail("path_forbidden");
+			return relative(this.runtime.root, join(root, ...parts)).split(sep);
+		};
+		const fence = () => { captured.assertWritable(); this.runtime.assertKnowledgeLock(); };
+		return {
+			root,
+			read: (parts) => { using core = new AgentContentFiles(this.runtime.root); return core.read(segments(parts)); },
+			write: (parts, bytes) => {
+				const target = segments(parts);
+				const outsideWorkspace = this.runtime.workspaceDenial?.(parts);
+				if (outsideWorkspace) throw new Error(outsideWorkspace);
+				fence();
+				using core = new AgentContentFiles(this.runtime.root);
+				core.write({ segments: target, bytes, beforeMutation: fence });
+			},
+		};
 	}
 	install(api: CollaborationApi, input: { readonly sdk: NativeFileSdk; readonly cwd: string; readonly policy?: FilePolicy }): void {
 		const { sdk, cwd, policy } = input;
@@ -169,6 +242,8 @@ export class CollaborationSnapshots {
 				if (isAbsolute(logical) || !segments.every(segment)) return fail("path_forbidden");
 				const output = segments[0] === "outputs";
 				if (!output && (kind !== "read" || !["source", "notes", "MEMORY.md"].includes(segments[0] ?? ""))) return fail("path_forbidden");
+				const outsideWorkspace = kind === "read" ? undefined : this.runtime.workspaceDenial?.(segments);
+				if (outsideWorkspace) throw new Error(outsideWorkspace);
 				const privateRoot = this.outputRoot();
 				if (!privateRoot) return fail("read_only_continuation");
 				const nativeCwd = output ? privateRoot : cwd, target = join(nativeCwd, logical);

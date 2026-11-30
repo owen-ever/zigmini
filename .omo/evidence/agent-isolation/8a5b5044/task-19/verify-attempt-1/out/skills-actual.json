@@ -1,0 +1,471 @@
+{
+"ast-grep": {
+"files": 17,
+"scripts": 5,
+"envSdk": [],
+"tools": [
+"ast_grep_helper",
+"bash",
+"task",
+"todo",
+"write"
+],
+"children": []
+},
+"browser": {
+"files": 19,
+"scripts": 7,
+"envSdk": [],
+"tools": [
+"bash",
+"eval",
+"memory",
+"task"
+],
+"children": []
+},
+"bun": {
+"files": 12,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"eval",
+"memory",
+"write"
+],
+"children": []
+},
+"coding-agent-sessions": {
+"files": 24,
+"scripts": 17,
+"envSdk": [],
+"tools": [
+"bash",
+"memory",
+"task"
+],
+"children": [
+"explore"
+]
+},
+"dag-library": {
+"files": 1,
+"scripts": 0,
+"envSdk": [
+"OMO_DAG_SDK_ROOT"
+],
+"tools": [
+"eval",
+"workflow",
+"write"
+],
+"children": []
+},
+"data-scientist": {
+"files": 11,
+"scripts": 5,
+"envSdk": [],
+"tools": [
+"eval",
+"memory"
+],
+"children": []
+},
+"debugging": {
+"files": 24,
+"scripts": 2,
+"envSdk": [],
+"tools": [
+"memory",
+"task",
+"workflow"
+],
+"children": [
+"oracle"
+]
+},
+"eval-integrity": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"eval",
+"task"
+],
+"children": []
+},
+"frontend": {
+"files": 398,
+"scripts": 182,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"eval",
+"show_html_page",
+"task",
+"write"
+],
+"children": []
+},
+"git-master": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"task",
+"workflow",
+"write"
+],
+"children": []
+},
+"give-me-tips": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"eval",
+"memory",
+"task",
+"write"
+],
+"children": []
+},
+"gpt-image-gen": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"eval",
+"generate_image",
+"workflow"
+],
+"children": []
+},
+"hyperplan": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"task",
+"team_create",
+"todo",
+"write"
+],
+"children": [
+"explore"
+]
+},
+"init-deep": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"eval",
+"lsp_find_references",
+"lsp_symbols",
+"task",
+"todo",
+"write"
+],
+"children": [
+"explore"
+]
+},
+"lsp-setup": {
+"files": 25,
+"scripts": 3,
+"envSdk": [],
+"tools": [
+"bash",
+"write"
+],
+"children": []
+},
+"mass-ulw": {
+"files": 2,
+"scripts": 0,
+"envSdk": [
+"OMO_DAG_SDK_ROOT"
+],
+"tools": [
+"create_goal",
+"edit",
+"eval",
+"task",
+"workflow",
+"write"
+],
+"children": []
+},
+"onboarding": {
+"files": 3,
+"scripts": 2,
+"envSdk": [],
+"tools": [
+"bash",
+"computer",
+"create_goal",
+"edit",
+"eval",
+"memory",
+"task",
+"todo",
+"workflow",
+"write"
+],
+"children": [
+"explore",
+"librarian"
+]
+},
+"programming": {
+"files": 89,
+"scripts": 16,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"memory",
+"task",
+"write"
+],
+"children": []
+},
+"refactor": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"ast_grep_helper",
+"bash",
+"edit",
+"lsp_diagnostics",
+"lsp_find_references",
+"lsp_goto_definition",
+"lsp_prepare_rename",
+"lsp_rename",
+"lsp_symbols",
+"task",
+"team_create",
+"todo",
+"write"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"remove-ai-slops": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"lsp_diagnostics",
+"task",
+"team_create",
+"todo",
+"workflow",
+"write"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"review-work": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"edit",
+"eval",
+"task",
+"team_create"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"oracle",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"ultimate-browsing": {
+"files": 46,
+"scripts": 19,
+"envSdk": [],
+"tools": [
+"bash",
+"eval",
+"task",
+"write"
+],
+"children": []
+},
+"ultrawork": {
+"files": 2,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"bash",
+"computer",
+"create_goal",
+"edit",
+"eval",
+"memory",
+"task",
+"team_create",
+"todo",
+"workflow",
+"write"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"ulw-execute": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"create_goal",
+"edit",
+"eval",
+"memory",
+"task",
+"team_create",
+"todo",
+"workflow"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"ulw-loop": {
+"files": 3,
+"scripts": 0,
+"envSdk": [
+"OMO_AGENT_TOOLKIT_SDK_ROOT"
+],
+"tools": [
+"computer",
+"create_goal",
+"eval",
+"task",
+"team_create",
+"todo",
+"workflow",
+"write"
+],
+"children": []
+},
+"ulw-plan": {
+"files": 7,
+"scripts": 2,
+"envSdk": [],
+"tools": [
+"edit",
+"memory",
+"task",
+"team_create",
+"todo",
+"workflow",
+"write"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"ulw-research": {
+"files": 99,
+"scripts": 87,
+"envSdk": [],
+"tools": [
+"memory",
+"show_html_page",
+"task",
+"team_create",
+"write",
+"x_search"
+],
+"children": [
+"explore",
+"librarian",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"visual-qa": {
+"files": 13,
+"scripts": 10,
+"envSdk": [],
+"tools": [
+"edit",
+"eval",
+"task",
+"team_create"
+],
+"children": [
+"explore",
+"librarian",
+"omo-native-gate-reviewer",
+"oracle",
+"plan-consultant",
+"plan-reviewer"
+]
+},
+"visualize": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"show_html_page",
+"write"
+],
+"children": []
+},
+"x-search": {
+"files": 1,
+"scripts": 0,
+"envSdk": [],
+"tools": [
+"memory",
+"web_search",
+"x_search"
+],
+"children": []
+}
+}
+count 30

@@ -6,7 +6,12 @@ type Step = { readonly name: string; readonly arguments: Readonly<Record<string,
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const parts = (content: unknown): string[] => typeof content === "string" ? [content] : Array.isArray(content) ?
 	content.flatMap(part => record(part) && part.type === "text" && typeof part.text === "string" ? [part.text] : []) : [];
-const OWNER = /^Q\d+[A-Z0-9_]*$/;
+// An owner token, optionally followed by words the engine itself reads (todo 19: "Q1T19_PLAN use ulw-plan" is an explicit ulw-plan request).
+const OWNER = /^(Q\d+[A-Z0-9_]*)(?:\s[\s\S]*)?$/;
+// Todo 19: words a string argument names that the model fills in from its request: the session's skill workspace (from the system prompt)
+// and the plan path the plan-reviewer was given.
+const TEMPLATE = /\$(workspace|planPath)\b/g;
+const TEMPLATED = /\$(workspace|planPath)\b/;
 let script: Record<string, readonly Step[]> = {};
 const ordinals = new Map<string, number>();
 const observations: { actor: string; phase: string; ordinal: number; requestId: string | null; toolResults: string[]; roles: string; reply?: unknown }[] = [];
@@ -19,6 +24,11 @@ const park = (label: string) => {
 };
 
 function substitute(value: unknown, context: Readonly<Record<string, string | undefined>>): unknown {
+	if (typeof value === "string" && TEMPLATED.test(value)) return value.replace(TEMPLATE, (_, key: string) => {
+		const resolved = context[key];
+		if (resolved === undefined) throw new TypeError(`gaps_placeholder_missing:$${key}`);
+		return resolved;
+	});
 	if (typeof value === "string" && value.startsWith("$")) {
 		const resolved = context[value.slice(1)];
 		if (resolved === undefined) throw new TypeError(`gaps_placeholder_missing:${value}`);
@@ -47,18 +57,31 @@ Bun.serve({
 		const body: unknown = await request.json();
 		if (!record(body) || !Array.isArray(body.messages)) throw new TypeError("gaps_model_input_missing");
 		const system = body.messages.filter(m => record(m) && (m.role === "system" || m.role === "developer")).flatMap(m => record(m) ? parts(m.content) : []).join("\n");
-		const actor = /ACTOR_MARK=([A-Z])\b/.exec(system)?.[1] ?? "main";
-		const text = [...body.messages].reverse().flatMap(message => record(message) && message.role === "user" ? parts(message.content).reverse() : [])
-			.find(item => OWNER.test(item) || item.startsWith("ZGW_COLLABORATION_INPUT "));
-		if (text === undefined) throw new TypeError("gaps_user_missing");
+		const actor = /ACTOR_MARK=([A-Z][A-Z0-9]*)\b/.exec(system)?.[1] ?? "main";
+		const users = [...body.messages].reverse().flatMap(message => record(message) && message.role === "user" ? parts(message.content).reverse() : []);
+		// A rotation's first prompt carries the handoff note before the owner's text: its last line is then the owner token.
+		const owned = (item: string) => OWNER.test(item) ? item : [item.trim().split("\n").at(-1) ?? ""].find(line => OWNER.test(line));
+		const text = users.map(item => item.startsWith("ZGW_COLLABORATION_INPUT ") ? item : owned(item)).find(item => item !== undefined);
+		// Todo 19: a native child (a plan-reviewer, a workflow node) has neither; its first user text selects the script key "*:<prefix>".
+		const childKey = text !== undefined ? undefined : Object.keys(script).find(key => key.startsWith("*:") && users.some(item => item.includes(key.slice(2))));
+		const child = childKey === undefined ? undefined : users.find(item => item.includes(childKey.slice(2)));
+		if (text === undefined && childKey === undefined) throw new TypeError("gaps_user_missing");
 		const toolResults: string[] = [];
 		for (const message of [...body.messages].reverse()) {
 			if (!record(message) || message.role !== "tool") break;
 			toolResults.unshift(parts(message.content).join(""));
 		}
 		const context: Record<string, string | undefined> = {};
-		let phase: string, key: string, reply: unknown;
-		if (OWNER.test(text)) { phase = text; key = `${actor}:${text}`; }
+		const workspace = /Skill workspace: (outputs\/\.skill-workspaces\/[a-f0-9-]+)/.exec(system)?.[1];
+		context.workspace = workspace ?? "outputs/.skill-workspaces/no-workspace-issued";
+		let phase: string, key: string, reply: unknown, scripted = actor;
+		if (text === undefined) {
+			phase = childKey!.slice(2); key = childKey!; scripted = "*";
+			const plan = /Review the work plan at (\S+?\.md)/.exec(child!)?.[1];
+			// Each review of another plan is a new child: its steps start again at the script's first one.
+			if (plan !== undefined) { context.planPath = plan; key = `${childKey!}|${plan}`; }
+		}
+		else if (OWNER.test(text)) { phase = OWNER.exec(text)![1]!; key = `${actor}:${phase}`; }
 		else {
 			const envelope: unknown = JSON.parse(text.slice("ZGW_COLLABORATION_INPUT ".length));
 			if (record(envelope) && envelope.origin === "collaboration_artifact_read" && typeof envelope.continuationId === "string" && record(envelope.read)) {
@@ -98,7 +121,7 @@ Bun.serve({
 		ordinals.set(key, ordinal + 1);
 		observations.push({ actor, phase, ordinal, requestId: context.requestId ?? null, toolResults,
 			roles: body.messages.map(m => record(m) ? String(m.role) : "?").join(","), ...(reply === undefined ? {} : { reply }) });
-		const step = script[`${actor}:${phase}`]?.[ordinal];
+		const step = script[`${scripted}:${phase}`]?.[ordinal];
 		let delta: object, reason = "stop";
 		const id = `gaps-${actor}-${key.slice(0, 12)}-${ordinal}`;
 		if (step && "park" in step) {

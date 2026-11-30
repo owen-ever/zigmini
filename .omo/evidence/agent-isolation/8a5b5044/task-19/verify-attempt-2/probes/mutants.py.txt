@@ -1,0 +1,23 @@
+# verifier scratch: hand mutants for F2/F3; usage: mutants.py <id> apply|restore
+import sys,shutil
+R="/".join(__file__.split("/")[:-2])
+M={
+ "M1-bun-key": ("src/agent/skill-requirements.ts", 'bun: entry("S29"', '"bun-1-4": entry("S29"'),
+ "M2-id": ("src/agent/skill-requirements.ts", '"init-deep": entry("S05"', '"init-deep": entry("S99"'),
+ "M3-child": ("src/agent/skill-requirements.ts", '["explore", "librarian", "oracle",', '["explore", "oracle",'),
+ "M4-sdk": ("src/agent/skill-requirements.ts", 'APPROVED_SDK_ROOTS: readonly string[] = ["OMO_DAG_SDK_ROOT"]', 'APPROVED_SDK_ROOTS: readonly string[] = []'),
+ "M5-tool": ("src/agent/skill-requirements.ts", '.filter((name) => /^[a-z][a-z0-9_]*$/.test(name))', '.filter((name) => /^[a-z][a-z0-9_]*$/.test(name) && name !== "show_html_page")'),
+ "M6-fp-turn": ("host/omo-bridge/agent-control.ts", None, None),
+}
+mid,op=sys.argv[1],sys.argv[2]
+f,a,b=M[mid]
+src=f"{R}/fin/{f}"; dst=f"{R}/mut/{f}"
+if op=="restore": shutil.copyfile(src,dst); print("restored",f); sys.exit()
+t=open(src).read()
+if mid=="M6-fp-turn":
+    lines=t.split("\n"); idx=[i for i,l in enumerate(lines) if l.strip()=="refreshFingerprint();"]
+    assert len(idx)==2; lines[idx[1]]=lines[idx[1]].replace("refreshFingerprint();","/* mutant */")
+    t2="\n".join(lines)
+else:
+    assert t.count(a)==1,(mid,t.count(a)); t2=t.replace(a,b)
+open(dst,"w").write(t2); print("applied",mid)

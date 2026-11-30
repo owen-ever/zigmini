@@ -1,0 +1,243 @@
+--- a/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts
++++ b/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts
+@@ -154,6 +154,9 @@
+ 	 * specifier of an embedded build entrypoint; other hosts usually use a URL.
+ 	 */
+ 	workerUrl?: string | URL;
++	// zigmini agent isolation todo 19: the only modules a script may load with `import()`, as exact specifier to source.
++	// Without it the script has no module loader at all.
++	modules?: Readonly<Record<string, string>>;
+ 	// senpi-change begin: output streaming and builtin policy
+ 	/**
+ 	 * `"collect"` (default) keeps output items until the script settles and returns them in `result.output`.
+--- a/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts
++++ b/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts
+@@ -24,6 +24,8 @@
+ 	 * polls it, because Bun's `worker.terminate()` cannot stop a thread that is spinning in wasm.
+ 	 */
+ 	interrupt: SharedArrayBuffer;
++	/** zigmini agent isolation todo 19: approved modules, exact specifier to source; absent: no module loader. */
++	modules?: Record<string, string>;
+ 	// senpi-change begin: output streaming and builtin policy
+ 	/** Present in `output: "stream"` mode: one Int32 of free credit bytes the host refills as frames are consumed. */
+ 	stream?: { credits: SharedArrayBuffer; frameBytes: number };
+--- a/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts
++++ b/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts
+@@ -79,6 +79,7 @@
+ 	store: Record<string, string>;
+ 	wasm: Promise<CodemodeWasmModule>;
+ 	workerUrl: string | URL;
++	modules: Readonly<Record<string, string>> | undefined; // zigmini agent isolation todo 19
+ 	// senpi-change begin: output streaming and builtin policy
+ 	stream: StreamOptions | undefined;
+ 	storePolicy: "collect" | "reject";
+@@ -185,6 +186,7 @@
+ 			memoryLimitBytes: options.memoryLimitBytes,
+ 			store: options.store,
+ 			interrupt: this.interrupt,
++			...(options.modules === undefined ? {} : { modules: { ...options.modules } }), // zigmini agent isolation todo 19
+ 			// senpi-change begin: output streaming and builtin policy
+ 			...(this.credits === undefined || this.stream === undefined
+ 				? {}
+@@ -423,6 +425,7 @@
+ 	private readonly memoryLimitBytes: number | undefined;
+ 	private readonly wasm: CodemodeWasmModule | Promise<CodemodeWasmModule> | undefined;
+ 	private readonly workerUrl: string | URL;
++	private readonly modules: Readonly<Record<string, string>> | undefined; // zigmini agent isolation todo 19
+ 	private readonly running = new Set<Execution>();
+ 	// senpi-change begin: output streaming and builtin policy
+ 	private readonly stream: StreamOptions | undefined;
+@@ -435,6 +438,7 @@
+ 		this.memoryLimitBytes = options.memoryLimitBytes;
+ 		this.wasm = options.wasm;
+ 		this.workerUrl = options.workerUrl ?? defaultWorkerUrl();
++		this.modules = options.modules; // zigmini agent isolation todo 19
+ 		// senpi-change begin: output streaming and builtin policy
+ 		this.storePolicy = options.builtins?.store ?? "collect";
+ 		if (options.output === "stream") {
+@@ -497,6 +501,7 @@
+ 			store: serializeStore(options.store),
+ 			wasm: this.wasm === undefined ? loadQuickJSWasm() : Promise.resolve(this.wasm),
+ 			workerUrl: this.workerUrl,
++			modules: this.modules, // zigmini agent isolation todo 19
+ 			// senpi-change begin: output streaming and builtin policy
+ 			stream: this.stream,
+ 			storePolicy: this.storePolicy,
+--- a/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts
++++ b/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts
+@@ -107,6 +107,17 @@
+ }
+ // senpi-change end
+ 
++// zigmini agent isolation todo 19: `import()` loads only an approved module, by its exact specifier; anything else is refused.
++function approvedModules(modules: Record<string, string>) {
++	return {
++		normalize: (_base: string, specifier: string) => specifier,
++		load: (name: string) => {
++			if (!Object.hasOwn(modules, name)) throw new Error(`module_not_approved: ${name}`);
++			return modules[name]!;
++		},
++	};
++}
++
+ async function main(data: WorkerData): Promise<void> {
+ 	const interrupt = new Int32Array(data.interrupt);
+ 	// senpi-change begin: output streaming
+@@ -124,6 +135,7 @@
+ 		maxStackSize: MAX_STACK_SIZE,
+ 		interruptHandler: () => Atomics.load(interrupt, 0) !== 0,
+ 		wasi: discardOutput,
++		...(data.modules === undefined ? {} : { moduleLoader: approvedModules(data.modules) }), // zigmini agent isolation todo 19
+ 	});
+ 
+ 	// Called from the prelude with primitives only.
+--- a/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts
++++ b/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts
+@@ -11,6 +11,12 @@
+ 	readonly describeTool?: (name: string) => string | undefined;
+ 	/** Where the QuickJS wasm lives; by default the installed `quickjs-wasi` package's file. */
+ 	readonly wasmPath?: string;
++	/**
++	 * zigmini agent isolation todo 19: a governed cell's `env()` values (the approved SDK roots only) and the approved SDK modules
++	 * `import()` may load. Without them the cell has neither `env` nor a module loader, as before.
++	 */
++	readonly environment?: Readonly<Record<string, string>>;
++	readonly modules?: Readonly<Record<string, string>>;
+ }
+ 
+ /**
+@@ -84,6 +90,7 @@
+ 				memoryLimitBytes: options.sandbox.memoryMb * 1024 * 1024,
+ 				output: "stream",
+ 				builtins: { store: "reject" },
++				...(options.modules === undefined ? {} : { modules: options.modules }),
+ 				onOutputFrame: (frame: CodemodeOutputFrame) => {
+ 					const parts = items.get(frame.itemId) ?? [];
+ 					parts.push(frame.chunk);
+@@ -116,7 +123,9 @@
+ 			};
+ 		}
+ 		try {
+-			const result = await sandbox.execute(OUTPUT_ALIASES + code, { signal });
++			const environment = options.environment === undefined ? ""
++				: `globalThis.env = ((values) => (name) => Object.hasOwn(values, name) ? values[name] : undefined)(${JSON.stringify(options.environment)}); `;
++			const result = await sandbox.execute(OUTPUT_ALIASES + environment + code, { signal });
+ 			if (result.ok) {
+ 				return result.value === undefined
+ 					? { ok: true }
+--- a/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts
++++ b/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts
+@@ -1,4 +1,7 @@
+ import type { AgentToolResult, ToolDefinition } from "@code-yeongyu/senpi";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
+ import type { TUnsafe } from "typebox";
+ import { resolveAdvertiseHelpers, resolveSandbox } from "../config/feature-settings.ts";
+ import {
+@@ -72,6 +75,45 @@
+ 		timeoutSeconds: Math.min(sandbox.timeoutSeconds, AGENT_SANDBOX_LIMITS.timeoutSeconds) };
+ }
+ 
++/**
++ * zigmini agent isolation todo 19: the SDKs a governed QuickJS cell may import. Each one is published by its extension in the engine's
++ * environment (`envKey`); the cell's `env(envKey)` gives a virtual root, never the host path, and `import()` loads only the listed files
++ * whose bytes have the pinned digest and declare exactly the listed exports. The SDKs are import-free and call host tools only through
++ * the cell's `tool` proxy, so every call still passes the agent authority. A changed or missing file is not served.
++ */
++export const AGENT_SDKS = [
++	{ envKey: "OMO_DAG_SDK_ROOT", root: "zgw-sdk:dag", files: { "sdk.js": { sha256: "1d3109a2c6514d43a4748ca75f3687dddb3da97de361ff9767ba3a67e8d8b171",
++		exports: ["define", "start", "attach", "snapshot", "wait", "cancel", "retry", "send", "amend"] } } },
++] as const;
++const declaredExports = (source: string): string[] => [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map((match) => match[1] ?? "").sort();
++/**
++ * The env() values and approved modules of a governed cell, or undefined for a session the agent authority does not govern. Only the SDKs
++ * a bound skill of the session imports are served (the gateway's applied manifest names their roots); a cell without such a skill gets none.
++ */
++export function agentSdkModules(ctx: unknown, env: Readonly<Record<string, string | undefined>> = process.env):
++	{ environment: Record<string, string>; modules: Record<string, string> } | undefined {
++	if (!agentAuthorityGoverns(ctx)) return undefined;
++	const session = (ctx as { sessionManager?: unknown }).sessionManager;
++	const lineage = (globalThis as Record<symbol, { sdkRoots?: (session: unknown) => readonly string[] } | undefined>)[Symbol.for("senpi.agentLineage")];
++	const allowed = lineage?.sdkRoots?.(session) ?? [];
++	const environment: Record<string, string> = {};
++	const modules: Record<string, string> = {};
++	for (const sdk of AGENT_SDKS) {
++		if (!allowed.includes(sdk.envKey)) continue;
++		const dir = env[sdk.envKey];
++		if (dir === undefined || dir === "") continue;
++		environment[sdk.envKey] = sdk.root;
++		for (const [name, pin] of Object.entries(sdk.files)) {
++			let source: string;
++			try { source = readFileSync(join(dir, name), "utf8"); } catch { continue; }
++			if (createHash("sha256").update(source).digest("hex") !== pin.sha256) continue;
++			if (JSON.stringify(declaredExports(source)) !== JSON.stringify([...pin.exports].sort())) continue;
++			modules[`${sdk.root}/${name}`] = source;
++		}
++	}
++	return { environment, modules };
++}
++
+ export function createEvalTool(options: CreateEvalToolOptions) {
+ 	const foregroundWindowSeconds = options.foregroundWindowSeconds ?? DEFAULT_FOREGROUND_WINDOW_SECONDS;
+ 	const maxDetachedCells =
+--- a/@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts
++++ b/@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts
+@@ -13,7 +13,7 @@
+ import type { PackagesInstallEnvironments } from "../environments/packages-install.ts";
+ import { KERNEL_TOOLS_CAPABILITIES, type KernelToolsCapability } from "../kernels/js/kernel-tools-types.ts";
+ import { sandboxCellExecutor, sandboxRuntimeInfo } from "../kernels/sandbox/sandbox-cell.ts";
+-import { agentSandboxLimits } from "./eval-tool.ts";
++import { agentSandboxLimits, agentSdkModules } from "./eval-tool.ts";
+ import { TIMEOUT_PAUSE_OP, TIMEOUT_RESUME_OP } from "../timeouts/bridge-timeout.ts";
+ import { bindBridgeCell } from "./bridge-cell-binding.ts";
+ import { abortError, CellExecution, defaultTimeoutFactory } from "./cell-execution.ts";
+@@ -291,6 +291,7 @@
+ 							executeTool: options.executeTool,
+ 							toolNames: () => (options.listTools?.() ?? []).map((tool) => tool.name),
+ 							describeTool: (name) => options.listTools?.().find((tool) => tool.name === name)?.description,
++							...agentSdkModules(invocation.ctx),
+ 						})
+ 					: undefined;
+ 			const environments = invocation.input.language === "py" ? options.pythonEnvironments : undefined;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -240,6 +240,20 @@
+     skillRefusal: (sessionId, skills) => agentSkillRefusal(agentLineage.sessions.get(sessionId), skills),
+     /** Open the channel that carries the governed session's current authority to a task child in another process (todo 14). */
+     transfer: (sessionId, taskId) => openAgentChildTransfer(sessionId, taskId),
++    /**
++     * Todo 19: one launch of the restricted executor the session's commands must use (its own, or its live parent's for a governed task
++     * child; a refusing one when it has none), or undefined for an ordinary session. A curated tool that runs a program itself (the task
++     * child's gh/curl broker) runs it in this launch, so it never gets more than the session's own shell.
++     */
++    restrictedLaunch: (session, request) => {
++        const executor = restrictedExecutor(session);
++        return undefined; // verifier mutant E2
++    },
++    /** Todo 19: the approved SDK roots of the session's applied skill manifest (a task child's is its live parent's); none without one. */
++    sdkRoots: (session) => {
++        const roots = agentLineage.views.get(session)?.skillBinding()?.sdkRoots;
++        return Array.isArray(roots) ? roots : [];
++    },
+ });
+ /** Register a live session: its id finds it, `view` gives its own allowed models and applied skill manifest. Returns the release. */
+ export function registerAgentLineage(session, view) {
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-execute:async(n,r,i)=>{await Os();let o=BW(r);try{return{content:[{type:"text",text:HW(await t(o,e,r.timeout_seconds??30,i))}],details:void 0}}catch(e){if(!(e instanceof UW))throw e;throw new UW(HW(e.message),{cause:e})}}}
++execute:async(n,r,i,s,a)=>{await Os();let o=BW(r),l=await globalThis[Symbol.for("senpi.agentLineage")]?.restrictedLaunch?.(a?.sessionManager,{kind:"bash",...void 0===i?{}:{signal:i}}),c=null;try{let s=await(void 0===l?t(o,e,r.timeout_seconds??30,i):zgwLaunchedBroker(o,l,r.timeout_seconds??30,i));return c=0,{content:[{type:"text",text:HW(s)}],details:void 0}}catch(e){if(!(e instanceof UW))throw e;throw new UW(HW(e.message),{cause:e})}finally{void 0!==l&&await l.release({exitCode:c})}}}}function zgwLaunchedBroker(e,t,n,r){let q=e=>`'${e.replace(/'/g,"'\\''")}'`;return new Promise((i,o)=>{TW(t.shell,[...t.args,[e.program,...e.args].map(q).join(" ")],{cwd:t.cwd,encoding:"utf8",maxBuffer:524288,timeout:1e3*n,signal:r,windowsHide:!0,env:{...t.env,GH_PAGER:"cat",GH_PROMPT_DISABLED:"1",GIT_PAGER:"cat",PAGER:"cat"}},(t,n,r)=>{null===t?i([n.trim(),r.trim()].filter(e=>e.length>0).join("\n")||"(no output)"):o(new UW(`Read-only ${e.program} request failed: ${r.trim()||t.message}`,{cause:t}))})})
+--- a/@code-yeongyu/senpi/dist/core/skill-access.js
++++ b/@code-yeongyu/senpi/dist/core/skill-access.js
+@@ -205,7 +205,9 @@
+         for (const entry of value.skills)
+             skills.set(entry.name, { filePath: entry.filePath, digest: entry.digest, sidecar: entry.sidecar });
+     }
+-    return { sessionId: value.sessionId, skills };
++    // zigmini agent isolation todo 19: the approved QuickJS SDK roots a bound skill of this session imports (none for a malformed list).
++    const sdkRoots = wellFormed && Array.isArray(value.sdkRoots) && value.sdkRoots.every((root) => typeof root === "string") ? [...value.sdkRoots] : [];
++    return { sessionId: value.sessionId, skills, sdkRoots };
+ }
+ /** The binding of a registered skill: its name bound to the same canonical file, else undefined (not applied). */
+ export function boundSkill(binding, skill) {

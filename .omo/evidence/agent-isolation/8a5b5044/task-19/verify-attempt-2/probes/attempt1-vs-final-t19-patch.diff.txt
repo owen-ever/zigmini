@@ -1,0 +1,59 @@
+138c138
+< @@ -72,6 +75,38 @@
+---
+> @@ -72,6 +75,45 @@
+153c153,156
+< +/** The env() values and approved modules of a governed cell, or undefined for a session the agent authority does not govern. */
+---
+> +/**
+> + * The env() values and approved modules of a governed cell, or undefined for a session the agent authority does not govern. Only the SDKs
+> + * a bound skill of the session imports are served (the gateway's applied manifest names their roots); a cell without such a skill gets none.
+> + */
+156a160,162
+> +	const session = (ctx as { sessionManager?: unknown }).sessionManager;
+> +	const lineage = (globalThis as Record<symbol, { sdkRoots?: (session: unknown) => readonly string[] } | undefined>)[Symbol.for("senpi.agentLineage")];
+> +	const allowed = lineage?.sdkRoots?.(session) ?? [];
+159a166
+> +		if (!allowed.includes(sdk.envKey)) continue;
+195a203,243
+> --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+> +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+> @@ -240,6 +240,20 @@
+>      skillRefusal: (sessionId, skills) => agentSkillRefusal(agentLineage.sessions.get(sessionId), skills),
+>      /** Open the channel that carries the governed session's current authority to a task child in another process (todo 14). */
+>      transfer: (sessionId, taskId) => openAgentChildTransfer(sessionId, taskId),
+> +    /**
+> +     * Todo 19: one launch of the restricted executor the session's commands must use (its own, or its live parent's for a governed task
+> +     * child; a refusing one when it has none), or undefined for an ordinary session. A curated tool that runs a program itself (the task
+> +     * child's gh/curl broker) runs it in this launch, so it never gets more than the session's own shell.
+> +     */
+> +    restrictedLaunch: (session, request) => {
+> +        const executor = restrictedExecutor(session);
+> +        return executor === undefined ? undefined : prepareRestrictedLaunch(executor, request);
+> +    },
+> +    /** Todo 19: the approved SDK roots of the session's applied skill manifest (a task child's is its live parent's); none without one. */
+> +    sdkRoots: (session) => {
+> +        const roots = agentLineage.views.get(session)?.skillBinding()?.sdkRoots;
+> +        return Array.isArray(roots) ? roots : [];
+> +    },
+>  });
+>  /** Register a live session: its id finds it, `view` gives its own allowed models and applied skill manifest. Returns the release. */
+>  export function registerAgentLineage(session, view) {
+> --- a/omo-ai/plugin/extensions/omo-task.js
+> +++ b/omo-ai/plugin/extensions/omo-task.js
+> @@ replace @@
+> -execute:async(n,r,i)=>{await Os();let o=BW(r);try{return{content:[{type:"text",text:HW(await t(o,e,r.timeout_seconds??30,i))}],details:void 0}}catch(e){if(!(e instanceof UW))throw e;throw new UW(HW(e.message),{cause:e})}}}
+> +execute:async(n,r,i,s,a)=>{await Os();let o=BW(r),l=await globalThis[Symbol.for("senpi.agentLineage")]?.restrictedLaunch?.(a?.sessionManager,{kind:"bash",...void 0===i?{}:{signal:i}}),c=null;try{let s=await(void 0===l?t(o,e,r.timeout_seconds??30,i):zgwLaunchedBroker(o,l,r.timeout_seconds??30,i));return c=0,{content:[{type:"text",text:HW(s)}],details:void 0}}catch(e){if(!(e instanceof UW))throw e;throw new UW(HW(e.message),{cause:e})}finally{void 0!==l&&await l.release({exitCode:c})}}}}function zgwLaunchedBroker(e,t,n,r){let q=e=>`'${e.replace(/'/g,"'\\''")}'`;return new Promise((i,o)=>{TW(t.shell,[...t.args,[e.program,...e.args].map(q).join(" ")],{cwd:t.cwd,encoding:"utf8",maxBuffer:524288,timeout:1e3*n,signal:r,windowsHide:!0,env:{...t.env,GH_PAGER:"cat",GH_PROMPT_DISABLED:"1",GIT_PAGER:"cat",PAGER:"cat"}},(t,n,r)=>{null===t?i([n.trim(),r.trim()].filter(e=>e.length>0).join("\n")||"(no output)"):o(new UW(`Read-only ${e.program} request failed: ${r.trim()||t.message}`,{cause:t}))})})
+> --- a/@code-yeongyu/senpi/dist/core/skill-access.js
+> +++ b/@code-yeongyu/senpi/dist/core/skill-access.js
+> @@ -205,7 +205,9 @@
+>          for (const entry of value.skills)
+>              skills.set(entry.name, { filePath: entry.filePath, digest: entry.digest, sidecar: entry.sidecar });
+>      }
+> -    return { sessionId: value.sessionId, skills };
+> +    // zigmini agent isolation todo 19: the approved QuickJS SDK roots a bound skill of this session imports (none for a malformed list).
+> +    const sdkRoots = wellFormed && Array.isArray(value.sdkRoots) && value.sdkRoots.every((root) => typeof root === "string") ? [...value.sdkRoots] : [];
+> +    return { sessionId: value.sessionId, skills, sdkRoots };
+>  }
+>  /** The binding of a registered skill: its name bound to the same canonical file, else undefined (not applied). */
+>  export function boundSkill(binding, skill) {

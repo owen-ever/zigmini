@@ -1,0 +1,12 @@
+#!/bin/sh
+# verifier attempt-3 probe chain (scratch)
+R=~/Developer/zigmini-gateway-wt/.v19c-cde351; H=$R/scripts/heavy.sh; S=$R/logs/chain3-summary.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^exit=' $R/logs/$1.log | tail -3 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-80 | tr '\n' ';')" >> $S; }
+export V19_OUT=$R/out
+for p in P1 P2 P3 P4 P5 P6 P7; do V19_LABEL=pf-$p $H $R/pf test 600 pf-$p bun test $c/v19-peer3.contract.test.ts -t "$p " >/dev/null 2>&1; s pf-$p; done
+for p in P1 P2 P3; do V19_LABEL=pa2-$p $H $R/pa2 test 600 pa2-$p bun test $c/v19-peer3.contract.test.ts -t "$p " >/dev/null 2>&1; s pa2-$p; done
+V19_LABEL=pf-v1v9 $H $R/pf test 900 pf-v1v9 bun test $c/v19-probe.contract.test.ts >/dev/null 2>&1; s pf-v1v9
+export T10_TYPESCRIPT_PACKAGE=$R/t10/node_modules/typescript T10_AST_GREP_SG=$R/t10/node_modules/@ast-grep/cli-darwin-arm64/ast-grep
+$H $R/pa2 test 600 pa2-codepeer bun test $c/agent-code-tools.contract.test.ts -t "peer code write" >/dev/null 2>&1; s pa2-codepeer
+cd $R/mut; for m in M3-child M5-tool; do python3 $R/scripts/mutants.py $m apply >/dev/null; $H $R/mut test 600 mutant-$m bun test test/unit/agent-isolation-t19.test.ts $c/agent-skill-registry.contract.test.ts >/dev/null 2>&1; s mutant-$m; python3 $R/scripts/mutants.py $m restore >/dev/null; done
+echo CHAIN3-DONE >> $S

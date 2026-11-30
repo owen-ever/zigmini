@@ -39,6 +39,11 @@ type Hooks = {
 	readonly omoBin?: string;
 	/** 294 wiring as src/main.ts has it: session binds, /internal/agent-tools routes, the authority provider, owner answers and delivery. */
 	readonly agentTools?: boolean;
+	/** Todo 19: the engine's omo.json (agent and category models of native children) and agent-folder files (user-scope skills). */
+	readonly omoConfig?: Readonly<Record<string, unknown>>;
+	readonly agentFiles?: Readonly<Record<string, string>>;
+	/** Todo 19: extra bridge environment (a test TMPDIR and the tests' trash stand-in for restricted launch roots). */
+	readonly env?: Readonly<Record<string, string>>;
 };
 const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
@@ -69,6 +74,8 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	} });
 	const h: Harness = await startHarness({
 		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin, ...(hooks.omoBin ? { omoBin: hooks.omoBin } : {}),
+		...(hooks.omoConfig ? { omoConfig: hooks.omoConfig } : {}), ...(hooks.agentFiles ? { agentFiles: hooks.agentFiles } : {}),
+		...(hooks.env ? { inheritedEnv: { ...process.env, ...hooks.env } } : {}),
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent: event => route(event),
 		async cleanupRoot(root) {
