@@ -128,6 +128,11 @@ export const PROBE_GUARDS: readonly Guard<Modules>[] = [
 			const pending = probe.probeRevision({ file }, h.deps);
 			h.at(1000); h.fire();
 			strictEqual((await pending).freshness, "unchecked_offline");
+			let reads = 0;
+			const late = Buffer.from("x");
+			Object.defineProperty(late, "byteLength", { get: () => { reads++; return 1; } });
+			h.events.data(late);
+			strictEqual(reads, 0, "the finished probe discards a late body chunk without consuming it");
 			h.reply(); h.events.error("ECONNRESET"); h.fire();
 			strictEqual((await pending).freshness, "unchecked_offline");
 			h.checkCleanup();

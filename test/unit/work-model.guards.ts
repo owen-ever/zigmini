@@ -367,6 +367,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			await turn();
 			deepStrictEqual(watcher.childModels(id), [{ provider: P, id: "child-a", count: 1 }]);
+			strictEqual(watcher.children(id), 1, "one running sub-task is active");
 			const before = changed;
 			tasks([running("child-b")]);
 			await turn();
@@ -380,6 +381,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await turn();
 			deepStrictEqual(watcher.childModels(id), [], "a finished sub-task leaves the board");
 			ok(changed > same);
+			strictEqual(watcher.children(id), 0, "a completed sub-task is no longer active");
+			watcher.childTasks(id, [running("child-b"), { ...running("child-b"), status: "pending" }, { ...running("child-b"), status: "completed" }, { ...running("child-b"), status: "paused" }, null]);
+			strictEqual(watcher.children(id), 2, "only pending and running sub-tasks are active");
 			watcher.childTasks(id, [running("child-c")]);
 			await turn();
 			deepStrictEqual(watcher.childModels(id), [{ provider: P, id: "child-c", count: 1 }], "the list asked at a bind counts the same");

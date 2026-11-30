@@ -590,7 +590,7 @@ bun run test:contract      # test/contract/*.contract.test.ts, 목록의 시간 
 bun run test:all           # 타입 검사 + 단위 + 계약(둘 다 시간 한도 분리)
 ```
 
-여러 작업자가 같은 맥에서 돌 때는 무거운 명령을 호스트 슬롯(개선 40, `host/heavy-slot.ts`)으로 실행합니다. 슬롯은 종류별 상한(`android` 1, `test` 2, `mutation` 1, `omo-check` 1)과 전체 상한 2를 지킵니다. 슬롯이 차 있으면 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 출력하며 기다립니다.
+여러 작업자가 같은 맥에서 돌 때는 무거운 명령을 호스트 슬롯(개선 40, `host/heavy-slot.ts`)으로 실행합니다. 슬롯은 종류별 상한(`android` 1, `test` 2, `mutation` 1, `omo-check` 1)과 전체 상한 2를 지킵니다. `mutation`은 단독으로 돕니다. 전체 슬롯 2개를 모두 잡으므로 옆에서 다른 무거운 명령이 돌지 않고, 기다리는 동안에는 새 무거운 명령이 시작하지 않습니다. 뮤테이션 실행이 스스로 시작하는 무거운 명령(예: 감시 시험 안의 Android 빌드)은 그 슬롯 안에서 돕니다(버그 461). 슬롯이 차 있으면 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 출력하며 기다립니다.
 ```sh
 bun run heavy test -- bun run test:all
 bun run heavy mutation -- bun run test:mutation

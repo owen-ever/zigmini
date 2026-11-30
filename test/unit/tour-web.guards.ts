@@ -162,6 +162,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const run = runTour(m);
 		run.toStep(2);
 		strictEqual(run.count(), "2/8");
+		strictEqual(run.app.classList.contains("tour-drawer"), false, "the visible desktop sidebar does not open a drawer");
 		const rows = run.rows();
 		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [["0", true], ["0", true]]);
 		strictEqual(run.query("#agent-list li.agent-empty")!.hasAttribute("tabindex"), false);
@@ -182,6 +183,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		hiddenRow.toStep(2);
 		hiddenRow.rows()[1]!.hidden = true;
 		deepStrictEqual(ids(hiddenRow.cycle()), ["text-btn tour-next", "text-btn tour-skip", "main"]);
+	} },
+	{ name: "the next target is checked with the tour hidden, so the tour's own shade never counts as covering it", run: (m) => {
+		const run = runTour(m);
+		run.toStep(2);
+		const shade = run.query("#zgw-tour .tour-shade")!;
+		shade.rect = { left: 0, top: 0, right: run.win.innerWidth, bottom: run.win.innerHeight };
+		shade.z = 10_000;
+		run.next().click();
+		run.win.flush();
+		deepStrictEqual([run.count(), run.tour.active()], ["3/8", true]);
 	} },
 	{ name: "the sidebar step's 다음: shown beside the rows with the hint that names both ways, it goes on without choosing a conversation, by click, Enter or Space, and frees the rows", run: (m) => {
 		const run = runTour(m);
@@ -410,6 +421,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(/가가|이가|가이/.test(ko), false);
 		const en = tourStrings.en["tour.step.input"]!.replace("{name}", subjectName("Zig", "en"));
 		deepStrictEqual([en.includes("Zig "), en.includes("Zig가")], [true, false]);
+		for (const [name, subject] of [["가", "가가"], ["각", "각이"], ["힣", "힣이"], ["Zig", "Zig가"]] as const) {
+			strictEqual(subjectName(name, "ko"), subject);
+			strictEqual(subjectName(name, "en"), name);
+		}
 	} },
 	{ name: "the hole is the padded union of the sized target boxes, clamped to the screen", run: (m) => {
 		strictEqual(m.HOLE_PAD, 6);

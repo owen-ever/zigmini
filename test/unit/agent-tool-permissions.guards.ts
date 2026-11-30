@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openIsolatedEmptyStore } from "../fixtures/isolated-empty-store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for 294 item 4 (persistent tool grant ledger). They take the modules as a parameter so the
@@ -34,7 +35,7 @@ type Service = InstanceType<Modules["decisions"]["DecisionService"]>;
 
 export function world(m: Modules) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-permissions-"));
-	const store: Store = new m.store.Store(dir);
+	const store: Store = openIsolatedEmptyStore(m.store.Store, dir);
 	store.createConversation("main", "main");
 	store.setThread("main", MAIN);
 	store.createConversation("agent-conv", "agent");

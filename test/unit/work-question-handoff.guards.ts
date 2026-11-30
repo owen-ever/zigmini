@@ -263,6 +263,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.work.sessionWaiting({ isStreaming: false }), false);
 		strictEqual(m.work.sessionWaiting({ isStreaming: false, lifecycle: null }), false);
 	} },
+	// Bug 475: only a person's wait with no open question or dialog and a live child or background wait counts as a run that goes on.
+	{ name: "bug-475-a-human-wait-with-no-open-question-counts-as-waiting-only-while-a-child-or-background-wait-is-live", run: (m) => {
+		const waits = (state: unknown, waitingOn: unknown, extra: Record<string, unknown> = {}) =>
+			m.work.sessionWaiting({ isStreaming: false, lifecycle: { state, waitingOn }, ...extra });
+		const live = [{ children: 2 }, { background: [{ activeCount: 1 }] }, { children: 0, background: [{ activeCount: 0 }, { activeCount: 3 }] }];
+		const idle = [undefined, null, {}, { children: 0 }, { background: [] }, { background: [{ activeCount: 0 }] }, { background: ["x"] }, { children: "2" }];
+		deepStrictEqual(live.map((on) => waits("waiting_human", on)), [true, true, true]);
+		deepStrictEqual(idle.map((on) => waits("waiting_human", on)), idle.map(() => false));
+		// Another lifecycle state never takes the human-wait branch, whatever it names as live.
+		for (const state of ["running", "done", "paused", undefined]) deepStrictEqual(live.map((on) => waits(state, on)), [false, false, false]);
+		// An open question or dialog is a wait for the person, not for the run to go on.
+		for (const extra of [{ pendingQuestions: [{}] }, { pendingDialogs: [{}] }]) strictEqual(waits("waiting_human", live[0], extra), false);
+		strictEqual(waits("waiting_human", live[0], { pendingQuestions: [], pendingDialogs: [] }), true);
+	} },
 	{ name: "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer", run: (m) => within(m, (s) => {
 		const first = s.ask("r1");
 		deepStrictEqual([first.bindingState, s.service.info(first).allowedActions], ["live", ["answer"]]);

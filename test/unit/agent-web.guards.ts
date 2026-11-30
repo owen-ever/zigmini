@@ -48,6 +48,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "settle-reports-whether-the-last-sync-or-async-save-was-saved", run: async ({ agents: m }) => {
 		const answers: unknown[] = [true, undefined, false, Promise.resolve(true), Promise.resolve(undefined), Promise.resolve(false), Promise.reject(new Error("x"))];
 		const got: boolean[] = [];
+		const unused = m.createDraftSaver<{ draftId: string }>(() => { throw new Error("untouched draft must not save"); });
+		strictEqual(await unused.settle("new-draft"), true);
 		for (const [index, answer] of answers.entries()) {
 			if (answer instanceof Promise) answer.catch(() => {});
 			const saver = m.createDraftSaver<{ draftId: string }>(() => answer as boolean, { setTimer: () => 0, clearTimer: () => {} });
@@ -1059,6 +1061,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.modelSelection(rowFor({ modelId: "model-x" }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "?/model-x (확인 불가)", provider: null, modelId: "model-x" });
 		deepStrictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "provider-a/? (확인 불가)", provider: "provider-a", modelId: null });
 		strictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").value, "saved");
+		// A partly written catalog entry must not turn a partial saved selection into a listed choice.
+		const partial = m.modelSelection(rowFor({ modelId: "model-x" }), [{ provider: null, id: "model-x" }, ...MODELS], "ready");
+		deepStrictEqual([partial.value, partial.current?.kind, partial.groups.map((group) => group.provider)], ["saved", "partial", ["provider-a", "provider-b"]]);
 		// While the list loads, failed or came back empty, choosing is disabled and the saved pair is shown as it is, never dropped or replaced.
 		for (const [status, options, state] of [["loading", null, "loading"], ["idle", null, "loading"], ["failed", null, "failed"], ["ready", [], "empty"]] as const) {
 			const view = m.modelSelection(rowFor({ provider: "provider-b", modelId: "model-x" }), options, status);
@@ -1068,6 +1073,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Entries that are not provider/id objects are not options; a name-less option is named by its id.
 		strictEqual(m.modelSelection(rowFor(null), [null, { provider: 1, id: "x" }, "x", { provider: "", id: "x" }], "ready").state, "empty");
 		deepStrictEqual(m.modelSelection(rowFor(null), [{ provider: "p", id: "q" }], "ready").groups, [{ provider: "p", options: [{ key: "p/q", provider: "p", id: "q", name: "q" }] }]);
+		for (const name of ["", undefined, 7]) {
+			const choice = m.modelSelection(rowFor({ provider: "p", modelId: "q" }), [{ provider: "p", id: "q", name }], "ready");
+			strictEqual(choice.current?.label, "q", "a selected model without a usable name displays its ID");
+			strictEqual(choice.groups[0]?.options[0]?.name, "q");
+		}
 	} },
 	{ name: "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused", run: ({ agents: m }) => {
 		deepStrictEqual(m.modelSelectValue(MODELS, "provider-b/model-x"), { value: { provider: "provider-b", modelId: "model-x" } });
@@ -1076,6 +1086,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.modelSelectValue(null, ""), { value: undefined });
 		for (const key of ["saved", "model-x", "provider-c/model-x", "provider-a/", "/model-x", "Provider-a/model-x", undefined, null, 0]) ok(m.modelSelectValue(MODELS, key as never).error, String(key));
 		ok(m.modelSelectValue(null, "provider-a/model-x").error);
+		ok(m.modelSelectValue(MODELS, { toString: () => "provider-a/model-x" }).error, "a key must match without coercion");
 		ok(m.modelSelectValue([{ provider: "provider-a", id: "model-x" }, 7, { provider: "provider-a" }], "provider-a/model-x").value);
 		// Two options with one key (a provider name carrying a slash) cannot be told apart, so neither is chosen.
 		ok(m.modelSelectValue([{ provider: "a/b", id: "c", name: "1" }, { provider: "a", id: "b/c", name: "2" }], "a/b/c").error);

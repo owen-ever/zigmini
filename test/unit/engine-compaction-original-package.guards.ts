@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 7,
+	revision: 8,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -50,7 +50,13 @@ const PINNED = {
 		"omo-5.1.79-compile-cache-env.patch": "1b0da7e3049c2a05cfa64ac064d27b29e2147f829335fb8ad0ddccc8d3459c22",
 		"omo-5.1.79-resume-release-barrier.patch": "80bc915115ad4a3131e51c8ddc860436419eeb10bbabca9a5451763f7be7ba15",
 		"omo-5.1.79-account-hold-recheck.patch": "03ff265b936a354535133818f418efc1d8cb8b4b5150d451180221ca1504d02a",
+		"omo-5.1.79-review-policy.patch": "60411f695e1f68c42754cf9cbb8efe058fdbddc0512f9ba2f7240c92e0a9cf84",
 	} as Record<string, string>,
+	// Revision 8 prepends these two file entries; its patch still runs last.
+	reviewFiles: [
+		"node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+		"node_modules/omo-ai/plugin/extensions/omo-task.js",
+	],
 	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js",
 		"core/engine-turn-hold.js"],
 };
@@ -139,14 +145,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(manifest.patches, [...Object.keys(PINNED.patches), ...NEW_PATCHES, ...LATER_PATCHES]);
 		// The chain stays reproducible: its patch bytes are the bound ones and replaying them from stock gives its entries.
 		for (const [patch, digest] of Object.entries({ ...PINNED.patches, ...PINNED.later })) strictEqual(sha(readFileSync(join(root, PATCH_DIR, patch))), digest, patch);
-		const chainFiles = manifest.files.length - NEW_FILES.length - LATER_FILES.length;
+		deepStrictEqual(manifest.files.slice(0, PINNED.reviewFiles.length).map((file) => file.path), PINNED.reviewFiles);
+		const priorFiles = manifest.files.slice(PINNED.reviewFiles.length);
+		const chainFiles = priorFiles.length - NEW_FILES.length - LATER_FILES.length;
 		const texts = new Map<string, string>();
 		const read = (path: string) => texts.get(path) ?? readFileSync(join(stock, "node_modules", path), "utf8");
 		const replay = (patches: readonly string[]) => {
 			for (const patch of patches) for (const [path, text] of applyPatch(readFileSync(join(root, PATCH_DIR, patch), "utf8"), read)) texts.set(path, text);
 		};
 		replay(Object.keys(PINNED.patches));
-		const chain = manifest.files.slice(0, chainFiles).map((file) => {
+		const chain = priorFiles.slice(0, chainFiles).map((file) => {
 			const text = texts.get(file.path.replace(/^node_modules\//, ""));
 			return { ...file, patchedSha256: text === undefined ? file.originalSha256 : sha(text) };
 		});
@@ -159,8 +167,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [core, payload] = NEW_PATCHES.map((patch) => targets(readFileSync(join(root, PATCH_DIR, patch), "utf8")).paths);
 		deepStrictEqual(core!.filter((path) => payload!.includes(path)), []);
 		strictEqual(listed.size, manifest.files.length);
-		deepStrictEqual(manifest.files.slice(chainFiles, chainFiles + NEW_FILES.length).map((file) => file.path), NEW_FILES);
-		deepStrictEqual(manifest.files.slice(chainFiles + NEW_FILES.length).map((file) => file.path), LATER_FILES);
+		deepStrictEqual(priorFiles.slice(chainFiles, chainFiles + NEW_FILES.length).map((file) => file.path), NEW_FILES);
+		deepStrictEqual(priorFiles.slice(chainFiles + NEW_FILES.length).map((file) => file.path), LATER_FILES);
 		// The later patches (settle-order, restart-contract) replay last; files they change are bound by the full replay below.
 		const laterTargets = new Set(LATER_PATCHES.flatMap((patch) => targets(readFileSync(join(root, PATCH_DIR, patch), "utf8")).paths));
 		replay(LATER_PATCHES);
