@@ -2235,6 +2235,7 @@
 | 447 | [게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기) | 미착수 | 미정 | 미배정 |
 | 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 후보 1 수정 완료·배포 대기, 후보 2 하지 않음, 후보 3 미착수 | 후보 1 다음 beta, 후보 3 미정 | 후보 1 작업 255bdded, 후보 3 미배정 |
 | 477 | [정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)](#477-정해-둔-시각에-정해-둔-지시를-실행하는-일반-예약-기능-크론잡처럼-도는-기능) | 미착수 | 미정 | 미배정 |
+| 500 | [README 내용 정리(너무 김)](#500-readme-내용-정리너무-김) | 미착수 | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -2998,6 +2999,99 @@
 
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 표의 파일:줄(origin/dev `db2c7d6a`), 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `@code-yeongyu/senpi` CHANGELOG와 번들, 버그 476 기록(작업 6f774e82, dev 머지 `04e85851`), 기록 작업 f02c4a2d.
+
+### 500. README 내용 정리(너무 김)
+
+- **요청(운영자 원문, 2026-11-30 KST):**
+  - "readme 쓸데없이 엄청 긴거 같나 내용 정리 한 번 필요할듯함. 작업 예정으로 기록해둬."
+  - 추가 지시: "버전별 변경사항 같은거 리드미에 쓰지마 지금 보면 1.1.0인가 그 버전이랑 몇개 내용 있던데 그런 쓰잘데기 없는걸 제외해. 어차피 체인지로그도 있는데 중복이기도 하고."
+- **요청 내용:** `README.md`와 `README.ko.md`가 불필요하게 깁니다. 내용을 정리합니다. 이번에는 README를 고치지 않고 기록만 합니다(작업 98e8cd13).
+- **결정(운영자 결정 2026-11-30):** README에는 버전별 변경 내용을 쓰지 않는다. 버전별 변경은 `CHANGELOG.md`(와 `docs/releases/`)에만 둔다. 이유: CHANGELOG와 중복.
+- **현재 상태(확인됨, origin/dev `41b896b8`, 2026-11-30 KST):**
+  - `README.md`는 453줄, 46,424바이트입니다. `README.ko.md`는 452줄, 50,873바이트입니다.
+  - 절별 크기입니다. 줄 범위는 `README.md` 기준이고, `README.ko.md`는 완료 답변 통계 절이 한 줄 짧아서, 그 다음 절(영어판 318번 줄)부터 한 줄씩 앞당겨집니다.
+
+    | 절 | 줄 범위 | 영어판 줄 / 바이트 | 한국어판 줄 / 바이트 |
+    | --- | --- | --- | --- |
+    | 제목과 소개 | 3-6 | 4 / 291 | 4 / 329 |
+    | Requirements (요구 사항) | 7-15 | 9 / 746 | 9 / 767 |
+    | Permission notice (권한 안내) | 16-23 | 8 / 1,319 | 8 / 1,496 |
+    | **Install (설치)** | 24-156 | **133 / 10,008 (21.6%)** | **133 / 10,966 (21.6%)** |
+    | External access (외부 접속) | 157-168 | 12 / 1,029 | 12 / 1,006 |
+    | Phone registration (폰 등록) | 169-187 | 19 / 2,323 | 19 / 2,236 |
+    | App signing fingerprint (앱 서명 지문) | 188-195 | 8 / 729 | 8 / 674 |
+    | User manual (사용자 매뉴얼) | 196-199 | 4 / 293 | 4 / 259 |
+    | Attaching files from the gateway Mac (파일 첨부) | 200-213 | 14 / 1,584 | 14 / 2,101 |
+    | **What's new in … (버전별 새 기능) 7개 절** | 214-306 | **93 / 11,163 (24.0%)** | **93 / 12,497 (24.6%)** |
+    | Completed-answer statistics (완료 답변 통계) | 307-317 | 11 / 656 | 10 / 725 |
+    | Voice (음성) | 318-321 | 4 / 768 | 4 / 710 |
+    | **Security check (보안검사)** | 322-335 | **14 / 4,703 (10.1%)** | **14 / 5,263 (10.3%)** |
+    | Update (업데이트) | 336-359 | 24 / 2,401 | 24 / 2,475 |
+    | Commands (명령) | 360-385 | 26 / 3,269 | 26 / 3,677 |
+    | Agent rules (에이전트 규칙) | 386-401 | 16 / 1,836 | 16 / 2,140 |
+    | Troubleshooting (문제 해결) | 402-419 | 18 / 500 | 18 / 542 |
+    | Known installation problems (알려진 설치 문제) | 420-431 | 12 / 1,792 | 12 / 1,975 |
+    | Uninstall (제거) | 432-448 | 17 / 426 | 17 / 436 |
+    | License (라이선스) | 449-453 | 6 / 526 | 6 / 540 |
+
+  - 가장 큰 세 부분은 버전별 새 기능(약 24%), 설치(약 22%), 보안검사(약 10%)입니다. 이 세 부분이 전체의 약 56%입니다.
+- **버전 번호를 붙인 변경 설명(확인됨, 위 결정의 대상):**
+  - 버전별 새 기능 절(영어판·한국어판 같은 줄):
+
+    | README 줄 | 내용 | `CHANGELOG.md`의 같은 버전 절 | `docs/releases/` |
+    | --- | --- | --- | --- |
+    | 214-248 "What's new in 1.1.0-beta.1" | 제목은 1.1.0-beta.1이지만, 216-242에 1.1.0-beta.1부터 1.4.1-beta까지 14개 릴리스 요약이 있고, 244-247에 기능 4줄이 있습니다. 2.0.0-beta는 없습니다. | 1.1.0-beta.1 `:305`, beta.2 `:293`, beta.3 `:276`, beta.4 `:257`, beta.5 `:248`, beta.6 `:206`, 1.1.1-beta `:187`, 1.1.2-beta `:172`, 1.1.3-beta `:159`, 1.2.0-beta `:147`, 1.2.1-beta `:125`, 1.3.0-beta `:100`, 1.4.0-beta `:70`, 1.4.1-beta `:61` | 모두 있음 |
+    | 249-256 "What's new in 1.0.0-beta.3" | 릴리스 요약과 3줄 | `:403` | 있음 |
+    | 257-263 "What's new in 1.0.0-beta.2" | 릴리스 요약과 2줄 | `:418` | 있음 |
+    | 264-274 "What's new in 1.0.0-beta.1" | 릴리스 요약과 6줄 | `:434` | 있음 |
+    | 275-284 "What's new in 0.9.0-beta.3" | 릴리스 요약과 5줄 | `:586` | 있음 |
+    | 285-293 "What's new in 0.9.0-beta.2" | 릴리스 요약과 4줄 | `:685` | 있음 |
+    | 294-306 "What's new in 0.9.0-beta.1" | 릴리스 요약, 4줄, 303 발행과 설치의 구분, 305 그때 남은 버그(80, 184, 205, 212) | `:737` | 있음 |
+
+  - 중복 대조: 위 릴리스 요약 줄에 나오는 버그·개선 번호와 엔진 빌드(예: `5.1.79-zgw.6`)는 모두 `CHANGELOG.md`의 같은 버전 절에 있습니다(줄마다 번호와 빌드 문자열을 대조함). 문장 전체를 한 글자씩 대조하지는 않았습니다.
+  - 본문 안의 버전 붙은 문장(영어판 줄 / 한국어판 줄):
+    - 22 / 22: 등록 에이전트의 도구 권한은 "엔진 `5.1.51-zgw.6`"이 필요하다는 문장. 지금 고정 엔진은 `5.1.79`입니다(`src/engine/compat.json`). 같은 변경은 `CHANGELOG.md:305`(1.1.0-beta.1 절)에 있습니다.
+    - 100 / 100: 설치 15번의 "0.9.0-beta.3에서는 5.1.48" 설명. 바로 아래 102번 명령은 `omo-ai@5.1.79`입니다.
+    - 350, 358 / 349, 357: 무중단 전환은 "0.8.0-beta.1 다음 버전부터"라는 조건. 같은 변경은 `CHANGELOG.md:1122`(0.8.0-beta.1 절)에 있습니다.
+    - 383 / 382: Claude CLI 로그인은 "엔진 5.1.79부터"라는 조건.
+  - 버전 번호는 없지만 변경 이력 번호를 붙인 본문: 330 / 329(개선 250, 389, 398, 버그 377, 개선 375).
+  - 변경 설명이 아닌 버전 값(결정 대상 아님): 10, 26-64(Bun `1.4.0` 이상 요구), 75(예시 출력 `0.9.0-beta.1`), 102(설치 명령 `omo-ai@5.1.79`), 123("이 문서를 쓸 때 엔진 5.1.79").
+  - 오래된 값(확인됨): 429 / 428의 알려진 설치 문제는 `bun add -g omo-ai@5.1.51`을 안내합니다. 설치 15번(102)은 `omo-ai@5.1.79`입니다. 22번 줄의 `5.1.51-zgw.6`, 100번 줄의 `5.1.48`도 지금 고정 버전과 다릅니다.
+- **다른 문서와 겹치는 절(확인됨: 같은 주제의 절이 있음. 문장까지 대조한 곳은 따로 적음):**
+
+  | README 절(영어판 줄) | 겹치는 문서와 절 |
+  | --- | --- |
+  | Install 1-14번, Bun 확인과 PATH(26-99) | `docs/second-mac-check.md` "4. Check Bun"(`:74`), "5. Install"(`:125`). 첫 단계의 분기 문장이 같습니다(대조함). |
+  | What's new 7개 절(214-306) | `CHANGELOG.md`, `docs/releases/*.md`(위 표) |
+  | Permission notice의 등록 에이전트 문단(22) | `docs/manual.md` "Tool permissions"(`:434`) |
+  | Phone registration(169-187) | `docs/manual.md` "4.2 Device registration"(`:531`), "4.6 Notifications"(`:566`) |
+  | Attaching files from the gateway Mac(200-213) | `docs/manual.md` "Files on this Mac"(`:156`), `docs/operator.md` "Mac file attachments"(`:412`) |
+  | Completed-answer statistics(307-317) | `docs/operator.md` "Completed-turn statistics"(`:427`) |
+  | Voice(318-321) | `docs/manual.md` "Voice settings"(`:373`), "2.9 Voice on the web"(`:377`), "4.8 Voice"(`:586`) |
+  | Security check(322-335) | `docs/security-check.md`(한국어판만 있음), `docs/manual.md` "Git security guard"(`:292`), `docs/operator.md:88` |
+  | Update(336-359) | `docs/operator.md` "Update procedure"(`:240`), `docs/manual.md` "5.3 How to update"(`:619`) |
+  | Commands(360-385) | `docs/manual.md` "6. CLI"(`:637`). 매뉴얼은 전체 목록을 README의 명령 절로 보냅니다(`:655`). |
+  | Agent rules(386-401) | `docs/manual.md` "2.12 Agent rules"(`:452`)에 "Replacing a common rule item" 문단이 같은 문장으로 있습니다(대조함). `docs/operator.md` "Agent rule files"(`:182`) |
+  | Troubleshooting, Known installation problems(402-431) | `docs/manual.md` "5.4 Common problems"(`:624`), 정리 줄은 `docs/operator.md` "Housekeeping"(`:457`) |
+
+  위 `docs/` 문서의 `.ko.md` 판도 같은 절을 가집니다.
+- **영향 범위:**
+  - `README.md`와 `README.ko.md`는 같은 커밋에서 함께 고칩니다(`AGENTS.md`의 문서 언어 규칙).
+  - npm 패키지 페이지(확인됨, 2026-11-30 KST `https://registry.npmjs.org/zigmini` 조회): `readmeFilename`은 `README.md`이고 readme는 45,777자입니다. `latest` 태그는 `1.4.1-beta`입니다. 그래서 npm 페이지에는 `README.md` 전체가 보입니다. 패키지 `files`에는 `README.md`와 `README.ko.md`가 둘 다 들어갑니다(`package.json`). README를 고치면 그 다음 발행부터 npm 페이지가 바뀝니다(추정: npm은 발행한 판의 README를 보여 줌). `README.ko.md`가 npm 페이지에서 따로 보이는지는 모릅니다.
+  - README 절로 가는 링크와 참조: `docs/operator.md:78`, `docs/operator.ko.md:76`, `docs/design-v0.md:133`(설치 절 링크), `docs/manual.md:102`, `:628`, `:655`와 `docs/manual.ko.md`의 같은 줄(명령 절, 설치 절 참조).
+  - README를 읽는 시험: `test/unit/doc-links.test.ts:69-74`(README 상대 링크와 절 링크 확인), `:94-106`(README의 모든 `zigmini <명령>`이 `zigmini --help`에 있는지 확인), `test/unit/fresh-install-check.guards.ts:202-204`(설치 5번의 `printf` 줄이 그대로 있는지 확인). README를 고치면 이 시험이 같이 걸립니다.
+- **정리 후보(미결정, 위 결정 말고는 정하지 않음):**
+
+  | 후보 | 내용 | 주의 |
+  | --- | --- | --- |
+  | 1 | 위 결정대로 버전별 새 기능 7개 절(214-306)을 뺍니다. 본문의 버전 붙은 문장(22, 100, 350, 358, 383)과 변경 이력 번호(330)를 지금 동작 설명으로 바꿉니다. | 결정은 확정입니다. 본문 문장을 어떻게 바꿀지는 미정입니다. |
+  | 2 | 설치 절의 Bun 설치·PATH 분기(1-14번)를 줄이거나 한 문서로 모읍니다. | `docs/second-mac-check.md`와 같은 내용입니다. 시험 `fresh-install-check.guards.ts:202-204`가 5번 `printf` 줄을 봅니다. |
+  | 3 | 보안검사 절을 요약과 링크로 줄입니다. | 자세한 문서 `docs/security-check.md`는 한국어판만 있습니다. |
+  | 4 | 명령, 업데이트, 에이전트 규칙, 파일 첨부, 완료 답변 통계, 음성 절을 짧게 하고 매뉴얼이나 운영 문서로 보냅니다. | 지금 매뉴얼은 명령 목록과 설치 명령을 README로 보냅니다. 한 곳을 기준 문서로 정해야 합니다. |
+  | 5 | 오래된 버전 값(22, 100, 429)을 고칩니다. | 후보 1과 같이 고칠 수 있습니다. |
+
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** origin/dev `41b896b8`의 `README.md`, `README.ko.md`, `CHANGELOG.md`, `docs/manual.md`, `docs/operator.md`, `docs/second-mac-check.md`, `src/engine/compat.json`, `package.json`, 위 시험 파일:줄, npm 레지스트리 조회(2026-11-30 KST), 기록 작업 98e8cd13.
 
 ## 운영 메모 (제품 버그 아님)
 

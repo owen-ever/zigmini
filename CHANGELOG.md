@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded improvement 500 in `docs/patch-notes-next.md`; no code or README changed. `README.md` (453 lines) and `README.ko.md` (452 lines) are too long. The operator decided that the READMEs no longer carry per-version change notes, because `CHANGELOG.md` and `docs/releases/` already hold them; the seven "What's new" sections are about 24% of each README. The note lists every versioned line, the sections that repeat `docs/manual.md`, `docs/operator.md` and `docs/second-mac-check.md`, the tests that read the README, and cleanup candidates. Nothing changes for users until a later README edit.
 - Docs: recorded bug 499 in `docs/patch-notes-next.md` with high priority (set by the operator); no code changed. A `git commit` or `git push` that runs in a separate-process sub-task (`execution_mode: process`) skips the Git security check: the engine starts its shared RPC host with an allowlisted environment (`daemonEnvironment`), which drops the guard's hook config and `ZGW_GIT_GUARD_*` entries, and the guard extension only runs in main and work sessions. Why record it: on another Mac such a sub-task made six commits with 28 findings and the guard left no pass or denial record.
 
 ## 2.0.0-beta - 2026-11-30
