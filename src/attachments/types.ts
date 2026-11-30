@@ -98,7 +98,7 @@ export interface AttachmentCurrent {
 	readonly convEpoch: number;
 	readonly recipient: AttachmentRecipient;
 	readonly ownerActive: boolean;
-	/** Omitted in standalone mode; supplied by the real 294 ledger in combined mode. */
+	/** An agent recipient's 294 access view (src/agent/tool-permissions.ts access); omitted for main, which has no 294 authority. */
 	readonly authority?: { readonly epoch: number; readonly accessState: "open" | "blocked"; readonly policyRevision: number };
 }
 /** Trusted internal adapters, never model/client DTOs. All calls are synchronous on the writer connection.

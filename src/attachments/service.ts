@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { VerifiedManagedCall } from "../agent/managed-call.ts";
+import { access as agentToolAccess } from "../agent/tool-permissions.ts";
 import type { AttachmentCleanupDeps } from "../housekeeping/collectors/attachment-cleanup.ts";
 import { moveToTrash, type Trash } from "../housekeeping/trash.ts";
 import { PROTOCOL_VERSION, type MessageReference } from "../protocol.ts";
@@ -14,8 +15,8 @@ import { NativeDocumentError, readNativeDocument, type NativeDocumentBuild, type
 import type { ManagedBindings } from "./managed-binding.ts";
 import { DocumentPreparationError, prepareText, readPreparedText, type PreparedText } from "./prepare.ts";
 import {
-	AttachmentStoreError, type AttachmentAccepted, type AttachmentAdmission, type AttachmentCAS, type AttachmentEncoding, type AttachmentFormat, type AttachmentGate,
-	type AttachmentJob, type AttachmentManifest, type AttachmentMetadata, type AttachmentPreparation, type AttachmentRecipient, type AttachmentScope,
+	AttachmentStoreError, type AttachmentAccepted, type AttachmentAdmission, type AttachmentCAS, type AttachmentCurrent, type AttachmentEncoding, type AttachmentFormat, type AttachmentGate,
+	type AttachmentJob, type AttachmentManifest, type AttachmentMetadata, type AttachmentPreparation, type AttachmentScope,
 	type SelectedAttachmentExport,
 } from "./types.ts";
 
@@ -109,12 +110,19 @@ export class AttachmentService {
 	}
 	get bindings(): ManagedBindings { return this.o.bindings; }
 
-	/** Standalone lifecycle adapter: deleting an agent advances its epoch, so a restored agent never matches an older scope. */
-	private current(tx: Database, scope: AttachmentScope) {
+	/**
+	 * Lifecycle and authority adapter: deleting an agent advances its epoch, so a restored agent never matches an older scope.
+	 * An agent recipient also carries its 294 access state and authority epoch, read in this same transaction, so a revoke-all
+	 * or a later reopen decides every admission and release (main has no 294 authority).
+	 */
+	private current(tx: Database, scope: AttachmentScope): AttachmentCurrent {
 		const row = tx.query<{ agent_id: string | null; hidden: number }, [string]>("SELECT agent_id,hidden FROM conversations WHERE id=?").get(scope.convId);
 		if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError("attachment_scope_mismatch");
-		const recipient: AttachmentRecipient = row.agent_id ? { kind: "agent", id: row.agent_id, epoch: this.o.store.attachments.recipientEpoch(row.agent_id) } : { kind: "main", id: "main", epoch: 1 };
-		return { convEpoch: 1, recipient, ownerActive: this.ownerActive(scope.ownerPrincipal) };
+		const ownerActive = this.ownerActive(scope.ownerPrincipal);
+		if (!row.agent_id) return { convEpoch: 1, recipient: { kind: "main", id: "main", epoch: 1 }, ownerActive };
+		const view = agentToolAccess(tx, row.agent_id);
+		return { convEpoch: 1, recipient: { kind: "agent", id: row.agent_id, epoch: this.o.store.attachments.recipientEpoch(row.agent_id) }, ownerActive,
+			authority: { epoch: view.authorityEpoch, accessState: view.accessState, policyRevision: view.policyRevision } };
 	}
 	ownerActive(principal: string): boolean {
 		if (principal.startsWith("web:")) return true;
