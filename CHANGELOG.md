@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 499 in `docs/patch-notes-next.md` with high priority (set by the operator); no code changed. A `git commit` or `git push` that runs in a separate-process sub-task (`execution_mode: process`) skips the Git security check: the engine starts its shared RPC host with an allowlisted environment (`daemonEnvironment`), which drops the guard's hook config and `ZGW_GIT_GUARD_*` entries, and the guard extension only runs in main and work sessions. Why record it: on another Mac such a sub-task made six commits with 28 findings and the guard left no pass or denial record.
+
 ## 2.0.0-beta - 2026-11-30
 
 Regular release, Android versionCode 47, engine `5.1.79-zgw.8`. This is a major version because it removes two ways to read a work's model history that the 1.4.0-beta release notes documented. MAJOR: improvement 478 removes a public query contract; operator decision (2026-11-28 confirmation card). See the [release notes](docs/releases/2.0.0-beta.md) or the [Korean release notes](docs/releases/2.0.0-beta.ko.md).
