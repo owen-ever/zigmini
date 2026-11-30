@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 2.0.0-beta - 2026-11-30
+
+Regular release, Android versionCode 47, engine `5.1.79-zgw.8`. This is a major version because it removes two ways to read a work's model history that the 1.4.0-beta release notes documented (the operator chose the major version on 2026-11-30). See the [release notes](docs/releases/2.0.0-beta.md) or the [Korean release notes](docs/releases/2.0.0-beta.ko.md).
+
+**Compatibility:** Stop calling `GET /api/work-status/models` and stop reading `models` from `zgw_work_get`. For a snapshot, use the work status item's `model` (the first model assigned to this work), `currentModel` (when different), and `childModels` (running sub-tasks). These fields do not provide a timeline. Stored model records are not deleted. An older Android app cannot load the history from this gateway.
+
+**Known issues:** Android hardware keyboard left/right movement (463) and the race between contract test runs sharing an engine cache (479) remain open. Scheduled runs (477) are a proposal, not a feature in this release. Some older mutation guard entries (276, 331, 340, 352, 374, 390, 395, 403, 409, 414, 415, 462) stay in the patch notes: this release strengthens the guards for the cases found on 2026-11-30, but their first recorded seeds were not rechecked.
+
 - Heavy command slots (bug 461, also 416, 486, 487, 490, 496): a mutation run now runs alone. It takes both total slots, and while it waits no new heavy command starts, so a stream of test runs cannot keep it out. Heavy commands it starts itself (an Android build in a guard) run inside its slot. Why: another work's test run on the same Mac overlapped the mutation run and pushed the unmutated control past a tenth of the mutant limit (`mutation_control_slow`); reproduced with one seed, 3 of 12 runs failed only under that overlap. Limits, seeds, samples and exclusions are unchanged. Other works now wait while a full mutation run (about 45 minutes) holds the slots.
 - Engine tests (461, 483, 484): reuse compiled fixture source, load only the patched methods exercised by the thinking-level test, and give each advisor scenario a separate copy of one prepared Git fixture. The original control time limits, mutation counts, and real-session contract tests stay in place. No change to the shipped engine.
 - Tests (390, 496, 498): cover an unavailable tool catalog and mixed empty and nonempty redaction terms. Migration tests open separate copies of an initialized database instead of rebuilding its schema for each case. No changes to permissions or scan rules.
