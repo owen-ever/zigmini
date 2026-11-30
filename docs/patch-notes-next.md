@@ -3153,6 +3153,52 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(origin/dev `56efc0c4`), 엔진 `5.1.79-zgw.8`의 `ulw-plan` 스킬 파일, 위 웹 주소(2026-11-30 KST 조회), 기록 작업 5f9ed4c4.
 
+### 502. 설정에 다크/라이트 모드 선택 추가
+
+- **요청(운영자 원문, 2026-11-30 KST):** "그리고 게이트웨이 다크/라이트 모드 기능 설정에 추가해줘 ㅠㅜ 나 라이트가 좋아. 이것도 작업 예정에 기록만"
+- **요청 내용:** 게이트웨이 설정에서 화면 모드(다크/라이트)를 고르게 합니다. 이번에는 코드를 고치지 않고 기록만 합니다(작업 2201dc69).
+- **선택 이유와 기본값:** 운영자는 이 설치에서 라이트 모드를 쓰려고 합니다. 이것은 이 설치의 선택 이유일 뿐입니다. 게이트웨이는 다른 사람도 설치하는 공개 패키지이므로 패키지 기본값은 아래 결정 필요 사항 1에서 정합니다.
+- **현재 상태(origin/dev `5f146d93`, 2026-11-30 KST):**
+  - 웹 화면(확인됨, 코드): 다크 색 하나로 고정입니다.
+    - `web/style.css:1-16`의 `:root`에 색 변수(`--bg-side`, `--bg-chat`, `--bg-input`, `--bg-hover`, `--bg-card`, `--text`, `--muted`, `--accent`, `--ok`, `--warn`, `--danger`, `--border` 등)가 한 벌만 있습니다. 값은 모두 어두운 바탕용입니다.
+    - `web/` 안에서 `prefers-color-scheme`, `color-scheme`, `data-theme`, `theme`를 찾으면 결과가 없습니다(파일 114개 검색). 그래서 브라우저·기기의 라이트 설정을 따르지 않습니다. `web/index.html`에 `theme-color` 메타도 없습니다.
+    - 색 변수 구조는 있지만 전부는 아닙니다. `web/style.css`(1,100줄)는 `var(--…)`를 307번 쓰지만, `:root` 밖에도 색 값을 직접 쓴 줄이 197개 있습니다(예: `web/style.css:23` `#4e5058`, `:56` `#404249`·`#fff`, `:60` `#232428`, `:63` `rgb(0 0 0 / 0.45)`). 라이트 판을 만들려면 이 값들도 변수로 옮겨야 합니다(추정, 줄마다 확인하지 않음).
+    - 스크립트에도 색 값이 있습니다: `web/workstatus.js:260`(`HUES`, 작업 상태 그림의 색). 작업 상태 그림(`web/workstatus.js`, `web/workstatus-gl.js`)이 라이트 바탕에서 잘 보이는지는 모름입니다.
+    - 디자인 문서도 다크 하나라고 적습니다: `web/DESIGN.md:214` "the UI ships one dark palette; light is the media emulation". 지금 화면 QA의 라이트 캡처는 브라우저 흉내일 뿐이고 같은 다크 색으로 나옵니다.
+  - Android 앱(확인됨, 코드): 다크 색 하나로 고정입니다.
+    - `android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt:21-37`의 `object Zig`가 색을 고정 값으로 둡니다(예: `bg` `0xFF313338`, `text` `0xFFDBDEE1`). 웹 색과 같은 값입니다.
+    - `Theme.kt:55-72`의 `ZigTheme`은 늘 `darkColorScheme(...)`을 씁니다. `isSystemInDarkTheme`, `uiMode` 확인은 앱 코드에 없습니다. 그래서 폰의 라이트 설정을 따르지 않습니다.
+    - 창 테마는 `android/app/src/main/AndroidManifest.xml:20`의 `@android:style/Theme.Material.NoActionBar`(Light가 아닌 어두운 Material 테마)입니다.
+    - 화면 코드가 `Zig.bg`·`Zig.text`·`Zig.card` 같은 색을 직접 부르는 파일이 11개이고, `Theme.kt` 밖에 `Color(0x…)`·`Color.White`·`Color.Black`을 쓴 줄이 20개 있습니다(검색 결과). 그래서 `object Zig`를 모드에 따라 바뀌는 값으로 바꿔야 합니다(추정).
+  - 설정 화면과 저장 방식(확인됨, 코드): 가장 가까운 본보기는 화면 언어 설정입니다.
+    - 서버: `src/ui-language.ts:5-33`이 설치 홈의 `language` 파일에 언어를 저장하고, `GET`/`PUT /api/settings/language`와 `ui-language.updated` 알림으로 웹과 앱에 알립니다.
+    - 웹: 설정 창의 언어 절이 `web/index.html:148-154`에 있고, 설명은 "Applies to the web UI and the app of this gateway"(`:153`)입니다. `web/boot.js:9-18`은 첫 화면 전에 설정을 읽습니다. 화면 모드도 첫 화면 전에 정해야 깜빡임(다크로 그렸다가 라이트로 바뀜)이 없습니다(추정).
+    - Android: 설정 화면의 언어 선택은 `ui/SecuritySettings.kt:225`(`LanguageChoice`)이고, 저장은 `ui/Screens.kt:284-285`(`setUiLanguage`, `PUT /api/settings/language`)입니다. 앱은 게이트웨이마다 값을 따로 캐시합니다(`GatewayStore.kt:37`, `:78` `KEY_UI_LANGUAGE`, `AppModel.kt:493`).
+    - 기기별 저장의 본보기도 있습니다. 웹은 닉네임·에이전트 이름을 첫 그림용으로 `localStorage`에 캐시합니다(`web/app.js:189-194`). 앱은 기기 안 `SharedPreferences`를 씁니다(`MainActivity.kt:45`, `GatewayStore.kt:20`).
+- **가까운 기존 항목:** 같은 내용(테마, 다크/라이트, 색 모드)의 기존 항목은 없습니다(origin/dev와 진행 중인 모든 브랜치의 노트 검색). 개선 36(Android 지그 파티클 선명도)은 색 모드와 관계가 없습니다.
+- **영향 범위:**
+  - 웹: `web/style.css`의 색 변수와 직접 쓴 색, `web/workstatus.js`·`web/workstatus-gl.js` 그림 색, 설정 창(`web/index.html`), 사전(`web/i18n/`), `web/DESIGN.md`.
+  - Android: `ui/Theme.kt`의 `Zig`·`ZigTheme`, 색을 직접 쓰는 화면 파일, 설정 화면(`ui/SecuritySettings.kt`), 창 테마(`AndroidManifest.xml`), 상태 표시줄·탐색 막대 색.
+  - 설정: 같은 설정을 함께 쓰면 서버 설정 API(언어 설정과 같은 모양)와 설치 홈 파일이 늘어납니다. 사용자 문서(`docs/manual.md`, 한국어판 `docs/manual.ko.md`)의 설정 설명도 바뀝니다.
+  - 시험: 화면 QA(다크·라이트 두 모드 캡처)와 색 대비 확인이 늘어납니다.
+- **구현 방향 후보(미결정):**
+
+  | 후보 | 내용 | 주의 |
+  | --- | --- | --- |
+  | A | 언어 설정처럼 게이트웨이 하나에 한 값을 둡니다(`/api/settings/…`, 알림 이벤트). 웹과 앱이 같은 값을 씁니다. | 한 기기에서 바꾸면 다른 기기도 바뀝니다. |
+  | B | 기기마다 따로 둡니다. 웹은 브라우저 `localStorage`, 앱은 `SharedPreferences`에 저장합니다. | 서버 API는 필요 없습니다. 기기마다 따로 골라야 합니다. |
+  | C | A로 기본값을 두고, 기기에서 덮어쓸 수 있게 합니다. | 설정이 두 단계라 화면 설명이 더 필요합니다. |
+  | D | 선택지에 "기기 설정 따르기"를 넣습니다. 웹은 `prefers-color-scheme`, 앱은 `isSystemInDarkTheme`을 따릅니다. | A~C와 함께 쓸 수 있습니다. |
+
+- **결정 필요 사항(main 결정 후보):**
+  1. 패키지 기본값: 다크(지금과 같음), 라이트, 기기 설정 따르기 중 무엇인지.
+  2. 저장 범위: 웹과 앱이 같은 설정을 함께 쓸지(후보 A), 기기마다 따로 둘지(후보 B), 둘 다 할지(후보 C).
+  3. 선택지: 다크·라이트 두 가지인지, "기기 설정 따르기"까지 세 가지인지.
+  4. 라이트 색: 새로 정할지, 기존 다크 색의 강조색(`--accent` `#5865f2`)과 상태 색(`--ok`·`--warn`·`--danger`)을 라이트에서도 그대로 쓸지.
+  5. 작업 상태 그림과 채팅 도식처럼 그림으로 그리는 부분도 라이트 색을 따로 둘지.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(origin/dev `5f146d93`), 기록 작업 2201dc69.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
