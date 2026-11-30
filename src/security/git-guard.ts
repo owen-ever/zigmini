@@ -40,11 +40,12 @@ export function scanCommand(packageRoot: string, repo: string, scope: readonly s
 function scanError(stdout: string): string | null {
 	for (const line of stdout.split("\n")) {
 		if (!line.startsWith("{")) continue;
-		let row: unknown;
+		// A valid JSON value beginning with "{" is an object. Its fields are still untrusted.
+		let row: { type?: unknown; error?: unknown };
 		try { row = JSON.parse(line); }
 		catch { continue; }
-		if (typeof row !== "object" || row === null || (row as Record<string, unknown>).type !== "summary") continue;
-		const error = (row as Record<string, unknown>).error;
+		if (row.type !== "summary") continue;
+		const error = row.error;
 		return typeof error === "string" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;
 	}
 	return null;

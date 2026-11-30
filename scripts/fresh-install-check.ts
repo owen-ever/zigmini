@@ -22,7 +22,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
-import { agentLabel, plistPath } from "../src/cli/launchd.ts";
+import { agentLabel, parseConfigEnv, plistPath } from "../src/cli/launchd.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { DEFAULT_LAUNCHD_PREFIX } from "../src/runtime/paths.ts";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
@@ -1141,6 +1141,10 @@ async function answeredUpdate(state: RunState, version: string): Promise<Output 
 async function gateUpdateStep(state: RunState): Promise<string> {
 	const candidate = state.gate!.candidate;
 	await useUpdateSource(state, candidate.file);
+	// Baseline setup with --access lan writes the isolated app port to config.env.
+	const appPort = () => parseConfigEnv(readFileSync(join(state.l.zigminiHome, "config.env"), "utf8")).ZGW_LAN_PORT;
+	const before = appPort();
+	if (before !== String(state.l.ports.app)) fail("기준 설치가 격리 설정 ZGW_LAN_PORT를 기록하지 않았습니다");
 	const out = await answeredUpdate(state, candidate.version);
 	await waitHealth(state, () => true, 2 * MINUTE);
 	const result = ((await http(web(state, "/api/update/state")).catch(() => null))?.body as { result?: { ok?: unknown; rolledBack?: unknown; to?: unknown; message?: unknown } | null } | null)?.result ?? null;
@@ -1149,7 +1153,9 @@ async function gateUpdateStep(state: RunState): Promise<string> {
 	if (result?.ok !== true || result.rolledBack !== false || result.to !== candidate.version) fail(`업데이트 결과가 성공이 아닙니다: ${seen}`);
 	const wrongBun = plistBunProblems(state);
 	if (wrongBun.length > 0) fail(`업데이트 뒤 plist의 프로그램이 서비스 Bun이 아닙니다: ${wrongBun.join("; ")}`);
-	return `${state.gate!.baseline?.version} → ${candidate.version}, ${seen}, ${await readyVersionStep(state, candidate.version)}`;
+	const ready = await readyVersionStep(state, candidate.version);
+	if (appPort() !== before) fail("업데이트 뒤 격리 설정 ZGW_LAN_PORT가 바뀌었습니다");
+	return `${state.gate!.baseline?.version} → ${candidate.version}, ${seen}, ${ready}, ZGW_LAN_PORT 보존`;
 }
 
 async function runGateScenario(gate: GateScenario, id: string, outFile: string): Promise<{ readonly ok: boolean; readonly failed: readonly string[] }> {

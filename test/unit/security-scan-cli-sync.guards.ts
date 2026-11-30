@@ -117,6 +117,15 @@ export const SYNC_GUARDS: readonly Guard<Modules>[] = [
 			(error: unknown) => { ok(error instanceof scan.ScanError); strictEqual(error.code, "hash_sync_scripts_invalid"); });
 		strictEqual(readFileSync(file, "utf8"), bytes);
 	} ) },
+	{ name: "a prepared hash file refuses a directory destination without consuming the prepared bytes", run: ({ scan }) => withAllowRepo(async ({ dir }) => {
+		const prepared = join(dir, "prepared"), destination = join(dir, "destination");
+		writeFileSync(prepared, "fixture");
+		mkdirSync(destination);
+		throws(() => scan.replacePreparedHashFile(prepared, destination),
+			(error: unknown) => error instanceof scan.ScanError && error.code === "hash_sync_file_invalid");
+		strictEqual(readFileSync(prepared, "utf8"), "fixture");
+		deepStrictEqual(readdirSync(destination), []);
+	}) },
 	{ name: "sync-rejects-invalid-and-linked-existing-hash-files-without-overwrite", run: ({ scan }) => withAllowRepo(async ({ dir, repo }) => {
 		// Given: malformed existing hash files, then a symlink at the destination.
 		const scripts = join(repo, "scripts"), file = join(scripts, "private-strings.hashes.json");

@@ -96,6 +96,7 @@ export const REPORT_GUARDS: readonly Guard<Modules>[] = [
 		const redaction = { home: HOME, set: { terms: [TERM, `${TERM}-suffix`, value], hashes: new Set<string>() } };
 		strictEqual(scan.redactScanLocation(`${TERM}-suffix/${value}/visible.ts`, redaction), "<redacted>/<redacted>/visible.ts");
 		strictEqual(scan.redactScanLocation("visible.ts", { home: HOME, set: { terms: [], hashes: new Set() } }), "visible.ts");
+		strictEqual(scan.redactScanLocation(`src/${TERM}/visible.ts`, { home: HOME, set: { terms: ["", TERM], hashes: new Set() } }), "src/<redacted>/visible.ts");
 	} },
 	{ name: "findings-without-a-redaction-snapshot-fail-closed", run: ({ scan }) => {
 		const { redaction: _snapshot, ...result } = reportResult();

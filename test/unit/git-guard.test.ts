@@ -298,9 +298,8 @@ test("main is refused at once; its card answer arrives later as a follow-up mess
 
 test("a refusal by the session hook (push, eval scripts) becomes the same card through the tool result", async () => {
 	const ext = extension("work", "Fix and try again", "/s/w5.jsonl");
-	const at = Date.now();
 	await ext.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t5", input: { command: "git push" } }, ext.ctx(temp));
-	new guard.GuardState(state).recordDenial({ key: "push-key", mode: "push", repoName: "r", outcome: { kind: "found", total: 1, byRule: { "private-term": 1 }, locations: [] }, at, sessionFile: "/s/w5.jsonl" });
+	new guard.GuardState(state).recordDenial({ key: "push-key", mode: "push", repoName: "r", outcome: { kind: "found", total: 1, byRule: { "private-term": 1 }, locations: [] }, at: Date.now(), sessionFile: "/s/w5.jsonl" });
 	const result = await ext.handlers.get("tool_result")!({ toolName: "bash", toolCallId: "t5", content: [{ type: "text", text: "error: failed to push" }] }, ext.ctx(temp)) as { content: { text: string }[] };
 	expect(ext.asked[0]?.split("\n")[0]).toBe("Git security check: push refused");
 	expect(result.content[1]?.text).toContain("GIT_GUARD_BLOCKED push");

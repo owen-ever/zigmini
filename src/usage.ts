@@ -121,13 +121,13 @@ function epoch(value: unknown): number | null {
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** ChatGPT wants the account id that sits inside its access token (a JWT). */
-function jwtAccountId(token: string): string | null {
+/** Prefer the account ID in a JWT; a missing claim or non-JWT uses the configured ID. */
+function jwtAccountId(token: string, fallback: string | null): string | null {
 	try {
 		const claims = record(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")));
-		return text(record(claims?.["https://api.openai.com/auth"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id);
+		return text(record(claims?.["https://api.openai.com/auth"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;
 	} catch {
-		return null;
+		return fallback;
 	}
 }
 
@@ -330,7 +330,7 @@ function windowsOf(kind: UsageKind, payload: unknown, now: number): UsageWindow[
 function headersFor(account: Account, kind: UsageKind, access: string): Record<string, string> {
 	const headers: Record<string, string> = { Authorization: `Bearer ${access}`, "User-Agent": "zigmini-gateway" };
 	if (kind === "claude") headers["anthropic-beta"] = "oauth-2025-04-20";
-	const accountId = kind === "codex" ? jwtAccountId(access) ?? account.accountId : null;
+	const accountId = kind === "codex" ? jwtAccountId(access, account.accountId) : null;
 	if (accountId) headers["ChatGPT-Account-Id"] = accountId;
 	return headers;
 }

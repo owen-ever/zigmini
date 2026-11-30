@@ -390,6 +390,11 @@ export interface GitObjectCache {
 	readonly onStats?: (stats: ScanCacheStats) => void;
 }
 
+function openObjectCache(cache: GitObjectCache, set: PrivateSet) {
+	const fingerprint = scanFingerprint(set, cache.context);
+	return { cache, fingerprint, ...loadCleanRecord(cache.file, fingerprint) };
+}
+
 /** Findings in the in-scope ref names and every blob, commit and annotated tag reachable from HEAD or an in-scope ref. A commit
  * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it.
  * With a cache, an object the record holds as clean under the same inputs is not read again (improvement 472). */
@@ -418,8 +423,7 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 	}
 	const labelOf = (id: string, type: string) => type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
 	const fileOf = (id: string, type: string) => names.get(id) || labelOf(id, type);
-	const fingerprint = cache === undefined ? null : scanFingerprint(set, cache.context);
-	const record = cache === undefined || fingerprint === null ? null : loadCleanRecord(cache.file, fingerprint);
+	const record = cache === undefined ? null : openObjectCache(cache, set);
 	const entries = record?.keys.size ?? 0;
 	// A tree holds names and IDs only; the objects it names are checked themselves.
 	const checked = ids.filter((id) => types.get(id) !== "tree");
@@ -446,10 +450,10 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 			findings.push(...found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
 		}
 	}
-	if (cache !== undefined && record !== null && fingerprint !== null) {
-		const error = added === 0 && record.state === "loaded" ? null : saveCleanRecord(cache.file, fingerprint, record.keys);
+	if (record !== null) {
+		const error = added === 0 && record.state === "loaded" ? null : saveCleanRecord(record.cache.file, record.fingerprint, record.keys);
 		const bytes = (list: readonly string[]) => list.reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
-		cache.onStats?.({ state: record.state, entries, hits: checked.length - pending.length, skippedBytes: bytes(checked) - bytes(pending),
+		record.cache.onStats?.({ state: record.state, entries, hits: checked.length - pending.length, skippedBytes: bytes(checked) - bytes(pending),
 			read: pending.length, readBytes: bytes(pending), added, saved: error === null, error });
 	}
 	return findings;

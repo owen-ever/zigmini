@@ -10,7 +10,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function scanBaselinePaths", "export function resolveScanBaseline",
 	"export async function scanRepository",
 	"export function redactScanLocation", "export function renderScanReport", "export function reportScan",
-	"export function hashSyncExclusion", "export async function syncHashes",
+	"export function hashSyncExclusion", "export function replacePreparedHashFile", "export async function syncHashes",
 ].map((anchor): MutationRegion => ({ file: "src/cli/scan.ts", anchor })).concat([
 	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
 	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
@@ -74,6 +74,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(options(scan), { repo: "/fixture", scope: "all", json: false, quiet: false,
 			syncHashes: false, prune: false, help: false, devRef: undefined, gitDir: undefined,
 			baseline: undefined, out: undefined, exceptions: undefined });
+		strictEqual(options(scan, ["--progress"]).progress, true);
 	} },
 	{ name: "guard-scopes-refuse-history-options", run: ({ scan }) => {
 		// staged and range check the files a commit or push adds; dev refs, object exceptions and hash sync belong to history scans.

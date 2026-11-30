@@ -11,10 +11,8 @@ import { MUTATION_REGIONS } from "../unit/tour-web.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/tour-web.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {
-	"web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;":
-		"U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way",
-};
+// Empty on purpose: the Hangul particle check moved to web/i18n.js (bug 334 work), outside the regions mutated here.
+const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
 
 async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
