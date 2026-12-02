@@ -62,7 +62,8 @@ running ──활동 없음 10분──▶ unresponsive ──20분 더──▶
 | 실행 여부 | `agent_start`(실행), `agent_settled`·`session_closed`(정지), 재조정 `get_state.isStreaming` | 실행 중/정지 구분 |
 | 마지막 활동 시각 | 작업 세션의 모든 이벤트(`message_update`, `tool_execution_*`, `compaction_*`, `auto_retry_*`, `extension_event` 등) | 응답 없음 판정 |
 | 열린 도구 호출 | `tool_execution_start` / `tool_execution_end` | 긴 도구 실행 오탐 방지 |
-| 오류 | 어시스턴트 `message_end`의 `stopReason: "error"`·`errorMessage`(`stopReason: "aborted"`는 `errorMessage`가 있어도 제외. 사용자 중단·OMO 출력 규칙의 재시도·브리지 재시작으로 끊긴 응답이며, 뒤이어 실제로 멈추면 보고 요청 규칙이 판정한다. 버그 23), 실패한 `compaction_end`(hub와 같은 조건), `auto_retry_end`의 `success: false` | 고장 판정 |
+| 오류 | 어시스턴트 `message_end`의 `stopReason: "error"`·`errorMessage`(`stopReason: "aborted"`는 `errorMessage`가 있어도 제외. 사용자 중단·OMO 출력 규칙의 재시도·브리지 재시작으로 끊긴 응답이며, 뒤이어 실제로 멈추면 보고 요청 규칙이 판정한다. 버그 23), `auto_retry_end`의 `success: false` | 고장 판정 |
+| 압축 실패 횟수 | 실패한 차단형 `compaction_end`(hub와 같은 조건)를 마지막으로 적용된 압축(차단형이든 아니든) 뒤부터 연속으로 셈다. 새 실행이나 정상 응답은 횟수를 지우지 않는다. 작업 관찰 기록(`compaction_state`)으로 재시작 뒤에도 다시 센다(버그 383) | 경고·고장 판정 |
 | 하위 작업 | senpi-task 확장의 RPC 확장 이벤트 `extension_event` `omo.task.updated` | 하위 작업 대기, 보고 요청 보류 |
 | 보고·명령 | `work_updates`, `work_commands` | 보고 여부, 취소, 명령 수신 실패 |
 | 미해결 결정 | `decisions`(pending·submitted·needs_review), 작업 상태 `waiting_input` | 입력 대기 |
@@ -109,6 +110,7 @@ OMO 5.1.10-zgw의 senpi-task 확장(`omo-ai/plugin/extensions/omo-task.js`)은 �
 2. 정지한 작업의 마지막 오류가 마지막 명령 뒤에 났고, 그 뒤에 보고가 없다(오류로 끝난 턴).
 3. 상태 보고 요청이 수신된 뒤, 보고 없이 정지 상태가 `reportResponseMs`(기본 10분) 이상 이어졌다.
 4. 마지막 명령의 수신이 `unknown`(ack_timeout, prompt_receipt_unknown 등)이고 정지 상태가 `reportResponseMs` 이상 이어졌다.
+5. 정지한 작업의 압축 실패 횟수가 2 이상이고(main의 새 세션 교체와 같은 기준, 버그 224), 마지막 실패가 마지막 명령 뒤에 났고, 그 뒤에 보고가 없다. 실패가 한 번이어도 엔진이 마지막 명령을 거절했으면(차례 시작 전 필수 압축 실패) 고장이다. 그 명령을 다시 보내는 곳이 없기 때문이다. 그 밖의 압축 실패는 엔진이 이전 맥락으로 계속하므로 판정을 바꾸지 않고 카드 설명에 경고(`Verdict.warning`)만 붙인다(버그 383).
 
 고장이 되면 감시자는 작업 업데이트 하나를 기록한다. 종류는 기존 체계의 `failed`이고, `commandSeq`는 마지막 명령, `sourceKey`는 `watch:broken:<work_id>:<마지막 명령 seq>`, `details`는 `{ source: "watcher", verdict: "broken", reason, evidence }`이다. 이 업데이트는 observation이 아니므로 기존 `notifyWorkUpdates` 경로로 main을 깨운다. 저장된 작업 상태와 결정은 바꾸지 않는다(`Store.recordWatchAlert`). 새 종류를 만들지 않은 이유: `work_updates.kind`의 CHECK 제약을 바꾸려면 테이블을 다시 만들어야 하고, 롤백한 이미지도 이 행을 읽을 수 있어야 하기 때문이다.
 

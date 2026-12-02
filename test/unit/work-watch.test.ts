@@ -276,7 +276,7 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.calls.requests).toHaveLength(0);
 });
 
-test("a turn that ends on a model error or a failed compaction is broken at once, and a new run reverts it", () => {
+test("a turn that ends on a model error, or on a second failed compaction in a row, is broken, and a new run reverts it", () => {
 	const t = setup();
 	const id = t.start();
 	t.event(id, "agent_start");
@@ -289,14 +289,20 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 
 	t.event(id, "agent_start");
 	expect(t.verdict(id).state).toBe("running");
-	t.event(id, "compaction_end", { errorMessage: "summary too long" });
+	// Bug 383: one failed compaction is a warning (the engine keeps the previous context); the second in a row is broken.
+	t.event(id, "compaction_end", { requestId: "c1", errorMessage: "summary too long" });
 	t.event(id, "agent_settled");
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed", evidence: { signal: "compaction_failed", message: "provider" } });
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped", warning: { signal: "compaction_failed", failures: 1, kind: "provider" } });
+	t.event(id, "agent_start");
+	t.event(id, "compaction_end", { requestId: "c2", errorMessage: "summary too long" });
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed", evidence: { signal: "compaction_failed", message: "provider", failures: 2 } });
 	t.watcher.evaluate();
 	expect(t.calls.alerts).toBe(1);
 
-	// A retry that recovered, an aborted compaction and a cancelled retry are not breakdowns.
+	// A retry that recovered, an applied and an aborted compaction and a cancelled retry are not breakdowns.
 	t.event(id, "agent_start");
+	t.event(id, "compaction_end", { requestId: "c3", accepted: true, result: {} });
 	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: "overloaded" } });
 	t.event(id, "message_end", { message: { role: "assistant", stopReason: "stop" } });
 	t.event(id, "compaction_end", { aborted: true });
@@ -305,20 +311,37 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
 });
 
-test("structured extension failure is broken without exposing raw values and a new run recovers", () => {
+test("a report after failed compactions answers them: the card keeps the warning, not the breakdown (bug 383)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	for (const requestId of ["w1", "w2"]) t.event(id, "compaction_end", { requestId, accepted: false, failure: { kind: "timeout" } });
+	advance(1000);
+	t.report(id, "progress");
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", reason: "reported_progress", warning: { failures: 2, kind: "timeout" } });
+	expect(t.calls.alerts).toBe(0);
+});
+
+test("structured extension failures in a row are broken without exposing raw values, and an applied compaction ends them", () => {
 	// Given: a running work observed by the normal watcher fixture.
 	const t = setup();
 	const id = t.start();
 	t.event(id, "agent_start");
 	// When: an extension cancels because compaction failed, not because the user aborted.
-	t.event(id, "compaction_end", { aborted: true, accepted: false, rejectionCause: "cancelled-by-extension",
+	for (const requestId of ["x1", "x2"]) t.event(id, "compaction_end", { requestId, aborted: true, accepted: false, rejectionCause: "cancelled-by-extension",
 		failure: { kind: "auth_missing", provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
 	t.event(id, "agent_settled");
-	// Then: the failure is safe, and the next explicit run clears it.
+	// Then: the failures are safe, and an applied compaction in the next run ends them.
 	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed" });
 	expect(JSON.stringify(t.verdict(id))).not.toContain("PRIVATE_FIXTURE");
 	t.event(id, "agent_start");
-	expect(t.verdict(id)).toMatchObject({ state: "running" });
+	expect(t.verdict(id)).toMatchObject({ state: "running", warning: { failures: 2, kind: "auth_missing" } });
+	t.event(id, "compaction_end", { requestId: "x3", accepted: true, result: {} });
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+	expect(t.verdict(id).warning).toBeUndefined();
 });
 
 test("an aborted reply is not a model error: a following run recovers with no alert, and silence still goes through the status request (bug 23)", () => {
