@@ -51,6 +51,23 @@ export function hashTerm(term: string): string {
 	return createHash("sha256").update(HASH_SALT + normalizeTerm(term)).digest("hex");
 }
 
+/**
+ * Bug 455: hashes of recent word candidates. Hashing every candidate of every line was about 40% of the check time of a text
+ * file, and the same words come back on many lines and files. The hash depends only on the candidate, so a remembered one is
+ * the same value; the record starts again when it holds HASH_MEMORY_SIZE candidates, which keeps its memory bounded.
+ */
+const HASH_MEMORY_SIZE = 100_000;
+const hashed = new Map<string, string>();
+function candidateHash(candidate: string): string {
+	let hash = hashed.get(candidate);
+	if (hash === undefined) {
+		if (hashed.size >= HASH_MEMORY_SIZE) hashed.clear();
+		hash = hashTerm(candidate);
+		hashed.set(candidate, hash);
+	}
+	return hash;
+}
+
 /** Automatic account terms; the home is only used to redact report paths, never as a substring term. */
 export function machineTerms({ home, user }: { readonly home: string; readonly user: string }): { readonly terms: readonly string[]; readonly home: string } {
 	const name = user.toLowerCase();
@@ -87,7 +104,7 @@ export const PUBLIC_ACCOUNT = new RegExp(String.raw`(?<![A-Za-z0-9._%+-])(?:2157
 export function findPrivate(text: string, set: PrivateSet, binary = false, file?: string): PrivateHit[] {
 	const hits: PrivateHit[] = [];
 	const masked = text.replace(PUBLIC_ACCOUNT, " ");
-	for (const candidate of candidates(masked)) if (set.hashes.has(hashTerm(candidate))) hits.push({ rule: "private-term", value: candidate });
+	for (const candidate of candidates(masked)) if (set.hashes.has(candidateHash(candidate))) hits.push({ rule: "private-term", value: candidate });
 	const lower = masked.toLowerCase();
 	for (const term of set.terms) if (lower.includes(term) && !LOOPBACK.test(term)) hits.push({ rule: "private-list", value: term });
 	if (!binary) for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) hits.push({ rule: id, value: match[0] });

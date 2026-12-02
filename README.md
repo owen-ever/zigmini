@@ -374,7 +374,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini rotate-main [--restart] [--wait <초>] [--foreground]` | Moves the main conversation to a fresh engine session, like "새 세션" (New session) in the web. Runs detached and logs to `~/.zigmini/logs/rotate-main.log`. `--restart` stops and starts the gateway first (`<초>`: seconds) |
 | `zigmini migrate` | Copies an old Docker installation (`~/.zigmini-gateway`) to the new layout. The old folder is not changed |
 | `zigmini migrate-run` | Waits until idle, stops the old runtime, backs up, runs migrate and setup, then checks. If this fails, it goes back to the old runtime |
-| `zigmini scan [<repo>] [--scope all\|tracked\|git] [--json] [--out <file>]` | Checks a repository against the security baseline (exit 0 clean, 1 findings, 2 error, 3 baseline unusable) |
+| `zigmini scan [<repo>] [--scope all\|tracked\|git] [--progress] [--json] [--out <file>]` | Checks a repository against the security baseline (exit 0 clean, 1 findings, 2 error, 3 baseline unusable). `--progress` writes each phase and file or object count to stderr, so you can tell a long check of a large repository from a stuck one |
 | `zigmini merge-check --tested <commit> [--branch HEAD] [--target origin/dev] [--repo <dir>]` | Tells whether the tree to merge differs from the tested commit (exit 0 no new test run needed, 1 code changed, 2 error, 3 conflict) |
 | `zigmini security import-baseline [--from <file>] [--dry-run]` | Adds the values of a plain-text list to the security baseline through the running gateway. Prints counts only |
 | `zigmini --version` | Prints the installed version |
