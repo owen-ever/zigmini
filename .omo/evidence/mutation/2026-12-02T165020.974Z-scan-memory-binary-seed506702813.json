@@ -1,0 +1,153 @@
+{
+  "target": "Bug 455 bounded scan, binary (src/security/repo-scan.ts)",
+  "seed": 506702813,
+  "candidates": 13,
+  "excluded": {},
+  "ms": 1599,
+  "results": [
+    {
+      "id": "scan-binary-pieces-end-at-the-character-budget#budget-separator",
+      "file": "src/security/repo-scan.ts",
+      "line": 288,
+      "operator": "budget-separator",
+      "before": "\t\tchars += run.length + 1;",
+      "after": "\t\tchars += run.length + 2;",
+      "killedBy": "scan-binary-pieces-end-at-the-character-budget: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "scan-binary-pieces-end-at-the-character-budget#budget-not-reset",
+      "file": "src/security/repo-scan.ts",
+      "line": 283,
+      "operator": "budget-not-reset",
+      "before": "\t\tchars = 0;",
+      "after": "\t\tchars = 1;",
+      "killedBy": "scan-binary-pieces-end-at-the-character-budget: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "scan-binary-pieces-equal-the-one-piece-check#listed-in-text-order",
+      "file": "src/security/repo-scan.ts",
+      "line": 293,
+      "operator": "listed-in-text-order",
+      "before": "\t\t...set.terms.filter((term) => listed.has(term)).map((value) => ({ rule: \"private-list\", value, occurrences: listed.get(value) ?? [] })),",
+      "after": "\t\t...[...listed.keys()].map((value) => ({ rule: \"private-list\", value, occurrences: listed.get(value) ?? [] })),",
+      "killedBy": "scan-binary-pieces-equal-the-one-piece-check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "binary-strings-match-one-decode-at-every-window#decode-everything-before-yield",
+      "file": "src/security/repo-scan.ts",
+      "line": 240,
+      "operator": "decode-everything-before-yield",
+      "before": "\t\t\tif (tail === 0 && !last) {",
+      "after": "\t\t\tif (tail === 0 || !last) {",
+      "killedBy": "binary-strings-match-one-decode-at-every-window: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "scan-binary-pieces-equal-the-one-piece-check#repeat-listed-occurrences",
+      "file": "src/security/repo-scan.ts",
+      "line": 275,
+      "operator": "repeat-listed-occurrences",
+      "before": "\t\t\t\tif (seen.has(key)) continue;",
+      "after": "",
+      "killedBy": "scan-binary-pieces-equal-the-one-piece-check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "binary-strings-match-one-decode-at-every-window#yield-trailing-run",
+      "file": "src/security/repo-scan.ts",
+      "line": 248,
+      "operator": "yield-trailing-run",
+      "before": "\t\t\t\tif (match.index >= complete) break;",
+      "after": "\t\t\t\tif (match.index > complete) break;",
+      "killedBy": "binary-strings-match-one-decode-at-every-window: window 5",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "scan-binary-pieces-equal-the-one-piece-check#others-before-homes",
+      "file": "src/security/repo-scan.ts",
+      "line": 294,
+      "operator": "others-before-homes",
+      "before": "\t\t...homes, ...others,",
+      "after": "\t\t...others, ...homes,",
+      "killedBy": "scan-binary-pieces-equal-the-one-piece-check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scan-binary-pieces-end-at-the-character-budget#budget-inclusive",
+      "file": "src/security/repo-scan.ts",
+      "line": 286,
+      "operator": "budget-inclusive",
+      "before": "\t\tif (chars > 0 && chars + run.length > textChars) check();",
+      "after": "\t\tif (chars > 0 && chars + run.length >= textChars) check();",
+      "killedBy": "scan-binary-pieces-end-at-the-character-budget: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "binary-strings-match-one-decode-at-every-window#min-length-exclusive",
+      "file": "src/security/repo-scan.ts",
+      "line": 221,
+      "operator": "min-length-exclusive",
+      "before": "const PRINTABLE_RUN = /[\\x20-\\x7e\\uac00-\\ud7a3]{4,}/g;",
+      "after": "const PRINTABLE_RUN = /[\\x20-\\x7e\\uac00-\\ud7a3]{5,}/g;",
+      "killedBy": "binary-strings-match-one-decode-at-every-window: [\" 한국어 runs\",\"xyyyyyyyyyyyyyyyyyyyy\",\"tail 한\",\"c한글 wxyz1\",\"end16\"]",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "scan-binary-pieces-equal-the-one-piece-check#offset-without-separator",
+      "file": "src/security/repo-scan.ts",
+      "line": 281,
+      "operator": "offset-without-separator",
+      "before": "\t\toffset += text.length + 1;",
+      "after": "\t\toffset += text.length;",
+      "killedBy": "scan-binary-pieces-equal-the-one-piece-check: pieces of 16 characters",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "zip-entries-inflate-one-at-a-time#accept-any-method",
+      "file": "src/security/repo-scan.ts",
+      "line": 320,
+      "operator": "accept-any-method",
+      "before": "\t\tif (method !== 0 && method !== 8) throw new RepoScanError(\"private_scan_zip_method\");",
+      "after": "",
+      "killedBy": "zip-entries-inflate-one-at-a-time: The input did not match the regular expression /^Error: private_scan_zip_method$/. Input:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "binary-strings-match-one-decode-at-every-window#drop-carry",
+      "file": "src/security/repo-scan.ts",
+      "line": 245,
+      "operator": "drop-carry",
+      "before": "\t\t\tcarry = decoded.slice(tail);",
+      "after": "\t\t\tcarry = \"\";",
+      "killedBy": "binary-strings-match-one-decode-at-every-window: window 3",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "binary-strings-match-one-decode-at-every-window#decode-without-stream",
+      "file": "src/security/repo-scan.ts",
+      "line": 236,
+      "operator": "decode-without-stream",
+      "before": "\t\t\tconst decoded = decoder.decode(bytes.subarray(at, Math.min(at + window, end)), { stream: !last });",
+      "after": "\t\t\tconst decoded = decoder.decode(bytes.subarray(at, Math.min(at + window, end)), { stream: false });",
+      "killedBy": "binary-strings-match-one-decode-at-every-window: window 1",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

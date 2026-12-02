@@ -15,7 +15,7 @@ the binary, across 1, 4 and 16 MiB offsets, and in one old version only. `gen.ts
 
 | Run | Before | After |
 | --- | --- | --- |
-| `zigmini scan <repo>` (6 commits), limit 30 min and RSS 6 GiB | stopped at the RSS limit after 70 s (exit 143), footprint 5,215 MiB, RSS 6,165 MiB | 27.9 s, exit 1, 46 findings, footprint 809 MiB, RSS 1,716 MiB |
+| `zigmini scan <repo>` (6 commits), limit 30 min and RSS 6 GiB | stopped at the RSS limit after 70 s (exit 143), footprint 5,215 MiB, RSS 6,165 MiB | 27.9 s and 29.5 s in two runs, exit 1, 46 findings, footprint 809 and 983 MiB, RSS 1,716 and 1,791 MiB |
 | `zigmini scan <repo>` (12 commits) | not run | 55.3 s, exit 1, 76 findings, footprint 906 MiB, RSS 2,075 MiB |
 | one random binary, 8 / 32 / 96 MiB (`scanBytes`) | footprint 245 / 995 / 1,913 MiB, 18 MiB/s | footprint 203 / 357 / 837 MiB, 29 MiB/s |
 | one text file, 16 MiB | 9.6 MiB/s | 16.6 MiB/s |
@@ -37,3 +37,10 @@ counts by rule. The emails are random-data matches in the binaries.
 changed lines and runs all private-strings guard lists against each. `sweep-changed-lines.json`: 60 mutants, 55 killed,
 1 timeout (an endless loop, counted as killed), 4 survivors, all equivalent with the reasons in that file. A first sweep found
 15 survivors; the guards for lazy decoding, exact piece ends, record counts and the saved flag were added for them.
+
+## Test runs
+
+- `bun run test:all` on `031882dc`: exit 0 (unit 5,818 tests and contract 327 tests, 0 failed).
+- `bun run test:mutation` with fresh seeds: private-strings 20/20 (seed 870900497), private-git-scope 13/13 (973570722),
+  scan-cache 18/18 (1500705507), scan-memory binary 13/13 (506702813) and reuse 8/8 (772829109). Files are in `.omo/evidence/mutation/`.
+  The first run of the last three stopped at stale anchors (the source lines had moved); the anchors were updated and all three ran again.
