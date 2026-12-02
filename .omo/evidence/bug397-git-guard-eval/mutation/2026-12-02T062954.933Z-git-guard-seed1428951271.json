@@ -1,0 +1,126 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 1428951271,
+  "count": 10,
+  "candidates": 258,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset"
+  },
+  "ms": 2107,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return reason;",
+      "file": "src/security/git-guard.ts",
+      "line": 593,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn reason;",
+      "after": "",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!accept(record)) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 208,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!accept(record)) continue;",
+      "after": "\t\t\tif (accept(record)) continue;",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return nested.length === 0 && words.every((segment) => {",
+      "file": "src/security/git-guard.ts",
+      "line": 437,
+      "operator": "logical-flip",
+      "before": "\treturn nested.length === 0 && words.every((segment) => {",
+      "after": "\treturn nested.length === 0 || words.every((segment) => {",
+      "killedBy": "bypass-commands-are-refused: GIT_CONFIG_COUNT=0 git commit -m x",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return \"guard_files_changed\";",
+      "file": "src/security/git-guard.ts",
+      "line": 597,
+      "operator": "negation-removal",
+      "before": "\t\tfor (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return \"guard_files_changed\";",
+      "after": "\t\tfor (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (harmless(index)) return \"guard_files_changed\";",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#3#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) !== (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 333
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "file": "src/security/git-guard.ts",
+      "line": 464,
+      "operator": "equality-flip",
+      "before": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "after": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub !== \"push\")) return \"git_environment_reset\";",
+      "killedBy": "bypass-commands-are-refused: env -i PATH=/usr/bin git push origin dev",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 465,
+      "operator": "equality-flip",
+      "before": "\t\tif (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "after": "\t\tif (call.sub !== \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (call.cwd === null) return { kind: \"hook\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 620,
+      "operator": "statement-deletion",
+      "before": "\t\tif (call.cwd === null) return { kind: \"hook\" };",
+      "after": "",
+      "killedBy": "commit-plans-scan-plain-commits-only: cd $DIR && git commit -m x",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const inside = (path: string) => path === base || path.startsWith(`${base}/`);",
+      "file": "src/security/git-guard.ts",
+      "line": 726,
+      "operator": "equality-flip",
+      "before": "\t\tconst inside = (path: string) => path === base || path.startsWith(`${base}/`);",
+      "after": "\t\tconst inside = (path: string) => path !== base || path.startsWith(`${base}/`);",
+      "killedBy": "memory-store-is-the-real-root-only: false == true",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (reason !== null) return reason;",
+      "file": "src/security/git-guard.ts",
+      "line": 579,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason !== null) return reason;",
+      "after": "\t\tif (reason === null) return reason;",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

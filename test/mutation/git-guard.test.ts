@@ -16,6 +16,8 @@ const EQUIVALENT: Record<string, string> = {
 		"GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
 	"src/security/git-guard.ts#statement-deletion#0#return false;":
 		"commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+	"src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);":
+		"readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
 };
 
 test("the git guard guard tests kill a seeded sample of code mutants of the git security guard", async () => {
