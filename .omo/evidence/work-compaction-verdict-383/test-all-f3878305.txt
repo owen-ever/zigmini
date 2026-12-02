@@ -1,0 +1,12 @@
+# bun run test:all on f3878305 (fix/work-compaction-verdict-383 + origin/dev 704d2c92), via bun run heavy test, clean env
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=357 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT shared files=110 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=110 alone=3 failed=none
+TEST_SPLIT temp removed
+testall exit=0
+zigmini scan (worktree): exit 0, didScan true, total 0, baseline revision 6
