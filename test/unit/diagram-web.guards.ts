@@ -244,6 +244,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ html: markdown.parser(markdown.lexer(input, { gfm: true, breaks: true }), { gfm: true, breaks: true }) },
 		]);
 	} },
+	{ name: "bug 503 keeps single tildes in the reported table cells", run: (m) => {
+		const input = "| 항목 | 범위 |\n| --- | --- |\n| 적용 | 2~15, 17~19 |\n| 남음 | 1, 16, 20~22, 최종 확인 F1~F4 |";
+		const parts = m.diagramParts(input, markdown);
+		const part = parts[0];
+		ok(part && "html" in part);
+		deepStrictEqual(Array.from(part.html.matchAll(/<td>(.*?)<\/td>/g), (cell) => cell[1]),
+			["적용", "2~15, 17~19", "남음", "1, 16, 20~22, 최종 확인 F1~F4"]);
+	} },
+	...([
+		["paired single tildes and home paths", "~문구~ ~/a~/b", "<p>~문구~ ~/a~/b</p>\n"],
+		["intentional strikethrough next to literal tildes", "~문구~ ~~**완료**~~ 2~3", "<p>~문구~ <del><strong>완료</strong></del> 2~3</p>\n"],
+		["single tildes inside intentional strikethrough", "~~2~15, 17~19~~", "<p><del>2~15, 17~19</del></p>\n"],
+		["escaped delimiters", "2\\~15, 17~19 \\~\\~취소 아님\\~\\~", "<p>2~15, 17~19 ~~취소 아님~~</p>\n"],
+		["inline code and tilde fences", "`2~15, ~~완료~~`\n\n~~~txt\n2~15, ~~완료~~\n~~~",
+			'<p><code>2~15, ~~완료~~</code></p>\n<pre><code class="language-txt">2~15, ~~완료~~\n</code></pre>\n'],
+	] as const).map(([name, input, html]) => ({
+		name: `bug 503 preserves ${name}`,
+		run: (m: Modules) => deepStrictEqual(m.diagramParts(input, markdown), [{ html }]),
+	})),
 	{ name: "preserves global reference definitions across diagram boundaries", run: (m) => {
 		const parts = m.diagramParts(`[before][ref]\n\n${fence()}\n\n[after][ref]\n\n[ref]: /target`, markdown);
 		strictEqual(parts.length, 3);
