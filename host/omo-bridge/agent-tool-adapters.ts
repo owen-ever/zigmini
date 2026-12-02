@@ -245,16 +245,6 @@ export function protectedHost(hostname: string): boolean {
 	return family === 6 && ipv6Protected(host.split("%")[0] as string);
 }
 
-/** The credential pages of src/agent/aside-targets.ts, matched on the decoded path so `%6Cogin` and `%256Cogin` are `login` too. */
-const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
-function decodedPath(pathname: string): string {
-	let path = pathname;
-	for (let round = 0; round < 3; round++) {
-		try { path = decodeURIComponent(path); } catch { break; }
-	}
-	return path;
-}
-
 type Resolved = { readonly resources: string[] } | { readonly deny: AdapterDeny };
 
 /** The engine web tools whose grant naming no site covers every public target (operator decision 2026-11-21). */
@@ -294,7 +284,7 @@ export class AgentToolAdapters {
 		if (value === null || originOf(value) === null) return { deny: "invalid_target" };
 		const target = new URL(value);
 		if (target.username !== "" || target.password !== "") return { deny: "invalid_target" };
-		if (isProtectedUrl(value, this.deps.gatewayOrigins) || protectedHost(target.hostname) || CREDENTIAL_PATH.test(decodedPath(target.pathname))) {
+		if (isProtectedUrl(value, this.deps.gatewayOrigins) || protectedHost(target.hostname)) {
 			return { deny: "protected_origin" };
 		}
 		return { resources: [`origin:${target.origin}`] };

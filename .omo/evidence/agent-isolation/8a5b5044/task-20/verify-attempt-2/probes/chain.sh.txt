@@ -1,0 +1,22 @@
+#!/bin/sh
+# todo-20 verifier attempt 2 gate chain (scratch); one heavy command at a time
+R=~/Developer/zigmini-gateway-wt/t20-verify2-root; H=$R/scripts/heavy.sh; S=$R/logs/chain-summary.txt; c=test/contract; G=$R/fing
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=' $R/logs/$1.log | tail -5 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-120 | tr '\n' ';')" >> $S; }
+$H $R/fin test 900 tsc bunx tsc --noEmit >/dev/null 2>&1; s tsc
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/planqa-fin $H $R/fin test 1700 planqa-fin bun test test/unit/agent-tool-aside.test.ts $c/agent-tool-aside-hold.contract.test.ts >/dev/null 2>&1; s planqa-fin
+ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/planqa-a1 $H $R/a1 test 1700 planqa-a1 bun test test/unit/agent-tool-aside.test.ts $c/agent-tool-aside-hold.contract.test.ts >/dev/null 2>&1; s planqa-a1
+$H $R/a1 test 600 hostunits-a1 bun test test/unit/gateway-hosts.test.ts test/unit/agent-tool-held.test.ts >/dev/null 2>&1; s hostunits-a1
+$H $G test 2400 units bun test $(cat $R/logs/units-split.txt | tr '\n' ' ') >/dev/null 2>&1; s units
+for f in $(cat $R/logs/timing.txt); do n=$(basename $f .ts); $H $G test 900 tm-$n bun test $f >/dev/null 2>&1; s tm-$n; done
+for b in b1 b2 b3 b4 b5 b6 b7 b8; do $H $G test 1800 ct-$b bun test $(cat $R/logs/$b.txt | tr '\n' ' ') >/dev/null 2>&1; s ct-$b; done
+T10_TYPESCRIPT_PACKAGE=$R/t10/typescript6 T10_AST_GREP_SG=$R/t10/node_modules/@ast-grep/cli-darwin-arm64/ast-grep $H $G test 900 code-tools bun test $c/agent-code-tools.contract.test.ts >/dev/null 2>&1; s code-tools
+$H $G test 900 research bun test $c/agent-research.contract.test.ts $c/agent-control-native.contract.test.ts test/unit/agent-control.test.ts >/dev/null 2>&1; s research
+AGENT_SRC=$R/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7 $H $G test 900 rev7-policy-registry bun test $c/agent-tool-policy-gate.contract.test.ts $c/agent-tool-registry.contract.test.ts >/dev/null 2>&1; s rev7-policy-registry
+$H $G test 1500 ownership-x3 bun test --rerun-each 3 $c/agent-thread-ownership.contract.test.ts >/dev/null 2>&1; s ownership-x3
+$H $G test 1500 known-1 bun test $c/agent-api.contract.test.ts $c/agent-collaboration-gaps-restart.contract.test.ts >/dev/null 2>&1; s known-1
+$H $G test 900 known-2 bun test $c/agent-control-native.contract.test.ts $c/agent-maintenance.contract.test.ts >/dev/null 2>&1; s known-2
+$H $G test 1500 known-3 bun test $c/agent-session-resume.contract.test.ts $c/attachment-flow.contract.test.ts >/dev/null 2>&1; s known-3
+$H $R/t16p test 900 t16-probes bun test $c/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts >/dev/null 2>&1; s t16-probes
+for m in agent-tool-aside agent-tool-held gateway-hosts; do ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_EVIDENCE_DIR=$R/mutation $H $G mutation 1500 mut-$m bun test test/mutation/$m.test.ts >/dev/null 2>&1; echo "mut-$m: $(grep -E 'MUTATION_RESULT|MUTATION_SEED|^exit=' $R/logs/mut-$m.log | tr '\n' ' ')" >> $S; done
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation $H $G mutation 1500 mut-t08 bun test test/mutation/agent-isolation-t08.test.ts >/dev/null 2>&1; echo "mut-t08: $(grep -E 'MUTATION_RESULT|MUTATION_SEED|^exit=' $R/logs/mut-t08.log | tr '\n' ' ')" >> $S
+echo CHAIN-DONE >> $S

@@ -1,0 +1,7 @@
+(version 1)
+(allow default)
+(deny process-exec (subpath "/opt/homebrew/Cellar/tailscale") (with message "T20V4:mut-gateway-hosts"))
+(deny process-exec (literal "/opt/homebrew/bin/tailscale") (with message "T20V4:mut-gateway-hosts"))
+(deny process-exec (literal "/usr/local/bin/tailscale") (with message "T20V4:mut-gateway-hosts"))
+(deny process-exec (subpath "/Applications/Tailscale.app") (with message "T20V4:mut-gateway-hosts"))
+(allow process-exec (literal "/bin/ps") (with no-sandbox))

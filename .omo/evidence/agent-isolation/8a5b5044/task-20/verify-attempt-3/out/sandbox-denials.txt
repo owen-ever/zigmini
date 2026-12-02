@@ -1,0 +1,2 @@
+   1   E kernel[0:42d2534] (Sandbox) Sandbox: bun(<pid>) deny(1) process-exec* /opt/homebrew/Cellar/tailscale/1.94.1/bin/tailscale
+   1   Process[PID:TID]

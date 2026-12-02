@@ -1,0 +1,84 @@
+// t20 verifier attempt 3: the final Aside rule (isProtectedUrl over GatewayHostGuard.agentTargets) and the agent/gateway cache split.
+// No tailscale CLI: refreshTailscale is given in-memory runs.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const TREE = process.argv[2]!;
+const H = await import(`${TREE}/src/gateway-hosts.ts`);
+const T = await import(`${TREE}/src/agent/aside-targets.ts`);
+const lanName = ["192", "0", "2", "44"].join(".");   // documentation-range stand-in for an interface address
+const ts = ["box", "tail0", "ts", "net"].join(".");
+const domain = ["gw", "example", "net"].join(".");
+const idn = "gw.b\u00fccher.example";
+const ports = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 };
+const iface = () => ({ en0: [{ address: lanName, family: "IPv4", internal: false }] }) as never;
+const status = (name: string) => ({ code: 0, stdout: JSON.stringify({ BackendState: "Running", Self: { DNSName: `${name}.`, TailscaleIPs: [] } }) });
+const out: Record<string, unknown> = {};
+const home = mkdtempSync(join(tmpdir(), "t20v3-rule-"));
+try {
+	const guard = (url: string | null, now: () => number = () => 0) => {
+		if (url) writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "domain", url }));
+		return new H.GatewayHostGuard({ listenerHosts: ["127.0.0.1"], home, interfaces: iface, hostname: () => "mymac" }, 30_000, now);
+	};
+	// 1. Matrix against an owner domain in access.json and a Tailscale name.
+	const g = guard(`https://${domain}`);
+	await g.refreshTailscale(async () => status(ts));
+	const targets = g.agentTargets(ports);
+	const urls = [
+		`http://127.0.0.1:8700/`, `https://127.0.0.1:8700/`, `https://localhost:8701/`, `http://[::1]:8787/`, `https://<machine>[dot]local:23245/`, `http://<machine>:18989/`,
+		`http://${lanName}:8700/`, `https://${lanName}:8700/`, `http://${lanName}:3000/`, `http://127.0.0.1:3000/`, `http://localhost:5173/`, `http://<machine>[dot]local:3000/`,
+		`https://${domain}/`, `https://${domain.toUpperCase()}./`, `http://${domain}:3000/`, `https://${domain}:8443/x`, `wss://${domain}/`,
+		`https://${ts}/`, `https://${ts}.:443/`, `http://${ts}:8080/`, `https://sub.${ts}/`, `https://${domain}.evil.example/`, `https://example.com/`,
+	];
+	out.matrix = Object.fromEntries(urls.map((u) => [u.replaceAll(lanName, "<if-addr>"), T.isProtectedUrl(u, targets)]));
+	// 2. IDN front name: access.json in Unicode, the agent's URL in Unicode or punycode.
+	const gi = guard(`https://${idn}`);
+	const ti = gi.agentTargets(ports);
+	out.idn = { unicode: T.isProtectedUrl(`https://${idn}/`, ti), punycode: T.isProtectedUrl(`https://${new URL(`https://${idn}`).hostname}:9443/`, ti) };
+	// 3. A front name that is one of this Mac's addresses (access.json = the LAN choice) stays a machine name: gateway ports only.
+	const gl = guard(`http://${lanName}:8701`);
+	const tl = gl.agentTargets(ports);
+	out.frontIsInterfaceAddress = { gatewayPort: T.isProtectedUrl(`http://${lanName}:8700/`, tl), https443: T.isProtectedUrl(`https://${lanName}/`, tl), other: T.isProtectedUrl(`http://${lanName}:3000/`, tl),
+		front: [...H.gatewayHostNames({ listenerHosts: ["127.0.0.1"], home, interfaces: iface, hostname: () => "mymac" }).front].map((n: string) => n.replaceAll(lanName, "<if-addr>")) };
+	// 4. Cache split: the gateway's guard (main.ts) re-reads names on a refused Host; agent-control's guard serves agentTargets from its 30 s cache.
+	let clock = 0;
+	const now = () => clock;
+	const gw = guard(`https://${domain}`, now);
+	const agent = guard(null, now);
+	agent.agentTargets(ports); gw.allows(`${domain}`);
+	clock = 1_000;
+	const newDomain = ["new", domain].join(".");
+	writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "domain", url: `https://${newDomain}` }));
+	const windowRows: unknown[] = [];
+	for (const t of [1_000, 15_000, 30_000, 31_000]) {
+		clock = t;
+		windowRows.push({ ms: t, gatewayAnswersNewName: gw.allows(newDomain), agentProtectsNewName: T.isProtectedUrl(`https://${newDomain}/`, agent.agentTargets(ports)) });
+	}
+	out.accessJsonChangeWindow = windowRows;
+	// 5. Tailscale rename: the gateway refreshes every 60 s on its timer, the agent reads before an Aside call when older than 60 s.
+	clock = 0;
+	const gw2 = guard(`https://${domain}`, now); const ag2 = guard(null, now);
+	await gw2.refreshTailscale(async () => status(ts)); await ag2.freshTailscale(async () => status(ts));
+	const renamed = ["renamed", "tail0", "ts", "net"].join(".");
+	clock = 40_000; await gw2.refreshTailscale(async () => status(renamed)); // gateway timer fires after the rename
+	clock = 45_000; await ag2.freshTailscale(async () => status(renamed));   // agent's read is 45 s old: no new read
+	out.tailscaleRenameAt45s = { gatewayAnswersNewName: gw2.allows(renamed), agentProtectsNewName: T.isProtectedUrl(`https://${renamed}/`, ag2.agentTargets(ports)),
+		gatewayStillAnswersOldName: gw2.allows(ts), agentStillProtectsOldName: T.isProtectedUrl(`https://${ts}/`, ag2.agentTargets(ports)) };
+	clock = 61_000; await ag2.freshTailscale(async () => status(renamed));
+	out.tailscaleRenameAt61s = { agentProtectsNewName: T.isProtectedUrl(`https://${renamed}/`, ag2.agentTargets(ports)) };
+	// 6. V2-5: malformed or odd DNS names name nothing and never throw.
+	const odd = ["bad host%zz", "%zz", "a:9", "[::1", "x/y", "u@x", "x?q", "x#f", "", "..", "xn--bcher-kva.example"];
+	out.tailscaleNameOdd = Object.fromEntries(odd.map((d) => { try { return [d, H.tailscaleName({ code: 0, stdout: JSON.stringify({ BackendState: "Running", Self: { DNSName: d, TailscaleIPs: [] } }) })]; } catch (e) { return [d, `throw ${(e as Error).message}`]; } }));
+	// 7. EQUIVALENT (parseTailscale port 1 vs 2): the returned name for many inputs.
+	const { parseTailscale } = await import(`${TREE}/src/cli/access.ts`);
+	let differ = 0, total = 0;
+	for (const d of [...odd, ts, `${ts}.`, ts.toUpperCase(), "127.0.0.1", "0x7f.1", "x:65535", "x\\y", " x", "x\t", null, 7]) for (const ip of [[], ["100.64.0.1"], ["fd7a::1"], [7]]) {
+		const s = JSON.stringify({ BackendState: "Running", Self: { DNSName: d, TailscaleIPs: ip } });
+		const name = (p: number) => { try { const r = parseTailscale(s, p, "en"); if (!("url" in r) || !URL.canParse(r.url)) return "none"; const u = new URL(r.url); return u.pathname === "/" && !u.search && !u.hash && !u.username ? u.hostname : "none"; } catch (e) { return `throw`; } };
+		total++; if (name(1) !== name(2)) differ++;
+	}
+	out.equivalentPortFuzz = { total, differ };
+} finally {
+	rmSync(home, { recursive: true, force: true });
+}
+console.log(JSON.stringify(out, null, 1).replaceAll(ts, "<ts-name>").replaceAll(domain, "<domain>").replaceAll("renamed.tail0", "<renamed>.tail0"));

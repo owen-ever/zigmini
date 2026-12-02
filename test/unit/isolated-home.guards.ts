@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as IsolatedHomeModule from "../fixtures/isolated-home.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -11,7 +13,8 @@ export type Modules = typeof IsolatedHomeModule;
 
 const USER = "/u";
 const GATEWAY = ["bun", "src/main.ts"];
-const TRASH = { ZGW_TRASH_BIN: "/t/test-trash.sh" };
+const NO_TS = { ZGW_TAILSCALE_ROOT: "/t/no-tailscale" };
+const TRASH = { ZGW_TRASH_BIN: "/t/test-trash.sh", ...NO_TS };
 const refused = (m: Modules, command: readonly string[], env: Record<string, string | undefined>) =>
 	throws(() => m.assertIsolatedChild(command, env, USER), /^Error: test_production_home: /, JSON.stringify(env));
 
@@ -82,7 +85,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug-450-a-gateway-child-without-a-test-trash-is-refused-before-it-starts", run: (m) => {
 		const calls: unknown[][] = [];
 		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
-		const spawn = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
+		const spawn = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z", ...NO_TS }));
 		for (const command of [GATEWAY, ["bun", "/r/test/fixtures/maintenance-gateway.ts"], ["/b/bun", "/r/test/fixtures/maintenance-gateway.ts"]]) {
 			throws(() => spawn(command), /^Error: test_real_trash: /, command.join(" "));
 			throws(() => spawn(command, { env: { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "" } }), /^Error: test_real_trash: /);
@@ -105,6 +108,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		m.assertTestTrash(["bun", "/r/src/main.ts"], { ZGW_TRASH_BIN: "/t/x" });
 	} },
+	{ name: "v3-1-every-child-keeps-the-tailscale-stand-in-root-whatever-env-the-test-builds", run: (m) => {
+		const calls: unknown[][] = [];
+		const original = (...args: unknown[]) => { calls.push(args); return "child"; };
+		const spawn = m.guardSpawn(original, USER, () => ({ ZIGMINI_HOME: "/tmp/z", ...TRASH }));
+		const built = { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "/t/x", PATH: "/usr/bin" };
+		strictEqual(spawn(GATEWAY, { env: built, stdout: "pipe" }), "child");
+		strictEqual(spawn({ cmd: ["bun", "/r/host/omo-bridge/bridge.ts"], env: { ZIGMINI_HOME: "/tmp/z" } }), "child");
+		strictEqual(spawn(["bun", "/r/src/cli/main.ts"], { env: {} }), "child");
+		deepStrictEqual(calls.map((call) => ((Array.isArray(call[0]) ? call[1] : call[0]) as { env: Record<string, string> }).env.ZGW_TAILSCALE_ROOT),
+			["/t/no-tailscale", "/t/no-tailscale", "/t/no-tailscale"]);
+		deepStrictEqual(built, { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "/t/x", PATH: "/usr/bin" });
+		const ownRoot = { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "/t/x", ZGW_TAILSCALE_ROOT: "/t/own" };
+		spawn(GATEWAY, { env: ownRoot });
+		strictEqual(calls.at(-1)![1] && (calls.at(-1)![1] as { env: unknown }).env, ownRoot);
+	} },
+	{ name: "v3-1-a-gateway-or-bridge-child-that-would-find-a-tailscale-outside-a-root-is-refused", run: (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-isolated-home-ts-"));
+		try {
+			const bin = join(dir, "bin");
+			mkdirSync(bin);
+			writeFileSync(join(bin, "tailscale"), "#!/bin/sh\n");
+			chmodSync(join(bin, "tailscale"), 0o755);
+			const reachable = { ZIGMINI_HOME: "/tmp/z", ZGW_TRASH_BIN: "/t/x", PATH: bin };
+			for (const command of [GATEWAY, ["bun", "/r/host/omo-bridge/bridge.ts"], ["bun", "/r/test/fixtures/maintenance-gateway.ts"]])
+				throws(() => m.assertNoRealTailscale(command, reachable), /^Error: test_real_tailscale: /, command.join(" "));
+			m.assertNoRealTailscale(["bun", "/r/src/cli/main.ts"], reachable);
+			m.assertNoRealTailscale(GATEWAY, { ...reachable, ZGW_TAILSCALE_ROOT: join(dir, "root") });
+			m.assertNoRealTailscale(GATEWAY, { ...reachable, ZGW_TAILSCALE_ROOT: dir });
+			const spawn = m.guardSpawn((..._args: unknown[]) => "child", USER, () => ({ ZIGMINI_HOME: "/tmp/z" }));
+			throws(() => spawn(GATEWAY, { env: reachable }), /^Error: test_real_tailscale: /);
+			strictEqual(m.guardSpawn((..._args: unknown[]) => "child", USER, () => ({ ZIGMINI_HOME: "/tmp/z", ...NO_TS }))(GATEWAY, { env: reachable }), "child");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "the-refusal-names-the-entry-and-writes-the-home-with-a-tilde", run: (m) => {
 		try {
 			m.assertIsolatedChild(GATEWAY, { HOME: USER }, USER);
@@ -124,6 +162,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function guardedEntry" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function assertIsolatedChild" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function assertTestTrash" },
+	{ file: "test/fixtures/isolated-home.ts", anchor: "export function assertNoRealTailscale" },
 	{ file: "test/fixtures/isolated-home.ts", anchor: "export function guardSpawn" },
 ];
 

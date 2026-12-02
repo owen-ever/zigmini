@@ -1,0 +1,13 @@
+#!/bin/sh
+# todo-20 verifier attempt 4: lane.sh <a3|fin> <1|2>  affected files, whole unit set, whole contract set (5 batches), all in the deny-exec sandbox
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; . $R/scripts/env.sh; export T20_PATH; t=$1; part=$2; T=$R/$t; H=$R/scripts/heavy4.sh; S=$R/logs/lane-$t.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED' $R/logs/$1.log | tail -7 | tr '\n' ' ')" >> $S; }
+AFF="test/unit/enroll.test.ts test/unit/app-download.test.ts $(for n in startup-generations update-restart-continuity housekeeping work-question-handoff agent-collaboration-gaps-restart notification-activation-native question-notifications schema-update-handoff gateway-host; do printf '%s ' $c/$n.contract.test.ts; done)"
+if [ "$part" = 1 ]; then
+$H $T test 3000 aff-$t bun test $AFF >/dev/null 2>&1; s aff-$t
+$H $T test 3600 units-$t bun test test/unit >/dev/null 2>&1; s units-$t
+for b in 1 2; do $H $T test 5400 cb$b-$t bun test $(cat $R/logs/cb$b.txt | tr '\n' ' ') >/dev/null 2>&1; s cb$b-$t; done
+else
+for b in 3 4 5; do $H $T test 5400 cb$b-$t bun test $(cat $R/logs/cb$b.txt | tr '\n' ' ') >/dev/null 2>&1; s cb$b-$t; done
+fi
+echo LANE-PART$part-DONE >> $S

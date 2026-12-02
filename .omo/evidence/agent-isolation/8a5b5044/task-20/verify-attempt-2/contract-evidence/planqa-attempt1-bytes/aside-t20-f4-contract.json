@@ -1,0 +1,35 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (t20-f4)",
+  "engine": "~/Developer/zigmini-gateway-wt/t20-verify2-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI running the adapter's scripts on a simulated browser (no real browser)",
+  "browser": {
+    "dom": [
+      "S4"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [],
+    "closed": []
+  },
+  "evidence": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_32a6f6a6-512d-4a4b-aee0-0f3d4411621c",
+            "kind": "borrowed",
+            "title": "f4.example",
+            "url": "https://f4.example/post"
+          }
+        ]
+      },
+      {
+        "ok": false,
+        "refused": "account_changed",
+        "targetHandle": "ash_32a6f6a6-512d-4a4b-aee0-0f3d4411621c"
+      }
+    ]
+  }
+}

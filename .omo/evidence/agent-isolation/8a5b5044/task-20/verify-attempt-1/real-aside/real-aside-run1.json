@@ -1,0 +1,570 @@
+{
+ "engine": "real Aside CLI (aside repl, persistent, production sessionLine wire)",
+ "originForm": "http://127.0.0.1:<port>",
+ "ownedTabsOpened": 10,
+ "report": [
+  {
+   "name": "plain-control",
+   "path": "/plain",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "D911D234165193584F865B375A8A945C",
+     "url": "http://127.0.0.1:<port>/plain"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/plain",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": "plain link"
+    }
+   ],
+   "bind": [
+    [
+     "http://127.0.0.1:<port>/nav/plain",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/plain",
+    "timeOrigin": 1796026131551.1
+   },
+   "hostDecision": "protected_target",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "D911D234165193584F865B375A8A945C",
+     "url": "http://127.0.0.1:<port>/plain"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "D911D234165193584F865B375A8A945C",
+     "url": "http://127.0.0.1:<port>/nav/plain"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "D911D234165193584F865B375A8A945C",
+     "url": "http://127.0.0.1:<port>/nav/plain"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/plain",
+    "/favicon.ico",
+    "/nav/plain"
+   ]
+  },
+  {
+   "name": "open-after-redirect",
+   "path": "/redir-plain",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "C34E9AA86E2984E0608AA67EADF88112",
+     "url": "http://127.0.0.1:<port>/plain"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/plain",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": "plain link"
+    }
+   ],
+   "bind": [
+    [
+     "http://127.0.0.1:<port>/nav/plain",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/plain",
+    "timeOrigin": 1796026140023.3
+   },
+   "hostDecision": "protected_target",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "C34E9AA86E2984E0608AA67EADF88112",
+     "url": "http://127.0.0.1:<port>/plain"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "C34E9AA86E2984E0608AA67EADF88112",
+     "url": "http://127.0.0.1:<port>/nav/plain"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "C34E9AA86E2984E0608AA67EADF88112",
+     "url": "http://127.0.0.1:<port>/nav/plain"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/redir-plain",
+    "/plain",
+    "/nav/plain"
+   ]
+  },
+  {
+   "name": "svg-link",
+   "path": "/svg",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "02CF32F885079EE60B6F354D410BFF94",
+     "url": "http://127.0.0.1:<port>/svg"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/svg",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": ""
+    }
+   ],
+   "bind": [
+    [
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/svg",
+    "timeOrigin": 1796026148493.3
+   },
+   "hostDecision": "allowed",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "02CF32F885079EE60B6F354D410BFF94",
+     "url": "http://127.0.0.1:<port>/svg"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "02CF32F885079EE60B6F354D410BFF94",
+     "url": "http://127.0.0.1:<port>/svg"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "02CF32F885079EE60B6F354D410BFF94",
+     "url": "http://127.0.0.1:<port>/svg"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/svg"
+   ]
+  },
+  {
+   "name": "svg-link-blank",
+   "path": "/svgblank",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "9CF7B5CC6FDADF9E1A60695268751E5D",
+     "url": "http://127.0.0.1:<port>/svgblank"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/svgblank",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": ""
+    }
+   ],
+   "bind": [
+    [
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/svgblank",
+    "timeOrigin": 1796026149091.8
+   },
+   "hostDecision": "allowed",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "9CF7B5CC6FDADF9E1A60695268751E5D",
+     "url": "http://127.0.0.1:<port>/svgblank"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "9CF7B5CC6FDADF9E1A60695268751E5D",
+     "url": "http://127.0.0.1:<port>/svgblank"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "9CF7B5CC6FDADF9E1A60695268751E5D",
+     "url": "http://127.0.0.1:<port>/svgblank"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/svgblank"
+   ]
+  },
+  {
+   "name": "base-target-blank",
+   "path": "/base",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "0613BF16274DDB5079D20D13ED4781A7",
+     "url": "http://127.0.0.1:<port>/base"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/base",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": "base link"
+    }
+   ],
+   "bind": [
+    [
+     "http://127.0.0.1:<port>/nav/base",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/base",
+    "timeOrigin": 1796026149697.6
+   },
+   "hostDecision": "protected_target",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "0613BF16274DDB5079D20D13ED4781A7",
+     "url": "http://127.0.0.1:<port>/base"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "0613BF16274DDB5079D20D13ED4781A7",
+     "url": "http://127.0.0.1:<port>/base"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "0613BF16274DDB5079D20D13ED4781A7",
+     "url": "http://127.0.0.1:<port>/base"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/base",
+    "/nav/base"
+   ]
+  },
+  {
+   "name": "wrapper-role-button",
+   "path": "/wrap",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "B52F50127F461E65704493B42526B584",
+     "url": "http://127.0.0.1:<port>/wrap"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/wrap",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "div",
+     "role": "button",
+     "name": "inner"
+    },
+    {
+     "ref": "e1",
+     "tag": "a",
+     "role": "",
+     "name": "inner"
+    }
+   ],
+   "bind": [
+    [
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "http://127.0.0.1:<port>/nav/wrap",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/wrap",
+    "timeOrigin": 1796026150590.7
+   },
+   "hostDecision": "allowed",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "B52F50127F461E65704493B42526B584",
+     "url": "http://127.0.0.1:<port>/wrap"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "B52F50127F461E65704493B42526B584",
+     "url": "http://127.0.0.1:<port>/nav/wrap"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "B52F50127F461E65704493B42526B584",
+     "url": "http://127.0.0.1:<port>/nav/wrap"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/wrap",
+    "/nav/wrap"
+   ]
+  },
+  {
+   "name": "shadow-dom-index",
+   "path": "/shadow",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "A0D30E9F8BED228C40797C784D7312BD",
+     "url": "http://127.0.0.1:<port>/shadow"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/shadow",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "name": "light button"
+    }
+   ],
+   "bind": [
+    [
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/shadow",
+    "timeOrigin": 1796026159044.3
+   },
+   "hostDecision": "allowed",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "A0D30E9F8BED228C40797C784D7312BD",
+     "url": "http://127.0.0.1:<port>/shadow"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "A0D30E9F8BED228C40797C784D7312BD",
+     "url": "http://127.0.0.1:<port>/shadow"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "A0D30E9F8BED228C40797C784D7312BD",
+     "url": "http://127.0.0.1:<port>/shadow"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/shadow"
+   ]
+  },
+  {
+   "name": "xhtml-link",
+   "path": "/xhtml",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "DF75F318F15A74FAD71880D9B388A3A6",
+     "url": "http://127.0.0.1:<port>/xhtml"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/xhtml",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": "xhtml link"
+    }
+   ],
+   "bind": [
+    [
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/xhtml",
+    "timeOrigin": 1796026159950
+   },
+   "hostDecision": "allowed",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "DF75F318F15A74FAD71880D9B388A3A6",
+     "url": "http://127.0.0.1:<port>/xhtml"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "DF75F318F15A74FAD71880D9B388A3A6",
+     "url": "http://127.0.0.1:<port>/nav/xhtml"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "DF75F318F15A74FAD71880D9B388A3A6",
+     "url": "http://127.0.0.1:<port>/nav/xhtml"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/xhtml",
+    "/nav/xhtml"
+   ]
+  },
+  {
+   "name": "mousedown-swap",
+   "path": "/mousedown",
+   "index": 0,
+   "open": {
+    "opened": {
+     "targetId": "76C374D331C0F1294A26D8AD4ABB31FD",
+     "url": "http://127.0.0.1:<port>/mousedown"
+    }
+   },
+   "openErr": [],
+   "openedUrl": "http://127.0.0.1:<port>/mousedown",
+   "readErr": [],
+   "items": [
+    {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "name": "swap link"
+    }
+   ],
+   "bind": [
+    [
+     "http://127.0.0.1:<port>/nav/benign",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "identity": {
+    "url": "http://127.0.0.1:<port>/mousedown",
+    "timeOrigin": 1796026168387.4
+   },
+   "hostDecision": "protected_target",
+   "identityStableAcrossReads": true,
+   "act": {
+    "pre": {
+     "targetId": "76C374D331C0F1294A26D8AD4ABB31FD",
+     "url": "http://127.0.0.1:<port>/mousedown"
+    },
+    "acted": true,
+    "post": {
+     "targetId": "76C374D331C0F1294A26D8AD4ABB31FD",
+     "url": "http://127.0.0.1:<port>/nav/benign"
+    }
+   },
+   "actErr": [],
+   "close": {
+    "pre": {
+     "targetId": "76C374D331C0F1294A26D8AD4ABB31FD",
+     "url": "http://127.0.0.1:<port>/nav/benign"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/mousedown",
+    "/nav/benign"
+   ]
+  },
+  {
+   "name": "navigate-redirect-to-login",
+   "nav": null,
+   "close": {
+    "pre": {
+     "targetId": "320AF9BB093CD41FF67F08DB9FD46048",
+     "url": "http://127.0.0.1:<port>/login"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/redirect-login",
+    "/login"
+   ]
+  },
+  {
+   "name": "leftover-tabs-on-test-port",
+   "value": {
+    "left": []
+   }
+  }
+ ]
+}

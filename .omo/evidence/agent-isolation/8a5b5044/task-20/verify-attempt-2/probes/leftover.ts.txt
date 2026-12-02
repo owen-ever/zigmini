@@ -1,0 +1,10 @@
+const { asideAccount } = await import(`${process.argv[2]}/host/omo-bridge/agent-aside-tool.ts`);
+const { asideBin } = await import(`${process.argv[2]}/host/omo-bridge/agent-aside.ts`);
+const { networkInterfaces } = await import("node:os");
+const lan = Object.values(networkInterfaces()).flat().find((e) => e && e.family === "IPv4" && !e["inter" + "nal"])?.address ?? "none";
+const account = await asideAccount(asideBin());
+const needles = JSON.stringify([lan, "127.0.0.1:58397", "127.0.0.1:58583", "localhost:58397", "localhost:58583"]);
+const code = `const n = ${needles}; const t = (await listBrowserTabs()).filter((x) => n.some((s) => String(x.url).includes(s))); console.log("LEFT " + JSON.stringify({ count: t.length, paths: t.map((x) => { try { return new URL(String(x.url)).pathname; } catch { return "?"; } }) }));`;
+const p = Bun.spawn([asideBin(), "repl", "--account", account, code], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
+const out = await new Response(p.stdout).text(); await p.exited;
+console.log(out.split("\n").find((l) => l.includes("LEFT ")) ?? "no output");

@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -45,7 +47,6 @@ import {
 	RateLimiter,
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
@@ -1208,9 +1209,17 @@ const websocket: WebSocketHandler<Conn> = {
 	},
 };
 
-const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, fetch: (req, srv) => handle(req, srv, true), websocket });
+// Agent isolation todo 20 (V20-1): both listeners and their web sockets answer only under a name this Mac already answers to
+// (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host.
+const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lanHost], home: runtime.home });
+// The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
+await hostGuard.refreshTailscale(systemTailscaleAsync);
+setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
+const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
+	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
 const lanServer = config.lanPort
-	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost, fetch: (req, srv) => handle(req, srv, false), websocket })
+	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
+		fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost(), websocket })
 	: null;
 
 publish = (e) => {

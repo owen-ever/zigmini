@@ -1,0 +1,10 @@
+// What the product's tailscale lookup does with the default test env (no ZGW_TAILSCALE_ROOT, PATH without tailscale). Run only inside the deny sandbox.
+const tree = process.argv[2]!;
+const { systemTailscaleAsync } = await import(`${tree}/src/cli/access.ts`);
+const pathHasTailscale = Bun.which("tailscale", { PATH: process.env.PATH ?? "" }) !== null;
+const realSpawn = Bun.spawn;
+let attempted: string | null = null;
+(Bun as unknown as { spawn: unknown }).spawn = (argv: string[], opts: unknown) => { attempted = argv[0]!; return (realSpawn as Function)(argv, opts); };
+let outcome: string;
+try { outcome = JSON.stringify(await systemTailscaleAsync()); } catch (e) { outcome = `rejected: ${(e as Error).message.slice(0, 120)}`; }
+console.log(JSON.stringify({ rootSet: process.env.ZGW_TAILSCALE_ROOT !== undefined, pathHasTailscale, attemptedExec: attempted, outcome }));

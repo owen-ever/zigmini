@@ -1,0 +1,2 @@
+{"rootSet":false,"pathHasTailscale":false,"attemptedExec":"/opt/homebrew/bin/tailscale","outcome":"rejected: EPERM: operation not permitted, posix_spawn '/opt/homebrew/bin/tailscale'"}
+{"rootSet":true,"pathHasTailscale":false,"attemptedExec":null,"outcome":"null"}

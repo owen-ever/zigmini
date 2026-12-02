@@ -696,6 +696,7 @@ monitors. The gateway does not transfer or re-arm them; keep long-lived monitori
 
 - The bridge opens only on `127.0.0.1`. Even so, other processes on this Mac can reach that port. The bridge token is the only access control, so keep the token file at 0600 and do not share it. The engine native RPC socket itself has no authentication on macOS, so let only the bridge use it.
 - The gateway web port opens only on `127.0.0.1`. To use it from outside, open it with a method such as Tailscale Serve.
+- The gateway answers only under names this Mac already answers to: `localhost` and its other loopback addresses, this Mac's network addresses, its computer name, its Tailscale name, and the host of the address saved by `zigmini setup` (`access.json`). Any other name gets `forbidden_host`, even when it points to this Mac. Tailscale Serve works with no extra step. Another reverse proxy must reach the gateway under the `access.json` host, not under the computer name or one of this Mac's addresses. Agents can't open the gateway under the `access.json` host or the Tailscale name on any port, but under the computer name or an address they're only kept off the gateway's own ports.
 - App connections use per-device pairing credentials, and revoking the permission also blocks the API and socket access of that device. The execution permission separately follows the engine session permission preset (production: full-access). A paired device has the same execution permission as the owner of the gateway.
 
 ## Documentation languages

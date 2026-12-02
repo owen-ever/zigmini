@@ -1,0 +1,6 @@
+#!/bin/sh
+# todo-20 verifier attempt 4: every contract file that fails on the final bytes, on clean 3d7344f8 (base), same deny-exec sandbox
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; . $R/scripts/env.sh; export T20_PATH; H=$R/scripts/heavy4.sh; S=$R/logs/laneE.txt
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED' $R/logs/$1.log | tail -7 | tr '\n' ' ')" >> $S; }
+$H $R/base test 6000 base-failfiles bun test $(cat $R/logs/fin-failfiles.txt | tr '\n' ' ') >/dev/null 2>&1; s base-failfiles
+echo LANEE-DONE >> $S
