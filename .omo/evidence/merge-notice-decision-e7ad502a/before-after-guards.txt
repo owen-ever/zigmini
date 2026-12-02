@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- sh -c "bun /tmp/zgw-e7ad-scratch/run-guards.ts ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/.scratch-base-e7ad/src before; bun /tmp/zgw-e7ad-scratch/run-guards.ts ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/src after"
+before FAIL merge notices leave an unanswered git guard card answerable, and its late answer goes to the work :: Expected values to be strictly deep-equal:
+before FAIL a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale :: Expected values to be strictly deep-equal:
+before FAIL a watcher status request does not make an open card stale :: Expected values to be strictly deep-equal:
+before FAIL after merge notices an expired unanswered card still lets the work complete and closes with it; after an instruction it holds completion :: required_decisions_pending
+before PASS an ordinary instruction still makes an expired card stale, and the stale required card holds the work's completion
+before RESULT fail=4/5
+after PASS merge notices leave an unanswered git guard card answerable, and its late answer goes to the work
+after PASS a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale
+after PASS a watcher status request does not make an open card stale
+after PASS after merge notices an expired unanswered card still lets the work complete and closes with it; after an instruction it holds completion
+after PASS an ordinary instruction still makes an expired card stale, and the stale required card holds the work's completion
+after RESULT fail=0/5
