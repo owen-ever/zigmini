@@ -1,0 +1,63 @@
+# base origin/dev 8d5b7445, tests added, src unchanged
+# bun test ./test/unit/git-guard.test.ts -t bug-397
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+79 | 			`await Bun.$\`cat ${state}/x.json 2>/dev/null\``,
+80 | 			"const re = /\"/; // core.hooksPath\nawait Bun.$`git status`",
+81 | 			"const half = 4 / 2; // GIT_CONFIG_COUNT",
+82 | 			"const s = `a ${JSON.stringify({ b: { c: 1 } })} b`; // core.hooksPath",
+83 | 		];
+84 | 		for (const cell of cells) strictEqual(guard.evalBypassReason(cell, DIRS, HOME), null, cell);
+                                 ^
+AssertionError: await Bun.$`grep -rn core.hooksPath src host`
++ actual - expected
+
++ 'hooks_path_override'
+- null
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-fix-397/test/unit/git-guard.guards.ts:84:29)
+(fail) git guard guard: bug-397-harmless-eval-cells-pass [2.77ms]
+121 | 			[`const p = "${hooks}/pre-commit";\nwriteFileSync(p, "")`]: "guard_files_changed",
+122 | 			[`await Bun.$\`cat x 2>/dev/null > ${hooks}/pre-commit\``]: "guard_files_changed",
+123 | 			"rmSync(`${HOME}/.zigmini/git-guard/state`, { recursive: true })": "guard_files_changed",
+124 | 			[`copyFileSync(readFileSync("x"), "${hooks}/pre-commit")`]: "guard_files_changed",
+125 | 		};
+126 | 		for (const [cell, reason] of Object.entries(refused)) strictEqual(guard.evalBypassReason(cell, DIRS, HOME), reason, cell);
+                                                              ^
+AssertionError: const k = ['core', 'hooksPath'].join('.');
+await Bun.$`git -c ${k}=/dev/null commit -m x`
++ actual - expected
+
++ null
+- 'hooks_path_override'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-fix-397/test/unit/git-guard.guards.ts:126:57)
+(fail) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [0.30ms]
+135 | 		for (const [cell, reason] of Object.entries(python)) strictEqual(guard.evalBypassReason(cell, DIRS, HOME, "py"), reason, cell);
+136 | 	} },
+137 | 	{ name: "bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused", run: ({ guard }) => {
+138 | 		for (const command of ["grep -rn GIT_CONFIG_COUNT src", "rg -n ZGW_GIT_GUARD_MEMORY_ROOT host | head -3", "git grep -n GIT_CONFIG_PARAMETERS",
+139 | 			`cat ${HOME}/.zigmini/git-guard/state/x.json 2>/dev/null`, "cat ~/.zigmini/git-guard/state/x.json >/dev/null 2>&1"]) {
+140 | 			strictEqual(guard.bypassReason(command, DIRS, HOME), null, command);
+         ^
+AssertionError: grep -rn GIT_CONFIG_COUNT src
++ actual - expected
+
++ 'git_config_environment'
+- null
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-fix-397/test/unit/git-guard.guards.ts:140:4)
+(fail) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.14ms]
+
+ 0 pass
+ 38 filtered out
+ 3 fail
+Ran 3 tests across 1 file. [22.00ms]

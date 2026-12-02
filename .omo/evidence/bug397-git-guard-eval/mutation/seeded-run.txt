@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation git-guard
+$ bun scripts/mutation-run.ts git-guard
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=41088
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-89febae09560f191/omo/5.1.79-zgw.8/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard.test.ts:
+MUTATION_SEED seed=1428951271 sample=10 candidates=258 excluded=4
+MUTATION_CONTROL ms=311 limit=10000
+MUTANT {"file":"src/security/git-guard.ts","line":593,"operator":"statement-deletion","before":"return reason;","after":"","killedBy":"eval-code-bypass-words: Expected values to be strictly equal:"}
+MUTANT {"file":"src/security/git-guard.ts","line":208,"operator":"negation-removal","before":"if (!accept(record)) continue;","after":"if (accept(record)) continue;","killedBy":"state-approval-is-used-once-and-passes-expire: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/git-guard.ts","line":437,"operator":"logical-flip","before":"return nested.length === 0 && words.every((segment) => {","after":"return nested.length === 0 || words.every((segment) => {","killedBy":"bypass-commands-are-refused: GIT_CONFIG_COUNT=0 git commit -m x"}
+MUTANT {"file":"src/security/git-guard.ts","line":597,"operator":"negation-removal","before":"for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return \"guard_files_changed\";","after":"for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (harmless(index)) return \"guard_files_changed\";","killedBy":"eval-code-bypass-words: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/scan.ts","line":76,"operator":"equality-flip","before":"if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {","after":"if (scope === \"range\" ? tip === undefined || (base === undefined) !== (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {","killedBy":"scan-guard-scopes-parse: false == true"}
+MUTANT {"file":"src/security/git-guard.ts","line":464,"operator":"equality-flip","before":"if (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";","after":"if (call.envReset && (call.sub === \"commit\" || call.sub !== \"push\")) return \"git_environment_reset\";","killedBy":"bypass-commands-are-refused: env -i PATH=/usr/bin git push origin dev"}
+MUTANT {"file":"src/security/git-guard.ts","line":465,"operator":"equality-flip","before":"if (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";","after":"if (call.sub !== \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";","killedBy":"bypass-commands-are-refused: git commit --no-verify -m x"}
+MUTANT {"file":"src/security/git-guard.ts","line":620,"operator":"statement-deletion","before":"if (call.cwd === null) return { kind: \"hook\" };","after":"","killedBy":"commit-plans-scan-plain-commits-only: cd $DIR && git commit -m x"}
+MUTANT {"file":"src/security/git-guard.ts","line":726,"operator":"equality-flip","before":"const inside = (path: string) => path === base || path.startsWith(`${base}/`);","after":"const inside = (path: string) => path !== base || path.startsWith(`${base}/`);","killedBy":"memory-store-is-the-real-root-only: false == true"}
+MUTANT {"file":"src/security/git-guard.ts","line":579,"operator":"equality-flip","before":"if (reason !== null) return reason;","after":"if (reason === null) return reason;","killedBy":"eval-code-bypass-words: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1428951271 killed=10/10 ms=2107
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-fix-397/.omo/evidence/bug397-git-guard-eval/mutation/2026-12-02T062954.933Z-git-guard-seed1428951271.json
+(pass) the git guard guard tests kill a seeded sample of code mutants of the git security guard [2111.47ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.13s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+DONE exit=0

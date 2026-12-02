@@ -639,7 +639,16 @@
   - 현재 코드 위치(확인됨, origin/dev `ba9b1c13`): `evalBypassReason`은 `src/security/git-guard.ts:450-457`이고, 키 이름 판정은 454줄입니다. 셀 코드에 키 이름이 있기만 하면 거부합니다. 읽기(`git config --get`)와 쓰기, `-c` 덮어쓰기를 나누지 않습니다. bash 도구 경로 `bypassReason`(433-447줄)은 git 호출을 나눠 읽고, `-c` 덮어쓰기(440줄)와 훅 설정 쓰기(444줄, `hooks_path_global_config`)만 거부합니다.
   - 추가 영향(확인됨, 이 사례): 거부는 셀 단위입니다. 같은 셀의 관계없는 명령(이 사례의 worktree 만들기)도 실행되지 않습니다.
   - 고칠 방향(후보, 정하지 않음): 아래 후보 1의 한 형태입니다. eval 경로는 읽기 전용임이 입증된 호출만 통과시킵니다. 쓰기, `-c` 덮어쓰기, 환경 변수 덮어쓰기, 분류할 수 없는 경우는 계속 거부합니다. 시험: d114ee2c 모양(worktree 만들기와 설정 읽기를 한 셀에)이 고치기 전에는 거부되고 고친 뒤에는 통과합니다. 설정 쓰기와 `-c` 덮어쓰기는 계속 거부됩니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정(2026-12-02, 작업 f86a6551, 브랜치 `fix/git-guard-eval-397`):** 아래 후보 1·3을 합친 형태로 고쳤습니다. 가드 정책(무엇을 우회로 보는가)은 바꾸지 않았습니다.
+  1. eval 검사는 셀을 주석, 문자열, 코드로 나눠 읽습니다(`cellPieces`, JavaScript와 Python). 문자열의 escape는 풀고, 보간(`${…}`, f-string의 `{…}`)은 "알 수 없는 값"으로 바꿉니다. 확장은 eval의 언어를 함께 넘깁니다(`host/omo-bridge/git-guard.ts`).
+  2. 셀의 모든 문자열을 bash 도구와 같은 규칙(`bypassReason`)으로 명령줄로 검사합니다. 그래서 `Bun.$`·`tool.bash`·`subprocess` 안의 `-c <키>=…`, 전역 설정 쓰기, commit·push의 `--no-verify`·`-n`, `env -i`, 가드 폴더 쓰기를 bash와 같게 거부합니다. 고치기 전에는 eval의 `git commit -n`을 놓쳤습니다.
+  3. `-c`·`--config-env`의 키를 실행 중에 만드는 git 호출(보간, `$K`, 문자열 이어 붙이기로 키가 비는 경우)은 키를 알 수 없으므로 거부합니다. 재현 14(글자 쪼개기)를 이제 막습니다.
+  4. 우회 단어(설정·메모리 환경 변수 이름, 훅 경로 키, `--no-verify`, 가드 폴더 경로)는 다음 위치에서만 통과합니다: 주석, 읽기만 하는 명령 문자열, 읽기 함수(`readFileSync`, `existsSync` 등)가 읽는 경로. `--no-verify`는 주석 밖에 commit·push가 없는 셀에서도 통과합니다. 코드, 보간, 그 밖의 문자열에 있으면 계속 거부합니다(분류할 수 없으면 거부).
+  5. "읽기만 하는 명령"(`readsOnly`)은 grep·rg·cat·head·tail·wc·ls·echo·test, git의 읽기 명령(grep·log·show·diff·status·blame·ls-files·rev-parse), 설정 읽기(`git config --get`·`--get-all`·`--list` 등)로만 된 명령줄입니다. 대입, 쓰기 리디렉션, 명령 치환, 파일을 쓰거나 프로그램을 부르는 옵션(`--output`, `--pre` 등)이 있으면 읽기로 보지 않습니다. 훅 경로 키의 로컬 쓰기(`git config <키> <값>`)도 eval에서는 거부합니다.
+  6. bash 도구 경로: 환경 변수 이름 규칙은 명령 전체가 읽기만 할 때 통과합니다(재현 11). `/dev/null`과 파일 설명자로 보내는 리디렉션(`2>/dev/null`, `2>&1`)은 쓰기로 보지 않습니다(재현 12). 다른 bash 규칙, 커밋·push 훅 검사, 승인 처리는 바꾸지 않았습니다.
+  - 결과(확인됨, 단위 시험 `test/unit/git-guard.guards.ts`의 bug-397 시험 3개와 `test/unit/git-guard.test.ts`의 확장 시험): 재현 1·3·4·5·6·7·9·10·11·12와 d114ee2c 모양(worktree 만들기와 설정 읽기를 한 셀에)은 통과합니다. 재현 8·13·14와 설정 쓰기, `-c` 덮어쓰기, 환경 변수 덮어쓰기, `--no-verify`·`-n`, 환경 초기화, 가드 폴더 쓰기는 거부됩니다. 고치기 전 실패 출력은 `.omo/evidence/bug397-git-guard-eval/fail-before.txt`입니다.
+  - 남는 한계(확인됨, 코드): 셀이 실행 중에 만든 이름(`process.env[k]`)이나 `Bun.spawn`의 `env` 객체로 환경을 비우는 경우는 글로 알 수 없어 이 검사가 잡지 못합니다. 고치기 전에도 잡지 못했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 f86a6551 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(dev `8f025554` 기준, 재발 줄은 origin/dev `ba9b1c13` 기준), 설계 `.omo/plans/git-guard-precommit-scan.md` 66-72줄, 작업 `14dfb9d5`의 격리 재현 결과(커밋하지 않은 임시 스크립트, 결과는 위 표), main 보고(2026-11-20 18:4x KST).
 - **고칠 방향 후보(정하지 않음):**
   1. eval 글 검사를 설계 규칙 2의 모양으로 좁힙니다. 셀 안의 `Bun.$` 템플릿 글을 꺼내 bash와 같은 `bypassReason`(`gitCalls`)으로 판정합니다. 그러면 git 명령 모양(`-c`·`--config-env` 뒤의 키, 전역 범위 `git config` 쓰기)일 때만 거부합니다.
