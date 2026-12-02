@@ -12,7 +12,10 @@ const SPEC: GuardSpec = {
 	copy: ["web/app.js", "web/decisions.js", "web/i18n.js", "web/i18n/main.js"],
 };
 const TARGET = "question card multi-line answers (web/app.js)";
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"web/app.js#flatten-lines#0#if (!Object.keys(answers).length && !comment.value.trim()) return;":
+		"This line only asks whether the note is blank. Turning each whitespace run into one space before trim() gives an empty string exactly when trim() alone does, so no note can change the result.",
+};
 
 test(`${TARGET}: behavioral guards kill a seeded sample`, async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

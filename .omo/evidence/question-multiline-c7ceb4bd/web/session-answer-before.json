@@ -1,0 +1,3 @@
+{
+  "userMessage": "[Answer to question call_q]\nThe user responded: (see [The user's comment for question call_q] below)\nDB: (see [The user's answer to DB for question call_q] below)\n[The user's comment for question call_q]\nnote 1\nnote 2\n[The user's answer to DB for question call_q]\nfirst linesecond line"
+}

@@ -109,21 +109,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		card.querySelector(".approval-actions button.ok")!.click();
 		deepStrictEqual(sent, [{ answers: { text: { selected: [], text: LINES } }, comment: "note 1\n\nnote 2" }]);
 	} },
-	{ name: "a chat card's input answer is a multi-line box and its value is sent as typed", run(m) {
+	{ name: "a chat card sends nothing for blank fields, and a note alone is sent with its line breaks", run(m) {
 		const { document, renderers, sent } = harness(m);
 		const card = document.createElement("div");
-		renderers.renderLegacyBody(card, { method: "input" });
-		deepStrictEqual(card.querySelectorAll("input"), []);
-		const box = noteBox(card);
-		typeInto(box, `${LINES}\n`);
-		card.querySelector(".approval-actions button.ok")!.click();
-		deepStrictEqual(sent, [{ value: `${LINES}\n` }]);
+		renderers.renderLegacyBody(card, { method: "question", questions: [TEXT] });
+		const [field] = typedFields(card);
+		ok(field);
+		const send = card.querySelector(".approval-actions button.ok")!;
+		typeInto(field, " \n ");
+		typeInto(noteBox(card), "\n  \n");
+		send.click();
+		deepStrictEqual(sent, []);
+		typeInto(noteBox(card), "\nnote 1\nnote 2\n");
+		send.click();
+		deepStrictEqual(sent, [{ answers: {}, comment: "note 1\nnote 2" }]);
+	} },
+	{ name: "a chat card's input and editor answers are multi-line boxes, the editor one taller, and the value is sent as typed", run(m) {
+		const heights: number[] = [];
+		for (const method of ["input", "editor"]) {
+			const { document, renderers, sent } = harness(m);
+			const card = document.createElement("div");
+			renderers.renderLegacyBody(card, { method });
+			deepStrictEqual(card.querySelectorAll("input"), []);
+			const box = noteBox(card);
+			heights.push(box.rows);
+			typeInto(box, `${LINES}\n`);
+			card.querySelector(".approval-actions button.ok")!.click();
+			deepStrictEqual(sent, [{ value: `${LINES}\n` }]);
+		}
+		ok(heights[0]! >= 1 && heights[1]! > heights[0]!, `editor box must start taller: ${heights}`);
 	} },
 	{ name: "answered summaries keep each line of a typed answer and the note, and an answered card turns every field off", run(m) {
 		const { document, renderers } = harness(m);
 		const answer = { answers: { q: { selected: ["A"], text: LINES }, text: { selected: [], text: "x\ny" } }, comment: "c1\nc2" };
 		const value = `A, ${LINES} / x\ny / c1\nc2`;
 		strictEqual(renderers.describeAnswer(answer), value);
+		strictEqual(renderers.describeAnswer({ value: "line 1\nline 2" }), "line 1\nline 2");
+		strictEqual(renderers.describeAnswer({}), "");
+		strictEqual(renderers.describeAnswer(null), "");
+		strictEqual(renderers.describeAnswer({ answers: null }), "");
+		const timedOut = document.createElement("div");
+		renderers.renderLegacyBody(timedOut, { method: "question", questions: [TEXT] });
+		renderers.markResolved(timedOut, { by: "timeout", answer: { kind: "question", ...answer } });
+		strictEqual(timedOut.children.at(-1)?.textContent, `${m.t("approval.cancelled")}${m.t("approval.byTimeout")}`);
 		const card = document.createElement("div");
 		renderers.renderLegacyBody(card, { method: "question", questions: [Q, TEXT] });
 		renderers.markResolved(card, { by: "user", answer: { kind: "question", ...answer } });
@@ -139,9 +167,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "const other = document.createElement(", lines: 3 },
 	{ file: "web/app.js", anchor: "const comment = document.createElement(", lines: 4 },
 	{ file: "web/app.js", anchor: "const selected = [...picked.get(q.id)];", lines: 6 },
-	{ file: "web/app.js", anchor: "const box = document.createElement(", lines: 6 },
-	{ file: "web/app.js", anchor: "function markResolved" },
-	{ file: "web/app.js", anchor: "function describeAnswer" },
+	{ file: "web/app.js", anchor: 'const box = document.createElement("textarea");', lines: 5 },
+	{ file: "web/app.js", anchor: 'for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = true;', lines: 1 },
+	{ file: "web/app.js", anchor: 'else if (a.kind === "question" && res.by === "user") {', lines: 4 },
+	{ file: "web/app.js", anchor: 'if (a.answers && typeof a.answers === "object") {', lines: 4 },
 	{ file: "web/app.js", anchor: '} else if (decision.method === "input" || decision.method === "editor") {', lines: 10 },
 	{ file: "web/app.js", anchor: "const other = make(", lines: 1 },
 	{ file: "web/app.js", anchor: "given.text = other.value;", lines: 1 },
