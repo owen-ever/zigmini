@@ -1,0 +1,4 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation engine-compaction-original-lab engine-compaction-original.test
+슬롯 대기: mutation (사용 중: 70156, 80041)
+슬롯 대기: mutation (사용 중: 70156, 80041)
+슬롯 대기: mutation (사용 중: 70156, 80041)

@@ -463,9 +463,15 @@
 - **증상(확인됨):** 단위 테스트 5503개 중 8개가 실패했습니다. 8개 모두 `test/unit/engine-compaction-original-package.test.ts`이고 오류는 `compaction_original_lab_needs_contract_engine`입니다. 연동 테스트 29개는 모두 통과했습니다. 그래서 check-omo 결과가 `passed: false`(기능 실패)가 됩니다.
 - **원인(확인됨, 코드):** `test/fixtures/engine/compaction-original/lab.ts`의 `engineRoots()`는 시험 엔진 경로에 `zgw-contract-engine`이 들어 있지 않으면 오류를 던집니다(이 검사는 origin/dev `2ae64e81`에도 같습니다). check-omo는 시험 엔진으로 `$ZGW_HOME/omo/<버전>-zgw`를 넘깁니다(`ZGW_OMO_BIN`). 그래서 엔진 버전과 관계없이 이 8개는 check-omo 안에서 늘 실패합니다.
 - **영향 범위:** check-omo(수동 점검과 예약 점검)가 패치 엔진을 "기능 실패"로 판정합니다. `--accept`와 예약 적용이 막힙니다. 게이트웨이의 설치·업데이트는 영향이 없습니다.
-- **고칠 방향:** `engineRoots()`가 check-omo의 설치 배치(`omo/<버전>`와 `omo/<버전>-zgw`가 나란히 있음)도 받게 하거나, check-omo가 이 시험에 계약 시험 엔진을 넘기게 합니다. 시험을 빼서 통과시키지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`.
+- **재확인(2026-12-02, 작업 `6280a932`, 확인됨, 재현):** origin/dev `f0971038`에서도 같습니다. 격리 홈에 check-omo와 같은 설치 함수(`installStock`, `buildPatched`)로 `omo/5.1.79`와 `omo/5.1.79-zgw.9`를 만들고, check-omo 단위 시험과 같은 환경(`ZGW_HOME`, `ZGW_OMO_BIN`)으로 `lab.ts`를 쓰는 단위 시험 8개 파일을 돌렸습니다. 결과는 0 pass, 9 fail, 10 errors이고, 모든 오류가 `compaction_original_lab_needs_contract_engine`입니다. 범위는 처음 기록보다 넓습니다. bun은 package 시험 8개만 실패로 셉니다. 나머지 7개 파일(`engine-compaction-original`, `-summary`, `-gaps`, `-fallback`, `-payload`, `-claude`, `engine-5179-failover`)은 불러오는 단계에서 오류가 나서("Unhandled error between tests") check-omo에서 한 번도 돌지 않았습니다.
+- **고친 방법(확인됨, 코드 흐름):** 기록된 두 방향 중 "`engineRoots()`가 설치 배치를 받음"을 골랐습니다. 이유는 다음과 같습니다.
+  - package 시험은 후보 엔진의 실제 바이트를 manifest 해시와 대조합니다(`verifyHashes(candidate, …)`). check-omo가 계약 시험 엔진을 넘기면, check-omo가 받아들일 후보 대신 다른 엔진을 검사하게 되어 증명이 약해집니다.
+  - 계약 시험 엔진과 check-omo는 같은 설치 함수로 같은 배치(`<omo 폴더>/<PIN>`, `<omo 폴더>/<빌드>`)를 만듭니다.
+  1. `engineRoots()`는 시험 엔진(`ZGW_OMO_BIN`, 없으면 만든 계약 시험 엔진)의 실제 경로를 따라갑니다. 폴더 이름이 고정 manifest의 빌드(`5.1.79-zgw.9`)이고 바로 옆에 stock(`5.1.79`)이 있어야 받습니다. 경로 이름 검사는 뺐습니다. 다른 버전이나 패치 없는 엔진은 `compaction_original_lab_candidate_not_pinned_build`로 거부합니다.
+  2. 원래 검사가 지키던 조건(설치된 엔진에 쓰지 않음)은 유지합니다. `loadLab()`은 계약 시험 엔진 캐시에만 시험 폴더를 바로 씁니다. 그 밖의 엔진이면 그 엔진의 APFS 복제본(`buildEngineClone`, manifest 해시 확인)에 씁니다. 같은 프로세스의 동시 사용은 복제본 하나를 함께 쓰고, 마지막 `cleanup()`이 복제본을 지웁니다. bun test는 프로세스 종료 이벤트(`exit`, `beforeExit`)를 부르지 않으므로(확인됨, 재현: bun 1.4.2) 종료 때 지우는 방법은 쓰지 않습니다.
+- **검증(확인됨):** 고친 뒤 같은 check-omo 배치 명령에서 lab.ts를 쓰는 8개 파일과 새 시험 파일(9개 파일, 95개 시험)이 모두 통과했습니다. 후보 엔진의 dist 폴더에는 새 파일이 생기지 않았고, 복제본 임시 폴더도 남지 않았습니다. 계약 시험 엔진으로 돌리는 기존 방식도 같은 95개가 모두 통과했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `6280a932` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`; 재현과 고친 뒤 결과 `.omo/evidence/bug418-check-omo-lab-6280a932/`; 코드 `test/fixtures/engine/compaction-original/lab.ts`(`engineRoots`, `acquireLabEngine`, `loadLab`); 시험 `test/unit/engine-compaction-original-lab.test.ts`, `test/mutation/engine-compaction-original-lab.test.ts`.
 
 ### 420. Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음
 

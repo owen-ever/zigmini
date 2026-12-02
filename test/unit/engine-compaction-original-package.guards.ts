@@ -1,7 +1,7 @@
 /**
  * 357 plan todo 6 (R-8, R-18): the shipping manifest of the pinned engine (src/engine/compat.json) binds the two
  * compaction-original patches to the real stock bytes of that version. The happy guard checks the shipping manifest against
- * the built contract test engine (stock and candidate trees, a test cache) and an independent replay of the chain. The failure guards build a sparse copy of the real stock files with
+ * the engine under test (stock and candidate trees: the built contract test engine, or check-omo's candidate, bug 418) and an independent replay of the chain. The failure guards build a sparse copy of the real stock files with
  * the real installer and show that a wrong order, a wrong hash or a missing file is refused before any candidate exists,
  * so no engine process can start on it. The production engine under ~/.zigmini is never read or written here.
  */
@@ -136,7 +136,7 @@ const SCENARIOS: readonly Scenario[] = [
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "current candidate and runtime share exact patch bindings", async run({ installer, applyPatch, src, root }) {
-		// Given the shipping manifest of the pin, the real patches and the built contract test engine (stock + candidate).
+		// Given the shipping manifest of the pin, the real patches and the engine under test (stock + candidate).
 		strictEqual(PIN, PINNED.version, "the pin moved: update PINNED to the new manifest");
 		const manifest = manifestOf(root);
 		const { stock, candidate } = engineRoots();
@@ -186,7 +186,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const text = texts.get(file.path.replace(/^node_modules\//, ""));
 			strictEqual(text === undefined ? file.originalSha256 : sha(text), file.patchedSha256, file.path);
 		}
-		// The built candidate the contract suite runs on carries exactly these bytes, and the stock its pristine bytes.
+		// The candidate the suites run on carries exactly these bytes, and the stock its pristine bytes.
 		installer.verifyHashes(stock, manifest, "originalSha256");
 		installer.verifyHashes(candidate, manifest, "patchedSha256");
 		// The lab loader (the unit guards' engine) gives the same bytes for every file the two patches change.
