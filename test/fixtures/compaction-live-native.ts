@@ -58,7 +58,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 	mkdirSync(join(temp, "sessions"));
 	// Only isolated files are written. The shared credential file is a read-only input.
 	writeFileSync(join(agentDir, "models.json"), JSON.stringify({ providers: {},
-		// 5.1.51 (original357's candidate) registers one more builtin extension provider.
+		// original357's candidate registers one more builtin extension provider.
 		disabledProviders: [...catalog.builtinProviders().map((p: { id: string }) => p.id), "anthropic-subscription", "cursor-cli-oauth",
 			...(original357 ? ["vertex-garden"] : [])]
 			.filter((id: string) => id !== budget.options.provider) }));
