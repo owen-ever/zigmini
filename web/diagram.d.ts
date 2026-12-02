@@ -14,9 +14,20 @@ export interface MarkdownToken {
 	readonly lang?: string;
 }
 export type MarkdownTokens = MarkdownToken[];
+interface MarkdownOptions {
+	readonly gfm: boolean;
+	readonly breaks: boolean;
+}
+interface MarkdownRenderer {
+	lexer(text: string): MarkdownTokens;
+	parser(tokens: MarkdownTokens): string;
+}
 export interface DiagramMarkdown {
-	lexer(text: string, options: { readonly gfm: boolean; readonly breaks: boolean }): MarkdownTokens;
-	parser(tokens: MarkdownTokens, options: { readonly gfm: boolean; readonly breaks: boolean }): string;
+	readonly Marked: new (extension: MarkdownOptions & {
+		readonly tokenizer: { del(src: string): false | undefined };
+	}) => MarkdownRenderer;
+	lexer(text: string, options: MarkdownOptions): MarkdownTokens;
+	parser(tokens: MarkdownTokens, options: MarkdownOptions): string;
 }
 export type DiagramPart = { readonly html: string } | { readonly diagram: Diagram; readonly source: string };
 export function parseDiagram(body: string): Diagram | null;
