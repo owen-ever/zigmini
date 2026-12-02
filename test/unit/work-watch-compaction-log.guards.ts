@@ -75,6 +75,7 @@ function withVerdict(m: Modules, run: (t: {
 	requests(): number;
 	acceptLatest(): void;
 	rejectLatest(): void;
+	scheduled(): number;
 }) => void, config: Partial<import("../../src/work-watch.ts").WatchConfig> = {}): void {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-compact-verdict-"));
 	const store = new m.store.Store(dir);
@@ -93,6 +94,10 @@ function withVerdict(m: Modules, run: (t: {
 		},
 		alerted() { alerts += 1; }, changed() {},
 	}, { ...m.watch.DEFAULT_WATCH, ...config }, () => Date.now() + skew);
+	// Counts re-judgments: a signal that cannot change a verdict must not schedule one.
+	let scheduled = 0;
+	const schedule = watcher.schedule.bind(watcher);
+	watcher.schedule = () => { scheduled += 1; schedule(); };
 	const latest = () => {
 		const found = store.listWorkCommands(work.id).at(-1);
 		if (!found) throw new Error("command missing");
@@ -120,6 +125,7 @@ function withVerdict(m: Modules, run: (t: {
 				store.setWorkCommandDelivery(added.id, "sending");
 				store.setWorkCommandDelivery(added.id, "rejected", { error: "prompt: compaction did not complete" });
 			},
+			scheduled: () => scheduled,
 		});
 	} finally {
 		watcher.stop();
@@ -237,6 +243,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	// non-blocking failure is not counted.
 	{ name: "an-applied-compaction-ends-the-run-of-failures", run: (m) => withVerdict(m, (t) => {
 		t.event("agent_start");
+		const before = t.scheduled();
+		t.event("compaction_end", { requestId: "a0", reason: "threshold", accepted: true, result: {} });
+		strictEqual(t.scheduled(), before, "an applied compaction with no failures to end changes no verdict");
 		t.event("compaction_end", failedCompaction("a1", "quota"));
 		t.event("compaction_end", { requestId: "a2", reason: "extension", blocking: false, accepted: true, result: { summary: "s" } });
 		strictEqual(t.verdict().warning, undefined);
