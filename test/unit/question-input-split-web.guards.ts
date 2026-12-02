@@ -63,8 +63,14 @@ function field(parent: FakeNode, selector: string) {
 	return element;
 }
 
+function noteField(card: FakeNode) {
+	const note = card.children.find((node) => node.tagName === "textarea" && node.classList.contains("approval-input"));
+	ok(note, "Missing the note field");
+	return note;
+}
+
 function controls(block: FakeNode) {
-	return { input: field(block, "input.approval-input"), hint: field(block, "p.approval-lock-hint"), buttons: block.querySelectorAll(".approval-options button") };
+	return { input: field(block, "textarea.approval-input"), hint: field(block, "p.approval-lock-hint"), buttons: block.querySelectorAll(".approval-options button") };
 }
 
 function typeInto(input: FakeNode, value: string) {
@@ -108,7 +114,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { card, form, edits } = decisionForm(m, [Q]);
 		const group = controls(field(card, ".approval-question"));
 		const first = field(card, "button");
-		const note = field(card, "textarea.approval-input");
+		const note = noteField(card);
 		checkLock(m, group, null);
 		first.click();
 		checkLock(m, group, CHOICE_HINT);
@@ -179,8 +185,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const form: Form = { answers: { q: { selected: ["A"], text: "restored" } }, comment: "note" };
 		const { card, render } = decisionForm(m, [Q], { form, locked: true });
 		const active = field(card, ".approval-question");
-		strictEqual(field(active, "input").disabled, true);
-		strictEqual(field(card, "textarea").disabled, true);
+		strictEqual(field(active, "textarea").disabled, true);
+		strictEqual(noteField(card).disabled, true);
 		for (const button of active.querySelectorAll("button")) {
 			strictEqual(button.disabled, true);
 			strictEqual(button.getAttribute("aria-describedby"), null);
@@ -224,7 +230,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		renderers.setCardState(card, { disabled: false });
 		checkLock(m, a, CHOICE_HINT);
 		checkLock(m, b, TEXT_HINT);
-		typeInto(field(card, "textarea.approval-input"), " a note ");
+		typeInto(noteField(card), " a note ");
 		field(card, ".approval-actions button.ok").click();
 		deepStrictEqual(sent, [{ answers: { q: { selected: ["A"] }, second: { selected: [], text: "typed" } }, comment: "a note" }]);
 	} },

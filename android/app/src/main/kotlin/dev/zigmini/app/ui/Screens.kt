@@ -1438,7 +1438,7 @@ private fun LegacyControls(req: ActionRequest, answer: (ActionAnswer) -> Unit, g
         }
         else -> {
             var value by rememberSaveable(req.actionId) { mutableStateOf("") }
-            OutlinedTextField(value, { value = it }, enabled = enabled, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value, { value = it }, enabled = enabled, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, maxLines = ANSWER_MAX_LINES, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(sx("screens.send"), Zig.ok, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, value)) }
                 PillButton(sx("screens.cancel"), Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
@@ -1511,6 +1511,9 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
     }
 }
 
+/** Improvement 506: a typed answer takes several lines (the keyboard's Enter makes a new line) and grows up to this many, then scrolls. */
+private const val ANSWER_MAX_LINES = 8
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
@@ -1535,7 +1538,7 @@ private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Bool
             { draft.texts[q.id] = it },
             enabled = enabled && !lock.text,
             placeholder = { Text(sx("screens.answer.direct")) },
-            singleLine = true,
+            maxLines = ANSWER_MAX_LINES,
             colors = fieldColors(),
             modifier = Modifier.fillMaxWidth().testTag("question-text"),
         )
@@ -1552,6 +1555,7 @@ private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Bool
         { draft.comment = it },
         enabled = enabled,
         placeholder = { Text(sx("screens.answer.comment")) },
+        maxLines = ANSWER_MAX_LINES,
         colors = fieldColors(),
         modifier = Modifier.fillMaxWidth().testTag("answer-comment"),
     )
@@ -1959,6 +1963,7 @@ private fun AnswerFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolea
             placeholder = { Text(sx("screens.answer.input")) },
             colors = fieldColors(),
             minLines = if (req.method == "editor") 4 else 1,
+            maxLines = ANSWER_MAX_LINES,
             modifier = Modifier.fillMaxWidth().testTag("answer-text"),
         )
         else -> Unsupported()

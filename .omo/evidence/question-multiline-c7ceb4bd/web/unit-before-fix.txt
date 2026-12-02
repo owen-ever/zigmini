@@ -1,0 +1,7 @@
+FAIL a decision card gives every question and the note a multi-line box whose draft keeps line breaks: A question's typed field must not be a one-line input
+PASS a decision card's input and editor answers are multi-line boxes, the editor one taller, and keep line breaks
+FAIL a chat card sends typed answers and the note with inner line breaks, trimming only the ends: A question's typed field must not be a one-line input
+FAIL a chat card sends nothing for blank fields, and a note alone is sent with its line breaks: A question's typed field must not be a one-line input
+PASS a chat card's input and editor answers are multi-line boxes, the editor one taller, and the value is sent as typed
+FAIL answered summaries keep each line of a typed answer and the note, and an answered card turns every field off: Expected values to be strictly equal:
+6 guards, 4 fail on web/ of origin/dev 1af49961 (before the fix)
