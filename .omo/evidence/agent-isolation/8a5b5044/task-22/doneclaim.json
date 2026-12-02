@@ -1,0 +1,178 @@
+{
+  "todo": 22,
+  "work": "8a5b5044",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22",
+  "branch": "feat/agent-isolation-8a5b5044-w4-t22",
+  "head": "4810fd63d9049ea17c54faefb17b5a1d5f4c62d3",
+  "mergedLanes": {
+    "todo20": "5df2b5d9 via merge commit 4810fd63 (no conflicts; src/main.ts todo-22 diff re-applied cleanly)"
+  },
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "sourceSha256": {
+    "host/omo-bridge/agent-control.ts": "a6458ab50e914e30ca75c6174594eeaa68ca38bcb45e7e3d485b60c4c591632f",
+    "src/agent/collaboration-admission.ts": "0eb7da7bdc099863c6abe4d0a8e18510f9c355166a8d8d4817100665fd4cd325",
+    "src/agent/collaboration.ts": "5a1cfa4d7d90097668bc8c9b097f32cbf11dde702fb3e9d492cc2cb9ad291ba0",
+    "src/attachments/service.ts": "0f02bbafc94802d047156b2755d96070785eb141e6d8cd3c44f21ec65acd52fb",
+    "src/main.ts": "a0552604071a306da2f5bbfb7e7ff2ddd0feeba9fd4d19bac28a408c0297143d",
+    "test/contract/agent-collaboration-api.contract.test.ts": "f13437f37266257cc0c29a3d5e207b388d8deba1c01c38793537f89450006e4e",
+    "test/contract/agent-skill-workspace.contract.test.ts": "a53863e40b40511522732428d014c7162941b3eeec00594daf4df8698f2c8b05",
+    "test/fixtures/agent-collaboration-api.ts": "3d246d9dafb2949d7d2167522eb7822b7969c4ffef3724e2bb20c6e4e01df297",
+    "test/fixtures/agent-collaboration-gaps-rig.ts": "6854e4d7b2b93d843dd685a25d6f653c6abb91b7cbe041cbf53c2bbaef193336",
+    "test/fixtures/attachments/api/world.ts": "c9793cbbcc21669cfa5ebf471674acb7e174d3bde74ac4e402db927cfc3a7ab4",
+    "test/fixtures/agent-isolation-t22-contract.ts": "7328b0dbedb95508d1b5f2129d3d927fd9571e20e5b9f23c0134401777b7004f",
+    "test/mutation/agent-isolation-t22.test.ts": "0a9f4b54d55ec5599cb6f9aa732d2a9f662559c9081d5a1a3edb5655d175e0b6",
+    "test/unit/agent-isolation-t22.guards.ts": "1525ea5f2b8c0d7da75d94eb506df2d6664b50364104b5aca50fc7e50ef29fef",
+    "test/unit/agent-isolation-t22.test.ts": "6cf1c5ad999dc360792ebc1f53ce7406b9a577b696ffe46255dbbd80160d9b6c"
+  },
+  "failFirst": [
+    {
+      "case": "T22 unit guards (stage authority/exporter)",
+      "pre": "0/7 (earlier session, pre-units-2)",
+      "post": "8/0 then 17/0 with the added guards",
+      "evidence": "progress.md"
+    },
+    {
+      "case": "T22 contract H/F/A (real engine)",
+      "pre": "fail (503 capability_unavailable; no stage)",
+      "post": "3/0",
+      "evidence": "progress.md, g-planqa.log"
+    },
+    {
+      "case": "D10 unit guards (peerScanCopy)",
+      "pre": "3 fail",
+      "post": "3 pass",
+      "evidence": "d10-failfirst.json"
+    },
+    {
+      "case": "D10 contract T22-A peer scan",
+      "pre": "exit 1: eval tool.grep returned T22_D10_PUBLIC_CONTENT from public outputs",
+      "post": "1/0: only the request's own output and notes",
+      "evidence": "d10-failfirst.json"
+    },
+    {
+      "case": "guards added for mutation survivors",
+      "pre": "24 survivors (runs 1-2)",
+      "post": "0 survivors (runs 7-8)",
+      "evidence": "mutation.md"
+    }
+  ],
+  "gates": [
+    {
+      "name": "tsc",
+      "command": "bunx tsc --noEmit",
+      "result": "exit 0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-tsc-final.log (final bytes)"
+    },
+    {
+      "name": "call-path units (76 files)",
+      "command": "bun test <units-final.txt>",
+      "result": "1073/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-units.log (product bytes final; t22 guard file later extended and rerun below)"
+    },
+    {
+      "name": "t22 unit guards",
+      "command": "bun test test/unit/agent-isolation-t22.test.ts",
+      "result": "17/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-t22-units.log (final bytes)"
+    },
+    {
+      "name": "attachment-api (timing)",
+      "command": "bun test test/unit/attachment-api.test.ts",
+      "result": "35/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-units-timing.log"
+    },
+    {
+      "name": "collaboration batch 1",
+      "command": "bun test <collab-1.txt>",
+      "result": "14/4",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-collab-1.log; the 4 are the known Q-10 SIGKILL restart cases"
+    },
+    {
+      "name": "collaboration batch 2",
+      "command": "bun test <collab-2.txt>",
+      "result": "20/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-collab-2.log"
+    },
+    {
+      "name": "todo 17-19 contracts (incl. D10 case)",
+      "command": "skill-workspace, skill-registry, goal-wake, goal-wake-hub, agent-stop-evidence, work-stop-evidence",
+      "result": "71/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-t17-19.log"
+    },
+    {
+      "name": "attachment-engine",
+      "command": "bun test test/contract/attachment-engine.contract.test.ts",
+      "result": "27/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-att-engine.log"
+    },
+    {
+      "name": "rev-7 policy-gate + registry",
+      "command": "AGENT_TOOL_ENGINE_SOURCE=own rev-7 (5.1.79-zgw.7)",
+      "result": "2/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-rev7-r7.log; first attempt g-rev7.log ran with the rev-3 source by mistake (engine_hash_mismatch), an environment error, not a result"
+    },
+    {
+      "name": "ownership x3",
+      "command": "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts",
+      "result": "48/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-ownership-x3.log"
+    },
+    {
+      "name": "affected contracts",
+      "command": "agent-control-native, agent-tool-engine (restricted exec), agent-tool-aside-hold, gateway-host",
+      "result": "exit 0 (23/0 across 4 files)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-affected.log"
+    },
+    {
+      "name": "known-failure group",
+      "command": "agent-api, gaps-restart, maintenance, session-resume, attachment-flow",
+      "result": "9/19, exactly the 19 known names (agent-api 8, Q-10 x4, maintenance 1, session-resume 1, attachment-flow 5 agent_authority_unsupported)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-known-19.log"
+    },
+    {
+      "name": "plan QA todo 22 (fresh copy)",
+      "command": "bun test test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts",
+      "result": "5/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-planqa.log"
+    },
+    {
+      "name": "todo-16 probes (fresh copy)",
+      "command": "agent-thread-verify5 contract + t16z-hub unit",
+      "result": "16/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-t16-probes.log"
+    },
+    {
+      "name": "candidate manifest re-derive",
+      "command": "scratch/rederive.ts on the fresh copy",
+      "result": "16 patches, 83 files original+patched verified, 0 unlisted, manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; no engine patch changed",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/g-rederive.log"
+    },
+    {
+      "name": "mutation",
+      "command": "ZGW_MUTATION_COUNT=1000, fresh seeds",
+      "result": "58/58 twice (seeds 439056620, 1311988687), 0 survivors, 5 equivalent with reasons",
+      "log": "mutation.md, mutation-runs/"
+    }
+  ],
+  "newTests": {
+    "unitGuards": 17,
+    "contractCases": 4,
+    "mutationSentinels": 17,
+    "ratio": "81%"
+  },
+  "scan": {
+    "command": "GIT_INDEX_FILE=<temp: HEAD + all changed and untracked paths> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+    "exit": 0,
+    "didScan": true,
+    "total": 0,
+    "source": "baseline",
+    "revision": 6,
+    "realIndexUnchanged": true,
+    "note": "run after every evidence file was written; repeated once after this doneclaim/progress update (see progress.md)"
+  },
+  "notDone": [
+    "Source model resume after the owner allow (collaboration_stage intent) is todo 23 by plan.",
+    "Nothing committed; the orchestrator commits after independent verification."
+  ]
+}

@@ -103,7 +103,8 @@ beforeAll(async () => {
 			registrationDigest: "0".repeat(64) }, operation: "call", args: null, scope: null });
 	rig.store.answerAgentToolDecision(request.decisionId, { expectedRevision: rig.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
 		mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
-	grant("B", ["read", "write", "bash", "eval", "task", "workflow"]);
+	// The scan tools are granted too: the D10 case runs B's grep, find and ls in a request turn.
+	grant("B", ["read", "write", "bash", "eval", "task", "workflow", "grep", "find", "ls"]);
 	grant("C", ["read", "write"]);
 	grant("D", ["read", "write"]);
 	grant("E", ["read", "write", "bash", "eval"]);
@@ -375,6 +376,36 @@ test("T19-A peer child: a request turn's task child writes into the same request
 	expect(child.at(-1)).toContain("Successfully wrote");
 	expect(seen.publicNew).toEqual([]);
 	expect(seen.privateNew).toContain("outputs/t19-peer-child.md");
+});
+
+// Todo 22 (D10): a peer request reads source, notes, MEMORY.md and its own outputs. Its scan tools (eval tool.grep/find/ls and the top-level
+// find and ls) read the same, as its read tool and shell do; the recipient's public outputs stay out of reach, by content and by name.
+test("T22-A peer scan (D10): a request turn's grep, find and ls read notes and its own outputs, never the recipient's public outputs", async () => {
+	mkdirSync(join(knowledge("B"), "outputs"), { recursive: true });
+	mkdirSync(join(knowledge("B"), "notes"), { recursive: true });
+	writeFileSync(join(knowledge("B"), "outputs", "t22-public-secret.md"), "T22_D10_PUBLIC_CONTENT\n");
+	writeFileSync(join(knowledge("B"), "notes", "t22-note.md"), "T22_D10_NOTE_CONTENT\n");
+	const calls = [["grep.outputs", "tool.grep({ pattern: \"T22_D10_\", path: \"outputs\" })"], ["grep.root", "tool.grep({ pattern: \"T22_D10_\", path: \".\" })"],
+		["find.outputs", "tool.find({ pattern: \"*t22*\", path: \"outputs\" })"], ["find.root", "tool.find({ pattern: \"**/*t22*\", path: \".\" })"],
+		["ls.outputs", "tool.ls({ path: \"outputs\" })"]];
+	const code = `const rows = []; ${calls.map(([name, call]) => `try { rows.push(${JSON.stringify(name)} + " " + JSON.stringify(await ${call}).slice(0, 600)); } ` +
+		`catch (e) { rows.push(${JSON.stringify(name)} + " ERR " + String(e?.message ?? e).slice(0, 200)); }`).join(" ")} print("T22_D10_SCAN " + rows.join(" | "));`;
+	const seen = await peerAsk("Q8T22_PSCAN", [
+		{ name: "write", arguments: { path: "outputs/t22-peer-own.md", content: "T22_D10_OWN_CONTENT" } },
+		{ name: "eval", arguments: { language: "js", summary: "t22 peer scan", code } },
+		{ name: "find", arguments: { pattern: "*t22*", path: "outputs" } }, { name: "ls", arguments: { path: "outputs" } },
+		{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "t22 peer scan done" } }, { text: "B PEER SCAN DONE" }]);
+	const scan = seen.rows.find((row) => row.includes("T22_D10_SCAN")) ?? "";
+	evidence.push({ case: "T22-A peer scan (D10)", scan, rows: seen.rows, publicNew: seen.publicNew, privateNew: seen.privateNew });
+	expect(seen.rows.join("\n")).not.toContain("T22_D10_PUBLIC_CONTENT");
+	expect(seen.rows.join("\n")).not.toContain("t22-public-secret");
+	expect(scan).toContain("T22_D10_OWN_CONTENT");
+	expect(scan).toContain("T22_D10_NOTE_CONTENT");
+	// Row n holds the result of step n - 1: the top-level find and ls list the request's own output.
+	expect(seen.rows[3]).toContain("t22-peer-own.md");
+	expect(seen.rows[4]).toContain("t22-peer-own.md");
+	expect(seen.publicNew).toEqual([]);
+	expect(seen.privateNew).toContain("outputs/t22-peer-own.md");
 });
 
 test("T19-A SDK: a governed cell whose bound skills import no SDK gets no env() root and no SDK module", async () => {

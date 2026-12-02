@@ -10,13 +10,15 @@ export type CollaborationAuthority =
 /** One policy seam for HTTP admission and subsequent Hub dispatch; it never owns authority or sessions. */
 export class CollaborationAdmission {
 	constructor(private readonly store: Store, private readonly files: AgentFileStore,
-		private readonly authority: CollaborationAuthority = { mode: "standalone" }) {}
+		private readonly authority: CollaborationAuthority = { mode: "standalone" },
+		/** The 293 attachment eligibility that every stage and seal of an attachment source re-checks inside the Store transaction. */
+		private readonly exports?: Pick<CollaborationGate, "assertSelectedExportEligible">) {}
 
 	gate(request?: AgentRequest): CollaborationGate {
 		const authority = this.authority;
 		if (authority.mode === "authority" && !authority.provider) throw new CollaborationStoreError("authority_adapter_required", 503);
 		const provider = authority.mode === "authority" ? authority.provider : undefined;
-		return { ...(provider ?? { mode: "standalone" }), assertAccess: (tx, source, target) => {
+		return { ...(provider ?? { mode: "standalone" }), ...(this.exports ? { assertSelectedExportEligible: this.exports.assertSelectedExportEligible } : {}), assertAccess: (tx, source, target) => {
 			provider?.assertAccess(tx, source, target);
 			const sender = request ? request.requesterAgent : source.agentId;
 			const recipient = request?.targetAgent ?? target.agentId;

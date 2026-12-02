@@ -13,6 +13,7 @@ import { startHarness, type Harness } from "../contract/harness.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
+import type { AttachmentService } from "../../src/attachments/service.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import type { NativeReplyObserver } from "../../src/reply-notifications.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
@@ -44,6 +45,8 @@ type Hooks = {
 	readonly agentFiles?: Readonly<Record<string, string>>;
 	/** Todo 19: extra bridge environment (a test TMPDIR and the tests' trash stand-in for restricted launch roots). */
 	readonly env?: Readonly<Record<string, string>>;
+	/** Todo 22: the 293 attachment service as main.ts wires it (Hub documents and the collaboration exporter), over the rig Store and home. */
+	readonly documents?: (store: Store, home: string) => AttachmentService;
 };
 const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
@@ -115,18 +118,20 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const agentFiles = files;
 	const reader = hooks.documentReader?.(h.home);
 	const replies = hooks.replies?.(store);
+	const documents = hooks.documents?.(store, h.home);
 	const build = () => {
 		const bindings = hooks.agentTools ? new AgentToolBindings() : undefined;
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
-			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}),
+			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}), ...(documents ? { documents } : {}),
 		}, frame => { hooks.broadcast?.(frame); queueMicrotask(poke); });
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
 			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
 		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
-		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}),
+		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader } : {}),
+			...(reader || documents ? { owner: () => ({ ownerRef: "owner" }) } : {}), ...(documents ? { attachments: documents } : {}),
 			...(bindings ? { authority: { mode: "authority" as const, provider: { mode: "authority" as const, access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
 				assertAccess: () => undefined } } } : {}) }, token);
 		if (bindings) {

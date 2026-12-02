@@ -1,0 +1,16 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; F=$R/final; H=$R/probes/heavy.sh
+$H $F test 900 g-tsc "bunx tsc --noEmit"; echo "tsc $?"
+$H $F test 3000 g-units "bun test $(cat $R/logs/units-run.txt | tr '\n' ' ')"; echo "units $?"
+$H $F test 900 g-att-api "bun test test/unit/attachment-api.test.ts"; echo "att-api $?"
+$H $F test 2400 g-planqa-final "bun test test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts"; echo "planqa-final $?"
+$H $R/pre test 2400 g-planqa-pre "bun test test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts"; echo "planqa-pre $?"
+$H $F test 3000 g-collab-1 "bun test $(cat $R/logs/collab-1.txt | tr '\n' ' ')"; echo "collab1 $?"
+$H $F test 3000 g-collab-2 "bun test $(cat $R/logs/collab-2.txt | tr '\n' ' ')"; echo "collab2 $?"
+$H $F test 3000 g-t17-19 "bun test test/contract/agent-skill-workspace.contract.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-goal-wake.contract.test.ts test/contract/agent-goal-wake-hub.contract.test.ts test/contract/agent-stop-evidence.contract.test.ts test/contract/work-stop-evidence.contract.test.ts"; echo "t17-19 $?"
+$H $F test 2400 g-att-engine "bun test test/contract/attachment-engine.contract.test.ts"; echo "att-engine $?"
+AGENT_SRC=$R/engines/contract/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7 $H $F test 2400 g-rev7 "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts"; echo "rev7 $?"
+$H $F test 2400 g-ownership-x3 "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts"; echo "ownership $?"
+$H $R/t16 test 2400 g-t16 "bun test test/contract/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts"; echo "t16 $?"
+$H $F test 3000 g-known "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts"; echo "known $?"
+$H $F test 3000 g-t19-21-qa "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts test/unit/agent-tool-aside.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/gateway-host.contract.test.ts test/unit/gateway-hosts.test.ts test/unit/isolated-home.test.ts test/contract/agent-tool-engine.contract.test.ts"; echo "t19-21 $?"

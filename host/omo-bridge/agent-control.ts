@@ -482,6 +482,29 @@ export function scanCopy(input: { readonly agents: string; readonly knowledge: s
 	}
 	return { skipped };
 }
+/**
+ * Todo 19 (F6) / todo 22 (D10): the copy a collaboration peer request reads, for its scan calls and its shell launches. A named path
+ * under PEER_READABLE is copied from the knowledge folder; a named path under outputs/ is copied from the request's own folder (`request`),
+ * never from the public outputs; naming the knowledge folder names both. Any other path is left out, so the native tool reports it missing.
+ * The copy always has an outputs/ folder; a request that has written nothing yet has an empty one.
+ */
+export function peerScanCopy(input: { readonly agents: string; readonly knowledge: string; readonly request: string; readonly into: string;
+	readonly paths: readonly string[]; readonly bytes: boolean }): { readonly skipped: number } {
+	const readable: string[] = [], outputs: string[] = [];
+	for (const path of input.paths) {
+		const [top, ...rest] = relative(input.knowledge, path).split(sep).filter(Boolean);
+		if (top === undefined) {
+			readable.push(...PEER_READABLE.map((part) => join(input.knowledge, part)));
+			outputs.push(join(input.request, "outputs"));
+		} else if (top === "outputs") outputs.push(join(input.request, "outputs", ...rest));
+		else if ((PEER_READABLE as readonly string[]).includes(top)) readable.push(path);
+	}
+	mkdirSync(join(input.into, "outputs"), { recursive: true, mode: 0o700 });
+	const { skipped } = scanCopy({ agents: input.agents, knowledge: input.knowledge, into: input.into, paths: readable, bytes: input.bytes, limits: SCAN_LIMITS });
+	// A request that has written nothing yet has no folder of its own.
+	if (!existsSync(join(input.request, "outputs"))) return { skipped };
+	return { skipped: skipped + scanCopy({ agents: input.agents, knowledge: input.request, into: input.into, paths: outputs, bytes: input.bytes, limits: SCAN_LIMITS }).skipped };
+}
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
 export function dailyReminder(date: string): string {
@@ -1004,9 +1027,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const selector = grep ? /^(.*):L\d+-L?\d+$/.exec(path) : null;
 			if (selector?.[1] && inside(root, selector[1])) named.push(selector[1]);
 		}
+		// Todo 22 (D10): a peer request scans what its read tool and shell read: source, notes, MEMORY.md and its own outputs, never the public ones.
+		const peer = fileBoundary?.peerOutputs();
 		const copy = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-scan-"))), into = join(copy, "knowledge");
 		try {
-			const { skipped } = scanCopy({ agents, knowledge: root, into, paths: named, bytes: grep, limits: SCAN_LIMITS });
+			const { skipped } = peer ? peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: named, bytes: grep })
+				: scanCopy({ agents, knowledge: root, into, paths: named, bytes: grep, limits: SCAN_LIMITS });
 			const mapped = lexical.map((path) => join(into, relative(root, path)));
 			scans.set(event.toolCallId, { copy, into, input: event.input, given, had, skipped });
 			event.input.path = Array.isArray(given) ? mapped : mapped[0];
@@ -1052,7 +1078,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (reason) throw new Error(reason);
 			if (write && path === join(root, "MEMORY.md") && bytes !== undefined && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);
 		};
-		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue });
+		// Todo 22 (D10): a peer request's code tools read what its read tool, shell and scan tools read, never the public outputs.
+		const peer = fileBoundary?.peerOutputs();
+		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue,
+			...(peer ? { fill: (into: string) => { peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: [root], bytes: true }); } } : {}) });
 		return runRestrictedCode({
 			request, parent: realpathSync(tmpdir()),
 			prepare: copy => {
@@ -1090,12 +1119,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				if (granted("read")) scanCopy({ agents, knowledge: root, into, paths: [root], bytes: true, limits: SCAN_LIMITS });
 				return;
 			}
-			mkdirSync(join(into, "outputs"), { mode: 0o700 });
-			if (granted("read")) {
-				scanCopy({ agents, knowledge: root, into, paths: PEER_READABLE.map((part) => join(root, part)), bytes: true, limits: SCAN_LIMITS });
-				// A request that has written nothing yet has no folder of its own.
-				if (existsSync(join(peer.root, "outputs"))) scanCopy({ agents, knowledge: peer.root, into, paths: [join(peer.root, "outputs")], bytes: true, limits: SCAN_LIMITS });
-			}
+			if (granted("read")) peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: [root], bytes: true });
+			else mkdirSync(join(into, "outputs"), { mode: 0o700 });
 			return (parts, bytes) => {
 				if (!granted("write")) throw new Error("agent_exec_write_not_granted");
 				peer.write(parts, bytes);

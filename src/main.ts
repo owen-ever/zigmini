@@ -331,6 +331,8 @@ const agentCollaboration = new AgentCollaboration({
 		},
 	} },
 	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+	// Todo 22: the 293 exporter behind the attachment stage; the owner's transfer answer is the authority before any bytes leave it.
+	attachments: attachmentService,
 }, omoToken);
 const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.

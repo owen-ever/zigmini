@@ -1,0 +1,189 @@
+{
+  "todo": 22,
+  "attempt": 2,
+  "work": "8a5b5044",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22",
+  "branch": "feat/agent-isolation-8a5b5044-w4-t22",
+  "head": "4810fd63d9049ea17c54faefb17b5a1d5f4c62d3",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "sourceSha256": {
+    "host/omo-bridge/agent-control.ts": "cf17a9921e62fa8fd1c0ccc8ae5d1604d14aed7e7f861f3d47600a0f80e8d820",
+    "host/omo-bridge/agent-tool-adapters.ts": "225c42543c745a66cee997b95d2d3f60e8019f4013fa05f1d15aa2f824096951",
+    "src/agent/collaboration-admission.ts": "0eb7da7bdc099863c6abe4d0a8e18510f9c355166a8d8d4817100665fd4cd325",
+    "src/agent/collaboration.ts": "5a1cfa4d7d90097668bc8c9b097f32cbf11dde702fb3e9d492cc2cb9ad291ba0",
+    "src/attachments/service.ts": "0f02bbafc94802d047156b2755d96070785eb141e6d8cd3c44f21ec65acd52fb",
+    "src/main.ts": "a0552604071a306da2f5bbfb7e7ff2ddd0feeba9fd4d19bac28a408c0297143d",
+    "test/contract/agent-code-tools.contract.test.ts": "d368c94c2fb293b55e2454519e2121dc819c9869e7599952700f1adaed14320a",
+    "test/contract/agent-collaboration-api.contract.test.ts": "f13437f37266257cc0c29a3d5e207b388d8deba1c01c38793537f89450006e4e",
+    "test/contract/agent-skill-workspace.contract.test.ts": "a53863e40b40511522732428d014c7162941b3eeec00594daf4df8698f2c8b05",
+    "test/fixtures/agent-collaboration-api.ts": "3d246d9dafb2949d7d2167522eb7822b7969c4ffef3724e2bb20c6e4e01df297",
+    "test/fixtures/agent-collaboration-gaps-rig.ts": "6854e4d7b2b93d843dd685a25d6f653c6abb91b7cbe041cbf53c2bbaef193336",
+    "test/fixtures/attachments/api/world.ts": "c9793cbbcc21669cfa5ebf471674acb7e174d3bde74ac4e402db927cfc3a7ab4",
+    "test/fixtures/agent-isolation-t22-contract.ts": "7328b0dbedb95508d1b5f2129d3d927fd9571e20e5b9f23c0134401777b7004f",
+    "test/mutation/agent-isolation-t22.test.ts": "0a9f4b54d55ec5599cb6f9aa732d2a9f662559c9081d5a1a3edb5655d175e0b6",
+    "test/unit/agent-isolation-t22.guards.ts": "7fead753d84d5a6d9867299b83dc7c3c2b32c0bc4ec6c5a544d411f4a3bdb8d6",
+    "test/unit/agent-isolation-t22.test.ts": "6cf1c5ad999dc360792ebc1f53ce7406b9a577b696ffe46255dbbd80160d9b6c"
+  },
+  "changedSinceAttempt1": [
+    "host/omo-bridge/agent-control.ts",
+    "host/omo-bridge/agent-tool-adapters.ts (new in the change set)",
+    "test/contract/agent-code-tools.contract.test.ts (new in the change set)",
+    "test/unit/agent-isolation-t22.guards.ts"
+  ],
+  "reuse": "No attempt-1 gate result is reused: agent-control.ts changed and almost every gate loads it through the bridge. All gates ran on the attempt-2 bytes; after the lane only test/contract/agent-code-tools.contract.test.ts changed (hash check), and only its gate and tsc were rerun.",
+  "findings": {
+    "V22-F1": "fixed at the cause: runCode builds the code project with the peer rule (CodeProject fill = peerScanCopy) when a peer request is bound; one rule for copyIn, startScan and runCode; closed request refuses (peerOutputs throws); peer writes stay refused by the todo-19 check",
+    "V22-F2": "stageScoped body, startScan and runCode peer branches and the CodeProject fill branch are in mutation regions and killed by unit guards"
+  },
+  "failFirst": [
+    {
+      "case": "contract T22-A peer code read (D10)",
+      "pre": "0/1 on attempt-1 bytes: peer lsp_symbols on outputs/v22pub.ts returned V22PUBLICSYMBOL; own request output invisible",
+      "post": "1/0: no public symbol/text in document/workspace/diagnostics/references; own output and source visible; rename refused",
+      "evidence": "f1-failfirst.json"
+    },
+    {
+      "case": "unit guard runCode peer launch copy",
+      "pre": "fail (public outputs in the launch copy)",
+      "post": "pass (MEMORY.md, notes, own output with bytes)",
+      "evidence": "f1-failfirst.json"
+    },
+    {
+      "case": "unit guard code-copy rule + AST mapping",
+      "pre": "fail (CodeProject ignores the rule)",
+      "post": "pass",
+      "evidence": "f1-failfirst.json"
+    },
+    {
+      "case": "unit guards assertCurrent / startScan peer branch",
+      "pre": "pass (existing correct code)",
+      "post": "pass; proven by killing the deletion and ignore-peer mutants (regions now include them; 0 survivors)",
+      "evidence": "mutation.md"
+    }
+  ],
+  "gates": [
+    {
+      "name": "tsc",
+      "command": "bunx tsc --noEmit",
+      "result": "exit 0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-tsc.log"
+    },
+    {
+      "name": "t22 unit guards",
+      "command": "bun test test/unit/agent-isolation-t22.test.ts",
+      "result": "21/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-units-post.log"
+    },
+    {
+      "name": "call-path units (82 files: attempt-1 76 + every unit naming agent-tool-adapters/agent-execution)",
+      "command": "bun test <units-a2.txt>",
+      "result": "1292/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-units.log"
+    },
+    {
+      "name": "attachment-api",
+      "command": "bun test test/unit/attachment-api.test.ts",
+      "result": "35/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-att-api.log"
+    },
+    {
+      "name": "collaboration batch 1",
+      "command": "bun test <collab-1.txt>",
+      "result": "14/4 (the 4 known Q-10 SIGKILL restart cases)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-collab-1.log"
+    },
+    {
+      "name": "collaboration batch 2",
+      "command": "bun test <collab-2.txt> (worktree, git checkout)",
+      "result": "20/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-collab-2.log"
+    },
+    {
+      "name": "todo 17-19 contracts (incl. T22-A peer scan)",
+      "command": "6 files",
+      "result": "71/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-t17-19.log"
+    },
+    {
+      "name": "attachment-engine",
+      "command": "bun test test/contract/attachment-engine.contract.test.ts",
+      "result": "27/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-att-engine.log"
+    },
+    {
+      "name": "rev-7 policy-gate + registry",
+      "command": "AGENT_TOOL_ENGINE_SOURCE = own 5.1.79-zgw.7",
+      "result": "2/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-rev7.log"
+    },
+    {
+      "name": "ownership x3",
+      "command": "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts",
+      "result": "48/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-ownership-x3.log"
+    },
+    {
+      "name": "todo 19-21 regressions",
+      "command": "agent-control-native, agent-research, agent-tool-aside-hold, gateway-host, agent-tool-engine",
+      "result": "exit 0 (25/0 across 5 files)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-t19-21.log"
+    },
+    {
+      "name": "agent-code-tools (LSP cases; the _ast_grep case needs sg, absent on this Mac)",
+      "command": "-t \"^(?!.*_ast_grep)\", T10_TYPESCRIPT_PACKAGE = own TypeScript 6.0.3 copy",
+      "result": "4/0 after the T19-A fixture move (first run 3/1: T19-A renamed a public output the peer no longer sees)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-code-tools-2.log, ~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-code-tools.log"
+    },
+    {
+      "name": "known-failure group",
+      "command": "agent-api, gaps-restart, maintenance, session-resume, attachment-flow",
+      "result": "9/19, the same 19 names (agent-api 8, Q-10 x4, maintenance 1, session-resume 1, attachment-flow 5)",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-known-19.log"
+    },
+    {
+      "name": "plan QA todo 22 (fresh copy)",
+      "command": "agent-collaboration-api + -results contracts",
+      "result": "5/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-planqa.log"
+    },
+    {
+      "name": "todo-16 probes (fresh copy)",
+      "command": "agent-thread-verify5 + t16z-hub",
+      "result": "16/0",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-t16.log"
+    },
+    {
+      "name": "manifest re-derive (fresh copy)",
+      "command": "scratch/rederive.ts",
+      "result": "16 patches, 83 files original+patched verified, 0 unlisted, manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; no engine patch changed",
+      "log": "~/Developer/zigmini-gateway-wt/.t22-root/logs2/a2-g-rederive.log"
+    },
+    {
+      "name": "mutation",
+      "command": "ZGW_MUTATION_COUNT=1000, fresh seeds",
+      "result": "60/60 x2 (159517212, 245806094), 0 survivors, 5 equivalent",
+      "log": "mutation.md"
+    }
+  ],
+  "testChanges": {
+    "agent-code-tools.contract T19-A peer code write": "fixture files moved from outputs/ to source/ so the peer can see them and the todo-19 write refusal is exercised; its assertions are unchanged (D10 makes public outputs invisible to a peer, which T22-A peer code read asserts)"
+  },
+  "newTests": {
+    "unitGuards": 21,
+    "contractCases": 5,
+    "mutationSentinels": 21,
+    "ratio": "81%"
+  },
+  "notVerified": [
+    "the _ast_grep real-engine case (no sg on this Mac): ast_grep goes through the same runCode -> CodeProject copy (code flow) and the code-copy guard maps AST workdir/paths into the peer copy"
+  ],
+  "scan": {
+    "command": "GIT_INDEX_FILE=<temp: HEAD + all changed and untracked paths> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+    "exit": 0,
+    "pathsInTempIndex": 58,
+    "realIndexUnchanged": true,
+    "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"error\":null,\"probe\":{\"reason\":\"answered\",\"status\":200,\"code\":null,\"startMs\":152.1,\"connectMs\":2.8,\"responseMs\":75.4,\"elapsedMs\":76.2},\"allowedRepo\":0,\"hashes\":16}",
+    "note": "repeated once after this doneclaim and progress update (progress.md)"
+  }
+}

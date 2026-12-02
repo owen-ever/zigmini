@@ -1,0 +1,126 @@
+{
+ "preTree": "attempt-1 bytes (4810fd63 + task-22/doneclaim.json sourceSha256, all 14 equal) with the attempt-2 tests copied in",
+ "postTree": "attempt-2 final worktree bytes",
+ "contract": {
+  "case": "agent-code-tools.contract \"T22-A peer code read (D10)\" (the verifier V22 probe input + own output and source checks)",
+  "pre": "exit 1, 0/1: peer lsp_symbols on outputs/v22pub.ts returned V22PUBLICSYMBOL; the request's own output was not visible",
+  "post": "1/0",
+  "rows": {
+   "pre": {
+    "ownerDocument": {
+     "publicSymbol": true,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerDocument": {
+     "publicSymbol": true,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerWorkspace": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerDiagnostics": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerReferences": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerOwn": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerSource": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": true
+    },
+    "peerRename": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    }
+   },
+   "preError": "error: expect(received).not.toContain(expected)\n\nExpected to not contain: \"V22PUBLICSYMBOL\"\nReceived: \"{\\\"type\\\":\\\"tool_execution_end\\\",\\\"toolCallId\\\":\\\"t10_call_2\\\",\\\"toolName\\\":\\\"lsp_symbols\\\",\\\"result\\\":{\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"V22PUBLICOTHER (Constant) - line 2\\\\nV22PUBLICSYMB",
+   "post": {
+    "ownerDocument": {
+     "publicSymbol": true,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerDocument": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerWorkspace": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerDiagnostics": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerReferences": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    },
+    "peerOwn": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": true,
+     "source": false
+    },
+    "peerSource": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": true
+    },
+    "peerRename": {
+     "publicSymbol": false,
+     "publicText": false,
+     "own": false,
+     "source": false
+    }
+   },
+   "postError": null
+  }
+ },
+ "units": {
+  "pre": [
+   "(fail) T22-D10: a peer request's code tools launch over the peer copy: source, notes, MEMORY.md and its own outputs, never the public outputs (runCode) [26.58ms]",
+   "(fail) T22-D10: the code tools' peer copy is the peer rule; AST paths map into it and a peer edit is refused before any write [7.88ms]"
+  ],
+  "post": [
+   "(pass) T22-A: a binding replaced during the export preflight refuses the stage before it exists [22.36ms]",
+   "(pass) T22-D10: a peer request's scan call copies its own outputs, never the recipient's public outputs (startScan) [515.66ms]",
+   "(pass) T22-D10: a peer request's code tools launch over the peer copy: source, notes, MEMORY.md and its own outputs, never the public outputs (runCode) [26.00ms]",
+   "(pass) T22-D10: the code tools' peer copy is the peer rule; AST paths map into it and a peer edit is refused before any write [10.79ms]"
+  ],
+  "note": "the assertCurrent and startScan guards pass on both trees: they guard existing correct code and are proven by killing the matching mutants (mutation.md)"
+ }
+}
