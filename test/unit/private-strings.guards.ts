@@ -1,4 +1,5 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +33,7 @@ export const TERM_MUTATION_REGIONS: readonly MutationRegion[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...TERM_MUTATION_REGIONS,
 	...[
-		"export function binaryStrings", "export function zipEntries", "function isBinary", "function isZip",
+		"export function* binaryStrings", "export function* zipEntries", "function isBinary", "function isZip",
 		"export function scanBytes", "export function parseList", "export function loadPrivateSet",
 		"export function scanTracked", "function openObjectCache", "export function scanGitObjects", "export function parseObjectExceptions",
 		"export function applyRepoAllow",
@@ -222,31 +223,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "binary-strings-read-utf8-and-utf16-runs-of-four-or-more", run: ({ ps }) => {
 		const bytes = join8(utf8(`hello ${TERM}`), new Uint8Array([0, 0]), utf16("홍길동 world"), new Uint8Array([0, 0]), utf8("abc"));
-		const runs = ps.binaryStrings(bytes);
+		const strings = (data: Uint8Array) => [...ps.binaryStrings(data)];
+		const runs = strings(bytes);
 		ok(runs.includes(`hello ${TERM}`), JSON.stringify(runs));
 		ok(runs.some((run) => run.includes("홍길동 world")), JSON.stringify(runs));
 		ok(!runs.includes("abc"));
-		ok(ps.binaryStrings(utf8("abcd")).includes("abcd"));
-		deepStrictEqual(ps.binaryStrings(utf8("abc")), []);
-		ok(ps.binaryStrings(utf16("wxyz1")).includes("wxyz1"));
-		ok(ps.binaryStrings(join8(utf8("x"), utf16("abcde"))).includes("abcde"));
-		ok(ps.binaryStrings(join8(utf8("x"), utf16("abcdef"))).includes("abcdef"));
+		ok(strings(utf8("abcd")).includes("abcd"));
+		deepStrictEqual(strings(utf8("abc")), []);
+		ok(strings(utf16("wxyz1")).includes("wxyz1"));
+		ok(strings(join8(utf8("x"), utf16("abcde"))).includes("abcde"));
+		ok(strings(join8(utf8("x"), utf16("abcdef"))).includes("abcdef"));
 	} },
 	{ name: "zip-entries-read-stored-and-deflated-entries", run: ({ ps }) => {
 		const zip = makeZip([{ name: "a.txt", data: utf8("plain") }, { name: "dir/b.dex", data: utf8(`deflated ${TERM}`.repeat(20)), deflate: true }]);
-		deepStrictEqual(ps.zipEntries(zip).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]),
+		const entries = (data: Uint8Array) => [...ps.zipEntries(data)];
+		deepStrictEqual(entries(zip).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]),
 			[["a.txt", "plain"], ["dir/b.dex", `deflated ${TERM}`.repeat(20)]]);
-		throws(() => ps.zipEntries(utf8("not a zip at all, just text that is long enough")), /private_scan_zip_invalid/);
+		throws(() => entries(utf8("not a zip at all, just text that is long enough")), /private_scan_zip_invalid/);
 		const broken = zip.slice();
 		broken[zip.length - 22 + 16] = (broken[zip.length - 22 + 16]! + 1) & 0xff;
-		throws(() => ps.zipEntries(broken), /private_scan_zip_invalid/);
-		deepStrictEqual(ps.zipEntries(makeZip([])), []);
+		throws(() => entries(broken), /private_scan_zip_invalid/);
+		deepStrictEqual(entries(makeZip([])), []);
 		const padded = makeZip([
 			{ name: "one.txt", data: utf8("first"), extra: new Uint8Array(300).fill(7), comment: utf8("c".repeat(260)) },
 			{ name: "two.dex", data: utf8(`second ${TERM}`), deflate: true, extra: new Uint8Array(5).fill(1), comment: utf8("x") },
 		]);
-		deepStrictEqual(ps.zipEntries(padded).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]), [["one.txt", "first"], ["two.dex", `second ${TERM}`]]);
-		throws(() => ps.zipEntries(makeZip([{ name: "b.bin", data: utf8("bzip2 body"), method: 12 }])), /^Error: private_scan_zip_method$/);
+		deepStrictEqual(entries(padded).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]), [["one.txt", "first"], ["two.dex", `second ${TERM}`]]);
+		throws(() => entries(makeZip([{ name: "b.bin", data: utf8("bzip2 body"), method: 12 }])), /^Error: private_scan_zip_method$/);
 	} },
 	{ name: "scan-bytes-reads-text-lines-binaries-and-zip-entries", run: ({ ps }) => {
 		deepStrictEqual(ps.scanBytes("a.txt", utf8(`ok\nsee ${TERM} here`), set(ps)), [{ rule: "private-term", value: TERM, file: "a.txt", line: 2,
@@ -656,6 +659,107 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(hits.flatMap((hit) => hit.occurrences ?? []), [body.indexOf(LISTED), body.lastIndexOf(LISTED)]
 			.map((start) => ({ start, end: start + LISTED.length, token: LISTED })));
 	} },
+];
+
+// Bug 455: the scanner reads a binary in windows, checks its strings in pieces, inflates one zip entry at a time and lets the
+// Git object phase of an `all` run reuse the findings of unchanged working-copy files. Each guard compares the bounded path
+// with the one-piece or no-reuse result on small synthetic inputs, so the large inputs of the bug are not needed here.
+const NUL = new Uint8Array([0]);
+const OTHER = "fixture-id-5520";
+const TOKEN = `github_${"pat_"}${"AbCd0123".repeat(10)}`;
+/** NUL-separated runs: two listed values out of their list order, a hashed term twice, two home paths and a token. */
+const PIECES_BINARY = join8(...[`${LISTED} one`, `alpha ${TERM} beta`, `${HOME}/a`, "filler-run-0001", `${OTHER} two`,
+	"filler-run-0002", `${HOME}/b`, `${TERM} again`, TOKEN, `${LISTED} end`].flatMap((run) => [utf8(run), NUL]), utf16(`\ud55c\uae00 ${OTHER}`));
+
+type Finding = ReturnType<Modules["ps"]["scanBytes"]>[number];
+const withoutDomain = (hits: readonly Finding[]) => hits.map(({ sourceId: _sourceId, ...hit }) => hit);
+
+/** A working copy committed with plumbing commands (no commit hooks run); changed.txt then differs from HEAD. */
+function seedWorkingCopy(repo: string) {
+	const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+		GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.com", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.com",
+		GIT_AUTHOR_DATE: "2000-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z" };
+	const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { env }).toString().trim();
+	git("init", "-q", "-b", "main");
+	writeFileSync(join(repo, "a.txt"), `ok\nid ${TERM}\n`);
+	writeFileSync(join(repo, "same.bin"), join8(NUL, utf8(`bin ${LISTED}`)));
+	writeFileSync(join(repo, "app.zip"), makeZip([{ name: "in.txt", data: utf8(`zip ${TERM}`) }]));
+	writeFileSync(join(repo, "clean.txt"), "clean\n");
+	writeFileSync(join(repo, "changed.txt"), "before\n");
+	git("add", "-A");
+	git("update-ref", "HEAD", git("commit-tree", git("write-tree"), "-m", `fixture ${TERM}`));
+	writeFileSync(join(repo, "changed.txt"), `after ${TERM}\n`);
+}
+
+export const MEMORY_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "binary-strings-match-one-decode-at-every-window", run: ({ ps }) => {
+		const bytes = join8(utf8("\u00e9\u00e9 \ud55c\uad6d\uc5b4 runs"), NUL, utf8("abcd"), NUL, utf8("abc"), NUL, utf16("\ud55c\uae00 wxyz1"), NUL,
+			utf8(`x${"y".repeat(20)}`), new Uint8Array([0xff]), utf8("tail \ud55c"), NUL, utf16("end16"));
+		for (const input of [bytes, join8(utf8("x"), bytes)]) {
+			const whole = [...ps.binaryStrings(input, input.length)];
+			ok(whole.includes("abcd") && !whole.includes("abc") && whole.includes("tail \ud55c") && whole.includes("end16"), JSON.stringify(whole));
+			ok(whole.includes(" \ud55c\uad6d\uc5b4 runs") && whole.some((run) => run.includes("\ud55c\uae00 wxyz1")) && whole.includes(`x${"y".repeat(20)}`), JSON.stringify(whole));
+			for (const window of [1, 2, 3, 4, 5, 7, 16]) deepStrictEqual([...ps.binaryStrings(input, window)], whole, `window ${window}`);
+			deepStrictEqual([...ps.binaryStrings(input)], whole);
+		}
+		// A run is yielded once its window is decoded: bytes changed after the first run are read as changed.
+		const lazy = join8(utf8("abcd"), NUL, utf8("zzzz-later-run"), NUL);
+		const runs = ps.binaryStrings(lazy, 8);
+		deepStrictEqual(runs.next().value, "abcd");
+		lazy.set(utf8("Q".repeat(11)), 8);
+		deepStrictEqual([...runs][0], `zzz${"Q".repeat(11)}`);
+	} },
+	{ name: "scan-binary-pieces-end-at-the-character-budget", run: ({ ps }) => {
+		// A quote left open makes a match's approval token run to the end of its piece, so the token shows where a piece ends.
+		const runs = [`a "${TOKEN}`, "filler-run-0001", "filler-run-0002", `d "${TOKEN}`, "filler-run-0003", "filler-run-0004"];
+		const bytes = join8(...runs.flatMap((run) => [utf8(run), NUL]));
+		const budget = runs.slice(0, 3).reduce((sum, run) => sum + run.length + 1, 0) - 1;
+		const found = ps.scanBinary("q.bin", bytes, { hashes: new Set(), terms: [] }, budget, 7);
+		deepStrictEqual(found.map((hit) => [hit.rule, hit.occurrences?.map((occurrence) => occurrence.token)]), [
+			["github-token", [[TOKEN, runs[1], runs[2]].join("\n")]], ["github-token", [[TOKEN, runs[4], runs[5]].join("\n")]]]);
+	} },
+	{ name: "scan-binary-pieces-equal-the-one-piece-check", run: ({ ps }) => {
+		const set = { hashes: new Set([ps.hashTerm(TERM)]), terms: [OTHER, LISTED, LISTED] };
+		const whole = ps.scanBinary("f.bin", PIECES_BINARY, set, Number.POSITIVE_INFINITY, PIECES_BINARY.length);
+		deepStrictEqual(whole.map((hit) => [hit.rule, hit.value]), [["private-term", TERM], ["private-list", OTHER], ["private-list", LISTED],
+			["private-list", LISTED], ["user-home-path", HOME], ["user-home-path", HOME], ["github-token", TOKEN]]);
+		deepStrictEqual(whole.map((hit) => hit.occurrences?.length), [2, 2, 2, 2, 1, 1, 1]);
+		for (const [chars, window] of [[16, 3], [40, 5], [200, 64]] as const) {
+			deepStrictEqual(ps.scanBinary("f.bin", PIECES_BINARY, set, chars, window), whole, `pieces of ${chars} characters`);
+		}
+		deepStrictEqual(ps.scanBytes("f.bin", PIECES_BINARY, set), whole);
+	} },
+	{ name: "zip-entries-inflate-one-at-a-time", run: ({ ps }) => {
+		const entries = ps.zipEntries(makeZip([{ name: "a.txt", data: utf8("first"), deflate: true }, { name: "b.bin", data: utf8("bzip2 body"), method: 12 }]));
+		const first = entries.next();
+		deepStrictEqual(first.done ? null : [first.value.name, new TextDecoder().decode(first.value.data)], ["a.txt", "first"]);
+		throws(() => entries.next(), /^Error: private_scan_zip_method$/);
+	} },
+	{ name: "all-scope-reuses-unchanged-head-blobs", run: ({ ps }) => withDir((dir) => {
+		const repo = join(dir, "repo");
+		mkdirSync(repo);
+		seedWorkingCopy(repo);
+		const set = { hashes: new Set([ps.hashTerm(TERM)]), terms: [LISTED] };
+		type Stats = Parameters<NonNullable<NonNullable<Parameters<Modules["ps"]["scanGitObjects"]>[4]>["onStats"]>>[0];
+		const run = (name: string, pass?: Parameters<Modules["ps"]["scanTracked"]>[2]) => {
+			let stats: Stats | undefined;
+			const tracked = ps.scanTracked(repo, set, pass);
+			const objects = ps.scanGitObjects(join(repo, ".git"), set, new Set(), undefined, { file: join(dir, name), context: {}, onStats: (value) => { stats = value; } }, pass);
+			if (stats === undefined) throw new Error("scan_cache_stats_missing");
+			return { tracked, objects, stats };
+		};
+		const plain = run("plain");
+		const events: string[] = [];
+		const reused = run("pass", { tracked: new Map(), progress: (phase, done, total) => { events.push(`${phase} ${done}/${total}`); } });
+		deepStrictEqual(withoutDomain([...reused.tracked, ...reused.objects]), withoutDomain([...plain.tracked, ...plain.objects]));
+		ok(plain.objects.some((hit) => hit.file.startsWith("commit ")) && plain.objects.some((hit) => hit.file.startsWith("blob a.txt ")));
+		deepStrictEqual([plain.stats.read, plain.stats.reused, plain.stats.added, plain.stats.saved], [6, 0, 2, true]);
+		deepStrictEqual([reused.stats.read, reused.stats.reused, reused.stats.added, reused.stats.saved], [2, 4, 2, true]);
+		deepStrictEqual(events, [...[0, 1, 2, 3, 4, 5].map((done) => `tracked ${done}/5`), ...[0, 1, 2, 3, 4, 5, 6].map((done) => `git ${done}/6`)]);
+		const zipped = (hits: readonly Finding[]) => hits.find((hit) => hit.file.includes("app.zip") && hit.file.endsWith("!in.txt"))?.sourceId;
+		ok(zipped(reused.tracked) !== undefined && zipped(reused.objects) !== undefined && zipped(reused.tracked) !== zipped(reused.objects),
+			"a reused archive entry keeps its own approval domain");
+	}) },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */

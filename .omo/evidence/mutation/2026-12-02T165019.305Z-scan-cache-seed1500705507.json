@@ -1,0 +1,208 @@
+{
+  "target": "Git object check clean-object record (src/security/repo-scan.ts, src/security/scan-cache.ts)",
+  "seed": 1500705507,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 8779,
+  "results": [
+    {
+      "id": "cache-second-run-reads-nothing#read-trees",
+      "file": "src/security/repo-scan.ts",
+      "line": 539,
+      "operator": "read-trees",
+      "before": "\tconst checked = ids.filter((id) => types.get(id) !== \"tree\");",
+      "after": "\tconst checked = ids;",
+      "killedBy": "cache-second-run-reads-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 273
+    },
+    {
+      "id": "cache-key-includes-name#key-without-name",
+      "file": "src/security/scan-cache.ts",
+      "line": 26,
+      "operator": "key-without-name",
+      "before": "\treturn sha256(`${oid}\\0${name}`);",
+      "after": "\treturn sha256(oid);",
+      "killedBy": "cache-key-includes-name: Expected \"actual\" to be strictly unequal to:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "cache-damaged-record-full-check#skip-key-shape",
+      "file": "src/security/scan-cache.ts",
+      "line": 89,
+      "operator": "skip-key-shape",
+      "before": "\tif (body === null || !keys.every((key) => KEY.test(key)) || sha256(keys.join(\"\\n\")) !== body[1]) {",
+      "after": "\tif (body === null || sha256(keys.join(\"\\n\")) !== body[1]) {",
+      "killedBy": "cache-damaged-record-full-check: malformed key with a matching body hash",
+      "verdict": "killed",
+      "ms": 451
+    },
+    {
+      "id": "cache-second-run-reads-nothing#ignore-record",
+      "file": "src/security/repo-scan.ts",
+      "line": 540,
+      "operator": "ignore-record",
+      "before": "\tconst pending = record === null ? checked : checked.filter((id) => !record.keys.has(cleanKey(id, fileOf(id, types.get(id)!))));",
+      "after": "\tconst pending = checked;",
+      "killedBy": "cache-second-run-reads-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 314
+    },
+    {
+      "id": "cache-code-change-does-not-reuse#no-import-walk",
+      "file": "src/security/scan-cache.ts",
+      "line": 37,
+      "operator": "no-import-walk",
+      "before": "\t\tif (!/\\.ts$/.test(file)) continue;",
+      "after": "\t\tcontinue;",
+      "killedBy": "cache-code-change-does-not-reuse: security/scan-cache.ts",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "cache-other-inputs-do-not-reuse#accept-other-fingerprint",
+      "file": "src/security/scan-cache.ts",
+      "line": 86,
+      "operator": "accept-other-fingerprint",
+      "before": "\tif (lines[1] !== `fingerprint ${fingerprint}`) return { state: \"stale\", keys: new Set() };",
+      "after": "",
+      "killedBy": "cache-other-inputs-do-not-reuse: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 261
+    },
+    {
+      "id": "cache-second-run-reads-nothing#never-save",
+      "file": "src/security/repo-scan.ts",
+      "line": 585,
+      "operator": "never-save",
+      "before": "\t\tconst error = added === 0 && record.state === \"loaded\" ? null : saveCleanRecord(record.cache.file, record.fingerprint, record.keys);",
+      "after": "\t\tconst error = null;",
+      "killedBy": "cache-second-run-reads-nothing: false == true",
+      "verdict": "killed",
+      "ms": 272
+    },
+    {
+      "id": "cache-code-change-does-not-reuse#digest-names-only",
+      "file": "src/security/scan-cache.ts",
+      "line": 60,
+      "operator": "digest-names-only",
+      "before": "\t\thash.update(`${relative(root, file)}\\0`).update(body).update(\"\\0\");",
+      "after": "\t\thash.update(`${relative(root, file)}\\0`);",
+      "killedBy": "cache-code-change-does-not-reuse: an imported file",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "cache-old-secret-found-every-run#record-findings",
+      "file": "src/security/repo-scan.ts",
+      "line": 555,
+      "operator": "record-findings",
+      "before": "\t\t\tresults.set(id, found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}`,",
+      "after": "\t\t\tif (record !== null) record.keys.add(cleanKey(id, file)); results.set(id, found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}`,",
+      "killedBy": "cache-old-secret-found-every-run: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "cache-other-inputs-do-not-reuse#fingerprint-without-context",
+      "file": "src/security/scan-cache.ts",
+      "line": 67,
+      "operator": "fingerprint-without-context",
+      "before": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), terms: [...set.terms].sort(), context: context ?? null }));",
+      "after": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), terms: [...set.terms].sort() }));",
+      "killedBy": "cache-other-inputs-do-not-reuse: {\"revision\":2}",
+      "verdict": "killed",
+      "ms": 439
+    },
+    {
+      "id": "cache-damaged-record-full-check#keep-temp",
+      "file": "src/security/scan-cache.ts",
+      "line": 108,
+      "operator": "keep-temp",
+      "before": "\t\tif (written) unlinkSync(temporary);",
+      "after": "",
+      "killedBy": "cache-damaged-record-full-check: a failed replacement leaves no temp file",
+      "verdict": "killed",
+      "ms": 811
+    },
+    {
+      "id": "cache-damaged-record-full-check#skip-body-hash",
+      "file": "src/security/scan-cache.ts",
+      "line": 89,
+      "operator": "skip-body-hash",
+      "before": "\tif (body === null || !keys.every((key) => KEY.test(key)) || sha256(keys.join(\"\\n\")) !== body[1]) {",
+      "after": "\tif (body === null || !keys.every((key) => KEY.test(key))) {",
+      "killedBy": "cache-damaged-record-full-check: dropped key",
+      "verdict": "killed",
+      "ms": 320
+    },
+    {
+      "id": "cache-code-change-does-not-reuse#fingerprint-without-code",
+      "file": "src/security/scan-cache.ts",
+      "line": 67,
+      "operator": "fingerprint-without-code",
+      "before": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), terms: [...set.terms].sort(), context: context ?? null }));",
+      "after": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, hashes: [...set.hashes].sort(), terms: [...set.terms].sort(), context: context ?? null }));",
+      "killedBy": "cache-code-change-does-not-reuse: Expected \"actual\" to be strictly unequal to:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "cache-other-inputs-do-not-reuse#fingerprint-without-hashes",
+      "file": "src/security/scan-cache.ts",
+      "line": 67,
+      "operator": "fingerprint-without-hashes",
+      "before": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), terms: [...set.terms].sort(), context: context ?? null }));",
+      "after": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, terms: [...set.terms].sort(), context: context ?? null }));",
+      "killedBy": "cache-other-inputs-do-not-reuse: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "cache-damaged-record-full-check#skip-format",
+      "file": "src/security/scan-cache.ts",
+      "line": 85,
+      "operator": "skip-format",
+      "before": "\tif (lines[0] !== SCAN_CACHE_FORMAT || !lines[1]?.startsWith(\"fingerprint \")) return { state: \"invalid\", keys: new Set() };",
+      "after": "\tif (!lines[1]?.startsWith(\"fingerprint \")) return { state: \"invalid\", keys: new Set() };",
+      "killedBy": "cache-damaged-record-full-check: other format",
+      "verdict": "killed",
+      "ms": 538
+    },
+    {
+      "id": "cache-second-run-reads-nothing#skip-rename",
+      "file": "src/security/scan-cache.ts",
+      "line": 105,
+      "operator": "skip-rename",
+      "before": "\t\trenameSync(temporary, file);",
+      "after": "",
+      "killedBy": "cache-second-run-reads-nothing: false == true",
+      "verdict": "killed",
+      "ms": 269
+    },
+    {
+      "id": "cache-other-inputs-do-not-reuse#fingerprint-without-terms",
+      "file": "src/security/scan-cache.ts",
+      "line": 67,
+      "operator": "fingerprint-without-terms",
+      "before": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), terms: [...set.terms].sort(), context: context ?? null }));",
+      "after": "\treturn sha256(JSON.stringify({ format: SCAN_CACHE_FORMAT, code, hashes: [...set.hashes].sort(), context: context ?? null }));",
+      "killedBy": "cache-other-inputs-do-not-reuse: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "cache-other-inputs-do-not-reuse#drop-context",
+      "file": "src/security/repo-scan.ts",
+      "line": 503,
+      "operator": "drop-context",
+      "before": "\tconst fingerprint = scanFingerprint(set, cache.context);",
+      "after": "\tconst fingerprint = scanFingerprint(set, null);",
+      "killedBy": "cache-other-inputs-do-not-reuse: {\"revision\":2}",
+      "verdict": "killed",
+      "ms": 457
+    }
+  ],
+  "survivors": []
+}

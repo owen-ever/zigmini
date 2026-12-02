@@ -5,7 +5,7 @@ import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
-import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding } from "../security/repo-scan.ts";
+import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding, type ScanPass } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
 import type { RevisionResult, RevisionTrace } from "../security/revision-probe.ts";
 import type { Language } from "./messages.ts";
@@ -313,15 +313,20 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
 	const set = { hashes: loaded.hashes, terms: baseline.terms };
 	const progress = options.progress ? (done: number, total: number) => { process.stderr.write(`SCAN_PROGRESS ${done}/${total}\n`); } : undefined;
+	// Bug 455: the all, tracked and git scopes name each phase once before its SCAN_PROGRESS lines.
+	const pass: ScanPass = { tracked: new Map(), ...(progress === undefined ? {} : { progress: (phase: "tracked" | "git", done: number, total: number) => {
+		if (done === 0) process.stderr.write(`SCAN_PHASE ${phase} ${total}\n`);
+		progress(done, total);
+	} }) };
 	const findings = options.scope === "staged" ? scanBlobs(target.root, stagedEntries(target.root), set, progress)
 		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
 		: [
-			...(options.scope === "git" ? [] : scanTracked(target.root, set)),
+			...(options.scope === "git" ? [] : scanTracked(target.root, set, pass)),
 			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions, undefined, cache === undefined ? undefined : {
 				file: cache.file,
 				context: { source: baseline.source, revision: baseline.revision, allow: baseline.file?.allow ?? [] },
 				onStats: (stats) => cache.err(`SCAN_CACHE ${JSON.stringify(stats)}\n`),
-			})),
+			}, pass)),
 		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
 	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,

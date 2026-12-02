@@ -9,6 +9,7 @@
 // Binary files are read as their printable strings; a zip (the APK) is read entry by entry.
 // The same checks cover every file git tracks and every object reachable from HEAD, dev and the tags (bug 163), run by test:all.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
@@ -180,8 +181,10 @@ const GIT_OUTPUT_LIMIT = 2 ** 30;
 /**
  * Bug 468: one `cat-file --batch` read holds at most this many object bytes. A single read of every object reached 1 GiB once
  * the history grew past it and the scan failed with ENOBUFS; an object larger than this is read alone.
+ * Bug 455: the whole output of one read is in memory several times while it is collected, so a read of 256 MiB took the Git
+ * object phase of a 629 MB history to 3.0 GB RSS (1.7 GB with 32 MiB, about the same as one object per read).
  */
-export const GIT_BATCH_BYTES = 256 * 2 ** 20;
+export const GIT_BATCH_BYTES = 32 * 2 ** 20;
 
 /** [ids] in their order, cut into runs whose object [sizes] add up to at most [budget] bytes; an oversized object is a run alone. */
 export function objectBatches(ids: readonly string[], sizes: ReadonlyMap<string, number>, budget: number): string[][] {
@@ -202,23 +205,101 @@ export function objectBatches(ids: readonly string[], sizes: ReadonlyMap<string,
 	return batches;
 }
 
-/** Printable runs (at least 4 characters) of a binary read as UTF-8 and as UTF-16LE at both byte alignments (Android resource tables use both encodings). */
-export function binaryStrings(bytes: Uint8Array): string[] {
-	const runs: string[] = [];
-	const utf16 = (from: number) => {
-		const size = bytes.length - from;
-		return new TextDecoder("utf-16le").decode(bytes.subarray(from, from + size - (size % 2)));
-	};
-	for (const decoded of [new TextDecoder("utf-8").decode(bytes), utf16(0), utf16(1)]) {
-		for (const run of decoded.split(/[^\x20-\x7e\uac00-\ud7a3]+/)) if (run.length >= 4) runs.push(run);
+/**
+ * Bug 455: a binary is decoded this many bytes at a time. Decoding a whole binary at once, splitting it on every
+ * non-printable character and joining the runs took about 30 bytes of memory per input byte (a 32 MiB binary: 923 MiB).
+ */
+export const BINARY_WINDOW_BYTES = 2 ** 20;
+/**
+ * Bug 455: the printable runs of a binary are checked in texts of about this many characters (see scanBinary). One check of
+ * a text takes about 400 bytes of memory per character (word candidates, rule matches, lines), so the strings of a 32 MiB
+ * random binary (about 2 million characters) took 800 MiB as one text.
+ */
+export const BINARY_TEXT_CHARS = 256 * 2 ** 10;
+const PRINTABLE = /[\x20-\x7e\uac00-\ud7a3]/;
+/** Only runs that are kept: matching every printable run made one match object per stray printable byte of random data. */
+const PRINTABLE_RUN = /[\x20-\x7e\uac00-\ud7a3]{4,}/g;
+
+/**
+ * Printable runs (at least 4 characters) of a binary read as UTF-8 and as UTF-16LE at both byte alignments (Android resource
+ * tables use both encodings). The bytes are decoded [window] bytes at a time with a streaming decoder, and a run that reaches
+ * the end of a window is carried into the next one, so the runs are the same as those of one decode of the whole binary.
+ * A last odd byte of UTF-16LE decodes to U+FFFD, which is not printable, so it ends a run like any other separator.
+ */
+export function* binaryStrings(bytes: Uint8Array, window = BINARY_WINDOW_BYTES): Generator<string> {
+	const end = bytes.length;
+	for (const [encoding, from] of [["utf-8", 0], ["utf-16le", 0], ["utf-16le", 1]] as const) {
+		const decoder = new TextDecoder(encoding);
+		let carry = "";
+		for (let at = from; at < end; at += window) {
+			const last = at + window >= end;
+			const decoded = decoder.decode(bytes.subarray(at, Math.min(at + window, end)), { stream: !last });
+			// The printable run at the end of a window may go on in the next one: it is carried whole, whatever its length.
+			let tail = decoded.length;
+			if (!last) while (tail > 0 && PRINTABLE.test(decoded[tail - 1]!)) tail--;
+			if (tail === 0 && !last) {
+				carry += decoded;
+				continue;
+			}
+			const text = carry + decoded;
+			carry = decoded.slice(tail);
+			const complete = text.length - carry.length;
+			for (const match of text.matchAll(PRINTABLE_RUN)) {
+				if (match.index >= complete) break;
+				yield match[0];
+			}
+		}
 	}
-	return runs;
+}
+
+/**
+ * Findings of a binary: its printable runs joined by "\n" are one text, checked in pieces of whole runs of about
+ * BINARY_TEXT_CHARS characters (bug 455). A run never contains "\n", and no rule matches across one, so every piece holds the
+ * same matches as the whole text. Only the approval token of a match inside a quote or key block that is still open at the end
+ * of a piece ends there instead of at the end of the whole text; a binary under BINARY_TEXT_CHARS is one piece. The pieces are merged into the result of one check of the whole text: a private term or
+ * listed value once per binary with the occurrences of every piece, then home paths, then the other rules, all at their
+ * offsets in the whole text.
+ */
+export function scanBinary(file: string, bytes: Uint8Array, set: PrivateSet, textChars = BINARY_TEXT_CHARS, window = BINARY_WINDOW_BYTES): PrivateFinding[] {
+	const terms = new Map<string, PrivateOccurrence[]>(), listed = new Map<string, PrivateOccurrence[]>();
+	const homes: PrivateHit[] = [], others: PrivateHit[] = [];
+	let runs: string[] = [], chars = 0, offset = 0;
+	const check = () => {
+		const text = runs.join("\n");
+		const seen = new Set<string>();
+		for (const hit of locatedPrivate(text, set, true, file)) {
+			const occurrences = (hit.occurrences ?? []).map((occurrence) => ({ ...occurrence, start: occurrence.start + offset, end: occurrence.end + offset }));
+			if (hit.rule === "private-term" || hit.rule === "private-list") {
+				// A value listed twice is reported twice with the same occurrences; take them from its first report only.
+				const key = `${hit.rule}\0${hit.value}`;
+				if (seen.has(key)) continue;
+				seen.add(key);
+				const values = hit.rule === "private-term" ? terms : listed;
+				values.set(hit.value, [...values.get(hit.value) ?? [], ...occurrences]);
+			} else (hit.rule === "user-home-path" ? homes : others).push({ ...hit, occurrences });
+		}
+		offset += text.length + 1;
+		runs = [];
+		chars = 0;
+	};
+	for (const run of binaryStrings(bytes, window)) {
+		if (chars > 0 && chars + run.length > textChars) check();
+		runs.push(run);
+		chars += run.length + 1;
+	}
+	check();
+	return [
+		...[...terms].map(([value, occurrences]) => ({ rule: "private-term", value, occurrences })),
+		...set.terms.filter((term) => listed.has(term)).map((value) => ({ rule: "private-list", value, occurrences: listed.get(value) ?? [] })),
+		...homes, ...others,
+	].map((hit) => ({ ...hit, file }));
 }
 
 export interface ZipEntry { readonly name: string; readonly data: Uint8Array }
 
-/** Entries of a zip archive (stored or deflated), read from its central directory. */
-export function zipEntries(bytes: Uint8Array): ZipEntry[] {
+/** Entries of a zip archive (stored or deflated), read from its central directory. Each entry is inflated only when it is
+ * reached, so a caller holds one inflated entry at a time (bug 455). */
+export function* zipEntries(bytes: Uint8Array): Generator<ZipEntry> {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	let end = -1;
 	for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {
@@ -227,7 +308,6 @@ export function zipEntries(bytes: Uint8Array): ZipEntry[] {
 	if (end < 0) throw new Error("private_scan_zip_invalid");
 	const count = view.getUint16(end + 10, true);
 	let at = view.getUint32(end + 16, true);
-	const entries: ZipEntry[] = [];
 	for (let n = 0; n < count; n++) {
 		if (view.getUint32(at, true) !== 0x02014b50) throw new Error("private_scan_zip_invalid");
 		const method = view.getUint16(at + 10, true);
@@ -238,10 +318,10 @@ export function zipEntries(bytes: Uint8Array): ZipEntry[] {
 		const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
 		const raw = bytes.subarray(start, start + size);
 		if (method !== 0 && method !== 8) throw new RepoScanError("private_scan_zip_method");
-		entries.push({ name, data: method === 0 ? raw : new Uint8Array(inflateRawSync(raw)) });
-		at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+		const next = at + 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+		yield { name, data: method === 0 ? raw : new Uint8Array(inflateRawSync(raw)) };
+		at = next;
 	}
-	return entries;
 }
 
 function isBinary(bytes: Uint8Array): boolean {
@@ -256,10 +336,14 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
-	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => {
-		const sourceId = Symbol();
-		return scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId }));
-	});
+	if (isZip(file, bytes)) {
+		const findings: PrivateFinding[] = [];
+		for (const entry of zipEntries(bytes)) {
+			const sourceId = Symbol();
+			findings.push(...scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId })));
+		}
+		return findings;
+	}
 	const dex = dexStrings(bytes);
 	if (dex !== null) {
 		const body = dex.map(({ text }) => text).join("\n");
@@ -272,7 +356,7 @@ export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): Pri
 			return found;
 		});
 	}
-	if (isBinary(bytes)) return locatedPrivate(binaryStrings(bytes).join("\n"), set, true, file).map((hit) => ({ ...hit, file }));
+	if (isBinary(bytes)) return scanBinary(file, bytes, set);
 	const findings: PrivateFinding[] = [];
 	const body = new TextDecoder().decode(bytes);
 	let offset = 0;
@@ -283,14 +367,39 @@ export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): Pri
 	return findings;
 }
 
-export function scanPrivateFiles(root: string, files: readonly string[], set: PrivateSet): PrivateFinding[] {
-	return files.flatMap((file) => scanBytes(file, readFileSync(join(root, file)), set));
+/**
+ * Bug 455: what the working-copy phase and the Git object phase of one run share. The `all` scope checked every file of HEAD
+ * twice, once as a working-copy file and once as a Git blob. The findings of one check depend only on the bytes and the name,
+ * so a blob with the ID and name of a checked working-copy file takes that file's findings instead of being read again.
+ */
+export interface ScanPass {
+	/** Findings of each checked working-copy file, by trackedKey(its Git blob ID, its path). */
+	readonly tracked: Map<string, readonly PrivateFinding[]>;
+	/** Hears (phase, done, total) before the first and after each file or object of a phase. */
+	readonly progress?: (phase: "tracked" | "git", done: number, total: number) => void;
+}
+
+const trackedKey = (oid: string, path: string) => `${oid}\0${path}`;
+/** The ID Git gives these bytes as a blob (SHA-1 object format; a SHA-256 repository never matches, so nothing is reused). */
+const blobId = (bytes: Uint8Array) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+
+export function scanPrivateFiles(root: string, files: readonly string[], set: PrivateSet, pass?: ScanPass): PrivateFinding[] {
+	const findings: PrivateFinding[] = [];
+	pass?.progress?.("tracked", 0, files.length);
+	files.forEach((file, index) => {
+		const bytes = readFileSync(join(root, file));
+		const found = scanBytes(file, bytes, set);
+		pass?.tracked.set(trackedKey(blobId(bytes), file), found);
+		findings.push(...found);
+		pass?.progress?.("tracked", index + 1, files.length);
+	});
+	return findings;
 }
 
 /** Findings in every file git tracks in a checkout (the working copy; deleted files and symbolic links are skipped). */
-export function scanTracked(root: string, set: PrivateSet): PrivateFinding[] {
+export function scanTracked(root: string, set: PrivateSet, pass?: ScanPass): PrivateFinding[] {
 	const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split("\0").filter((file) => file !== "");
-	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set);
+	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set, pass);
 }
 
 /** One file version the git guard checks: its path and the blob that holds its content. */
@@ -397,9 +506,10 @@ function openObjectCache(cache: GitObjectCache, set: PrivateSet) {
 
 /** Findings in the in-scope ref names and every blob, commit and annotated tag reachable from HEAD or an in-scope ref. A commit
  * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it.
- * With a cache, an object the record holds as clean under the same inputs is not read again (improvement 472). */
+ * With a cache, an object the record holds as clean under the same inputs is not read again (improvement 472). With a pass, a
+ * blob the working-copy phase checked under the same name takes those findings (bug 455). */
 export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES,
-	cache?: GitObjectCache): PrivateFinding[] {
+	cache?: GitObjectCache, pass?: ScanPass): PrivateFinding[] {
 	if ([...exceptions].some((oid) => !/^[0-9a-f]{40}$/.test(oid))) throw new RepoScanError("private_scan_exceptions_invalid");
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
 	const scope = gitObjectScope(gitDir);
@@ -428,8 +538,34 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 	// A tree holds names and IDs only; the objects it names are checked themselves.
 	const checked = ids.filter((id) => types.get(id) !== "tree");
 	const pending = record === null ? checked : checked.filter((id) => !record.keys.has(cleanKey(id, fileOf(id, types.get(id)!))));
-	let added = 0;
-	for (const batch of objectBatches(pending, sizes, batchBytes)) {
+	let added = 0, done = 0;
+	// Findings by object, reported in the order of `pending` whether an object was read or reused.
+	const results = new Map<string, PrivateFinding[]>();
+	const checkedAs = (id: string, file: string, found: readonly PrivateFinding[]) => {
+		if (found.length === 0) {
+			if (record !== null) {
+				record.keys.add(cleanKey(id, file));
+				added++;
+			}
+		} else {
+			const label = labelOf(id, types.get(id)!);
+			// A reused archive entry gets its own approval domain, as a second check of the bytes would give it.
+			const domains = new Map<symbol, symbol>();
+			const domain = (source: symbol) => domains.get(source) ?? domains.set(source, Symbol()).get(source)!;
+			results.set(id, found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}`,
+				...(hit.sourceId === undefined ? {} : { sourceId: domain(hit.sourceId) }) })));
+		}
+		pass?.progress?.("git", ++done, pending.length);
+	};
+	pass?.progress?.("git", 0, pending.length);
+	const toRead: string[] = [];
+	for (const id of pending) {
+		const file = fileOf(id, types.get(id)!);
+		const found = types.get(id) === "blob" ? pass?.tracked.get(trackedKey(id, file)) : undefined;
+		if (found === undefined) toRead.push(id);
+		else checkedAs(id, file, found);
+	}
+	for (const batch of objectBatches(toRead, sizes, batchBytes)) {
 		const out = git(["cat-file", "--batch"], `${batch.join("\n")}\n`);
 		let at = 0;
 		for (const id of batch) {
@@ -438,23 +574,18 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 			if (name !== id) throw new Error(`private_scan_git_batch:${id}`);
 			const body = out.subarray(end + 1, end + 1 + Number(size));
 			at = end + 1 + Number(size) + 1;
-			const label = labelOf(id, type!);
 			const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
 				index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
 			const file = fileOf(id, type!);
-			const found = scanBytes(file, content, set);
-			if (record !== null && found.length === 0) {
-				record.keys.add(cleanKey(id, file));
-				added++;
-			}
-			findings.push(...found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
+			checkedAs(id, file, scanBytes(file, content, set));
 		}
 	}
+	for (const id of pending) findings.push(...results.get(id) ?? []);
 	if (record !== null) {
 		const error = added === 0 && record.state === "loaded" ? null : saveCleanRecord(record.cache.file, record.fingerprint, record.keys);
 		const bytes = (list: readonly string[]) => list.reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
 		record.cache.onStats?.({ state: record.state, entries, hits: checked.length - pending.length, skippedBytes: bytes(checked) - bytes(pending),
-			read: pending.length, readBytes: bytes(pending), added, saved: error === null, error });
+			read: toRead.length, readBytes: bytes(toRead), reused: pending.length - toRead.length, added, saved: error === null, error });
 	}
 	return findings;
 }
