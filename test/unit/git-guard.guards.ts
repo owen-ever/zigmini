@@ -198,7 +198,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "session-git-environment-round-trips", run: ({ guard }) => {
 		const fresh = guard.guardEnv({}, "/h", "/s", "/p");
 		deepStrictEqual(fresh, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: "/h",
-			ZGW_GIT_GUARD_BASE_COUNT: "0", ZGW_GIT_GUARD_STATE: "/s", ZGW_GIT_GUARD_PACKAGE: "/p", ZGW_GIT_GUARD_MEMORY_ROOT: "" });
+			ZGW_GIT_GUARD_BASE_COUNT: "0", ZGW_GIT_GUARD_STATE: "/s", ZGW_GIT_GUARD_PACKAGE: "/p", ZGW_GIT_GUARD_MEMORY_ROOT: "", ZGW_GIT_GUARD_PORT: "" });
+		strictEqual(guard.guardEnv({ ZGW_GIT_GUARD_PORT: "1" }, "/h", "/s", "/p", null, 8711).ZGW_GIT_GUARD_PORT, "8711");
+		deepStrictEqual(guard.withoutGuardEnv({ ...guard.guardEnv({}, "/h", "/s", "/p", "/m", 8711), PATH: "/bin" }), { PATH: "/bin" });
 		strictEqual(guard.guardEnv({}, "/h", "/s", "/p", "/u/.omo/memory").ZGW_GIT_GUARD_MEMORY_ROOT, "/u/.omo/memory");
 		strictEqual(guard.guardEnv({ ZGW_GIT_GUARD_MEMORY_ROOT: "/stale" }, "/h", "/s", "/p").ZGW_GIT_GUARD_MEMORY_ROOT, "");
 		deepStrictEqual(guard.withoutGuardEnv({ ...guard.guardEnv({}, "/h", "/s", "/p", "/m"), PATH: "/bin" }), { PATH: "/bin" });
@@ -210,6 +212,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(guard.withoutGuardEnv({ ...fresh, PATH: "/bin" }), { PATH: "/bin" });
 		deepStrictEqual(guard.withoutGuardEnv({ PATH: "/bin", GIT_CONFIG_COUNT: "1" }), { PATH: "/bin", GIT_CONFIG_COUNT: "1" });
 		for (const bad of ["-1", "x", ""]) strictEqual(guard.guardEnv({ GIT_CONFIG_COUNT: bad }, "/h", "/s", "/p").GIT_CONFIG_KEY_0, "core.hooksPath", bad);
+	} },
+	// Bug 499: a task host has the guard entries but not ZIGMINI_HOME, so the guard finds its home from its state folder.
+	{ name: "bug-499-guard-home-is-the-home-of-the-guard-state", run: ({ guard }) => {
+		strictEqual(guard.guardHome({ ZGW_GIT_GUARD_STATE: guard.guardDirs("/z/home").state }), "/z/home");
+		strictEqual(guard.guardHome({ ZGW_GIT_GUARD_STATE: "/z/home/git-guard/state/" }), "/z/home");
+		strictEqual(guard.guardHome({ ZIGMINI_HOME: "/z/home" }), null);
+		strictEqual(guard.guardHome({ ZGW_GIT_GUARD_STATE: "" }), null);
+	} },
+	{ name: "bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to", run: ({ guard }) => {
+		const guarded = { ZGW_GIT_GUARD_STATE: guard.guardDirs("/z/home").state, ZGW_GIT_GUARD_PORT: "8711" };
+		deepStrictEqual(guard.guardScanEnv(guarded, { PATH: "/bin", ZIGMINI_HOME: "/other", ZGW_PORT: "1" }), { PATH: "/bin", ZIGMINI_HOME: "/z/home", ZGW_PORT: "8711" });
+		deepStrictEqual(guard.guardScanEnv({ ...guarded, ZGW_GIT_GUARD_PORT: "" }, { PATH: "/bin", ZGW_PORT: "1" }), { PATH: "/bin", ZIGMINI_HOME: "/z/home", ZGW_PORT: "1" });
+		deepStrictEqual(guard.guardScanEnv({}, { PATH: "/bin", ZIGMINI_HOME: "/other", ZGW_PORT: "1" }), { PATH: "/bin", ZIGMINI_HOME: "/other", ZGW_PORT: "1" });
 	} },
 	{ name: "engine-memory-root-follows-the-engine-environment", run: ({ guard }) => {
 		strictEqual(guard.engineMemoryRoot({ HOME: "/u" }), "/u/.omo/memory");
@@ -452,6 +467,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "\tprivate claim<T>(" },
 	{ file: "src/security/git-guard.ts", anchor: "\trecordCard(card: GuardCard): string {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tdropCard(name: string): void {", lines: 1 },
+	// Bug 499: the home and the gateway of the session hook in a task host.
+	{ file: "src/security/git-guard.ts", anchor: "export function guardHome(" },
+	{ file: "src/security/git-guard.ts", anchor: "export function guardScanEnv(" },
 	{ file: "src/security/git-guard.ts", anchor: "\trecordPassed(pass: GuardPass): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimClearedCards(since: number, sessionFile: string): GuardCard[] {" },
 	{ file: "src/security/git-guard.ts", anchor: "function scanError(", lines: 12 },

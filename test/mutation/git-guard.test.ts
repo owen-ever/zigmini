@@ -18,6 +18,8 @@ const EQUIVALENT: Record<string, string> = {
 		"commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
 	"src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);":
 		"readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+	"src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];":
+		"claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499",
 };
 
 test("the git guard guard tests kill a seeded sample of code mutants of the git security guard", async () => {

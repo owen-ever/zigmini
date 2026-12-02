@@ -1,5 +1,32 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 9: a task host keeps the Git security guard (bug 499, work 66020355)
+
+Manifest revision 9 builds `5.1.79-zgw.9` from the same pins. The 19 revision 8 patches are unchanged;
+`omo-5.1.79-git-guard-env.patch` comes last. It changes `modes/rpc/host-daemon-env.js` only (already in the manifest since
+revision 5), so only that file's patched hash changes. Revision 8 is the reviewer policy patch (`af470ff6`); the agent
+isolation work (8a5b5044) had not put its patches into the manifest, so its next engine change takes revision 10 or higher.
+
+- Cause (CONFIRMED by code flow and the runs below): the bridge gives the engine the guard entries (one command-scope git
+  config entry `GIT_CONFIG_KEY_<n>` = `core.hooksPath` with n = `ZGW_GIT_GUARD_BASE_COUNT`, and `ZGW_GIT_GUARD_*`;
+  `src/security/git-guard.ts` `guardEnv`). The engine starts the task host of process children (`host-ensure-start.js`,
+  then the supervisor's host child) with `daemonEnvironment`, which keeps only allowlisted names; `GIT_CONFIG_*` and
+  `ZGW_*` are not on the list. So a process child's git used the repository's own hooks.
+- Fix: `gitGuardEnvironment(processEnv)` returns the guard entry of a guarded process, renumbered to the first entry
+  (`GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=core.hooksPath`, `ZGW_GIT_GUARD_BASE_COUNT=0`) with the guard's state, package,
+  memory root and gateway web port values (the hook's scan finds the gateway's home from the state folder and asks that
+  port for the baseline revision, because a task host has no `ZIGMINI_HOME` or `ZGW_PORT`). `daemonEnvironment` adds it after the allowlist and `daemonEnvKeys` lists its names. Every other
+  `GIT_CONFIG_*` entry and every other name stays dropped, so no credential that a git config entry could carry reaches a
+  daemon. A process whose guard entry is incomplete (no base, a base that is not a plain number below the count, another key
+  at the base, no hooks or state folder) gives nothing. A launch spec cannot remove or replace the entry (those names are
+  not allowlisted, so its overrides skip them). A successor generation keeps it, because the supervisor passes it on.
+- Not fixed here: a task host session loads none of the gateway's extensions, so the first layer (the extension's checks
+  before a command runs) is still missing there. That needs a change of `omo-task.js` (bug 507 in `docs/patch-notes-next.md`).
+
+Guards: `test/unit/engine-5179-git-guard-env.guards.ts` runs the patched `host-daemon-env.js` of the built contract engine
+with the gateway's own `guardEnv` and `withoutGuardEnv`; `test/mutation/engine-5179-git-guard-env.test.ts` kills seeded
+mutants of the added lines. End to end: `test/contract/git-guard-subagent.contract.test.ts`.
+
 ## OMO 5.1.79 revision 7: a delegated original input rechecks a held provider account (bug 354, work 1e1c0eb0)
 
 Manifest revision 7 builds `5.1.79-zgw.7` from the same pins. The 17 revision 6 patches are unchanged;
