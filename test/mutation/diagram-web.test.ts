@@ -16,10 +16,12 @@ const EQUIVALENT: Readonly<Record<number, string>> = {
 	25: "The full-message marked lexer already resolves inline links; the redundant links assignment was removed.",
 };
 
-const TILDE_REPLACEMENTS: readonly (readonly [string, string])[] = [
+// Bug 503 renderer options: every seed runs all of these.
+const MARKED_REPLACEMENTS: readonly (readonly [string, string])[] = [
 	['src.startsWith("~~") ? false : undefined', 'false'],
 	['src.startsWith("~~") ? false : undefined', 'undefined'],
 	['src.startsWith("~~") ? false : undefined', 'src.startsWith("~") ? false : undefined'],
+	['breaks: true', 'breaks: false'],
 ];
 
 // Each replacement mutates an executable boundary or traversal rule in the real
@@ -56,7 +58,7 @@ const REPLACEMENTS: readonly (readonly [string, string])[] = [
 	['V${y2 - 24} H${x2}', 'V${y2 + 24} H${x2}'],
 ];
 
-function candidates(source: string, replacements: typeof REPLACEMENTS, group?: "tilde"): Mutant[] {
+function candidates(source: string, replacements: typeof REPLACEMENTS, group?: "marked"): Mutant[] {
 	const lines = source.split("\n");
 	return replacements.flatMap(([before, after], index) => {
 		if (!group && index in EQUIVALENT) return [];
@@ -72,13 +74,13 @@ test("diagram guards kill a bounded seeded sample of real-source mutations", asy
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const source = readFileSync(join(ROOT, FILE), "utf8");
 	const pool = candidates(source, REPLACEMENTS);
-	const tilde = candidates(source, TILDE_REPLACEMENTS, "tilde");
+	const marked = candidates(source, MARKED_REPLACEMENTS, "marked");
 	const count = Math.max(1, Math.min(Number(process.env.ZGW_MUTATION_COUNT ?? 16), 32));
-	const sample = [...sampleMutants(tilde, seed, tilde.length), ...sampleMutants(pool, seed, count)];
+	const sample = [...sampleMutants(marked, seed, marked.length), ...sampleMutants(pool, seed, count)];
 	const first = sample[0];
 	if (!first) throw new Error("mutation_sample_empty");
 	await runControl(first, SPEC);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${pool.length + tilde.length} excluded=${Object.keys(EQUIVALENT).length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${pool.length + marked.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	console.log(`MUTATION_EQUIVALENT ${JSON.stringify(EQUIVALENT)}`);
 	const results = [];
 	const start = performance.now();

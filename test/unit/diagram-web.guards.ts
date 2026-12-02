@@ -259,6 +259,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		["escaped delimiters", "2\\~15, 17~19 \\~\\~취소 아님\\~\\~", "<p>2~15, 17~19 ~~취소 아님~~</p>\n"],
 		["inline code and tilde fences", "`2~15, ~~완료~~`\n\n~~~txt\n2~15, ~~완료~~\n~~~",
 			'<p><code>2~15, ~~완료~~</code></p>\n<pre><code class="language-txt">2~15, ~~완료~~\n</code></pre>\n'],
+		["inline runs of three or more tildes", "a ~~~x~~~ b", "<p>a ~~~x~~~ b</p>\n"],
+		["single tildes inside bold", "**2~15, 17~19**", "<p><strong>2~15, 17~19</strong></p>\n"],
+		["single tildes across a line break", "2~15\n17~19", "<p>2~15<br>17~19</p>\n"],
+		["strikethrough across a line break", "~~a\nb~~", "<p><del>a<br>b</del></p>\n"],
 	] as const).map(([name, input, html]) => ({
 		name: `bug 503 preserves ${name}`,
 		run: (m: Modules) => deepStrictEqual(m.diagramParts(input, markdown), [{ html }]),
