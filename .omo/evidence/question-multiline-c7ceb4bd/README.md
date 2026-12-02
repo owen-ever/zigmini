@@ -56,3 +56,11 @@ Isolated test gateway: `test/fixtures/question-multiline-web-qa.ts` (temp home, 
 Excluded as equivalent (reason in `test/mutation/question-multiline-web.test.ts`): `flatten-lines` on the blank-note check; that line only asks whether the note is blank, and collapsing whitespace before `trim()` cannot change that.
 
 New tests: web 6 guards (all mutation-watched), Android 7 tests. Mutation-watched share 6/13.
+
+## Final gates on 5af3ab0a (origin/dev b9b171a1 merged in)
+
+| Check | Result |
+| --- | --- |
+| `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` | unit 5791 tests in 355 shared files + 5 alone, contract 325 in 109 shared files + 3 alone, 0 fail, tree check clean, exit 0 (includes the private-data check `test/unit/private-strings.test.ts`) |
+| `bun run heavy android -- ./android/build.sh test` | core 188 tests (1 skipped), app 620 tests, 0 fail, debug APK built |
+| `zigmini scan` on the work folder | exit 0, `didScan: true`, total 0, baseline revision 6 |
