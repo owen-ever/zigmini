@@ -11,7 +11,7 @@ Paths: `~` is the home folder, `$TMPDIR` the per-user temp folder, `<darwin-user
   `bun run heavy test -- env ZGW_HOME=<home> ZGW_OMO_BIN=<home>/omo/5.1.79-zgw.9/node_modules/.bin/omo bun test <the 8 unit files that use lab.ts>`
 - Result: exit 1, 0 pass, 9 fail, 10 errors; every error `compaction_original_lab_needs_contract_engine` (`lab.ts:40`).
   bun counts the 8 package tests as failures; the other 7 files stop at load ("Unhandled error between tests"), so in
-  check-omo they never ran. Log: `before-checkomo-layout.log`.
+  check-omo they never ran. Log: `before-checkomo-layout.txt`.
 
 ## Fix
 
@@ -32,12 +32,12 @@ Paths: `~` is the home folder, `$TMPDIR` the per-user temp folder, `<darwin-user
 
 | Run | Command env | Result | Log |
 | --- | --- | --- | --- |
-| tsc | `tsc --noEmit` | exit 0 | `after-tsc.log` |
-| contract test engine (existing way) | no ZGW_OMO_BIN, built cache | exit 0, 95 pass, 0 fail (9 files) | `after-contract-engine.log` |
-| check-omo layout (same command as before) | ZGW_HOME and ZGW_OMO_BIN of the isolated home | exit 0, 95 pass, 0 fail (9 files) | `after-checkomo-layout.log` |
+| tsc | `tsc --noEmit` | exit 0 | `after-tsc.txt` |
+| contract test engine (existing way) | no ZGW_OMO_BIN, built cache | exit 0, 95 pass, 0 fail (9 files) | `after-contract-engine.txt` |
+| check-omo layout (same command as before) | ZGW_HOME and ZGW_OMO_BIN of the isolated home | exit 0, 95 pass, 0 fail (9 files) | `after-checkomo-layout.txt` |
 
 After the check-omo layout run, the candidate's `dist` folder had 0 `e1a-guard-*` folders and `$TMPDIR` had 0
-`zgw357-lab-*` folders. The ENOENT lines for `zgw-e2-payload-*/agent/logs/compaction.log` in both logs are an existing
+`zgw357-lab-*` folders. The ENOENT lines for `zgw-e2-payload-*/agent/logs/compaction.txt` in both logs are an existing
 log drain after a temp folder is removed; the same lines are in earlier dev evidence
 (`.omo/evidence/merge-turn-3680071a/test-all-cadd9fcf.txt`) and no test fails on them.
 
@@ -51,7 +51,7 @@ New tests: `test/unit/engine-compaction-original-lab.test.ts` (8) and `test/muta
 | `engine-compaction-original-lab` write (`cacheCandidate`, `acquireLabEngine`) | 574487659 | 7 | 7 | 7 | none |
 | `engine-compaction-original` (existing 357 lab user, regression check of the lab) | 1655661525 | 83 | 40 | 40 | none |
 
-No mutant was listed as equivalent. Evidence files: `mutation/`. The run log `mutation-run.log` holds only the slot wait lines;
+No mutant was listed as equivalent. Evidence files: `mutation/`. The run log `mutation-run.txt` holds only the slot wait lines;
 the per-file results are the JSON files.
 
 Mutation share of the new tests: 2 mutation guard tests of 10 new tests (8 unit + 2 mutation) = 20%.
