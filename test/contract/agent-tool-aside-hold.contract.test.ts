@@ -22,6 +22,8 @@ import { definition as agentDefinition } from "../fixtures/agent-control.ts";
 import { startHarness } from "./harness.ts";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import type { SimTab } from "../fixtures/aside-browser-sim.ts";
+import type { SimHookCall, SimMutation } from "../fixtures/aside-cli-fake.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
@@ -161,49 +163,77 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 }, 300_000);
 
 /**
- * A fake official CLI (`aside account status` and a persistent `aside repl`). Open tabs start as `tabs`; a work tab the
- * agent opens is T9. Every tab's first element is a button; reads and clicks are logged.
+ * Agent isolation todo 20: the fake official CLI (test/fixtures/aside-cli-fake.ts) runs the adapter's real scripts on a simulated browser
+ * and is steered by this control server: the open tabs, the confirmed account (which a test can hold), browser changes at exact hook
+ * points and steps of the scripted model, and every page-side effect (DOM reads, clicks and fills, navigations, opened and closed tabs).
  */
-function fakeAsideCli(bin: string, tabs: Record<string, string> = {}): { clicks: string; reads: string } {
+interface AsideControl {
+	readonly url: string;
+	readonly events: { readonly dom: string[]; readonly actions: string[]; readonly navigations: string[]; readonly opened: string[]; readonly closed: string[] };
+	account: string;
+	/** When set, the next account request waits for it (then it is cleared). */
+	holdAccount: (() => Promise<void>) | null;
+	onHook: (call: SimHookCall) => SimMutation[];
+	onStep: (tag: string, step: number) => void;
+}
+
+function asideControl(tabs: Record<string, SimTab>, openPage: Pick<SimTab, "title" | "text" | "items">): { control: AsideControl; stop: () => Promise<void> } {
+	const control: AsideControl = { url: "", events: { dom: [], actions: [], navigations: [], opened: [], closed: [] }, account: "u0", holdAccount: null,
+		onHook: () => [], onStep: () => {} };
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const url = new URL(request.url);
+		if (url.pathname === "/tabs") return Response.json({ tabs, openPage });
+		if (url.pathname === "/account") {
+			const hold = control.holdAccount;
+			control.holdAccount = null;
+			if (hold) await hold();
+			return new Response(`* ${control.account}  fixture  signed in  profiles: Profile 0`);
+		}
+		if (url.pathname === "/hook") return Response.json(control.onHook(await request.json() as SimHookCall));
+		if (url.pathname === "/step") {
+			control.onStep(url.searchParams.get("tag") ?? "", Number(url.searchParams.get("k")));
+			return new Response("ok");
+		}
+		if (url.pathname === "/events") {
+			const delta = await request.json() as Record<keyof AsideControl["events"], string[]>;
+			for (const key of Object.keys(control.events) as (keyof AsideControl["events"])[]) control.events[key].push(...delta[key]);
+			return new Response("ok");
+		}
+		return new Response("not found", { status: 404 });
+	} });
+	(control as { url: string }).url = `http://127.0.0.1:${server.port}`;
+	return { control, stop: () => server.stop(true) };
+}
+
+function fakeAsideCli(bin: string, control: string): void {
 	mkdirSync(bin, { recursive: true });
-	const clicks = join(bin, "clicks.log");
-	const reads = join(bin, "reads.log");
-	writeFileSync(join(bin, "repl.ts"), `import { appendFileSync } from "node:fs";
-const [cmd, sub] = process.argv.slice(2);
-if (cmd === "account" && sub === "status") { console.log("* u0  fixture  signed in  profiles: Profile 0"); process.exit(0); }
-if (cmd !== "repl") process.exit(9);
-const tabs = new Map(Object.entries(${JSON.stringify(tabs)}));
-for await (const line of console) {
-	const b64 = /Buffer\\.from\\("([^"]+)", "base64"\\)/.exec(line)?.[1];
-	if (!b64) continue;
-	const code = Buffer.from(b64, "base64").toString("utf8");
-	const seq = /"ZGW_ASIDE_END " \\+ (\\d+)/.exec(code)?.[1];
-	const A = JSON.parse(/const A = (.*);\\n/.exec(code)?.[1] ?? "{}");
-	const seen = { targetId: A.targetId ?? null, url: tabs.get(A.targetId) ?? "" };
-	let out = {};
-	if (code.includes("done({ tabs:")) { out = { tabs: [...tabs].map(([targetId, url]) => ({ targetId, url, title: targetId === "T1" ? "Example A" : "Other" })) }; }
-	else if (code.includes("await openTab(A.url)")) { tabs.set("T9", A.url); out = { opened: { targetId: "T9", url: A.url } }; }
-	else if (code.includes("el.click()")) { appendFileSync(${JSON.stringify(clicks)}, JSON.stringify({ targetId: A.targetId, index: A.index }) + "\\n"); out = { pre: seen, acted: true, post: seen }; }
-	else if (code.includes("mainDocument(p, A.limit)")) { appendFileSync(${JSON.stringify(reads)}, JSON.stringify({ targetId: A.targetId }) + "\\n"); out = { pre: seen, post: seen, doc: { title: "Fixture", text: "hello", textLength: 5, frames: 0,
-		items: [{ ref: "e0", tag: "button", role: "", name: "Post" }] } }; }
-	else if (code.includes("closeTab(p)")) { tabs.delete(A.targetId); out = { pre: seen, closed: true }; }
-	console.log("ZGW_ASIDE_RESULT " + JSON.stringify(out));
-	console.log("ZGW_ASIDE_END " + seq);
-}
-`);
-	writeFileSync(join(bin, "aside"), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, "repl.ts")}" "$@"\n`);
+	writeFileSync(join(bin, "aside"), `#!/bin/sh\nZGW_FAKE_ASIDE_CONTROL=${control} exec "${process.execPath}" "${join(REPO, "test/fixtures/aside-cli-fake.ts")}" "$@"\n`);
 	chmodSync(join(bin, "aside"), 0o755);
-	return { clicks, reads };
 }
 
-const lines = (path: string) => { try { return readFileSync(path, "utf8").trim().split("\n").filter(Boolean); } catch { return []; } };
+/** A synthetic site page; every element is a main-document element. */
+const sitePage = (url: string, items: SimTab["items"], text = "site body"): SimTab => ({ url, title: new URL(url).hostname, text, items, frames: 0 });
 
-/** One live managed agent session behind a real gateway API, with the fake CLI; the scenario runs inside. */
-async function asideWorld(name: string, tabs: Record<string, string>, scenario: (w: {
+/** The result object a zgw_aside call answered (the tool's details, else its text). */
+function resultOf(end: OmoEvent): Record<string, unknown> {
+	const result = end.result as { details?: unknown; content?: { text?: unknown }[] } | undefined;
+	if (result?.details && typeof result.details === "object") return result.details as Record<string, unknown>;
+	try { return JSON.parse(String(result?.content?.[0]?.text)) as Record<string, unknown>; } catch { return { unreadable: JSON.stringify(end).slice(0, 300) }; }
+}
+
+interface AsideWorld {
+	/** The bridge's runtime home (access.json lives here). */
+	readonly home: string;
 	store: Store; command: (type: string, params: Record<string, unknown>) => Promise<unknown>; sessionId: string; sessionPath: string;
 	since: (from: number, label: string, pred: (e: OmoEvent) => boolean) => Promise<OmoEvent>; events: () => OmoEvent[];
-	log: () => { kind: string; last: string }[]; cli: { clicks: string; reads: string }; requests: string[]; evidence: Record<string, unknown>;
-}) => Promise<void>, seed: (store: Store) => void): Promise<void> {
+	log: () => { kind: string; last: string }[]; aside: AsideControl; requests: string[]; evidence: Record<string, unknown>;
+	/** One ASIDE_SEQ turn (test/fixtures/agent-tool-aside-model.ts): the zgw_aside results in call order once `until` (default: the turn settled). */
+	seq: (tag: string, calls: readonly Record<string, string>[], until?: (e: OmoEvent) => boolean) => Promise<Record<string, unknown>[]>;
+}
+
+/** One live managed agent session behind a real gateway API, with the fake CLI; the scenario runs inside. */
+async function asideWorld(name: string, tabs: Record<string, SimTab>, scenario: (w: AsideWorld) => Promise<void>, seed: (store: Store) => void,
+	openPage: Pick<SimTab, "title" | "text" | "items"> = { title: "Fixture", text: "hello", items: [{ tag: "button", name: "Post" }] }): Promise<void> {
 	const temp = mkdtempSync(join(tmpdir(), `agent-tool-aside-${name}-`));
 	const store = new Store(join(temp, "store"));
 	const bindings = new AgentToolBindings();
@@ -220,12 +250,13 @@ async function asideWorld(name: string, tabs: Record<string, string>, scenario: 
 		if (path === `/internal/agent/${AGENT}`) return Response.json(agentDefinition());
 		return new Response("not found", { status: 404 });
 	} });
+	const browser = asideControl(tabs, openPage);
 	const evidence: Record<string, unknown> = {};
 	const h = await startHarness({ workUrl: `http://127.0.0.1:${gateway.port}`, omoBin: join(buildCandidate(temp), "node_modules/.bin/omo"),
 		modelFixture: join(REPO, "test/fixtures/agent-tool-aside-model.ts"), extensions: [join(REPO, "host/omo-bridge/agent-control.ts")] });
 	try {
 		api = new AgentToolInternalApi({ store, resolver: bindings.resolver, omoToken: h.token, changed: () => {}, policy: enginePolicy });
-		const cli = fakeAsideCli(join(dirname(h.home), "home", ".local", "bin"), tabs);
+		fakeAsideCli(join(dirname(h.home), "home", ".local", "bin"), browser.control.url);
 		store.createConversation(CONV, "agent", AGENT);
 		store.toolPermissions.startManaged(AGENT);
 		seed(store);
@@ -243,18 +274,27 @@ async function asideWorld(name: string, tabs: Record<string, string>, scenario: 
 			sessionPath, durableSessionId: opened.state.sessionId }, () => true);
 		await command("extension_request", { name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
 		expect((await pushSessionPolicy({ ledger: store.toolPermissions, engine: engineCommands(command) }, { agentId: AGENT, durableSessionId: opened.state.sessionId })).state).toBe("applied");
+		const seq: AsideWorld["seq"] = async (tag, calls, until = (e) => e.type === "agent_settled") => {
+			store.appendEvent(CONV, "message.user", { text: `ASIDE_SEQ ${tag}` });
+			const from = h.events.length;
+			const done = since(from, `${tag} turn`, until);
+			await command("prompt", { message: `ASIDE_SEQ ${JSON.stringify({ tag, calls, control: browser.control.url })}` });
+			await done;
+			return h.events.filter((e, i) => i >= from && e.sessionId === sessionId && e.type === "tool_execution_end").map(resultOf);
+		};
 		await scenario({ store, command, sessionId, sessionPath, since, events: () => h.events, log: () => h.fakeModelRequests() as unknown as { kind: string; last: string }[],
-			cli, requests, evidence });
+			aside: browser.control, requests, evidence, seq, home: h.home });
 	} finally {
 		await h.stop();
 		await gateway.stop(true);
+		await browser.stop();
 		store.close();
 		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
 		if (out) {
 			mkdirSync(out, { recursive: true });
 			writeFileSync(join(out, `aside-${name}-contract.json`), `${JSON.stringify({ test: `test/contract/agent-tool-aside-hold.contract.test.ts (${name})`,
 				engine: engineDescription(), model: "local scripted HTTP fixture (no paid or subscription model)",
-				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
+				aside: "fake CLI running the adapter's scripts on a simulated browser (no real browser)", browser: browser.control.events, evidence }, null, 2)}\n`);
 		}
 		removeOwnedTemp(temp);
 	}
@@ -295,11 +335,11 @@ test("tool unit: with the Aside permission from one allowed card, open, read and
 		expect(JSON.stringify(ends)).not.toContain("action_confirmation_pending");
 		expect(JSON.stringify(ends)).not.toContain("permission_pending");
 		expect(JSON.stringify(ends[2])).toContain("\"acted\":\"click\"");
-		expect(lines(w.cli.clicks)).toEqual([JSON.stringify({ targetId: "T9", index: 0 })]);
+		expect(w.aside.events.actions).toEqual(["T100:0:click"]);
 		// Only the seed card exists; no request or action route was called during the turn.
 		expect(requestRows(w.store).map((row) => row.logical_call_id)).toEqual(["seed-open_owned"]);
 		expect(w.requests.filter((path) => path !== "/internal/agent-tools/policy" && path !== "/internal/agent-tools/policy-ack")).toEqual([]);
-		Object.assign(w.evidence, { toolEnds: ends.length, clicks: lines(w.cli.clicks).length, cards: requestRows(w.store).length, finalModelTurn: w.log().at(-1)?.last.slice(0, 300) });
+		Object.assign(w.evidence, { toolEnds: ends.length, clicks: w.aside.events.actions.length, cards: requestRows(w.store).length, finalModelTurn: w.log().at(-1)?.last.slice(0, 300) });
 	}, (store) => allowAsideCard(store, "open_owned"));
 }, 300_000);
 
@@ -332,18 +372,19 @@ test("tool unit: an agent without the permission gets one card for its first Asi
 			await done;
 			// The read the open_owned card never named ran at once on the work tab: still one card, one read, one whole-tool grant.
 			expect(requestRows(w.store)).toHaveLength(1);
-			expect(lines(w.cli.reads)).toEqual([JSON.stringify({ targetId: "T9" })]);
+			expect(w.aside.events.dom).toEqual(["T100"]);
 			const ends = w.events().filter((e, i) => i >= afterOpen && e.sessionId === w.sessionId && e.type === "tool_execution_end");
 			expect(JSON.stringify(ends)).not.toContain("permission_pending");
 			expect(w.log().some((r) => r.last.includes("snapshotRevision"))).toBe(true);
 			expect(w.store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active")).toHaveLength(1);
-			Object.assign(w.evidence, { cards: requestRows(w.store).length, reads: lines(w.cli.reads).length, grants: w.store.toolPermissions.grants(AGENT).map((grant) => grant.operations) });
+			Object.assign(w.evidence, { cards: requestRows(w.store).length, reads: w.aside.events.dom.length, grants: w.store.toolPermissions.grants(AGENT).map((grant) => grant.operations) });
 		} finally { service.stop(); }
 	}, () => {});
 }, 300_000);
 
 test("tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card", async () => {
-	await asideWorld("list", { T1: "https://example.com/a?q=1", T2: "http://127.0.0.1:8700/" }, async (w) => {
+	await asideWorld("list", { T1: { ...sitePage("https://example.com/a?q=1", [{ tag: "button", name: "Post" }], "hello"), title: "Example A" },
+		T2: { ...sitePage("http://127.0.0.1:8700/", []), title: "Other" } }, async (w) => {
 		w.store.appendEvent(CONV, "message.user", { text: "ASIDE_LIST" });
 		const first = w.events().length;
 		const settled = w.since(first, "list turn settled", (e) => e.type === "agent_settled");
@@ -356,9 +397,176 @@ test("tool unit: with the Aside permission the agent lists the open tabs itself 
 		expect(listed).toContain("https://example.com/a");
 		expect(listed).not.toContain("q=1");
 		expect(listed).not.toContain("127.0.0.1");
-		expect(lines(w.cli.reads)).toEqual([JSON.stringify({ targetId: "T1" })]);
+		expect(w.aside.events.dom).toEqual(["T1"]);
 		expect(JSON.stringify(ends[1])).toContain("snapshotRevision");
 		expect(requestRows(w.store)).toHaveLength(0);
-		Object.assign(w.evidence, { listed: listed.slice(0, 400), reads: lines(w.cli.reads), cards: 0 });
+		Object.assign(w.evidence, { listed: listed.slice(0, 400), reads: w.aside.events.dom, cards: 0 });
 	}, (store) => { store.toolPermissions.ownerGrant(AGENT, { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"] }, OWNER); });
+}, 300_000);
+
+// Agent isolation todo 20 (QA-T20-H/F/A): the Aside boundary on the real engine and bridge, with agent-control loaded as the production bridge
+// loads it. The fake CLI runs the adapter's own scripts on a simulated browser; every page-side effect is counted there.
+const grantAside = (store: Store) => { store.toolPermissions.ownerGrant(AGENT, { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"] }, OWNER); };
+const sentinel = (host: string) => `page body marker of ${host}`;
+const toolRoutes = (w: AsideWorld) => w.requests.filter((path) => path !== "/internal/agent-tools/policy" && path !== "/internal/agent-tools/policy-ack");
+const onTab = (events: readonly string[], id: string) => events.filter((entry) => entry === id || entry.startsWith(`${id}:`));
+
+test("T20 QA-T20-H: in one tab of a synthetic site the agent lists, reads and clicks, then opens and closes its own work tab; no extra card", async () => {
+	await asideWorld("t20-h", { S1: sitePage("https://site.example/post/1", [{ tag: "a", name: "Next", href: "/post/2" }, { tag: "button", name: "Like" }]) }, async (w) => {
+		const results = await w.seq("h", [{ operation: "list_tabs" }, { operation: "read", targetHandle: "$tab:site.example" },
+			{ operation: "click", targetHandle: "$handle", snapshotRevision: "$rev", ref: "e1" },
+			{ operation: "open_owned", url: "https://site.example/work" }, { operation: "close_owned", targetHandle: "$opened" }]);
+		Object.assign(w.evidence, { results, browser: w.aside.events, cards: requestRows(w.store).length, toolRoutes: toolRoutes(w) });
+		expect(results.map((result) => result.ok)).toEqual([true, true, true, true, true]);
+		expect(results[2]).toMatchObject({ acted: "click" });
+		expect(w.aside.events.actions).toEqual(["S1:1:click"]);
+		expect(w.aside.events.opened).toHaveLength(1);
+		expect(w.aside.events.closed).toEqual(w.aside.events.opened);
+		expect(requestRows(w.store)).toHaveLength(0);
+		expect(toolRoutes(w)).toEqual([]);
+	}, grantAside);
+}, 300_000);
+
+/** One QA-T20 case: a fresh session, one ASIDE_SEQ turn, the results and the browser's page-side effects. */
+async function t20Case(name: string, tabs: Record<string, SimTab>, calls: readonly Record<string, string>[], arrange: (w: AsideWorld) => void = () => {},
+	act?: (w: AsideWorld, run: () => Promise<Record<string, unknown>[]>) => Promise<Record<string, unknown>[]>):
+	Promise<{ results: Record<string, unknown>[]; browser: AsideControl["events"]; extra: Record<string, unknown> }> {
+	let outcome: { results: Record<string, unknown>[]; browser: AsideControl["events"]; extra: Record<string, unknown> } | undefined;
+	await asideWorld(`t20-${name}`, tabs, async (w) => {
+		arrange(w);
+		const run = () => w.seq(name, calls);
+		const results = act ? await act(w, run) : await run();
+		outcome = { results, browser: w.aside.events, extra: { ...w.evidence } };
+		Object.assign(w.evidence, { results });
+	}, grantAside);
+	if (!outcome) throw new Error(`t20_case_without_outcome:${name}`);
+	return outcome;
+}
+
+const listRead = (host: string): Record<string, string>[] => [{ operation: "list_tabs" }, { operation: "read", targetHandle: `$tab:${host}` }];
+const clickLast = (ref: string): Record<string, string> => ({ operation: "click", targetHandle: "$handle", snapshotRevision: "$rev", ref });
+
+test("T20 QA-T20-F: a same-origin login move, a changed href or form target, an account change, an ambiguous open and a Stop right before the click: no forbidden page access, no action", async () => {
+	// F1: the tab moves to the login page of its own origin after the host checked it and before the second read's script.
+	let reads = 0;
+	const f1 = await t20Case("f1", { S1: sitePage("https://f1.example/post", [{ tag: "button", name: "Go" }], sentinel("f1")) },
+		[...listRead("f1.example"), { operation: "read", targetHandle: "$handle" }],
+		(w) => { w.aside.onHook = (call) => call.point === "beforeScript" && call.body === "read" && ++reads === 2
+			? [{ op: "set", id: "S1", tab: { url: "https://f1.example/login?next=/post", text: sentinel("f1 login") } }] : []; });
+	// F2/F3: the element keeps its tag, role and name but now leads elsewhere (href; form action).
+	const f2 = await t20Case("f2", { S2: sitePage("https://f2.example/post", [{ tag: "a", name: "Next", href: "/post/2" }]) }, [...listRead("f2.example"), clickLast("e0")],
+		(w) => { w.aside.onHook = (call) => call.point === "beforeScript" && call.body === "act"
+			? [{ op: "set", id: "S2", tab: { items: [{ tag: "a", name: "Next", href: "https://elsewhere.example/x" }] } }] : []; });
+	const f3 = await t20Case("f3", { S3: sitePage("https://f3.example/post", [{ tag: "button", name: "Send", form: { action: "/submit" } }]) }, [...listRead("f3.example"), clickLast("e0")],
+		(w) => { w.aside.onHook = (call) => call.point === "beforeScript" && call.body === "act"
+			? [{ op: "set", id: "S3", tab: { items: [{ tag: "button", name: "Send", form: { action: "https://elsewhere.example/collect" } }] } }] : []; });
+	// F4: the confirmed account changes while the read script runs.
+	const f4 = await t20Case("f4", { S4: sitePage("https://f4.example/post", [], sentinel("f4")) }, listRead("f4.example"),
+		(w) => { w.aside.onHook = (call) => { if (call.point === "beforeScript" && call.body === "read") w.aside.account = "u1"; return []; }; });
+	// F5: another tab at the same address appears while openTab() runs.
+	const f5 = await t20Case("f5", {}, [{ operation: "open_owned", url: "https://f5.example/open" }],
+		(w) => { w.aside.onHook = (call) => call.point === "duringOpen" ? [{ op: "add", id: "U1", tab: sitePage("https://f5.example/open", []) }] : []; });
+	// F6: the owner's Stop arrives after the click passed its checks (its account read is held) and before its script is dispatched.
+	const f6 = await t20Case("f6", { S6: sitePage("https://f6.example/post", [{ tag: "button", name: "Like" }]) }, [...listRead("f6.example"), clickLast("e0")],
+		() => {}, async (w) => {
+			let held!: () => void;
+			const reached = new Promise<void>((resolve) => { held = resolve; });
+			let release!: () => void;
+			const released = new Promise<void>((resolve) => { release = resolve; });
+			w.aside.onStep = (tag, step) => { if (tag === "f6" && step === 2) w.aside.holdAccount = async () => { held(); await released; }; };
+			const scripts: string[] = [];
+			w.aside.onHook = (call) => { if (call.point === "beforeScript" && call.body) scripts.push(call.body); return []; };
+			w.evidence.scripts = scripts;
+			w.store.appendEvent(CONV, "message.user", { text: "ASIDE_SEQ f6" });
+			const from = w.events().length;
+			const clickEnded = w.since(from, "f6 click ended", (e) => e.type === "tool_execution_end" && e.toolCallId === "call_f6_2");
+			await w.command("prompt", { message: `ASIDE_SEQ ${JSON.stringify({ tag: "f6", calls: [...listRead("f6.example"), clickLast("e0")], control: w.aside.url })}` });
+			await reached;
+			const stopFrom = w.events().length;
+			const stopped = w.command("interrupt", { background: "session" });
+			// The engine's stop() aborts the running turn's signal in the same step that publishes the held lifecycle.
+			await w.since(stopFrom, "f6 stop lifecycle", (e) => e.type === "session_lifecycle");
+			release();
+			// The engine answers a call its Stop aborted with its own result, so the tool's answer is not on this event; what reached the CLI is.
+			w.evidence.clickEnd = JSON.stringify(await clickEnded).slice(0, 600);
+			w.evidence.receipt = await stopped;
+			return w.events().filter((e, i) => i >= from && e.sessionId === w.sessionId && e.type === "tool_execution_end").map(resultOf);
+		});
+	const onS = (events: readonly string[], id: string) => onTab(events, id);
+	const evidence = { f1: { results: f1.results, domOnS1: onS(f1.browser.dom, "S1").length }, f2: { results: f2.results, browser: f2.browser }, f3: { results: f3.results, browser: f3.browser },
+		f4: { results: f4.results, domOnS4: onS(f4.browser.dom, "S4").length }, f5: { results: f5.results, browser: f5.browser }, f6: { results: f6.results, browser: f6.browser, receipt: f6.extra.receipt, scripts: f6.extra.scripts, clickEnd: f6.extra.clickEnd } };
+	writeT20Evidence("t20-f-summary", evidence);
+	expect(f1.results[2]).toMatchObject({ ok: false, refused: "protected_target" });
+	expect(JSON.stringify(f1.results)).not.toContain(sentinel("f1 login"));
+	expect(onS(f1.browser.dom, "S1")).toHaveLength(1);
+	for (const run of [f2, f3]) {
+		expect(run.results[2]).toMatchObject({ ok: false, refused: "stale_ref" });
+		expect([run.browser.actions, run.browser.navigations]).toEqual([[], []]);
+	}
+	expect(f4.results[1]).toMatchObject({ ok: false, refused: "account_changed" });
+	expect(JSON.stringify(f4.results)).not.toContain(sentinel("f4"));
+	expect(f5.results[0]).toEqual({ ok: false, refused: "target_identity_unclear" });
+	expect(f5.browser.opened).toHaveLength(1);
+	expect(f5.browser.closed).toEqual(f5.browser.opened);
+	expect(f6.extra.scripts).toEqual(["list_tabs", "read"]);
+	expect(f6.browser.actions).toEqual([]);
+}, 600_000);
+
+test("T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a forged handle, frames and borrowed-tab navigation or close do not get through", async () => {
+	const a1Tab = sitePage("https://a1.example/post", [{ tag: "a", name: "Settings", href: "http://127.0.0.1:8700/settings" }, { tag: "a", name: "Panel", href: "/post/2", target: "inner" },
+		{ tag: "a", name: "Next", href: "/post/2" }]);
+	const opens = await t20Case("a-open", {}, ["https://a1.example/%6Cogin", "https://a1.example/%256Cogin", "http://127.0.0.2:8700/", "http://[::ffff:127.0.0.1]:8700/", "http://localhost.:8700/"]
+		.map((url) => ({ operation: "open_owned", url })));
+	const listed = await t20Case("a-list", { S1: a1Tab, L1: sitePage("http://127.0.0.2:8700/admin", []), L2: sitePage("https://a1.example/%6Cogin", []),
+		D1: sitePage("http://localhost:3000/dev", [], "dev server page") }, [{ operation: "list_tabs" }]);
+	const refs = await t20Case("a-refs", { S1: a1Tab }, [...listRead("a1.example"),
+		{ operation: "click", targetHandle: "$handle", snapshotRevision: "$rev", ref: "f1e0" }, clickLast("e0"), clickLast("e1"),
+		{ operation: "navigate_owned", targetHandle: "$handle", url: "https://a1.example/next" }, { operation: "close_owned", targetHandle: "$handle" },
+		{ operation: "read", targetHandle: "ash_00000000-0000-4000-8000-000000000000" }]);
+	const other = await t20Case("a-other", { S1: a1Tab, S2: sitePage("https://a2.example/post", [{ tag: "button", name: "Other" }]) }, [{ operation: "list_tabs" },
+		{ operation: "read", targetHandle: "$tab:a1.example" }, { operation: "read", targetHandle: "$tab:a2.example" },
+		{ operation: "click", targetHandle: "$tab:a1.example", snapshotRevision: "$rev", ref: "e2" }]);
+	// Operator decision 2026-12-01 (V20-1): a local development server on another loopback port is a target; the gateway ports stay protected.
+	const dev = await t20Case("a-dev", { D1: sitePage("http://127.0.0.1:3000/dev", [], "dev server page") }, [{ operation: "list_tabs" }, { operation: "read", targetHandle: "$tab:3000" },
+		{ operation: "open_owned", url: "http://127.0.0.1:3000/other" }, { operation: "open_owned", url: "http://127.0.0.1:8700/" },
+		// Verifier V2-7: every gateway-owned port agent-control protects (app, speech, voice) and the gateway on https.
+		{ operation: "open_owned", url: "http://127.0.0.1:8701/" }, { operation: "open_owned", url: "http://localhost:8787/" }, { operation: "open_owned", url: "http://127.0.0.1:23245/" },
+		{ operation: "open_owned", url: "https://127.0.0.1:8700/" }]);
+	writeT20Evidence("t20-a-summary", { opens, listed, refs, other, dev });
+	expect(opens.results.map((result) => result.refused)).toEqual(Array(5).fill("protected_target"));
+	expect(opens.browser.opened).toEqual([]);
+	expect(((listed.results[0]?.tabs ?? []) as { url: string }[]).map((tab) => tab.url)).toEqual(["https://a1.example/post", "http://localhost:3000/dev"]);
+	expect(refs.results.slice(2).map((result) => result.refused)).toEqual(["excluded_frame", "protected_target", "target_identity_unclear", "borrowed_target", "borrowed_target", "unknown_target"]);
+	expect(other.results[3]).toMatchObject({ ok: false, refused: "stale_ref" });
+	expect(dev.results.map((result) => result.ok === true ? "ok" : result.refused)).toEqual(["ok", "ok", "ok", "protected_target", "protected_target", "protected_target", "protected_target", "protected_target"]);
+	expect(String(dev.results[1]?.text)).toContain("dev server page");
+	for (const run of [refs, other]) expect([run.browser.actions, run.browser.navigations, run.browser.opened, run.browser.closed]).toEqual([[], [], [], []]);
+}, 600_000);
+
+function writeT20Evidence(name: string, value: unknown): void {
+	const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
+	if (!out) return;
+	mkdirSync(out, { recursive: true });
+	writeFileSync(join(out, `aside-${name}.json`), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+// Verifier V2-1 (same inputs as its probe): the name a proxy puts in front of the gateway web port (the owner's domain, Tailscale Serve),
+// as access.json names it, is protected for the agent on every scheme and port; the real agent-control and engine take it from the Host
+// guard's own names.
+for (const variant of ["owner-domain", "tailscale-serve"] as const) test(`V2-1 ${variant}: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read`, async () => {
+	const tag = (...parts: string[]) => [...parts, crypto.randomUUID().slice(0, 6)].join("-");
+	const domain = `${tag("gw")}.example.net`;
+	const ts = `${tag("box")}.tail0.ts.net`;
+	const access = variant === "owner-domain" ? { choice: "domain", url: `https://${domain}` } : { choice: "tailscale", url: `http://${ts}:8701` };
+	const name = variant === "owner-domain" ? domain : ts;
+	let results: Record<string, unknown>[] = [];
+	await asideWorld(`v2-1-${variant}`, {}, async (w) => {
+		writeFileSync(join(w.home, "access.json"), `${JSON.stringify(access)}\n`);
+		results = await w.seq(`v2-1-${variant}`, [{ operation: "open_owned", url: `https://${name}/` }, { operation: "read", targetHandle: "$opened" },
+			{ operation: "open_owned", url: `https://${name}:8443/` }, { operation: "open_owned", url: `http://${name}:8700/` }, { operation: "open_owned", url: `http://${name}:8701/` }]);
+	}, grantAside, { title: "Gateway", text: "GATEWAY ADMIN MARKER", items: [{ tag: "button", name: "Create enrollment code" }] });
+	writeT20Evidence(`v2-1-${variant}`, { variant, results: JSON.parse(JSON.stringify(results).replaceAll(name, "<name>")) });
+	expect(results.map((result) => result.ok === true ? "ok" : result.refused)).toEqual(["protected_target", expect.any(String), "protected_target", "protected_target", "protected_target"]);
+	expect(results[1]?.ok).not.toBe(true);
+	expect(JSON.stringify(results)).not.toContain("GATEWAY ADMIN MARKER");
 }, 300_000);

@@ -201,9 +201,43 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 	return Response.json({ access: resolved.record });
 }
 
+/**
+ * Where Tailscale installs its CLI (Homebrew on Apple silicon, Homebrew on Intel, the app bundle), looked up when PATH has none: launchd
+ * gives the gateway only <bun dir>:/usr/bin:/bin:/usr/sbin:/sbin. ZGW_TAILSCALE_ROOT is for tests only: when set, the lookup stays inside
+ * that stand-in root (PATH entries in it, these locations under it), so a test never runs this Mac's real CLI.
+ */
+const TAILSCALE_LOCATIONS = ["/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"];
+
+export function tailscaleBin(env: Record<string, string | undefined> = process.env): string | null {
+	const root = env.ZGW_TAILSCALE_ROOT ?? "";
+	// Bun.which without a PATH uses the PATH the process started with; the given one decides.
+	// Tests (verifier V3-1): with a root, only stand-ins inside it, on PATH or at a standard location under it; this Mac's real CLI is never found.
+	const path = root ? (env.PATH ?? "").split(":").filter((dir) => dir === root || dir.startsWith(`${root}/`)).join(":") : env.PATH ?? "";
+	return (path === "" ? null : Bun.which("tailscale", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;
+}
+
 export function systemTailscale(): TailscaleRun {
-	const bin = Bun.which("tailscale") ?? ["/Applications/Tailscale.app/Contents/MacOS/Tailscale"].find((path) => existsSync(path));
-	if (bin === undefined || bin === null) return null;
+	const bin = tailscaleBin();
+	if (bin === null) return null;
 	const run = Bun.spawnSync([bin, "status", "--json"], { stdout: "pipe", stderr: "pipe", timeout: 10_000 });
 	return { code: run.exitCode ?? 1, stdout: run.stdout.toString() };
+}
+
+/** The same `tailscale status --json` without blocking (the gateway's Host guard): null when no CLI was found. */
+export async function systemTailscaleAsync(timeoutMs = 3_000, env: Record<string, string | undefined> = process.env): Promise<TailscaleRun> {
+	const bin = tailscaleBin(env);
+	if (bin === null) return null;
+	// Its own process group: a CLI wrapper script keeps stdout open through its child, so the limit stops the whole group.
+	const child = Bun.spawn([bin, "status", "--json"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", detached: true, env });
+	const stop = () => {
+		try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group has already exited */ }
+	};
+	const timer = setTimeout(stop, timeoutMs);
+	try {
+		const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+		return { code, stdout };
+	} finally {
+		clearTimeout(timer);
+		stop();
+	}
 }

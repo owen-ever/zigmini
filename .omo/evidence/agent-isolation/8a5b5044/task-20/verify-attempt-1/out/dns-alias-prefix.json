@@ -1,0 +1,42 @@
+{
+ "open": {
+  "ok": true,
+  "targetHandle": "ash_*",
+  "origin": "http://gw-alias.example:8700",
+  "background": "unverified_cli_default"
+ },
+ "readText": "GATEWAY ADMIN PAGE MARKER",
+ "click": {
+  "ok": true,
+  "targetHandle": "ash_*",
+  "acted": "click"
+ },
+ "close": {
+  "ok": true,
+  "targetHandle": "ash_*",
+  "closed": true
+ },
+ "events": {
+  "dom": [
+   "T100",
+   "T100",
+   "T100"
+  ],
+  "actions": [
+   "T100:0:click"
+  ],
+  "navigations": [],
+  "opened": [
+   "T100"
+  ],
+  "closed": [
+   "T100"
+  ]
+ },
+ "scripts": [
+  "open_owned",
+  "read",
+  "act",
+  "close_owned"
+ ]
+}

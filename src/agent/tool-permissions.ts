@@ -9,6 +9,7 @@
  * and the execution/resume intent are written by one Store transaction (Store.answerAgentToolDecision).
  */
 import { createHash, randomBytes } from "node:crypto";
+import { hostAllowed, originHosts } from "../gateway-hosts.ts";
 import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
@@ -1411,12 +1412,12 @@ export class AgentToolClients {
 	private readonly hosts: ReadonlySet<string>;
 
 	constructor(private readonly deps: AgentToolClientDeps) {
-		this.hosts = new Set(deps.webOrigins.map((origin) => new URL(origin).host));
+		this.hosts = originHosts(deps.webOrigins);
 	}
 
 	private webRefusal(req: Request, ctx: AgentToolRequestContext): Response | null {
 		if (!ctx.trusted || ctx.device) return refuse("forbidden", 403);
-		if (!this.hosts.has(req.headers.get("host") ?? "")) return refuse("forbidden_host", 403);
+		if (!hostAllowed(req.headers.get("host"), this.hosts)) return refuse("forbidden_host", 403);
 		// D8: browsers send no Origin on a same-origin GET. Such a GET still needs the Host above, the custom header below,
 		// and the Strict cookie and page nonce (principal). A sent Origin must match, a sent Sec-Fetch-Site must be
 		// same-origin, and every other method keeps requiring the matching Origin.

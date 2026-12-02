@@ -1,0 +1,17 @@
+// Verifier probe: a host name that resolves to the gateway's loopback listener but is not a loopback spelling.
+const root = process.argv[2]!;
+const guards = await import(`${root}/test/unit/agent-tool-aside.guards.ts`);
+const m = { aside: await import(`${root}/host/omo-bridge/agent-aside.ts`), targets: await import(`${root}/src/agent/aside-targets.ts`) };
+const s = guards.setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
+s.fake.sim.openPage = { title: "gateway", text: "GATEWAY ADMIN PAGE MARKER", items: [{ tag: "button", name: "Create enrollment code" }] };
+const open = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "http://gw-alias.example:8700/" });
+const out: Record<string, unknown> = { open };
+if (open.ok) {
+  const read = await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: open.targetHandle });
+  out.readText = (read as { text?: string }).text ?? read;
+  if (read.ok) out.click = await s.adapter.invoke(s.ctx, { operation: "click", targetHandle: open.targetHandle, snapshotRevision: (read as { snapshotRevision: string }).snapshotRevision, ref: "e0" });
+  out.close = await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: open.targetHandle });
+}
+out.events = s.fake.sim.events;
+out.scripts = s.fake.calls.map((c: { body: string }) => c.body);
+console.log(JSON.stringify(out, null, 1).replace(/ash_[0-9a-f-]+/g, "ash_*"));

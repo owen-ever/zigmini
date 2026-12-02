@@ -1,0 +1,22 @@
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { dirname, resolve, relative } from "node:path";
+const root = process.argv[2]!; const dirs = process.argv.slice(3);
+const changed = new Set(["host/omo-bridge/agent-aside.ts","host/omo-bridge/agent-control.ts","host/omo-bridge/agent-tool-adapters.ts","src/agent/aside-targets.ts",
+ "test/contract/agent-tool-aside-hold.contract.test.ts","test/fixtures/agent-tool-aside-model.ts","test/unit/agent-isolation-t08.guards.ts","test/unit/agent-tool-aside.guards.ts",
+ "test/unit/agent-tool-aside.test.ts","test/fixtures/aside-browser-sim.ts","test/fixtures/aside-cli-fake.ts"].map((f) => resolve(root, f)));
+const memo = new Map<string, boolean>();
+function reaches(file: string, stack = new Set<string>()): boolean {
+  if (changed.has(file)) return true;
+  if (memo.has(file)) return memo.get(file)!;
+  if (stack.has(file) || !existsSync(file)) return false;
+  stack.add(file);
+  const text = readFileSync(file, "utf8");
+  const specs = [...text.matchAll(/(?:from\s+|import\(\s*|join\(REPO,\s*|join\(ROOT,\s*|new URL\()["'`]([^"'`]+\.(?:ts|js))["'`]/g)].map((m) => m[1]!);
+  let hit = false;
+  for (const s of specs) {
+    const cand = s.startsWith(".") ? resolve(dirname(file), s) : resolve(root, s);
+    if (reaches(cand, stack)) { hit = true; break; }
+  }
+  memo.set(file, hit); return hit;
+}
+for (const d of dirs) for (const f of readdirSync(resolve(root, d)).filter((n) => /\.test\.ts$/.test(n)).sort()) if (reaches(resolve(root, d, f))) console.log(`${d}/${f}`);

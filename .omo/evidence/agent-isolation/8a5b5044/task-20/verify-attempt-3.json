@@ -1,0 +1,228 @@
+{
+ "todo": 20,
+ "attempt": 3,
+ "work": "8a5b5044",
+ "verifier": "omo senpi-task child st_01a22b7a (claude-opus-5-5)",
+ "date": "2026-12-01",
+ "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20",
+ "head": "3d7344f8a53888430da19f3ea8987065ab784b05",
+ "committed": false,
+ "finalBytes": "the 26 files of attempt-3/doneclaim.json sourceSha256: equal in the worktree before and after this verification and in every copy the gates ran on (product bytes)",
+ "attempt2Bytes": "3d7344f8 + the six changed product files rebuilt from this verifier's attempt-2 session log (cat -n of gateway-hosts.ts, diffs of access, agent-control, aside-targets, agent-aside-tool, and the a1->a2 diff of agent-aside.ts); all 12 product hashes = attempt-2 doneclaim; attempt-3 tests on top (probes/rebuild-a2.py.txt)",
+ "verdict": "needs-fix",
+ "confidence": 0.8,
+ "summary": "V2-1..V2-7 are fixed at the cause and reproduce fail-first on the attempt-2 bytes and pass on the final bytes with the same inputs (real Aside browser, real engine with the real agent-control incl. the CLI-read Tailscale name, real isolated gateway). Every attempt-1/2 confirmed case still holds; every in-repo client still gets an allowed Host; the unnamedCovers survivor is todo-16 code and does not block todo 20. One blocking defect: the new absolute tailscale lookup plus the startup/per-call reads make the test suite run this Mac's real tailscale CLI whenever a test child lacks ZGW_TAILSCALE_ROOT, which test/preload.ts never sets and at least ten test files drop (V3-1, measured under a kernel sandbox; it also reached this verification once, disclosed).",
+ "perCase": [
+  {
+   "case": "V2-1 front name (owner domain via access.json) in the REAL Aside browser, incl. upper case + trailing dot",
+   "attempt2": "opened, page served (0 refusals)",
+   "final": "protected_target, 0 requests"
+  },
+  {
+   "case": "V2-1 through the real agent-control: owner-domain, access.json tailscale choice, Tailscale name read by freshTailscale from a CLI stub",
+   "attempt2": "https://<name>/ opened and the admin marker read; :8443 and <NAME>.:8700 opened",
+   "final": "every scheme/port protected_target, no read; dev port 3999 opens; https://127.0.0.1:8700 refused"
+  },
+  {
+   "case": "V2-1 dev server on another loopback port; gateway port as 127.0.0.1/localhost/LAN, REAL Aside",
+   "attempt2": "dev opens; gateway refused",
+   "final": "same (dev opened and read; gateway refused, 0 requests)"
+  },
+  {
+   "case": "V2-1 dev/LAN page linking or redirecting to the front name, REAL Aside",
+   "attempt2": "click navigated to the front name; redirect landed",
+   "final": "link refused before dispatch; redirect landing refused and closed (the redirect itself is page-initiated)"
+  },
+  {
+   "case": "V2-2 label for= submit with formaction /login and gateway; label wrapping a submit, REAL Aside",
+   "attempt2": "/login and gateway port reached",
+   "final": "refused before dispatch, 0 hits; benign formmethod=post submit still clicks"
+  },
+  {
+   "case": "V2-3 launchd PATH + CLI at a standard location (executor contract)",
+   "attempt2": "Tailscale name 403",
+   "final": "200"
+  },
+  {
+   "case": "V2-4 hanging wrapper CLI",
+   "attempt2": "startup 20473 ms",
+   "final": "3123 ms (process group killed)"
+  },
+  {
+   "case": "V2-5 malformed DNSName",
+   "attempt2": "gateway exits before listening",
+   "final": "starts; name 403"
+  },
+  {
+   "case": "V2-6 click redirecting an owned tab to /login, REAL Aside",
+   "attempt2": "tab left open, no receipt",
+   "final": "closed, receipt clicked_to_protected:closed"
+  },
+  {
+   "case": "V2-6 page-JS click landing an owned tab on the gateway port, REAL Aside (verifier)",
+   "attempt2": "origin_changed, tab open",
+   "final": "same: origin_changed, tab open on the gateway page until shutdown (V3-2)"
+  },
+  {
+   "case": "V2-7 gatewayPortList / agentTargets under guards",
+   "final": "executor M-O killed by the contract; gateway-hosts mutation 72 candidates killed (this run, see gates)"
+  },
+  {
+   "case": "attempt-1/2 confirmed cases (alias Host forms, client names, ws, V20-2a..d, V20-3, webfetch)",
+   "final": "all unchanged (Host probe rows identical; real Aside V20-2/3 refused/closed)"
+  },
+  {
+   "case": "plan QA command",
+   "attempt2": "67/4 (V2-1 x2, V2-2, V2-6)",
+   "final": "71/0 on a fresh copy"
+  },
+  {
+   "case": "new gateway-hosts units on attempt-2 bytes",
+   "attempt2": "14/5",
+   "final": "pass"
+  }
+ ],
+ "findings": [
+  {
+   "id": "V3-1",
+   "severity": "medium",
+   "blocking": true,
+   "regression": "introduced by todo 20 (attempt 2 added the startup Tailscale read in main.ts and the per-call read in agent-control; attempt 3 added the absolute /opt/homebrew/bin, /usr/local/bin and app-bundle lookup)",
+   "title": "The test suite runs this Mac's real tailscale CLI; a PATH without tailscale no longer prevents it",
+   "detail": "tailscaleBin() now finds /opt/homebrew/bin/tailscale by absolute path unless ZGW_TAILSCALE_ROOT points elsewhere. Every gateway start (main.ts awaits refreshTailscale before listening) and every agent-control Aside call (freshTailscale) then runs `tailscale status --json`. test/preload.ts does not set ZGW_TAILSCALE_ROOT, so `bun run test:all` (the dev-merge gate) runs the real CLI from every test that starts a gateway on a Mac with a standard Tailscale install, and reads the operator's live Tailscale state into test gateways. Even with the variable set by the runner, at least ten test files drop it: seven filter out every ZGW_* key (startup-generations, update-restart-continuity, housekeeping, work-question-handoff, agent-collaboration-gaps-restart, notification-activation-native, question-notifications.harness), schema-update-environment whitelists its env, and enroll.test.ts and app-download.test.ts start src/main.ts with an env built from scratch. Measured without running the CLI: the product's systemTailscaleAsync under the default test env attempted `/opt/homebrew/bin/tailscale` (kernel sandbox EPERM); enroll + app-download under the deny sandbox produced 2 kernel-denied execs, 0 once the env carries the root. The orchestrator's rule 'start your processes with a PATH that excludes it' is no longer sufficient. The executor's own gates include several of these files, so its incident note ('once') is most likely incomplete (inference from code; not observed).",
+   "evidence": [
+    "verify-attempt-3/out/tailscale-default-test-env.txt",
+    "verify-attempt-3/out/leak-measure.txt",
+    "verify-attempt-3/logs/units.filtered.txt (tailscale-exec samples)",
+    "verify-attempt-3/out/fing-ts-harness-delta.diff"
+   ],
+   "fixDirection": "test/preload.ts sets ZGW_TAILSCALE_ROOT to an owned empty folder for every test process, and the fixtures that build or filter a child env keep it (or a test-only env makes tailscaleBin look nowhere); a guard that fails when a test child could reach a real CLI location."
+  },
+  {
+   "id": "V3-2",
+   "severity": "low",
+   "blocking": false,
+   "regression": false,
+   "title": "V2-6 is fixed only for a same-origin landing: a click that lands an owned tab on another protected origin leaves it open",
+   "detail": "act() closes an owned tab only when verify() says protected_target; verify() reports origin_changed first for a cross-origin landing. Real Aside: a page-JS click that navigates a work tab to the gateway port answers origin_changed and the tab stays open (suspended) on the gateway page until adapter shutdown. navigate() (V20-3) closes on any protected landing; act() does not. The agent cannot read the tab.",
+   "evidence": [
+    "verify-attempt-3/real-aside/real-aside-final.json V2-6b-js-click-to-gateway-port, tabs-open-before-shutdown"
+   ]
+  },
+  {
+   "id": "V3-3",
+   "severity": "low",
+   "blocking": false,
+   "regression": false,
+   "title": "agent-control's name cache lags the gateway's Host guard after a name change",
+   "detail": "The gateway's guard re-reads names on a refused Host; agent-control's agentTargets() serves its 30 s cache. After access.json changes to a new front name the gateway answers it at once while the agent's rule does not protect it for up to 30 s; after a Tailscale rename the gap is up to 60 s (the executor states the minute, not the 30 s access.json window).",
+   "evidence": [
+    "verify-attempt-3/out/rule-probe-final.json accessJsonChangeWindow, tailscaleRenameAt45s"
+   ]
+  },
+  {
+   "id": "V3-4",
+   "severity": "low",
+   "blocking": false,
+   "regression": false,
+   "title": "The global PATH/ZGW_TAILSCALE_ROOT change in the V2-3/V2-4 guard leaks into later tests when the guard is cut short",
+   "detail": "withStubCli sets process.env.PATH and ZGW_TAILSCALE_ROOT for the whole test process. In the full unit sweep an unrelated unhandled engine error was charged to that guard after 10 ms; its body kept running with PATH=/usr/bin:/bin:/usr/sbin:/sbin while the next files ran, which then could not find npm or bun (release-pack x7, a CLI usage test). Every affected file passes alone (gateway-hosts 11/0, release-pack 23/0, recovery-receipt-review 13/0, attachment-pdf-budget 15/0, enroll 24/0, app-download 14/0).",
+   "evidence": [
+    "verify-attempt-3/logs/units.filtered.txt",
+    "verify-attempt-3/logs/alone-*.filtered.txt"
+   ]
+  },
+  {
+   "id": "V3-5",
+   "severity": "info",
+   "blocking": false,
+   "title": "Proxy names that are machine names; docs wording",
+   "detail": "A front name that is one of this Mac's addresses stays a machine name (executor risk 1, confirmed). docs/operator.md still says another reverse proxy may use 'one of these names', which includes the computer name and network addresses; a proxy under such a name on a non-gateway port reaches the trusted listener and is not protected for agents (operator choice (a)). Saying 'the access.json host' would close the documented path.",
+   "evidence": [
+    "verify-attempt-3/out/rule-probe-final.json frontIsInterfaceAddress"
+   ]
+  }
+ ],
+ "unnamedCoversSurvivor": {
+  "verdict": "confirmed, not blocking todo 20",
+  "detail": "The line `if (d.restrictionAdapter === \"owned_session\" || d.restrictionAdapter === \"owned_thread\") return ...` comes from todo-16 commit fec0cc83 and is identical at 3d7344f8; todo 20's two hunks in agent-tool-adapters.ts are elsewhere; the unnamedCovers region was already in t08's MUTATION_REGIONS at 3d7344f8. Manual mutant `||` -> `&&`: t08 units 26/0 on clean 3d7344f8 and on the final bytes (survives); t16 units 19/2 on both (killed).",
+  "evidence": "verify-attempt-3/logs/mut16-*.filtered.txt"
+ },
+ "equivalentMutant": {
+  "verdict": "still valid",
+  "detail": "tailscaleName now keeps only a plain hostname; 88 status inputs give identical names for port 1 and 2",
+  "evidence": "verify-attempt-3/out/rule-probe-final.json equivalentPortFuzz"
+ },
+ "zgwTailscaleRootProduction": "not abusable: the launchd plist env is a fixed list plus the owner's own config; PATH is consulted first, so the variable grants nothing that PATH does not already",
+ "clients": "no client code changed since attempt 2 (only src/cli/access.ts in src/cli, src/update, enroll, host/schedule, omo-check, scripts, android); the Host probe shows 127.0.0.1, localhost, [::1], machine name, .local, LAN address, access.json domain, Tailscale name (stub), enroll ping and 127.0.0.1 ws all answering",
+ "executorRisks": {
+  "1 front name = interface address": "true (machine name, gateway ports only)",
+  "2 unknown proxy name": "true (forbidden_host)",
+  "3 Tailscale read once a minute": "true; the access.json side also lags up to 30 s (V3-3, not stated)",
+  "4 JS popups / ping": "true; plus a page-JS click to another protected origin leaves the owned tab open (V3-2)"
+ },
+ "realBrowser": {
+  "engine": "Aside CLI 1.26.906.1630 through the production AsideAdapter (persistent aside repl); guide read in attempt 1; aside help never run",
+  "inputs": "pages on this Mac's LAN address, a dev server and a <random>.localhost front name on 127.0.0.1, a gateway-port stand-in (random ports)",
+  "tabs": "only adapter-opened tabs; counted by port before close steps, before and after shutdown; 0 after shutdown in both runs"
+ },
+ "gates": {
+  "tsc": "exit 0 (fin)",
+  "planQaFreshCopy": "71/0 (fin); attempt-2 bytes 67/4",
+  "newUnitsOnAttempt2Bytes": "gateway-hosts + held 14/5 (fail-first)",
+  "units": "instrumented git-backed copy, 372 non-timing files: 6131 pass / 3 fail, the 3 in merge-check.test.ts, which passes alone 17/0 in the plain git-backed copy and the instrumented one (unchanged by todo 20). First sweep (plain git-backed copy) 6046/12 + 9 errors: an unrelated unhandled engine error charged to the V2-3/V2-4 guard left its narrowed PATH set for the next files (V3-4); every affected file passes alone (gateway-hosts 11/0, release-pack 23/0, recovery-receipt-review 13/0, attachment-pdf-budget 15/0, enroll 24/0, app-download 14/0)",
+  "timingListAlone": "android-build-lock 8/0, decision-reconcile 9/0, private-strings 28/0, attachment-api 35/0, voice-host 21/0, reopened-rotation 2/0, update-restart-continuity 2/0, work-routing 13/0",
+  "contracts": {
+   "b1 collaboration": "12/0",
+   "b2": "18/0",
+   "b3 stop/goal (t17/t18)": "32/0",
+   "b4 children/terminal/memory + Aside hold (t13/t14)": "58/0",
+   "b5 engine wrapper, isolation, races, resume, migration, authority guard + bridge": "17/1: an afterEach hook over bun's 5 s under load inside the engine wrapper (22 real cases pass); agent-tool-engine alone 5/0",
+   "b6": "72/2 diagrams pinned-engine requirement (same as attempts 1 and 2)",
+   "b7 main rotation, session continuity, mcp-isolation (t08), skill workspace/registry (t19)": "61/0",
+   "b8 Host, enroll, security, generations, maintenance, housekeeping, notifications, work-question, provider-process": "14/2: Host launchd variant failed only because the first instrumented preload overwrote the contract's own stub root (fixed; the same contract passes 5/0 in the probe copy); provider-process load flake, alone 1/0",
+   "codeTools": "4/0 (TypeScript 6.0.3, ast-grep 0.45.0)",
+   "research + control-native + agent-control unit": "46/0",
+   "hostContractVariants": "final 5/0, attempt-2 bytes 2/3"
+  },
+  "rev7PolicyGateRegistry": "2/0 (own 5.1.79-zgw.7)",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "knownFailures": "11 pass / 19 fail, names identical to the reference",
+  "mutation": {
+   "agent-tool-aside": "seed 1341264819, 298/298 (16 fixed script-text), 0 survivors",
+   "agent-tool-held": "seed 2037590798, 56/56",
+   "gateway-hosts": "seed 23279508, 72/72 (1 equivalent, still valid)",
+   "t08": "gateway 3504929 20/20, engine 1897234079 20/20",
+   "sentinels": "7 of 12 new tests (58%); killers include V2-1 x35, V2-5 x8, V2-3 x6, V2-2 x3, V2-6 x3, V2-7 x2",
+   "unnamedCovers": "see unnamedCoversSurvivor"
+  },
+  "candidateManifestRederive": "16 patches, 83 files, 83/83 patched match, sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; 0 diff lines in host/omo-check, src/engine and the manifests vs 3d7344f8",
+  "sharedEngine": "8672cc4e1b46f927 / 70291 before and after",
+  "ownEngines": "rev-3 573cc742b3b2b259/70288 unchanged; rev-7 020d94c37a670090/70288 -> 6f6dbe211a7cd509/70315: the product's first-run preparation plus a 26-entry e1a-guard probe folder a test left in this own copy (most likely the run stopped mid-chain); removed with the scratch root",
+  "realCliSamples": "0 real-binary samples in every run after the instrumented copy; the stand-in stubs of the Host contract, the Host probe, the gateway-hosts guard and mutation, and agent-control's freshTailscale were sampled as expected",
+  "testCopies": "gates ran on product bytes equal to the final bytes; contracts and later units in fing-ti (8 harness env filters keep ZGW_TAILSCALE_ROOT, test preload adds it to child envs that lack it; probes/preload-inject.ts.txt, out/fing-ts-harness-delta.diff)"
+ },
+ "disclosure": [
+  "During the first unit sweep (git-backed copy, PATH without tailscale, owned root set) the machine-wide sampler recorded `/opt/homebrew/bin/tailscale status --json` under 4 pids. At least 2 come from this sweep: enroll.test.ts and app-download.test.ts start src/main.ts with an env built from scratch (measured: 2 kernel-denied execs under the sandbox). Another lane was testing at the same time; the other 2 are not attributed. Read-only CLI, no `tailscale serve`, no configuration change. The chain was stopped at once and every later gate ran in the instrumented copy: 0 real-binary samples afterwards."
+ ],
+ "cleanup": {
+  "removed": [
+   "~/Developer/zigmini-gateway-wt/t20-verify3-root (OWNER marker and absolute path checked, 0 processes naming it): 364715 entries, 7.7G (copies a2/fin/fing/fing-ts/fing-ti/probe-*/mut16-*/base/t16p, own engines, t10 packages, logs, scripts)",
+   "3 $TMPDIR folders naming the scratch root (2 zgw-contract-*, 1 zgw-compile-cache-*), left by the gate run stopped mid-chain; unused (lsof) before rm"
+  ],
+  "tempDir": "129 new $TMPDIR entries during the window; only the 3 above named the scratch root (bounded grep per folder); the rest not attributed (other lanes)",
+  "processes": "the stopped chain's tree killed (one orphaned private-strings test in my copy, cwd checked, then SIGKILL); 0 processes of mine left",
+  "browser": "only adapter-opened tabs; port-counted 0 after shutdown in both runs",
+  "worktree": "26 final files byte-identical before and after; git status unchanged except this evidence; no commit",
+  "production": "no production gateway request except the scan's read-only revision check; ~/.zigmini written only by heavy-slot, data/ never opened; no tailscale serve or config change; real `tailscale status --json` reached once by a test of the first unit sweep (Disclosure)"
+ },
+ "scan": {
+  "command": "temp copy of the worktree index + git add -N of every untracked file (evidence included); ~/.bun/bin/zigmini scan <worktree> --scope tracked in a clean env, ZGW_PORT unset",
+  "exit": 0,
+  "total": 0,
+  "untrackedLeft": 0,
+  "realIndexUnchanged": true,
+  "note": "the first scan flagged 7 hits in this verifier evidence (a synthetic computer name with the multicast-DNS suffix in the rule probe); rewritten in the evidence, no rule or baseline change"
+ }
+}

@@ -1,4 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { GatewayHostGuard } from "../../src/gateway-hosts.ts";
+import { systemTailscaleAsync } from "../../src/cli/access.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants as osConstants, homedir, tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -22,7 +24,7 @@ import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import { authorizeTool, describeTool, exposureOf, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
 import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
-import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideExecutor, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
@@ -663,32 +665,23 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let aside: AsideAdapter | null = null;
 	let asideRegistry = new AsideTargetRegistry();
 	const asideScope = new AsyncLocalStorage<readonly string[]>();
+	// Agent isolation todo 20 (V20-1, verifier V2-1): every origin of this gateway an agent's browser could reach comes from the gateway
+	// Host guard's own names (same class, sources and 30 s refresh as main.ts): each local name on each port the gateway serves, each proxy
+	// name (Tailscale Serve, access.json's host) on every port. The Tailscale name is read before an Aside call when older than a minute.
+	const asideHosts = new GatewayHostGuard({ listenerHosts: [new URL(gatewayBase()).hostname], home: runtimeHome() });
+	const asideGatewayOrigins = (): string[] => [new URL(gatewayBase()).origin, ...asideHosts.agentTargets(runtimePaths().ports)];
 	const asideAdapter = () => aside ??= new AsideAdapter({
-		registry: asideRegistry, host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		registry: asideRegistry, host: "local", get gatewayOrigins() { return asideGatewayOrigins(); },
 		confirmedAccount: () => asideAccount(asideBin()),
 		// The call's scope is the policy read for this exact call: holding the tool allows every class (permission per tool).
 		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
 	});
 	pi.registerTool({
 		name: ASIDE_TOOL, label: "Aside browser", description: ASIDE_DESCRIPTION, parameters: ASIDE_PARAMETERS,
-		async execute(toolCallId, params) {
-			// The engine authority already allowed the tool by name; the live policy must also name the tool for this agent.
-			const policy = await gateway("policy", toolCallId, null);
-			const granted = asideGrantedOperations(policy);
-			const decision = asideCallDecision(policy, params.operation);
-			const ctx = { agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 };
-			let result: unknown;
-			if (decision === "refuse") {
-				result = { ok: false, refused: "permission_denied" };
-			} else if (decision === "hold") {
-				result = await holdOperation(toolCallId, params);
-			} else {
-				// The tool permission is the approval: every operation, click and fill included, runs without another card.
-				const adapter = asideAdapter();
-				result = await asideScope.run(granted, () => adapter.invoke(ctx, params));
-			}
-			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
-		},
+		// Agent isolation todo 20: the executor passes the engine's abort signal of each call to the adapter (agent-aside-tool.ts).
+		execute: asideExecutor({ policy: (toolCallId) => gateway("policy", toolCallId, null), context: () => ({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }),
+			adapter: asideAdapter, scope: asideScope, hold: (toolCallId, params) => holdOperation(toolCallId, params),
+			ready: () => asideHosts.freshTailscale(systemTailscaleAsync) }),
 	});
 	// Operations of this session already sent to the gateway as a grant card, by engine operation id.
 	const heldRequested = new Set<string>();

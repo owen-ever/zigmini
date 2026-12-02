@@ -1,3 +1,4 @@
+import type { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
 import type { AsidePermission } from "../../src/agent/aside-targets.ts";
 import { ASIDE_OPERATIONS, ASIDE_PARAMETERS } from "../../src/agent/tool-catalog.ts";
@@ -39,6 +40,40 @@ export function asideCallDecision(policy: unknown, operation: unknown): "run" | 
 	if (typeof operation !== "string" || !Object.hasOwn(ASIDE_OPERATIONS, operation)) return "refuse";
 	if (asideGrantedOperations(policy).length > 0) return "run";
 	return (policy as { missing?: unknown } | null)?.missing === "hold" ? "hold" : "refuse";
+}
+
+/** What the zgw_aside executor needs from its session (agent-control): the live policy read, the adapter, the hold path. */
+export interface AsideExecutorDeps {
+	readonly policy: (toolCallId: string) => Promise<unknown>;
+	readonly context: () => { readonly agentId: string; readonly incarnation: number };
+	readonly adapter: () => { invoke(ctx: { readonly agentId: string; readonly incarnation: number }, input: unknown, signal?: AbortSignal): Promise<unknown> };
+	/** The adapter's authorize() reads the granted operations of this exact call from this store. */
+	readonly scope: AsyncLocalStorage<readonly string[]>;
+	readonly hold: (toolCallId: string, params: Record<string, unknown>) => Promise<unknown>;
+	/** Brings the gateway names the adapter protects up to date before the call (agent-control: the Tailscale name). */
+	readonly ready?: () => Promise<void>;
+}
+
+/**
+ * The zgw_aside tool's execute (agent-control registers it as is): refuse, hold for one card, or run the call under its policy read.
+ * Agent isolation todo 20: the engine's abort signal of the call goes to the adapter, so a user Stop drops a script not yet dispatched.
+ */
+export function asideExecutor(deps: AsideExecutorDeps) {
+	return async (toolCallId: string, params: Record<string, unknown>, signal?: AbortSignal) => {
+		await deps.ready?.();
+		// The engine authority already allowed the tool by name; the live policy must also name the tool for this agent.
+		const policy = await deps.policy(toolCallId);
+		const decision = asideCallDecision(policy, params.operation);
+		let result: unknown;
+		if (decision === "refuse") result = { ok: false, refused: "permission_denied" };
+		else if (decision === "hold") result = await deps.hold(toolCallId, params);
+		else {
+			// The tool permission is the approval: every operation, click and fill included, runs without another card.
+			const adapter = deps.adapter();
+			result = await deps.scope.run(asideGrantedOperations(policy), () => adapter.invoke(deps.context(), params, signal));
+		}
+		return { content: [{ type: "text" as const, text: JSON.stringify(result) }], details: result };
+	};
 }
 
 /**

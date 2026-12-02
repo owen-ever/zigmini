@@ -1,0 +1,20 @@
+// ---- t20 verifier attempt 2 probe (scratch copy only): an owner proxy or Tailscale Serve name in front of the gateway web port ----
+const vName = (...parts: string[]) => [...parts, crypto.randomUUID().slice(0, 6)].join("-");
+for (const variant of ["owner-domain", "tailscale-serve"] as const) test(`V2PROBE ${variant}: the agent's Aside rule for the name a proxy puts in front of the gateway web port`, async () => {
+	const domain = `${vName("gw")}.example.net`;
+	const ts = `${vName("box")}.tail0.ts.net`;
+	const access = variant === "owner-domain" ? { choice: "domain", url: `https://${domain}` } : { choice: "tailscale", url: `http://${ts}:8701` };
+	const name = variant === "owner-domain" ? domain : ts;
+	let results: Record<string, unknown>[] = [];
+	let browser: unknown;
+	await asideWorld(`v2probe-${variant}`, {}, async (w) => {
+		writeFileSync(join((w as AsideWorld & { home: string }).home, "access.json"), `${JSON.stringify(access)}\n`);
+		results = await w.seq(`v2-${variant}`, [{ operation: "open_owned", url: `https://${name}/` }, { operation: "read", targetHandle: "$opened" },
+			{ operation: "open_owned", url: `https://${name}:8443/` }, { operation: "open_owned", url: `http://${name}:8700/` }, { operation: "open_owned", url: `http://${name}:8701/` }]);
+		browser = w.aside.events;
+	}, grantAside, { title: "Gateway", text: "GATEWAY ADMIN MARKER", items: [{ tag: "button", name: "Create enrollment code" }] });
+	const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
+	if (out) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, `v2probe-${variant}.json`), `${JSON.stringify({ variant, access: { choice: access.choice, url: access.url.replace(name, "<name>") },
+		results: JSON.parse(JSON.stringify(results).replaceAll(name, "<name>").replace(/ash_[0-9a-f-]+/g, "ash_*")), browser }, null, 1)}\n`); }
+	expect(results.length).toBe(5);
+}, 300_000);

@@ -1,0 +1,15 @@
+import json,subprocess,hashlib,sys,os
+wt,shafile=sys.argv[1],sys.argv[2]
+want={v:k for k,v in json.load(open(shafile)).items()}
+out=subprocess.run(['git','-C',wt,'cat-file','--batch-all-objects','--batch-check=%(objectname) %(objecttype) %(objectsize)'],capture_output=True,text=True).stdout.split('\n')
+cands=[l.split()[0] for l in out if l and l.split()[1]=='blob' and 1000<int(l.split()[2])<400000]
+print('candidates',len(cands),file=sys.stderr)
+p=subprocess.Popen(['git','-C',wt,'cat-file','--batch'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+found={}
+for c in cands:
+    p.stdin.write((c+'\n').encode()); p.stdin.flush()
+    hdr=p.stdout.readline().split(); n=int(hdr[2]); data=p.stdout.read(n); p.stdout.read(1)
+    h=hashlib.sha256(data).hexdigest()
+    if h in want: found[want[h]]=c
+p.stdin.close()
+print(json.dumps(found,indent=1)); print('missing',[k for k in want.values() if k not in found])

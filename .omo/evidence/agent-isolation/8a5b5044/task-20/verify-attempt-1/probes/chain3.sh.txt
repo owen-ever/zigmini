@@ -1,0 +1,6 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t20-verify-root; H=$R/scripts/heavy.sh; S=$R/logs/chain3-summary.txt
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=' $R/logs/$1.log | tail -5 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-110 | tr '\n' ';')" >> $S; }
+$H $R/fing test 900 fing-collab-fixture bun test test/contract/agent-collaboration-fixture.contract.test.ts >/dev/null 2>&1; s fing-collab-fixture
+$H $R/fing test 2300 fing-units bun test $(cat $R/logs/units-split.txt | tr '\n' ' ') >/dev/null 2>&1; s fing-units
+echo CHAIN3-DONE >> $S

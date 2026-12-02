@@ -1,0 +1,14 @@
+#!/bin/sh
+# temp-index scan of the worktree: copy of the real index + intent-to-add of every untracked file; real index untouched
+R=~/Developer/zigmini-gateway-wt/t20-verify-root; WT=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20
+GD=$(git -C $WT rev-parse --absolute-git-dir); before=$(shasum -a 256 "$GD/index" | cut -c1-64)
+tmp=$R/scan-index; cp "$GD/index" $tmp
+git -C $WT ls-files --others --exclude-standard -z | GIT_INDEX_FILE=$tmp xargs -0 git -C $WT add -N --
+left=$(GIT_INDEX_FILE=$tmp git -C $WT ls-files --others --exclude-standard | wc -l | tr -d ' ')
+intent=$(GIT_INDEX_FILE=$tmp git -C $WT diff --name-only | wc -l | tr -d ' ')
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 GIT_INDEX_FILE=$tmp \
+  perl -e 'alarm shift; exec @ARGV' 900 ~/.bun/bin/zigmini scan $WT --scope tracked > $R/logs/scan.out 2>&1
+code=$?
+after=$(shasum -a 256 "$GD/index" | cut -c1-64)
+echo "exit=$code untrackedLeft=$left trackedOrIntent=$intent realIndexUnchanged=$([ "$before" = "$after" ] && echo yes || echo NO)"
+rm -f $tmp

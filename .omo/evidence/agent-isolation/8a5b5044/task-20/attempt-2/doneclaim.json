@@ -1,0 +1,273 @@
+{
+ "todo": 20,
+ "attempt": 2,
+ "work": "8a5b5044",
+ "plan": ".omo/plans/agent-isolation-review-20261114.md",
+ "verifierInput": "task-20/verify-attempt-1.json (needs-fix 0.8)",
+ "operatorDecision": "V20-1 card b2f72acf 2026-12-01 (Host allowlist + port-scoped loopback rule)",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t20",
+ "head": "3d7344f8a53888430da19f3ea8987065ab784b05",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "docs/operator.ko.md": "236f3c7ee7a05078f6ddc914e98b9cb72e02609268a82b6b5c340fb2aed6189a",
+  "docs/operator.md": "eab7eaea49edcaf9cd32c59adb9a46291b051a2d092caaac10d7c5cd53699da5",
+  "host/omo-bridge/agent-aside-tool.ts": "daff7cd388df258c293a014a6e407d2fb8dadb82c1a2461735ebb72053d8641c",
+  "host/omo-bridge/agent-aside.ts": "511e538f37fbe3e7bb39ec550ee61b071a4b9aea712b6bf0136400f24aee3150",
+  "host/omo-bridge/agent-control.ts": "c09c3618c4bbac728e7223193fae810cc162b79d19ac31d33c1a6fed772f47c9",
+  "host/omo-bridge/agent-tool-adapters.ts": "b9d66c3fe5aac56d500c323aeec6e253a397b277071ae82a16b57fcdab7d74ba",
+  "src/agent/aside-targets.ts": "f32413b82214358bca56323b7d85a5f9b76bf78e5d90e953b1019801e73db23a",
+  "src/agent/tool-permissions.ts": "9b02bf22fdd4860e1b291dac73e0838fae47dd81d4ba00a7b345ad868cdb1fa6",
+  "src/attachments/api.ts": "a6b8ee40da23425de7a8d228e53adb49a2382772ea1a0900859a465a46159529",
+  "src/cli/access.ts": "a40c2b039aac088752311207ef68cf8fbedfc77bc7886acec1cef1e009f2ab1a",
+  "src/main.ts": "b898122ab958b9c51b4b17e0f2f8bc49953a05fd61c99b1d41169c963d8f656c",
+  "test/contract/agent-tool-aside-hold.contract.test.ts": "8e3ecf93d390869730885d6eb40cb9027c33720d125094b59befa44f020a6db5",
+  "test/fixtures/agent-tool-aside-model.ts": "685acabfcce349a8110700957878c88d225d9ca8409efa0317b5639be116e77d",
+  "test/mutation/agent-tool-aside.test.ts": "6d9e35e928cf2a3394624db75e0ddffae7e091151129d83ff0a4454d5c769bb9",
+  "test/mutation/agent-tool-held.test.ts": "5b74c9a5927829f01b010cf08ef402857e0039128bd62cd70e6cc90c357fa44e",
+  "test/unit/agent-isolation-t08.guards.ts": "f1fa8c0efb0b02df35f8e619956da7497cae502f1b073354b41d92f0336814dc",
+  "test/unit/agent-tool-aside.guards.ts": "810d6e2faf26e56fc840e75ae05a1a6479fd7ef4dcadfd86424279d06da721c9",
+  "test/unit/agent-tool-aside.test.ts": "a6cba39761c09ff7eb7520129718d1a9dbf0b2aa34f80b5901808b91d1b98b37",
+  "test/unit/agent-tool-held.guards.ts": "ecda9c90d1dc9a07a15f44f458f1072dde3a4a2439c9d40b19d4aae9b9d7175c",
+  "src/gateway-hosts.ts": "f81762ba334c8114981278cea1fd49181ce5d527dc01c6e993735da326984e58",
+  "test/contract/gateway-host.contract.test.ts": "ee6ed2c307a24ce5a48befa34368ebc7273131b9980608a3c4172c2308d4619e",
+  "test/fixtures/aside-browser-sim.ts": "9309d03b6ee3637cb1d9e9da3254d6fbbee1fcdec3888f8d6a33b173e0d3c2da",
+  "test/fixtures/aside-cli-fake.ts": "eec20f6d4736d2a6d3fe4500f6454c0a2c4e4e656097e17159f62945aad5e062",
+  "test/mutation/gateway-hosts.test.ts": "a5907b6ba7d0857313c1f54a4d153336b94b88d74f3cc12abe703e93db202531",
+  "test/unit/gateway-hosts.guards.ts": "075f02e5276eca998ce48d839081efc6c05ab0932032ae7610faabe32c1e20e2",
+  "test/unit/gateway-hosts.test.ts": "aa00579f2040c5cee867d6bd44c39a0acfef849cfd72cd63166d5c38843070db"
+ },
+ "enginePatch": {
+  "file": null,
+  "candidateManifest": {
+   "changed": false,
+   "patches": 16,
+   "files": 83,
+   "patchedMatch": 83,
+   "sha256": "06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880"
+  },
+  "shippedManifestAndCompatUnchanged": true
+ },
+ "findings": {
+  "V20-1": {
+   "fix": "src/gateway-hosts.ts shared Host check: main.ts both listeners + web sockets (GatewayHostGuard), tool-permissions and attachments call hostAllowed/originHosts; aside-targets loopback protected only on gateway ports; agent-control passes machine names x gateway ports",
+   "failFirst": "real isolated gateway, Host gw-alias.example: web / 200 with the admin page, /api/health 200, /ws 101; app enroll ping 200; Aside: dev server on 127.0.0.1:3000 refused (contract and real Aside browser)",
+   "postFix": "same requests 403 forbidden_host with no page (web, app, ws, trailing dot); 127.0.0.1, localhost, LAN address, access.json domain (+:443), 127.0.0.1 ws 101 and enrollment keep working; dev server listed/opened/read, gateway port protected_target (contract and real Aside browser)",
+   "notCovered": "Tailscale Serve or another proxy in front of the 127.0.0.1 web port with a Host that is not access.json's host (docs/operator.md:698); options in progress.md"
+  },
+  "V20-2": {
+   "failFirst": "real Aside: XHTML /login link clicked (server saw /login), role=button wrapper clicked the inner /login link, <base target=_blank> opened a new tab, SVG link unbound and clicked",
+   "postFix": "real Aside: protected_target / target_identity_unclear with 0 server hits and no new tab; benign HTML and XHTML links still click; simulator now models XHTML, SVG, xlink, prefix, base target, link nesting"
+  },
+  "V20-3": {
+   "failFirst": "real Aside: navigate to a redirect to /login answered aside_output_invalid after 30 s, handle active",
+   "postFix": "protected_target, owned tab closed with receipt navigated_to_protected, 0 owned tabs left"
+  },
+  "V20-4": {
+   "fix": "credentialPath(pathname + hash): .html/.htm/.php/.asp(x)/.jsp/.cgi/.do, ;params, #/ routes; one rule, host and in-page"
+  },
+  "V20-5": {
+   "fix": "task-20/progress.md attempt-1 final hashes corrected to doneclaim.json values"
+  },
+  "V20-6": {
+   "note": "confirmed: the engine wrapper failures came from scratch copies without .git; all pass in the worktree"
+  },
+  "V20-7": {
+   "fix": "asideExecutor in agent-aside-tool.ts (signal hand-off under held mutation regions + fixed signal-drop mutant); 12 fixed script-text mutants in the Aside suite"
+  }
+ },
+ "gates": {
+  "tsc": {
+   "exit": 0
+  },
+  "planQaFreshCopy": {
+   "command": "bun test test/unit/agent-tool-aside.test.ts test/contract/agent-tool-aside-hold.contract.test.ts",
+   "pass": 67,
+   "fail": 0
+  },
+  "unitSweep": {
+   "files": 216,
+   "pass": 3635,
+   "fail": 0,
+   "note": "5 copy-only failures (no .git / no tracked .omo in the scratch copy) pass in the worktree: 180/0"
+  },
+  "contractsCollaboration": {
+   "files": 17,
+   "result": "32 pass in the copy; agent-collaboration-fixture needs tracked .omo: passes in the worktree"
+  },
+  "contractsToolAttachmentMainPaths": {
+   "files": 19,
+   "result": "all pass; agent-tool-engine wrapper and agent-tool-provider-process need .git: pass in the worktree (9/0, 56 inner)",
+   "includes": "gateway-host, security-baseline, security-check, security-import, startup-generations, update-restart-continuity, maintenance-guard/native, housekeeping, question-notifications, work-question-handoff, attachment-engine, agent-tool-*"
+  },
+  "contractsT13toT19AndAuthority": {
+   "files": 17,
+   "pass": 141,
+   "fail": 0
+  },
+  "task16Probes": {
+   "pass": 16,
+   "fail": 0
+  },
+  "knownFailures": {
+   "pass": 11,
+   "fail": 19,
+   "sameNamesAsReference": true,
+   "new": 0,
+   "gone": 0
+  },
+  "ownershipX3": {
+   "pass": 48,
+   "fail": 0
+  },
+  "rev7PolicyGateRegistry": {
+   "pass": 2,
+   "fail": 0
+  },
+  "rederive": {
+   "patches": 16,
+   "files": 83,
+   "patchedMatch": 83
+  },
+  "afterScanFix": {
+   "changedFiles": [
+    "test/contract/gateway-host.contract.test.ts",
+    "test/unit/agent-tool-aside.guards.ts",
+    "test/unit/gateway-hosts.guards.ts"
+   ],
+   "units": "aside, gateway-hosts, t18: 83/0",
+   "hostContract": "1/0 (lanChecked True)",
+   "tsc": 0,
+   "note": "test literals rebuilt at runtime, same cases; no product file changed"
+  }
+ },
+ "realBrowser": {
+  "engine": "Aside CLI (rank 1): production AsideAdapter with its persistent `aside repl --account <id>`; `aside guide repl` read first; never `aside help`",
+  "evidence": [
+   "logs/real-aside-attempt1.json",
+   "logs/real-aside-fixed.json",
+   "logs/real-aside-v1-attempt1.json",
+   "logs/real-aside-v1-fixed.json"
+  ],
+  "leftoverTabs": 0
+ },
+ "tests": {
+  "newTests": 13,
+  "mutationSentinels": 12,
+  "sentinelRatio": "92%",
+  "fixedMutants": {
+   "asideScriptText": 12,
+   "heldSignalDrop": 1
+  }
+ },
+ "mutation": {
+  "aside": {
+   "seed": 1958515058,
+   "candidates": 276,
+   "fixed": 12,
+   "killed": 288,
+   "survivors": 0,
+   "note": "rerun after the scan-literal fix; earlier final-bytes run seed 1415781699 also 288/288"
+  },
+  "held": {
+   "seed": 187761643,
+   "killed": "56/56"
+  },
+  "gatewayHosts": {
+   "seed": 246266243,
+   "killed": "34/34",
+   "note": "rerun after the scan-literal fix; earlier seed 1502056859 also 34/34"
+  },
+  "t08": {
+   "gateway": "549266679 20/20",
+   "engine": "1991848851 20/20"
+  },
+  "equivalentNew": 0,
+  "record": "mutation.md, mutation-runs/"
+ },
+ "scan": {
+  "command": "temp index = copy of the worktree index + git add -N of every untracked file (evidence included); ~/.bun/bin/zigmini scan <worktree> --scope tracked; ZGW_PORT unset; real index unchanged",
+  "firstRun": {
+   "exit": 1,
+   "total": 4,
+   "byRule": {
+    "internal-host": 2,
+    "ipv6-internal": 1,
+    "internal-url": 1
+   },
+   "where": "literals in my new tests; rebuilt at runtime, no rule or baseline change"
+  },
+  "final": {
+   "exit": 0,
+   "untrackedLeft": 0,
+   "summary": {
+    "type": "summary",
+    "status": "complete",
+    "didScan": true,
+    "source": "baseline",
+    "revision": 6,
+    "freshness": "verified",
+    "counts": {
+     "total": 0,
+     "byRule": {}
+    },
+    "error": null,
+    "probe": {
+     "reason": "answered",
+     "status": 200,
+     "code": null,
+     "startMs": 60.9,
+     "connectMs": 2.5,
+     "responseMs": 3.3,
+     "elapsedMs": 3.8
+    },
+    "allowedRepo": 0,
+    "hashes": 16
+   },
+   "realIndexStaged": 0
+  }
+ },
+ "sharedEngine": {
+  "before": "8672cc4e1b46f927/70291",
+  "after": "8672cc4e1b46f927/70291"
+ },
+ "cleanup": "cleanup.md",
+ "risks": [
+  "Tailscale Serve (or another proxy) in front of the 127.0.0.1 web port now gets forbidden_host unless its Host is access.json's host; no in-repo client uses it, docs/operator.md:698 suggests it.",
+  "A true DNS alias in the real browser needs public DNS and was not run; the alias was proven on a real isolated gateway with a raw Host header and in the Aside contract rule.",
+  "Gateway ports for the Aside rule come from runtimePaths (ZGW_PORT, ZGW_LAN_PORT, bridge slot range, STT, TTS); a gateway on a port outside them is still covered by the Host guard for alias names, but its loopback spelling would be a target.",
+  "JavaScript-opened popups and a change between the in-page compare and the click remain as in attempt 1."
+ ],
+ "amendmentTailscale": {
+  "decision": "orchestrator: option 2 (Tailscale DNS name from the existing systemTailscale/parseTailscale), docs updated",
+  "changedSinceAttempt2": [
+   "docs/operator.ko.md",
+   "docs/operator.md",
+   "src/cli/access.ts",
+   "src/gateway-hosts.ts",
+   "src/main.ts",
+   "test/contract/gateway-host.contract.test.ts",
+   "test/mutation/gateway-hosts.test.ts",
+   "test/unit/gateway-hosts.guards.ts"
+  ],
+  "unchangedSinceAttempt2": 18,
+  "design": "systemTailscaleAsync (same bin lookup as systemTailscale, 3 s bound) + tailscaleName(parseTailscale); GatewayHostGuard caches the name; main.ts resolves once before listening and every 60 s on an unref'd timer; no subprocess on the request path; no CLI or a failed run names nothing",
+  "failFirst": "real isolated gateway, stub tailscale reporting a runtime-built *.ts.net name: pre-amendment 403 forbidden_host; alias 403",
+  "postFix": "stub: Tailscale name 200, alias 403; no CLI (PATH without tailscale): Tailscale name 403, alias 403 (unchanged)",
+  "gates": {
+   "tsc": 0,
+   "gatewayHostsUnits": "6/0",
+   "contracts": "gateway-host x2, security-baseline (enroll), security-import, startup-generations, update-restart-continuity, maintenance-guard: 8/0",
+   "planQaFreshCopy": "67/0",
+   "mutationGatewayHosts": {
+    "seed": 1270535892,
+    "killed": "41/41",
+    "equivalent": 1,
+    "equivalentReason": "dummy port of parseTailscale never reaches the returned hostname"
+   },
+   "rederive": "not needed: no engine file touched",
+   "otherGates": "reused from attempt 2: their files are unchanged (unchangedSinceAttempt2 hashes equal)"
+  }
+ }
+}

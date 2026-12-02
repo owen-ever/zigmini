@@ -128,7 +128,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ADAPTERS, anchor: "export function protectedHost(" },
 	{ file: ADAPTERS, anchor: "const ipv4Protected = (address: string)", lines: 1 },
 	{ file: ADAPTERS, anchor: "function ipv6Protected(address: string)" },
-	{ file: ADAPTERS, anchor: "function decodedPath(pathname: string)" },
+	// Credential pages (decoded path): the shared rule of src/agent/aside-targets.ts that isProtectedUrl applies (agent isolation todo 20).
+	{ file: "src/agent/aside-targets.ts", anchor: "export function credentialPath(" },
 	{ file: ADAPTERS, anchor: "\turl(raw: unknown)" },
 	{ file: ADAPTERS, anchor: "\t\t\tcase \"mcp_resource\": {" },
 	{ file: ADAPTERS, anchor: "\tprivate mcpServers(" },
