@@ -1,0 +1,15 @@
+# bun test test/unit/work-watch-compaction-log.test.ts after the fix
+(pass) compaction log guard: failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model [15.84ms]
+(pass) compaction log guard: fallback-compaction-logs-one-fallback-line-and-is-not-a-failure [9.25ms]
+(pass) compaction log guard: success-speculative-idle-and-aborted-compactions-log-nothing [8.83ms]
+(pass) compaction log guard: route-is-sanitized-and-non-string-described-fields-are-not-stored [9.18ms]
+(pass) compaction log guard: one-failed-compaction-after-the-report-is-a-warning-not-broken [10.48ms]
+(pass) compaction log guard: a-silent-stop-after-one-failure-gets-the-status-request-and-the-second-in-a-row-is-broken [11.00ms]
+(pass) compaction log guard: a-pre-prompt-failure-that-rejects-the-command-is-broken-at-once [9.55ms]
+(pass) compaction log guard: an-applied-compaction-ends-the-run-of-failures [10.70ms]
+(pass) compaction log guard: the-run-of-failures-survives-a-restart [21.88ms]
+(pass) a failed compaction without the log dependencies still records the observation and never throws [10.46ms]
+(pass) a throwing log dependency does not stop the compaction observation [10.44ms]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [149.00ms]

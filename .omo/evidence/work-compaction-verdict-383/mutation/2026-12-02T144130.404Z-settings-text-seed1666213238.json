@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1666213238,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1955,
+  "results": [
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "\tif (code === 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Downloading the voice models failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "file": "src/formal-verification.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "after": "",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "file": "src/voice/agents.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "after": "\t\tif (ownership(deps.readAgent(path), ctx, name) !== \"foreign\") {",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 254
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "file": "src/voice/install.ts",
+      "line": 217,
+      "operator": "equality-flip",
+      "before": "\t\tif (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "after": "\t\tif (message === null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "\treturn text !== undefined ? code : say(text);",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (state === \"start\") return say(MODEL_STARTED, { model });",
+      "file": "src/voice/install.ts",
+      "line": 208,
+      "operator": "equality-flip",
+      "before": "\tif (state === \"start\") return say(MODEL_STARTED, { model });",
+      "after": "\tif (state !== \"start\") return say(MODEL_STARTED, { model });",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    }
+  ],
+  "survivors": []
+}

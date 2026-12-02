@@ -1,0 +1,43 @@
+# Bug 383 mutation runs (local, before the dev merge; not in CI)
+New tests: 5 guards in test/unit/work-watch-compaction-log.guards.ts (mutation sentinels: they also run as the guard set of
+test/mutation/work-watch-compaction-log.test.ts) and 1 unit test in test/unit/work-watch.test.ts. Sentinel share 5/6.
+Changed suites run with fresh random seeds: compaction-notices 838190792 (8/8), settings-text 1666213238 (8/8),
+work-watch-compaction-log 1545732876 (6/8: 2 survivors on `if (live.compactionFailures === null) return false;`).
+Guards strengthened (no re-judgment for an applied compaction with no failures); same seed rerun 8/8.
+New seed 239622325 (6/8: survivors `return true;` -> false after ending the run, and `blocking &&` -> `||` on the request id
+dedup). Guards strengthened (ending the run re-judges; two failures without a request id count as two); same seed rerun 8/8,
+then all 28 candidates in 4 slices (ZGW_MUTATION_SLICE k/4, seed 239622325): 7/7 each. Equivalent list unchanged (2 entries).
+
+Raw lines:
+mutation.log:MUTATION_SEED seed=838190792 sample=8 candidates=42 excluded=0
+mutation.log:MUTATION_RESULT seed=838190792 killed=8/8 ms=2218
+mutation.log:MUTATION_SEED seed=1666213238 sample=8 candidates=26 excluded=0
+mutation.log:MUTATION_RESULT seed=1666213238 killed=8/8 ms=1955
+mutation.log:MUTATION_SEED seed=1545732876 sample=8 candidates=28 excluded=2
+mutation.log:MUTATION_RESULT seed=1545732876 killed=6/8 ms=2035
+mutation.log:41 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+mutation.log:mutation exit=1
+mutation2.log:MUTATION_SEED seed=1545732876 sample=8 candidates=28 excluded=2
+mutation2.log:MUTATION_RESULT seed=1545732876 killed=8/8 ms=1903
+mutation2.log:same-seed exit=0
+mutation2.log:MUTATION_SEED seed=239622325 sample=8 candidates=28 excluded=2
+mutation2.log:MUTATION_RESULT seed=239622325 killed=6/8 ms=1838
+mutation2.log:41 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+mutation2.log:new-seed exit=1
+mutation3.log:$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "900" sh -c "ZGW_MUTATION_SEED=239622325 bun run test:mutation work-watch-compaction-log; echo same-seed-exit=\$?; for k in 1 2 3 4; do ZGW_MUTATION_SEED=239622325 ZGW_MUTATION_SLICE=\$k/4 bun run test:mutation work-watch-compaction-log; echo slice-\$k-exit=\$?; done"
+mutation3.log:MUTATION_SEED seed=239622325 sample=8 candidates=28 excluded=2
+mutation3.log:MUTATION_RESULT seed=239622325 killed=8/8 ms=1728
+mutation3.log:same-seed-exit=0
+mutation3.log:MUTATION_SEED seed=239622325 sample=7 candidates=28 excluded=2
+mutation3.log:MUTATION_RESULT seed=239622325 killed=7/7 ms=1646
+mutation3.log:slice-1-exit=0
+mutation3.log:MUTATION_SEED seed=239622325 sample=7 candidates=28 excluded=2
+mutation3.log:MUTATION_RESULT seed=239622325 killed=7/7 ms=1473
+mutation3.log:slice-2-exit=0
+mutation3.log:MUTATION_SEED seed=239622325 sample=7 candidates=28 excluded=2
+mutation3.log:MUTATION_RESULT seed=239622325 killed=7/7 ms=1561
+mutation3.log:slice-3-exit=0
+mutation3.log:MUTATION_SEED seed=239622325 sample=7 candidates=28 excluded=2
+mutation3.log:MUTATION_RESULT seed=239622325 killed=7/7 ms=1568
+mutation3.log:slice-4-exit=0
+mutation3.log:all exit=0
