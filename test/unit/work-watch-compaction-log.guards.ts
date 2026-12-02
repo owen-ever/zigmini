@@ -247,8 +247,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.event("compaction_end", { requestId: "a0", reason: "threshold", accepted: true, result: {} });
 		strictEqual(t.scheduled(), before, "an applied compaction with no failures to end changes no verdict");
 		t.event("compaction_end", failedCompaction("a1", "quota"));
+		const ending = t.scheduled();
 		t.event("compaction_end", { requestId: "a2", reason: "extension", blocking: false, accepted: true, result: { summary: "s" } });
 		strictEqual(t.verdict().warning, undefined);
+		ok(t.scheduled() > ending, "ending a run of failures re-judges the work, so the card drops the warning");
 		t.event("compaction_end", failedCompaction("a3", "quota"));
 		t.event("compaction_end", { ...failedCompaction("a4", "quota"), reason: "speculative" });
 		t.event("agent_settled");
@@ -258,6 +260,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.event("agent_start");
 		t.event("compaction_end", { requestId: "a5", reason: "threshold", accepted: true, result: {}, fallback: { kind: "quota" } });
 		strictEqual(t.verdict().warning, undefined);
+		// An older engine sends no request id: each terminal is its own failure, never a repeat of an earlier one.
+		for (let attempt = 0; attempt < 2; attempt++) t.event("compaction_end", { reason: "threshold", accepted: false, failure: { kind: "quota" } });
+		strictEqual(t.verdict().warning?.failures, 2);
 	}) },
 	// The run of failures is the work's record, not a live signal: a gateway restart reloads it from the observations.
 	{ name: "the-run-of-failures-survives-a-restart", run: (m) => {
