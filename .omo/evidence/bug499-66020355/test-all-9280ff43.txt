@@ -1,0 +1,67 @@
+bun run heavy test -- bun run test:all on 9280ff43 (origin/dev db152224 merged), clean env -i
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-aPvtnk
+ 5799 pass
+ 0 fail
+Ran 5799 tests across 356 files. [345.22s]
+TEST_SPLIT shared files=356 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.46s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [15.64s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1033.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [200.46s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [50.97s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=356 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-I6iigL
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [8.88s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.45s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [7.03s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.25s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.22s]
+ 326 pass
+ 0 fail
+Ran 327 tests across 110 files. [1944.02s]
+TEST_SPLIT shared files=110 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [24.65s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.46s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [85.33s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=110 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+EXIT 0
