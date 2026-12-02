@@ -432,6 +432,14 @@ export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method"
 }
 
 /**
+ * A work command the gateway sends on its own, not a main or user command: the watcher's status request and a merge notice
+ * (work 3680071a). It does not make an earlier report stale (bug 75), and it does not change an open card's context (bug 508).
+ */
+export function workNotice(payload: unknown): boolean {
+	return (object(payload) && payload.watcher === "status_request") || isMergeNotice(payload);
+}
+
+/**
  * The user deleted an item from the confirmation inbox. `hide`: it was already answered or its work has ended, so only
  * the inbox stops listing it. `cancel`: the asker still waits, so it is told the question was cancelled without an answer.
  */
@@ -3562,9 +3570,8 @@ export class Store {
 			}
 			const commands = this.listWorkCommands(workId);
 			const command = commands.find((c) => c.seq === report.commandSeq);
-			// The watcher's status requests ask about the command before them; they do not make its report stale.
-			// Merge notices (work 3680071a) are informational and do not either. Any later main or user command still does.
-			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || (object(c.payload) && c.payload.watcher === "status_request") || isMergeNotice(c.payload));
+			// A gateway notice (status request, merge notice) does not make this report stale. Any later main or user command still does.
+			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));
 			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
 				throw new WorkStoreError("invalid_report_command", [workId]);
 			}
@@ -3864,8 +3871,9 @@ export class Store {
 			if (terminalWork(work.status)) return `work_${work.status}`;
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
 			if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;
+			// Bug 508: only a main or user instruction changes the card's context; a gateway notice does not.
 			const newer = this.listWorkCommands(work.id).some((command) =>
-				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! &&
+				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&
 				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));
 			return newer ? "context_changed" : null;
 		}

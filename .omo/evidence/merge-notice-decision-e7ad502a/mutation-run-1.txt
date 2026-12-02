@@ -1,0 +1,78 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation merge-notice-decision
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+슬롯 대기: mutation (사용 중: 16495, 20448)
+$ bun scripts/mutation-run.ts merge-notice-decision
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=23932
+MUTATION_RUN contract engine <tmp>/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/merge-notice-decision.test.ts:
+MUTATION_SEED seed=105426335 sample=12 candidates=49 excluded=0
+MUTATION_CONTROL ms=140 limit=10000
+MUTANT {"file":"src/store.ts","line":3887,"operator":"negation-removal","before":"event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {","after":"event.type === \"message.user\" && (object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3867,"operator":"statement-deletion","before":"if (securityDecision(decision)) return null;","after":"","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3870,"operator":"statement-deletion","before":"if (!work) return \"owner_unknown\";","after":"","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3884,"operator":"negation-removal","before":"if (decision.method === \"question\" && !decision.permission) return null;","after":"if (decision.method === \"question\" && decision.permission) return null;","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3881,"operator":"negation-removal","before":"if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";","after":"if (decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3873,"operator":"logical-flip","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;","after":"if (blockedQuestion(decision) && releasedWorkQuestion(decision)) return null;","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3877,"operator":"negation-removal","before":"(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));","after":"(object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3887,"operator":"negation-removal","before":"event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {","after":"event.type === \"message.user\" && (!object(event.data) || Object.hasOwn(event.data, \"decision_operation\")))) {","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3870,"operator":"negation-removal","before":"if (!work) return \"owner_unknown\";","after":"if (work) return \"owner_unknown\";","killedBy":"merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3887,"operator":"equality-flip","before":"event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {","after":"event.type !== \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3867,"operator":"return-change","before":"if (securityDecision(decision)) return null;","after":"if (securityDecision(decision)) return \"context_changed\";","killedBy":null}
+MUTANT {"file":"src/store.ts","line":3884,"operator":"literal-swap","before":"if (decision.method === \"question\" && !decision.permission) return null;","after":"if (decision.method === \"select\" && !decision.permission) return null;","killedBy":null}
+MUTATION_RESULT seed=105426335 killed=1/12 ms=2241
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/.omo/evidence/merge-notice-decision-e7ad502a/2026-12-02T230009.765Z-merge-notice-decision-seed105426335.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-merge-notice-decision-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "work card context rule (bug 508)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/store.ts#negation-removal#0#event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {",
++   "src/store.ts#statement-deletion#0#if (securityDecision(decision)) return null;",
++   "src/store.ts#statement-deletion#0#if (!work) return "owner_unknown";",
++   "src/store.ts#negation-removal#0#if (decision.method === "question" && !decision.permission) return null;",
++   "src/store.ts#negation-removal#0#if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";",
++   "src/store.ts#logical-flip#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
++   "src/store.ts#negation-removal#0#(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));",
++   "src/store.ts#negation-removal#1#event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {",
++   "src/store.ts#equality-flip#0#event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {",
++   "src/store.ts#return-change#0#if (securityDecision(decision)) return null;",
++   "src/store.ts#literal-swap#0#if (decision.method === "question" && !decision.permission) return null;",
++ ]
+
+- Expected  - 1
++ Received  + 13
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/mutation/merge-notice-decision.test.ts:39:51)
+(fail) merge notice decision guards (bug 508) kill a seeded sample of code mutants of the card context rule [2243.05ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.27s]
+MUTATION_FILE_FAILED file=merge-notice-decision.test.ts seed=105426335
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

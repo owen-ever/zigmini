@@ -1,0 +1,187 @@
+{
+  "target": "work card context rule (bug 508)",
+  "seed": 720006784,
+  "count": 16,
+  "candidates": 16,
+  "excluded": {},
+  "ms": 2523,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#0#command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3876,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "after": "\t\t\t\tcommand.kind === \"instruct\" || command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3876,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "after": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && workNotice(command.payload) &&",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "file": "src/store.ts",
+      "line": 439,
+      "operator": "logical-flip",
+      "before": "\treturn (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "after": "\treturn (object(payload) || payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "killedBy": "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "file": "src/store.ts",
+      "line": 439,
+      "operator": "statement-deletion",
+      "before": "\treturn (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "after": "",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3876,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "after": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! || !workNotice(command.payload) &&",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3876,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "after": "\t\t\t\tcommand.kind !== \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "killedBy": "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3876,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&",
+      "after": "\t\t\t\tcommand.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) ||",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "file": "src/store.ts",
+      "line": 3877,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "after": "\t\t\t\t(object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "killedBy": "the answer command of one card, sent after merge notices, does not make another open card stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "file": "src/store.ts",
+      "line": 3574,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "after": "\t\t\tconst current = command !== undefined && commands.every((c) => c.seq <= command.seq && workNotice(c.payload));",
+      "killedBy": "after merge notices an expired unanswered card still lets the work complete and closes with it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "file": "src/store.ts",
+      "line": 439,
+      "operator": "equality-flip",
+      "before": "\treturn (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "after": "\treturn (object(payload) && payload.watcher !== \"status_request\") || isMergeNotice(payload);",
+      "killedBy": "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "file": "src/store.ts",
+      "line": 439,
+      "operator": "logical-flip",
+      "before": "\treturn (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);",
+      "after": "\treturn (object(payload) && payload.watcher === \"status_request\") && isMergeNotice(payload);",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "file": "src/store.ts",
+      "line": 3877,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "after": "\t\t\t\t(!object(command.payload) || Object.hasOwn(command.payload, \"decision_operation\")));",
+      "killedBy": "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "file": "src/store.ts",
+      "line": 3574,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "after": "\t\t\tconst current = command !== undefined || commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "killedBy": "an ordinary instruction still makes an expired card stale, and the stale required card holds the work's completion: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "file": "src/store.ts",
+      "line": 3877,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "after": "\t\t\t\t(!object(command.payload) && !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "killedBy": "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "file": "src/store.ts",
+      "line": 3574,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "after": "\t\t\tconst current = command === undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
+      "killedBy": "after merge notices an expired unanswered card still lets the work complete and closes with it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return newer ? \"context_changed\" : null;",
+      "file": "src/store.ts",
+      "line": 3878,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn newer ? \"context_changed\" : null;",
+      "after": "",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    }
+  ],
+  "survivors": []
+}
