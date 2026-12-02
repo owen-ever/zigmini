@@ -1,0 +1,8 @@
+# env -i ... bun run heavy test -- bun run test:all on 25632ae4 (3ac702de + origin/dev 1991df8f)
+$ bun host/heavy-slot.ts run test -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT result shared=354 alone=5 failed=none
+TEST_SPLIT result shared=109 alone=3 failed=none
+TREE_CHECK result clean
+DONE exit=0

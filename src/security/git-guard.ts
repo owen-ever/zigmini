@@ -415,8 +415,31 @@ function commitNoVerify(args: readonly string[]): boolean {
 function writesHooksConfig(args: readonly string[]): boolean {
 	const scoped = args.some((arg) => /^(?:--global|--system|--file|-f|--blob)(?:=|$)/.test(arg));
 	const named = args.some((arg) => HOOKS_KEY.test(arg));
-	const reads = args.some((arg) => /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/.test(arg));
+	const reads = args.some((arg) => CONFIG_READ.test(arg));
 	return scoped && named && !reads;
+}
+
+const CONFIG_READ = /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/;
+const READERS = new Set(["grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "wc", "ls", "echo", "test", "["]);
+const GIT_READS = new Set(["grep", "log", "show", "diff", "status", "blame", "ls-files", "rev-parse"]);
+/** Options of a reader that write a file or run a program. */
+const READER_ACTIONS = /^(?:--pre|--output|--open-files-in-pager|-O)/;
+/** Redirections that write nothing: to /dev/null or onto another file descriptor. */
+const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
+
+/**
+ * A command line that only reads (bug 397): every command of it is a search, print or list program, a git read or a git
+ * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
+ * environment or the config of a git that runs after it.
+ */
+function readsOnly(command: string): boolean {
+	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "));
+	return nested.length === 0 && words.every((segment) => {
+		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
+		if (READERS.has(basename(segment[0]!))) return true;
+		const call = gitCall(segment, null, false);
+		return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
+	});
 }
 
 /** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
@@ -431,9 +454,9 @@ const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|te
 
 /** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
 export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(command)) return "git_config_environment";
-	if (MEMORY_ENV.test(command)) return "memory_root_environment";
-	for (const segment of command.split(/[;\n]|&&|\|\|/)) {
+	if (GIT_ENV.test(command) && !readsOnly(command)) return "git_config_environment";
+	if (MEMORY_ENV.test(command) && !readsOnly(command)) return "memory_root_environment";
+	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
 		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
 	}
 	for (const call of gitCalls(command, null)) {
@@ -446,13 +469,133 @@ export function bypassReason(command: string, guardDirs: readonly string[], home
 	return null;
 }
 
-/** An eval cell cannot be parsed as shell, so only the plain words of a way around the guard are refused there. */
-export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(code)) return "git_config_environment";
-	if (MEMORY_ENV.test(code)) return "memory_root_environment";
-	if (/--no-verify\b/.test(code) && /\bgit\b/.test(code)) return "no_verify";
-	if (/core\.hookspath/i.test(code)) return "hooks_path_override";
-	if (guardForms(guardDirs, home).some((form) => code.includes(form))) return "guard_files_changed";
+export type CellLanguage = "js" | "py";
+/** A comment or a string literal of an eval cell. A string's text has its escapes decoded and each interpolation (a hole) replaced by PLACEHOLDER. */
+interface CellPiece { readonly comment: boolean; readonly start: number; readonly end: number; readonly text: string; readonly holes: readonly (readonly [number, number])[] }
+
+const PLACEHOLDER = "\u0000";
+const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "\n": "" };
+function unescaped(raw: string): string {
+	return raw.replace(/\\(?:x([0-9a-fA-F]{2})|u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g, (_all, x?: string, braced?: string, u?: string, ch?: string) => {
+		if (ch !== undefined) return ESCAPES[ch] ?? ch;
+		const point = Number.parseInt(x ?? braced ?? u ?? "", 16);
+		return point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;
+	});
+}
+
+/** The comments and string literals of an eval cell (JavaScript, or Python), each with its place in the code. */
+function cellPieces(code: string, language: CellLanguage): CellPiece[] {
+	const pieces: CellPiece[] = [];
+	const py = language === "py";
+	const lineEnd = (from: number): number => { const end = code.indexOf("\n", from); return end < 0 ? code.length : end; };
+	const comment = (start: number, end: number): number => { pieces.push({ comment: true, start, end, text: "", holes: [] }); return end - 1; };
+	/** The index of the slash that closes the regular expression opened at `open`. */
+	const regexEnd = (open: number): number => {
+		const stop = lineEnd(open);
+		let klass = false;
+		for (let i = open + 1; i < stop; i++) {
+			if (code[i] === "\\") i++;
+			else if (code[i] === "[") klass = true;
+			else if (code[i] === "]") klass = false;
+			else if (code[i] === "/" && !klass) return i;
+		}
+		return stop - 1;
+	};
+	/** The Python f-string hole that starts after `open`: the index of its closing brace. */
+	const braceEnd = (open: number): number => {
+		let depth = 0;
+		for (let i = open; i < code.length; i++) {
+			if (code[i] === "{") depth++;
+			else if (code[i] === "}" && --depth === 0) return i;
+		}
+		return code.length;
+	};
+	/** The string that starts at `start` and whose body starts at `from`; returns the index of its last character. */
+	const string = (start: number, from: number, quote: string, raw: boolean, interpolated: boolean): number => {
+		const holes: [number, number][] = [];
+		let text = "", chunk = "", i = from;
+		const flush = (): void => { text += raw ? chunk : unescaped(chunk); chunk = ""; };
+		for (; i < code.length && !code.startsWith(quote, i); i++) {
+			const ch = code[i]!;
+			if (ch === "\n" && quote.length === 1 && quote !== "`") break;
+			if (ch === "\\") { chunk += code.slice(i, i + 2); i++; continue; }
+			if (interpolated && py && code.startsWith("{{", i)) { chunk += "{"; i++; continue; }
+			const close = !interpolated ? -1 : py ? ch === "{" ? braceEnd(i) : -1 : code.startsWith("${", i) ? lex(i + 2, true) : -1;
+			if (close < 0) { chunk += ch; continue; }
+			flush();
+			text += PLACEHOLDER;
+			holes.push([py ? i + 1 : i + 2, close]);
+			i = close;
+		}
+		flush();
+		const end = code.startsWith(quote, i) ? i + quote.length : i;
+		pieces.push({ comment: false, start, end, text, holes });
+		return end - 1;
+	};
+	/** Code from `from`; in a template hole, returns the index of the brace that closes it. */
+	const lex = (from: number, hole: boolean): number => {
+		let depth = 0, operand = false;
+		for (let i = from; i < code.length; i++) {
+			const ch = code[i]!;
+			if (py ? ch === "#" : code.startsWith("//", i)) { i = comment(i, lineEnd(i)); continue; }
+			if (!py && code.startsWith("/*", i)) { const close = code.indexOf("*/", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }
+			if (!py && ch === "/" && !operand) { i = regexEnd(i); operand = true; continue; }
+			if (ch === "'" || ch === "\"" || ch === "`") {
+				const prefix = py ? /[rRbBfFuU]{0,2}$/.exec(code.slice(Math.max(0, i - 2), i))![0] : "";
+				const quote = py && code.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+				i = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /f/i.test(prefix) : ch === "`");
+				operand = true;
+				continue;
+			}
+			if (ch === "{") depth++;
+			if (ch === "}" && depth-- === 0 && hole) return i;
+			if (!/\s/.test(ch)) operand = /[\w$)\]]/.test(ch);
+		}
+		return code.length;
+	};
+	lex(0, false);
+	return pieces;
+}
+
+const GIT_ENV_WORDS = new RegExp(GIT_ENV.source, "g");
+const MEMORY_ENV_WORDS = new RegExp(MEMORY_ENV.source, "g");
+const NO_VERIFY_WORDS = /--no-verify\b/g;
+const HOOKS_WORDS = /core\.hookspath/gi;
+/** A read call whose first argument is the string right after it. */
+const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|readdir|realpathSync|read)\s*\(\s*$/;
+
+/**
+ * The rule an eval cell breaks to get around the guard, or null (bug 397). Every string of the cell is checked as a
+ * command line by the bash rules, and a `-c` key the cell builds at run time is refused. A word of a way around the guard
+ * (a git config or memory root variable name, the hooks path key, --no-verify, a guard folder) passes only in a comment,
+ * in a string that only reads (readsOnly), as the path a read call reads, or for --no-verify in a cell with no commit or
+ * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
+ * cannot classify stays refused.
+ */
+export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? "", language: CellLanguage = "js"): string | null {
+	const pieces = cellPieces(code, language);
+	for (const piece of pieces.filter((p) => !p.comment)) {
+		const reason = bypassReason(piece.text, guardDirs, home);
+		if (reason !== null) return reason;
+		if (gitCalls(piece.text, null).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+	}
+	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
+	const harmless = (index: number): boolean => {
+		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
+		if (piece === undefined) return false;
+		return piece.comment || readsOnly(piece.text) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+	};
+	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
+		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
+	for (const [pattern, reason] of words) {
+		for (const match of code.matchAll(pattern)) {
+			if (harmless(match.index) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
+			return reason;
+		}
+	}
+	for (const form of guardForms(guardDirs, home)) {
+		for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+	}
 	return null;
 }
 

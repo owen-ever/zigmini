@@ -125,7 +125,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 		}
 		if (event.toolName === "eval" && typeof event.input.code === "string") {
 			started.set(event.toolCallId, Date.now());
-			const reason = evalBypassReason(event.input.code, guarded);
+			const reason = evalBypassReason(event.input.code, guarded, undefined, event.input.language === "py" ? "py" : "js");
 			return reason === null ? undefined : { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
 		}
 		if (event.toolName !== "bash" || typeof event.input.command !== "string") return;

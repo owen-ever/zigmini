@@ -1,0 +1,66 @@
+# bun test ./test/unit/git-guard.test.ts ./test/unit/git-guard-memory.test.ts (clean env)
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [0.99ms]
+(pass) git guard guard: ordinary-commands-pass [0.11ms]
+(pass) git guard guard: eval-code-bypass-words [0.48ms]
+(pass) git guard guard: bug-397-harmless-eval-cells-pass [0.58ms]
+(pass) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [0.52ms]
+(pass) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.09ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.18ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.10ms]
+(pass) git guard guard: session-git-environment-round-trips [0.10ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.03ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.05ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [292.14ms]
+(pass) git guard guard: push-input-and-scopes [0.20ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [1.75ms]
+(pass) git guard guard: denials-are-claimed-only-by-the-session-that-made-them [1.05ms]
+(pass) git guard guard: engine-denials-are-carded-only-while-actionable [1.23ms]
+(pass) git guard guard: approval-is-bound-to-its-session-and-ten-minutes [1.27ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.22ms]
+(pass) git guard guard: bug-381-a-failed-scan-names-its-own-reason [0.12ms]
+(pass) git guard guard: bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once [3.48ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.22ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [671.98ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [222.14ms]
+(pass) commit -a is checked with the content it really records [199.45ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [240.89ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [382.24ms]
+(pass) bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record [207.93ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [1414.02ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [634.12ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [178.79ms]
+(pass) a one-time approval lets exactly one hook run through [335.80ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [3121.88ms]
+(pass) the real scan CLI reports progress lines for the staged scope [177.02ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.46ms]
+(pass) bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language [0.16ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [644.08ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [227.14ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [0.73ms]
+(pass) the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session [701.90ms]
+(pass) two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither [369.84ms]
+(pass) main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only [571.95ms]
+git guard: dropped 1 engine denial(s) older than 10 minutes without a card
+(pass) main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399) [1.40ms]
+
+test/unit/git-guard-memory.test.ts:
+(pass) a commit with a baseline value in the engine memory store passes the session hook [296.20ms]
+(pass) a push of a value from the engine memory store passes the session hook [290.17ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [455.06ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [207.64ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [232.79ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [635.98ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [213.40ms]
+(pass) the repository's own hook still runs in the memory store, and no denial is written [221.71ms]
+(pass) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [336.26ms]
+
+ 51 pass
+ 0 fail
+ 105 expect() calls
+Ran 51 tests across 2 files. [13.63s]
+
+# tsc --noEmit exit 0
