@@ -2320,7 +2320,7 @@
 | 294 | [등록 에이전트 도구 권한: 확인함 허가, 편집·회수, Aside 선택 탭](#294-등록-에이전트-도구-권한-확인함-허가-편집회수-aside-선택-탭) | 수정 중(기능 브랜치, dev 미머지) | 미정(버전 미배정) | 작업 83f99d33 |
 | 326 | 협업 대상 권한을 취소한 뒤 403이 된 에이전트 읽기를 웹 요청 카드에 보여 주기. 증상: 에이전트 쪽 읽기의 403(`artifact_forbidden`)이 웹으로 가는 이벤트가 없어 카드에 거절이 보이지 않음(확인됨, 열린 편집기 갱신과 거절 문구는 동작). 이유: 새 이벤트·카드 표시가 필요한 새 기능이라 형님 결정(2026-11-12)으로 협업 292 범위에서 뺌. 영향: owner는 웹 카드 대신 에이전트 회신으로만 거절을 알게 됨. 근거: 계획 T11-A4, `final/coverage-ledger-v3.md` | 미착수 | 미정 | 미배정 |
 | 348 | [에이전트 전용 모델을 글 입력 대신 목록에서 고르게 하고, 상단 모델 선택창에 전용 모델을 "(지정모델)"로 표시](#348-에이전트-전용-모델을-글-입력-대신-목록에서-고르게-하고-상단-모델-선택창에-전용-모델을-지정모델로-표시) | 수정 완료·배포 대기(작업 브랜치, 최종 검증 별도) | 미정(예약 없음) | 작업 2db2011d, 기능 묶음 A |
-| 357 | [대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사](#357-대화-요약에서-요청-원문을-코드로-보존하고-전달-누락-검사) | 수정 완료·배포 대기 | 미정 | 작업 d554746c |
+| 357 | [대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사](#357-대화-요약에서-요청-원문을-코드로-보존하고-전달-누락-검사) | 수정 완료·배포 대기 | 다음 beta | 작업 d554746c, 047dcc7a |
 | 371 | [작업 상태창에 heavy 슬롯 사용 현황 표시 (어느 작업이 어느 슬롯을 쓰는지, 대기 중인 명령)](#371-작업-상태창에-heavy-슬롯-사용-현황-표시-어느-작업이-어느-슬롯을-쓰는지-대기-중인-명령) | 미착수 | 미정 | 미배정 |
 | 372 | [작업 상태 카드 hover 내용을 생략 없이 전부 표시](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시) | 미착수 | 미정 | 미배정 |
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
@@ -2521,51 +2521,48 @@
 
 ### 357. 대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사
 
-- **출하:** 본 구현(코드 보존 원문, 대체 압축, 엔진 `5.1.51-zgw.8`)은 1.1.0-beta.6에 출하했습니다. 내용은 CHANGELOG의 1.1.0-beta.6 절에 있습니다. 아래 후속 시험만 남습니다.
-- **후속: GPT 실제 시험 (2026-11-20 KST 기록, 작업 `12f3217c`)**
-  - **상태:** 미착수(GPT 한도 회복 대기). **담당:** 미배정. **예정:** GPT 구독 한도가 돌아오는 2026-11-23 KST 무렵 이후(운영자 말 "3일 뒤" 기준, 추정).
-  - **운영자 결정(2026-11-20, 확인함 "GPT 실제 시험", 선택 "미확인으로 둠"):** "3일 뒤에 gpt 구독 한도 돌아옴 우선 배제하고 클로드만 확인후에 머지할 것, 대신 현상황에 대한 내용 주석이나 뭔가로 기록해서 gpt 한도 회복 후에 패치할 수 있도록 조치할 것." 그래서 개선 357은 Claude 실제 시험만 통과한 상태로 dev에 머지되었습니다(dev 머지 커밋 `a75b1f38`).
-  - **추가 시험 허가: 없음.** 아래 시험을 돌리기 전에 운영자 허가를 새로 받습니다. 2026-11-16 허가 한도(합계 전송 12회·720초·입력 12만 토큰) 중 8회를 썼고 4회가 남았습니다. GPT 1회에는 전송 6회가 필요하므로 남은 한도로는 돌릴 수 없습니다(`.omo/evidence/compaction-intent357/live-budget.json` 9-13행, 71-77행).
-  - **현재 상태(근거):**
+- **출하:** 본 구현(코드 보존 원문, 대체 압축)은 1.1.0-beta.6(엔진 `5.1.51-zgw.8`)에 출하했습니다. 내용은 CHANGELOG의 1.1.0-beta.6 절에 있습니다. 지금 엔진 5.1.79의 manifest 개정 1~9에도 `omo-5.1.79-compaction-original.patch`와 `omo-5.1.79-compaction-original-payload.patch`가 모두 들어 있습니다. 운영 엔진은 `5.1.79-zgw.8`입니다(2026-12-02 확인).
+- **후속: GPT 실제 시험 (닫힘, 2026-12-02 KST, 작업 `047dcc7a`)**
+  - **상태:** 시험 통과. 하네스 변경(아래)은 dev에 있고 배포 대기입니다. 다음 발행 때 이 항목을 CHANGELOG로 옮깁니다.
+  - **경과:** 2026-11-20 첫 GPT 실행은 HTTP 429 두 번으로 요약 단계에 가지 못했습니다(`live-gpt/result.json`). 운영자는 Claude만 확인하고 머지하라고 정했습니다(확인함 "GPT 실제 시험", 선택 "미확인으로 둠", dev 머지 `a75b1f38`).
+  - **허가:** 운영자 확인함 답(2026-12-02, 결정 `bf50a722`, 선택 "(가) 1회 허가"). 기존 GPT 구독 로그인만 쓰고, 실제 전송 최대 6회, 360초, 입력 최대 6만 토큰, 1회만 돌립니다.
+  - **시험 전 운영 기록 검토(2026-11-20 ~ 12-02, 운영 DB는 열지 않음):**
 
-    | 구분 | 내용 | 판정 | 근거 |
-    | --- | --- | --- | --- |
-    | Claude (`anthropic-subscription`, 요약 모델 `claude-sonnet-5-5`) | 원래 요청 → 요약 1 → 확인 1 → 목표 변경 → 요약 2 → 확인 2를 6회 전송으로 마침. 두 요약 뒤 원문이 글자 그대로 남고 두 확인 응답이 기대 JSON과 같음 | 확인됨(통과) | `live-claude/result.json` 4행, 63행; `handoff/l-live.md` 65행, 69-72행 |
-    | GPT (`chatgpt-subscription`, `gpt-6-luna`) | 첫 요청과 SDK 재시도 1번이 모두 HTTP 429. 요약 단계에 가지 못함. 다시 돌리지 않음 | 미확인 | `live-gpt/result.json` 4행, 63행, 72행, 78행, 127행, 134행; `live-budget.json` 18행, 25-26행, 84행 |
-    | 429의 원인 | 상태 코드로 보아 공급자 쪽 사용 한도로 봄. 진단 분류는 "other" | 추정 | `handoff/l-live.md` 66-68행 |
-    | GPT 경로의 코드 결함 여부 | 실제 모델로는 시험하지 못함. 합성·계약 시험만 통과 | 모름 | `handoff/l-live.md` 67-68행, 이 항목의 "검증" 절 |
+    | 구분 | 내용 | 판정 |
+    | --- | --- | --- |
+    | 압축 실패 | `~/.omo/agent/logs/compaction.log`의 실패·대체 이벤트 0건. 세션 파일의 대체 압축 기록 0건. `gateway.log`에서 날짜가 분명한 `compaction_failed` 5줄은 모두 Claude 계정 한도(`account_blocked`, 요청을 보내지 않음, 작업 `8a5b5044`, 11-30) | 확인됨 |
+    | GPT 로컬 요약 경로 | 요약 모델 `gpt-6-luna` 압축 4건(11-30, 12-01). 보호 원문 기록 69개가 모두 사용자 입력 영수증과 같음. 요약 앞 영역이 기록으로 다시 만든 영역과 같고 1번만 있음(운영 엔진의 `renderProtectedOriginal`·`stripProtectedOriginal`로 대조) | 확인됨 |
+    | GPT 원격 압축 경로(`openai-remote`) | 11-20 이후 운영 기록 0건. payload 패치가 이 경로(`openai-remote.js`, `openai-remote-convert.js`)도 바꾸므로 실제 시험이 필요했음 | 확인됨 |
 
-    (증거 폴더: `.omo/evidence/compaction-intent357/`. 계획 `.omo/plans/compaction-intent357-20261116.md` 378-412행.)
-  - **하네스(dev에 있음):** `test/runtime/compaction-provider.live.ts`(실행기, `--scenario original357`), `test/fixtures/compaction-live-original.ts`(시나리오), `compaction-live.ts`(인자·한도), `compaction-live-native.ts`, `compaction-live-boundaries.ts`, `compaction-live-candidate.ts`(후보 확인). 모델 호출 없는 검사는 `test/unit/compaction-original-live.test.ts`입니다.
-  - **필요한 환경:**
-    - 엔진 후보 `5.1.51-zgw.8`(manifest revision 8). 후보 위치 `<후보>`에는 `node_modules/omo-ai/bin/omo.js`가 있어야 합니다(`compaction-live-candidate.ts` 22-24행). 작업 `d554746c` worktree의 `.omo/artifacts/compaction-intent357/candidate`(git 밖)에 있습니다. 없으면 `handoff/p-candidate.md` 27-34행 절차로 격리 폴더에 다시 만듭니다. `~/.zigmini/omo`에는 만들지 않습니다.
-    - 후보 영수증: `.omo/evidence/compaction-intent357/candidate.json`(실행기 기본값).
-    - 계정: 지난 시험은 계정 이름을 따로 지정하지 않았습니다(`live-gpt/result.json` 59행). 기존 OMO 로그인(`~/.omo/agent/auth.json`)을 읽기만 합니다. 유료 API와 새 계정은 쓰지 않습니다.
-    - 증거 폴더는 새 이름을 씁니다. 실행기는 `result.json`이 이미 있으면 시작하지 않습니다(`test/runtime/compaction-provider.live.ts` 100행). 기존 `live-gpt/`는 그대로 둡니다.
-  - **다시 돌릴 명령(GPT 1회만):** 계획 391-397행의 명령에 지난 실행의 회차 상한(입력 6만 토큰, `live-gpt/result.json` 5-10행)과 시간 상한(`perl` alarm 420초, `handoff/l-live.md` 61행)을 넣은 형태입니다. 지난 실행의 명령 줄 원문은 로그로 남지 않았습니다. 그래서 아래 명령은 계획·결과 파일로 다시 맞춘 것입니다(추정).
+  - **후보 엔진:** 원격 dev manifest 개정 9(sha256 `9bb4b147...b236`)로 `5.1.79-zgw.9`를 `$TMPDIR` 아래 격리 폴더에 만들었습니다(`src/engine/install.ts` `buildPatched`, `~/.zigmini/omo/5.1.79`는 `cp -c`로 읽기만 함). 영수증은 `live-gpt-5179/candidate.json`입니다(패치 20개 해시, manifest 파일 95개 일치, 파일 31675개·링크 13개). `~/.zigmini/omo` 목록은 빌드 전후 같았습니다.
+  - **하네스 변경:** `test/fixtures/compaction-live-candidate.ts`의 `bindOriginalCandidate`가 5.1.51 manifest 해시와 개정 8에 묶여 있었습니다. 이제 `src/engine/compat.json`이 고정한 엔진의 manifest를 읽습니다. 영수증의 manifest 해시·개정·대상 이름이 그 manifest와 같고, manifest에 357 패치 두 개가 있어야 결합합니다. 모델 호출 없는 확인: 새 영수증은 결합하고, 옛 5.1.51 영수증은 `manifest_binding`으로 거부합니다. `test/unit/compaction-original-live.test.ts`와 `compaction-live.test.ts`는 32개 통과(`live-gpt-5179/offline-test.txt`), `bun run typecheck` 통과.
+  - **명령(한 번 실행, 바깥 상한 420초, 무거운 명령 슬롯):**
 
     ```sh
-    cd ~/Developer/zigmini-gateway   # dev 체크아웃 또는 dev에서 만든 worktree
-    BIN=<후보>/node_modules/omo-ai/bin/omo.js
-    EV=.omo/evidence/compaction-intent357
+    cd <dev에서 만든 worktree>
+    BIN=<격리 폴더>/gateway/omo/5.1.79-zgw.9/node_modules/omo-ai/bin/omo.js
+    EV=.omo/evidence/compaction-intent357/live-gpt-5179
     env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
       ZGW_OMO_BIN="$BIN" COMPACTION_LIVE_CANDIDATE_RECEIPT="$EV/candidate.json" \
       bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 420 \
       bun test/runtime/compaction-provider.live.ts \
       --scenario original357 --provider chatgpt-subscription \
       --max-dispatches 6 --max-queries 6 --deadline-ms 360000 \
-      --max-input-tokens 60000 --evidence-dir "$EV/live-gpt-2"
+      --max-input-tokens 60000 --evidence-dir "$EV"
     ```
 
-  - **회차 상한:** GPT 1회에 전송 6회, 360초, 입력 6만 토큰입니다. 유료 API와 새 계정은 쓰지 않습니다. 첫 응답이 429이면 다시 돌리지 않고 결과를 기록한 뒤 운영자에게 알립니다. 실패한 뒤 성공을 찾으려고 반복하지 않습니다.
-  - **통과 기준:**
-    1. 두 번의 요약 뒤 세션 파일에 원래 요청, 확인 1, 목표 변경 지시가 글자 그대로 저장되어 있습니다.
-    2. 확인 1의 응답이 `{"goal":"build-index","schemaRevision":7,"pathPolicy":"no-delete-and-reject-duplicate-paths"}`와 같습니다.
-    3. 확인 2의 응답이 `{"goal":"audit-index","schemaRevision":8,"pathPolicy":"no-delete-and-reject-duplicate-paths"}`와 같습니다(계획 383행).
-    4. 각 확인의 마지막 모델 입력에 보호 원문이 정확히 1번 들어 있습니다.
-    5. `result.json`의 `status`가 `PASS`이고 전송·시간·입력이 회차 상한 안입니다.
-  - **실패 때 할 일:** 결과와 증거를 보존합니다. 버그로 기록하고 원인을 코드 흐름·기록으로 확인합니다. 원인이 엔진이나 게이트웨이 코드이면 고친 뒤 같은 조건에서 다시 확인합니다. 이 수정은 `5.1.51-zgw.8`을 운영에 설치하기 전에 끝냅니다.
-  - **운영 업데이트와의 관계:** `5.1.51-zgw.8`은 아직 운영에 설치되지 않았습니다. GPT 시험이 운영 업데이트보다 먼저 끝나면 그 결과를 업데이트 판단에 씁니다. GPT 시험 전에 운영 업데이트를 할지는 운영자가 정합니다(아직 정하지 않음).
+  - **결과(`live-gpt-5179/result.json`, status `PASS`, 압축 경로 `openai-remote`, 모델 `gpt-6-luna`):**
+
+    | 통과 기준 | 결과 | 판정 |
+    | --- | --- | --- |
+    | 1. 두 요약 뒤 원문·확인 1·목표 변경이 글자 그대로 저장 | 1회차 기록 1개, 2회차 기록 3개(개정 3), 모두 `recordsByteEqual: true`, 요약이 영역으로 시작 | 통과 |
+    | 2. 확인 1 응답 | `{"goal":"build-index","schemaRevision":7,...}`와 같음(`rounds[0].answer.exact`) | 통과 |
+    | 3. 확인 2 응답 | `{"goal":"audit-index","schemaRevision":8,...}`와 같음(`rounds[1].answer.exact`) | 통과 |
+    | 4. 각 확인의 마지막 모델 입력에 보호 원문 1번 | 두 회차 모두 영역 1번, 여는 표시 1번 | 통과 |
+    | 5. 한도 | 실제 전송 6/6회(HTTP 6번 모두 200, 재시도 없음), 26.8초/360초, 입력 추정 36,808/60,000 토큰(공급자 보고 48,191, 캐시 읽기 포함) | 통과 |
+
+    시험 프로세스와 임시 폴더는 실행기가 정리했습니다(`parentCleanup`: 프로세스 정리, 임시 폴더 삭제, 바깥 상한 미도달). `result.json`의 `firstAnswerProof`는 기본 시나리오용 진단이라 이 판정에 쓰지 않습니다. 2026-11-20 Claude 통과 결과도 같은 값입니다.
+  - **증거:** `.omo/evidence/compaction-intent357/live-gpt-5179/`(candidate.json, result.json, offline-test.txt). 이전 `live-gpt/`, `live-claude/`, `candidate.json`(5.1.51)은 그대로 둡니다.
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
 

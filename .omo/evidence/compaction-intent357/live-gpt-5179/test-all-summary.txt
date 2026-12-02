@@ -1,0 +1,41 @@
+commit fe7c338137ddfc26a06d83d3fdd91e48c00b7175 (origin/dev f0971038 included)
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl alarm 5400 bun run test:all
+TREE_CHECK before rows=0
+TEST_SPLIT temp /tmp/zgw-test-g7BulX
+ 5799 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 35 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 28 pass
+ 0 fail
+ 21 pass
+ 0 fail
+TEST_SPLIT result shared=356 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT temp /tmp/zgw-test-Tna6h2
+ 4 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 326 pass
+ 0 fail
+ 2 pass
+ 0 fail
+ 2 pass
+ 0 fail
+ 13 pass
+ 0 fail
+TEST_SPLIT result shared=110 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TESTALL_DONE exit=0
