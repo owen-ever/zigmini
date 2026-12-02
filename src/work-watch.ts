@@ -164,6 +164,7 @@ const NOTE_COMPACTION_WARNING: Text = {
 	ko: "컨텍스트 압축 실패({kind}, {count}번): 이전 맥락으로 계속합니다",
 };
 const NOTE_COMPACTION_IN_ROW: Text = { en: "{count} in a row", ko: "연속 {count}번" };
+const NOTE_COMPACTION_NOT_RUN: Text = { en: "the command did not start", ko: "명령이 시작되지 않음" };
 const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 작업 {count}개 실행 중" };
 const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
 const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
@@ -343,7 +344,8 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		!(latestReport && Date.parse(latestReport.receivedAt) > failures.at)) {
 		return {
 			state: "broken", reason: "compaction_failed", since: failures.at, next: Infinity,
-			note: `${say(ERROR_LABELS.compaction_failed)}: ${failures.kind} (${say(NOTE_COMPACTION_IN_ROW, { count: failures.count })})`,
+			note: `${say(ERROR_LABELS.compaction_failed)}: ${failures.kind} (${failures.count >= BROKEN_COMPACTION_FAILURES
+				? say(NOTE_COMPACTION_IN_ROW, { count: failures.count }) : say(NOTE_COMPACTION_NOT_RUN)})`,
 			evidence: { signal: "compaction_failed", at: iso(failures.at), message: failures.kind, failures: failures.count, command_rejected: turnStopped },
 		};
 	}
