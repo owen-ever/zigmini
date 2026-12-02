@@ -87,11 +87,12 @@ function logBridgeError(message: string): void {
 
 /**
  * The engine's environment. The guard entries carry the memory root this engine computes from this same environment
- * (improvement 398: the engine's memory store is not checked).
+ * (improvement 398: the engine's memory store is not checked) and this gateway's web port (bug 499: a scan from a task
+ * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
 	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
-	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env)) };
+	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
 }
 
 function spawnOmo(): Subprocess {

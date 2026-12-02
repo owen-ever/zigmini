@@ -700,6 +700,8 @@ export const GUARD_ENV_STATE = "ZGW_GIT_GUARD_STATE";
 export const GUARD_ENV_BASE = "ZGW_GIT_GUARD_BASE_COUNT";
 export const GUARD_ENV_PACKAGE = "ZGW_GIT_GUARD_PACKAGE";
 export const GUARD_ENV_MEMORY = "ZGW_GIT_GUARD_MEMORY_ROOT";
+/** Bug 499: the gateway's web port, which a scan asks for the baseline revision; a task host has no ZGW_PORT. */
+export const GUARD_ENV_PORT = "ZGW_GIT_GUARD_PORT";
 
 /**
  * The memory root of an engine started with `env` (improvement 398), the way the engine computes it (omo-ai memory-core,
@@ -735,16 +737,29 @@ export function guardDirs(home: string): { readonly hooks: string; readonly stat
 }
 
 /**
+ * Bug 499: the zigmini home of a process the bridge gave the guard environment (guardDirs reversed from its state folder),
+ * or null. A task host gets the guard entries but not ZIGMINI_HOME (the engine's daemon allowlist), so the session hook
+ * there finds its home this way.
+ */
+export function guardHome(env: Readonly<Record<string, string | undefined>>): string | null {
+	const state = env[GUARD_ENV_STATE];
+	return state ? resolve(state, "..", "..") : null;
+}
+
+/**
  * Environment entries that point the engine's git at the guard hooks. Command-scope config (GIT_CONFIG_COUNT) wins over
  * every config file, so repository and user settings stay as they are; an existing parent COUNT keeps its entries.
- * The engine's memory root (engineMemoryRoot) goes with them, empty when unknown, so an inherited value never stays.
+ * The engine's memory root (engineMemoryRoot) and the gateway's web port go with them, empty when unknown, so an
+ * inherited value never stays.
  */
-export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null): Record<string, string> {
+export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null,
+	webPort: number | null = null): Record<string, string> {
 	const base = Number.parseInt(parent.GIT_CONFIG_COUNT ?? "0", 10);
 	const count = Number.isSafeInteger(base) && base > 0 ? base : 0;
 	return {
 		GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${count}`]: hooks,
 		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot, [GUARD_ENV_MEMORY]: memoryRoot ?? "",
+		[GUARD_ENV_PORT]: webPort === null ? "" : String(webPort),
 	};
 }
 
@@ -758,8 +773,18 @@ export function withoutGuardEnv(env: Readonly<Record<string, string | undefined>
 	delete copy[`GIT_CONFIG_VALUE_${count}`];
 	if (count > 0) copy.GIT_CONFIG_COUNT = String(count);
 	else delete copy.GIT_CONFIG_COUNT;
-	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY]) delete copy[key];
+	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY, GUARD_ENV_PORT]) delete copy[key];
 	return copy;
+}
+
+/**
+ * Bug 499: the environment of a guard scan child: `gitEnv` plus the gateway the guard belongs to (its home from the state
+ * folder, its web port), so a scan from a task host, which has neither ZIGMINI_HOME nor ZGW_PORT, reads the same baseline
+ * and asks the same gateway as a scan from the engine process.
+ */
+export function guardScanEnv(guard: Readonly<Record<string, string | undefined>>, gitEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	const home = guardHome(guard), port = guard[GUARD_ENV_PORT];
+	return { ...gitEnv, ...(home ? { ZIGMINI_HOME: home } : {}), ...(port ? { ZGW_PORT: port } : {}) };
 }
 
 export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
@@ -829,7 +854,7 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
-				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: plain, stallMs: deps.stallMs, totalMs: deps.totalMs });
+				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: guardScanEnv(env, plain), stallMs: deps.stallMs, totalMs: deps.totalMs });
 				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
 				if (outcome.kind === "disabled") break;
 			}

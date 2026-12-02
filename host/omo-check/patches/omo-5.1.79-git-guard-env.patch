@@ -1,0 +1,47 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js
+@@ -101,6 +101,27 @@
+     "SENPI_ENGINE_TRUST",
+     "SENPI_ENGINE_TRUST_HOP",
+ ]);
++/**
++ * zigmini bug 499: the gateway's git security guard. Its bridge points the engine's git at the guard hooks with one
++ * command-scope git config entry (GIT_CONFIG_KEY_<n> = core.hooksPath, n = ZGW_GIT_GUARD_BASE_COUNT) and ZGW_GIT_GUARD_*
++ * values, so the git of a task host (process children) must get them too. Only that entry passes, renumbered to the first
++ * one; every other GIT_CONFIG_* entry of the ensuring process stays dropped. A process without the guard gets nothing.
++ */
++const GIT_GUARD_VALUE_NAMES = ["ZGW_GIT_GUARD_STATE", "ZGW_GIT_GUARD_PACKAGE", "ZGW_GIT_GUARD_MEMORY_ROOT", "ZGW_GIT_GUARD_PORT"];
++export function gitGuardEnvironment(processEnv) {
++    const base = processEnv.ZGW_GIT_GUARD_BASE_COUNT;
++    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))
++        return {};
++    const hooks = processEnv[`GIT_CONFIG_VALUE_${base}`];
++    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== "core.hooksPath" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)
++        return {};
++    const env = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: "0" };
++    for (const name of GIT_GUARD_VALUE_NAMES) {
++        if (processEnv[name] !== undefined)
++            env[name] = processEnv[name];
++    }
++    return env;
++}
+ /** A name one session or one host generation owns; a caller may never pass it to a child either (senpi#4381). */
+ export function isTransientDaemonEnvName(name) {
+     return TRANSIENT_ENV_NAMES.has(name);
+@@ -145,6 +166,7 @@
+         if (value !== undefined && daemonEnvIsAllowed(name, platform))
+             env[name] = value;
+     }
++    Object.assign(env, gitGuardEnvironment(processEnv));
+     for (const [name, value] of Object.entries(overrides)) {
+         if (!daemonEnvIsAllowed(name, platform))
+             continue;
+@@ -162,7 +184,7 @@
+ export function daemonEnvKeys(processEnv, specEnv = {}, platform = process.platform) {
+     const kept = Object.keys(processEnv).filter((name) => daemonEnvIsAllowed(name, platform));
+     const explicit = Object.keys(specEnv).filter((name) => daemonEnvIsAllowed(name, platform));
+-    return [...new Set([...kept, ...explicit])].sort();
++    return [...new Set([...kept, ...explicit, ...Object.keys(gitGuardEnvironment(processEnv))])].sort();
+ }
+ /**
+  * Records the granted NAMES beside the daemon's other state, so `senpi host status` can report the

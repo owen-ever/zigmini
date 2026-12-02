@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/git-guard-subagent.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/git-guard-subagent.contract.test.ts:
+GG499_PROCESS_EVIDENCE {"direct":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","head":"gg499","denials":0},"clean":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","head":"gg499","passes":0},"bash":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"On branch dev\\nnothing to commit, working tree clean\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"gg499"},"noVerify":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"On branch dev\\nnothing to commit, working tree clean\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"gg499"},"push":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","remoteRefs":"refs/heads/dev","denials":0},"plainNoVerify":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"[dev 878d5b5] gg499\\n 1 file changed, 1 insertion(+)\\n create mode 100644 file.txt\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}","head":"gg499"}}
+GG499_PROCESS_FAILURE {"direct":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","head":"gg499","denials":0},"clean":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","head":"gg499","passes":0},"bash":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"On branch dev\\nnothing to commit, working tree clean\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"gg499"},"noVerify":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"On branch dev\\nnothing to commit, working tree clean\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"gg499"},"push":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0","remoteRefs":"refs/heads/dev","denials":0},"plainNoVerify":{"mode":"process","response":"GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false RAN {\"text\":\"[dev 878d5b5] gg499\\n 1 file changed, 1 insertion(+)\\n create mode 100644 file.txt\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}","head":"gg499"}}
+156 | 		const plainRun = await c.child(plain, "noverify", other.path);
+157 | 		evidence.plainNoVerify = { ...seen(plainRun), head: head(other) };
+158 | 		console.log(`GG499_PROCESS_EVIDENCE ${JSON.stringify(evidence)}`);
+159 | 
+160 | 		for (const task of [direct, cleanRun, bash, noVerify, push, plainRun]) expect(task.execution_mode).toBe("process");
+161 | 		expect(direct.final_response).toContain(hooksLine);
+                                      ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "HOOKS $TMPDIR/zgw-contract-vSMPdT/gateway/git-guard/hooks GUARD_ENV true"
+Received: "GG499_CHILD_DONE HOOKS .git/hooks GUARD_ENV false EXIT 0"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/fix-git-guard-subagent-499-before/test/contract/git-guard-subagent.contract.test.ts:161:33)
+(fail) 499 a work's task-host child: commit and push of a finding are refused by both layers, a clean commit passes, a non-gateway parent's child gets no first layer [22441.15ms]
+GG499_UNCHANGED_EVIDENCE {"inProcess":{"mode":"in-process","head":"init","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-8m9mIE/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)"}}
+(pass) 499 unchanged: a work's in-process child keeps the session hook in the engine process [5231.90ms]
+
+ 1 pass
+ 1 fail
+ 11 expect() calls
+Ran 2 tests across 1 file. [27.71s]
+error: script "heavy" exited with code 1
+EXIT 1
