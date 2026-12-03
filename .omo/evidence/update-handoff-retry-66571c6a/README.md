@@ -19,5 +19,13 @@ The bridge, the engine and the work folders were stopped and removed after each 
 
 ## Guard tests (guards-before-after.txt)
 
-The three bug-512 guards of `test/unit/update-handoff.guards.ts` (real `OmoClient`, loopback engine host) fail on the
-`src` of `dd803307` and pass on the fix.
+The three bug-512 guards (real `OmoClient`, loopback engine host; first in `test/unit/update-handoff.guards.ts`, now in
+`test/unit/update-handoff-health.guards.ts` with their own mutation test) fail on the `src` of `dd803307` and pass on the fix.
+
+## Mutation runs (mutation/)
+
+`run-1.log`: the first run on 4f777410. `update-helper` seed 1775510446 killed 20/20. `cli-doctor` seed 2023304658
+killed 19/20: the survivor `&&` to `||` in the stale-slot condition of `tidy` (doctor ran the slot cleanup with no stale
+slot) was a guard gap, closed by a `--fix` check with no stale slot and one with a clean install list. `update-handoff`
+stopped with `mutation_control_slow` (3616 ms control, 30 s limit) because the bug-512 guards wait for real reconnects;
+they moved to their own guard file and mutation test with a 60 s mutant limit.

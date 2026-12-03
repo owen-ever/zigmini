@@ -6,8 +6,7 @@ import { MUTATION_REGIONS } from "../unit/update-handoff.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
-// Bug 512: the generation-check guards wait for real reconnects (about 1 s each), so a mutant run takes a few seconds.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-handoff.guards.ts"), timeoutMs: 30_000 };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-handoff.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
@@ -15,7 +14,7 @@ const EQUIVALENT: Record<string, string> = {};
 test("improvement 77 guard tests kill a seeded sample of code mutants of the update handoff and the strategy choice", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
-	const budgetMs = 240_000;
+	const budgetMs = 120_000;
 	const candidates = enumerateMutants(MUTATION_REGIONS, [NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);

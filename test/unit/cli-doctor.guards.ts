@@ -404,6 +404,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(offline.fake.stderr.includes("설치 목록을 정리하지 못했습니다(bun add -g zigmini@2.0.0-beta: error: ConnectionRefused downloading package manifest zigmini)"), offline.fake.stderr);
 		strictEqual(offline.fake.stderr.includes("--fix로 고칠 수 있는"), false);
 		deepStrictEqual((JSON.parse(offline.fake.stdout) as Report).fix, { targets: [], failed: [] });
+		const clean2 = doctorSystem(modules.launchd, { deps: { installList: () => clean, repairInstallList: async () => { throw new Error("must not repair a clean list"); } } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], clean2.deps, context()), 0);
+		strictEqual(clean2.fake.stdout.includes("설치 목록 정리"), false);
 	} },
 	{ name: "bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs", run: async (modules) => {
 		const cleared: string[] = [];
@@ -420,6 +423,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(busy.fake.stderr.includes("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
 		const plain = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => { throw new Error("must not clear without --fix"); } } });
 		strictEqual(await modules.doctor.doctorCommand([], plain.deps, context()), 0);
+		const none = doctorSystem(modules.launchd, { deps: { staleSlots: async () => [], clearStaleSlots: async () => { throw new Error("must not clear without a stale slot"); } } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], none.deps, context()), 0);
+		strictEqual(none.fake.stdout.includes("슬롯 정리"), false);
 		const unreadable = await collectWith(modules, { deps: { staleSlots: async () => null } });
 		strictEqual(status(unreadable.report, "runtime.slots"), undefined);
 	} },
