@@ -1,0 +1,18 @@
+== question-rebind seed 81611947
+MUTATION_SEED seed=81611947 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=81611947 killed=16/16 ms=2845
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [2847.22ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+EXIT 0
+== question-rebind seed 1513265000
+MUTATION_SEED seed=1513265000 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=1513265000 killed=16/16 ms=2837
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [2838.36ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+EXIT 0
+== question-rebind seed fresh
+MUTATION_SEED seed=1881162664 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=1881162664 killed=16/16 ms=2615
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [2616.64ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+EXIT 0
