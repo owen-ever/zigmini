@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.HeavyWorkStatus
 import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkModel
 import dev.zigmini.core.WorkStatus
@@ -404,8 +405,26 @@ internal fun WorkStatusPanel(
                     onClick = { nameKey = null; if (finished(node.item.state)) onDismiss(node.item.id) },
                     onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
                 )
+                val mainMark = heavySlotMark(main?.heavy)
+                if (main != null && mainMark != null) {
+                    val mainKey = keyOf(main)
+                    val badgeY = geo.cy + orbitRadius(HUB_R) + 6f
+                    HeavySlotBadge(
+                        mainMark,
+                        Modifier.align(Alignment.TopCenter).offset(y = badgeY.dp)
+                            .widthIn(max = (width - 2 * geo.chipW).dp)
+                            .combinedClickable(
+                                onClick = { nameKey = null },
+                                onLongClickLabel = tr(WorkStatusUiStrings, "ws.heavyDetails"),
+                                onLongClick = { nameKey = if (nameKey == mainKey) null else mainKey },
+                            ),
+                    )
+                    if (nameKey == mainKey) {
+                        NameBubble(main, width, geo.chipW, now, mainBadgeY = badgeY) { nameKey = null }
+                    }
+                }
                 geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
-                    NameBubble(node, width, geo.chipW) { nameKey = null }
+                    NameBubble(node.item, width, geo.chipW, now, node) { nameKey = null }
                 }
             }
         }
@@ -613,10 +632,15 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                 modifier = Modifier.testTag("work-status-chip"),
             )
             val whenText = relativeTime(node.item.updatedAt, now, LocalUiLanguage.current)
-            Text(
-                if (finished(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
-                color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            val mark = heavySlotMark(node.item.heavy)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    if (finished(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
+                    modifier = if (mark == null) Modifier else Modifier.weight(1f),
+                    color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                mark?.let { HeavySlotBadge(it) }
+            }
             val model = node.item.model
             Row(modifier = Modifier.testTag("work-status-model")) {
                 Text(
@@ -666,15 +690,22 @@ private fun CopyIdButton(id: String) {
 }
 
 @Composable
-private fun NameBubble(node: NodeGeo, width: Float, chipW: Float, onHide: () -> Unit) {
+private fun NameBubble(item: WorkStatusItem, width: Float, chipW: Float, now: Long, node: NodeGeo? = null, mainBadgeY: Float = 0f, onHide: () -> Unit) {
     // The taller model detail can overlap a later row. Leave the opposite column's card centers tappable.
     val sideInset = chipW / 2 + 4f
-    val bubbleW = min(300f, width - sideInset - 4f)
+    val bubbleW = min(300f, width - (if (node == null) 8f else sideInset + 4f))
     val density = LocalDensity.current
-    var height by remember(node.key) { mutableStateOf(0f) }
-    val x = if (node.x == 0f) 4f else width - bubbleW - 4f
-    val above = node.y - height - 6f
-    val y = (if (above >= 4f) above else node.y + CHIP_H + 6f).coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
+    var height by remember(keyOf(item)) { mutableStateOf(0f) }
+    val x = when {
+        node == null -> (width - bubbleW) / 2f
+        node.x == 0f -> 4f
+        else -> width - bubbleW - 4f
+    }
+    val preferredY = if (node == null) mainBadgeY - height - 6f else {
+        val above = node.y - height - 6f
+        if (above >= 4f) above else node.y + CHIP_H + 6f
+    }
+    val y = preferredY.coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
     Column(
         modifier = Modifier.offset(x.dp, y.dp).width(bubbleW.dp).heightIn(max = (DRAWING_H - 8f).dp)
             .onSizeChanged { height = with(density) { it.height.toDp().value } }
@@ -684,14 +715,64 @@ private fun NameBubble(node: NodeGeo, width: Float, chipW: Float, onHide: () -> 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            CopyIdButton(node.item.id)
+            Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+            if (node != null) CopyIdButton(item.id)
         }
-        node.item.note?.let { note ->
+        item.note?.let { note ->
             Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
         }
-        Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
-            WorkModelDetail(node.item)
+        if (node != null) Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
+            WorkModelDetail(item)
+        }
+        item.heavy?.let { HeavySlotDetail(it, now) }
+    }
+}
+
+internal enum class HeavySlotStyle { Holding, Waiting }
+internal data class HeavySlotMark(val kind: String, val style: HeavySlotStyle, val count: Int)
+
+internal fun heavySlotMark(heavy: HeavyWorkStatus?): HeavySlotMark? {
+    val held = heavy?.holding.orEmpty()
+    val queued = heavy?.waiting.orEmpty()
+    val holding = held.firstOrNull()
+    val waiting = queued.firstOrNull()
+    val count = held.size + queued.size
+    return when {
+        holding != null -> HeavySlotMark(holding.kind, HeavySlotStyle.Holding, count)
+        waiting != null -> HeavySlotMark(waiting.kind, HeavySlotStyle.Waiting, count)
+        else -> null
+    }
+}
+
+@Composable
+private fun HeavySlotBadge(mark: HeavySlotMark, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(3.dp)
+    val waiting = mark.style == HeavySlotStyle.Waiting
+    val style = if (waiting) Modifier.border(1.dp, Zig.muted, shape)
+        else Modifier.background(Zig.warn.copy(alpha = 0.18f), shape)
+    val description = tr(WorkStatusUiStrings, if (waiting) "ws.heavyWaitingMark" else "ws.heavyHoldingMark", "kind" to mark.kind)
+    val label = if (mark.count > 1) "${mark.kind} +${mark.count - 1}" else mark.kind
+    Text(
+        label, modifier = modifier.widthIn(max = 76.dp).then(style).padding(horizontal = 4.dp)
+            .semantics { contentDescription = description }
+            .testTag(if (waiting) "work-status-heavy-waiting" else "work-status-heavy-holding"),
+        color = if (waiting) Zig.muted else Zig.warn, fontSize = 9.sp, lineHeight = 12.sp,
+        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun HeavySlotDetail(heavy: HeavyWorkStatus, now: Long) {
+    val lang = LocalUiLanguage.current
+    for ((heading, uses) in listOf("ws.heavyHolding" to heavy.holding, "ws.heavyWaiting" to heavy.waiting)) {
+        if (uses.isEmpty()) continue
+        Text(tr(WorkStatusUiStrings, heading), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        for (use in uses) {
+            val time = use.startedAt?.let { relativeTime(it, now, lang).ifEmpty { null } }
+            Text(
+                listOfNotNull(use.slots.joinToString(", ").ifEmpty { use.kind }, use.command, time).joinToString(" · "),
+                color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("work-status-heavy-use"),
+            )
         }
     }
 }

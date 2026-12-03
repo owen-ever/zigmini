@@ -48,6 +48,37 @@ class WorkStatusTest {
     private val running = """{"kind":"work","id":"w1","conv":"main","title":"로그인 화면 리팩터링","state":"running","updatedAt":"2026-10-03T00:00:00.000Z"}"""
     private val idleMain = """{"kind":"session","id":"main","conv":"main","title":"main","state":"idle","updatedAt":"2026-10-03T00:00:00.000Z"}"""
 
+    private fun withHeavy(item: String, heavy: String) = item.dropLast(1) + ""","heavy":$heavy}"""
+
+    @Test
+    fun heavyUsesAreReadOnMainAndExplicitWorkSlots() {
+        val at = "2026-10-01T00:00:00Z"
+        val work = withHeavy(running, """{"holding":[{"kind":"test","slots":["test-1","total-2"],"command":"bun test","startedAt":"$at"}],"waiting":[]}""")
+        val main = withHeavy(idleMain, """{"holding":[],"waiting":[{"kind":"android","command":null,"startedAt":"$at","slots":["not-held"]}]}""")
+        val status = env("work.status", """{"rev":1,"items":[$main,$work],"slots":[null,$work]}""").workStatusUpdate()!!
+        val expected = HeavyWorkStatus(listOf(HeavyUse("test", "bun test", at, listOf("test-1", "total-2"))), emptyList())
+        assertEquals(HeavyWorkStatus(emptyList(), listOf(HeavyUse("android", null, at))), status.items.first().heavy)
+        assertEquals(expected, status.items.last().heavy)
+        assertEquals(expected, status.slots[1]?.heavy)
+    }
+
+    @Test
+    fun malformedHeavyFieldsDoNotDropValidUsesOrCards() {
+        val work = withHeavy(running, """{"holding":[false,{"kind":2},{"kind":" "},{"kind":"mutation","command":[],"startedAt":"invalid","slots":["total-1",null,5,""]}],"waiting":{}}""")
+        val status = env("state.snapshot", """{"workStatus":{"rev":1,"items":[$work]}}""").snapshotWorkStatus()!!
+        assertEquals(
+            HeavyWorkStatus(listOf(HeavyUse("mutation", null, null, listOf("total-1"))), emptyList()),
+            status.slots.first()?.heavy,
+        )
+    }
+
+    @Test
+    fun noHeavyDataLeavesCardsUnmarked() {
+        val works = listOf(running) + listOf("null", "[]", """{"holding":[],"waiting":[{}]}""").map { withHeavy(running, it) }
+        val status = env("work.status", """{"rev":1,"items":[${works.joinToString(",")}]}""").workStatusUpdate()!!
+        assertEquals(List(works.size) { null }, status.items.map { it.heavy })
+    }
+
     @Test
     fun snapshotAndFrameCarryTheOrderedList() {
         val snapshot = env("state.snapshot", """{"conversations":[],"workStatus":{"rev":4,"items":[$running,$idleMain]}}""").snapshotWorkStatus()

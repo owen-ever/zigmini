@@ -86,13 +86,31 @@ export function modelExtra(item) {
 	return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+/** Improvement 371: one use of a heavy command slot (`bun run heavy <kind>`) as the gateway reports it; null when malformed. */
+function parseHeavyUse(value) {
+	if (!record(value) || typeof value.kind !== "string" || !value.kind) return null;
+	const text = (field) => (typeof field === "string" && field ? field : null);
+	const slots = Array.isArray(value.slots) ? value.slots.filter((slot) => typeof slot === "string" && slot) : [];
+	return { kind: value.kind, ...(slots.length > 0 ? { slots } : {}), command: text(value.command), startedAt: text(value.startedAt) };
+}
+
+/** Improvement 371: the heavy command slots a session holds and waits for; malformed uses are dropped, and none at all is null. */
+function parseHeavy(value) {
+	if (!record(value)) return null;
+	const uses = (list) => (Array.isArray(list) ? list.map(parseHeavyUse).filter((use) => use !== null) : []);
+	const holding = uses(value.holding);
+	const waiting = uses(value.waiting);
+	return holding.length + waiting.length > 0 ? { holding, waiting } : null;
+}
+
 function parseItem(value) {
 	if (!record(value)) return null;
 	const { kind, id, conv, title, state, updatedAt } = value;
 	if (kind !== "session" && kind !== "work") return null;
 	if (!(kind === "session" ? SESSION_STATES : WORK_STATES).has(state)) return null;
 	if ([id, conv, title, updatedAt].some((field) => typeof field !== "string")) return null;
-	if (kind === "session") return { kind, id, conv, title, state, updatedAt };
+	const heavy = parseHeavy(value.heavy);
+	if (kind === "session") return heavy ? { kind, id, conv, title, state, updatedAt, heavy } : { kind, id, conv, title, state, updatedAt };
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
 	const item = { kind, id, conv, title, state, updatedAt, reported };
 	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
@@ -102,6 +120,7 @@ function parseItem(value) {
 	if (currentModel) item.currentModel = currentModel;
 	const childModels = parseChildModels(value.childModels);
 	if (childModels) item.childModels = childModels;
+	if (heavy) item.heavy = heavy;
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -172,6 +191,19 @@ export function relativeTime(iso, now) {
 }
 
 /**
+ * Improvement 371: one line for each heavy slot use in a card's detail, held slots first: the slots held (the kind without
+ * them) or the kind waited for, then the command and when it started. What the gateway does not know is left out.
+ */
+export function heavyLines(heavy, now) {
+	if (!heavy) return [];
+	const line = (key, use, what) => t(key, { detail: [what, use.command, use.startedAt && relativeTime(use.startedAt, now)].filter(Boolean).join(" · ") });
+	return [
+		...heavy.holding.map((use) => line("workstatus.heavy.holding", use, use.slots?.join(", ") ?? use.kind)),
+		...heavy.waiting.map((use) => line("workstatus.heavy.waiting", use, use.kind)),
+	];
+}
+
+/**
  * What to show: "unavailable" before this connection's baseline (or from an older gateway), "empty" when the gateway
  * knows nothing. The main session is the fixed publisher; the [SLOT_COUNT] work slots are the gateway's, by position
  * (null is an empty slot), and `queued` counts started works waiting for one. `caption` is the most recently changed
@@ -199,6 +231,8 @@ export function workStatusView(status, conversationTitles, now) {
 		model: item.model ?? null,
 		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
 		modelExtra: item.kind === "work" ? modelExtra(item) : null,
+		heavy: item.heavy ?? null,
+		heavyLines: heavyLines(item.heavy, now),
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -319,6 +353,40 @@ export function fitLines(text, units, maxLines) {
 }
 
 /**
+ * Improvement 371: the heavy slot mark is a tag 10 units high around a 700 8px monospace label (4.8px a Latin glyph, 8.3px a
+ * glyph unit) with 4 units on each side. The label has 7 units, the 12 Latin glyphs of "omo-check +1". On a work card the
+ * tag is right-aligned in the band between the title's second line and the state line (41 to 51 of the card's 104 units,
+ * the label's baseline 7.5 under the tag's top), so no line of the card moves. The main session's tag hangs centred 20 units
+ * under the hub circle: the hub's particle figure (web/workstatus-gl.js) is 2.5 hub radii wide and ends 15.5 under that circle.
+ */
+export const HEAVY_MARK = Object.freeze({ units: 7, unitPx: 8.3, pad: 4, h: 10, baseline: 7.5, card: Object.freeze({ inset: 9, top: 41 }), hub: Object.freeze({ gap: 20 }) });
+
+function labelUnits(text) {
+	return [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);
+}
+
+/**
+ * Improvement 371: the mark of a card whose session holds or waits for heavy command slots, or null without a use: the kind
+ * of the first slot it holds (of the first it waits for when it holds none; the mark then reads as waiting), "+N" for its
+ * other uses, and the tag's width for that label. A kind too long for the room gives way to an ellipsis.
+ */
+export function heavyMark(heavy) {
+	if (!heavy) return null;
+	const waiting = heavy.holding.length === 0;
+	const first = waiting ? heavy.waiting[0] : heavy.holding[0];
+	const more = heavy.holding.length + heavy.waiting.length - 1;
+	const count = more > 0 ? ` +${more}` : "";
+	const room = HEAVY_MARK.units - labelUnits(count);
+	const label = `${labelUnits(first.kind) <= room ? first.kind : fitLabel(first.kind, room - glyphWidth("…"))}${count}`;
+	return { waiting, label, w: Math.ceil(labelUnits(label) * HEAVY_MARK.unitPx) + 2 * HEAVY_MARK.pad };
+}
+
+/** A heavy mark with its box: [left] gives the box's left edge for the mark's width and [y] is its top; null without a mark. */
+function placeMark(mark, left, y) {
+	return mark ? { ...mark, x: left(mark.w), y, h: HEAVY_MARK.h } : null;
+}
+
+/**
  * The publisher on top feeds the Zig hub at the centre; slot i is in row floor(i/2), on the left when i is even. Each
  * filled slot has a link from its hub port to the card's inner edge; the shot to a running card follows that link.
  */
@@ -326,6 +394,7 @@ export function graphLayout(view) {
 	const { width, chipW, chipH, rowGap, top, hubR } = GRAPH;
 	const hub = { x: width / 2, y: top + rowGap + chipH / 2, r: hubR };
 	const publisher = { x: width / 2 - 70, y: 2, w: 140, h: 34 };
+	const hubMark = placeMark(heavyMark(view.publisher?.heavy), (w) => hub.x - w / 2, hub.y + hub.r + HEAVY_MARK.hub.gap);
 	const slots = view.slots.map((row, i) => {
 		const left = i % 2 === 0;
 		const x = left ? 0 : width - chipW;
@@ -344,6 +413,7 @@ export function graphLayout(view) {
 			empty: false,
 			lines: fitLines(row.title, 10.4, 2),
 			stateLine: fitStateLine(row.stateLabel),
+			heavyMark: placeMark(heavyMark(row.heavy), (w) => box.x + box.w - HEAVY_MARK.card.inset - w, box.y + HEAVY_MARK.card.top),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
 			target: { x: ex, y: ey },
@@ -356,7 +426,7 @@ export function graphLayout(view) {
 	const feed = `M${hub.x} ${publisher.y + publisher.h} L${hub.x} ${(hub.y - hub.r - 5).toFixed(1)}`;
 	// Reports of works waiting for a slot rise from below the drawing, where the "+N 대기" tag is.
 	const intake = `M${hub.x} ${GRAPH.height} L${hub.x} ${(hub.y + hub.r + 5).toFixed(1)}`;
-	return { ...GRAPH, hub, publisher, slots, nodes, shots, feed, intake };
+	return { ...GRAPH, hub, hubMark, publisher, slots, nodes, shots, feed, intake };
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -419,7 +489,7 @@ function shotNodes(shot) {
 
 /**
  * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
- * watcher's reason line and, for a work, its full model line under it.
+ * watcher's reason line, for a work its full model line, and a line for each heavy slot use under it.
  */
 function showTip(tip, region, g, node) {
 	if (!tip || !region) return;
@@ -427,6 +497,7 @@ function showTip(tip, region, g, node) {
 	if (node.stateLine && !node.stateLine.full) tip.append(el("span", "ws-tip-note", node.stateLabel));
 	if (node.note) tip.append(el("span", "ws-tip-note", node.note));
 	if (node.modelText) tip.append(el("span", "ws-tip-note", t("workstatus.model.assigned", { model: modelLine(node) })));
+	for (const line of node.heavyLines) tip.append(el("span", "ws-tip-note ws-tip-heavy", line));
 	tip.dataset.key = node.key;
 	placeTip(tip, region, g);
 }
@@ -496,6 +567,31 @@ function reportNode(path, reverse, seconds, onArrive) {
 
 function hideTip(tip) {
 	if (tip) tip.hidden = true;
+}
+
+/** Shows [node]'s detail over [g] while the pointer or the keyboard focus is on it. */
+function tipOn(g, tip, region, node) {
+	g.addEventListener("pointerenter", () => showTip(tip, region, g, node));
+	g.addEventListener("pointerleave", () => hideTip(tip));
+	g.addEventListener("focus", () => showTip(tip, region, g, node));
+	g.addEventListener("blur", () => hideTip(tip));
+}
+
+/**
+ * Improvement 371: a heavy slot tag at its place, its stroke kept inside: filled while the session holds a slot, a dashed
+ * outline while it only waits for one (web/style.css `ws-heavy-holding`, `ws-heavy-waiting`). The main session's tag stands
+ * alone under the hub, so it also carries [main]: its own focus, role and name.
+ */
+function heavyMarkNode(mark, main) {
+	const g = svg("g", { class: `ws-heavy ${mark.waiting ? "ws-heavy-waiting" : "ws-heavy-holding"}${main ? " ws-heavy-main" : ""}`, ...main });
+	g.append(svg("rect", { x: mark.x + 0.5, y: mark.y + 0.5, width: mark.w - 1, height: mark.h - 1, rx: 2, class: "ws-heavy-box" }));
+	g.append(svg("text", { x: mark.x + mark.w / 2, y: mark.y + HEAVY_MARK.baseline, class: "ws-heavy-label" }, mark.label));
+	return g;
+}
+
+/** A row's heavy slot uses as the end of its spoken description; nothing without a use. */
+function heavyText(row) {
+	return row.heavyLines.map((line) => `, ${line}`).join("");
 }
 
 /** The persistent drawing: one <svg> per region whose timeline keeps running, so a signal in flight survives a re-render. */
@@ -571,6 +667,13 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	hubG.append(svg("text", { x: hub.x, y: hub.y + 1, class: "ws-hub-name" }, fitLabel(parts.agentName ?? "ZIG", 8)));
 	hubG.append(svg("text", { x: hub.x, y: hub.y + 10, class: "ws-hub-sub" }, "gateway"));
 	nodes.append(hubG);
+	// Improvement 371: the hub is the main session. Its heavy slot tag stands beside the hub group, which stays hidden from
+	// assistive technology, and takes focus to show the detail.
+	if (layout.hubMark) {
+		const markG = heavyMarkNode(layout.hubMark, { tabindex: "0", role: "img", "aria-label": `${view.publisher.title}${heavyText(view.publisher)}` });
+		tipOn(markG, tip, region, view.publisher);
+		nodes.append(markG);
+	}
 	hubEffects?.update({ width: layout.width, height: layout.height, hub, live: mainWorking });
 
 	const signatures = new Map();
@@ -586,7 +689,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}, ${t("workstatus.model.assigned", { model: modelLine(node) })}${heavyText(node)}`;
 		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
@@ -604,10 +707,8 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 75 : 79), class: `ws-node-model${node.model ? "" : " ws-node-model-none"}` }, fitLabel(node.modelText, MODEL_LINE_UNITS)));
 		if (extra) g.append(svg("text", { x: node.x + 9, y: node.y + 86, class: "ws-node-model ws-node-model-extra" }, fitLabel(extra, MODEL_LINE_UNITS)));
 		g.append(svg("text", { x: node.x + 9, y: node.y + (extra ? 98 : 95), class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node));
-		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node));
-		g.addEventListener("blur", () => hideTip(tip));
+		if (node.heavyMark) g.append(heavyMarkNode(node.heavyMark));
+		tipOn(g, tip, region, node);
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
 			g.addEventListener("keydown", (event) => {
@@ -660,7 +761,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? t("workstatus.queued.badge", { count: view.queued }) : "";
 	more.title = view.queued > 0 ? t("workstatus.queued.title", { count: view.queued }) : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.assigned", { model: modelLine(row) })}` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}${row.modelText ? `, ${t("workstatus.model.assigned", { model: modelLine(row) })}` : ""}${heavyText(row)}`)));
 	if (view.queued > 0) list.append(el("li", "", t("workstatus.queued.item", { count: view.queued })));
 	return signatures;
 }

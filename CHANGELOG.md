@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Improvement 371: work status cards on the web and in the app show a small heavy command tag when that work (or main, under Zig) runs a command through `bun run heavy`: filled while it holds a slot, dotted while it waits. Hover or long press shows the slots, the command and the start time. `host/heavy-slot.ts` now writes `info.json` per slot and `.wait-<PID>.json` while waiting, using the session file name the work session already has (`PI_SESSION_FILE`); no new setting or variable. Installs without a slot folder (normal npm installs) see no change. Old PID-only slots still work.
+
 ## 2.1.0-beta - 2026-12-03
 
 Regular release, Android versionCode 48, engine `5.1.79-zgw.9` (manifest revision 9). MINOR by semantic versioning: the bundle has a new feature, improvement 506 (question card fields take several lines on web and Android); operator instruction "게이트웨이 배포 진행해". No public contract is removed. See the [release notes](docs/releases/2.1.0-beta.md) or the [Korean release notes](docs/releases/2.1.0-beta.ko.md).
