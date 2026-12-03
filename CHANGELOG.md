@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Improvement 517 recorded in `docs/patch-notes-next.md` (docs only): contract tests will run every test one engine start can serve (grouped by engine settings, across file borders) and then stop it, and cleanup will stop the engine and its children at once instead of waiting for the bridge pipes. The goal is a shorter `test:all` before dev merges and releases, with no test removed. The operator chose both changes; the open checks listed in the note (real cleanup time, bridge output and update behavior, zero leftover processes, state reset between tests, group count) must pass before the work starts. No code change yet; no user, operator or compatibility effect.
+
 ## 2.2.0-beta - 2026-12-03
 
 Regular release, Android versionCode 49, engine `5.1.79-zgw.10` (manifest revision 10). MINOR by semantic versioning: the bundle has a new feature, improvement 371 (heavy command marks on work status cards, web and app); operator answer "2.2.0-beta" (the whole of dev ships). The update fixes of this release were first planned as hotfix 2.1.1-beta. No public contract is removed. See the [release notes](docs/releases/2.2.0-beta.md) or the [Korean release notes](docs/releases/2.2.0-beta.ko.md).
