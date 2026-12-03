@@ -1,0 +1,71 @@
+test:all on e28da19d (origin/dev 52419343 merged), env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG, bun run heavy test. Summary lines; full log not kept.
+
+ 5879 pass
+ 0 fail
+Ran 5879 tests across 363 files. [327.58s]
+head e28da19d pre: free KiB 85232380 fseventsd  16544  22.6
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <user cache dir>/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+ 5879 pass
+ 0 fail
+Ran 5879 tests across 363 files. [327.58s]
+TEST_SPLIT shared files=363 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.46s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.24s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [823.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [113.24s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.09s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=363 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine <user cache dir>/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.07s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.16s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [6.82s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [7.95s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.03s]
+ 327 pass
+ 0 fail
+Ran 328 tests across 111 files. [1800.42s]
+TEST_SPLIT shared files=111 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [23.29s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [26.12s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [82.10s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=111 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TESTALL_EXIT 0
+post: free KiB 84660920 fseventsd  33600  77.9
