@@ -977,7 +977,8 @@
 - **원인(확인됨, 코드 읽기):** 이 문장을 지우면 멈춘 확인함 서비스도 Git 보안검사 카드를 닫고 `refresh`를 부릅니다. 버그 127 감시 시험(`test/unit/work-question-handoff.guards.ts`)은 `service.stop()` 뒤에 `guardCardsCleared`를 부르는 경우를 보지 않습니다. 감시 시험의 빈틈이고, 제품 동작은 바뀌지 않았습니다.
 - **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
 - **근거:** `v2.0.0-beta`(`795f836a`) 사본에서 같은 시드로 같은 결과(15/16, 같은 변이)를 재현했습니다(확인됨). 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/mutation-summary.md`, `.omo/evidence/release/2.1.0-beta/mutation/`.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정:** 감시 시험 `bug-509-a-stopped-service-closes-no-guard-card`를 넣었습니다. 서비스를 멈춘 뒤 `guardCardsCleared`가 빈 결과를 돌려주고 카드의 상태·revision이 그대로인지 봅니다. 제품 코드는 바꾸지 않았습니다. 고치기 전·후 결과는 `.omo/evidence/mutation-509-510/`에 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 3f8588ca(`fix/mutation-guards-509-510`) / 다음 배포 / 수정 완료·배포 대기.
 
 ### 510. mutation-runner 변이 시험이 시드 430516434에서 scripts/mutation-run.ts의 POSIX ID 확인 삭제 변이를 잡지 못함
 
@@ -986,7 +987,8 @@
 - **원인(확인됨, 코드 읽기):** 이 확인은 2.0.0-beta(버그 497)에서 임시 폴더를 만들기 전으로 옮겼습니다. 감시 시험(`test/unit/mutation-runner.guards.ts`)에는 `process.getuid`나 `process.getgid`가 없는 경우가 없습니다. 그래서 확인을 지워도 macOS에서는 어떤 감시 시험도 차이를 보지 못합니다. 동등 변이는 아닙니다. 확인이 없으면 ID가 없는 환경에서 임시 폴더를 만든 뒤 `chownSync`에서 실패해 폴더가 남습니다.
 - **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
 - **근거:** `v2.0.0-beta` 사본에서 같은 실행기(`bun scripts/mutation-run.ts mutation-runner.test.ts`)와 같은 시드로 같은 결과(1/2, 같은 변이)를 재현했습니다(확인됨). 실행기 없이 `bun test`로 직접 돌린 첫 재현은 긴 `$TMPDIR` 때문에 변이 없는 대조 실행부터 실패해 쓰지 않았습니다. 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/`.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정:** 감시 시험 `bug510-run-script-stops-without-posix-ids-before-a-temp-dir`를 넣었습니다. 실행 스크립트를 `bun --preload`로 띄워 `process.getuid`, 그다음 `process.getgid`를 없앱니다. 두 경우 모두 종료 코드가 0이 아니고 `mutation_posix_ids_unavailable`로 멈추며, 임시 폴더와 잠금을 남기지 않는지 봅니다. 주입 지점은 이미 있는 `process` 전역 객체입니다(코드는 `process.getuid?.()`로 이 값이 없는 환경을 이미 다룸). 그래서 제품 코드에 새 주입 지점을 두지 않았습니다. 고치기 전·후 결과는 `.omo/evidence/mutation-509-510/`에 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 3f8588ca(`fix/mutation-guards-509-510`) / 다음 배포 / 수정 완료·배포 대기.
 
 ### 511. 확인함 카드의 "현재상황 확인"이 저장된 운영자 답을 버리고 작업이 같은 질문을 다시 올림, 업데이트 배수 중에는 답 전달이 막힘
 

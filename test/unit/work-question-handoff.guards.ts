@@ -428,6 +428,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
 		ok(m.work.workUiEvent({ type: "extension_event", name: "zgw.git_guard_cleared" } as never));
 	}) },
+	// Bug 509: a stopped service (gateway shutdown or generation drain) closes no card; the next service sees it unchanged.
+	{ name: "bug-509-a-stopped-service-closes-no-guard-card", run: (m) => within(m, (s) => {
+		const title = "Git security check: commit refused";
+		const card = s.store.createDecision({
+			ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: s.work.sessionPath, sourceRequestId: "g1",
+			sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: "select", permission: false, required: true,
+			payload: { title, options: ["Fix and try again", "Proceed this time"], toolCallId: "call_a" }, bindingState: "live", deadlineAt: null,
+		});
+		s.service.stop();
+		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
+		const after = s.store.getDecision(card.id)!;
+		deepStrictEqual([after.status, after.reason, after.revision], [card.status, card.reason, card.revision]);
+	}) },
 	{ name: "a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again", run: (m) => within(m, (s) => {
 		const old = s.ask("r1", { detached: false });
 		const again = s.ask("r1");
