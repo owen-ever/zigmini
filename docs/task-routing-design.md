@@ -175,6 +175,7 @@ DB는 기존 게이트웨이 컨테이너 안에서만 연다. 호스트 확장�
 | `zgw_work_cancel(work_id, reason, mode)` | 메인. `cooperative`는 정리 요청, `interrupt`는 즉시 턴 중단. 기본 cooperative |
 | `zgw_work_report(kind, command_seq, summary, details)` | 작업 세션. 자기 작업의 진행·질문·결과 보고 |
 | `zgw_work_publish(update_ids, text)` | 메인. 결과 설명을 메인 대화에 저장하고 해당 응답들을 보고 완료로 표시 |
+| `zgw_work_retitle(work_id, title)` | 메인. 같은 대화가 만든 작업의 표시 제목만 바꿈(한 줄, 200자 이하). 명령·상태·세션은 그대로 두고 작업을 깨우지 않음(개선 504) |
 
 메인 도구는 접수·조회만 기다리고 작업이 끝나기를 기다리지 않는다. 긴 실제 실행은 OMO에 남긴다. 모델 선택·추론 수준은 기존 선택값을 새 세션에 적용하고 전역 기본값은 바꾸지 않는다.
 
