@@ -498,7 +498,7 @@ export class AsideAdapter {
 		const tabs: AsideListedTab[] = [];
 		for (const entry of out.tabs as unknown[]) {
 			const tab = entry as { targetId?: unknown; url?: unknown; title?: unknown } | null;
-			if (!tab || typeof tab.targetId !== "string" || typeof tab.url !== "string") continue;
+			if (!tab || typeof tab.targetId !== "string" || tab.targetId === "" || typeof tab.url !== "string") continue;
 			const origin = originOf(tab.url);
 			if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;
 			const bound = { account, targetId: tab.targetId, agentId: ctx.agentId, incarnation: ctx.incarnation };
