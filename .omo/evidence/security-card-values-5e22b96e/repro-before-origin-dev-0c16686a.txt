@@ -1,0 +1,8 @@
+{"path":"git-card-proceed-once","kind":"baseline term","cardShown":true,"cardOptions":["Fix and try again","Proceed this time"],"cardShowsValue":false,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":true}
+{"path":"git-card-proceed-once","kind":"secret rule (same value)","cardShown":true,"cardOptions":["Fix and try again","Proceed this time"],"cardShowsValue":false,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":true}
+{"path":"git-card-proceed-once","kind":"email","cardShown":true,"cardOptions":["Fix and try again","Proceed this time"],"cardShowsValue":false,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":true}
+{"path":"git-card-proceed-once","kind":"ipv4","cardShown":true,"cardOptions":["Fix and try again","Proceed this time"],"cardShowsValue":false,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":true}
+{"path":"message-card-remember","scopes":["transport"],"fileBRefused":true}
+{"path":"message-card-remember","scopes":["transport","repo"],"fileBRefused":false}
+{"path":"secret-rule-unit","allowed":"value of file A","fileB":"same value","fileBRefused":false}
+{"path":"secret-rule-unit","allowed":"value of file A","fileB":"other value","fileBRefused":true}

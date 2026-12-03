@@ -2581,6 +2581,33 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Values the user allowed on a git security card, for the repository check and the message check (scopes transport and
+	 * repo). A value already allowed for messages only gains the repository scope. One revision for the whole change.
+	 */
+	addSecurityRepoValues(values: readonly { readonly value: string; readonly kind: string; readonly label: string }[], approver: SecurityApprover, source: string): { revision: number; changed: number } {
+		return this.db.transaction(() => {
+			const current = this.securityAllowedValues();
+			let changed = 0;
+			const seen = new Set<string>();
+			for (const { value, kind, label } of values) {
+				const existing = current.values.find((entry) => entry.value === value);
+				if (seen.has(value) || existing?.scopes?.includes("repo")) continue;
+				seen.add(value);
+				if (existing) {
+					this.db.query("UPDATE security_allowed_values SET data = ? WHERE id = ?").run(JSON.stringify({ ...existing, scopes: ["transport", "repo"] }), existing.id);
+				} else {
+					const entry: AllowedValue = { id: crypto.randomUUID(), value, kind, label, approvedAt: new Date().toISOString(), approvedBy: approver,
+						heldId: source, scopes: ["transport", "repo"] };
+					this.db.query("INSERT INTO security_allowed_values VALUES (?, ?, ?)").run(entry.id, value, JSON.stringify(entry));
+				}
+				changed++;
+			}
+			if (changed > 0) this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: current.revision + (changed > 0 ? 1 : 0), changed };
+		}).immediate();
+	}
+
 	deleteSecurityAllowedValues(expectedRevision: number, id?: string): { revision: number; removed: number } {
 		return this.db.transaction(() => {
 			let revision = this.securityAllowedValues().revision;

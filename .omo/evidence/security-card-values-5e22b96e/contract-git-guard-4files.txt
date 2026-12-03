@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/git-guard.contract.test.ts test/contract/git-guard-work.contract.test.ts test/contract/guard-dialog-reopen.contract.test.ts test/contract/git-guard-recommit.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/git-guard-work.contract.test.ts:
+GIT_GUARD_WORK_E2E {"mainBetweenWorkDenialAndResult":{"mainCallSpannedWorkDenial":true,"guardDenial":false},"refused":{"scope":"work:afc3bde1-a8ac-4463-8d91-a8c856197e75","title":"Git security check: commit refused","committed":false},"proceed":{"cardStatus":"delivered","commit":"e2e"},"work":{"status":"completed","reports":["completed"]}}
+GIT_GUARD_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work commit card is delivered after proceed, main gets no work denial, and the work completes [12819.69ms]
+
+test/contract/guard-dialog-reopen.contract.test.ts:
+GUARD_REOPEN_E2E {"mode":"fail","raisedWhileDetached":{"at":"2026-12-03T17:02:42.539Z","requestId":"f7792357-bf92-409e-a2e6-5b98d34c2f53"},"bridgeLoss":"omo_requester_disconnected","card":{"status":"pending","bindingState":"live"},"outcome":{"delivered":true,"cards":1}}
+(pass) a guard card raised after the bridge failed the gateway link opens when the work session is reopened [11926.60ms]
+GUARD_REOPEN_E2E {"mode":"restart","raisedWhileDetached":{"at":"2026-12-03T17:02:53.379Z","requestId":"26ea42fa-7a00-483f-8995-9e0d99694c77"},"card":{"status":"pending","bindingState":"live"},"outcome":{"delivered":true,"cards":1}}
+(pass) a guard card raised while the gateway restarts opens once from the bridge replay and the engine state [10661.62ms]
+
+test/contract/git-guard.contract.test.ts:
+GIT_GUARD_E2E {"refused":{"title":"Git security check: commit refused","detail":"Repository: leak\nFindings by rule: private-list 1 (1)\n\nFile content this commit adds. A + line has a finding; ^ marks the found text.\n\n**file.txt:1** · private-list\n```diff\n+ 1 | value zz-guard-e2e-4e1e\n            ^^^^^^^^^^^^^^^^^\n  2 | \n```\n\n\"Allow and proceed\" keeps these values in the allow list. Until you delete them there, they pass in any file, repository and session:\n- `zz-guard-e2e-4e1e` (private-list)","options":["Fix and try again","Proceed this time","Allow and proceed"],"committed":false},"proceed":{"cardDelivered":true,"followUp":true,"otherSessionRefused":true,"approvedOnceForMain":true,"nextContentRefused":true},"engineGit":{"mainCardWithoutToolCall":true,"delivered":true,"mainSessionRefused":true,"approvedOnceForEngine":true},"clean":{"committed":true},"memoryStore":{"bashTool":"ran","engineProcess":"ran","newCards":0,"newDenials":0}}
+GIT_GUARD_E2E cleanup=gateway,bridge,native,fake-model,temp-repos
+(pass) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [10308.41ms]
+
+test/contract/git-guard-recommit.contract.test.ts:
+GIT_GUARD_RECOMMIT_E2E {"refused":{"scope":"work:7f5bf160-3049-4d26-8955-d26fe6f65663","required":true,"committed":false},"expired":{"status":"pending","bindingState":"expired","reason":"timeout"},"afterFix":{"status":"closed","reason":"git_guard_cleared","reported":false},"work":{"status":"completed","reports":["completed"]}}
+GIT_GUARD_RECOMMIT_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work's expired guard card closes when the work fixes the file and the commit passes, and the work completes [24707.73ms]
+
+ 5 pass
+ 0 fail
+ 73 expect() calls
+Ran 5 tests across 4 files. [70.48s]
+EXIT=0

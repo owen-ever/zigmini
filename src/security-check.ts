@@ -82,6 +82,12 @@ export const KIND_LABELS: Readonly<Record<string, Text>> = {
 	"device-id": { en: "Device identifier", ko: "기기 식별값" },
 	"other": { en: "Other security value", ko: "기타 보안 값" },
 };
+/** The finding kind of a rule id and its user-facing name (for an allow-list entry); rules without an entry are "other". */
+export function ruleKind(ruleId: string): { readonly kind: string; readonly label: string } {
+	const kind = KIND_OF_RULE[ruleId] ?? "other";
+	return { kind, label: say(KIND_LABELS[kind]!) };
+}
+
 const FINDING_COUNT: Text = { en: "{label}: {count}", ko: "{label} {count}건" };
 const HOLD_MESSAGE: Text = {
 	en: "The security check held this message and did not send it to the engine: {summary}.",

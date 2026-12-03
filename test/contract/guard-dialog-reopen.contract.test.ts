@@ -150,7 +150,7 @@ async function run(mode: "fail" | "restart"): Promise<void> {
 		const card = await live.wait((e) => { const d = decisionOf(e); return workGuardCard(d) && d.status === "pending"; }, 0, 60_000)
 			.then((e) => decisionOf(e)!);
 		expect(card.bindingState).toBe("live");
-		expect((card.payload as { options: string[] }).options).toEqual(["Fix and try again", "Proceed this time"]);
+		expect((card.payload as { options: string[] }).options).toEqual(["Fix and try again", "Proceed this time", "Allow and proceed"]);
 		evidence.card = { status: card.status, bindingState: card.bindingState };
 
 		// 4. The answer reaches the waiting tool call: the card is delivered, the commit runs and the work completes.

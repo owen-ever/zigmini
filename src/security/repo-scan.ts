@@ -42,7 +42,17 @@ export interface PrivateFinding extends PrivateHit {
 	readonly line?: number;
 	/** Opaque archive-entry domain, independent of duplicate names and printable separators. */
 	readonly sourceId?: symbol;
+	/** The lines around a text finding, for the git guard's card only (scanBlobs with excerpts). */
+	readonly excerpt?: FindingExcerpt;
 }
+
+/** Lines `first`.. of a file around a finding, each cut at EXCERPT_LINE_CHARS; marks are the located values, by line and column. */
+export interface FindingExcerpt {
+	readonly first: number;
+	readonly lines: readonly string[];
+	readonly marks: readonly { readonly line: number; readonly start: number; readonly end: number }[];
+}
+export const EXCERPT_LINE_CHARS = 2000;
 export interface LoadedPrivateSet extends PrivateSet {
 	/** Report absent hashes separately from an empty, valid hash file. */
 	readonly hashCount: number | "absent";
@@ -51,9 +61,19 @@ export interface LoadedPrivateSet extends PrivateSet {
 	readonly machine: { readonly home: string; readonly user: string };
 }
 
+/** This machine's account terms (normalized), which no repository allow entry passes. */
+export function accountTerms(machine: { readonly home: string; readonly user: string }): ReadonlySet<string> {
+	return new Set(machineTerms(machine).terms.map(normalizeTerm));
+}
+
+/** A finding the repository allow list can pass: not a home path, not an account term, and with located values to allow. */
+export function repoAllowable(hit: PrivateFinding, accounts: ReadonlySet<string>): boolean {
+	return hit.rule !== "user-home-path" && !accounts.has(normalizeTerm(hit.value)) && (hit.occurrences?.length ?? 0) > 0;
+}
+
 /** Exact approved tokens own spans in one file; every occurrence of a finding must be covered. */
 export function applyRepoAllow(findings: readonly PrivateFinding[], allow: readonly BaselineAllow[], machine: { readonly home: string; readonly user: string }) {
-	const accounts = new Set(machineTerms(machine).terms.map(normalizeTerm));
+	const accounts = accountTerms(machine);
 	const values = new Set(allow.filter((entry) => entry.scopes.includes("repo") && !accounts.has(normalizeTerm(entry.value)))
 		.map((entry) => normalizeTerm(entry.value)));
 	const spans = new Map<string | symbol, PrivateOccurrence[]>();
@@ -65,9 +85,9 @@ export function applyRepoAllow(findings: readonly PrivateFinding[], allow: reado
 		}
 	}
 	const kept = findings.filter((hit) => {
-		if (hit.rule === "user-home-path" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;
+		if (!repoAllowable(hit, accounts)) return true;
 		const allowedSpans = spans.get(hit.sourceId ?? hit.file) ?? [];
-		return !hit.occurrences.every((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));
+		return !hit.occurrences!.every((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));
 	});
 	return { kept, allowedRepo: findings.length - kept.length };
 }
@@ -458,13 +478,45 @@ export function rangeEntries(root: string, tip: string, from: { readonly base?: 
 	return entries;
 }
 
-/** Findings in the given blobs, named by their path; `progress` hears (done, total) before the first and after each blob. */
-export function scanBlobs(root: string, entries: readonly BlobEntry[], set: PrivateSet, progress?: (done: number, total: number) => void, env: NodeJS.ProcessEnv = process.env): PrivateFinding[] {
+/**
+ * The finding's line with one line before and after it, and where its located values sit in them (a text file only).
+ * Occurrence offsets are offsets in the decoded file text (see scanBytes).
+ */
+export function findingExcerpt(text: string, hit: PrivateFinding): FindingExcerpt | null {
+	if (hit.line === undefined) return null;
+	const all = text.split("\n");
+	const starts: number[] = [];
+	let offset = 0;
+	for (const line of all) { starts.push(offset); offset += line.length + 1; }
+	const first = Math.max(1, hit.line - 1), last = Math.min(all.length, hit.line + 1);
+	const lines = all.slice(first - 1, last).map((line) => line.replace(/\r$/, "").slice(0, EXCERPT_LINE_CHARS));
+	const marks: { line: number; start: number; end: number }[] = [];
+	for (const occurrence of hit.occurrences ?? []) {
+		for (let line = first; line <= last; line++) {
+			const from = starts[line - 1]!, width = lines[line - first]!.length;
+			const start = Math.max(0, occurrence.start - from), end = Math.min(width, occurrence.end - from);
+			if (start < end) marks.push({ line, start, end });
+		}
+	}
+	return { first, lines, marks };
+}
+
+/**
+ * Findings in the given blobs, named by their path; `progress` hears (done, total) before the first and after each blob.
+ * With `excerpts`, each text finding carries the lines around it (findingExcerpt) for the git guard's card.
+ */
+export function scanBlobs(root: string, entries: readonly BlobEntry[], set: PrivateSet, progress?: (done: number, total: number) => void,
+	env: NodeJS.ProcessEnv = process.env, excerpts = false): PrivateFinding[] {
 	progress?.(0, entries.length);
 	const findings: PrivateFinding[] = [];
 	entries.forEach((entry, index) => {
 		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT });
-		findings.push(...scanBytes(entry.path, body, set));
+		const found = scanBytes(entry.path, body, set);
+		const text = excerpts && found.some((hit) => hit.line !== undefined) ? new TextDecoder().decode(body) : null;
+		findings.push(...(text === null ? found : found.map((hit) => {
+			const excerpt = findingExcerpt(text, hit);
+			return excerpt === null ? hit : { ...hit, excerpt };
+		})));
 		progress?.(index + 1, entries.length);
 	});
 	return findings;

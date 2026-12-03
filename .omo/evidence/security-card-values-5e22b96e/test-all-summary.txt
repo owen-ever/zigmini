@@ -1,0 +1,51 @@
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-cSOjzf
+ 5900 pass
+ 0 fail
+TEST_SPLIT shared files=365 exit=0
+ 8 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=365 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-Qd5LEP
+ 4 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 328 pass
+ 0 fail
+TEST_SPLIT shared files=112 exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=112 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TESTALL_EXIT=0
