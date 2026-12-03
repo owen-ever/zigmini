@@ -126,14 +126,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const entry = (value: string) => ({ value, kind: "email", label: "Email address" });
 			deepStrictEqual(store.addSecurityRepoValues([], approver, "s"), { revision: 0, changed: 0 });
 			deepStrictEqual(store.addSecurityRepoValues([entry("a"), entry("a"), entry("b")], approver, "git-guard:1"), { revision: 1, changed: 2 });
-			const [a] = store.securityAllowedValues().values;
+			const a = store.securityAllowedValues().values.find((v) => v.value === "a");
 			deepStrictEqual({ value: a?.value, scopes: a?.scopes, heldId: a?.heldId, kind: a?.kind, approvedBy: a?.approvedBy },
 				{ value: "a", scopes: ["transport", "repo"], heldId: "git-guard:1", kind: "email", approvedBy: approver });
 			deepStrictEqual(store.addSecurityRepoValues([entry("a")], approver, "s"), { revision: 1, changed: 0 }, "already kept for the repository");
 			store.setSecurityAllowScopes(a!.id, ["transport"]);
 			deepStrictEqual(store.addSecurityRepoValues([entry("a"), entry("c")], approver, "s"), { revision: 3, changed: 2 });
 			const values = store.securityAllowedValues().values;
-			deepStrictEqual(values.map((v) => [v.value, v.scopes]), [["a", ["transport", "repo"]], ["b", ["transport", "repo"]], ["c", ["transport", "repo"]]]);
+			// The list sorts by approval time, then by a random id; entries of one millisecond have no fixed order.
+			deepStrictEqual(values.map((v) => [v.value, v.scopes]).sort(), [["a", ["transport", "repo"]], ["b", ["transport", "repo"]], ["c", ["transport", "repo"]]]);
 			strictEqual(values.find((v) => v.value === "a")?.id, a!.id, "a value kept for messages gains the repository scope in its own entry");
 		} finally {
 			store.close();
