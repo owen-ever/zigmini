@@ -76,10 +76,11 @@ function fileSelector(root: string) {
 	};
 }
 
-export function world(m: Modules, options: { helper?: unknown } = {}) {
-	const root = mkdtempSync(join(tmpdir(), "attachment-api-"));
-	const store = new m.Store(join(root, "data"));
-	store.createConversation("main", "fixture");
+/** Todo 22: `store` and `root` put the service on another world's Store and folder (that world closes them; close() is then not called). */
+export function world(m: Modules, options: { helper?: unknown; store?: any; root?: string } = {}) {
+	const root = options.root ?? mkdtempSync(join(tmpdir(), "attachment-api-"));
+	const store = options.store ?? new m.Store(join(root, "data"));
+	if (!options.store) store.createConversation("main", "fixture");
 	const selector = fileSelector(root);
 	const events: { principal: string; event: any }[] = [];
 	const bindings = new m.ManagedBindings(store);

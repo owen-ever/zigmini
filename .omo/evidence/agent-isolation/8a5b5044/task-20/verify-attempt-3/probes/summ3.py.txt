@@ -1,0 +1,10 @@
+import json,sys
+d=json.load(open(sys.argv[1]))
+for r in d['report']:
+    if 'value' in r: print('##',r['name'],json.dumps(r['value'])); continue
+    print('##',r['name'])
+    for k in ('open','click','nav','readAfter','close','receipts','receiptsAfterClick','ownedActive','ownedActiveAfterClick'):
+        if k in r: print('   ',k,json.dumps(r[k])[:170])
+    rd=r.get('read')
+    if rd: print('    read',json.dumps({k:rd.get(k) for k in ('ok','refused','text')})[:160])
+    if 'hits' in r: print('    hits',json.dumps(r['hits']))

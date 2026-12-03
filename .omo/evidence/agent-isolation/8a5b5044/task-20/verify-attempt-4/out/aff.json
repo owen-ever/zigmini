@@ -1,0 +1,58 @@
+{
+ "aff-a3": {
+  "pass": 59,
+  "fail": 4,
+  "errors": 0,
+  "denied": 35,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+  ],
+  "failFiles": {
+   "test/contract/agent-collaboration-gaps-restart.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ],
+   "test/contract/question-notifications.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ]
+  }
+ },
+ "aff-fin": {
+  "pass": 59,
+  "fail": 4,
+  "errors": 0,
+  "denied": 0,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+  ],
+  "failFiles": {
+   "test/contract/agent-collaboration-gaps-restart.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ],
+   "test/contract/question-notifications.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ]
+  }
+ }
+}

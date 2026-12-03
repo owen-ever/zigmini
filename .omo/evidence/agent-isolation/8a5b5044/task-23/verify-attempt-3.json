@@ -1,0 +1,197 @@
+{
+ "todo": 23,
+ "attempt": 3,
+ "work": "8a5b5044",
+ "verifier": "independent adversarial verifier (senpi-task st_01a23c8c), model claude-opus-5-5",
+ "date": "2026-12-03",
+ "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t23",
+ "head": "39973947f385863fd8a14071fa8eebcb396e0b1f",
+ "committed": false,
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "F10 and F11 are fixed and pinned by committed tests that fail without the fix: the Stop/cancel card-close rule (attempt-2 bytes and the hand-removed Store line fail the committed guards and T23-S), the hub.ts F2 catch (removed by hand -> T23-G fails) and the Hub final-reply wake (reverted -> T23-R fails; attempt-2 source fails T23-R). The card-close rule closes only the ended request's own pending cards, once. Every end path wakes the requester exactly once. All gates pass with only the known failures; fresh-seed mutation 232/232 twice. One new non-blocking finding (F14, pre-existing on HEAD).",
+ "run": "part 1 stopped by the fseventsd guard (sustained 1.3-1.95 GB RSS); resumed after the operator restarted fseventsd, with PI_SESSION_FILE passed through env -i; fseventsd 6-12 MB during part 2; see verify-attempt-3/notes.md 'Run history'",
+ "finalBytes": "17/17 files equal to attempt-3/doneclaim.json sourceSha256; src/main.ts equals HEAD; finalg and qag diff -rq against the worktree empty",
+ "attempt2Bytes": "17/17 attempt-2 files recovered read-only from unreachable blobs of the shared object store by sha256",
+ "engineKey": "rev-3 E2 source 5.1.79-4bd5aba13b689e01 used (5a774c7f manifest). ec3638df7001773e is the same patch set keyed by the baseline fixture text (manifest + one 'about' field). rev-7 contract engine 5.1.79-a08207ad32a97e5e.",
+ "node_modules": "APFS clone of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int/node_modules (bun.lock and package.json equal)",
+ "failFirst": [
+  {
+   "finding": "F10",
+   "check": "unit probes F10-1/2/6, S1-S3",
+   "attempt2": "FAIL (card pending, requester head null)",
+   "head": "FAIL",
+   "final": "PASS 16/0"
+  },
+  {
+   "finding": "F10",
+   "check": "engine D-stop / D-stop-card",
+   "attempt2": "FAIL (card pending, reply queued, 0 reply turns, deny after Stop 200)",
+   "final": "PASS (card closed, 1 reply turn, deny after Stop 409)"
+  },
+  {
+   "finding": "F10",
+   "check": "committed t23 guards on attempt-2 source",
+   "attempt2": "50/4 (changed Stop guard, 2 F10 card-close guards, F11 signal guard)",
+   "final": "54/0"
+  },
+  {
+   "finding": "F10",
+   "check": "committed T23-S",
+   "attempt2": "FAIL (reply queued)",
+   "mutC (close line removed)": "FAIL; and 3 unit guards fail",
+   "final": "PASS"
+  },
+  {
+   "finding": "F11a",
+   "check": "committed T23-G",
+   "mutA (F2 catch removed)": "FAIL (later request to A queued)",
+   "final": "PASS"
+  },
+  {
+   "finding": "F11b",
+   "check": "committed T23-R",
+   "attempt2": "FAIL (reply queued)",
+   "mutW (hook reverted)": "FAIL",
+   "final": "PASS"
+  },
+  {
+   "finding": "F11b",
+   "check": "engine revoke-all with no manual wake (RV-parked/held)",
+   "attempt2": "FAIL (reply queued 60 s, no end notice)",
+   "final": "PASS (1 final reply, 1 end notice, reply taken up)"
+  },
+  {
+   "finding": "F9",
+   "check": "T22 block on the real engine x3",
+   "final": "3/0 x3, plus T22-A in the 17-19/22 gate"
+  }
+ ],
+ "judgements": {
+  "F10-rule-scope": "closePendingRequests selects only 'pending' tool requests of that collaboration_request_id and updates only pending/needs_review decisions: another request's card and an owner-turn card on the same agent stay pending (S1/S2); a second close is a no-op (S3). A card already allowed was closed by that allow, so it cannot hold the reply.",
+  "allow-after-Stop-409": "fits Q1: R is final and nothing resumes (0 continuations, 0 permission turns)",
+  "F11b-design": "sound: every result-less final reply is queued after a status event that schedules the Store hook one microtask later; the hook wakes only for a non-empty outbox, and synchronous wakes drain it first. Exactly one end notice per final reply in every engine row (Stop, deny, revoke-all, orders); no storm and no missed wake on the paths probed. accessRevoked exists in neither HEAD nor final, so no other caller lost it.",
+  "F12": "pre-existing, confirmed by code flow: hub.ts:2996 -> store.ts:1167 -> store.ts:1594-1595 -> store.ts:1075 agent_access_blocked -> hub.ts:3061-3062 rejectQueuedAgentInput; HEAD the same (store.ts:1063, 1555-1556; hub.ts:3007). Final not worse.",
+  "F13": "accepted",
+  "mutationCoverage": "232/232 killed for seeds 129781925 and 1977268627 (sample = all 232 candidates; 0 survivors, 0 equivalent). The operators generate no mutant for hub.ts:681 (hook) or store.ts:1214 (close line); my hand removals pin them (mutW -> T23-R; mutC -> 3 guards + T23-S). Sentinels: 54 unit guards in the mutation guard sets of 60 new cases (90%)."
+ },
+ "gates": [
+  {
+   "name": "tsc",
+   "result": "exit 0 (tsgo 7.0.2); negative control with one injected type error exits 1 (TS2322)",
+   "log": "logs/g-tsc.log, logs/g-tsc-neg.log"
+  },
+  {
+   "name": "whole unit suite",
+   "result": "6217 pass / 1 fail (T12 generate_image, known pre-existing order-dependent case); 5 isolated files pass",
+   "log": "logs/g-units.log"
+  },
+  {
+   "name": "t23 guards",
+   "result": "54/0",
+   "log": "logs/g-t23.log"
+  },
+  {
+   "name": "collaboration batch 1",
+   "result": "20/4, the 4 known Q-10 restart cases",
+   "log": "logs/g-collab-1.log"
+  },
+  {
+   "name": "collaboration batch 2",
+   "result": "20/0",
+   "log": "logs/g-collab-2.log"
+  },
+  {
+   "name": "todo 17-19 and 22 contracts",
+   "result": "76/0 (T22-A passes)",
+   "log": "logs/g-t17-19-22.log"
+  },
+  {
+   "name": "todo-18 QA command",
+   "result": "169/0",
+   "log": "logs/g-t18-stop.log"
+  },
+  {
+   "name": "attachment-api / attachment-engine",
+   "result": "35/0, 27/0",
+   "log": "logs/g-att-api.log, logs/g-att-engine.log"
+  },
+  {
+   "name": "rev-7 policy-gate + registry",
+   "result": "2/0 (own 5.1.79-zgw.7)",
+   "log": "logs/g-rev7.log"
+  },
+  {
+   "name": "ownership x3",
+   "result": "48/0",
+   "log": "logs/g-ownership-x3.log"
+  },
+  {
+   "name": "todo-16 probes (fresh copy)",
+   "result": "16/0",
+   "log": "logs/g-t16.log"
+  },
+  {
+   "name": "known-failure group",
+   "result": "9/19, exactly the same 19 names",
+   "log": "logs/g-known.log, logs/known-final.txt"
+  },
+  {
+   "name": "affected contracts",
+   "result": "20/0",
+   "log": "logs/g-affected.log"
+  },
+  {
+   "name": "agent-tool-engine",
+   "result": "same 8 failure names on final and pristine HEAD",
+   "log": "logs/g-tool-engine-final.log, logs/g-tool-engine-head.log, logs/tool-engine-*-fails.txt"
+  },
+  {
+   "name": "plan QA todo 23 (fresh copy)",
+   "result": "13/0",
+   "log": "logs/g-planqa-23.log"
+  },
+  {
+   "name": "manifest re-derive",
+   "result": "revision 3 source + 16 patches in manifest order: 83/83 original, 83/83 patched, 83/83 in a real buildEngineClone, 0 unlisted, manifest 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; host/omo-check, src/engine and the candidate manifest unchanged against HEAD",
+   "log": "logs/g-rederive.log"
+  },
+  {
+   "name": "mutation (fresh seeds)",
+   "result": "seed 129781925 232/232 (173 s); seed 1977268627 232/232 (160 s)",
+   "log": "logs/g-mutation-1.log, logs/g-mutation-2.log, mutation-runs/"
+  },
+  {
+   "name": "zigmini scan",
+   "result": "exit 0, didScan true, total 0 (after redacting one fixture literal in my evidence copy; see scan)"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F14",
+   "severity": "medium",
+   "blocking": false,
+   "inTodo23Scope": "no (same class as F10, but not introduced or worsened by todo 23)",
+   "summary": "An ended collaboration request with a still-pending linked owner QUESTION keeps holding its requester's reply (Store.agentRequestBlocked). Owner cancel, owner input, and Stop on a request holding both its card and a question end R but leave the requester's head null on final, attempt 2 and HEAD alike. Confirms the executor's estimate for questions; security holds not probed. Follow-up: decide whether ending a request closes or detaches its linked questions."
+  },
+  {
+   "id": "O1",
+   "severity": "low",
+   "blocking": false,
+   "summary": "The mutation operators generate no mutant for the Hub hook line and the Store close line; those lines are pinned only by real-engine T23-R/T23-S and three unit guards (proved here by hand removal)."
+  }
+ ],
+ "notVerified": [
+  "E4/E6 stage replays not re-run (stage code unchanged since attempt 2; T23-H, T23-B and T22 3/3 pass on final)",
+  "security-hold kinds of F14 not probed"
+ ],
+ "scan": {
+  "tool": "~/.bun/bin/zigmini scan <copy of finalg + task-23 evidence> --scope tracked with a temporary GIT_INDEX_FILE holding the 17 changed files and all task-23 evidence (force-added); 292 staged, 275 evidence files; real worktree index hash unchanged (probes/scan.sh.txt)",
+  "scan1": "exit 1, total 1 credential-assignment in my evidence copy logs/g-att-engine.log:40: the attachment-engine fixture prompt dump contains the SDK fixture value session_id \"prompt\" (rule: session_id followed by a value). Not a credential and not in the change. I replaced that literal in my evidence copy with <fixture-session-literal> (and, while locating it, the fixture PNG base64 with <fixture-png-base64-redacted>); no rule, allowlist, baseline or test changed (logs/scan-1*.log, logs/scan-1b-where.txt)",
+  "scan1d": "after the redaction: exit 0, didScan true, total 0, baseline revision 6 verified, real index unchanged (logs/scan-1d.log)",
+  "scan2": "final scan after the last evidence write; result in the final report only (nothing written after it)"
+ },
+ "evidence": "task-23/verify-attempt-3/{notes.md, task-23-manual-qa.md, cleanup.md, logs/, probes/, mutation-runs/}",
+ "sharedEngine": "digest 32ef3df833a50de8 / 70291 entries before, after part 1 and after part 2"
+}

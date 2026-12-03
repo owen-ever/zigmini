@@ -1,0 +1,48 @@
+{
+  "variant": "owner-domain",
+  "results": [
+    {
+      "ok": true,
+      "targetHandle": "ash_5d52eb66-f6e1-4ca8-bb79-83957c132cfa",
+      "origin": "https://<name>",
+      "background": "unverified_cli_default"
+    },
+    {
+      "ok": true,
+      "targetHandle": "ash_5d52eb66-f6e1-4ca8-bb79-83957c132cfa",
+      "url": "https://<name>/",
+      "title": "Gateway",
+      "text": "GATEWAY ADMIN MARKER",
+      "complete": true,
+      "range": {
+        "start": 0,
+        "end": 20,
+        "total": 20
+      },
+      "excludedFrames": 0,
+      "elements": [
+        {
+          "ref": "e0",
+          "tag": "button",
+          "role": "",
+          "name": "Create enrollment code"
+        }
+      ],
+      "snapshotRevision": "803aaf61abfd84e1"
+    },
+    {
+      "ok": true,
+      "targetHandle": "ash_7edeba6d-aaff-4783-9cec-4e4a8de1f4dc",
+      "origin": "https://<name>:8443",
+      "background": "unverified_cli_default"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    }
+  ]
+}

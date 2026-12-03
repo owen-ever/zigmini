@@ -1,0 +1,15 @@
+#!/bin/sh
+# todo-20 verifier attempt 4: copy filtered evidence into verify-attempt-4/ (~ paths, $TMPDIR, no private literals)
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; E=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20/.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-4
+mkdir -p $E/logs $E/probes $E/out $E/mutation-runs $E/sandbox-profiles
+T=$(cd "$TMPDIR" && pwd -P)
+clean() { sed -E "s|$HOME|~|g; s|$T/|\$TMPDIR/|g; s|$TMPDIR|\$TMPDIR/|g; s|/private/var/folders/[^ ]*/T/|\$TMPDIR/|g; s|/var/folders/[^ ]*/T/|\$TMPDIR/|g"; }
+for l in $R/logs/*.log; do n=$(basename $l .log)
+  grep -aE '^pre-check|^post-check|^\(pass\)|^\(fail\)|^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED|MUTATION_SEED|MUTATION_RESULT|^T20V4_PROBE|^ENGINE|^built|^\{"patches' $l | clean | cut -c1-2000 > $E/logs/$n.filtered.txt
+done
+for f in lane-a3.txt lane-fin.txt laneC.txt laneD.txt laneE.txt laneF.txt resume-points.txt known-ref.txt contracts-all.txt cb1.txt cb2.txt cb3.txt cb4.txt cb5.txt fin-failfiles.txt engines-before.txt engines-after.txt shared-before.txt shared-after.txt; do [ -f $R/logs/$f ] && clean < $R/logs/$f > $E/logs/$f; done
+for f in heavy4.sh lane.sh laneC.sh laneD.sh laneE.sh laneF.sh rebuild-a3.py summ4.py contracts4.py t20v4-probe.test.ts build-engine.ts rederive.ts waitfor.pl evidence4.sh; do clean < $R/scripts/$f > $E/probes/$f.txt; done
+for f in $R/sb/*.sb; do clean < $f > $E/sandbox-profiles/$(basename $f).txt; done
+for f in $R/out/*.json $R/out/*.txt; do case $(basename $f) in exec-evals.txt) ;; *) clean < $f > $E/out/$(basename $f);; esac; done
+for f in $R/mutation/*.json; do clean < $f > $E/mutation-runs/$(basename $f); done
+du -sh $E | cut -f1

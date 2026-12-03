@@ -1,0 +1,17 @@
+import json,sys,os
+d=sys.argv[1]
+def res(rs): return [r.get('refused') or ('ok' if r.get('ok') else r) for r in rs]
+f=json.load(open(d+'/aside-t20-f-summary.json'))
+out={}
+out['f1']={'results':res(f['f1']['results']),'domOnS1':f['f1']['domOnS1'],'loginTextPublished':'page body marker of f1 login' in json.dumps(f['f1']['results'])}
+for k in ['f2','f3','f5']:
+  b=f[k]['browser']; out[k]={'results':res(f[k]['results']),'actions':b['actions'],'navigations':b['navigations'],'opened':b['opened'],'closed':b['closed']}
+out['f4']={'results':res(f['f4']['results']),'textPublished':'page body marker of f4' in json.dumps(f['f4']['results']),'domOnS4':f['f4']['domOnS4']}
+out['f6']={'scripts':f['f6']['scripts'],'actions':f['f6']['browser']['actions'],'clickEnd':f['f6'].get('clickEnd','')[:160]}
+a=json.load(open(d+'/aside-t20-a-summary.json'))
+for k in ['opens','listed','refs','other']:
+  b=a[k]['browser']; out['a-'+k]={'results':res(a[k]['results']),'actions':b['actions'],'navigations':b['navigations'],'opened':b['opened'],'closed':b['closed']}
+out['a-listed']['urls']=[t['url'] for t in a['listed']['results'][0].get('tabs',[])]
+h=json.load(open(d+'/aside-t20-h-contract.json'))
+ev=h['evidence']; out['h']={'results':res(ev['results']),'actions':ev['browser']['actions'],'opened':ev['browser']['opened'],'closed':ev['browser']['closed'],'cards':ev['cards'],'toolRoutes':ev['toolRoutes'],'engine':h['engine'][:200]}
+print(json.dumps(out,indent=1))

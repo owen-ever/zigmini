@@ -1,0 +1,85 @@
+{
+ "matrix": {
+  "http://127.0.0.1:8700/": true,
+  "https://127.0.0.1:8700/": true,
+  "https://localhost:8701/": true,
+  "http://[::1]:8787/": true,
+  "https://<machine>[dot]local:23245/": true,
+  "http://<machine>:18989/": true,
+  "http://<if-addr>:8700/": true,
+  "https://<if-addr>:8700/": true,
+  "http://<if-addr>:3000/": false,
+  "http://127.0.0.1:3000/": false,
+  "http://localhost:5173/": false,
+  "http://<machine>[dot]local:3000/": false,
+  "https://<domain>/": true,
+  "https://GW.EXAMPLE.NET./": true,
+  "http://<domain>:3000/": true,
+  "https://<domain>:8443/x": true,
+  "wss://<domain>/": true,
+  "https://<ts-name>/": true,
+  "https://<ts-name>.:443/": true,
+  "http://<ts-name>:8080/": true,
+  "https://sub.<ts-name>/": false,
+  "https://<domain>.evil.example/": false,
+  "https://example.com/": false
+ },
+ "idn": {
+  "unicode": true,
+  "punycode": true
+ },
+ "frontIsInterfaceAddress": {
+  "gatewayPort": true,
+  "https443": false,
+  "other": false,
+  "front": []
+ },
+ "accessJsonChangeWindow": [
+  {
+   "ms": 1000,
+   "gatewayAnswersNewName": true,
+   "agentProtectsNewName": false
+  },
+  {
+   "ms": 15000,
+   "gatewayAnswersNewName": true,
+   "agentProtectsNewName": false
+  },
+  {
+   "ms": 30000,
+   "gatewayAnswersNewName": true,
+   "agentProtectsNewName": true
+  },
+  {
+   "ms": 31000,
+   "gatewayAnswersNewName": true,
+   "agentProtectsNewName": true
+  }
+ ],
+ "tailscaleRenameAt45s": {
+  "gatewayAnswersNewName": true,
+  "agentProtectsNewName": false,
+  "gatewayStillAnswersOldName": false,
+  "agentStillProtectsOldName": true
+ },
+ "tailscaleRenameAt61s": {
+  "agentProtectsNewName": true
+ },
+ "tailscaleNameOdd": {
+  "bad host%zz": null,
+  "%zz": null,
+  "a:9": null,
+  "[::1": null,
+  "x/y": null,
+  "u@x": null,
+  "x?q": null,
+  "x#f": null,
+  "": null,
+  "..": ".",
+  "xn--bcher-kva.example": "xn--bcher-kva.example"
+ },
+ "equivalentPortFuzz": {
+  "total": 88,
+  "differ": 0
+ }
+}

@@ -1,0 +1,192 @@
+{
+ "cb3-a3": {
+  "pass": 133,
+  "fail": 27,
+  "errors": 0,
+  "denied": 40,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) J01-isolation holds on a real isolated gateway",
+   "(fail) J01-revoke holds on a real isolated gateway",
+   "(fail) J01-traversal holds on a real isolated gateway",
+   "(fail) J01-ux holds on a real isolated gateway",
+   "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+   "(fail) Q06 holds on a real isolated gateway",
+   "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release",
+   "(fail) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing",
+   "(fail) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again",
+   "(fail) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported",
+   "(fail) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root",
+   "(fail) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed",
+   "(fail) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter",
+   "(fail) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority",
+   "(fail) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published",
+   "(fail) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor",
+   "(fail) T17-F live channel: blocked is refused while a scheduled prompt or a monitor can still wake the goal",
+   "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once",
+   "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+   "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process",
+   "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+   "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+   "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process",
+   "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+  ],
+  "failFiles": {
+   "test/contract/agent-collaboration-gaps-restart.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ],
+   "test/contract/turn-stats.contract.test.ts": [
+    "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+    "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+    "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+   ],
+   "test/contract/agent-stop-evidence.contract.test.ts": [
+    "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once"
+   ],
+   "test/contract/agent-tool-engine.contract.inproc.ts": [
+    "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release",
+    "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+    "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process"
+   ],
+   "test/contract/agent-tool-restricted-exec.contract.inproc.ts": [
+    "(fail) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing",
+    "(fail) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again",
+    "(fail) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported",
+    "(fail) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root",
+    "(fail) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed",
+    "(fail) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter",
+    "(fail) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority",
+    "(fail) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published",
+    "(fail) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor",
+    "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process"
+   ],
+   "test/contract/attachment-flow.contract.test.ts": [
+    "(fail) J01-isolation holds on a real isolated gateway",
+    "(fail) J01-revoke holds on a real isolated gateway",
+    "(fail) J01-traversal holds on a real isolated gateway",
+    "(fail) J01-ux holds on a real isolated gateway",
+    "(fail) Q06 holds on a real isolated gateway"
+   ],
+   "test/contract/agent-goal-wake.contract.test.ts": [
+    "(fail) J01-isolation holds on a real isolated gateway",
+    "(fail) J01-revoke holds on a real isolated gateway",
+    "(fail) J01-traversal holds on a real isolated gateway",
+    "(fail) J01-ux holds on a real isolated gateway",
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+    "(fail) Q06 holds on a real isolated gateway",
+    "(fail) T17-F live channel: blocked is refused while a scheduled prompt or a monitor can still wake the goal",
+    "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once",
+    "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+    "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process",
+    "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+    "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+    "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+   ]
+  }
+ },
+ "cb3-fin": {
+  "pass": 133,
+  "fail": 27,
+  "errors": 0,
+  "denied": 0,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) J01-isolation holds on a real isolated gateway",
+   "(fail) J01-revoke holds on a real isolated gateway",
+   "(fail) J01-traversal holds on a real isolated gateway",
+   "(fail) J01-ux holds on a real isolated gateway",
+   "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+   "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+   "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+   "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+   "(fail) Q06 holds on a real isolated gateway",
+   "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release",
+   "(fail) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing",
+   "(fail) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again",
+   "(fail) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported",
+   "(fail) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root",
+   "(fail) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed",
+   "(fail) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter",
+   "(fail) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority",
+   "(fail) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published",
+   "(fail) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor",
+   "(fail) T17-F live channel: blocked is refused while a scheduled prompt or a monitor can still wake the goal",
+   "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once",
+   "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+   "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process",
+   "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+   "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+   "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process",
+   "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+  ],
+  "failFiles": {
+   "test/contract/agent-collaboration-gaps-restart.contract.test.ts": [
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once"
+   ],
+   "test/contract/turn-stats.contract.test.ts": [
+    "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+    "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+    "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+   ],
+   "test/contract/agent-stop-evidence.contract.test.ts": [
+    "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once"
+   ],
+   "test/contract/agent-tool-engine.contract.inproc.ts": [
+    "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, the failed-start teardown, the receipt, the home guard and the publication release",
+    "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+    "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands ~ to the operator's home (Bun's os.homedir ignores HOME) is killed by the kernel at that read; nothing is read, and its reaper leaves no root and no process"
+   ],
+   "test/contract/agent-tool-restricted-exec.contract.inproc.ts": [
+    "(fail) T07-A shell: network, the runtime home, the knowledge folder outside the copy, another interpreter, inherited variables and a planted link get nothing",
+    "(fail) T07-F: a descendant that leaves its session, its working folder and its parents is stopped at release and counted; its root is gone and the launch cannot make it again",
+    "(fail) T07-F: a failed copy and an aborted launch start nothing and leave no root; a publication without the write grant is refused and reported",
+    "(fail) T07-F: a process that keeps forking and exiting is stopped at release; the release resolves, counts it, and leaves no process and no root",
+    "(fail) T07-F: a timeout and a surviving descendant are stopped, and their roots trashed",
+    "(fail) T07-H bash: a granted shell computes in its own scratch root (a copy of the readable knowledge, the only home and cwd) and publishes its outputs through the file adapter",
+    "(fail) T07-H eval: a granted eval runs JavaScript in QuickJS only, with no OS API, and its proxy calls pass the agent authority",
+    "(fail) T07-H monitor: a granted command monitor runs in its own restricted root and its result file is published",
+    "(fail) T07-H raw RPC bash: the host's raw bash command of the managed session runs in the same restricted executor",
+    "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process"
+   ],
+   "test/contract/attachment-flow.contract.test.ts": [
+    "(fail) J01-isolation holds on a real isolated gateway",
+    "(fail) J01-revoke holds on a real isolated gateway",
+    "(fail) J01-traversal holds on a real isolated gateway",
+    "(fail) J01-ux holds on a real isolated gateway",
+    "(fail) Q06 holds on a real isolated gateway"
+   ],
+   "test/contract/agent-goal-wake.contract.test.ts": [
+    "(fail) J01-isolation holds on a real isolated gateway",
+    "(fail) J01-revoke holds on a real isolated gateway",
+    "(fail) J01-traversal holds on a real isolated gateway",
+    "(fail) J01-ux holds on a real isolated gateway",
+    "(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart",
+    "(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart",
+    "(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it",
+    "(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once",
+    "(fail) Q06 holds on a real isolated gateway",
+    "(fail) T17-F live channel: blocked is refused while a scheduled prompt or a monitor can still wake the goal",
+    "(fail) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once",
+    "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+    "(fail) agent-tool-restricted-exec.contract.inproc.ts passes in its own bun test process",
+    "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+    "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+    "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none"
+   ]
+  }
+ }
+}

@@ -44,7 +44,7 @@ async function withWorld(m: Modules, body: (w: Awaited<ReturnType<typeof build>>
 	try { await body(w); } finally { await w.close(); }
 }
 
-async function build(m: Modules, ownerMessage = true) {
+export async function build(m: Modules, ownerMessage = true) {
 	const root = mkdtempSync(join(tmpdir(), "zgw-collab-tool-"));
 	const store = new m.storage.Store(join(root, "data"));
 	const db = (store as unknown as { db: Database }).db;
@@ -290,7 +290,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			w.store.getAgentActivation(w.parent.activation.id)!.inputSeq);
 		strictEqual(linkOf(w.db, decisionId)?.request_id, w.parent.request.id);
 	}, false) },
-	{ name: "Q07-T12 an owner message during the execution lets the answer queue once but its admission is refused", run: m => withWorld(m, async (w) => {
+	{ name: "Q07-T12 an owner message during the execution lets the answer queue once; the owner's allow resumes it after that owner turn", run: m => withWorld(m, async (w) => {
 		// Given: the owner wrote to the agent while its collaboration turn ran, then the card was answered.
 		w.store.appendEvent("target", "message.user", { text: "LATER" });
 		const card = w.card();
@@ -299,13 +299,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [continuation] = w.continuations();
 		ok(continuation);
 		strictEqual(w.continuations().length, 1);
-		// When: the continuation reaches admission under the newer owner input.
+		// When: the continuation reaches admission under the newer owner input, after that owner input has no open turn.
 		const request = w.store.getAgentRequest(w.parent.request.id)!;
 		const fresh: CollaborationBinding = { ...w.binding, inputId: continuation.inputId, activationId: continuation.id, ownerInputRevision: w.store.lastSeq("target", "message.user") };
-		// Then: 292 refuses to run an answer the owner has since overtaken, and the continuation stays queued.
-		throws(() => w.store.admitAgentInput({ activationId: continuation.id, activationRevision: continuation.revision, requestRevision: request.revision,
-			previousBinding: w.store.agentBinding("target"), wireMessage: "permission", nativeIdentity: true }, fresh, w.gate), { code: "permission_outcome_conflict" });
-		strictEqual(w.store.getAgentActivation(continuation.id)?.state, "queued");
+		// Then (todo 23, operator Q1 decision "park, then resume on allow"; this assertion was "refused" before that decision): the owner's
+		// explicit allow after their message is consent, so the parked request resumes once; it never ran before the owner's input.
+		w.store.admitAgentInput({ activationId: continuation.id, activationRevision: continuation.revision, requestRevision: request.revision,
+			previousBinding: w.store.agentBinding("target"), wireMessage: "permission", nativeIdentity: true }, fresh, w.gate);
+		strictEqual(w.store.getAgentActivation(continuation.id)?.state, "attempted");
+		strictEqual(w.store.getAgentRequest(w.parent.request.id)?.state, "running");
 	}) },
 	{ name: "Q07-T8 the signed request route records a collaboration card only for the bound activation and refuses a half-named call", run: m => withWorld(m, async (w) => {
 		const bindings = new m.hub.AgentToolBindings();

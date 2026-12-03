@@ -7,7 +7,7 @@
  * The executor never writes to the host outside that root and never calls a settings or permission API.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
 import { dlopen, FFIType, ptr } from "bun:ffi";
@@ -15,10 +15,17 @@ import { AgentContentError, AgentContentFiles } from "../../src/agent/file-core.
 import type { AuthorizationOutcome } from "../../src/agent/tool-permission-types.ts";
 import { SANDBOX_CELL_MODULE } from "../../src/engine/sandbox-cell.ts";
 import { moveToTrash as moveToMacTrash } from "../../src/housekeeping/trash.ts";
+import { WORKSPACE_AREAS } from "./agent-skill-workspace.ts";
 
-export { installRestrictedExecution } from "../../src/engine/restricted-execution.ts";
+export { installChildFileOperations, installRestrictedExecution } from "../../src/engine/restricted-execution.ts";
 
 export const SANDBOX_PROFILE = join(import.meta.dir, "agent-execution.sb");
+/**
+ * Agent isolation todo 19: the profile of a skill launch: the base profile, plus exec and read of the one script runtime (SCRIPT_RUNTIME)
+ * and read of the system's time zone data, without which the runtime aborts at its first local date (ICU loads icutz*.dat there).
+ */
+export const SKILL_PROFILE = `${readFileSync(SANDBOX_PROFILE, "utf8")}\n;; Agent isolation todo 19: a skill launch also runs package scripts with the engine's JS runtime.\n` +
+	"(allow process-exec (literal (param \"SCRIPT_RUNTIME\")))\n(allow file-read* (literal (param \"SCRIPT_RUNTIME\")) (subpath \"/private/var/db/timezone\"))\n";
 export const EVAL_MEMORY_MB = 64;
 export const EVAL_TIMEOUT_SECONDS = 300;
 const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
@@ -81,9 +88,44 @@ export async function prepareWorkRoot(input: { parent: string; files: readonly C
 	return root;
 }
 
-/** The only variables a confined subprocess sees. No gateway token or runtime home is inherited. */
-export function sandboxEnv(root: string): Record<string, string> {
-	return { HOME: root, TMPDIR: root, PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8" };
+/** The only variables a confined subprocess sees. No gateway token or runtime home is inherited; `skill` adds a skill launch's own. */
+export function sandboxEnv(root: string, skill: Readonly<Record<string, string>> = {}): Record<string, string> {
+	return { HOME: root, TMPDIR: root, PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8", ...skill };
+}
+
+/**
+ * Agent isolation todo 19: what a launch of a session with a bound skill workspace gets: its working folder (path parts below the
+ * root, the workspace inside the knowledge copy) and the usable bound skill packages, each file as the bound snapshot copy and digest.
+ */
+export interface SkillLaunch {
+	readonly cwd: readonly string[];
+	readonly packages: readonly { readonly name: string; readonly files: readonly { readonly path: string; readonly snapshot: string; readonly digest: string }[] }[];
+}
+export const SKILL_PACKAGES = ".skill-packages";
+/** The JS runtime a skill launch may run package scripts with: the engine's own, never one a tool argument names. */
+export const SCRIPT_RUNTIME = realpathSync(process.execPath);
+const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+/**
+ * Prepares a skill launch in `root`: the workspace's artifact folders inside the copy, and every package file copied read-only under
+ * root/.skill-packages/<skill>/ from its snapshot, whose bytes must still have the bound digest. Returns the working folder and its
+ * environment. Package copies live outside outputs/, so a release never publishes them.
+ */
+export function prepareSkillLaunch(root: string, launch: SkillLaunch): { readonly cwd: string; readonly env: Record<string, string> } {
+	const cwd = join(root, ...launch.cwd.map(checkCopyTarget));
+	for (const area of WORKSPACE_AREAS) mkdirSync(join(cwd, ".omo", area), { recursive: true, mode: 0o700 });
+	const packages = join(root, SKILL_PACKAGES);
+	mkdirSync(packages, { mode: 0o700 });
+	for (const skill of launch.packages) {
+		if (!SKILL_NAME.test(skill.name)) throw new Error("agent_exec_skill_name");
+		for (const file of skill.files) {
+			const bytes = readFileSync(file.snapshot);
+			if (digest(bytes) !== file.digest) throw new Error(`skill_changed:${skill.name}`);
+			const target = join(packages, skill.name, checkCopyTarget(file.path));
+			mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+			writeFileSync(target, bytes, { flag: "wx", mode: 0o400 });
+		}
+	}
+	return { cwd, env: { ZGW_SKILL_WORKSPACE: cwd, ZGW_SKILL_PACKAGES: packages, ZGW_SKILL_RUNTIME: SCRIPT_RUNTIME, BUN_BE_BUN: "1" } };
 }
 
 function checkRoot(root: string): string {
@@ -91,7 +133,7 @@ function checkRoot(root: string): string {
 	return root;
 }
 
-function sandboxPrefix(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string }): string[] {
+function sandboxPrefix(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string; scriptRuntime?: string }): string[] {
 	const root = checkRoot(input.root);
 	let interpreter = BASH;
 	let invoke = ["-c"];
@@ -100,8 +142,10 @@ function sandboxPrefix(input: { root: string; shell: Shell; powershellPath?: str
 		interpreter = input.powershellPath;
 		invoke = ["-NoProfile", "-NonInteractive", "-Command"];
 	}
-	return [input.sandboxExec ?? SANDBOX_EXEC, "-f", SANDBOX_PROFILE, "-D", `WORK_ROOT=${root}`, "-D", `INTERPRETER=${interpreter}`,
-		"-D", `INTERPRETER_DIR=${dirname(interpreter)}`, interpreter, ...invoke];
+	const params = ["-D", `WORK_ROOT=${root}`, "-D", `INTERPRETER=${interpreter}`, "-D", `INTERPRETER_DIR=${dirname(interpreter)}`];
+	// Todo 19: only a skill launch gets the script runtime, through the base profile plus its two rules; any other launch is unchanged.
+	if (input.scriptRuntime !== undefined) return [input.sandboxExec ?? SANDBOX_EXEC, "-p", SKILL_PROFILE, ...params, "-D", `SCRIPT_RUNTIME=${input.scriptRuntime}`, interpreter, ...invoke];
+	return [input.sandboxExec ?? SANDBOX_EXEC, "-f", SANDBOX_PROFILE, ...params, interpreter, ...invoke];
 }
 
 export function sandboxArgs(input: { root: string; shell: Shell; script: string; powershellPath?: string }): string[] {
@@ -113,9 +157,10 @@ export function sandboxArgs(input: { root: string; shell: Shell; script: string;
  * environment the engine's spawner passes or merges, so the confined process sees only sandboxEnv(root). `sandboxExec` is the program
  * that applies the profile (executionHost(); /usr/bin/sandbox-exec in production).
  */
-export function launchArgs(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string }): string[] {
+export function launchArgs(input: { root: string; shell: Shell; powershellPath?: string | null; sandboxExec?: string; scriptRuntime?: string;
+	skillEnv?: Readonly<Record<string, string>> }): string[] {
 	const prefix = sandboxPrefix(input);
-	return ["/usr/bin/env", "-i", ...Object.entries(sandboxEnv(input.root)).map(([key, value]) => `${key}=${value}`), ...prefix];
+	return ["/usr/bin/env", "-i", ...Object.entries(sandboxEnv(input.root, input.skillEnv)).map(([key, value]) => `${key}=${value}`), ...prefix];
 }
 
 /** The execution handle shape the engine's process sessions provide; Bun.spawn by default. */
@@ -201,16 +246,24 @@ export interface RestrictedExecutor { prepare(request: { readonly kind: ExecKind
 export type ExecEvent =
 	| { readonly phase: "released"; readonly kind: ExecKind; readonly root: string; readonly exitCode: number | null } & Omit<ExecRelease, "note">
 	| { readonly phase: "refused"; readonly kind: ExecKind; readonly root: string | null; readonly reason: string };
+/** Publishes one output of a launch (its path under the root) and returns its published name; throws to refuse it. */
+export type Publish = (parts: readonly string[], bytes: Uint8Array) => string;
 export interface ExecutorDeps {
 	readonly parent: string;
-	readonly copyIn: (root: string) => void | Promise<void>;
+	/**
+	 * Fills a launch's root. Todo 19 (F6): a launch whose copy shows another output area (a collaboration peer request's own outputs)
+	 * returns that area's publisher, and its release publishes only there.
+	 */
+	readonly copyIn: (root: string) => void | Publish | Promise<void | Publish>;
 	/** Publishes one output (its path under the root, e.g. ["outputs", "r.txt"]) and returns its published name; throws to refuse it. */
-	readonly publish: (parts: readonly string[], bytes: Uint8Array) => string;
+	readonly publish: Publish;
 	readonly powershellPath?: string | null;
 	readonly stopProcesses?: (root: string) => Promise<number>;
 	/** Moves a root to the Trash; executionHost().trash by default. */
 	readonly trash?: (root: string) => Promise<void>;
 	readonly observe?: (event: ExecEvent) => void;
+	/** Todo 19: the session's skill launch (bound workspace and packages), or null; read once per launch. Media launches never use it. */
+	readonly workspace?: () => SkillLaunch | null;
 }
 
 /**
@@ -300,21 +353,25 @@ export function createRestrictedExecutor(deps: ExecutorDeps): RestrictedExecutor
 			const root = realpathSync(mkdtempSync(join(deps.parent, "zgw-agent-exec-")));
 			let before: Map<string, string>;
 			let args: string[];
+			let cwd = root, skillEnv: Record<string, string> = {}, publish = deps.publish;
 			try {
-				await deps.copyIn(root);
+				publish = (await deps.copyIn(root)) ?? deps.publish;
+				const skill = kind === "image" || kind === "media" ? null : deps.workspace?.() ?? null;
+				if (skill) ({ cwd, env: skillEnv } = prepareSkillLaunch(root, skill));
 				before = new Map([...outputFiles(root).files].map(([name, file]) => [name, file.digest]));
 				if (signal?.aborted) throw new Error("agent_exec_aborted");
-				args = launchArgs({ root, shell, powershellPath: deps.powershellPath ?? null, sandboxExec: host.sandboxExec });
+				args = launchArgs({ root, shell, powershellPath: deps.powershellPath ?? null, sandboxExec: host.sandboxExec, skillEnv,
+					...(skill ? { scriptRuntime: SCRIPT_RUNTIME } : {}) });
 			} catch (error) {
 				await trash(root);
 				throw refuse(root, error);
 			}
 			let released: Promise<ExecRelease> | undefined;
 			return {
-				shell: args[0]!, args: args.slice(1), cwd: root, env: sandboxEnv(root),
+				shell: args[0]!, args: args.slice(1), cwd, env: sandboxEnv(root, skillEnv),
 				release: (outcome) => released ??= (async () => {
 					const stopped = await stop(root);
-					const { published, refused } = publishOutputs(root, before, deps.publish);
+					const { published, refused } = publishOutputs(root, before, publish);
 					await trash(root);
 					observe({ phase: "released", kind, root, exitCode: outcome.exitCode ?? null, stopped, published, refused });
 					const note = published.length + refused.length > 0 ? `${NOTE}${JSON.stringify({ published, refused })}` : "";

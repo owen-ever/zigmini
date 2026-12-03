@@ -245,16 +245,6 @@ export function protectedHost(hostname: string): boolean {
 	return family === 6 && ipv6Protected(host.split("%")[0] as string);
 }
 
-/** The credential pages of src/agent/aside-targets.ts, matched on the decoded path so `%6Cogin` and `%256Cogin` are `login` too. */
-const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
-function decodedPath(pathname: string): string {
-	let path = pathname;
-	for (let round = 0; round < 3; round++) {
-		try { path = decodeURIComponent(path); } catch { break; }
-	}
-	return path;
-}
-
 type Resolved = { readonly resources: string[] } | { readonly deny: AdapterDeny };
 
 /** The engine web tools whose grant naming no site covers every public target (operator decision 2026-11-21). */
@@ -294,7 +284,7 @@ export class AgentToolAdapters {
 		if (value === null || originOf(value) === null) return { deny: "invalid_target" };
 		const target = new URL(value);
 		if (target.username !== "" || target.password !== "") return { deny: "invalid_target" };
-		if (isProtectedUrl(value, this.deps.gatewayOrigins) || protectedHost(target.hostname) || CREDENTIAL_PATH.test(decodedPath(target.pathname))) {
+		if (isProtectedUrl(value, this.deps.gatewayOrigins) || protectedHost(target.hostname)) {
 			return { deny: "protected_origin" };
 		}
 		return { resources: [`origin:${target.origin}`] };
@@ -714,6 +704,11 @@ export interface CodeProjectDeps {
 	readonly knowledge: string;
 	readonly check: (path: string, write: boolean, bytes?: Uint8Array) => void;
 	readonly queue: <T>(path: string, action: () => Promise<T>) => Promise<T>;
+	/**
+	 * Todo 22 (D10): fills the copy by another rule than "the whole knowledge folder" (a collaboration peer request: agent-control.ts
+	 * peerScanCopy). The launch's baseline is then taken from that copy.
+	 */
+	readonly fill?: (into: string) => void;
 }
 type CodeFile = { readonly bytes: Buffer; readonly identity: ContentVersion };
 const CODE_LIMITS = { files: 4096, bytes: 64 * 1024 * 1024 } as const;
@@ -749,6 +744,11 @@ export class CodeProject {
 	constructor(private readonly deps: CodeProjectDeps) {}
 
 	copy(into: string): void {
+		if (this.deps.fill) {
+			this.deps.fill(into);
+			this.before = codeFiles(into, () => {});
+			return;
+		}
 		const files = codeFiles(this.deps.knowledge, path => this.deps.check(path, false));
 		using target = new AgentContentFiles(into);
 		for (const [path, file] of files) {

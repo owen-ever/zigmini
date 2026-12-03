@@ -1,0 +1,26 @@
+HEADFAIL T23-D1 an independent request that ran on the same agent before the owner's allow does not stop the held request: one continuation, no refusal :: Expected values to be strictly deep-equal:
+HEADFAIL T23-D1 the held request's continuation is admitted after the independent request settles, under a new binding of the same session :: undefined == true
+HEADFAIL T23-D1 an answer for an execution whose native session was replaced is refused, queues nothing and ends that request only :: Expected values to be strictly deep-equal:
+HEADFAIL T23-D1 an answer for an execution of an earlier agent lifecycle is refused, queues nothing and ends that request only :: Expected values to be strictly equal:
+HEADPASS T23-D3 with the executing agent's authority unchanged, the settled result is published once
+HEADFAIL T23-D3 a revoke-all and regrant during the run (new authority epoch) refuses the final publish: no result, the request ends interrupted and the requester is told :: Expected values to be strictly deep-equal:
+HEADFAIL T23-D3 a revoke-all that leaves the agent blocked at the settle refuses the final publish definitely instead of throwing out of the settle :: agent_access_blocked
+HEADFAIL T23-Q1 an owner input while the peer request waits on its own 294 card parks it: not ended, the card stays open, its requester is not told :: Expected values to be strictly deep-equal:
+HEADFAIL T23-Q1 the owner's allow after that input resumes the parked request once, after the owner's turn, under the new owner revision :: Expected values to be strictly deep-equal:
+HEADPASS T23-Q1 while the owner's turn is still open the continuation is not admitted (conversation_busy) and stays queued
+HEADFAIL T23-Q1 an allow before the owner's input keeps the request held: the owner's input does not end it and it resumes after that turn :: Expected values to be strictly equal:
+HEADFAIL T23-Q1 a deny of a parked request's card ends that request only and tells its requester once; a replayed answer changes nothing :: Expected values to be strictly deep-equal:
+HEADPASS T23-Q1 a revoke-all after the allow ends the parked request at the dispatcher (definite refusal), with nothing queued
+HEADFAIL T23-Q1 an epoch change after the continuation was queued is a definite refusal at admission, so the request ends and nothing waits at the head :: undefined
+HEADFAIL T23-Q1 the owner's Stop while the request is parked leaves it parked with its card open; the later allow queues its one continuation :: Expected values to be strictly deep-equal:
+HEADFAIL T23-Q2 an allowed stage whose export has not finished queues nothing yet :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 an owner turn's sealed stage is queued once for its source; a second dispatch returns the same continuation :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 the continuation is admitted once under its own binding, keeps the stage, sends the sealed file and is never queued again :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 the owner turn's continuation is consumed only with the native entry of its own input :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 an unrelated input that binds the source first invalidates the staged file and its continuation is skipped, never holding the queue :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 admission refuses a binding that does not name the stage and an owner input that arrived since :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 a denied stage continues its source with the denied outcome; the request goes on :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 an owner input before the allow invalidates the waiting stage: the allow is refused and nothing resumes :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 an execution's stage waits for its asking run to settle, then continues that request once as an owner_answer activation :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 the execution's continuation is admitted only under a binding that names its stage :: w.store.dispatchCollaborationStage is not a function. (In 'w.store.dispatchCollaborationStage(s.transferId, w.gate)', 'w.store.dispatchColla
+HEADFAIL T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation :: Expected values to be strictly equal:

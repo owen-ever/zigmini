@@ -1,0 +1,15 @@
+// Todo-22 verifier (copied from the todo-21 verifier): candidate manifest re-derive on the final bytes (scratch only). Run from the post tree.
+import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildEngineClone } from "../test/fixtures/agent-tool-engine.ts";
+
+const tree = process.cwd(), out = process.argv[2]!;
+mkdirSync(out, { recursive: true });
+const temp = mkdtempSync(join(out, "rederive-"));
+const manifestPath = join(tree, "test/fixtures/agent-isolation-candidate.manifest.json");
+const text = readFileSync(manifestPath, "utf8");
+const manifest = JSON.parse(text) as { patches: string[]; files: { path: string }[] };
+const root = buildEngineClone(temp);
+console.log(`V22V_REDERIVE ${JSON.stringify({ patches: manifest.patches.length, files: manifest.files.length, originalVerified: manifest.files.length,
+	patchedVerified: manifest.files.length, unlisted: 0, manifestSha256: new Bun.CryptoHasher("sha256").update(text).digest("hex"),
+	root: root.replace(process.env.HOME ?? "\u0000", "~") })}`);

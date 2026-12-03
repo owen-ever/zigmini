@@ -1,11 +1,13 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { GatewayHostGuard } from "../../src/gateway-hosts.ts";
+import { systemTailscaleAsync } from "../../src/cli/access.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants as osConstants, homedir, tmpdir } from "node:os";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError } from "./agent-collaboration.ts";
-import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
+import { CollaborationSnapshots, peerFileOperations, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import type { CollaborationTool } from "./agent-collaboration.ts";
-import { AgentContentError, AgentContentFiles, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
+import { AgentContentError, AgentContentFiles, lockFile, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
 import { MEDIA_MAX_BYTES, sniffImage } from "../../src/media.ts";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
@@ -15,17 +17,19 @@ import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
-import { createRestrictedExecutor, installRestrictedExecution, installCodeExecution, runRestrictedCode, type CodeRequest } from "./agent-execution.ts";
+import { createRestrictedExecutor, installChildFileOperations, installRestrictedExecution, installCodeExecution, runRestrictedCode, type CodeRequest } from "./agent-execution.ts";
 import { CodeProject, codeCallArgs, codeWrites, scopeCodeResult } from "./agent-tool-adapters.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import { authorizeTool, describeTool, exposureOf, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
 import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
-import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideExecutor, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
+import { makeWorkspace, resolveWorkspace, UNBOUND, WORKSPACE_ENTRY, workspaceParts, workspacePath, workspaceWriteDenial, type WorkspaceBinding } from "./agent-skill-workspace.ts";
+import { skillRequirement, type SkillRequirement } from "../../src/agent/skill-requirements.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
@@ -78,6 +82,9 @@ const DAILY_RULES = "Record each day's facts, results and decisions chronologica
 export const RESEARCH_RULES = "When you research on the web, write the results to notes/companies/<company>.md " +
 	"(other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
 export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/.";
+/** Todo 19 (F6): what a collaboration peer request reads from the knowledge folder (its outputs are the request's own, never public). */
+export const PEER_READABLE = ["source", "notes", "MEMORY.md"] as const;
+export const PEER_CODE_WRITE_REASON = "agent_code_peer_write_refused: A collaboration request edits files only in its own outputs, with the write tool.";
 /**
  * C1: daily-note and research write instructions (and the daily reminder) ask for writes. A managed agent (the Hub pushed a
  * policy) gets them only while write or edit is granted; a legacy agent keeps them.
@@ -132,6 +139,8 @@ export interface SkillBinding {
 	/** The digest of the engine's mcp.json sidecar next to the body, or null; bound so a changed server declaration is seen. */
 	readonly sidecar: string | null;
 	readonly resources: readonly SkillResource[]; readonly missing: readonly string[]; readonly refused: readonly string[];
+	/** Todo 19: the tools, children and SDK roots the bound texts name (src/agent/skill-requirements.ts); it grants nothing. */
+	readonly requirement: SkillRequirement;
 }
 export interface SkillManifest { readonly root: string; readonly bindings: ReadonlyMap<string, SkillBinding>; readonly unbound: ReadonlyMap<string, SkillState>; readonly digest: string }
 const sha256 = (bytes: Buffer | string): string => createHash("sha256").update(bytes).digest("hex");
@@ -148,7 +157,21 @@ export function skillReferences(text: string): { readonly target: string; readon
 	};
 	for (const match of text.matchAll(/\]\(\s*<?([^)\s>]+)>?/g)) add(match[1] ?? "", true);
 	for (const match of text.matchAll(/`([^`\s]+\/[^`\s]+)`/g)) add(match[1] ?? "", false);
+	// Todo 19: a script command names its file from the skill's own folder (`node "<skill-root>/scripts/x.mjs"`, "$SKILL_DIR/scripts/x.mjs").
+	for (const match of text.matchAll(/(?:<skill-root>|<skill-dir>|\$\{SKILL_DIR\}|\$SKILL_DIR)\/([^\s"'`)<>\]]+)/g)) add((match[1] ?? "").replace(/[.,;:]+$/, ""), false);
 	return found;
+}
+/** Todo 19: the relative modules a package script imports (static, dynamic or require); bare and absolute specifiers are not package files. */
+export function scriptImports(text: string): string[] {
+	return [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)].map((match) => match[1] ?? "");
+}
+const SCRIPT_FILE = /\.(?:mjs|cjs|js|mts|ts)$/;
+const MODULE_EXTENSIONS = [".ts", ".mts", ".js", ".mjs", ".cjs"] as const;
+/** Todo 19: the file a relative import names, resolved as Bun does: the exact file, the name with a module extension, the folder's index. */
+export function moduleFile(lexical: string): string {
+	const file = (path: string) => { try { return !lstatSync(path).isDirectory(); } catch { return false; } };
+	if (file(lexical)) return lexical;
+	return [...MODULE_EXTENSIONS.map((ext) => lexical + ext), ...MODULE_EXTENSIONS.map((ext) => join(lexical, `index${ext}`))].find(file) ?? lexical;
 }
 class SkillOverCap extends Error {}
 const directory = (path: string): boolean => { try { return lstatSync(path).isDirectory(); } catch { return false; } };
@@ -158,22 +181,29 @@ const directory = (path: string): boolean => { try { return lstatSync(path).isDi
  * a link out of it, into another registered skill or not a regular file is refused; one that does not exist is missing.
  */
 function bindSkill(registration: SkillRegistration, into: string, input: { readonly registrations: readonly SkillRegistration[]; readonly untrusted: readonly string[]; readonly limits: typeof SKILL_LIMITS }): SkillBinding | SkillState {
-	const packageRoot = realpathSync(registration.baseDir ?? dirname(registration.filePath));
+	// Todo 19: the package is the skill file's own folder (the engine's skill.baseDir). A registration's baseDir may name the root its skills
+	// were discovered under (a command's sourceInfo); the body must still be inside it.
+	const declaredRoot = realpathSync(registration.baseDir ?? dirname(registration.filePath));
 	const filePath = realpathSync(registration.filePath);
-	if (registration.scope === "project" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === packageRoot ||
-		!inside(packageRoot, filePath) || !statSync(filePath).isFile()) return "untrusted";
+	const packageRoot = dirname(filePath);
+	if (registration.scope === "project" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === declaredRoot ||
+		!inside(declaredRoot, filePath) || !statSync(filePath).isFile()) return "untrusted";
 	const body = readFileSync(filePath);
 	const others = input.registrations.filter((other) => other.name !== registration.name).flatMap((other) => {
-		try { return [{ file: realpathSync(other.filePath), root: realpathSync(other.baseDir ?? dirname(other.filePath)) }]; } catch { return []; }
+		try { const file = realpathSync(other.filePath); return [{ file, root: dirname(file) }]; } catch { return []; }
 	});
 	const resources: SkillResource[] = [], absent = new Set<string>(), refused = new Set<string>(), seen = new Set<string>([filePath]);
-	let files = 1, bytes = body.byteLength;
-	const queue: { readonly text: string; readonly dir: string }[] = [{ text: body.toString("utf8"), dir: packageRoot }];
+	const texts = [body.toString("utf8")];
+	let files = 1, bytes = body.byteLength, scripts = 0;
+	const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString("utf8"), dir: packageRoot }];
 	for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-		for (const { target, link } of skillReferences(next.text)) {
+		// Todo 19: a bound script brings its relative import graph, resolved from its own folder like a markdown link.
+		const references = next.script ? scriptImports(next.text).map((target) => ({ target, link: true })) : skillReferences(next.text);
+		for (const { target, link } of references) {
 			if (!link && !directory(join(packageRoot, target.split("/")[0] ?? ""))) continue;
 			if (isAbsolute(target) || target.startsWith("~")) { refused.add(target); continue; }
-			const lexical = resolve(link ? next.dir : packageRoot, target);
+			const named = resolve(link ? next.dir : packageRoot, target);
+			const lexical = next.script ? moduleFile(named) : named;
 			if (lexical === packageRoot || !inside(packageRoot, lexical)) { refused.add(target); continue; }
 			if (!lstatSafe(lexical)) { absent.add(relative(packageRoot, lexical).split(sep).join("/")); continue; }
 			let canonical: string;
@@ -193,13 +223,20 @@ function bindSkill(registration: SkillRegistration, into: string, input: { reado
 			mkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });
 			writeFileSync(snapshot, content, { flag: "wx", mode: 0o400 });
 			resources.push({ path, source: canonical, digest: sha256(content), snapshot });
-			if (canonical.endsWith(".md")) queue.push({ text: content.toString("utf8"), dir: dirname(canonical) });
+			if (canonical.endsWith(".md")) {
+				texts.push(content.toString("utf8"));
+				queue.push({ text: content.toString("utf8"), dir: dirname(canonical) });
+			} else if (SCRIPT_FILE.test(canonical)) {
+				scripts++;
+				queue.push({ text: content.toString("utf8"), dir: dirname(canonical), script: true });
+			}
 		}
 	}
 	let sidecar: string | null = null;
 	try { sidecar = sha256(readFileSync(join(packageRoot, "mcp.json"))); } catch (error) { if (!missing(error)) throw error; }
 	return { name: registration.name, origin: { source: registration.source ?? null, scope: registration.scope ?? null }, filePath, packageRoot,
-		digest: sha256(body), text: body.toString("utf8"), sidecar, resources, missing: [...absent].sort(), refused: [...refused].sort() };
+		digest: sha256(body), text: body.toString("utf8"), sidecar, resources, missing: [...absent].sort(), refused: [...refused].sort(),
+		requirement: skillRequirement(registration.name, texts, resources.length, scripts) };
 }
 function lstatSafe(path: string): boolean { try { lstatSync(path); return true; } catch { return false; } }
 /**
@@ -251,9 +288,27 @@ export function skillState(binding: SkillBinding, registration: SkillRegistratio
 export const SKILL_BINDING_EVENT = "zgw.skill_binding";
 /** The binding the engine receives for `sessionId`: each bound skill's canonical body, body digest and mcp.json digest (none: no skill). */
 export function skillBinding(manifest: SkillManifest | null, sessionId: string): { readonly sessionId: string; readonly manifest: string | null;
-	readonly skills: readonly { readonly name: string; readonly filePath: string; readonly digest: string; readonly sidecar: string | null }[] } {
-	return { sessionId, manifest: manifest?.digest ?? null, skills: [...manifest?.bindings.values() ?? []].map((binding) =>
-		({ name: binding.name, filePath: binding.filePath, digest: binding.digest, sidecar: binding.sidecar })) };
+	readonly skills: readonly { readonly name: string; readonly filePath: string; readonly digest: string; readonly sidecar: string | null }[];
+	readonly sdkRoots: readonly string[] } {
+	const bindings = [...manifest?.bindings.values() ?? []];
+	// Todo 19 (F4): a governed QuickJS cell gets only the approved SDK roots a bound skill of its session imports.
+	const sdkRoots = [...new Set(bindings.flatMap((binding) => binding.requirement.sdk.filter((sdk) => sdk.approved).map((sdk) => sdk.root)))].sort();
+	return { sessionId, manifest: manifest?.digest ?? null, skills: bindings.map((binding) =>
+		({ name: binding.name, filePath: binding.filePath, digest: binding.digest, sidecar: binding.sidecar })), sdkRoots };
+}
+/**
+ * Todo 19: the prompt block of the session's skill workspace. Paths are given from the knowledge folder (the session cwd); a shell
+ * starts in the workspace and runs a package script with the script runtime the launch provides.
+ */
+export function workspaceBlock(binding: WorkspaceBinding): string {
+	if (binding.state === "unbound") return "";
+	if (binding.state === "changed") return "<agent-skill-workspace>\nThe skill workspace of this session is closed: the applied skills changed since it was issued.\n</agent-skill-workspace>";
+	const path = workspacePath(binding.runId);
+	return ["<agent-skill-workspace>", `Skill workspace: ${path}`,
+		`Write skill artifacts only under ${path}/.omo/plans, .omo/drafts (markdown), .omo/evidence or .omo/ulw-research, named by that path (for example ${path}/.omo/plans/<slug>.md).`,
+		"Shell commands (tool.bash in an eval cell) start inside the workspace, so .omo/... is relative to it there. Run a skill's package script as " +
+		"\"$ZGW_SKILL_RUNTIME\" \"$ZGW_SKILL_PACKAGES/<skill>/<path in the package>\" <arguments>; package files are read-only copies.",
+		"</agent-skill-workspace>"].join("\n");
 }
 /** The prompt block of one bound skill: its applied bytes, digest, package folder and the files the read tool may open. */
 function skillBlock(binding: SkillBinding): string {
@@ -427,6 +482,29 @@ export function scanCopy(input: { readonly agents: string; readonly knowledge: s
 	}
 	return { skipped };
 }
+/**
+ * Todo 19 (F6) / todo 22 (D10): the copy a collaboration peer request reads, for its scan calls and its shell launches. A named path
+ * under PEER_READABLE is copied from the knowledge folder; a named path under outputs/ is copied from the request's own folder (`request`),
+ * never from the public outputs; naming the knowledge folder names both. Any other path is left out, so the native tool reports it missing.
+ * The copy always has an outputs/ folder; a request that has written nothing yet has an empty one.
+ */
+export function peerScanCopy(input: { readonly agents: string; readonly knowledge: string; readonly request: string; readonly into: string;
+	readonly paths: readonly string[]; readonly bytes: boolean }): { readonly skipped: number } {
+	const readable: string[] = [], outputs: string[] = [];
+	for (const path of input.paths) {
+		const [top, ...rest] = relative(input.knowledge, path).split(sep).filter(Boolean);
+		if (top === undefined) {
+			readable.push(...PEER_READABLE.map((part) => join(input.knowledge, part)));
+			outputs.push(join(input.request, "outputs"));
+		} else if (top === "outputs") outputs.push(join(input.request, "outputs", ...rest));
+		else if ((PEER_READABLE as readonly string[]).includes(top)) readable.push(path);
+	}
+	mkdirSync(join(input.into, "outputs"), { recursive: true, mode: 0o700 });
+	const { skipped } = scanCopy({ agents: input.agents, knowledge: input.knowledge, into: input.into, paths: readable, bytes: input.bytes, limits: SCAN_LIMITS });
+	// A request that has written nothing yet has no folder of its own.
+	if (!existsSync(join(input.request, "outputs"))) return { skipped };
+	return { skipped: skipped + scanCopy({ agents: input.agents, knowledge: input.request, into: input.into, paths: outputs, bytes: input.bytes, limits: SCAN_LIMITS }).skipped };
+}
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
 export function dailyReminder(date: string): string {
@@ -503,12 +581,13 @@ export function agentPath(path: string): string {
 	}
 	return realpathSync(path);
 }
-function owner(path: string): { sessionId: string; pid: number } | undefined {
-	try {
-		const data: unknown = JSON.parse(readFileSync(path, "utf8"));
-		if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0) return { sessionId: data.sessionId, pid: data.pid };
-		throw new Error("agent_lock_invalid");
-	} catch (error) { if (missing(error)) return undefined; throw error; }
+type LockRecord = { readonly sessionId: string; readonly pid: number; readonly incarnation?: string };
+function lockRecord(text: string): LockRecord | undefined {
+	if (text === "") return undefined;
+	const data: unknown = JSON.parse(text);
+	if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0 &&
+		(data.incarnation === undefined || typeof data.incarnation === "string")) return data as LockRecord;
+	throw new Error("agent_lock_invalid");
 }
 function live(pid: number): boolean {
 	try { process.kill(pid, 0); return true; } catch (error) {
@@ -516,22 +595,53 @@ function live(pid: number): boolean {
 		throw error;
 	}
 }
-/** All lock changes share one exclusive claim directory; a conflicting claimant never removes a newer lock. */
-function claimLock(root: string, sessionId: string, release = false): boolean {
-	const claim = join(root, ".lock.claim");
-	try { mkdirSync(claim); } catch (error) {
-		if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
-		throw error;
+function readLock(fd: number): string {
+	const bytes = Buffer.alloc(Number(fstatSync(fd).size));
+	return bytes.subarray(0, readSync(fd, bytes, 0, bytes.length, 0)).toString("utf8");
+}
+/**
+ * PV-24: one session incarnation's write lock on its knowledge folder. The kernel lock on the open `.lock` (lockFile) is the only
+ * proof of a live holder: it ends when that descriptor closes, by release or by the end of the bridge process, never by time or a
+ * PID. The file is the holder's receipt ({sessionId, pid, incarnation}); a held lock whose file no longer names this incarnation is
+ * dropped and claimed again under the same rules. A record an older bridge wrote (no incarnation, no kernel lock) is kept while its
+ * PID lives and is taken over only when no process has that PID.
+ */
+export class KnowledgeLock {
+	private fd: number | undefined;
+	private readonly incarnation = randomUUID();
+	private readonly path: string;
+	constructor(root: string, private readonly sessionId: string) { this.path = join(root, ".lock"); }
+	private current(fd: number): boolean {
+		try {
+			const held = fstatSync(fd), named = lstatSync(this.path);
+			return held.dev === named.dev && held.ino === named.ino && lockRecord(readLock(fd))?.incarnation === this.incarnation;
+		} catch (error) { if (missing(error) || (error instanceof Error && error.message === "agent_lock_invalid")) return false; throw error; }
 	}
-	try {
-		const path = join(root, ".lock");
-		const held = owner(path);
-		const ours = held?.sessionId === sessionId && held.pid === process.pid;
-		if (release) { if (ours) unlinkSync(path); return ours; }
-		if (held && !ours && live(held.pid)) return false;
-		if (!ours) writeFileSync(path, JSON.stringify({ sessionId, pid: process.pid }), { mode: 0o600 });
+	private drop(): void {
+		if (this.fd !== undefined) closeSync(this.fd);
+		this.fd = undefined;
+	}
+	claim(): boolean {
+		if (this.fd !== undefined && this.current(this.fd)) return true;
+		this.drop();
+		const fd = lockFile(this.path);
+		if (fd === null) return false;
+		try {
+			const prior = lockRecord(readLock(fd));
+			if (prior && prior.incarnation === undefined && live(prior.pid)) { closeSync(fd); return false; }
+			const receipt = Buffer.from(JSON.stringify({ sessionId: this.sessionId, pid: process.pid, incarnation: this.incarnation }));
+			ftruncateSync(fd, 0);
+			writeSync(fd, receipt, 0, receipt.length, 0);
+			fsyncSync(fd);
+		} catch (error) { closeSync(fd); throw error; }
+		this.fd = fd;
 		return true;
-	} finally { rmdirSync(claim); }
+	}
+	/** Removes the file only while this incarnation still holds it, then ends the kernel lock. */
+	release(): void {
+		if (this.fd !== undefined && this.current(this.fd)) unlinkSync(this.path);
+		this.drop();
+	}
 }
 
 // allow: SIZE_OK - existing single-session lifecycle closure; this bounded integration retains its shared lock, memory and input state.
@@ -583,6 +693,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		},
 	});
 	let root = "", agents = "", sessionId = "", ready = false, agentName = "";
+	// PV-24: this incarnation's knowledge lock; made at session_start, released at session_shutdown.
+	let knowledgeLock: KnowledgeLock | undefined;
+	const claimLock = (): boolean => knowledgeLock !== undefined && knowledgeLock.claim();
 	// Agent isolation todo 18: this session's browser tabs and queued browser scripts as one source of the engine's owned-execution Stop.
 	let ownedStop: (() => void) | undefined;
 	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
@@ -610,32 +723,23 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let aside: AsideAdapter | null = null;
 	let asideRegistry = new AsideTargetRegistry();
 	const asideScope = new AsyncLocalStorage<readonly string[]>();
+	// Agent isolation todo 20 (V20-1, verifier V2-1): every origin of this gateway an agent's browser could reach comes from the gateway
+	// Host guard's own names (same class, sources and 30 s refresh as main.ts): each local name on each port the gateway serves, each proxy
+	// name (Tailscale Serve, access.json's host) on every port. The Tailscale name is read before an Aside call when older than a minute.
+	const asideHosts = new GatewayHostGuard({ listenerHosts: [new URL(gatewayBase()).hostname], home: runtimeHome() });
+	const asideGatewayOrigins = (): string[] => [new URL(gatewayBase()).origin, ...asideHosts.agentTargets(runtimePaths().ports)];
 	const asideAdapter = () => aside ??= new AsideAdapter({
-		registry: asideRegistry, host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		registry: asideRegistry, host: "local", get gatewayOrigins() { return asideGatewayOrigins(); },
 		confirmedAccount: () => asideAccount(asideBin()),
 		// The call's scope is the policy read for this exact call: holding the tool allows every class (permission per tool).
 		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
 	});
 	pi.registerTool({
 		name: ASIDE_TOOL, label: "Aside browser", description: ASIDE_DESCRIPTION, parameters: ASIDE_PARAMETERS,
-		async execute(toolCallId, params) {
-			// The engine authority already allowed the tool by name; the live policy must also name the tool for this agent.
-			const policy = await gateway("policy", toolCallId, null);
-			const granted = asideGrantedOperations(policy);
-			const decision = asideCallDecision(policy, params.operation);
-			const ctx = { agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 };
-			let result: unknown;
-			if (decision === "refuse") {
-				result = { ok: false, refused: "permission_denied" };
-			} else if (decision === "hold") {
-				result = await holdOperation(toolCallId, params);
-			} else {
-				// The tool permission is the approval: every operation, click and fill included, runs without another card.
-				const adapter = asideAdapter();
-				result = await asideScope.run(granted, () => adapter.invoke(ctx, params));
-			}
-			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
-		},
+		// Agent isolation todo 20: the executor passes the engine's abort signal of each call to the adapter (agent-aside-tool.ts).
+		execute: asideExecutor({ policy: (toolCallId) => gateway("policy", toolCallId, null), context: () => ({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }),
+			adapter: asideAdapter, scope: asideScope, hold: (toolCallId, params) => holdOperation(toolCallId, params),
+			ready: () => asideHosts.freshTailscale(systemTailscaleAsync) }),
 	});
 	// Operations of this session already sent to the gateway as a grant card, by engine operation id.
 	const heldRequested = new Set<string>();
@@ -781,7 +885,18 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	});
 	// T05: the skill manifest of the current definition application (null until bound); session_start and session_shutdown drop it.
 	let skillManifest: SkillManifest | null = null;
+	// Todo 19: this application's skill workspace and the session entries its binding is restored from.
+	let workspace: WorkspaceBinding = UNBOUND, workspaceIssued = false;
+	let sessionEntries: () => readonly Entry[] = () => [];
 	let fingerprint: string | null = null, lastPrompt: string | null = null;
+	// PV-12: the model and thinking level the application started with; the fingerprint also covers the prompt and the bound manifest.
+	let fingerprintBase: { readonly model: unknown; readonly thinking: unknown } = { model: undefined, thinking: undefined };
+	/** PV-12: the fingerprint of the composed role prompt and the bound manifest, recomputed after every binding (F3: a first-turn rebind). */
+	const refreshFingerprint = () => {
+		fingerprint = sha256(JSON.stringify({ prompt: promptParts, skills: skillManifest?.digest ?? null, model: fingerprintBase.model,
+			thinking: fingerprintBase.thinking, appliedSha }));
+		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint });
+	};
 	const managedAuthority = pi.sessionContext.zgw_tool_authority === "managed" || typeof pi.sessionContext.zgw_tool_binding === "string";
 	let memoryIndex = -1;
 	let memoryCall: string | undefined;
@@ -800,11 +915,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.rpc.handle("zgw.agent_skills", () => {
 		if (!ready) return { ready: false, appliedSha, manifest: null, fingerprint: null, prompt: lastPrompt, skills: [] };
 		bindFrom(commandSkills());
-		return { ready: true, appliedSha, manifest: skillManifest?.digest ?? null, fingerprint, prompt: lastPrompt, skills: skills.map((name) => {
-			const binding = skillManifest?.bindings.get(name);
-			return { name, state: skillStatus(name), digest: binding?.digest ?? null, origin: binding?.origin ?? null, resources: binding?.resources.length ?? 0,
-				missing: binding?.missing ?? [], refused: binding?.refused ?? [] };
-		}) };
+		return { ready: true, appliedSha, manifest: skillManifest?.digest ?? null, fingerprint, prompt: lastPrompt,
+			workspace: workspace.state === "unbound" ? { state: "unbound" } : { state: workspace.state, runId: workspace.runId, path: workspacePath(workspace.runId) },
+			skills: skills.map((name) => {
+				const binding = skillManifest?.bindings.get(name);
+				return { name, state: skillStatus(name), digest: binding?.digest ?? null, origin: binding?.origin ?? null, resources: binding?.resources.length ?? 0,
+					missing: binding?.missing ?? [], refused: binding?.refused ?? [], requires: binding?.requirement ?? null };
+			}) };
 	});
 	// The runtime passes the request data; the declared zero-argument shape predates data handlers (292 widens it).
 	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.agent_tool_tools", (data) => {
@@ -851,18 +968,50 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	};
 	/**
 	 * Binds the allowed skills once per definition application, from the first registry that names locations (session_start's command
-	 * list, else the first turn's skills). Later registry changes never rebind; they are reported by skillStatus.
+	 * list, else the first turn's skills). Later registry changes never rebind; they are reported by skillStatus. Todo 19: the bundled
+	 * skills register after session_start (the plugin's resources_discover), so the first turn's list (final) rebinds once when an allowed
+	 * skill that was unavailable has registered since; the workspace is issued from a binding that names every allowed skill, or the final one.
 	 */
-	const bindFrom = (registrations: readonly SkillRegistration[] | null) => {
-		if (skillManifest !== null || registrations === null) return;
+	const bindFrom = (registrations: readonly SkillRegistration[] | null, final = false) => {
+		if (registrations === null) return;
+		if (skillManifest !== null) {
+			const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === "unavailable" && registrations.some((entry) => entry.name === name));
+			if (!late) {
+				if (final && !workspaceIssued) issueWorkspace();
+				return;
+			}
+			dropSkills();
+		}
 		const into = skills.length > 0 ? realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-skills-"))) : "";
 		skillManifest = bindSkills({ allowed: skills, registrations, untrusted: [agents], into, limits: SKILL_LIMITS });
 		pi.events.emit(SKILL_BINDING_EVENT, skillBinding(skillManifest, sessionId));
+		if (final || skills.every((name) => registrations.some((entry) => entry.name === name))) issueWorkspace();
 		for (const [name, state] of skillManifest.unbound) warn(`skill_${state}:${name}`);
 		for (const binding of skillManifest.bindings.values()) {
 			if (binding.missing.length > 0) warn(`skill_missing_resource:${binding.name}`);
 			if (binding.refused.length > 0) warn(`skill_resource_refused:${binding.name}`);
 		}
+	};
+	/**
+	 * Todo 19: the workspace binding of this application, issued when its manifest binds a skill (bindFrom). A resume with the same
+	 * manifest keeps the recorded run; a changed manifest closes it; a planted link on the way refuses it. Never a public fallback.
+	 */
+	const issueWorkspace = () => {
+		workspaceIssued = true;
+		workspace = UNBOUND;
+		if (skillManifest === null || skillManifest.bindings.size === 0) return;
+		const { binding, fresh } = resolveWorkspace(sessionEntries(), skillManifest.digest);
+		if (binding.state === "changed") {
+			workspace = binding;
+			warn("skill_workspace_changed");
+			return;
+		}
+		try { makeWorkspace(agents, [id, "knowledge"], binding.runId); } catch {
+			warn("skill_workspace_unsafe");
+			return;
+		}
+		workspace = binding;
+		if (fresh) pi.appendEntry(WORKSPACE_ENTRY, { runId: binding.runId, manifest: binding.manifest });
 	};
 	const skillStatus = (name: string): SkillState => {
 		const registrations = commandSkills();
@@ -888,7 +1037,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (inside(join(root, "source"), path)) return "agent_source_read_only";
 		if (path === root || inside(join(root, ".lock"), path) || inside(join(root, ".lock.claim"), path)) return "agent_lock_protected";
 		if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;
-		if (!claimLock(root, sessionId)) return "agent_knowledge_locked";
+		const outsideWorkspace = workspaceWriteDenial(relative(root, path).split(sep), workspace);
+		if (outsideWorkspace) return outsideWorkspace;
+		if (!claimLock()) return "agent_knowledge_locked";
 		return undefined;
 	};
 	// D09: the descriptor copies of the scan calls in flight, by tool call id, with the input each call was given.
@@ -911,9 +1062,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const selector = grep ? /^(.*):L\d+-L?\d+$/.exec(path) : null;
 			if (selector?.[1] && inside(root, selector[1])) named.push(selector[1]);
 		}
+		// Todo 22 (D10): a peer request scans what its read tool and shell read: source, notes, MEMORY.md and its own outputs, never the public ones.
+		const peer = fileBoundary?.peerOutputs();
 		const copy = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-scan-"))), into = join(copy, "knowledge");
 		try {
-			const { skipped } = scanCopy({ agents, knowledge: root, into, paths: named, bytes: grep, limits: SCAN_LIMITS });
+			const { skipped } = peer ? peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: named, bytes: grep })
+				: scanCopy({ agents, knowledge: root, into, paths: named, bytes: grep, limits: SCAN_LIMITS });
 			const mapped = lexical.map((path) => join(into, relative(root, path)));
 			scans.set(event.toolCallId, { copy, into, input: event.input, given, had, skipped });
 			event.input.path = Array.isArray(given) ? mapped : mapped[0];
@@ -944,6 +1098,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const granted = (name: string) => grantedTools.open === exposeOpen() && grantedTools.pushed.includes(name);
 	let retireExecution: (() => void) | undefined;
 	let retireCodeExecution: (() => void) | undefined;
+	let retireChildFiles: (() => void) | undefined;
 	const runCode = async (request: CodeRequest) => {
 		const open = exposeOpen(), owner = sessionId;
 		const sdk = await sdkForSession();
@@ -952,11 +1107,16 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (!ready || owner !== sessionId || open !== exposeOpen()) throw new Error("agent_code_binding_changed");
 			collaboration?.assertGeneralTool();
 			request.authorize(path);
+			// Todo 19 (F6): the code tools edit knowledge files in place; a peer request edits nothing outside its private outputs.
+			if (write && collaboration?.isPeer()) throw new Error(PEER_CODE_WRITE_REASON);
 			const reason = pathDenial(path, write);
 			if (reason) throw new Error(reason);
 			if (write && path === join(root, "MEMORY.md") && bytes !== undefined && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);
 		};
-		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue });
+		// Todo 22 (D10): a peer request's code tools read what its read tool, shell and scan tools read, never the public outputs.
+		const peer = fileBoundary?.peerOutputs();
+		const project = new CodeProject({ knowledge: root, check, queue: sdk.withFileMutationQueue,
+			...(peer ? { fill: (into: string) => { peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: [root], bytes: true }); } } : {}) });
 		return runRestrictedCode({
 			request, parent: realpathSync(tmpdir()),
 			prepare: copy => {
@@ -976,9 +1136,31 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	};
 	const restrictedExecutor = () => createRestrictedExecutor({
 		parent: realpathSync(tmpdir()),
+		// Todo 19: a launch of a session with a bound workspace starts in its copy and gets the usable skill packages (bound bytes only).
+		workspace: () => {
+			if (!ready || workspace.state !== "bound") return null;
+			const packages = [...skillManifest?.bindings.values() ?? []].filter((binding) => {
+				const state = skillStatus(binding.name), usable = state === "ready" || state === "missing_resource";
+				if (!usable) warn(`skill_${state}:${binding.name}`);
+				return usable;
+			}).map((binding) => ({ name: binding.name, files: binding.resources.map((resource) => ({ path: resource.path, snapshot: resource.snapshot, digest: resource.digest })) }));
+			return { cwd: workspaceParts(workspace.runId), packages };
+		},
 		copyIn: (into) => {
 			if (!ready) throw new Error("agent_not_ready");
-			if (granted("read")) scanCopy({ agents, knowledge: root, into, paths: [root], bytes: true, limits: SCAN_LIMITS });
+			// Todo 19 (F6): a launch of a peer request sees the knowledge it may read and that request's outputs, and its release publishes there.
+			const peer = fileBoundary?.peerOutputs();
+			if (!peer) {
+				if (granted("read")) scanCopy({ agents, knowledge: root, into, paths: [root], bytes: true, limits: SCAN_LIMITS });
+				return;
+			}
+			if (granted("read")) peerScanCopy({ agents, knowledge: root, request: peer.root, into, paths: [root], bytes: true });
+			else mkdirSync(join(into, "outputs"), { mode: 0o700 });
+			return (parts, bytes) => {
+				if (!granted("write")) throw new Error("agent_exec_write_not_granted");
+				peer.write(parts, bytes);
+				return parts.join("/");
+			};
 		},
 		publish: (parts, bytes) => {
 			if (!granted("write")) throw new Error("agent_exec_write_not_granted");
@@ -1015,6 +1197,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.setActiveTools([]);
 		// T05: each application binds its own manifest; nothing of an earlier application's skills survives a restart or a failed reload.
 		dropSkills();
+		workspace = UNBOUND;
+		workspaceIssued = false;
+		sessionEntries = () => ctx.sessionManager.getEntries?.() ?? [];
 		fingerprint = null;
 		lastPrompt = null;
 		// Until this application binds its manifest the engine holds an empty one: no skill expands and no skill MCP server registers.
@@ -1039,6 +1224,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (root !== expected) throw new Error("agent_knowledge_symlink");
 		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
 		sessionId = ctx.sessionManager.getSessionId();
+		knowledgeLock?.release();
+		knowledgeLock = new KnowledgeLock(root, sessionId);
 		ownedStop?.();
 		ownedStop = registerOwnedExecution(sessionId, "browser", async () => aside ? await aside.cleanup(id, "user_stop") : { stopped: [], failed: [] });
 		maxBytes = memory.maxBytes;
@@ -1068,7 +1255,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		else if (memoryFile !== undefined) sections.push(`<agent-memory>\n${memoryFile.toString("utf8")}\n</agent-memory>`);
 		memoryIndex = sections.length > memoryStart ? memoryStart : -1;
 		promptParts = sections;
-		if (!claimLock(root, sessionId)) warn("knowledge_locked");
+		if (!claimLock()) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
 		else {
 			try { mkdirSync(join(root, "outputs"), { recursive: true }); } catch { warn("outputs_unavailable"); }
@@ -1079,11 +1266,16 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		retireExecution = installRestrictedExecution(ctx.sessionManager, restrictedExecutor());
 		retireCodeExecution?.();
 		retireCodeExecution = installCodeExecution(ctx.sessionManager, runCode);
+		retireChildFiles?.();
+		retireChildFiles = installChildFileOperations(ctx.sessionManager, () => {
+			const peer = fileBoundary?.peerOutputs();
+			return peer && peerFileOperations(peer, root);
+		});
 		if (collaboration) {
 			const sdk = await sdkForSession();
 			fileBoundary = new CollaborationSnapshots({ root: realpathSync(join(runtimeHome(), "agents")), control: collaboration,
-				queue: sdk.withFileMutationQueue, assertKnowledgeLock() {
-					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock(root, sessionId)) throw new CollaborationExtensionError("agent_knowledge_locked");
+				queue: sdk.withFileMutationQueue, workspaceDenial: (parts) => workspaceWriteDenial(parts, workspace), assertKnowledgeLock() {
+					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock()) throw new CollaborationExtensionError("agent_knowledge_locked");
 				} });
 			const files = knowledgeFiles(sdk, { agents, knowledge: root, beforeWrite: (path, bytes) => {
 				const reason = pathDenial(path, true);
@@ -1096,9 +1288,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			} });
 		}
 		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
-		// PV-12: the fingerprint of the composed role prompt and the bound skill manifest this application runs with.
-		fingerprint = sha256(JSON.stringify({ prompt: promptParts, skills: skillManifest?.digest ?? null, model: ctx.model, thinking: ctx.thinkingLevel, appliedSha }));
-		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint });
+		fingerprintBase = { model: ctx.model, thinking: ctx.thinkingLevel };
+		refreshFingerprint();
 		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", async () => {
@@ -1110,11 +1301,15 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		retireCodeExecution = undefined;
 		retireExecution?.();
 		retireExecution = undefined;
+		retireChildFiles?.();
+		retireChildFiles = undefined;
 		endScans();
 		collaboration?.revoke();
-		if (root && sessionId) claimLock(root, sessionId, true);
+		knowledgeLock?.release();
+		knowledgeLock = undefined;
 		ready = false;
 		dropSkills();
+		workspace = UNBOUND;
 		// PV-22: the session ends only after its owned tabs were closed and the browser CLI process ended.
 		const ending = aside;
 		aside = null;
@@ -1134,10 +1329,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		// are read through their snapshot copies; the knowledge file boundary is not widened.
 		bindFrom((event.systemPromptOptions.skills ?? []).map((skill) => ({ name: skill.name, filePath: skill.filePath,
 			...(skill.baseDir !== undefined ? { baseDir: skill.baseDir } : {}), ...(skill.sourceInfo?.source !== undefined ? { source: skill.sourceInfo.source } : {}),
-			...(skill.sourceInfo?.scope !== undefined ? { scope: skill.sourceInfo.scope } : {}) })));
+			...(skill.sourceInfo?.scope !== undefined ? { scope: skill.sourceInfo.scope } : {}) })), true);
+		refreshFingerprint();
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
-		const selected = [...skillManifest?.bindings.values() ?? []].map(skillBlock).join("\n\n");
+		const selected = [...[...skillManifest?.bindings.values() ?? []].map(skillBlock), workspaceBlock(workspace)].filter(Boolean).join("\n\n");
 		// PV-13: the knowledge listing and MEMORY are shown only under the read authority (knowledgeDisclosureAllowed).
 		const disclose = knowledgeDisclosureAllowed(grantedState(), managedAuthority);
 		let files = "";

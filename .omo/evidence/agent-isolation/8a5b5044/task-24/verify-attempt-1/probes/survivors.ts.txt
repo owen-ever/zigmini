@@ -1,0 +1,6 @@
+const text = await Bun.file(Bun.argv[2]!).text();
+for (const line of text.split("\n")) {
+	const at = line.indexOf("_MUTATION_JSON {");
+	if (at < 0) continue;
+	try { const j = JSON.parse(line.slice(line.indexOf("{", at))); console.log(`seed=${j.seed} killed=${j.killed} survived=${j.survived}`); for (const r of j.results ?? []) if (r.verdict !== "killed") console.log(" ", r.verdict, r.file, r.line, r.operator, "|", r.before.trim().slice(0, 130), "=>", r.after.trim().slice(0, 130)); } catch {}
+}

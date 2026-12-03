@@ -11,8 +11,8 @@ export const MANAGED_CONTEXT = { zgw_role: "agent", zgw_agent: "fixture", zgw_to
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'return part === ""', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!ready || !activeTools().includes', lines: 1 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!claimLock(root, sessionId)) return', lines: 1 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (held && !ours && live(held.pid))', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!claimLock()) return', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (this.fd !== undefined && this.current(this.fd)) unlinkSync(this.path);', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (bytes > maxBytes)', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (inside(join(root, "source")', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "function listArea(" },

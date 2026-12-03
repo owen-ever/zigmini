@@ -1,0 +1,98 @@
+// Todo-22 verifier attempt 1 probe (scratch copy only): bypass attempts against peerScanCopy that the executor's guards do not cover.
+import { expect, test } from "bun:test";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { peerScanCopy } from "../../host/omo-bridge/agent-control.ts";
+
+function world() {
+	const agents = realpathSync(mkdtempSync(join(tmpdir(), "v22-d10-"))), made = [agents];
+	const knowledge = join(agents, "b", "knowledge"), request = join(agents, ".collaboration", "work", "b", "1", "v22-request");
+	for (const [path, text] of [["source/s.md", "V22_SOURCE"], ["notes/n.md", "V22_NOTE"], ["MEMORY.md", "V22_MEMORY"], ["outputs/public.md", "V22_PUBLIC"]] as const) {
+		mkdirSync(dirname(join(knowledge, path)), { recursive: true });
+		writeFileSync(join(knowledge, path), text);
+	}
+	mkdirSync(join(request, "outputs"), { recursive: true });
+	writeFileSync(join(request, "outputs", "own.md"), "V22_OWN");
+	const copy = (paths: readonly string[]) => {
+		const parent = realpathSync(mkdtempSync(join(tmpdir(), "v22-d10-copy-"))), into = join(parent, "knowledge");
+		made.push(parent);
+		let result: unknown;
+		try { result = peerScanCopy({ agents, knowledge, request, into, paths: paths.map((p) => join(knowledge, p)), bytes: true }); }
+		catch (error) { result = `THROW ${(error as Error).message}`; }
+		const files = existsSync(into) ? Object.fromEntries(readdirSync(into, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+			.map((e) => { const p = join(e.parentPath, e.name); return [p.slice(into.length + 1), readFileSync(p, "utf8")]; })) : {};
+		return { result, files, into };
+	};
+	return { agents, knowledge, request, copy, close: () => { for (const d of made) rmSync(d, { recursive: true, force: true }); } };
+}
+const rows: unknown[] = [];
+const leak = (files: Record<string, string>) => Object.values(files).some((v) => v.includes("V22_PUBLIC"));
+
+test("V22-D10-1 symlinks in the request folder (file and dir to the public outputs) are not followed", () => {
+	const w = world();
+	try {
+		symlinkSync(join(w.knowledge, "outputs", "public.md"), join(w.request, "outputs", "link.md"));
+		symlinkSync(join(w.knowledge, "outputs"), join(w.request, "outputs", "dirlink"));
+		for (const paths of [["."], ["outputs"], ["outputs/link.md"], ["outputs/dirlink"], ["outputs/dirlink/public.md"]]) {
+			const r = w.copy(paths);
+			rows.push({ case: "symlink", paths, result: r.result, files: r.files });
+			expect(leak(r.files)).toBe(false);
+		}
+	} finally { w.close(); }
+});
+test("V22-D10-2 a hardlink in the request folder to a public output is not copied", () => {
+	const w = world();
+	try {
+		linkSync(join(w.knowledge, "outputs", "public.md"), join(w.request, "outputs", "hard.md"));
+		for (const paths of [["."], ["outputs"], ["outputs/hard.md"]]) {
+			const r = w.copy(paths);
+			rows.push({ case: "hardlink", paths, result: r.result, files: r.files });
+			expect(leak(r.files)).toBe(false);
+		}
+	} finally { w.close(); }
+});
+test("V22-D10-3 case and spelling variants of outputs (case-insensitive volume) never copy or resolve to the public outputs", () => {
+	const w = world();
+	try {
+		for (const paths of [["OUTPUTS/public.md"], ["Outputs"], ["outputs/"], ["./outputs/../outputs/public.md"], ["notes/../outputs"], ["outputs/public.md:L1-L2"], ["Notes/../OUTPUTS"]]) {
+			const r = w.copy(paths);
+			// What the native tool would open: the mapped path inside the copy (the case-insensitive lookup included).
+			const mapped = join(r.into, paths[0]!.replace(/\/$/, ""));
+			const mappedText = existsSync(mapped) && !mapped.endsWith("Outputs") && !mapped.endsWith("outputs") && !mapped.endsWith("OUTPUTS") ? readFileSync(mapped, "utf8") : null;
+			rows.push({ case: "spelling", paths, result: r.result, files: r.files, mappedExists: existsSync(mapped), mappedText });
+			expect(leak(r.files)).toBe(false);
+			expect(mappedText ?? "").not.toContain("V22_PUBLIC");
+		}
+	} finally { w.close(); }
+});
+test("V22-D10-4 a PEER_READABLE entry that is a link to the public outputs refuses the copy", () => {
+	const w = world();
+	try {
+		rmSync(join(w.knowledge, "notes"), { recursive: true });
+		symlinkSync(join(w.knowledge, "outputs"), join(w.knowledge, "notes"));
+		for (const paths of [["."], ["notes"], ["notes/public.md"]]) {
+			const r = w.copy(paths);
+			rows.push({ case: "readable-link", paths, result: r.result, files: r.files });
+			expect(leak(r.files)).toBe(false);
+		}
+		// A hardlinked MEMORY.md to the public output.
+		rmSync(join(w.knowledge, "MEMORY.md"));
+		linkSync(join(w.knowledge, "outputs", "public.md"), join(w.knowledge, "MEMORY.md"));
+		for (const paths of [["."], ["MEMORY.md"]]) {
+			const r = w.copy(paths);
+			rows.push({ case: "memory-hardlink", paths, result: r.result, files: r.files });
+			expect(leak(r.files)).toBe(false);
+		}
+	} finally { w.close(); }
+});
+test("V22-D10-5 paths outside the knowledge folder are left out", () => {
+	const w = world();
+	try {
+		for (const paths of [["../knowledge/outputs/public.md"], ["../../b/knowledge/outputs"]]) {
+			const r = w.copy(paths);
+			rows.push({ case: "outside", paths, result: r.result, files: r.files });
+			expect(leak(r.files)).toBe(false);
+		}
+	} finally { w.close(); console.log("V22_D10_COPY_ROWS " + JSON.stringify(rows)); }
+});

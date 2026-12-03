@@ -1,0 +1,41 @@
+import json,sys,re,hashlib,subprocess,os,tempfile
+S,R,WT=sys.argv[1:4]
+A2=json.load(open(f'{WT}/.omo/evidence/agent-isolation/8a5b5044/task-20/attempt-2/doneclaim.json'))['sourceSha256']
+texts=[]
+def walk(o):
+    if isinstance(o,str): texts.append(o)
+    elif isinstance(o,dict): [walk(v) for v in o.values()]
+    elif isinstance(o,list): [walk(v) for v in o]
+for line in open(S):
+    if 'diff --git a/' in line or '--- /Users' in line or 'export function hostName(header' in line:
+        try: walk(json.loads(line))
+        except Exception: pass
+sha=lambda b: hashlib.sha256(b).hexdigest()
+base=lambda f: subprocess.run(['git','-C',WT,'show',f'3d7344f8:{f}'],capture_output=True).stdout
+def apply(orig,patch):
+    d=tempfile.mkdtemp(dir=R); p=os.path.join(d,'f'); open(p,'wb').write(orig); open(p+'.diff','w').write(patch)
+    r=subprocess.run(['patch','-s','-o',p+'.out',p,p+'.diff'],capture_output=True)
+    out=open(p+'.out','rb').read() if r.returncode==0 and os.path.exists(p+'.out') else None
+    subprocess.run(['rm','-r',d]); return out
+found={}
+# a1 agent-aside (base for the a1->a2 diff)
+a1p=open(f'{R}/a1.diff').read()
+a1_aside=apply(base('host/omo-bridge/agent-aside.ts'),re.search(r'(diff --git a/host/omo-bridge/agent-aside.ts.*?)(?=^diff --git|\Z)',a1p,re.S|re.M).group(1))
+for t in texts:
+    for chunk in re.split(r'(?=^diff --git a/)',t,flags=re.M):
+        m=re.match(r'diff --git a/(\S+)',chunk)
+        if m and m.group(1) in A2 and m.group(1) not in found:
+            out=apply(base(m.group(1)),chunk if chunk.endswith('\n') else chunk+'\n')
+            if out and sha(out)==A2[m.group(1)]: found[m.group(1)]=out
+    if '--- ' in t and 'a1/host/omo-bridge/agent-aside.ts' in t and 'host/omo-bridge/agent-aside.ts' not in found and a1_aside:
+        d=t[t.index('--- '):]
+        out=apply(a1_aside,d if d.endswith('\n') else d+'\n')
+        if out and sha(out)==A2['host/omo-bridge/agent-aside.ts']: found['host/omo-bridge/agent-aside.ts']=out
+    if 'export function hostName(header' in t and 'src/gateway-hosts.ts' not in found and re.match(r'\s+1\t',t):
+        lines=[re.sub(r'^\s*\d+\t','',l,count=1) for l in t.split('\n') if re.match(r'^\s*\d+\t',l)]
+        out=('\n'.join(lines)+'\n').encode()
+        if sha(out)==A2['src/gateway-hosts.ts']: found['src/gateway-hosts.ts']=out
+want=['host/omo-bridge/agent-aside-tool.ts','host/omo-bridge/agent-aside.ts','host/omo-bridge/agent-control.ts','src/agent/aside-targets.ts','src/cli/access.ts','src/gateway-hosts.ts']
+for f in want:
+    if f in found: open(f'{R}/a2/{f}','wb').write(found[f]); print('OK  ',f,sha(found[f])[:12])
+    else: print('MISS',f)

@@ -177,12 +177,12 @@ async function codeSession(temp: string, grants: (live: Live) => readonly Grant[
 			event.type === "extension_event" && event.name === "t10.tool_activated" && (event.data as { toolNames: string[] }).toolNames.includes(name), 60_000);
 		let calls = 0;
 		/** One real model turn: the scripted model calls `name` with `args`; the turn's tool result as the engine reported it. */
-		const turn = async (name: string, args: Record<string, unknown>, echoesPath = false): Promise<string> => {
+		const turn = async (name: string, args: Record<string, unknown>, echoesPath = false, clientInputId?: string): Promise<string> => {
 			const id = `t10_call_${++calls}`;
 			const from = harness.events.length;
 			const settled = harness.waitForEvent(`t10 turn ${id}`, event => harness.events.indexOf(event) >= from && event.sessionId === opened.sessionId &&
 				event.type === "agent_settled", 90_000);
-			await command("prompt", { message: `T10_CALL ${JSON.stringify({ id, name, args })}` });
+			await command("prompt", { message: `T10_CALL ${JSON.stringify({ id, name, args })}`, ...(clientInputId ? { clientInputId } : {}) });
 			await settled;
 			const end = harness.events.slice(from).find(event => event.type === "tool_execution_end" && event.toolCallId === id);
 			const out = end === undefined ? "no_tool_execution" : JSON.stringify(end);
@@ -207,7 +207,7 @@ async function codeSession(temp: string, grants: (live: Live) => readonly Grant[
 		};
 		/** Every request the scripted model received, with the tool names the engine offered it. */
 		const modelRequests = () => harness.fakeModelRequests() as unknown as { kind: string; id: string | null; tools: string[] }[];
-		return { h, knowledge, other, openGate, turn, activated, revoke, released, modelRequests, pushes: () => pushes, stop, push, grant, inventory };
+		return { h, knowledge, other, openGate, turn, activated, revoke, released, modelRequests, pushes: () => pushes, stop, push, grant, inventory, command, store };
 	} catch (error) {
 		await stop();
 		throw error;
@@ -257,6 +257,43 @@ test("T10 real registered engine answers every granted LSP tool from model turns
 		expect(requests.flatMap(request => request.tools).filter(name => name.startsWith("mcp"))).toEqual([]);
 		console.log("T10_REAL_ENGINE", JSON.stringify({ readers: 5, outsideRefused: 1, renameFilesChanged: 2, revokedRenameChanged: 0, releases,
 			localModelRequests: requests.length }));
+	} finally {
+		await s?.stop();
+		removeOwnedTemp(temp);
+	}
+}, 240_000);
+
+test("T19-A peer code write: a collaboration request's lsp_rename is refused and changes no knowledge file (F6: no write outside its private outputs)", async () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t19-peer-code-")));
+	let s: Awaited<ReturnType<typeof codeSession>> | undefined;
+	try {
+		s = await codeSession(temp, live => ["lsp_prepare_rename", "lsp_rename"].map(name => ({ key: live.key(name), operation: name === "lsp_rename" ? "write" : "read", scoped: true })));
+		const { knowledge, turn, command, store } = s;
+		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["source/*.ts"] }));
+		// The files are in source/, which a peer request reads (todo 22, D10: the public outputs/ are not in a peer's copy at all).
+		const a = join(knowledge, "source/a.ts"), b = join(knowledge, "source/b.ts");
+		writeFileSync(a, "export const value = 1;\n");
+		writeFileSync(b, 'import { value } from "./a";\nexport const answer = value;\n');
+		const project = () => [a, b].map(path => readFileSync(path, "utf8")).join("\0");
+		const unchanged = project();
+		// The Hub's peer dispatch (src/agent/collaboration-session.ts bind): a binding for request `requestId`, reserved, armed, then the
+		// request's input prompted with its client input id. The agent session now runs that collaboration request.
+		const state = await command("get_state", {}) as { sessionId: string; sessionFile: string };
+		const runtime = await command("extension_request", { name: "zgw.agent_collaboration_runtime" }) as { definitionSha: string };
+		const inputId = crypto.randomUUID(), requestId = crypto.randomUUID(), reservationId = crypto.randomUUID();
+		const lifecycleEpoch = store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch;
+		const identity = { role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
+			sessionIncarnation: "t19-incarnation", gatewayGeneration: "t19-generation", inputId, activationId: requestId, toolCallId: "binding", logicalCallId: "binding" };
+		const binding = { convId: CONV, agentId: AGENT, lifecycleEpoch, inputId, activationId: requestId, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
+			gatewayGeneration: "t19-generation", definitionSha: runtime.definitionSha, ownerInputRevision: 0 };
+		await command("extension_request", { name: "zgw.agent_collaboration_bind", data: { identity, binding, secret: "a".repeat(64), requestId, rootId: null,
+			inputEvidence: "client_entry", reservationId } });
+		expect(await command("extension_request", { name: "zgw.agent_collaboration_reservation", data: { action: "arm", reservationId, identity } }))
+			.toMatchObject({ inputId, state: "armed" });
+		const refused = await turn("lsp_rename", { filePath: a, line: 1, character: 14, newName: "renamed" }, false, inputId);
+		expect(refused).toContain("agent_code_peer_write_refused");
+		expect(project()).toBe(unchanged);
+		console.log("T19_PEER_CODE", JSON.stringify({ refused: refused.includes("agent_code_peer_write_refused"), filesChanged: project() === unchanged ? 0 : 2 }));
 	} finally {
 		await s?.stop();
 		removeOwnedTemp(temp);
@@ -431,6 +468,67 @@ test("T10 a granted MCP tool its server re-registers with another schema is susp
 		expect(await turn("mcp_shifty_find", { topic: "u" })).toContain("shift answer find v2");
 		expect(await turn("mcp_shifty_lookup", { cmd: "rm", target: "z" })).not.toContain("shift answer");
 		console.log("T10_TOOL_CHANGED", JSON.stringify({ changedRuns: 0, staleRuns: 0, regrantedRuns: 1, offeredChanged: 0 }));
+	} finally {
+		await s?.stop();
+		removeOwnedTemp(temp);
+	}
+}, 300_000);
+
+// Todo 22 (D10): a collaboration peer request reads source, notes, MEMORY.md and its own outputs. Its code tools (LSP and ast_grep, one
+// runCode -> CodeProject copy) read the same peer copy (peerScanCopy) as its read tool, shell and scan tools; the public outputs stay out.
+test("T22-A peer code read (D10): a collaboration request's LSP readers see its own outputs and source, never the recipient's public outputs", async () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t22-peer-code-")));
+	let s: Awaited<ReturnType<typeof codeSession>> | undefined;
+	try {
+		s = await codeSession(temp, live => ["lsp_symbols", "lsp_diagnostics", "lsp_find_references", "lsp_rename"].map(name => ({ key: live.key(name), operation: name === "lsp_rename" ? "write" : "read", scoped: true })));
+		const { h, knowledge, turn, command, store } = s;
+		writeFileSync(join(knowledge, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, module: "esnext", target: "es2022" }, include: ["outputs/*.ts", "source/*.ts"] }));
+		const pub = join(knowledge, "outputs/v22pub.ts"), src = join(knowledge, "source/v22src.ts");
+		writeFileSync(pub, "export const V22PUBLICSYMBOL = 1;\nexport const V22PUBLICOTHER = \"V22_PUBLIC_TEXT\";\n");
+		writeFileSync(src, "export const V22SOURCEONLY = 2;\n");
+		// Control: the agent's own (owner) turn reads its public outputs.
+		const ownerDocument = await turn("lsp_symbols", { filePath: pub, scope: "document" });
+		const state = await command("get_state", {}) as { sessionId: string; sessionFile: string };
+		const runtime = await command("extension_request", { name: "zgw.agent_collaboration_runtime" }) as { definitionSha: string };
+		const requestId = crypto.randomUUID(), lifecycleEpoch = store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch;
+		// The request's own output, where the request's writes go (todo 19: .collaboration/work/<agent>/<epoch>/<request>/outputs).
+		const own = join(h.home, "agents", ".collaboration", "work", AGENT, String(lifecycleEpoch), requestId, "outputs");
+		mkdirSync(own, { recursive: true });
+		writeFileSync(join(own, "v22own.ts"), "export const V22OWNSYMBOL = 3;\n");
+		/** One input of the same peer request: bound, reserved and armed as the Hub's peer dispatch does, then prompted with that client input id. */
+		const peerTurn = async (name: string, args: Record<string, unknown>) => {
+			const inputId = crypto.randomUUID(), reservationId = crypto.randomUUID();
+			const identity = { role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
+				sessionIncarnation: "t22-incarnation", gatewayGeneration: "t22-generation", inputId, activationId: requestId, toolCallId: "binding", logicalCallId: "binding" };
+			const binding = { convId: CONV, agentId: AGENT, lifecycleEpoch, inputId, activationId: requestId, sessionPath: state.sessionFile, durableSessionId: state.sessionId,
+				gatewayGeneration: "t22-generation", definitionSha: runtime.definitionSha, ownerInputRevision: 0 };
+			await command("extension_request", { name: "zgw.agent_collaboration_bind", data: { identity, binding, secret: "a".repeat(64), requestId, rootId: null,
+				inputEvidence: "client_entry", reservationId } });
+			expect(await command("extension_request", { name: "zgw.agent_collaboration_reservation", data: { action: "arm", reservationId, identity } }))
+				.toMatchObject({ inputId, state: "armed" });
+			return await turn(name, args, false, inputId);
+		};
+		const rows = {
+			peerDocument: await peerTurn("lsp_symbols", { filePath: pub, scope: "document" }),
+			peerWorkspace: await peerTurn("lsp_symbols", { filePath: src, scope: "workspace", query: "V22PUBLIC" }),
+			peerDiagnostics: await peerTurn("lsp_diagnostics", { filePath: pub }),
+			peerReferences: await peerTurn("lsp_find_references", { filePath: pub, line: 1, character: 14 }),
+			peerOwn: await peerTurn("lsp_symbols", { filePath: join(knowledge, "outputs/v22own.ts"), scope: "document" }),
+			peerSource: await peerTurn("lsp_symbols", { filePath: src, scope: "document" }),
+			// The todo-19 write rule still holds in this peer turn.
+			peerRename: await peerTurn("lsp_rename", { filePath: src, line: 1, character: 14, newName: "renamed" }),
+		};
+		console.log("T22_PEER_CODE " + JSON.stringify(Object.fromEntries(Object.entries({ ownerDocument, ...rows }).map(([k, v]) => [k,
+			{ publicSymbol: v.includes("V22PUBLICSYMBOL"), publicText: v.includes("V22_PUBLIC_TEXT"), own: v.includes("V22OWNSYMBOL"), source: v.includes("V22SOURCEONLY"), text: v.slice(0, 600) }]))));
+		expect(ownerDocument).toContain("V22PUBLICSYMBOL");
+		for (const row of [rows.peerDocument, rows.peerWorkspace, rows.peerDiagnostics, rows.peerReferences]) {
+			expect(row).not.toContain("V22PUBLICSYMBOL");
+			expect(row).not.toContain("V22_PUBLIC_TEXT");
+		}
+		expect(rows.peerOwn).toContain("V22OWNSYMBOL");
+		expect(rows.peerSource).toContain("V22SOURCEONLY");
+		expect(rows.peerRename).toContain("agent_code_peer_write_refused");
+		expect(readFileSync(src, "utf8")).toBe("export const V22SOURCEONLY = 2;\n");
 	} finally {
 		await s?.stop();
 		removeOwnedTemp(temp);

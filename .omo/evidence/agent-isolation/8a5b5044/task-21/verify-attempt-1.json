@@ -1,0 +1,226 @@
+{
+  "task": "agent-isolation-review-20261114 todo 21 independent verification, attempt 1 (work 8a5b5044)",
+  "verifier": "senpi-task st_01a226fa, claude-opus-5-5",
+  "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t21",
+  "head": "39bcd9d2f6a9d9cec619a73af578b21aaf1819c8",
+  "verifiedBytes": "post scratch tree = git archive 39bcd9d2 + every uncommitted worktree file; 14487 files cmp-equal to the worktree, 0 differ",
+  "verdict": "confirmed",
+  "confidence": 0.9,
+  "summary": "The root cause and the fix hold on the real engine, real bridge and real Hub. Every fail-first case fails on 39bcd9d2 + the new tests and passes on the final bytes with the same inputs; retained refusals stay refused; main and the owner surfaces are unchanged; no path releases attachment bytes without the current 294 state and epoch; gates are green apart from the same 19 known failures. The findings are low-severity follow-ups or evidence corrections, none blocks todo 21.",
+  "perCase": {
+    "QA command (attachment-flow + attachment-engine)": {
+      "pre": "30 pass / 7 fail (5 known + T21-authority + T21-F)",
+      "post": "32 pass / 5 fail (the 5 known only)"
+    },
+    "F revoke-all at release barrier": {
+      "pre": "200, bytes released",
+      "post": "403 agent_access_blocked, 0 bytes"
+    },
+    "F epoch (revoke-all + reopen at barrier)": {
+      "pre": "200, bytes released",
+      "post": "409 authority_epoch_mismatch, 0 bytes"
+    },
+    "F digest / binding / selection / read failure": {
+      "pre": "410 / 409 stale_activation / 410 attachment_revoked / 409 representation_mismatch, 0 bytes",
+      "post": "same"
+    },
+    "new Send to a blocked agent (real Hub)": {
+      "pre": "admitted stored=1",
+      "post": "refused stored=0, error frame message agent_access_blocked"
+    },
+    "old grant after reopen (real Hub)": {
+      "pre": "sentinel bytes read",
+      "post": "authority_epoch_mismatch, no bytes"
+    },
+    "old grant after reopen + rotation (real Hub)": {
+      "pre": "sentinel bytes read",
+      "post": "no bytes"
+    },
+    "rotation while blocked (real Hub)": {
+      "pre": "engine denied (agent_tool_denied: no_grant), no bytes",
+      "post": "same"
+    },
+    "re-reference while blocked": {
+      "pre": "admitted, new grant, reads returned bytes",
+      "post": "agent_access_blocked, grants unchanged, reads 403"
+    },
+    "re-reference / direct re-selection of the old attachment after reopen": {
+      "pre": "both admitted, grants 1 -> 3, bytes read",
+      "post": "both authority_epoch_mismatch, grants 1"
+    },
+    "retry of an earlier submission while blocked": {
+      "pre": "stored receipt (fresh false) but reads returned bytes",
+      "post": "stored receipt, no grant, reads 403"
+    },
+    "Hub dispatchDocuments after revoke-all / after reopen": {
+      "pre": "bytes both times",
+      "post": "agent_access_blocked / authority_epoch_mismatch, no document sent"
+    },
+    "292 export of a blocked agent / of the old grant after reopen": {
+      "pre": "bytes (guard expected rejection) / admitted",
+      "post": "agent_access_blocked / authority_epoch_mismatch"
+    },
+    "legacy grant with null epoch": {
+      "pre": "200 with bytes",
+      "post": "409 authority_epoch_mismatch, 0 bytes; owner download 200, revoke 200; newly picked file reads 200"
+    },
+    "ordinary owner grant while open": {
+      "pre": "200",
+      "post": "200 (no false positive)"
+    },
+    "other recipient / other copy (real engine)": {
+      "pre": "410 isError",
+      "post": "same"
+    },
+    "stored original / its folder / host source (real engine)": {
+      "pre": "agent_path_outside_knowledge",
+      "post": "same"
+    },
+    "Q06, J01-ux, J01-isolation, J01-traversal, J01-revoke on the isolation candidate (real Hub)": {
+      "pre": "5/5 pass",
+      "post": "5/5 pass"
+    },
+    "the same 5 on the attachment candidate 5.1.51-zgw.4": {
+      "base 39bcd9d2": "5 fail, agent_authority_unsupported (inbox_event_timeout)",
+      "post": "same 5, same cause"
+    },
+    "main": {
+      "pre": "main grant epoch null, read 200 after an agent revoke-all",
+      "post": "same; Q01, Q02, Q07, Q08-swap pass"
+    },
+    "executor's 6 T21 guards": {
+      "pre": "1 pass / 5 fail (malformed-view guard included: pre refuses policy revision 0 with attachment_provider_invalid, as the executor predicted by code)",
+      "post": "6/0"
+    }
+  },
+  "judgements": {
+    "item1FailFirst": "confirmed: same inputs fail on 39bcd9d2 + tests and pass on the final bytes (QA command 30/7 -> 32/5, guards 1/5 -> 6/0, my in-process probes 3/6 -> 9/0, my real-Hub probes 6/1 -> 7/0).",
+    "item2Bypasses": "none found. modelAccess is the single 294 decision; its inputs come from access(tx) inside the same immediate transaction that admits or releases; managedRead and managedDocument return synchronously after releaseRead; dispatchDocuments and the 292 export read bytes synchronously after their eligibility transaction; re-reference, direct re-selection and retry cannot mint a grant or release bytes under a blocked or stale epoch; the 292 attachment stage is not wired yet (503, todo 22); engine resolver and bridge keep no byte cache. main.ts, hub.ts and the main recipient are unchanged (main has no authority, its grants keep a null epoch).",
+    "item3KnownFailures": "Q06 and J01-ux/isolation/traversal/revoke fail identically on pure 39bcd9d2 (agent_authority_unsupported from the 5.1.51 attachment candidate, which lacks agent_tool_authority_binding) and on the final bytes. On the isolation candidate (E2 + t02..t18, with the binding) the same five scenarios pass before and after todo 21, so the QA-T21-A guarantees hold on the real Hub and the five failures are an engine-capability gap of the test candidate, not a gateway defect. The plan separates existing failures with their exact names instead of hiding them (Verification strategy), and todo 21's Files list has no engine patch, so its acceptance (no duplicate persistent approval; no access after a full block through a new Send or rotation) is met. Adding agent_tool_authority_binding to the attachment candidate is not needed for todo 21; the attachment-flow agent rows stay red until the final candidate integration (todo 30) puts agent attachment flows on an engine with the binding. Not added.",
+    "item4LegacyGrants": "acceptable, not a defect. Plan line 96: past records without new identity evidence are unknown or need explicit re-confirmation and are not reinterpreted as new grants. A null-epoch grant now fails closed (409 authority_epoch_mismatch, 0 bytes), the owner keeps status, download and revoke (200), re-referencing or re-selecting that bound attachment is refused, and picking the file again creates a grant at the current epoch that reads (200). The only rough edge is the web composer text (finding F2).",
+    "item5Regressions": "none: ownership x3 48/0; task-16 probes (agent-thread-verify5 contract 11/0, t16z-hub unit 5/0); task-17 agent-goal-wake-hub 2/0 and agent-goal-wake 13/0; task-18 agent-stop-evidence 5/0, work-stop-evidence 6/0, agent-collaboration-stop 3/0; 292 collaboration contracts all pass; 294 agent-collaboration-tool-permission 3/0; attachment-engine all pass; 200 unit files 0 product failures."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "info",
+      "title": "Root cause and fix confirmed on the real surfaces",
+      "evidence": "logs/pre-qa.log, logs/post-qa.log, logs/pre-hub.log, logs/post-hub.log, logs/u-pre.log, logs/u-post.log, logs/t21guards-pre.log, logs/t21guards-post.log"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "title": "Web composer would show the raw code for the two new Send refusals",
+      "detail": "The Hub refusal frame carries message agent_access_blocked or authority_epoch_mismatch; web/app.js finishDocumentSubmission puts event.data.message into draft.notice and web/attachments.js shows it; web/i18n/attachments.js has no documents.agent_access_blocked / documents.authority_epoch_mismatch. Existing handling of every document Send refusal, now reachable with two more codes. By code read; not rendered in a browser. Follow-up for the web todos (26/27), outside todo 21's Files.",
+      "evidence": "logs/post-hub.log (V21_HUB_OBSERVED error frames), notes.md"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "title": "Executor mutation note overstates covered lines",
+      "detail": "mutation.md says run 2 killed mutants of service.ts lines 122-125 including the 294 view read; the JSON (and my run) have service.ts mutants on line 122 only; lines 123-125 have no candidates under the runner's operators. Those lines are covered by the fail-first runs. Evidence wording only.",
+      "evidence": "mutation-runs/, ../mutation-runs/2026-11-29T104817.846Z-agent-isolation-t21-seed52319166.json"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "title": "Executor logs referenced in H.md were not kept",
+      "detail": "fail-first-hub.log, postfix-t21.log, plan-qa.log and contracts-final.log were in the executor's owned root, which was removed; the H/F/A tables were therefore claims without artifacts. Every row is reproduced here with logs.",
+      "evidence": "../H.md, ../cleanup.md, this folder"
+    },
+    {
+      "id": "F5",
+      "severity": "info",
+      "title": "Known failures are the BC1 gap of the attachment test candidate",
+      "evidence": "logs/base-flow.log, logs/post-qa.log, logs/pre-hub.log, logs/post-hub.log"
+    },
+    {
+      "id": "F6",
+      "severity": "info",
+      "title": "Pre-existing test temp leak, not todo 21",
+      "detail": "test/unit/agent-tool-adapters.guards.ts:52 leaves 3 zgw-adapters-* folders in $TMPDIR per run (195 present since 2026-11-26). Three match the time of my unit sweep; attribution is not certain (shared machine), so they were left in place.",
+      "evidence": "notes.md"
+    },
+    {
+      "id": "F7",
+      "severity": "info",
+      "title": "agent-code-tools contract is input-dependent, identical on base",
+      "detail": "0/3 on pure 39bcd9d2 and on the final bytes (Unknown extension RPC request: t10.registry); it needs the todo-10 run inputs and was not in the wave-3 landing batches. Not a regression.",
+      "evidence": "logs/base-code-tools.log, logs/post-contracts.log"
+    }
+  ],
+  "gates": [
+    {
+      "gate": "tsc",
+      "command": "bunx tsc --noEmit -p . (worktree, clean env)",
+      "result": "exit 0, 0 lines",
+      "artifact": "logs/tsc-worktree.txt"
+    },
+    {
+      "gate": "call-path units",
+      "command": "bun test <200 files: wave-3 units.txt + every attachment, document, host-selector, tool-permission, collaboration, hub, agent-control and t21 unit>",
+      "result": "3322 pass / 3 fail; the 3 = no-real-trash (needs git), worktree rerun 5/0",
+      "artifact": "logs/post-units.log, logs/wt-no-real-trash.log, logs/units-list.txt"
+    },
+    {
+      "gate": "call-path contracts",
+      "command": "bun test <25 contract files: 292 collaboration, 294 tool-permission, agent-tool-engine, goal-wake(-hub), stop evidence, task-16 verify5, media/code tools>",
+      "result": "75 pass / 6 fail; 3 agent-collaboration-fixture (needs git) -> worktree 3/0; 3 agent-code-tools identical on base (F7)",
+      "artifact": "logs/post-contracts.log, logs/wt-collab-fixture.log, logs/base-code-tools.log, logs/contracts-list.txt"
+    },
+    {
+      "gate": "plan QA (scratch copy of the final tree)",
+      "command": "bun test test/contract/attachment-flow.contract.test.ts test/contract/attachment-engine.contract.test.ts",
+      "result": "32 pass / 5 fail (the 5 known)",
+      "artifact": "logs/post-qa.log"
+    },
+    {
+      "gate": "ownership x3",
+      "command": "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts",
+      "result": "48 / 0",
+      "artifact": "logs/post-ownership3.log"
+    },
+    {
+      "gate": "known failures",
+      "command": "agent-api, agent-collaboration-gaps-restart, agent-control-native, agent-maintenance, agent-session-resume + attachment-flow",
+      "result": "7 + 4 pass (+ T21-authority) / 14 + 5 fail = the same 19 names as wave-3/known-names.txt (diff empty)",
+      "artifact": "logs/post-known.log, logs/known-names-post.txt"
+    },
+    {
+      "gate": "mutation",
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=<this folder>/mutation-runs bun run test:mutation agent-isolation-t21 (fresh seed)",
+      "result": "seed 1948319591, 12/12 killed, 0 survivors, 0 equivalent; sentinels 6 of 9 new cases = 67%; new line service.ts 122 and changed line store.ts 150 mutated and killed",
+      "artifact": "mutation-runs/2026-11-29T122745.090Z-agent-isolation-t21-seed1948319591.json, logs/post-mutation.log"
+    },
+    {
+      "gate": "candidate manifest re-derive",
+      "command": "buildEngineClone on the final tree (baseline patched hashes, candidate originals, 15 patches applied, patched hashes, unlisted check)",
+      "result": "15 patches, 78 files, original 78/78, patched 78/78, 0 unlisted, manifest sha256 78f9895e34e1112bb3ac12de9d2b9745a5c3d4c86adbf95e3f2cec7fb8897d7c (unchanged); git diff 39bcd9d2 -- host src/engine test/fixtures/*.manifest.json: 0 lines",
+      "artifact": "logs/rederive.log"
+    },
+    {
+      "gate": "zigmini scan",
+      "command": "temp index (copy of the worktree index + git add -A in the temp index), ~/.bun/bin/zigmini scan <worktree> --scope tracked, ZGW_PORT unset",
+      "result": "exit 0, SECURITY_SCAN_SUMMARY status complete, source baseline revision 6, freshness verified, counts.total 0; listed 14507, changed vs HEAD 30, untracked left in the temp index 0, real index sha unchanged, staged in the real index 0; run again after this result was written (see logs/scan.log)",
+      "artifact": "logs/scan.log"
+    }
+  ],
+  "engines": {
+    "agentToolEngineSource": "own E2 revision 3 5.1.79-zgw.3 (contract-engine.ts on git archive 5a774c7f, manifest 4bd5aba1...): digest f7be89671ebd5bbc before and after",
+    "contractEngine": "own 5.1.79-zgw.7: 31912 -> 31913 files (the harness's first-use preparation: rpc-mode.js, .omo-engine-prepared)",
+    "attachmentCandidate": "own 5.1.51-zgw.4: 29917 -> 29918 files (same first-use preparation)",
+    "sharedE2portFolder": "read only, 63370 files, digest 0fb640ff484833a1 before and after"
+  },
+  "resources": {
+    "disk": "df -k ~ free 80-84 GiB before every heavy command",
+    "fseventsd": "sampled before, every 120 s during and after each heavy run: RSS 9.6-16.2 MB, CPU spikes up to 60% right after engine starts, 0-33% otherwise; never near 100% for long",
+    "heavySlots": "every heavy run through bun run heavy test|mutation; queued behind todo 19's slot when both were taken"
+  },
+  "cleanup": {
+    "ownedRoot": "~/Developer/zigmini-gateway-wt/.v21-a5a763 (OWNER marker checked, absolute path checked): 279662 files removed with rm, gone",
+    "processesLeft": 0,
+    "tmpLeftoversOfMine": "v21-engine-*, t21-engine-*, attachment-api-*: 0 (fixtures removed them); 3 zgw-adapters-* of uncertain attribution left in place (F6)",
+    "worktree": "status unchanged (11 entries) apart from this evidence; no product, plan, CHANGELOG or patch file touched; no commit",
+    "production": "nothing written under ~/.zigmini except heavy-slot claims; ~/.zigmini/data not opened; only the scan's read-only revision GET"
+  }
+}

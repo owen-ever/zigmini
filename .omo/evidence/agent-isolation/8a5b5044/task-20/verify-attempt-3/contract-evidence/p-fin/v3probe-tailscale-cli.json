@@ -1,0 +1,46 @@
+{
+ "variant": "tailscale-cli",
+ "access": {
+  "choice": "domain"
+ },
+ "results": [
+  {
+   "ok": false,
+   "refused": "protected_target"
+  },
+  {
+   "ok": false,
+   "refused": "unknown_target",
+   "targetHandle": "missing"
+  },
+  {
+   "ok": false,
+   "refused": "protected_target"
+  },
+  {
+   "ok": false,
+   "refused": "protected_target"
+  },
+  {
+   "ok": true,
+   "targetHandle": "ash_*",
+   "origin": "http://127.0.0.1:3999",
+   "background": "unverified_cli_default"
+  },
+  {
+   "ok": false,
+   "refused": "protected_target"
+  }
+ ],
+ "browser": {
+  "dom": [],
+  "actions": [],
+  "navigations": [],
+  "opened": [
+   "T100"
+  ],
+  "closed": [
+   "T100"
+  ]
+ }
+}

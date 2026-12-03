@@ -9,6 +9,7 @@
  * and the execution/resume intent are written by one Store transaction (Store.answerAgentToolDecision).
  */
 import { createHash, randomBytes } from "node:crypto";
+import { hostAllowed, originHosts } from "../gateway-hosts.ts";
 import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
@@ -372,6 +373,8 @@ export class AgentToolPermissionStore {
 	 * database's only writer, so a reservation of any other generation was left by a gateway process that has ended (C5).
 	 */
 	private readonly liveGenerations = new Set<number>();
+	/** Set by the Store: the 294 cards revoke-all just closed, inside its transaction (todo 23: their collaboration requests end there). */
+	onCardsClosed: ((decisionIds: readonly string[]) => void) | undefined;
 	constructor(private readonly db: Database) {}
 
 	migrate(): void {
@@ -1118,16 +1121,32 @@ export class AgentToolPermissionStore {
 			this.db.query("UPDATE agent_permission_epochs SET access_state = 'blocked', authority_epoch = authority_epoch + 1 WHERE agent_id = ?").run(agentId);
 			this.bumpPolicy(agentId);
 			const stopped = this.stopExecutions("agent_id = ?", agentId);
-			const pending = this.db.query<{ id: string; decision_id: string }, [string]>(
-				"SELECT id, decision_id FROM agent_tool_requests WHERE agent_id = ? AND state = 'pending' ORDER BY id").all(agentId);
-			for (const request of pending) {
-				this.db.query("UPDATE agent_tool_requests SET state = 'cancelled', revision = revision + 1 WHERE id = ?").run(request.id);
-				this.db.query(`UPDATE decisions SET status = 'closed', reason = 'agent_access_revoked', revision = revision + 1, updated_at = ?
-					WHERE id = ? AND status IN ('pending','needs_review')`).run(now, request.decision_id);
-			}
+			const closed = this.closePendingRequests("agent_id = ?", agentId, "agent_access_revoked");
+			this.onCardsClosed?.(closed);
 			const closedEdits = this.supersedeEdits("agent_id = ?", agentId);
-			return { view: access(this.db, agentId), revokedGrants, ...stopped, closedDecisions: [...pending.map((request) => request.decision_id), ...closedEdits] };
+			return { view: access(this.db, agentId), revokedGrants, ...stopped, closedDecisions: [...closed, ...closedEdits] };
 		})).immediate();
+	}
+
+	/** Cancels the pending requests `where` selects and closes their inbox cards with `reason`, in the caller's transaction; returns the cards. */
+	private closePendingRequests(where: string, value: string, reason: string): string[] {
+		const now = new Date().toISOString();
+		const pending = this.db.query<{ id: string; decision_id: string }, [string]>(
+			`SELECT id, decision_id FROM agent_tool_requests WHERE ${where} AND state = 'pending' ORDER BY id`).all(value);
+		for (const request of pending) {
+			this.db.query("UPDATE agent_tool_requests SET state = 'cancelled', revision = revision + 1 WHERE id = ?").run(request.id);
+			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, updated_at = ?
+				WHERE id = ? AND status IN ('pending','needs_review')`).run(reason, now, request.decision_id);
+		}
+		return pending.map((request) => request.decision_id);
+	}
+
+	/**
+	 * Todo 23 (F10): a collaboration request that became final has nothing its 294 cards could continue, so they close as revoke-all closes
+	 * them; a card left pending would hold the request's own reply to its requester (Store.agentRequestBlocked).
+	 */
+	closeCollaborationCards(requestId: string): string[] {
+		return this.closePendingRequests("collaboration_request_id = ?", requestId, "collaboration_request_ended");
 	}
 
 	/**
@@ -1411,12 +1430,12 @@ export class AgentToolClients {
 	private readonly hosts: ReadonlySet<string>;
 
 	constructor(private readonly deps: AgentToolClientDeps) {
-		this.hosts = new Set(deps.webOrigins.map((origin) => new URL(origin).host));
+		this.hosts = originHosts(deps.webOrigins);
 	}
 
 	private webRefusal(req: Request, ctx: AgentToolRequestContext): Response | null {
 		if (!ctx.trusted || ctx.device) return refuse("forbidden", 403);
-		if (!this.hosts.has(req.headers.get("host") ?? "")) return refuse("forbidden_host", 403);
+		if (!hostAllowed(req.headers.get("host"), this.hosts)) return refuse("forbidden_host", 403);
 		// D8: browsers send no Origin on a same-origin GET. Such a GET still needs the Host above, the custom header below,
 		// and the Strict cookie and page nonce (principal). A sent Origin must match, a sent Sec-Fetch-Site must be
 		// same-origin, and every other method keeps requiring the matching Origin.

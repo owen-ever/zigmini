@@ -1,0 +1,9 @@
+import json,sys
+d=json.load(open(sys.argv[1]))
+for r in d['report']:
+    rd=r.get('read')
+    print('##',r['name'])
+    for k in ('open','click','nav','readAfter','close','count','ownedActive','receipts','urls'):
+        if k in r: print('   ',k,json.dumps(r[k])[:200])
+    if rd: print('    read',json.dumps({k:rd.get(k) for k in ('ok','refused','text','excludedFrames')})[:200], 'elements', json.dumps([ (e.get('ref'),e.get('tag'),e.get('name')) for e in (rd.get('elements') or [])])[:160])
+    if 'hits' in r: print('    hits',json.dumps(r['hits']))

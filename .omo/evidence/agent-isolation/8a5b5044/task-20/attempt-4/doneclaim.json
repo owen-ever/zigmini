@@ -1,0 +1,109 @@
+{
+ "todo": 20,
+ "attempt": 4,
+ "work": "8a5b5044",
+ "verifierInput": "task-20/verify-attempt-3.json (needs-fix 0.8)",
+ "operatorCard": "4th attempt authorized; V3-4 and V3-5 fixed with V3-1 (2026-12-01)",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t20",
+ "head": "3d7344f8a53888430da19f3ea8987065ab784b05",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "docs/operator.ko.md": "599dfac2b7b91f2bdb6d0a4bb3e0cd1c2af209e5a9d091aba2a11a9d62df8770",
+  "docs/operator.md": "be02713b205758d8fff191bc8fffce7648993792226316fa68b21e2229baaf73",
+  "host/omo-bridge/agent-aside-tool.ts": "c41d33d8e1b48b6c206107c3847553e25c6129c5c0eb823fb1880dc4dd8e839a",
+  "host/omo-bridge/agent-aside.ts": "1a384dfadb5b676508b1f4f1fe7ecf5ef8cc09f836d16f36e328afd4432ee1d2",
+  "host/omo-bridge/agent-control.ts": "1d69f36e916ddef812df686e547963fe3782b4ffd81fddf95705ef676612b9c5",
+  "host/omo-bridge/agent-tool-adapters.ts": "b9d66c3fe5aac56d500c323aeec6e253a397b277071ae82a16b57fcdab7d74ba",
+  "src/agent/aside-targets.ts": "1abd676ed7fce471fada0d9f3001e08a94c99002405de6f0a644681ff00c7d1d",
+  "src/agent/tool-permissions.ts": "9b02bf22fdd4860e1b291dac73e0838fae47dd81d4ba00a7b345ad868cdb1fa6",
+  "src/attachments/api.ts": "a6b8ee40da23425de7a8d228e53adb49a2382772ea1a0900859a465a46159529",
+  "src/cli/access.ts": "f42949e28ca4654ec0aab6bc831f57c2164470a8edd691de6172fa28de100faa",
+  "src/main.ts": "b898122ab958b9c51b4b17e0f2f8bc49953a05fd61c99b1d41169c963d8f656c",
+  "test/contract/agent-tool-aside-hold.contract.test.ts": "dd8f1891f8f95c0f3ceb7470d5c6d09c491dd0d2bc6fd187a5759faa217805c2",
+  "test/fixtures/agent-tool-aside-model.ts": "685acabfcce349a8110700957878c88d225d9ca8409efa0317b5639be116e77d",
+  "test/fixtures/isolated-home.ts": "d08bc77e571a5cd6cd65a72ad08649b29fa0073a74a16abec8a00ab110255536",
+  "test/mutation/agent-tool-aside.test.ts": "ceb9f7f1617a2e3715fa6a048e35dab0fc229178ba96edb7c8f6a4f22f2c26a6",
+  "test/mutation/agent-tool-held.test.ts": "5b74c9a5927829f01b010cf08ef402857e0039128bd62cd70e6cc90c357fa44e",
+  "test/preload.ts": "e3a55ec2c7c64462d3fae8ad8990fc68cb66db2d1e12c7fa9c719991d1d6fac6",
+  "test/unit/agent-isolation-t08.guards.ts": "f1fa8c0efb0b02df35f8e619956da7497cae502f1b073354b41d92f0336814dc",
+  "test/unit/agent-tool-aside.guards.ts": "96413770ba45fa98b4dbe439a12dd5136a62d62ea3923eeb54ba46345e83efe6",
+  "test/unit/agent-tool-aside.test.ts": "a6cba39761c09ff7eb7520129718d1a9dbf0b2aa34f80b5901808b91d1b98b37",
+  "test/unit/agent-tool-held.guards.ts": "ecda9c90d1dc9a07a15f44f458f1072dde3a4a2439c9d40b19d4aae9b9d7175c",
+  "test/unit/isolated-home.guards.ts": "bac32629b113c86cfa008c055a246bafc4a9245ca2ce83f6b286e211624b582a",
+  "src/gateway-hosts.ts": "2e168dcb1a54f1e3dc7840b4102cc83ed724b3a17daac44fbebe49b923b86b7d",
+  "test/contract/gateway-host.contract.test.ts": "c10a287a2abdd1b8931e24f29371f856a549407edce8852935212439fb80e77e",
+  "test/fixtures/aside-browser-sim.ts": "4c98cb3c3421f1326efe33afb662d6f9287afc22ad90f74f012aa5e814bdc70a",
+  "test/fixtures/aside-cli-fake.ts": "eec20f6d4736d2a6d3fe4500f6454c0a2c4e4e656097e17159f62945aad5e062",
+  "test/mutation/gateway-hosts.test.ts": "a5907b6ba7d0857313c1f54a4d153336b94b88d74f3cc12abe703e93db202531",
+  "test/unit/gateway-hosts.guards.ts": "0ba22a978d70c9b1e81ec3a2a44c24f948ecbe6cc7224e802d3210fd07b873a8",
+  "test/unit/gateway-hosts.test.ts": "190b14c619389259c2f5def01b12e281b4e12b90f8966691a76da2f0e8ec95f6"
+ },
+ "sandbox": "verifier's no-tailscale.sb (deny exec of /opt/homebrew/bin/tailscale, its Cellar, /usr/local/bin/tailscale, Tailscale.app) + no-sandbox exec of /bin/ps (setuid), executables named document-reader and /usr/bin/sandbox-exec (macOS refuses nested sandboxes); denied execs counted from the kernel Sandbox log per run",
+ "findings": {
+  "V3-1": {
+   "fix": "tailscaleBin(env): with ZGW_TAILSCALE_ROOT the lookup stays inside the root (PATH dirs in it, standard locations under it); test/preload.ts sets an empty owned root; guardSpawn hands it to every child whatever env the test builds and refuses a gateway/bridge/maintenance child that could still reach a tailscale outside a root (assertNoRealTailscale). Production order unchanged.",
+   "failFirst": "affected files (verifier list): attempt-3 bytes 29 denied execs -> final 0; failing contract files rerun: attempt-3 37 -> final 0",
+   "wholeSets": "unit set 6202 pass / 2 fail (sandbox-only, same on attempt-3), 0 denied; contract set 129 files, 0 denied in every batch"
+  },
+  "V3-4": {
+   "fix": "the V2-3/V2-4 guard passes PATH and root to systemTailscaleAsync(timeout, env); test process env never changes",
+   "failFirst": "PATH sampled every 2 ms during the guard: attempt-3 changed -> final unchanged; a timed cut-short did not reproduce the next-file break in either tree (guard finished first)"
+  },
+  "V3-5": {
+   "fix": "docs/operator.md and docs/operator.ko.md Security notes: another reverse proxy must use the access.json host, not the computer name or an address"
+  },
+  "V3-2, V3-3": "out of scope, recorded in progress.md"
+ },
+ "gates": {
+  "tsc": 0,
+  "unitSet": {
+   "files": 377,
+   "pass": 6202,
+   "fail": 2,
+   "denied": 0,
+   "fails": "t07 sandbox-exec guard and security-baseline 0600 guard: fail only inside the sandbox, same on attempt-3 bytes",
+   "afterLastEdit": "gateway-hosts + isolated-home 23/0; access.ts importers 71/0"
+  },
+  "contractSet": {
+   "files": 129,
+   "denied": 0,
+   "failing": 44,
+   "known19": "same names, none new or gone",
+   "rev7PairWithRev3Engine": 2,
+   "others": 23,
+   "othersCheck": "rerun on attempt-3 and final bytes in the same sandbox: no test fails only on final bytes"
+  },
+  "v3-1AffectedAfterLastEdit": {
+   "pass": 59,
+   "fail": 0,
+   "denied": 0
+  },
+  "rev7PolicyGateRegistry": "2/0",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "planQaFreshCopy": "71/0 (twice, last after the final edit)",
+  "mutation": "mutation.md (0 survivors in todo-20 regions; 1 pre-existing todo-16 survivor)",
+  "rederive": {
+   "patches": 16,
+   "files": 83,
+   "patchedMatch": 83,
+   "engineTouched": false
+  }
+ },
+ "notes": [
+  "Three diagnostic runs in the earlier turn ran outside the sandbox on the final bytes (recorded in progress.md); none since the resume.",
+  "The contract and unit failures above happen inside the sandbox only or are known; they were not rerun outside it, per the resume rule."
+ ],
+ "sharedEngine": {
+  "before": "8672cc4e1b46f927/70291",
+  "after": "8672cc4e1b46f927/70291"
+ },
+ "scan": {
+  "command": "temp index (worktree index + git add -N of every untracked file); ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+  "exit": 0,
+  "total": 0,
+  "realIndexStaged": 0
+ }
+}

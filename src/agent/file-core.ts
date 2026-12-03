@@ -1,6 +1,6 @@
 import { CString, dlopen, read as nativeRead, toArrayBuffer, type Pointer } from "bun:ffi";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, ftruncateSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, ftruncateSync, lstatSync, openSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
 import { constants as os } from "node:os";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 
@@ -16,26 +16,29 @@ const native = (() => {
 		fdopendir: { args: ["i32"], returns: "ptr" },
 		readdir: { args: ["ptr"], returns: "ptr" },
 		closedir: { args: ["ptr"], returns: "i32" },
+		flock: { args: ["i32", "i32"], returns: "i32" },
 	} as const;
 	const rename = { args: ["i32", "buffer", "i32", "buffer", "u32"], returns: "i32" } as const;
 	const error = { args: [], returns: "ptr" } as const;
 	switch (process.platform) {
 		case "darwin": {
 			const symbols = dlopen("/usr/lib/libSystem.B.dylib", { ...common, renameatx_np: rename, __error: error }).symbols;
-			// Darwin sys/fcntl.h and sys/stdio.h: AT_FDCWD and RENAME_EXCL. sys/dirent.h (64-bit inodes): d_namlen at 18, d_name at 21.
-			return { ...symbols, renameExclusive: symbols.renameatx_np, errorLocation: symbols.__error, cwd: -2, exclusive: 0x00000004,
+			// Darwin sys/fcntl.h and sys/stdio.h: AT_FDCWD, O_CLOEXEC and RENAME_EXCL. sys/dirent.h (64-bit inodes): d_namlen at 18, d_name at 21.
+			return { ...symbols, renameExclusive: symbols.renameatx_np, errorLocation: symbols.__error, cwd: -2, cloexec: 0x01000000, exclusive: 0x00000004,
 				entryName: (entry: Pointer) => Buffer.from(toArrayBuffer(entry, 21, nativeRead.u16(entry, 18))).toString("utf8") };
 		}
 		case "linux": {
 			const symbols = dlopen("libc.so.6", { ...common, renameat2: rename, __errno_location: error }).symbols;
-			// Linux uapi/linux/{fcntl,fs}.h: AT_FDCWD and RENAME_NOREPLACE. glibc bits/dirent.h: d_name at 19, NUL-terminated.
-			return { ...symbols, renameExclusive: symbols.renameat2, errorLocation: symbols.__errno_location, cwd: -100, exclusive: 1,
+			// Linux uapi/linux/{fcntl,fs}.h: AT_FDCWD, O_CLOEXEC and RENAME_NOREPLACE. glibc bits/dirent.h: d_name at 19, NUL-terminated.
+			return { ...symbols, renameExclusive: symbols.renameat2, errorLocation: symbols.__errno_location, cwd: -100, cloexec: 0o2000000, exclusive: 1,
 				entryName: (entry: Pointer) => new CString(entry, 19).toString() };
 		}
 		default: throw new AgentContentError("unsupported_filesystem_platform", 503);
 	}
 })();
 const DIRECTORY = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
+// sys/file.h on both platforms.
+const LOCK_EX = 2, LOCK_NB = 4;
 
 function errno(): number {
 	const pointer = native.errorLocation();
@@ -48,6 +51,46 @@ function clearErrno(): void {
 	const pointer = native.errorLocation();
 	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
 	new Int32Array(toArrayBuffer(pointer, 0, 4))[0] = 0;
+}
+
+/**
+ * Todo 24: takes the kernel lock (flock) of an open descriptor without waiting. The lock ends only when its descriptor closes, by an
+ * explicit close or by the end of the process, so a held lock proves a live holder and a free one proves that no holder is left.
+ */
+function lockDescriptor(fd: number): boolean {
+	if (native.flock(fd, LOCK_EX | LOCK_NB) === 0) return true;
+	const code = errno();
+	if (code === os.errno.EWOULDBLOCK) return false;
+	throw new AgentContentError("lock_failed", 503, code);
+}
+
+/**
+ * Todo 24 (PV-24): opens `path` and takes its kernel lock, or null while a live descriptor holds it. The file is made by node so its
+ * mode is exact; the lock descriptor is opened close-on-exec so a launched child never keeps it. The descriptor returned still names
+ * `path`: a lock taken on a file that a releasing holder unlinked meanwhile is dropped and taken again.
+ */
+export function lockFile(path: string): number | null {
+	if (!path.startsWith("/") || path.includes("\0")) throw new AgentContentError("invalid_path");
+	for (let attempt = 0; attempt < 3; attempt++) {
+		try { closeSync(openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)); }
+		catch (error) { if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error; }
+		const fd = native.openat(native.cwd, Buffer.from(`${path}\0`), constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK | native.cloexec, 0);
+		if (fd < 0) {
+			const code = errno();
+			if (code === os.errno.ENOENT) continue;
+			throw new AgentContentError("lock_failed", 503, code);
+		}
+		try {
+			if (!lockDescriptor(fd)) { closeSync(fd); return null; }
+			const held = fstatSync(fd, { bigint: true });
+			let named: BigIntStats | undefined;
+			try { named = lstatSync(path, { bigint: true }); } catch (error) { if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error; }
+			if (!held.isFile()) throw new AgentContentError("not_single_regular_file");
+			if (named && identity(held, named)) return fd;
+		} catch (error) { closeSync(fd); throw error; }
+		closeSync(fd);
+	}
+	return null;
 }
 
 function openRoot(root: string): number {
@@ -115,6 +158,8 @@ export interface ContentEntry {
 	readonly kind: "file" | "directory" | "link" | "other";
 	readonly nlink: bigint;
 	readonly size: bigint;
+	/** contentIdentity of the entry's own descriptor; empty for a link or an entry the core cannot open. */
+	readonly identity: string;
 }
 
 export interface ContentPublication {
@@ -299,36 +344,44 @@ export class AgentContentFiles implements Disposable {
 		const bytes = Buffer.from(input.bytes);
 		const name = sourceName(input.name);
 		return this.directory(input.directory, true, parent => {
+			// Todo 24 (bug B-t24-1): an exact name already taken fails before any pending file exists, so a replayed receipt leaves nothing.
+			if (input.exact) {
+				const taken = native.openat(parent, component(name), constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW, 0);
+				if (taken !== -1) { closeSync(taken); throw new AgentContentError("file_exists", 409); }
+				const code = errno();
+				if (code !== os.errno.ENOENT) throw new AgentContentError("unsafe_path", 400, code);
+			}
 			const pending = `.pending-${randomUUID()}`;
-			const fd = this.open(parent, pending, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL);
-			let written: BigIntStats;
+			const fd = this.open(parent, pending, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | native.cloexec);
 			try {
+				// Todo 24: the kernel lock marks this pending file as a live publish until the rename below, so cleanup never moves it.
+				if (!lockDescriptor(fd)) throw new AgentContentError("publish_failed", 503);
 				fchmodSync(fd, 0o600);
 				writeFileSync(fd, bytes);
 				fchmodSync(fd, input.immutable ? 0o400 : 0o600);
 				fsyncSync(fd);
-				written = fstatSync(fd, { bigint: true });
+				const written = fstatSync(fd, { bigint: true });
 				if (!written.isFile() || written.nlink !== 1n || written.size !== BigInt(bytes.length)) throw new AgentContentError("file_changed", 409);
-			} finally { closeSync(fd); }
-			// A failed write remains an unreferenced pending file, never an accepted manifest.
-			for (let ordinal = 1; ordinal <= (input.exact ? 1 : 1000); ordinal++) {
-				const candidate = numberedName(name, ordinal);
-				if (native.renameExclusive(parent, component(pending), parent, component(candidate), native.exclusive) === 0) {
-					const published = this.open(parent, candidate, constants.O_RDONLY | constants.O_NONBLOCK);
-					try {
-						const current = fstatSync(published, { bigint: true });
-						if (!identity(written, current) || current.nlink !== 1n || current.size !== written.size || current.mtimeNs !== written.mtimeNs) throw new AgentContentError("file_changed", 409);
-					} finally { closeSync(published); }
-					fsyncSync(parent);
-					return { name: candidate, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, fileIdentity: contentIdentity(written) };
+				// A failed write remains an unreferenced pending file (a cleanup candidate), never an accepted manifest.
+				for (let ordinal = 1; ordinal <= (input.exact ? 1 : 1000); ordinal++) {
+					const candidate = numberedName(name, ordinal);
+					if (native.renameExclusive(parent, component(pending), parent, component(candidate), native.exclusive) === 0) {
+						const published = this.open(parent, candidate, constants.O_RDONLY | constants.O_NONBLOCK);
+						try {
+							const current = fstatSync(published, { bigint: true });
+							if (!identity(written, current) || current.nlink !== 1n || current.size !== written.size || current.mtimeNs !== written.mtimeNs) throw new AgentContentError("file_changed", 409);
+						} finally { closeSync(published); }
+						fsyncSync(parent);
+						return { name: candidate, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, fileIdentity: contentIdentity(written) };
+					}
+					const code = errno();
+					if (code !== 17) throw new AgentContentError("publish_failed", 503, code);
+					// Preserve the upload contract: an occupied symlink is an error, not a suffix candidate.
+					const occupied = this.open(parent, candidate, constants.O_RDONLY | constants.O_NONBLOCK);
+					closeSync(occupied);
 				}
-				const code = errno();
-				if (code !== 17) throw new AgentContentError("publish_failed", 503, code);
-				// Preserve the upload contract: an occupied symlink is an error, not a suffix candidate.
-				const occupied = this.open(parent, candidate, constants.O_RDONLY | constants.O_NONBLOCK);
-				closeSync(occupied);
-			}
-			throw new AgentContentError("file_exists", 409);
+				throw new AgentContentError("file_exists", 409);
+			} finally { closeSync(fd); }
 		});
 	}
 
@@ -371,15 +424,24 @@ export class AgentContentFiles implements Disposable {
 				catch (error) {
 					if (!(error instanceof AgentContentError)) throw error;
 					if (error.errno === os.errno.ENOENT) continue;
-					entries.push({ name, kind: error.errno === os.errno.ELOOP ? "link" : "other", nlink: 0n, size: 0n });
+					entries.push({ name, kind: error.errno === os.errno.ELOOP ? "link" : "other", nlink: 0n, size: 0n, identity: "" });
 					continue;
 				}
 				try {
 					const stat = fstatSync(fd, { bigint: true });
-					entries.push({ name, kind: stat.isDirectory() ? "directory" : stat.isFile() ? "file" : "other", nlink: stat.nlink, size: stat.size });
+					entries.push({ name, kind: stat.isDirectory() ? "directory" : stat.isFile() ? "file" : "other", nlink: stat.nlink, size: stat.size, identity: contentIdentity(stat) });
 				} finally { closeSync(fd); }
 			}
 			return entries;
+		});
+	}
+
+	/** Todo 24: whether a live descriptor holds the kernel lock of this file (a publish keeps its pending file's lock until the rename). */
+	locked(parts: readonly string[]): boolean {
+		const name = parts.at(-1) ?? "";
+		return this.directory(parts.slice(0, -1), false, parent => {
+			const fd = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK | native.cloexec);
+			try { return !lockDescriptor(fd); } finally { closeSync(fd); }
 		});
 	}
 
@@ -393,42 +455,47 @@ export class AgentContentFiles implements Disposable {
 	 * root without links and re-checked around the rename; a file must be a single-link regular file and a folder a real folder.
 	 * The entry at the destination must be the one checked at the source, else file_changed (the rename never follows a link,
 	 * so a substituted entry moves no bytes from outside).
+	 * Todo 24: with `expected` the source must still be the entry a scan described (its contentIdentity), and with `unlocked` the move
+	 * holds the source's kernel lock through the rename, so an entry a live writer holds (a publish's pending file) is file_busy.
 	 */
-	move(input: { readonly from: readonly string[]; readonly to: readonly string[]; readonly kind: "file" | "directory" }): void {
+	move(input: { readonly from: readonly string[]; readonly to: readonly string[]; readonly kind: "file" | "directory"; readonly expected?: string; readonly unlocked?: boolean }): void {
 		// An empty name fails component() as invalid_path before anything is opened.
 		const from = input.from.at(-1) ?? "", to = input.to.at(-1) ?? "";
 		const flags = input.kind === "directory" ? DIRECTORY : constants.O_RDONLY | constants.O_NONBLOCK;
 		this.directory(input.from.slice(0, -1), false, (source, checkSource) =>
 			this.directory(input.to.slice(0, -1), true, (target, checkTarget) => {
-				const fd = this.open(source, from, flags);
-				let before: BigIntStats;
-				try { before = fstatSync(fd, { bigint: true }); } finally { closeSync(fd); }
-				// A folder was opened with O_DIRECTORY, so only a file needs its type checked.
-				if (input.kind === "file" && (!before.isFile() || before.nlink !== 1n)) throw new AgentContentError("not_single_regular_file");
-				checkSource();
-				checkTarget();
-				if (native.renameExclusive(source, component(from), target, component(to), native.exclusive) < 0) {
-					const code = errno();
-					throw code === 17 ? new AgentContentError("file_exists", 409, code) : new AgentContentError("move_failed", 503, code);
-				}
-				const moved = this.open(target, to, flags);
+				const fd = this.open(source, from, flags | native.cloexec);
 				try {
-					if (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError("file_changed", 409);
-				} finally { closeSync(moved); }
-				fsyncSync(source);
-				fsyncSync(target);
+					const before = fstatSync(fd, { bigint: true });
+					// A folder was opened with O_DIRECTORY, so only a file needs its type checked.
+					if (input.kind === "file" && (!before.isFile() || before.nlink !== 1n)) throw new AgentContentError("not_single_regular_file");
+					if (input.expected !== undefined && contentIdentity(before) !== input.expected) throw new AgentContentError("file_changed", 409);
+					if (input.unlocked && !lockDescriptor(fd)) throw new AgentContentError("file_busy", 409);
+					checkSource();
+					checkTarget();
+					if (native.renameExclusive(source, component(from), target, component(to), native.exclusive) < 0) {
+						const code = errno();
+						throw code === 17 ? new AgentContentError("file_exists", 409, code) : new AgentContentError("move_failed", 503, code);
+					}
+					const moved = this.open(target, to, flags);
+					try {
+						if (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError("file_changed", 409);
+					} finally { closeSync(moved); }
+					fsyncSync(source);
+					fsyncSync(target);
+				} finally { closeSync(fd); }
 			}));
 	}
 
-	/** Called only after the Store's protected explicit deletion has recorded its tombstone. */
-	trash(name: string): void {
-		this.directory([".collaboration", "artifacts"], false, source =>
-			this.directory([".collaboration", "trash"], true, target => {
-				if (native.renameExclusive(source, component(name), target, component(name), native.exclusive) < 0) {
-					throw new AgentContentError("trash_failed", 503, errno());
-				}
-				fsyncSync(source);
-				fsyncSync(target);
-			}));
+	/**
+	 * Called only after the Store's protected explicit deletion has recorded its tombstone. Todo 24: the sealed file moves only while it
+	 * is still the file the operator's scan described (`expected`), never a replacement at the same name.
+	 */
+	trash(name: string, expected: string): void {
+		try { this.move({ from: [".collaboration", "artifacts", name], to: [".collaboration", "trash", name], kind: "file", expected }); }
+		catch (error) {
+			if (error instanceof AgentContentError && error.code === "move_failed") throw new AgentContentError("trash_failed", 503, error.errno);
+			throw error;
+		}
 	}
 }

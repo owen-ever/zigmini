@@ -1,0 +1,5 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; H=$R/probes/heavy.sh; export LOGDIR=logs2
+T10_TYPESCRIPT_PACKAGE=$R/typescript6 $H $R/post test 1200 code2-a1 "bun test test/contract/v22-code2.probe.test.ts -t 'V22 peer code 2'"; echo "code2-a1 $?"
+T10_TYPESCRIPT_PACKAGE=$R/typescript6 $H $R/post2 test 1200 code2-final "bun test test/contract/v22-code2.probe.test.ts -t 'V22 peer code 2'"; echo "code2-final $?"
+T10_TYPESCRIPT_PACKAGE=$R/typescript6 $H $R/pre2 test 1200 codetools-pre2 "bun test test/contract/agent-code-tools.contract.test.ts -t 'T22-A peer code read|T19-A peer code write'"; echo "codetools-pre2 $?"

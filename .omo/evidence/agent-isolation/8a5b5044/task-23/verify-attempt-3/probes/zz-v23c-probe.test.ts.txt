@@ -1,0 +1,231 @@
+// Todo-23 verifier attempt 3 scratch probe (not a committed test). Placed in scratch copies as test/unit/zz-v23c-probe.test.ts.
+// F10 focus: after each way a held collaboration request R ends, is R's 294 card closed and is the requester's reply DISPATCHABLE
+// (Store.nextAgentInput("main") returns R's reply)? Plus scope attacks on the card-close rule and the executor's estimate about
+// other linked decision kinds (owner questions). Each case prints V23C_ROW and asserts the operator-decided outcome.
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { build } from "./agent-collaboration-tool-permission.guards.ts";
+import { load } from "./agent-isolation-t23.guards.ts";
+
+const m = await load(join(import.meta.dir, "../../src"));
+type World = Awaited<ReturnType<typeof build>>;
+const row = (name: string, value: unknown) => console.log(`V23C_ROW ${name} ${JSON.stringify(value)}`);
+const codeOf = (run: () => unknown): string | null => { try { run(); return null; } catch (error) { return (error as { code?: string }).code ?? String(error); } };
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:fixture" } as const;
+const replies = (w: World, requestId: string) => w.store.agentActivations(requestId).filter(a => a.direction === "reply");
+const revokeAll = (w: World) => w.store.toolPermissions.revokeAll(w.agentId, { operationId: crypto.randomUUID(),
+	expectedPolicyRevision: m.tools.access(w.db, w.agentId).policyRevision }, OWNER);
+const reopen = (w: World) => w.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(w.agentId);
+const R = (w: World) => w.store.getAgentRequest(w.parent.request.id)?.state;
+const decision = (w: World, id: string) => { const d = w.store.getDecision(id); return d ? { status: d.status, reason: d.reason ?? null, revision: d.revision } : null; };
+/** The requester's FIFO head: is R's reply dispatchable to main? */
+const head = (w: World, requestId = w.parent.request.id) => {
+	const next = w.store.nextAgentInput("main");
+	return next ? `${next.activation.direction}:${next.request.id === requestId ? "R" : "other"}` : null;
+};
+const toolState = (w: World, decisionId: string) => w.db.query<{ state: string }, [string]>("SELECT state FROM agent_tool_requests WHERE decision_id=?").get(decisionId)?.state ?? null;
+function ownerInput(w: World): number {
+	const seq = w.store.appendEvent("target", "message.user", { text: "OWNER WRITES" }).seq;
+	w.store.recordAgentBinding({ ...w.binding, activationId: null, inputId: `owner:target:${seq}`, ownerInputRevision: seq });
+	return seq;
+}
+const stop = (w: World) => w.hub.interrupt("target");
+async function answerStatus(w: World, decisionId: string, choice: "allow" | "deny"): Promise<number | string> {
+	try { await w.answer(decisionId, choice); return 200; } catch (error) { const t = String((error as Error).message); return /\b(\d{3})\b/.exec(t)?.[1] ? Number(/\b(\d{3})\b/.exec(t)![1]) : t.slice(0, 120); }
+}
+async function withWorld(body: (w: World) => Promise<void>) { const w = await build(m); try { await body(w); } finally { await w.close(); } }
+const decided = (r: { request: unknown; card: unknown; head: unknown; replies: number }) =>
+	expect([r.request, r.card, r.head, r.replies]).toEqual(["interrupted", "closed", "reply:R", 1]);
+
+// ---------- F10: every end path of a held R leaves no pending card and a dispatchable reply ----------
+test("V23C-F10-1 Stop while parked (owner wrote): card closed, reply dispatchable, a later allow refused and nothing resumes", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	await stop(w);
+	const afterStop = { request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length,
+		reason: decision(w, card.decisionId)?.reason, tool: toolState(w, card.decisionId) };
+	const allowLater = await answerStatus(w, card.decisionId, "allow");
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { ...afterStop, allowLater, continuations: w.continuations().length, finalRequest: R(w), finalReplies: replies(w, w.parent.request.id).length };
+	row("F10-1-stop-parked", r);
+	decided(r);
+	expect([r.continuations, r.finalRequest, r.finalReplies]).toEqual([0, "interrupted", 1]);
+}));
+
+test("V23C-F10-2 Stop while held, no owner input: card closed, reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle();
+	await stop(w);
+	const r = { request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("F10-2-stop-held", r);
+	decided(r);
+}));
+
+test("V23C-F10-3 allow answered while parked (continuation queued), then Stop: reply dispatchable (no submitted card holds it)", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	await w.answer(card.decisionId, "allow");
+	const before = { card: decision(w, card.decisionId), tool: toolState(w, card.decisionId), continuations: w.continuations().map(c => c.state) };
+	await stop(w);
+	const r = { before, request: R(w), card: decision(w, card.decisionId)?.status, cardAfter: decision(w, card.decisionId), head: head(w),
+		replies: replies(w, w.parent.request.id).length, continuations: w.continuations().map(c => `${c.state}:${c.quiesced}`) };
+	row("F10-3-allow-then-stop", r);
+	expect([r.request, r.head, r.replies]).toEqual(["interrupted", "reply:R", 1]);
+}));
+
+test("V23C-F10-4 allow answered while idle (not parked, continuation queued), then Stop: reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle();
+	await w.answer(card.decisionId, "allow");
+	const before = { card: decision(w, card.decisionId), continuations: w.continuations().map(c => c.state), request: R(w) };
+	await stop(w);
+	const r = { before, request: R(w), cardAfter: decision(w, card.decisionId), head: head(w), replies: replies(w, w.parent.request.id).length,
+		continuations: w.continuations().map(c => `${c.state}:${c.quiesced}`) };
+	row("F10-4-allow-idle-then-stop", r);
+	expect(r.replies).toBeLessThanOrEqual(1);
+	if (r.request === "interrupted") expect(r.head).toBe("reply:R");
+}));
+
+test("V23C-F10-5 deny while parked: card answered, reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	await w.answer(card.decisionId, "deny");
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("F10-5-deny-parked", r);
+	expect([r.request, r.head, r.replies]).toEqual(["interrupted", "reply:R", 1]);
+}));
+
+test("V23C-F10-6 the owner cancels the held request itself (cancel route): card closed, reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle();
+	const before = w.store.getAgentRequest(w.parent.request.id)!;
+	const receipt = w.store.cancelAgentRequestAsOwner({ requestId: before.id, expectedRevision: before.revision, reason: "owner_cancel" });
+	const r = { receipt: receipt.state, request: R(w), card: decision(w, card.decisionId)?.status, reason: decision(w, card.decisionId)?.reason, head: head(w),
+		replies: replies(w, w.parent.request.id).length };
+	row("F10-6-owner-cancel-held", r);
+	expect([r.request, r.card, r.head, r.replies]).toEqual(["cancelled", "closed", "reply:R", 1]);
+}));
+
+test("V23C-F10-7 revoke-all while parked (no route wake): card closed, reply dispatchable at Store level", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	revokeAll(w);
+	const queued = w.store.finalRepliesQueued?.() ?? "absent";
+	const r = { request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length, finalRepliesQueued: queued };
+	row("F10-7-revoke-parked", r);
+	decided(r);
+}));
+
+test("V23C-F10-8 rotation while parked, then allow: R ends, reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	w.store.setThread("target", "session:target-rotated");
+	await w.answer(card.decisionId, "allow");
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("F10-8-rotation-parked", r);
+	expect([r.request, r.head, r.replies]).toEqual(["interrupted", "reply:R", 1]);
+}));
+
+test("V23C-F10-9 card cancelled by the owner ({cancelled:true}) while parked: reply dispatchable", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	const info = w.store.getDecision(card.decisionId)!;
+	const response = await w.service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${card.decisionId}/answer`, { method: "POST",
+		body: JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { cancelled: true } }) }));
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { status: response.status, request: R(w), card: decision(w, card.decisionId)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("F10-9-cancel-card-parked", r);
+	expect([r.request, r.head, r.replies]).toEqual(["interrupted", "reply:R", 1]);
+}));
+
+// ---------- Attacks on the card-close rule ----------
+/** A second collaboration request R2 on the same agent, admitted while R waits on its card, asks its own card; plus an owner-turn card. */
+function moreCards(w: World) {
+	const receipt = w.store.acceptAgentRequest({ toolCallId: "v23c:r2", targetAgentId: w.agentId, kind: "task", text: "r2", files: [] }, w.main, w.gate);
+	const act = w.store.agentActivations(receipt.requestId)[0]!, req = w.store.getAgentRequest(receipt.requestId)!;
+	const b2 = { ...w.binding, inputId: act.inputId, activationId: act.id, ownerInputRevision: w.store.lastSeq("target", "message.user") };
+	const admitted = codeOf(() => w.store.admitAgentInput({ activationId: act.id, activationRevision: act.revision, requestRevision: req.revision,
+		previousBinding: w.store.agentBinding("target"), wireMessage: "r2", nativeIdentity: true }, b2, w.gate));
+	const first = w.db.query<{ tool_key_json: string }, []>("SELECT tool_key_json FROM agent_tool_requests ORDER BY rowid LIMIT 1").get()!;
+	const toolKey = JSON.parse(first.tool_key_json);
+	let r2Card: string | null = null, r2Error: string | null = null;
+	if (admitted === null) {
+		try {
+			r2Card = w.store.createCollaborationToolRequest({ agentId: w.agentId, convId: "target", originKind: "agent_collaboration", collaborationRequestId: receipt.requestId,
+				activationId: act.id, durableSessionId: w.binding.durableSessionId, logicalCallId: "agent-op:call_r2", sourceToolCallId: "call_r2", toolKey,
+				operation: "open_owned", args: { operation: "open_owned", url: "https://example.net" }, scope: null }).decisionId;
+		} catch (error) { r2Error = (error as { code?: string }).code ?? String(error); }
+	}
+	const ownerCard = w.store.createAgentToolRequest({ agentId: w.agentId, convId: "target", originKind: "user", originInputSeq: w.store.lastSeq("target", "message.user"),
+		durableSessionId: w.binding.durableSessionId, logicalCallId: "owner-op:call_o", sourceToolCallId: "call_o", toolKey,
+		operation: "open_owned", args: { operation: "open_owned", url: "https://example.org" }, scope: null }).decisionId;
+	return { r2: receipt.requestId, admitted, r2Card, r2Error, ownerCard };
+}
+
+test("V23C-S1 ending R (owner cancel) closes ONLY R's card: another request's card and an owner-turn card on the same agent stay pending", () => withWorld(async (w) => {
+	const card = w.card(); w.settle();
+	const more = moreCards(w);
+	const before = w.store.getAgentRequest(w.parent.request.id)!;
+	w.store.cancelAgentRequestAsOwner({ requestId: before.id, expectedRevision: before.revision, reason: "owner_cancel" });
+	const r = { more: { admitted: more.admitted, r2Error: more.r2Error, r2Created: more.r2Card !== null }, request: R(w), rCard: decision(w, card.decisionId)?.status,
+		r2State: w.store.getAgentRequest(more.r2)?.state, r2Card: more.r2Card && decision(w, more.r2Card)?.status, r2Tool: more.r2Card && toolState(w, more.r2Card),
+		ownerCard: decision(w, more.ownerCard)?.status, ownerTool: toolState(w, more.ownerCard) };
+	row("S1-scope-cancel", r);
+	expect([r.request, r.rCard, r.ownerCard, r.ownerTool]).toEqual(["cancelled", "closed", "pending", "pending"]);
+	if (more.r2Card) expect([r.r2Card, r.r2Tool]).toEqual(["pending", "pending"]);
+}));
+
+test("V23C-S2 Stop ends R: an owner-turn card on the same agent stays pending (Stop closes no owner card)", () => withWorld(async (w) => {
+	const card = w.card(); w.settle();
+	const more = moreCards(w);
+	await stop(w);
+	const r = { request: R(w), rCard: decision(w, card.decisionId)?.status, r2State: w.store.getAgentRequest(more.r2)?.state, r2Card: more.r2Card && decision(w, more.r2Card)?.status,
+		ownerCard: decision(w, more.ownerCard)?.status, head: head(w) };
+	row("S2-scope-stop", r);
+	expect([r.request, r.rCard, r.ownerCard]).toEqual(["interrupted", "closed", "pending"]);
+}));
+
+test("V23C-S3 close twice: Stop closes R's card, then revoke-all (twice, with a reopen) neither re-closes it nor tells the requester again", () => withWorld(async (w) => {
+	const card = w.card(); w.settle(); ownerInput(w);
+	await stop(w);
+	const afterStop = decision(w, card.decisionId);
+	revokeAll(w); reopen(w); revokeAll(w);
+	const r = { afterStop, afterRevoke: decision(w, card.decisionId), request: R(w), replies: replies(w, w.parent.request.id).length,
+		finalReplyEvents: w.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.final_reply").length };
+	row("S3-close-twice", r);
+	expect(r.afterRevoke).toEqual(r.afterStop);
+	expect([r.afterStop?.status, r.afterStop?.reason, r.replies, r.finalReplyEvents]).toEqual(["closed", "collaboration_request_ended", 1, 1]);
+}));
+
+// ---------- Executor's estimate: other linked decision kinds (owner question) of an ended request ----------
+function question(w: World) {
+	const d = w.service.observe({ conv: "target", scope: "conv:target", sessionPath: "session:target" }, { actionId: `conv:target::v23c-q-${crypto.randomUUID()}`,
+		sourceRequestId: `v23c-q-${crypto.randomUUID()}`, method: "question", permission: false, deadlineAt: null,
+		payload: { title: "Detail", detail: "", options: [], questions: [{ id: "detail", header: "Detail", question: "Which?", options: [{ label: "A" }, { label: "B" }] }] } });
+	if (!d) throw new TypeError("probe_question_missing");
+	w.store.linkCurrentAgentDecision("target", d.id);
+	return d.id;
+}
+
+test("V23C-Q1 R waits on an owner QUESTION, the owner cancels R: is the requester's reply held behind the still-pending question? (record)", () => withWorld(async (w) => {
+	const q = question(w); w.settle();
+	const waiting = R(w);
+	const before = w.store.getAgentRequest(w.parent.request.id)!;
+	w.store.cancelAgentRequestAsOwner({ requestId: before.id, expectedRevision: before.revision, reason: "owner_cancel" });
+	const r = { waiting, request: R(w), question: decision(w, q)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("Q1-question-owner-cancel", r);
+}));
+
+test("V23C-Q2 R waits on an owner QUESTION, the owner writes to the agent (existing owner_input rule ends R): reply held? (record)", () => withWorld(async (w) => {
+	const q = question(w); w.settle();
+	ownerInput(w);
+	const r = { request: R(w), question: decision(w, q)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("Q2-question-owner-input", r);
+}));
+
+test("V23C-Q3 R waits on an owner QUESTION, Stop: Stop ends only 294-held requests (record)", () => withWorld(async (w) => {
+	const q = question(w); w.settle();
+	await stop(w);
+	const r = { request: R(w), question: decision(w, q)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("Q3-question-stop", r);
+}));
+
+test("V23C-Q4 R waits on BOTH its 294 card and an owner question, Stop: R ends; is the reply held by the question? (record)", () => withWorld(async (w) => {
+	const q = question(w); const card = w.card(); w.settle(); ownerInput(w);
+	await stop(w);
+	const r = { request: R(w), card: decision(w, card.decisionId)?.status, question: decision(w, q)?.status, head: head(w), replies: replies(w, w.parent.request.id).length };
+	row("Q4-card-and-question-stop", r);
+}));

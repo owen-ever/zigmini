@@ -1,0 +1,33 @@
+// Todo-23 verifier attempt 3 scratch: re-derives the candidate manifest from the rev-3 E2 source (AGENT_TOOL_ENGINE_SOURCE) and the tree's
+// candidate patches in manifest order (independent applyPatch chain, as the todo-16 verifier), then cross-checks a real buildEngineClone.
+// Run from the qa tree: bun scratch/rederive.ts <out-dir>
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { applyPatch } from "../src/engine/apply-patch.ts";
+import { buildEngineClone } from "../test/fixtures/agent-tool-engine.ts";
+
+const out = process.argv[2]!;
+const base = process.env.AGENT_TOOL_ENGINE_SOURCE!;
+const manifestPath = "test/fixtures/agent-isolation-candidate.manifest.json";
+const text = readFileSync(manifestPath, "utf8");
+const m = JSON.parse(text) as { revision: number; patchRoot: string; patches: string[]; files: { path: string; originalSha256: string; patchedSha256: string }[] };
+const sha = (t: string | Buffer) => createHash("sha256").update(t).digest("hex");
+const root = join(base, m.patchRoot);
+const state = new Map<string, string>();
+const read = (p: string) => state.get(p) ?? readFileSync(join(root, p), "utf8");
+for (const patch of m.patches) for (const [p, t] of applyPatch(readFileSync(join("host/omo-check/patches", patch), "utf8"), read)) state.set(p, t);
+const listed = new Map(m.files.map(f => [f.path.replace(/^node_modules\//, ""), f]));
+let originalVerified = 0, patchedVerified = 0; const mismatches: string[] = [];
+for (const [p, f] of listed) {
+	const orig = existsSync(join(root, p)) ? sha(readFileSync(join(root, p))) : "missing";
+	if (orig === f.originalSha256) originalVerified++; else mismatches.push(`original:${p}`);
+	if ((state.has(p) ? sha(state.get(p)!) : orig) === f.patchedSha256) patchedVerified++; else mismatches.push(`patched:${p}`);
+}
+const unlisted = [...state.keys()].filter(p => !listed.has(p));
+mkdirSync(out, { recursive: true });
+const clone = buildEngineClone(mkdtempSync(join(out, "rederive-")));
+let cloneVerified = 0;
+for (const f of m.files) if (existsSync(join(clone, f.path)) && sha(readFileSync(join(clone, f.path))) === f.patchedSha256) cloneVerified++;
+console.log(`V23C_REDERIVE ${JSON.stringify({ revision: m.revision, patches: m.patches.length, files: m.files.length, originalVerified, patchedVerified, cloneVerified,
+	unlisted, mismatches, manifestSha256: sha(text) })}`);

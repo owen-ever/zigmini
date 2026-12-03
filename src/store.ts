@@ -12,7 +12,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
-import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { isMergeNotice } from "./merge/notice.ts";
@@ -48,7 +48,9 @@ export type MainInputSource =
 		readonly request_id: string; readonly activation_id: string; readonly direction: AgentActivation["direction"]; readonly message_seq: number } }
 	| { readonly origin: "agent_tool_permission"; readonly input_ref: CollaborationPermissionOutcome & { readonly activation_id: string } }
 	| { readonly origin: "collaboration_artifact_read"; readonly input_ref: {
-		readonly holdId: string; readonly readOperationId: string; readonly continuationId: string; readonly reviewedScopeDigest: string } };
+		readonly holdId: string; readonly readOperationId: string; readonly continuationId: string; readonly reviewedScopeDigest: string } }
+	/** Todo 23: an owner-answered stage's continuation; activation_id names the execution it continues, null for an owner turn's stage. */
+	| { readonly origin: "collaboration_stage"; readonly input_ref: { readonly transferId: string; readonly continuationId: string; readonly activation_id: string | null } };
 
 /** Preserve the discriminant when projecting a persisted input to a turn source. */
 export function mainInputSource(input: MainInputSource): MainInputSource {
@@ -58,9 +60,13 @@ export function mainInputSource(input: MainInputSource): MainInputSource {
 		case "agent_collaboration": return { origin: input.origin, input_ref: input.input_ref };
 		case "agent_tool_permission": return { origin: input.origin, input_ref: input.input_ref };
 		case "collaboration_artifact_read": return { origin: input.origin, input_ref: input.input_ref };
+		case "collaboration_stage": return { origin: input.origin, input_ref: input.input_ref };
 		default: return collaborationNever(input);
 	}
 }
+
+/** Todo 23: the stage states whose outcome is final and continues the source (an invalidated stage has no asking input left to continue). */
+const STAGE_OUTCOMES: ReadonlySet<AgentArtifactStage["state"]> = new Set(["staged", "denied", "cancelled", "unknown"]);
 
 export type MainInput = MainInputSource & {
 	session_path: string;
@@ -761,6 +767,7 @@ export class Store {
 			throw error;
 		}
 		this.toolPermissions = new AgentToolPermissionStore(this.db);
+		this.toolPermissions.onCardsClosed = decisionIds => this.endRevokedCardRequests(decisionIds);
 		try {
 			this.toolPermissions.migrate();
 		} catch (error) {
@@ -1011,9 +1018,12 @@ export class Store {
 				if (current.activationId !== null && binding.activationId === null && binding.ownerInputRevision > current.ownerInputRevision) {
 					const activation = this.getAgentActivation(current.activationId);
 					const request = activation && this.agentExecutionRequest(activation);
-					if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
+					// Q1 (operator decision): a request held on its own 294 card is parked, not ended; the owner's allow resumes it after this turn.
+					if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested" && !this.agentRequestHeldOnPermission(request.id)) {
 						this.replyWithoutResult(this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision), "owner_input");
 					}
+					// F3: a deny or cancel already queued for the parked request ends it now, whichever came first (the owner's input or the answer).
+					else if (request) this.endRefusedParkedContinuation(request);
 				}
 				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
 					const hold: ArtifactSecurityHold = JSON.parse(row.data);
@@ -1027,6 +1037,8 @@ export class Store {
 				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE json_extract(data,'$.sourceBinding.convId')=? AND state IN ('awaiting_transfer_authority','ready','staging','staged')").all(binding.convId)) {
 					const stage: AgentArtifactStage = JSON.parse(row.data);
 					if (stage.artifactId && this.agentArtifact(stage.artifactId)?.requestId !== null) continue;
+					// Todo 23: the stage this binding's continuation resumes stays usable across that continuation's own bind.
+					if (binding.stageContinuationId === stage.continuationId) continue;
 					this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=?").run(JSON.stringify({ ...stage,
 						state: stage.state === "staging" ? "unknown" : "invalidated", revision: stage.revision + 1, errorCode: "binding_changed" }), stage.transferId);
 				}
@@ -1107,11 +1119,14 @@ export class Store {
 			if (!activation || activation.state !== "queued") return;
 			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
 			const request = this.agentExecutionRequest(activation);
-			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
-				this.replyWithoutResult(this.writeAgentRequest({ ...request, state: code === "version_conflict" ? "version_conflict" : "interrupted", revision: request.revision + 1 }, request.revision), code);
-			}
+			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") this.refuseAgentRequest(request, code);
 			this.appendEvent(activation.targetConv, "agent.collaboration.rejected", { activationId, code });
 		}).immediate();
+	}
+
+	/** A definite refusal ends the request without a result and tells its requester (version_conflict keeps its own state). */
+	private refuseAgentRequest(request: AgentRequest, code: string): void {
+		this.replyWithoutResult(this.writeAgentRequest({ ...request, state: code === "version_conflict" ? "version_conflict" : "interrupted", revision: request.revision + 1 }, request.revision), code);
 	}
 
 	/** The binding, claim and common input journal cross one writer boundary before the RPC write. */
@@ -1127,10 +1142,26 @@ export class Store {
 			const queued = this.getEvent(next.activation.inputSeq);
 			if (!queued) throw new CollaborationStoreError("input_source_missing");
 			const intent: CollaborationIntent = JSON.parse(JSON.stringify(queued.data));
-			if (intent.origin === "agent_tool_permission") {
-				const original = this.getAgentActivation(intent.outcome.blockedActivationId)?.binding;
-				if (!original || original.ownerInputRevision !== binding.ownerInputRevision) throw new CollaborationStoreError("permission_outcome_conflict");
-				this.assertCollaborationPermission(intent.outcome, original, gate);
+			// F5: a stage continuation id binds only that stage's own continuation input, never another request's input.
+			if (binding.stageContinuationId !== undefined && intent.origin !== "collaboration_stage") throw new CollaborationStoreError("input_source_mismatch");
+			switch (intent.origin) {
+				case "agent_tool_permission": {
+					// Q1: an owner input since the asking execution parks it; the busy check above admits this continuation only after that
+					// owner turn settled, and the stored outcome is re-read against the asking execution's own binding.
+					const original = this.getAgentActivation(intent.outcome.blockedActivationId)?.binding;
+					if (!original) throw new CollaborationStoreError("permission_outcome_conflict");
+					this.assertCollaborationPermission(intent.outcome, original, gate);
+					break;
+				}
+				case "collaboration_stage": {
+					// The intent was written from this stage; the new input's binding must name it, and the outcome is re-read now.
+					const stage = this.agentStage(intent.transferId);
+					if (!stage || binding.stageContinuationId !== stage.continuationId) throw new CollaborationStoreError("input_source_mismatch");
+					this.assertCollaborationStage(stage, gate);
+					break;
+				}
+				case "agent_collaboration": case "collaboration_artifact_read": break;
+				default: return collaborationNever(intent);
 			}
 			this.recordAgentBinding(binding);
 			const activation = this.claimAgentActivation({ activationId: next.activation.id, expectedRevision: input.activationRevision,
@@ -1140,7 +1171,8 @@ export class Store {
 				case "agent_collaboration": source = { origin: intent.origin, input_ref: { request_id: intent.requestId,
 					activation_id: activation.id, direction: intent.direction, message_seq: intent.messageSeq } }; break;
 				case "agent_tool_permission": source = { origin: intent.origin, input_ref: { ...intent.outcome, activation_id: activation.id } }; break;
-				case "collaboration_artifact_read": case "collaboration_stage": throw new CollaborationStoreError("input_source_mismatch");
+				case "collaboration_stage": source = { origin: intent.origin, input_ref: { transferId: intent.transferId, continuationId: intent.continuationId, activation_id: activation.id } }; break;
+				case "collaboration_artifact_read": throw new CollaborationStoreError("input_source_mismatch");
 				default: return collaborationNever(intent);
 			}
 			const journal = this.appendEvent(binding.convId, "main.input", { ...source, session_path: binding.sessionPath,
@@ -1178,6 +1210,8 @@ export class Store {
 	private writeAgentRequest(request: AgentRequest, expectedRevision: number): AgentRequest {
 		if (this.db.query("UPDATE agent_requests SET data=? WHERE id=? AND revision=?").run(JSON.stringify(request), request.id, expectedRevision).changes !== 1) throw new CollaborationStoreError("request_revision_conflict");
 		this.queueCollaborationEvent(this.appendEvent(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision }));
+		// Todo 23 (F10): however a request became final (Stop, a refusal, a cancel), its pending 294 cards close with it.
+		if (agentRequestTerminal(request.state)) this.toolPermissions.closeCollaborationCards(request.id);
 		return request;
 	}
 
@@ -1227,6 +1261,11 @@ export class Store {
 	}
 
 	private finalReplyOutbox = new Set<number>();
+
+	/** Todo 23 (F11): whether a result-less final reply waits for the Hub's wake. */
+	finalRepliesQueued(): boolean {
+		return this.finalReplyOutbox.size > 0;
+	}
 
 	/**
 	 * F4-2 (C-4): the result-less final replies appended since the last call, oldest first, each once; every path that appends
@@ -1365,7 +1404,10 @@ export class Store {
 	}
 
 	private assertAgentStage(stage: AgentArtifactStage, gate: CollaborationGate): void {
-		const targetEpoch = this.checkAgentAccess(gate, stage.sourceBinding, stage.target);
+		// Todo 23: in the stage's own continuation the current binding is that continuation's (recordAgentBinding keeps its session and lifecycle).
+		const current = this.agentBinding(stage.sourceBinding.convId);
+		const actor = current?.stageContinuationId === stage.continuationId ? current : stage.sourceBinding;
+		const targetEpoch = this.checkAgentAccess(gate, actor, stage.target);
 		if (stage.targetAuthorityEpoch !== targetEpoch || (gate.mode === "authority" && stage.sourceBinding.agentId !== null &&
 			stage.sourceAuthorityEpoch !== gate.access(this.db, stage.sourceBinding.agentId).authorityEpoch)) throw new CollaborationStoreError("authority_epoch_mismatch");
 		if (stage.originRequestId !== null) {
@@ -1474,11 +1516,8 @@ export class Store {
 				errorCode: input.choice === "allow" ? null : input.choice === "deny" ? "transfer_denied" : "transfer_cancelled" };
 			this.db.query("UPDATE decisions SET revision=?,submission_id=?,submission_revision=?,submission_mode='answer',answer=?,answer_route='collaboration_stage',status=?,updated_at=? WHERE id=?")
 				.run(decisionRevision, input.submissionId, input.expectedRevision, JSON.stringify({ collaborationTransfer: { choice: input.choice, transferId: stage.transferId, scopeDigest: stage.scopeDigest } }), input.choice === "allow" ? "delivered" : "closed", new Date().toISOString(), decision.id);
-			if (input.choice === "allow") {
-				this.assertAgentStage(next, gate);
-				const intent: CollaborationIntent = { origin: "collaboration_stage", transferId: stage.transferId, continuationId: stage.continuationId };
-				this.appendEvent(stage.sourceBinding.convId, "agent.collaboration.input", intent);
-			}
+			// The source's continuation is allocated once by dispatchCollaborationStage when the outcome is final (todo 23).
+			if (input.choice === "allow") this.assertAgentStage(next, gate);
 			this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=? AND revision=?").run(JSON.stringify(next), stage.transferId, stage.revision);
 			this.appendEvent(stage.sourceBinding.convId, "decision.operation", { decisionId: decision.id, request: { expectedRevision: input.expectedRevision, submissionId: input.submissionId, mode: "answer", response: { collaborationTransfer: { choice: input.choice, transferId: stage.transferId, scopeDigest: stage.scopeDigest } } }, targetScope: decision.scope, commandId: null, mainInputSeq: null });
 			return this.saveAgentOperation(stage.sourceBinding.convId, { key, payload: input, receipt: next });
@@ -1718,7 +1757,16 @@ export class Store {
 			const intent = this.agentResultIntent(activation.id);
 			if (intent) {
 				if (request.state !== "result_preparing" || request.resultId !== null) return none;
-				return { result: this.commitAgentResult({ ...intent, expectedRevision: request.revision }, activation.binding, gateFor(request)), missing: false };
+				try {
+					return { result: this.commitAgentResult({ ...intent, expectedRevision: request.revision }, activation.binding, gateFor(request)), missing: false };
+				} catch (error) {
+					// 292 N6: the final publish re-checks the executing agent's authority. A definite refusal ends the request as a refused
+					// pre-dispatch input does (interrupted, the requester told without a result); it never publishes and never hangs the settle.
+					if (!(error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;
+					this.refuseAgentRequest(request, error.code);
+					this.appendEvent(request.targetConv, "agent.collaboration.result_refused", { requestId: request.id, activationId: activation.id, code: error.code });
+					return none;
+				}
 			}
 			if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||
 				this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(request.id)) return none;
@@ -1740,6 +1788,9 @@ export class Store {
 				!isDeepStrictEqual(activation.binding, binding)) throw new CollaborationStoreError("result_binding_conflict");
 			this.checkAgentAccess(gate, binding, this.agentTarget(request.targetAgent));
 			if (binding.lifecycleEpoch !== request.targetLifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+			// The executing agent publishes under the authority its execution started with (claimAgentActivation): a revoke-all and regrant in between is a new epoch.
+			if (gate.mode === "authority" && binding.agentId !== null &&
+				gate.access(this.db, binding.agentId).authorityEpoch !== request.recipientAuthorityEpoch) throw new CollaborationStoreError("authority_epoch_mismatch");
 			if (request.revision !== input.expectedRevision || request.resultId !== null || !["running", "result_preparing"].includes(request.state) ||
 				activation.state !== "consumed" || !activation.quiesced || this.agentRequestBlocked(request.id) ||
 				this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(request.id)) throw new CollaborationStoreError("result_conflict");
@@ -2316,15 +2367,62 @@ export class Store {
 	}
 
 	/**
-	 * Housekeeping candidates: sealed collaboration files of finished requests that no live grant keeps. Listing changes
-	 * nothing; trashAgentArtifact repeats every reference check at the operator's selection.
+	 * Todo 24: why a request still keeps its collaboration files (its row is missing, it is open, or an execution of it is running
+	 * or unknown), or null once it ended for good. A final request takes no new file, grant or reader, so null cannot turn back.
 	 */
-	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string }[] {
-		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a JOIN agent_requests r ON r.id=a.request_id
-			WHERE a.state<>'trashed' AND r.state IN ${AGENT_REQUEST_FINAL_SQL}
-			AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0) ORDER BY a.id`).all()
+	agentRequestKeep(requestId: string): string | null {
+		const request = this.getAgentRequest(requestId);
+		if (!request) return "request_unknown";
+		if (!agentRequestTerminal(request.state)) return "request_open";
+		const activations = this.agentActivations(request.id);
+		if (activations.some(a => a.state === "unknown")) return "activation_unknown";
+		if (activations.some(a => a.state !== "queued" && a.state !== "rejected" && !a.quiesced)) return "activation_running";
+		return null;
+	}
+
+	/**
+	 * Todo 24: why a collaboration artifact must stay, or null when nothing keeps it. The housekeeping listing shows this reason and
+	 * trashAgentArtifact refuses on it, so a candidate and its deletion share one rule. An artifact no request took (an unbound stage
+	 * seal) is free only when its stage can never be used again (invalidated).
+	 */
+	private agentArtifactKeep(artifact: AgentArtifact): string | null {
+		if (artifact.requestId !== null) {
+			const keep = this.agentRequestKeep(artifact.requestId);
+			if (keep) return keep;
+		} else {
+			const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE artifact_id=?").get(artifact.id);
+			// A sealed stage is staged until a binding change or a revoke invalidates it (deny and cancel come before any seal).
+			const stage: AgentArtifactStage | null = row ? JSON.parse(row.data) : null;
+			if (stage?.state !== "invalidated") return "stage_open";
+		}
+		for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifact.id)) {
+			const grant: ArtifactGrant = JSON.parse(row.data);
+			if (!grant.revoked) return "grant_live";
+			if (this.agentReaders(grant.grantId).length > 0) return "reader_active";
+		}
+		if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifact.id, artifact.id)) return "transfer_active";
+		if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifact.id)) return "hold_active";
+		return null;
+	}
+
+	/**
+	 * Housekeeping candidates: sealed collaboration files whose owner ended (a final or unknown request, or a dead or unknown unbound
+	 * stage) and that no live grant keeps, each with the reason it must still stay (null = deletable). Listing changes nothing;
+	 * trashAgentArtifact repeats the same check at the operator's selection.
+	 */
+	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string; readonly keep: string | null }[] {
+		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a LEFT JOIN agent_requests r ON r.id=a.request_id
+			WHERE a.state<>'trashed' AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0)
+			AND ((a.request_id IS NOT NULL AND (r.id IS NULL OR r.state IN ${AGENT_REQUEST_FINAL_SQL}))
+				OR (a.request_id IS NULL AND NOT EXISTS (SELECT 1 FROM agent_artifact_stages s WHERE s.artifact_id=a.id AND s.state='staged'))) ORDER BY a.id`).all()
 			.map(row => JSON.parse(row.data) as AgentArtifact)
-			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state }));
+			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state, keep: this.agentArtifactKeep(artifact) }));
+	}
+
+	/** Todo 24: the artifact row that names a sealed file, a live one before a tombstone, or null for a file no row names. */
+	agentArtifactBySealedName(sealedName: string): AgentArtifact | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE json_extract(data,'$.sealedName')=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
+		return row ? JSON.parse(row.data) : null;
 	}
 
 	trashAgentArtifact(artifactId: string): AgentArtifact {
@@ -2332,16 +2430,7 @@ export class Store {
 			const artifact = this.agentArtifact(artifactId);
 			if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
 			if (artifact.state === "trashed") return artifact;
-			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
-			const ended = request !== null && agentRequestTerminal(request.state);
-			if (request && (!ended || this.agentActivations(request.id).some(a => a.state === "unknown" ||
-				(a.state !== "queued" && a.state !== "rejected" && !a.quiesced)))) throw new CollaborationStoreError("artifact_busy");
-			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifactId)) {
-				const grant: ArtifactGrant = JSON.parse(row.data);
-				if (!grant.revoked || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError("artifact_busy");
-			}
-			if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifactId, artifactId)) throw new CollaborationStoreError("artifact_busy");
-			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifactId)) throw new CollaborationStoreError("artifact_busy");
+			if (this.agentArtifactKeep(artifact) !== null) throw new CollaborationStoreError("artifact_busy");
 			const tombstone: AgentArtifact = { ...artifact, state: "trashed" };
 			this.db.query("UPDATE agent_artifacts SET data=? WHERE id=?").run(JSON.stringify(tombstone), artifactId);
 			return tombstone;
@@ -2381,10 +2470,207 @@ export class Store {
 		}).immediate();
 	}
 
+	/** Q1: an owner input on the conversation since this execution input (the execution was overtaken, so its request is parked). */
+	agentInputOvertaken(binding: CollaborationBinding): boolean {
+		return this.lastSeq(binding.convId, "message.user") > binding.ownerInputRevision;
+	}
+
+	/** Q1: the request waits on its own 294 card, unanswered or answered with its continuation not yet admitted. */
+	private agentRequestHeldOnPermission(requestId: string): boolean {
+		return this.getAgentRequest(requestId)?.state === "waiting_owner" && this.db.query(`SELECT 1 FROM agent_question_links l
+			JOIN agent_tool_requests t ON t.decision_id=l.decision_id AND t.collaboration_request_id=l.request_id JOIN decisions d ON d.id=l.decision_id
+			WHERE l.request_id=?1 AND (d.status='pending' OR EXISTS (SELECT 1 FROM agent_activations a WHERE a.request_id=?1
+				AND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) !== null;
+	}
+
+	/**
+	 * Q1: the owner's deny or cancel of a parked request's card ends that request only (the requester is told once); the stored
+	 * outcome is re-read and consumed once, like dispatchCollaborationPermission.
+	 */
+	endParkedPermission(outcome: CollaborationPermissionOutcome, binding: CollaborationBinding, gate: CollaborationGate): AgentRequest {
+		return this.db.transaction(() => {
+			const key = JSON.stringify(["permission-parked", outcome.decisionId, outcome.decisionRevision, outcome.continuationId]);
+			const request = this.getAgentRequest(outcome.collaborationRequestId);
+			if (!request) throw new CollaborationStoreError("request_not_found", 404);
+			if (this.agentOperation<{ readonly requestId: string }>(key, outcome)) return request;
+			if (outcome.outcome === "allowed" || !this.agentInputOvertaken(binding)) throw new CollaborationStoreError("permission_outcome_conflict");
+			this.assertCollaborationPermission(outcome, binding, gate);
+			this.refuseAgentRequest(request, `permission_${outcome.outcome}`);
+			this.saveAgentOperation(binding.convId, { key, payload: outcome, receipt: { requestId: request.id } });
+			return this.getAgentRequest(request.id)!;
+		}).immediate();
+	}
+
+	/**
+	 * Todo 23 (F1/F7): a 294 card closed by revoke-all has no outcome to continue with, so the collaboration request it held (parked or not)
+	 * ends here, inside the revoke transaction, and its requester is told once.
+	 */
+	private endRevokedCardRequests(decisionIds: readonly string[]): void {
+		for (const decisionId of decisionIds) {
+			const row = this.db.query<{ collaboration_request_id: string | null }, [string]>("SELECT collaboration_request_id FROM agent_tool_requests WHERE decision_id=?").get(decisionId);
+			if (row?.collaboration_request_id) this.refuseHeldAgentRequest(row.collaboration_request_id, "agent_access_blocked");
+		}
+	}
+
+	/**
+	 * F4 (operator Q1 decision): the owner's Stop on an agent ends each of its requests held on their own 294 card (parked or waiting), and
+	 * only those; any queued continuation is rejected and each requester is told once. Todo-18 Stop semantics stay as they are otherwise.
+	 */
+	endHeldOnOwnerStop(conv: string): number {
+		return this.db.transaction(() => {
+			let ended = 0;
+			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_requests WHERE target_conv=? AND state='waiting_owner'").all(conv)) {
+				const request: AgentRequest = JSON.parse(row.data);
+				if (!this.agentRequestHeldOnPermission(request.id)) continue;
+				for (const activation of this.agentActivations(request.id)) {
+					if (activation.direction === "owner_answer" && activation.state === "queued") {
+						this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
+					}
+				}
+				this.refuseAgentRequest(request, "owner_stop");
+				ended += 1;
+			}
+			return ended;
+		}).immediate();
+	}
+
+	/** F3: the parked request's queued deny/cancel continuation is rejected and the request ends with that outcome (requester told once). */
+	private endRefusedParkedContinuation(request: AgentRequest): void {
+		for (const activation of this.agentActivations(request.id)) {
+			if (activation.direction !== "owner_answer" || activation.state !== "queued") continue;
+			const intent = this.getEvent(activation.inputSeq)?.data as CollaborationIntent | undefined;
+			if (intent?.origin !== "agent_tool_permission" || intent.outcome.outcome === "allowed") continue;
+			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
+			this.refuseHeldAgentRequest(request.id, `permission_${intent.outcome.outcome}`);
+			return;
+		}
+	}
+
+	/** A definite refusal of a held request's continuation ends that request only, never the collaboration around it. */
+	refuseHeldAgentRequest(requestId: string, code: string): void {
+		this.db.transaction(() => {
+			const request = this.getAgentRequest(requestId);
+			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") this.refuseAgentRequest(request, code);
+		}).immediate();
+	}
+
+	/** Todo 23: the stages whose owner decision the execution `activationId` asked; its settle may continue them. */
+	collaborationStageTransfers(activationId: string): string[] {
+		return this.db.query<{ transfer_id: string }, [string]>("SELECT transfer_id FROM agent_question_links WHERE activation_id=? AND transfer_id IS NOT NULL ORDER BY rowid")
+			.all(activationId).map(row => row.transfer_id);
+	}
+
+	/**
+	 * Todo 23 (Q2): the one continuation of an owner-answered stage, allocated once by CAS when its outcome is final and the asking turn
+	 * settled. A stage of a collaboration execution continues as an owner_answer activation of that request (the 294 path); a stage of
+	 * an owner turn is a queued input of that conversation (nextStageInput). Null while the export runs or the asking turn is still open.
+	 */
+	dispatchCollaborationStage(transferId: string, gate: CollaborationGate): { readonly conv: string; readonly activation: AgentActivation | null } | null {
+		return this.db.transaction(() => {
+			const stage = this.agentStage(transferId);
+			const decisionRevision = stage?.decisionId ? stage.decisionRevision : null;
+			if (!stage || decisionRevision === null) throw new CollaborationStoreError("stage_not_found", 404);
+			const key = JSON.stringify(["stage-dispatch", transferId, decisionRevision, stage.continuationId]);
+			const prior = this.agentOperation<{ readonly conv: string; readonly activationId: string | null }>(key, { transferId });
+			if (prior) return { conv: prior.conv, activation: prior.activationId === null ? null : this.getAgentActivation(prior.activationId) };
+			if (!STAGE_OUTCOMES.has(stage.state)) return null;
+			const asking = stage.sourceBinding.activationId === null ? null : this.getAgentActivation(stage.sourceBinding.activationId);
+			if (asking && !asking.quiesced) return null;
+			this.assertCollaborationStage(stage, gate);
+			const intent: CollaborationIntent = { origin: "collaboration_stage", transferId, continuationId: stage.continuationId, decisionRevision };
+			const event = this.appendEvent(stage.sourceBinding.convId, "agent.collaboration.input", intent);
+			const request = stage.originRequestId === null ? null : this.getAgentRequest(stage.originRequestId);
+			const activation = request ? this.newAgentActivation(request, "owner_answer", { seq: event.seq }) : null;
+			this.saveAgentOperation(stage.sourceBinding.convId, { key, payload: { transferId }, receipt: { conv: stage.sourceBinding.convId, activationId: activation?.id ?? null } });
+			return { conv: stage.sourceBinding.convId, activation };
+		}).immediate();
+	}
+
+	/** Re-read at allocation and at admission: the answered decision, the asking binding's session, lifecycle and authority. */
+	private assertCollaborationStage(stage: AgentArtifactStage, gate: CollaborationGate): void {
+		const decision = stage.decisionId ? this.getDecision(stage.decisionId) : null;
+		if (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null || !["delivered", "closed"].includes(decision.status)) {
+			throw new CollaborationStoreError("transfer_scope_changed");
+		}
+		const source = stage.sourceBinding;
+		if (this.getConversation(source.convId)?.threadId !== source.sessionPath) throw new CollaborationStoreError("transfer_scope_changed");
+		if (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) !== source.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+		if (gate.mode === "authority" && source.agentId !== null) {
+			const access = gate.access(this.db, source.agentId);
+			if (access.accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+			if (access.authorityEpoch !== stage.sourceAuthorityEpoch) throw new CollaborationStoreError("authority_epoch_mismatch");
+		}
+		// No request to continue (an owner turn, or a root requester's reply run): only that same binding may still continue it.
+		if (stage.originRequestId === null) {
+			if (!isDeepStrictEqual(this.agentBinding(source.convId), source)) throw new CollaborationStoreError("transfer_scope_changed");
+			return;
+		}
+		const request = this.getAgentRequest(stage.originRequestId);
+		if (!request || agentRequestTerminal(request.state) || request.state === "cancel_requested") throw new CollaborationStoreError("transfer_scope_changed");
+	}
+
+	/** What the continuation tells the source model: the stage outcome and, once sealed, the artifact it may send. */
+	collaborationStagePayload(transferId: string): Record<string, unknown> {
+		const stage = this.agentStage(transferId);
+		if (!stage) throw new CollaborationStoreError("stage_not_found", 404);
+		const artifact = stage.state === "staged" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;
+		return { transferId, continuationId: stage.continuationId, state: stage.state, targetAgentId: stage.target.agentId,
+			...(artifact ? { artifactId: artifact.id, sha256: artifact.sha256, bytes: artifact.bytes, mediaType: artifact.mediaType, name: artifact.originalName } : {}),
+			...(stage.errorCode ? { errorCode: stage.errorCode } : {}) };
+	}
+
+	/**
+	 * Todo 23 (Q2): the oldest queued stage continuation on `conv` with no request to continue. Only while the binding that staged it is
+	 * still the conversation's current one can it run; once anything else bound (its own admitted input included) it is skipped for good,
+	 * so it is never repeated and never holds the queue.
+	 */
+	nextStageInput(conv: string): { readonly stage: AgentArtifactStage; readonly seq: number } | null {
+		const current = this.agentBinding(conv);
+		for (const row of this.db.query<{ seq: number; data: string }, [string]>(`SELECT e.seq, s.data FROM events e
+			JOIN agent_artifact_stages s ON s.transfer_id=json_extract(e.data,'$.transferId')
+			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_stage'
+			AND json_extract(s.data,'$.originRequestId') IS NULL AND NOT EXISTS (SELECT 1 FROM events r WHERE r.conv=e.conv AND r.type='agent.collaboration.stage.rejected'
+				AND json_extract(r.data,'$.continuationId')=json_extract(s.data,'$.continuationId')) ORDER BY e.seq`).all(conv)) {
+			const stage: AgentArtifactStage = JSON.parse(row.data);
+			if (isDeepStrictEqual(current, stage.sourceBinding)) return { stage, seq: row.seq };
+		}
+		return null;
+	}
+
+	/** F2: a definite refusal of an owner turn's stage continuation (before it crossed admission) ends it; it never holds the queue again. */
+	rejectStageInput(transferId: string, code: string): void {
+		this.db.transaction(() => {
+			const stage = this.agentStage(transferId);
+			if (!stage || stage.originRequestId !== null) return;
+			this.appendEvent(stage.sourceBinding.convId, "agent.collaboration.stage.rejected", { transferId, continuationId: stage.continuationId, code });
+		}).immediate();
+	}
+
+	/** The owner turn's stage continuation crosses the writer boundary once, under its own binding that names the stage. */
+	admitStageInput(input: { readonly transferId: string; readonly previousBinding: CollaborationBinding; readonly wireMessage: string }, fresh: CollaborationBinding, gate: CollaborationGate): StoredEvent {
+		return this.db.transaction(() => {
+			const next = this.nextStageInput(fresh.convId);
+			if (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||
+				fresh.activationId !== null || fresh.readContinuationId !== undefined || fresh.stageContinuationId !== next.stage.continuationId ||
+				fresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath ||
+				fresh.lifecycleEpoch !== input.previousBinding.lifecycleEpoch) throw new CollaborationStoreError("stage_resume_conflict");
+			if (this.lastSeq(fresh.convId, "message.user") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||
+				this.pendingMainUsers(fresh.convId).length || this.mainTurn(fresh.convId)) throw new CollaborationStoreError("conversation_busy");
+			this.assertCollaborationStage(next.stage, gate);
+			this.recordAgentBinding(fresh);
+			const source: MainInputSource = { origin: "collaboration_stage", input_ref: { transferId: input.transferId, continuationId: next.stage.continuationId, activation_id: null } };
+			return this.appendEvent(fresh.convId, "main.input", { ...source, session_path: fresh.sessionPath, handoff: null, input_id: fresh.inputId,
+				wire_message: input.wireMessage, native_identity: true, authored_binding: fresh });
+		}).immediate();
+	}
+
 	private assertCollaborationPermission(outcome: CollaborationPermissionOutcome, binding: CollaborationBinding, gate: CollaborationGate): void {
 			if (gate.mode !== "authority" || binding.agentId === null) throw new CollaborationStoreError("authority_adapter_required", 503);
 			if (!gate.permissionOutcome || !isDeepStrictEqual(gate.permissionOutcome(this.db, outcome.decisionId), outcome)) throw new CollaborationStoreError("permission_outcome_conflict");
-			this.assertAgentBinding(binding);
+			// 292 N6: re-read from stored values. `binding` is the asking execution's own stored binding (checked below), whose native
+			// session and agent lifecycle must still be current; an owner turn or an independent request bound later does not replace it.
+			if (this.getConversation(binding.convId)?.threadId !== binding.sessionPath) throw new CollaborationStoreError("permission_outcome_conflict");
+			if (this.ensureAgentLifecycle(binding.agentId) !== binding.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
 			const decision = this.getDecision(outcome.decisionId);
 			const activation = this.getAgentActivation(outcome.blockedActivationId);
 			const request = this.getAgentRequest(outcome.collaborationRequestId);
@@ -2856,6 +3142,9 @@ export class Store {
 			case "collaboration_artifact_read":
 				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
 				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
+			case "collaboration_stage":
+				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
+				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
 			case undefined: source = { origin: "user", input_ref: { message_seq: this.lastSeq(conv, "message.user") } }; break;
 			default: return collaborationNever(explicit);
 		}
@@ -2875,8 +3164,18 @@ export class Store {
 			const source: MainInput = JSON.parse(JSON.stringify(input.data));
 			switch (source.origin) {
 				case "user": case "work_update": break;
-				case "agent_collaboration": case "agent_tool_permission": {
-					const activation = this.getAgentActivation(source.input_ref.activation_id);
+				case "agent_collaboration": case "agent_tool_permission": case "collaboration_stage": {
+					if (source.origin === "collaboration_stage" && source.input_ref.activation_id === null) {
+						// A continuation with no request (admitStageInput wrote it with its own binding): the native entry must be that input's.
+						const binding = source.authored_binding, ledger = this.getLedger(input.conv);
+						if (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||
+							native.entry.sessionPath !== source.session_path || native.entry.clientInputId !== source.input_id || native.entry.role !== "user" ||
+							this.ledgerUser(source.session_path, { clientInputId: binding.inputId })?.entryId !== native.entry.entryId) {
+							throw new CollaborationStoreError("consumption_evidence_required");
+						}
+						break;
+					}
+					const activation = source.input_ref.activation_id === null ? null : this.getAgentActivation(source.input_ref.activation_id);
 					const ledger = this.getLedger(input.conv);
 					const stored = source.input_id ? this.ledgerUser(source.session_path, { clientInputId: source.input_id }) : null;
 					if (!activation?.binding || !native || native.entry.sessionPath !== source.session_path ||
