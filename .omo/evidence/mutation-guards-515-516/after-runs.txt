@@ -1,0 +1,18 @@
+Mutation runs after the fix (bun run heavy mutation, env -i).
+
+== replay seed 81611947 question-rebind
+MUTATION_SEED seed=81611947 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=81611947 killed=16/16 ms=2722
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [2724.73ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+EXIT1 0
+== fresh seeds blocked-main-question question-rebind
+MUTATION_SEED seed=414056494 sample=12 candidates=70 excluded=0
+MUTATION_RESULT seed=414056494 killed=12/12 ms=2047
+(pass) bug 43 guard tests kill a seeded sample of code mutants of the changed decision code [2049.41ms]
+MUTATION_SEED seed=1513265000 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=1513265000 killed=15/16 ms=2811
+(fail) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [2813.03ms]
+MUTATION_FILE_FAILED file=question-rebind.test.ts seed=1513265000
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=5
+EXIT2 1

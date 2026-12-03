@@ -990,6 +990,27 @@
 - **수정:** 감시 시험 `bug510-run-script-stops-without-posix-ids-before-a-temp-dir`를 넣었습니다. 실행 스크립트를 `bun --preload`로 띄워 `process.getuid`, 그다음 `process.getgid`를 없앱니다. 두 경우 모두 종료 코드가 0이 아니고 `mutation_posix_ids_unavailable`로 멈추며, 임시 폴더와 잠금을 남기지 않는지 봅니다. 주입 지점은 이미 있는 `process` 전역 객체입니다(코드는 `process.getuid?.()`로 이 값이 없는 환경을 이미 다룸). 그래서 제품 코드에 새 주입 지점을 두지 않았습니다. 고치기 전·후 결과는 `.omo/evidence/mutation-509-510/`에 있습니다.
 - **담당 / 예정 버전 / 상태:** 작업 3f8588ca(`fix/mutation-guards-509-510`) / 다음 배포 / 수정 완료·배포 대기.
 
+### 516. question-rebind 변이 시험이 시드 81611947에서 src/store.ts의 `resend && d.commandId` 조건 변이를 잡지 못함
+
+- **발견:** 2026-12-03 KST, 2.2.0-beta 버전 커밋 8e5492f4의 전체 뮤테이션 실행(297파일 중 295 통과). 작업 66571c6a(운영자 결정 "고친 뒤 배포").
+- **증상(확인됨, 실행 기록):** `test/mutation/question-rebind.test.ts`가 시드 81611947에서 16개 중 15개를 잡았습니다. 살아남은 변이는 `rebindQuestion`(src/store.ts)의 `if (resend && d.commandId !== null) this.setWorkCommandDelivery(...)`를 `resend || d.commandId !== null`로 바꾼 것입니다.
+- **원인(확인됨, 코드 흐름):** 이 줄은 버그 511 커밋 b722d08f가 넣었습니다. 버그 511 작업의 뮤테이션은 새 감시 파일만 돌렸고 이 기존 파일은 돌리지 않았습니다(추정, 511 머지 메시지 기준). question-rebind 감시 시험에는 "보내지 못한 답(경로·명령 없음)을 가진 결정이 다시 낸 질문에 묶이는 경우"가 없습니다.
+- **제품 결함인지(확인됨, 코드 흐름):** 결함이 아닙니다. `reboundQuestion`(src/decisions.ts)이 묶는 결정은 둘뿐입니다. 답이 없는 결정은 `submissionId`가 없고, 결정의 `commandId`는 답 명령에서만 생기므로(`claimDecision`의 `!control` 분기, `transitionDecision`) 늘 null입니다. 답이 있는 결정은 `undeliveredAnswer`가 참이어야 하므로 `resend`가 참입니다. 원래 조건은 "보낼 답이 있고 그 답의 명령이 있을 때만" 명령을 대체합니다. 변이는 경로 없이 저장된 답(`commandId` null)에서 `setWorkCommandDelivery(null)`을 불러 `command_not_found`로 다시 묶기를 실패시킵니다. 그래서 동작이 다른 변이이고 감시 시험의 빈틈입니다.
+- **고친 방법:** 감시 시험 두 개를 더했습니다. `bug-516-a-reissued-question-takes-the-stored-answer-that-never-left-the-gateway-and-supersedes-no-command`: 경로 없이 저장된 답이 있는 결정에 같은 질문이 다시 오면 같은 결정에 묶이고, 답 경로는 live, 명령은 없고, 제출 id는 그대로입니다. `bug-516-the-store-rebind-of-a-stored-answer-marks-it-submitted-for-a-live-resend`: 저장소의 `rebindQuestion` 결과가 `submitted`/`reissue_resend`입니다(첫 시험은 가짜 엔진이 live 전송을 받지 않아 `needs_review`로 바뀐 뒤를 보므로, 새 시드 1513265000에서 `status: resend ? "pending"` 변이가 살아남았습니다). 제품 코드는 바꾸지 않았습니다.
+- **영향 범위:** 시험만. 사용자·운영·호환성 차이 없음.
+- **담당 / 예정 버전 / 상태:** 작업 66571c6a / 2.2.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-515-516/`(고치기 전 실행 요약과 시드 81611947 결과, 고친 뒤 같은 시드와 새 시드 결과).
+
+### 515. blocked-main-question 변이 시험이 감시 영역 기준 줄을 찾지 못해 시작 전에 멈춤
+
+- **발견:** 2026-12-03 KST, 2.2.0-beta 버전 커밋 8e5492f4의 전체 뮤테이션 실행. 작업 66571c6a.
+- **증상(확인됨, 실행 기록):** `test/mutation/blocked-main-question.test.ts`가 `mutation_anchor_missing:if ((request.mode === "answer" || request.mode === "resume" || (local`로 표본을 뽑기 전에 실패했습니다.
+- **원인(확인됨, git):** 버그 511 커밋 b722d08f가 `DecisionService.answer`(src/decisions.ts)의 live 전송 조건 `(local && decision.status === "submitted")`를 `decision.reason === "recheck_resend"`로 바꾸고 두 줄을 한 줄로 합쳤습니다. 감시 영역 표(`test/unit/blocked-main-question.guards.ts`)는 옛 줄을 가리켰습니다. 2.1.0-beta 커밋 a325d1a8에는 옛 줄이 있고 dd803307(511 dev 머지)부터 없습니다.
+- **고친 방법:** 감시 영역 기준 줄을 지금 조건 한 줄로 바꿨습니다(`lines: 1`). 제품 코드는 바꾸지 않았습니다.
+- **영향 범위:** 시험만. 사용자·운영·호환성 차이 없음.
+- **담당 / 예정 버전 / 상태:** 작업 66571c6a / 2.2.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/mutation-guards-515-516/`.
+
 ### 513. 업데이트를 되돌린 뒤 같은 버전 업데이트가 "설치된 버전이 이전 버전"으로 계속 실패하고, 설치 단계 실패에도 서비스를 멈추고 DB를 복원함
 
 - **발견:** 2026-12-03 KST, 다른 맥(동료 맥)의 2.0.0-beta → 2.1.0-beta 업데이트 2차 실패. 조사: 작업 7aeac638. 수정: 작업 66571c6a.
