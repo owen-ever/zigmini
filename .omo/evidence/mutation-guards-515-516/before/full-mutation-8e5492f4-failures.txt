@@ -1,0 +1,10 @@
+From the full mutation run on the 2.2.0-beta release commit 8e5492f4 (before bugs 515 and 516 were fixed).
+
+head 8e5492f4 pre: free KiB 83745408
+89 | 	if (start < 0) throw new Error(`mutation_anchor_missing:${anchor}`);
+error: mutation_anchor_missing:if ((request.mode === "answer" || request.mode === "resume" || (local
+MUTATION_FILE_FAILED file=blocked-main-question.test.ts seed=unknown
+MUTATION_SEED seed=81611947 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=81611947 killed=15/16 ms=2748
+MUTATION_FILE_FAILED file=question-rebind.test.ts seed=81611947
+MUTATION_RUN files=297 passed=295 failed=2 timedOut=0 notRun=0 seconds=2840

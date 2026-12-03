@@ -267,7 +267,8 @@ export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "if (decision.method === \"question\" && !decision.permission) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "\trecheckBlockedQuestion(" },
 	{ file: "src/decisions.ts", anchor: "const binding = this.ports.liveBinding(before);", lines: 6 },
-	{ file: "src/decisions.ts", anchor: "if ((request.mode === \"answer\" || request.mode === \"resume\" || (local", lines: 2 },
+	// Bug 515: bug 511 folded the local recheck resend into the recheck_resend reason, so the live-send condition is one line.
+	{ file: "src/decisions.ts", anchor: "if ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") && decision.answerRoute === \"live_response\") {", lines: 1 },
 ] as const;
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

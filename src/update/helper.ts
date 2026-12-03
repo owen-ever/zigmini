@@ -5,14 +5,18 @@ import { type Phase, PREV_ENGINE_FILE, type UpdateRequest, type UpdateResult, up
 import { say, setServerLanguage, textIn, type Text } from "../server-text.ts";
 import { readUiLanguage } from "../ui-language.ts";
 import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy.ts";
+import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registrySpec, repairInstallList } from "./install-list.ts";
 
 /**
  * `zigmini _update-helper` (plan Todo 23), the one-shot launchd job the gateway starts. It runs outside the gateway
- * and the bridge, so it survives their restart. Order: keep the running package as prev-<from>.tgz (`bun pm pack`, no
- * npm) and the engine link → `bun add -g` the target → promote the pending consent (before the engine installer, which
- * checks consent) → `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the
- * new version. Any failure rolls back: stop, restore the DB backup, `bun add -g` the prev tarball, restore the engine
- * link and the consent, start, and wait for the old version's web.
+ * and the bridge, so it survives their restart. Order: check the global install list and repair a tangled one
+ * (install-list.ts) → keep the running package as prev-<from>.tgz (`bun pm pack`, no npm) and the engine link →
+ * `bun add -g` the target → promote the pending consent (before the engine installer, which checks consent) →
+ * `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the new version.
+ * A failure before anything running was restarted (install, consent, engine, or an untouched strategy failure) only
+ * reinstalls the previous package and restores the engine link and the consent. A later failure also stops, restores
+ * the DB backup, starts and waits for the old version's web. The previous package comes back from the registry when it
+ * was installed from there (`zigmini@<from>`), else from the prev tarball; the install list is checked again after it.
  */
 
 /** The same 600 s as `zigmini start` (bug 104): reconnect recovery can keep a correct new version from being ready for minutes. */
@@ -24,6 +28,11 @@ export const UPDATE_AGAIN: Text = { en: "The old engine could not read the share
 const INSTALL_NEW: Text = { en: "Installing the new version", ko: "새 버전 설치" };
 const INSTALL_ENGINE: Text = { en: "Installing the new engine", ko: "새 엔진 설치" };
 const INSTALL_PREV: Text = { en: "Reinstalling the previous version", ko: "이전 버전 설치" };
+const LIST_REPAIRED: Text = { en: "The install list was tangled ({problem}) and was repaired with `{command}`.", ko: "설치 목록이 꼬여 있어({problem}) `{command}`로 정리했습니다." };
+const LIST_TANGLED: Text = {
+	en: "The install list is tangled ({problem}) and could not be repaired ({detail}). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
+	ko: "설치 목록이 꼬여 있고({problem}) 정리하지 못했습니다({detail}). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+};
 const STEP_FAILED: Text = { en: "{what} failed: {detail}", ko: "{what} 실패: {detail}" };
 const SAVE_FAILED: Text = { en: "Saving the current version failed: {detail}", ko: "지금 버전 저장 실패: {detail}" };
 const NOT_STARTED: Text = { en: "Could not start the update (nothing changed): {error}", ko: "업데이트를 시작하지 못했습니다(바뀐 것 없음): {error}" };
@@ -52,9 +61,6 @@ const STEP_START: Text = { en: "Start", ko: "시작" };
 export function followHomeLanguage(home: string): void {
 	setServerLanguage(() => readUiLanguage(home));
 }
-
-/** The installer's refusal code (src/engine/install.ts ENGINE_SCHEMA_INCOMPATIBLE) as printed by `setup --engine-only`. */
-export const ENGINE_SCHEMA_REFUSAL = "engine_schema_incompatible";
 
 export interface CommandOutput { readonly code: number; readonly stdout: string; readonly stderr: string }
 
@@ -148,16 +154,39 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		if (out.code !== 0) throw new StepError(say(STEP_FAILED, { what: say(what), detail: tail(out.stderr || out.stdout) }));
 	};
 	const prevTgz = join(dir, `prev-${request.from}.tgz`);
+	const registryArgs = deps.registry === null ? [] : ["--registry", deps.registry];
+	const notes: string[] = [];
 	const finish = (result: Omit<UpdateResult, "from" | "to" | "logPath" | "finishedAt">): UpdateResult => {
-		const done: UpdateResult = { ...result, from: request.from, to: request.to, logPath, finishedAt: new Date(deps.now()).toISOString() };
+		const message = notes.length === 0 ? result.message : [/[.!?]$/.test(result.message) ? result.message : `${result.message}.`, ...notes].join(" ");
+		const done: UpdateResult = { ...result, message, from: request.from, to: request.to, logPath,
+			finishedAt: new Date(deps.now()).toISOString() };
 		log(`결과: ${JSON.stringify(done)}`);
 		writeState(deps.home, { id: request.id, from: request.from, to: request.to, phase: "done", at: done.finishedAt, result: done });
 		return done;
 	};
+	/** Repairs a tangled global install list; the check goes to the log, a repair or a failed one also to the result message. */
+	const checkInstallList = async (when: string) => {
+		const list = readInstallList(deps.packageRoot);
+		if (list === null) {
+			log(`설치 목록(${when}): 전역 bun 설치 목록이 없어 확인하지 않음`);
+			return null;
+		}
+		const judged = judgeInstallList(list);
+		log(`설치 목록(${when}): ${judged.state}, 의존 ${list.spec}, bun.lock 줄 ${list.lockLines}, 설치 ${list.installed ?? "?"}`);
+		if (judged.state !== "tangled") return list;
+		const problem = say(PROBLEM_TEXT[judged.problem], problemValues(list));
+		const repair = await repairInstallList(deps.packageRoot, list, { bunPath: deps.bunPath, bunInstall: deps.bunInstall, registry: deps.registry, run: deps.run });
+		log(`$ ${repair.command} -> ${repair.code}${repair.fixed ? "" : ` (정리 안 됨: ${repair.detail})`}`);
+		notes.push(repair.fixed ? say(LIST_REPAIRED, { problem, command: repair.command }) : say(LIST_TANGLED, { problem, detail: repair.detail }));
+		return repair.after;
+	};
 
 	log(`업데이트 ${request.from} → ${request.to} (출처 ${request.source}, 요청 ${request.origin}, 전략 ${deps.strategy.name})`);
+	let fromRegistry = false;
 	try {
 		phase("pack");
+		const before = await checkInstallList("업데이트 전");
+		fromRegistry = before !== null && registrySpec(before.spec);
 		rmSync(prevTgz, { force: true });
 		await deps.run([deps.bunPath, "pm", "pack", "--filename", prevTgz, "--ignore-scripts", "--quiet"], deps.packageRoot, env)
 			.then((out) => {
@@ -169,10 +198,28 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		return finish({ ok: false, rolledBack: false, omo: null, message: say(NOT_STARTED, { error: (error as Error).message }) });
 	}
 
-	let failure: string | null = null;
+	/**
+	 * Bug 513: `bun add -g <prev.tgz>` after a registry install leaves the tangled list (install-list.ts), so a package
+	 * that came from the registry comes back from it; the tarball stays the fallback (offline, a development build).
+	 */
+	const reinstall = async () => {
+		if (fromRegistry) {
+			try {
+				await bun(["add", "-g", `zigmini@${request.from}`, ...registryArgs], INSTALL_PREV);
+				if (installedVersion(deps.packageRoot) === request.from) return;
+			} catch (error) {
+				log(`레지스트리에서 이전 버전을 다시 설치하지 못했습니다: ${error instanceof Error ? error.message : String(error)}`);
+			}
+		}
+		await bun(["add", "-g", prevTgz], INSTALL_PREV);
+		const installed = installedVersion(deps.packageRoot);
+		if (installed !== request.from) throw new StepError(say(WRONG_VERSION, { installed: installed ?? say(UNKNOWN), expected: request.from }));
+	};
+	const steps: RollbackSteps = { log, phase, reinstall, checkInstallList, finish };
+
 	try {
 		phase("install");
-		await bun(["add", "-g", request.source, ...(deps.registry === null ? [] : ["--registry", deps.registry])], INSTALL_NEW);
+		await bun(["add", "-g", request.source, ...registryArgs], INSTALL_NEW);
 		const installed = installedVersion(deps.packageRoot);
 		if (installed !== request.to) throw new StepError(say(WRONG_VERSION, { installed: installed ?? say(UNKNOWN), expected: request.to }));
 		if (request.noticeChanged) {
@@ -181,20 +228,21 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		}
 		if (request.engineChanged) {
 			phase("engine");
-			try {
-				await bun([join(deps.packageRoot, "src/cli/main.ts"), "setup", "--non-interactive", "--engine-only"], INSTALL_ENGINE);
-			} catch (error) {
-				// Findings 214-217: the installer refused before selecting the engine and nothing running was restarted.
-				if (!(error instanceof StepError) || !error.message.includes(ENGINE_SCHEMA_REFUSAL)) throw error;
-				log(`실패(실행 중인 것은 그대로): ${error.message}`);
-				return await untouchedRollback(request, deps, { failure: { untouched: true, message: error.message }, prevTgz, log, phase, bun, finish });
-			}
+			await bun([join(deps.packageRoot, "src/cli/main.ts"), "setup", "--non-interactive", "--engine-only"], INSTALL_ENGINE);
 		}
+	} catch (error) {
+		// Bug 513: nothing running was restarted yet (the engine installer only switches omo/current), so no stop or DB restore.
+		const message = error instanceof Error ? error.message : String(error);
+		log(`실패(실행 중인 것은 그대로): ${message}`);
+		return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });
+	}
+	let failure: string;
+	try {
 		phase("restart");
 		const restarted = await deps.strategy.run({ restart: deps.restart, log, request });
 		if (typeof restarted === "object" && restarted !== null) {
 			log(`실패(실행 중인 것은 그대로): ${restarted.message}`);
-			return await untouchedRollback(request, deps, { failure: restarted, prevTgz, log, phase, bun, finish });
+			return await untouchedRollback(request, deps, { failure: restarted, ...steps });
 		}
 		if (restarted !== null) throw new StepError(restarted);
 		phase("health");
@@ -211,21 +259,19 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		failure = error instanceof Error ? error.message : String(error);
 		log(`실패: ${failure}`);
 	}
-	return await rollback(request, deps, { failure, prevTgz, log, phase, bun, finish });
+	return await rollback(request, deps, { failure, ...steps });
 }
 
-/** Improvement 77: nothing running was restarted, so only the package, the engine link and the consent go back. */
-async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: {
-	readonly failure: UntouchedFailure;
-	readonly prevTgz: string;
+interface RollbackSteps {
 	readonly log: (line: string) => void;
 	readonly phase: (name: Phase) => void;
-	readonly bun: (args: readonly string[], what: Text) => Promise<void>;
+	readonly reinstall: () => Promise<void>;
+	readonly checkInstallList: (when: string) => Promise<unknown>;
 	readonly finish: (result: Omit<UpdateResult, "from" | "to" | "logPath" | "finishedAt">) => UpdateResult;
-}): Promise<UpdateResult> {
-	ctx.phase("rollback");
-	const problems: string[] = [];
-	const attempt = async (what: Text, step: () => unknown) => {
+}
+
+function rollbackAttempt(ctx: RollbackSteps, problems: string[]) {
+	return async (what: Text, step: () => unknown) => {
 		try {
 			await step();
 		} catch (error) {
@@ -233,11 +279,21 @@ async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: 
 			ctx.log(`되돌리기 ${textIn("ko", what)} 실패: ${problems.at(-1)}`);
 		}
 	};
-	await attempt(INSTALL_PREV, () => ctx.bun(["add", "-g", ctx.prevTgz], INSTALL_PREV));
-	await attempt(STEP_RESTORE_LINK, () => {
-		const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
-		if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
-	});
+}
+
+function restoreEngineLink(deps: HelperDeps): void {
+	const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
+	if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
+}
+
+/** Improvement 77: nothing running was restarted, so only the package, the engine link and the consent go back. */
+async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: UntouchedFailure }): Promise<UpdateResult> {
+	ctx.phase("rollback");
+	const problems: string[] = [];
+	const attempt = rollbackAttempt(ctx, problems);
+	await attempt(INSTALL_PREV, ctx.reinstall);
+	await ctx.checkInstallList("되돌린 뒤");
+	await attempt(STEP_RESTORE_LINK, () => restoreEngineLink(deps));
 	await attempt(STEP_RESTORE_CONSENT, () => restorePrev(deps.home));
 	const probe = await deps.probe();
 	const message = [say(UPDATE_FAILED, { failure: ctx.failure.message }),
@@ -246,35 +302,19 @@ async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: 
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo: probe?.omo ?? null, message });
 }
 
-async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: {
-	readonly failure: string;
-	readonly prevTgz: string;
-	readonly log: (line: string) => void;
-	readonly phase: (name: Phase) => void;
-	readonly bun: (args: readonly string[], what: Text) => Promise<void>;
-	readonly finish: (result: Omit<UpdateResult, "from" | "to" | "logPath" | "finishedAt">) => UpdateResult;
-}): Promise<UpdateResult> {
+async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: string }): Promise<UpdateResult> {
 	ctx.phase("rollback");
 	const problems: string[] = [];
-	const attempt = async (what: Text, step: () => unknown) => {
-		try {
-			await step();
-		} catch (error) {
-			problems.push(`${say(what)}: ${error instanceof Error ? error.message : String(error)}`);
-			ctx.log(`되돌리기 ${textIn("ko", what)} 실패: ${problems.at(-1)}`);
-		}
-	};
+	const attempt = rollbackAttempt(ctx, problems);
 	await attempt(STEP_STOP, async () => {
 		await deps.stop("gateway");
 		await deps.stop("bridge");
 		await waitFor(deps, (probe) => probe === null, STOP_WAIT_MS);
 	});
 	await attempt(STEP_RESTORE_DB, () => restoreDatabase(request.backup, deps.dataDir));
-	await attempt(INSTALL_PREV, () => ctx.bun(["add", "-g", ctx.prevTgz], INSTALL_PREV));
-	await attempt(STEP_RESTORE_LINK, () => {
-		const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
-		if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
-	});
+	await attempt(INSTALL_PREV, ctx.reinstall);
+	await ctx.checkInstallList("되돌린 뒤");
+	await attempt(STEP_RESTORE_LINK, () => restoreEngineLink(deps));
 	await attempt(STEP_RESTORE_CONSENT, () => restorePrev(deps.home));
 	await attempt(STEP_START, async () => {
 		for (const target of ["bridge", "gateway"] as const) {

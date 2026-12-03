@@ -1,7 +1,8 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import type { HeavySnapshot } from "../../src/heavy-slots.ts";
 import { DialogGate } from "../../src/approvals.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
@@ -163,6 +164,57 @@ test("the feed publishes one frame per actual change with an increasing revision
 });
 
 const slotIds = (data: WorkStatusData) => data.slots.map((item) => item?.id ?? null);
+
+test("empty heavy source does not change the serialized board", () => {
+	const store = open();
+	work(store, "ordinary work");
+	const activity = { activity: idle };
+	const watcher = judge(store);
+	const baseline = new WorkStatusFeed(store, activity, watcher, () => {}).refresh();
+	const empty = new WorkStatusFeed(store, activity, watcher, () => {}, () => ({ holders: [], waiting: [] })).refresh();
+	expect(JSON.stringify(empty)).toBe(JSON.stringify(baseline));
+	expect(empty.items.every((item) => !Object.hasOwn(item, "heavy"))).toBe(true);
+	expect(empty.slots[0]).not.toHaveProperty("heavy");
+});
+
+test("heavy use reaches both work projections and the main card but not unowned commands", () => {
+	const store = open();
+	store.setThread("main", "/secret/sessions/main.jsonl");
+	const { work: created } = work(store, "slot owner");
+	const { work: unrelated } = work(store, "ordinary work");
+	const session = basename(created.sessionPath);
+	const startedAt = "2026-12-03T00:00:00.000Z";
+	let snapshot: HeavySnapshot = {
+		holders: [
+			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session },
+			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl" },
+		],
+		waiting: [
+			{ pid: 49789, kind: "mutation", command: "bun run mutation", startedAt, session },
+			{ pid: 49790, kind: "omo-check", command: "bun run check", startedAt, session: "main.jsonl" },
+			{ pid: 49791, kind: "test", command: "missing session command", startedAt, session: null },
+		],
+	};
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot);
+	const frame = feed.refresh();
+	const owned = {
+		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt }],
+		waiting: [{ kind: "mutation", command: "bun run mutation", startedAt }],
+	};
+	expect(frame.items.find(({ id }) => id === created.id)?.heavy).toEqual(owned);
+	expect(frame.slots.find((item) => item?.id === created.id)?.heavy).toEqual(owned);
+	expect(frame.items.find(({ kind }) => kind === "session")?.heavy).toEqual({
+		holding: [], waiting: [{ kind: "omo-check", command: "bun run check", startedAt }],
+	});
+	expect(frame.items.find(({ id }) => id === unrelated.id)).not.toHaveProperty("heavy");
+	expect(frame).not.toHaveProperty("heavy");
+	const wire = JSON.stringify(frame);
+	for (const hidden of ["/secret/sessions", ".jsonl", '"pid"', "49787", "unowned command", "missing session command"]) expect(wire).not.toContain(hidden);
+	snapshot = { holders: [], waiting: [] };
+	const cleared = feed.refresh();
+	expect(cleared.rev).toBe(frame.rev + 1);
+	expect(cleared.items.every((item) => !Object.hasOwn(item, "heavy"))).toBe(true);
+});
 
 test("started works fill six slots in start order, the rest wait as a count, and finished works keep their slots", () => {
 	const store = open();

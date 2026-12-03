@@ -182,12 +182,31 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		const [deferredState] = await Promise.all([deferredWait, deferredFinished]);
 		expect(deferredState.required).toBe(true);
 
-		// Recheck must preserve the previous answer and explicitly replace its decision.
-		const old = await detail(first, server.ids.pending);
-		const uncertain = await post(first, old, "answer", { value: "A" }).send();
+		// Bug 511: a recheck of an answer that never left the gateway sends that stored answer to its owner once; nothing
+		// is asked again and no replacement card appears.
+		const storedSource = await detail(first, server.ids.pending);
+		const storedAnswer = post(first, storedSource, "answer", { value: "A" });
+		const uncertain = await storedAnswer.send();
 		expect(uncertain.status).toBe(200);
-		const review = await uncertain.json() as DecisionInfo;
-		expect(review.status).toBe("needs_review");
+		const stored = await uncertain.json() as DecisionInfo;
+		expect(stored).toMatchObject({ status: "needs_review", reason: "binding_unknown", answerRoute: null });
+		const storedMark = a.events.length;
+		const storedDelivered = waitDecision(a, (decision) => decision.id === storedSource.id && decision.status === "delivered", storedMark);
+		const storedRecheck = post(first, stored, "recheck");
+		const [resent] = await Promise.all([
+			storedDelivered,
+			fixtureTurn(server, a, [`ZGW_DECISION_RECEIVED ${storedAnswer.body.submissionId}`], server.rpcEvents.length),
+			storedRecheck.send().then((response) => { expect(response.status).toBe(200); }),
+		]);
+		expect(resent).toMatchObject({ answer: { value: "A" }, answerRoute: "follow_up_command", reason: "command_receipt", supersededBy: null });
+		expect(a.events.slice(storedMark).filter((event) => event.type === "action.request").length).toBe(0);
+		trace.push({ scenario: "main-recheck-stored-answer", decisionId: storedSource.id, receipt: resent.reason });
+
+		// A recheck with no stored answer to send (here the user's own cancel) asks the owner again; the explicit replacement
+		// keeps the previous answer on the old decision.
+		const review = await detail(first, deferred.id);
+		expect(review).toMatchObject({ status: "needs_review", reason: "user_deferred", allowedActions: ["recheck"] });
+		const old = review;
 		const mark = a.events.length;
 		const recheckPermission = waitDecision(a, (decision) => decision.permission &&
 			decision.id !== server.ids.permission && decision.status === "pending", mark);
@@ -206,7 +225,7 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			fixtureTurn(server, a, [`ZGW_DECISION_RECEIVED ${recheck.body.submissionId}`], server.rpcEvents.length),
 			recheck.send().then((response) => { expect(response.status).toBe(200); }),
 		]);
-		expect(closed.answer).toEqual({ value: "A" });
+		expect(closed.answer).toEqual({ cancelled: true });
 		expect(closed.answerRoute).toBe(review.answerRoute);
 		expect(closed.supersededBy).toBeString();
 		expect(closedB.supersededBy).toBe(closed.supersededBy);

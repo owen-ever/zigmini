@@ -9,6 +9,7 @@ export default {
 		"workstatus.queued.badge": "+{count} waiting", "workstatus.queued.title": "{count} work items waiting for a free slot", "workstatus.queued.item": "{count} work items waiting for a free slot",
 		"workstatus.model.none": "No record", "workstatus.model.assigned": "Assigned model: {model}",
 		"workstatus.model.now": "now {model}", "workstatus.model.children": "sub {models}",
+		"workstatus.heavy.holding": "Heavy command slot in use: {detail}", "workstatus.heavy.waiting": "Waiting for a heavy command slot: {detail}",
 	},
 	ko: {
 		"workstatus.fold.expand": "작업 상태 펼치기", "workstatus.fold.hide": "작업 상태 숨기기",
@@ -20,5 +21,6 @@ export default {
 		"workstatus.queued.badge": "+{count} 대기", "workstatus.queued.title": "빈 칸을 기다리는 작업 {count}개", "workstatus.queued.item": "빈 칸을 기다리는 작업 {count}개",
 		"workstatus.model.none": "기록 없음", "workstatus.model.assigned": "맡긴 모델: {model}",
 		"workstatus.model.now": "지금 {model}", "workstatus.model.children": "하위 {models}",
+		"workstatus.heavy.holding": "무거운 명령 슬롯 사용 중: {detail}", "workstatus.heavy.waiting": "무거운 명령 슬롯 대기 중: {detail}",
 	},
 };

@@ -1,0 +1,145 @@
+{
+  "target": "bug 512 generationHealth (src/update/handoff-system.ts)",
+  "seed": 1843203417,
+  "count": 12,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 157742,
+  "results": [
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다",
+      "verdict": "killed",
+      "ms": 10094
+    },
+    {
+      "id": "src/update/handoff-system.ts#negation-removal#0#if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "file": "src/update/handoff-system.ts",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "after": "\t\t\tif (await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1097
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#1#const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "file": "src/update/handoff-system.ts",
+      "line": 99,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "after": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: true });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept",
+      "verdict": "killed",
+      "ms": 1096
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "file": "src/update/handoff-system.ts",
+      "line": 99,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });",
+      "after": "\t\t\t\tconst opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: true, auto_title: false });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept",
+      "verdict": "killed",
+      "ms": 1099
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#const expired = new Promise<false>((resolve) => { expire = () => resolve(false); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\tconst expired = new Promise<false>((resolve) => { expire = () => resolve(false); });",
+      "after": "\tconst expired = new Promise<true>((resolve) => { expire = () => resolve(false); });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 3609
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#return error instanceof Error ? error.message : String(error);",
+      "file": "src/update/handoff-system.ts",
+      "line": 108,
+      "operator": "statement-deletion",
+      "before": "\t\treturn error instanceof Error ? error.message : String(error);",
+      "after": "",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: undefined is not an object (evaluating 'result.includes')",
+      "verdict": "killed",
+      "ms": 2090
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#1#nextReady = new Promise<true>((resolve) => { wake = () => resolve(true); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\t\t\tnextReady = new Promise<true>((resolve) => { wake = () => resolve(true); });",
+      "after": "\t\t\tnextReady = new Promise<true>((resolve) => { wake = () => resolve(false); });",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2108
+    },
+    {
+      "id": "src/update/handoff-system.ts#statement-deletion#0#if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "file": "src/update/handoff-system.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+      "after": "",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60039
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#0#rmSync(sessionPath, { force: true });",
+      "file": "src/update/handoff-system.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(sessionPath, { force: true });",
+      "after": "\t\trmSync(sessionPath, { force: false });",
+      "killedBy": "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-116ngx/zgw-handoff-health-9pBB6P/zgw-handoff-health-af31b62a-9f52-4c4d-8a44-bdb7d5d6dfc5.jsonl'",
+      "verdict": "killed",
+      "ms": 1092
+    },
+    {
+      "id": "src/update/handoff-system.ts#negation-removal#0#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "\t\t\t\tif ((error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1088
+    },
+    {
+      "id": "src/update/handoff-system.ts#boolean-flip#1#const expired = new Promise<false>((resolve) => { expire = () => resolve(false); });",
+      "file": "src/update/handoff-system.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\tconst expired = new Promise<false>((resolve) => { expire = () => resolve(false); });",
+      "after": "\tconst expired = new Promise<false>((resolve) => { expire = () => resolve(true); });",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60038
+    },
+    {
+      "id": "src/update/handoff-system.ts#logical-flip#0#if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "file": "src/update/handoff-system.ts",
+      "line": 104,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;",
+      "after": "\t\t\t\tif (!(error instanceof Error) && !LINK_LOST.has(error.message)) throw error;",
+      "killedBy": "bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다",
+      "verdict": "killed",
+      "ms": 10113
+    }
+  ],
+  "survivors": [
+    "src/update/handoff-system.ts#boolean-flip#0#const expired = new Promise<false>((resolve) => { expire = () => resolve(false); });"
+  ]
+}

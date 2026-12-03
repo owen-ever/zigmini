@@ -78,7 +78,7 @@ Discord 봇은 아직 없습니다.
 ```sh
 zigmini start                      # 게이트웨이와 브리지를 launchd에 등록하고 시작
 zigmini status                     # launchd 상태, health, 권한 동의 상태
-zigmini doctor                     # 전체 점검. --fix는 이상 있는 launchd 에이전트만 다시 띄움
+zigmini doctor                     # 전체 점검. --fix는 이상 있는 launchd 에이전트만 다시 띄우고, 꼬인 설치 목록을 정리하고, 끊긴 업데이트가 남긴 슬롯을 지움
 zigmini restart [gateway|bridge]   # 다시 시작
 zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 엔진 작업도 끝남
 ```
@@ -315,6 +315,8 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 4. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`와 새 버전이 있는지 확인합니다.
 
 세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 엔진 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다.
+
+업데이트가 실패하면 이전 버전으로 되돌립니다. 실행 중인 것을 아직 다시 시작하지 않았으면(설치, 동의, 엔진 설치, 새 세대 확인에서 실패) 이전 패키지만 다시 설치합니다. 실행 중인 게이트웨이와 브리지는 그대로 둡니다. 그 뒤의 실패는 서비스를 멈추고, 업데이트 전 DB 백업을 복원하고, 다시 시작합니다. 이전 패키지는 레지스트리에서 설치한 것이면 레지스트리에서, 아니면 업데이트 전에 저장한 패키지에서 다시 설치합니다. 업데이트는 설치 전과 되돌린 뒤에 Bun 전역 설치 목록(전역 폴더의 `package.json`과 `bun.lock`)을 점검합니다. 목록이 꼬여 있으면 같은 버전을 같은 레지스트리에서 다시 설치해 정리합니다. `zigmini doctor`는 이 목록을 "설치 목록"으로 보여 주고, `zigmini doctor --fix`는 같은 정리를 합니다. 인터넷에 연결되지 않았거나 `.tgz` 파일로 설치한 개발판이면 점검만 합니다. 맥을 연결한 뒤 `zigmini doctor --fix`를 실행하거나, `bun add -g <파일>`로 `.tgz` 파일을 다시 설치합니다. 2.1.0-beta 이전 버전에는 이 정리가 없습니다. 같은 업데이트가 "설치된 버전이 X입니다(기대 Y)"로 다시 실패하면 먼저 `bun add -g zigmini@<지금 버전>`을 실행합니다.
 
 #### 운영 배포의 버전 번호
 
@@ -596,6 +598,8 @@ bun run heavy test -- bun run test:all
 bun run heavy mutation -- bun run test:mutation
 ```
 `./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행은 스스로 슬롯을 얻습니다. 슬롯 폴더는 실행 홈(`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`) 아래 `heavy-slots`입니다. 슬롯 안에서 실행된 명령은 `ZGW_HEAVY_SLOT=<종류>`를 받고, 같은 종류를 다시 요청하면 슬롯을 더 얻지 않습니다(예: `bun run heavy omo-check -- ./check-omo.sh`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 죽은 프로세스가 쥐던 슬롯은 다음 요청이 회수합니다. 슬롯은 프로세스에 신호를 보내지 않습니다.
+
+슬롯마다 `info.json`도 남깁니다. 여기에는 종류, 명령(짧게 줄이고 홈 폴더는 `~`로 씀), 시작 시각, 명령을 돌린 에이전트 세션의 파일 이름(`PI_SESSION_FILE`에서 얻음)이 있습니다. 기다리는 명령은 슬롯을 잡거나 끝날 때까지 `.wait-<PID>.json`을 남깁니다. 게이트웨이는 자기 실행 홈의 슬롯 폴더를 2초마다 읽기만 하고, 그 세션의 칸에 표식을 보입니다. 작업이면 작업 칸, main이면 지그 아래입니다(개선 371). 맞는 세션이 없는 명령(예: 터미널에서 직접 돌린 명령)은 어느 칸에도 보이지 않습니다. 옛 `host/heavy-slot.ts` 사본이 잡은 슬롯(PID만 있음)은 상한에는 세지만 칸에는 보이지 않습니다. 슬롯 폴더가 없으면 새로 보이는 것이 없습니다.
 
 | 파일 | 확인하는 것 |
 |---|---|

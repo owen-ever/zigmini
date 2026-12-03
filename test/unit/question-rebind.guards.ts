@@ -13,6 +13,9 @@ export interface Modules { readonly decisions: typeof DecisionsModule; readonly 
 
 const OWNER = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
 const QUESTIONS = [{ header: "DB", question: "Which databases?", options: [{ label: "SQLite" }] }];
+/** Bug 516: a question the store accepts an answer for (each question needs an id). */
+const ANSWERABLE = [{ id: "db", header: "DB", question: "Which databases?", options: [{ label: "SQLite" }] }];
+const ANSWERS = { db: { selected: ["SQLite"] } };
 
 function setup(m: Modules) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-rebind-guard-"));
@@ -118,6 +121,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
 		});
 	} },
+	{ name: "bug-516-a-reissued-question-takes-the-stored-answer-that-never-left-the-gateway-and-supersedes-no-command", run: (m) => within(m, ({ store, service, ask }) => {
+		const first = ask("r1", { questions: ANSWERABLE });
+		service.release(OWNER);
+		const parked = store.getDecision(first.id)!;
+		const stored = service.answer(first.id, { expectedRevision: parked.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { answers: ANSWERS } });
+		deepStrictEqual([stored.submissionId !== null, stored.answerRoute, stored.commandId], [true, null, null], "an answer with no route and no command");
+		const again = ask("r2", { questions: ANSWERABLE });
+		strictEqual(again.id, first.id);
+		const rebound = store.getDecision(first.id)!;
+		// The stored answer goes to the reissued request once (live); this fixture's engine does not take it, so no receipt yet.
+		deepStrictEqual([rebound.sourceRequestId, rebound.bindingState, rebound.status, rebound.reason, rebound.answerRoute, rebound.commandId, rebound.submissionId],
+			["r2", "live", "needs_review", "receipt_unknown", "live_response", null, stored.submissionId]);
+		strictEqual(store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound").length, 1);
+		strictEqual(store.allDecisions(OWNER.scope).length, 1);
+	}) },
+	{ name: "bug-516-the-store-rebind-of-a-stored-answer-marks-it-submitted-for-a-live-resend", run: (m) => within(m, ({ store, service, ask }) => {
+		const first = ask("r1", { questions: ANSWERABLE });
+		service.release(OWNER);
+		const parked = store.getDecision(first.id)!;
+		const stored = service.answer(first.id, { expectedRevision: parked.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { answers: ANSWERS } });
+		const rebound = store.rebindQuestion(first.id, store.getDecision(first.id)!.revision, { sourceRequestId: "r2", legacyActionId: "conv:main::r2" });
+		deepStrictEqual([rebound.status, rebound.reason, rebound.answerRoute, rebound.commandId, rebound.bindingState, rebound.submissionId],
+			["submitted", "reissue_resend", "live_response", null, "live", stored.submissionId]);
+		deepStrictEqual(store.getDecision(first.id), rebound);
+	}) },
 	{ name: "an-answered-or-otherwise-unknown-decision-is-not-rebound", run: (m) => within(m, ({ store, ask }) => {
 		const first = ask("r1");
 		store.setDecisionBinding(first.id, first.revision, { state: "unknown", reason: "request_missing" });

@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 637255960,
+  "slice": null,
+  "count": 20,
+  "candidates": 170,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2652,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#number-shift#0#const value = argv[i + 1];",
+      "file": "src/cli/setup.ts",
+      "line": 86,
+      "operator": "number-shift",
+      "before": "\t\tconst value = argv[i + 1];",
+      "after": "\t\tconst value = argv[i + 2];",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "number-shift",
+      "before": "\t\tif (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "after": "\t\tif (/[\\1\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir /a\u0000b",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#const minor = Number(match[2]);",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\tconst minor = Number(match[2]);",
+      "after": "\tconst minor = Number(match[3]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 316,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() !== \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#let ended = false;",
+      "file": "src/cli/setup.ts",
+      "line": 414,
+      "operator": "boolean-flip",
+      "before": "\tlet ended = false;",
+      "after": "\tlet ended = true;",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 142,
+      "operator": "equality-flip",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "\treturn merged.length !== 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, chmod '/tmp/zgw-mutant-run-UeTDlK/zgw-cli-setup-O0ONQ2/home/config.env'",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 108,
+      "operator": "number-shift",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[1] || (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 2.0.0",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (folders.includes(dir) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 124,
+      "operator": "negation-removal",
+      "before": "\t\tif (folders.includes(dir) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.includes(dir) || isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "file": "src/cli/setup.ts",
+      "line": 328,
+      "operator": "negation-removal",
+      "before": "\tif (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "after": "\tif (await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (problem !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\tif (problem !== null) {",
+      "after": "\tif (problem === null) {",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform === \"darwin\" || platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "file": "src/cli/setup.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --lang fr",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "file": "src/cli/setup.ts",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "after": "\tif (options.access !== \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 123,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" && dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#deps.err(detail === \"engine_license_declined\"",
+      "file": "src/cli/setup.ts",
+      "line": 234,
+      "operator": "equality-flip",
+      "before": "\t\tdeps.err(detail === \"engine_license_declined\"",
+      "after": "\t\tdeps.err(detail !== \"engine_license_declined\"",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: false == true",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#} else if (!options.nonInteractive && !existsSync(file)) {",
+      "file": "src/cli/setup.ts",
+      "line": 252,
+      "operator": "negation-removal",
+      "before": "\t} else if (!options.nonInteractive && !existsSync(file)) {",
+      "after": "\t} else if (options.nonInteractive && !existsSync(file)) {",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 315,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "after": "\t\t\tif (answer.trim() !== \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: 1",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (code === 0) saveLanguage(paths.home, lang);",
+      "file": "src/cli/setup.ts",
+      "line": 335,
+      "operator": "number-shift",
+      "before": "\t\tif (code === 0) saveLanguage(paths.home, lang);",
+      "after": "\t\tif (code === 1) saveLanguage(paths.home, lang);",
+      "killedBy": "--engine-only runs only the engine step and does not write the home or start services: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-UeTDlK/zgw-cli-setup-ByZSRZ/home/language'",
+      "verdict": "killed",
+      "ms": 112
+    }
+  ],
+  "survivors": []
+}

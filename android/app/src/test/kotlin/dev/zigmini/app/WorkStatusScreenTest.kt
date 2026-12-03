@@ -62,6 +62,8 @@ import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WorkModel
 import dev.zigmini.core.ChildWorkModel
+import dev.zigmini.core.HeavyUse
+import dev.zigmini.core.HeavyWorkStatus
 import dev.zigmini.core.UiLanguage
 import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
@@ -139,6 +141,71 @@ class WorkStatusScreenTest {
     )!!
 
     private val assignedModel = WorkModel("test-provider", "claude-opus-5-5", "high", "2026-10-01T03:14:00Z")
+
+    @Test
+    fun heavyMarksStayInTheWorkCardAndBelowTheHubAndOpenDetails() {
+        val held = HeavyWorkStatus(
+            listOf(HeavyUse("test", "bun test", null, listOf("test-1", "total-2")), HeavyUse("mutation", null, null)),
+            listOf(HeavyUse("omo-check", null, null)),
+        )
+        val waited = HeavyWorkStatus(emptyList(), listOf(HeavyUse("android", "gradle test", "2020-01-01T00:00:00Z")))
+        val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Work", WorkItemState.Running, ago(3), heavy = held)
+        val main = work.copy(kind = WorkItemKind.Session, id = "main", title = "Main", heavy = waited)
+        val east = work.copy(id = "w2", heavy = null)
+        val slots = listOf(null, null, work, east, null, null)
+        rule.setContent {
+            ZigTheme {
+                Box(Modifier.width(320.dp)) {
+                    WorkStatusPanel(WorkStatus(1, listOf(main, work, east), slots, queued = 1))
+                }
+            }
+        }
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        val card = cards[0]
+        val publisher = rule.onNodeWithTag("work-status-publisher")
+        val mark = rule.onNodeWithTag("work-status-heavy-holding", useUnmergedTree = true)
+        val waiting = rule.onNodeWithTag("work-status-heavy-waiting", useUnmergedTree = true)
+        mark.assertIsDisplayed().assertTextEquals("test +2")
+        waiting.assertIsDisplayed().assertTextEquals("android")
+        publisher.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+        waiting.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        val cardBounds = card.getBoundsInRoot()
+        val stateBounds = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true)[0].getBoundsInRoot()
+        val markBounds = mark.getBoundsInRoot()
+        val waitingBounds = waiting.getBoundsInRoot()
+        val diagram = rule.onNodeWithTag("work-status-diagram").getBoundsInRoot()
+        val hub = geometry((diagram.right - diagram.left).value, slots)
+        assertTrue(markBounds.top >= stateBounds.bottom && markBounds.right <= cardBounds.right && markBounds.bottom <= cardBounds.bottom)
+        assertEquals(diagram.left.value + hub.cx, (waitingBounds.left.value + waitingBounds.right.value) / 2, 1f)
+        assertTrue(waitingBounds.top.value >= diagram.top.value + hub.cy + orbitRadius(HUB_R))
+        assertTrue(waitingBounds.left >= cardBounds.right && waitingBounds.right <= cards[1].getBoundsInRoot().left)
+        assertTrue(waitingBounds.bottom <= rule.onNodeWithTag("work-status-more").getBoundsInRoot().top)
+        shoot("work-status-heavy-hub-320")
+        card.performTouchInput { longClick() }
+        val uses = rule.onAllNodesWithTag("work-status-heavy-use", useUnmergedTree = true)
+        uses.assertCountEquals(3)
+        uses[0].assertTextEquals("test-1, total-2 · bun test")
+        uses[1].assertTextEquals("mutation")
+        uses[2].assertTextEquals("omo-check")
+        // The open work bubble covers the hub at this width; a tap on it closes it, as for any other card.
+        rule.onNodeWithTag("work-status-name").performClick()
+        rule.onNodeWithTag("work-status-name").assertDoesNotExist()
+        waiting.performTouchInput { longClick() }
+        rule.onNodeWithText(main.title, useUnmergedTree = true).assertIsDisplayed()
+        uses.assertCountEquals(1)
+        uses[0].assertTextContains("android · gradle test · ", substring = true)
+        shoot("work-status-heavy-hub-detail-320")
+    }
+
+    @Test
+    fun legacyCardsHaveNoHeavyMarksOrPublisherDetailAction() {
+        val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Work", WorkItemState.Running, ago(3))
+        val main = work.copy(kind = WorkItemKind.Session, id = "main")
+        rule.setContent { ZigTheme { WorkStatusPanel(WorkStatus(1, listOf(main, work))) } }
+        rule.onAllNodesWithTag("work-status-heavy-holding", useUnmergedTree = true).assertCountEquals(0)
+        rule.onAllNodesWithTag("work-status-heavy-waiting", useUnmergedTree = true).assertCountEquals(0)
+        rule.onNodeWithTag("work-status-publisher").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+    }
 
     private fun showModelWorks(lang: UiLanguage = UiLanguage.EN, extras: Boolean = false, finished: Boolean = false) {
         val work = WorkStatusItem(

@@ -9,6 +9,7 @@ import * as launchd from "../../src/cli/launchd.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import * as cli from "../../src/update/cli.ts";
 import * as helper from "../../src/update/helper.ts";
+import * as installList from "../../src/update/install-list.ts";
 import * as request from "../../src/update/request.ts";
 import * as state from "../../src/update/state.ts";
 import * as strategy from "../../src/update/strategy.ts";
@@ -18,7 +19,7 @@ import { GUARDS } from "./update-helper.guards.ts";
 
 setLanguage("ko");
 
-const modules = { request, helper, state, strategy, target, consent, text };
+const modules = { request, helper, installList, state, strategy, target, consent, text };
 const ROOT = join(import.meta.dir, "../..");
 
 for (const guard of GUARDS) test(`update-helper guard: ${guard.name}`, () => guard.run(modules));

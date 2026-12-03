@@ -69,23 +69,41 @@ async function postJson(url: string, token: string, body: unknown, timeoutMs = 1
 	}
 }
 
-/** Opens and closes a throwaway session on a new generation, so a host that cannot open sessions is never promoted. */
-export async function generationHealth(record: SlotRecord, token: string, sessionDir: string, cwd: string, timeoutMs = 60_000): Promise<string | null> {
-	let resolveStatus: (status: OmoStatus) => void = () => {};
-	const readyOrFailed = new Promise<OmoStatus>((resolve) => { resolveStatus = resolve; });
+/** The client's own errors for a link that dropped; its reconnect brings the next ready. */
+const LINK_LOST = new Set(["omo_disconnected", "omo_not_connected"]);
+export const GENERATION_CHECK_MS = 60_000;
+
+/**
+ * Opens and closes a throwaway session on a new generation, so a host that cannot open sessions is never promoted.
+ * Bug 512: the bridge links to the new engine with the engine's 2 s authentication limit, and an engine that stalls
+ * longer right after it opened its socket (a busy or slow Mac) drops that first link. The check therefore waits for the
+ * client's reconnect until it is ready within `timeoutMs`, and opens the session again after a dropped link.
+ */
+export async function generationHealth(record: SlotRecord, token: string, sessionDir: string, cwd: string, timeoutMs = GENERATION_CHECK_MS): Promise<string | null> {
+	let wake: () => void = () => {};
+	let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });
+	let expire: () => void = () => {};
+	const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });
 	const client = new OmoClient(slotUrl(record), token, {
 		onEvent: () => {},
-		onStatus: (status) => { if (status !== "connecting") resolveStatus(status); },
+		onStatus: (status: OmoStatus) => { if (status === "ready") wake(); },
 	});
 	const sessionPath = join(sessionDir, `zgw-handoff-health-${crypto.randomUUID()}.jsonl`);
-	const timer = setTimeout(() => resolveStatus("disconnected"), timeoutMs);
+	const timer = setTimeout(expire, timeoutMs);
 	client.start();
 	try {
-		if (await readyOrFailed !== "ready") return say(NOT_CONNECTED, { slot: record.slot });
-		const opened = await client.command<{ sessionId?: unknown }>("open_session", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });
-		if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);
-		await client.command("close_session", { sessionId: opened.sessionId });
-		return null;
+		for (;;) {
+			if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });
+			nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });
+			try {
+				const opened = await client.command<{ sessionId?: unknown }>("open_session", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });
+				if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);
+				await client.command("close_session", { sessionId: opened.sessionId });
+				return null;
+			} catch (error) {
+				if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;
+			}
+		}
 	} catch (error) {
 		return error instanceof Error ? error.message : String(error);
 	} finally {
@@ -102,22 +120,38 @@ export interface SystemHandoffOptions {
 	readonly log: (line: string) => void;
 }
 
+export type SlotControl = Pick<HandoffDeps, "readRegistry" | "writeRegistry" | "generation" | "stopBridge">;
+
+/** The runtime slot registry, a generation's status and a slot bridge's stop, shared by the handoff and `zigmini doctor`. */
+export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: string): SlotControl {
+	const { paths } = ctx;
+	return {
+		readRegistry: () => readRegistry(paths.slotsFile),
+		writeRegistry: (registry: SlotRegistry | null) => registry === null ? rmSync(paths.slotsFile, { force: true }) : writeRegistry(paths.slotsFile, registry),
+		generation: async (record: SlotRecord, action: "status" | "drain" | "terminate"): Promise<BridgeGeneration | null> => {
+			const answer = await postJson(`http://127.0.0.1:${record.port}/internal/generation`, token, { action }, 5000);
+			if (answer?.status !== 200 || (answer.body.omo !== "running" && answer.body.omo !== "exited")) return null;
+			return { omo: answer.body.omo, draining: answer.body.draining === true, pid: typeof answer.body.pid === "number" ? answer.body.pid : null };
+		},
+		stopBridge: async (slot) => {
+			const label = slotLabel(paths.launchdPrefix, slot);
+			launchd.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
+			launchd.remove(plistPath(ctx.userHome, label));
+		},
+	};
+}
+
 export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, options: SystemHandoffOptions): HandoffDeps {
 	const { paths } = ctx;
 	const token = readFileSync(paths.omoTokenFile, "utf8").trim();
 	const domain = `gui/${ctx.uid}`;
 	const web = `http://127.0.0.1:${paths.ports.web}`;
 	const version = installedVersion(ctx.packageRoot) ?? "unknown";
-	const generation = async (record: SlotRecord, action: "status" | "drain" | "terminate"): Promise<BridgeGeneration | null> => {
-		const answer = await postJson(`http://127.0.0.1:${record.port}/internal/generation`, token, { action }, 5000);
-		if (answer?.status !== 200 || (answer.body.omo !== "running" && answer.body.omo !== "exited")) return null;
-		return { omo: answer.body.omo, draining: answer.body.draining === true, pid: typeof answer.body.pid === "number" ? answer.body.pid : null };
-	};
+	const slots = slotControl(launchd, ctx, token);
 	return {
+		...slots,
 		version,
 		legacyPort: paths.ports.bridge,
-		readRegistry: () => readRegistry(paths.slotsFile),
-		writeRegistry: (registry: SlotRegistry | null) => registry === null ? rmSync(paths.slotsFile, { force: true }) : writeRegistry(paths.slotsFile, registry),
 		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
 		engineFolder: () => existsSync(paths.omoCurrent) ? basename(realpathSync(paths.omoCurrent)) : null,
 		// Same agent folder rule as the bridge's own guard (process env overlaid with config.env) and its pinned engine folder.
@@ -154,12 +188,6 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			const booted = await bootstrap(launchd, ctx, path);
 			return booted.code === 0 ? null : booted.stderr.trim() || say(LAUNCHCTL_CODE, { code: booted.code });
 		},
-		stopBridge: async (slot) => {
-			const label = slotLabel(paths.launchdPrefix, slot);
-			launchd.launchctl(["bootout", `${domain}/${label}`]);
-			launchd.remove(plistPath(ctx.userHome, label));
-		},
-		generation,
 		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
 		restartGateway: async () => {
 			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${agentLabel(paths.launchdPrefix, "gateway")}`]);

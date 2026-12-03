@@ -1,0 +1,11 @@
+tree=before mode=stall2500 (before = origin/dev dd803307, after = the fix)
+pre: free KiB 86031188, fseventsd rss/cpu  37216   2.8
+$ bun host/heavy-slot.ts run test -- bun "~/Developer/zgw-wt/fix-update-handoff-66571c6a/.omo/evidence/update-handoff-retry-66571c6a/repro-stall.ts" "<work>" "stall2500" "<pkg>/before" "<contract engine cache>/5.1.79-zgw.10" "28990"
+mode=stall2500 engine=5.1.79-zgw.10
+t=2003ms generation status omo=running
+t=2008ms engine SIGSTOP for 2500ms
+t=4018ms generationHealth took 2010ms -> Could not connect to slot a
+engine was still alive after the bridge stopped; killed
+2026-12-03T07:36:31.451Z omo bridge: requester 73f0a6b9-b33e-491c-b505-1aa741e01113 lost: omo_requester_unavailable
+VERDICT FAIL mode=stall2500: Could not connect to slot a
+post: free KiB 86084548, fseventsd rss/cpu  41296  26.0, listeners on 28990-28991:        0

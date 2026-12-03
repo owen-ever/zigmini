@@ -97,6 +97,26 @@ async function until(deps: HandoffDeps, ms: number, ok: () => Promise<boolean>):
 	}
 }
 
+export type SlotCleanupDeps = Pick<HandoffDeps, "writeRegistry" | "stopBridge" | "generation" | "log">;
+
+/**
+ * A slot left draining or starting by an interrupted handoff (a reboot ends the helper) is removed once its OMO is gone.
+ * Stops at a slot whose OMO still runs and returns it, so a handoff in progress is never cut. `zigmini doctor --fix` runs
+ * the same cleanup outside an update.
+ */
+export async function clearStaleSlots(deps: SlotCleanupDeps, registry: SlotRegistry): Promise<{ readonly registry: SlotRegistry; readonly running: SlotRecord | null }> {
+	const old = activeRecord(registry);
+	let kept = registry;
+	for (const stale of registry.slots.filter((record) => record.state !== "active")) {
+		if ((await deps.generation(stale, "status"))?.omo === "running") return { registry: kept, running: stale };
+		deps.log(`끝나지 않은 이전 전환의 슬롯 ${stale.slot}(${stale.state})을 정리합니다`);
+		await deps.stopBridge(stale.slot);
+		kept = { schema: 1, slots: [old] };
+		deps.writeRegistry(kept);
+	}
+	return { registry: kept, running: null };
+}
+
 export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 	const fail = (untouched: boolean, message: string): HandoffResult => {
 		deps.log(`실패: ${message}`);
@@ -104,15 +124,11 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		return untouched ? "untouched_failure" : "failure";
 	};
 	let stored = deps.readRegistry();
-	const listed = stored ?? legacyRegistry(deps.legacyPort, "unknown", deps.now());
-	const old = activeRecord(listed);
-	// A slot left draining or starting by an interrupted handoff (a reboot ends the helper) is removed once its OMO is gone.
-	for (const stale of listed.slots.filter((record) => record.state !== "active")) {
-		if ((await deps.generation(stale, "status"))?.omo === "running") return fail(true, say(STALE_GENERATION));
-		deps.log(`끝나지 않은 이전 전환의 슬롯 ${stale.slot}(${stale.state})을 정리합니다`);
-		await deps.stopBridge(stale.slot);
-		stored = { schema: 1, slots: [old] };
-		deps.writeRegistry(stored);
+	const old = activeRecord(stored ?? legacyRegistry(deps.legacyPort, "unknown", deps.now()));
+	if (stored !== null) {
+		const cleared = await clearStaleSlots(deps, stored);
+		if (cleared.running !== null) return fail(true, say(STALE_GENERATION));
+		stored = cleared.registry;
 	}
 	const start = await deps.overlap.start(deps.now());
 	if ("refuse" in start) return fail(true, say(NO_RESOURCES, { reason: start.refuse }));

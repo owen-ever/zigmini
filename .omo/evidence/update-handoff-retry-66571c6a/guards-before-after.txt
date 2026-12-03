@@ -1,0 +1,11 @@
+bug-512 guards (test/unit/update-handoff.guards.ts) run against src of origin/dev dd803307 (before) and the fix (after)
+
+== before
+FAIL bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops - Expected values to be strictly equal:
+FAIL bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once - Expected values to be strictly equal:
+FAIL bug-512-a-generation-that-never-gets-ready-fails-at-the-limit-and-stops-reconnecting - Expected values to be strictly equal:
+
+== after
+PASS bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops
+PASS bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once
+PASS bug-512-a-generation-that-never-gets-ready-fails-at-the-limit-and-stops-reconnecting

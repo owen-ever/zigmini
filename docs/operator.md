@@ -80,7 +80,7 @@ Production installation and operation use the npm package. The installation proc
 ```sh
 zigmini start                      # register the gateway and the bridge with launchd and start them
 zigmini status                     # launchd state, health, permission consent state
-zigmini doctor                     # full check. --fix starts again only the launchd agents that have a problem
+zigmini doctor                     # full check. --fix starts again only the launchd agents that have a problem, repairs a tangled install list and removes slots an interrupted update left
 zigmini restart [gateway|bridge]   # restart
 zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
@@ -294,6 +294,8 @@ These rules are enforced by working rules and a local hook, not by GitHub settin
 4. Check that `curl -s http://127.0.0.1:8700/api/health` shows `"omo":"ready"` and the new version.
 
 Do not wait even if a session is working. The gateway connects again to the same engine session when it starts again. A maintenance lock, a check of a stopped window and a before/after comparison are not necessary.
+
+If the update fails, the previous version comes back. When nothing running was restarted yet (the install, the consent, the engine install or the check of the new generation failed), the update only reinstalls the previous package; the running gateway and bridge stay as they are. A later failure also stops the services, restores the pre-update DB backup and starts them again. The previous package comes back from the registry when it was installed from there, else from the package saved before the update. Before it installs and after a rollback, the update checks Bun's global install list (`package.json` and `bun.lock` of the global folder) and repairs a tangled list by installing the same version again from the same registry. `zigmini doctor` shows the check as its install list line (`install.list` in `--json`), and `zigmini doctor --fix` runs the same repair. Offline, or for a development build installed from a `.tgz` file, the list is only checked: connect the Mac and run `zigmini doctor --fix`, or install the `.tgz` file again with `bun add -g <file>`. Version 2.1.0-beta and older do not have this repair: if the same update fails again with "The installed version is X (expected Y)", run `bun add -g zigmini@<current version>` first.
 
 #### Version numbers for production deployments
 
@@ -574,6 +576,8 @@ bun run heavy test -- bun run test:all
 bun run heavy mutation -- bun run test:mutation
 ```
 `./android/build.sh` (apk, test, release, mutation, app-test, test-live) and the test runs of `./check-omo.sh` get a slot by themselves. The slot folder is `heavy-slots` under the runtime home (`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`). A command that runs inside a slot gets `ZGW_HEAVY_SLOT=<종류>` (kind), and if it requests the same kind again, it does not take another slot (for example `bun run heavy omo-check -- ./check-omo.sh`). With `ZGW_HEAVY_SLOTS=off` or `CI=true`, it runs at once without a slot. The next request reclaims a slot held by a dead process. The slots do not send signals to processes.
+
+Each slot also keeps `info.json`: the kind, the command (shortened, the home folder written as `~`), the start time, and the file name of the agent session that ran it (from `PI_SESSION_FILE`). A waiting command keeps `.wait-<PID>.json` until it gets a slot or ends. The gateway reads the slot folder of its own runtime home every 2 seconds, read only, and shows a mark on the card of that session: a work slot, or under Zig for main (improvement 371). A command without a matching session, for example one typed in a terminal, shows on no card. Slots taken by an older copy of `host/heavy-slot.ts` (PID only) still count but show on no card. Without a slot folder nothing new shows.
 
 | File | What it checks |
 |---|---|

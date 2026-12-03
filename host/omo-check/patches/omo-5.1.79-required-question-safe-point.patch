@@ -1,0 +1,231 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js
+@@ -1,5 +1,16 @@
+ const sessions = new Map();
+ const outcomes = new Map();
++const requiredListeners = new Map();
++export function hasPendingRequiredQuestion(sessionId) {
++    return getPendingQuestions(sessionId).some(({ request }) => request.waitForAnswer);
++}
++export function onRequiredQuestionChange(sessionId, listener) {
++    requiredListeners.set(sessionId, listener);
++    return () => {
++        if (requiredListeners.get(sessionId) === listener)
++            requiredListeners.delete(sessionId);
++    };
++}
+ /** A terminal request awaiting a live runner is no longer a pending question. */
+ export function queueQuestionOutcome(sessionId, outcome) {
+     const queued = outcomes.get(sessionId) ?? [];
+@@ -21,12 +32,18 @@
+         entries = new Map();
+         sessions.set(sessionId, entries);
+     }
++    const wasWaiting = hasPendingRequiredQuestion(sessionId);
+     entries.set(entry.request.requestId, entry);
++    if (wasWaiting !== hasPendingRequiredQuestion(sessionId))
++        requiredListeners.get(sessionId)?.();
+     return () => {
+         if (entries.get(entry.request.requestId) !== entry)
+             return;
++        const wasWaiting = hasPendingRequiredQuestion(sessionId);
+         entries.delete(entry.request.requestId);
+         if (entries.size === 0)
+             sessions.delete(sessionId);
++        if (wasWaiting !== hasPendingRequiredQuestion(sessionId))
++            requiredListeners.get(sessionId)?.();
+     };
+ }
+--- a/@code-yeongyu/senpi/dist/core/turn-deadline.js
++++ b/@code-yeongyu/senpi/dist/core/turn-deadline.js
+@@ -1,3 +1,4 @@
++import { hasPendingRequiredQuestion, onRequiredQuestionChange } from "./extensions/builtin/ask-user/registry.js";
+ // The session-level turn deadline contract: how long a turn may run with no tool
+ // progress, and the absolute cap on one turn's runtime. One implementation for every
+ // surface - TUI, RPC, and host sessions all run through AgentSession.
+@@ -79,26 +80,29 @@
+         this.now = now;
+     }
+     arm() {
+-        this.clearTimers();
++        this.disarm();
+         this.deadlineValue = undefined;
+         this.startedAtMs = this.now();
+-        const { inactivityMs, maxRuntimeMs } = this.settings();
+-        if (inactivityMs > 0)
+-            this.inactivityTimer = setTimeout(() => this.fire("inactivity"), inactivityMs);
++        const { maxRuntimeMs } = this.settings();
++        this.stopWatchingQuestions = onRequiredQuestionChange(this.session.sessionId, () => this.renew());
++        this.renew();
+         if (maxRuntimeMs > 0)
+             this.maxRuntimeTimer = setTimeout(() => this.fire("max_runtime"), maxRuntimeMs);
+     }
+     renew() {
+         if (this.deadlineValue !== undefined || this.startedAtMs === 0)
+             return;
+-        const { inactivityMs } = this.settings();
+-        if (inactivityMs <= 0)
+-            return;
+         if (this.inactivityTimer !== undefined)
+             clearTimeout(this.inactivityTimer);
++        this.inactivityTimer = undefined;
++        const { inactivityMs } = this.settings();
++        if (inactivityMs <= 0 || hasPendingRequiredQuestion(this.session.sessionId))
++            return;
+         this.inactivityTimer = setTimeout(() => this.fire("inactivity"), inactivityMs);
+     }
+     disarm() {
++        this.stopWatchingQuestions?.();
++        this.stopWatchingQuestions = undefined;
+         this.clearTimers();
+         this.startedAtMs = 0;
+     }
+@@ -133,6 +137,8 @@
+         const { inactivityMs, maxRuntimeMs } = this.settings();
+         const limitMs = kind === "inactivity" ? inactivityMs : maxRuntimeMs;
+         if (limitMs <= 0)
++            return;
++        if (kind === "inactivity" && hasPendingRequiredQuestion(this.session.sessionId))
+             return;
+         // A provider retry in flight is the engine recovering the turn: it renews the inactivity lease.
+         // The max-runtime cap is absolute and applies through retries.
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
+@@ -1,3 +1,4 @@
++import { getPendingQuestions } from "../../core/extensions/builtin/ask-user/registry.js";
+ import { isHandoffBusy } from "./handoff-activity.js";
+ import { sessionDirectoryRemoved } from "./session-path-key.js";
+ /**
+@@ -9,30 +10,53 @@
+ export function selectDrainVerdicts(registry, inFlight, unreadable) {
+     const park = [];
+     const gone = [];
++    const questionWaits = new Set();
+     for (const { sessionId, status, sessionPath } of registry.list()) {
+         if (status !== "open" || inFlight(sessionId))
+             continue;
+         const entry = registry.peek(sessionId);
+-        if (!entry || handoffBusy(entry, sessionId, unreadable))
++        if (!entry)
+             continue;
++        const activity = drainActivity(entry, sessionId, unreadable);
++        if (activity === "busy")
++            continue;
++        if (activity === "question") {
++            if (sessionPath === undefined || sessionDirectoryRemoved(sessionPath))
++                continue;
++            questionWaits.add(sessionId);
++        }
+         if (sessionPath !== undefined && sessionDirectoryRemoved(sessionPath))
+             gone.push(sessionId);
+         else
+             park.push(sessionId);
+     }
+-    return { park, gone };
++    return { park, gone, questionWaits };
+ }
+-function handoffBusy(entry, sessionId, unreadable) {
++export function drainActivity(entry, sessionId, unreadable) {
++    if (entry.worker?.handoffBusy === true)
++        return "busy";
+     try {
+         // Both signals are optional: a runtime that does not publish an activity snapshot cannot be
+         // proven busy, and a park that waits for a signal the runtime never emits would strand the
+         // session on the old generation.
+-        const snapshot = entry.runtime?.session.activitySnapshot;
+-        return entry.worker?.handoffBusy === true || (snapshot !== undefined && isHandoffBusy(snapshot));
++        const session = entry.runtime?.session;
++        const snapshot = session?.activitySnapshot;
++        if (snapshot === undefined || !isHandoffBusy(snapshot))
++            return "idle";
++        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())
++            return "busy";
++        // Match live tool execution IDs, not the display status or resumed UI alone.
++        const calls = session.agent?.state.pendingToolCalls;
++        const required = new Set(getPendingQuestions(session.sessionId)
++            .filter(({ request, pending }) => request.waitForAnswer && pending.state === "pending")
++            .map(({ request }) => request.requestId));
++        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))
++            return "question";
++        return "busy";
+     }
+     catch (cause) {
+         unreadable(sessionId, cause);
+-        return false;
++        return "unreadable";
+     }
+ }
+ /** One drain pass for the host: logs what it skips, and `undefined` when the pass failed as a whole. */
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
+@@ -25,7 +25,7 @@
+ /** How long a stop lets a cut turn settle before its teardown proceeds anyway: the default close grace. */
+ const HOST_SHUTDOWN_ABORT_BOUND_MS = 10_000;
+ /** Ends the running turn as a host shutdown (senpi#6190), bounded so a run its abort cannot release never holds the stop. */
+-async function abortForHostShutdownWithin(sessionId, entry) {
++export async function abortForHostShutdownWithin(sessionId, entry) {
+     // Async wrapper: a session that throws synchronously still only fails its own abort, never the whole stop.
+     const aborting = (async () => {
+         await entry?.runtime?.session.abortForHostShutdown();
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
+@@ -1,7 +1,8 @@
+-import { readDrainVerdicts } from "./session-drain.js";
++import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.js";
++import { drainActivity, readDrainVerdicts } from "./session-drain.js";
+ import { holdUnattendedTurns } from "./session-drain-hold.js";
+ import { forgetSessionOwnership } from "./session-router-attachments.js";
+-import { finalizeClose, tryClaimClose } from "./session-router-close.js";
++import { abortForHostShutdownWithin, finalizeClose, tryClaimClose } from "./session-router-close.js";
+ import { recordRetainedSession } from "./session-router-residency.js";
+ import { selectSweepEvictions } from "./session-sweep.js";
+ const DRAIN_SWEEP_MS = 50;
+@@ -43,7 +44,7 @@
+     for (const sessionId of verdicts.gone)
+         parkForHandoff(host, sessionId, "session_dir_removed");
+     for (const sessionId of verdicts.park)
+-        parkForHandoff(host, sessionId, "handoff_parked");
++        parkForHandoff(host, sessionId, "handoff_parked", verdicts.questionWaits.has(sessionId));
+     if (host.registry.size > 0 || host.parks.size > 0 || host.handoffParks > 0 || host.finalizations.size > 0)
+         return;
+     if (host.drainTimer !== undefined) {
+@@ -56,10 +57,17 @@
+     host.drainExitRequested = true;
+     host.onEmptyExit?.();
+ }
+-export function parkForHandoff(host, sessionId, reason) {
++export function parkForHandoff(host, sessionId, reason, questionWait = false) {
++    // Recheck before fencing requests and claiming close, in the same synchronous turn.
++    const entry = host.registry.peek(sessionId);
++    if (!entry || host.activeRequests.has(undefined) || host.activeRequests.has(sessionId))
++        return;
++    const activity = drainActivity(entry, sessionId, () => { });
++    if (questionWait ? activity !== "question" : activity === "busy" || activity === "question")
++        return;
+     host.handoffClosed.add(sessionId);
+     host.handoffParks++;
+-    void evictIdleSession(host, sessionId, reason)
++    void evictIdleSession(host, sessionId, reason, questionWait)
+         .catch((cause) => {
+         process.stderr.write(`senpi rpc handoff park ${sessionId} failed: ${String(cause)}\n`);
+     })
+@@ -110,7 +118,7 @@
+  * (`session_parked`) instead of reporting a close nobody requested. The teardown
+  * itself is identical - retention never outlives the idle window.
+  */
+-export async function evictIdleSession(host, sessionId, reason) {
++export async function evictIdleSession(host, sessionId, reason, questionWait = false) {
+     // Read before the claim: the entry is gone once the teardown completes, and a park
+     // record without the session's path would not be actionable (so a retained session
+     // with no file to reopen by ends as an ordinary close).
+@@ -126,6 +134,10 @@
+     const claim = tryClaimClose(host, sessionId, { drainAttachments: true });
+     if (!claim)
+         return;
++    if (claim.finalizer && questionWait && retained?.runtime) {
++        interruptRequiredQuestionsForHostShutdown(retained.runtime.session.sessionManager);
++        await abortForHostShutdownWithin(sessionId, retained);
++    }
+     // A retain_on_disconnect session survives EVERY generation: park it to disk AND into the
+     // handover record, whether the park came from the handoff drain or the idle sweep, so the
+     // successor reopens it. Recorded only after the claim wins, and only when the teardown parks

@@ -68,6 +68,7 @@ import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
@@ -309,9 +310,10 @@ const watcher = new WorkWatcher(store, {
 			(text) => sanitizeProviderError(text, checker));
 	},
 }, watchConfigFromEnv());
+const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => workStatus.schedule());
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}));
+}), () => heavySlots.snapshot());
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -1243,6 +1245,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+heavySlots.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
 function tickSchemaNotice(): void {
@@ -1273,6 +1276,7 @@ function shutdown(): void {
 	clearInterval(updateTick);
 	decisions.stop();
 	messageGuard.stop();
+	heavySlots.stop();
 	watcher.stop();
 	work.stop();
 	omo.stop();

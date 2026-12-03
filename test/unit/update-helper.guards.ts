@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
 import type * as HelperModule from "../../src/update/helper.ts";
+import type * as InstallListModule from "../../src/update/install-list.ts";
 import type * as RequestModule from "../../src/update/request.ts";
 import type * as StateModule from "../../src/update/state.ts";
 import type * as StrategyModule from "../../src/update/strategy.ts";
@@ -20,6 +21,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly request: typeof RequestModule;
 	readonly helper: typeof HelperModule;
+	readonly installList: typeof InstallListModule;
 	readonly state: typeof StateModule;
 	readonly strategy: typeof StrategyModule;
 	readonly target: typeof TargetModule;
@@ -75,6 +77,19 @@ interface BoxOptions {
 	readonly packNoFile?: boolean;
 	readonly startFails?: boolean;
 	readonly noEngineLink?: boolean;
+	/**
+	 * Bugs 513/514: keep Bun's global package.json and bun.lock like Bun 1.4.2 does. `bun add -g <tgz>` after a registry
+	 * install keeps both dependency lines; `bun add -g zigmini@<v>` while a duplicate list already names <v> exits 0 and
+	 * changes nothing. Without this option there is no global list (an install the helper cannot read).
+	 */
+	readonly list?: { readonly lock: readonly string[]; readonly spec: string; readonly resolved: string };
+}
+
+function writeList(folder: string, lock: readonly string[], spec: string, resolved: string): void {
+	writeFileSync(join(folder, "package.json"), JSON.stringify({ dependencies: { zigmini: spec } }));
+	writeFileSync(join(folder, "bun.lock"), ["{", '  "lockfileVersion": 1,', '  "workspaces": {', '    "": {', '      "dependencies": {',
+		...lock.map((line) => `        "zigmini": "${line}",`), "      },", "    },", "  },", '  "packages": {',
+		`    "zigmini": ["zigmini@${resolved}", {}, "sha512-x"],`, "  }", "}", ""].join("\n"));
 }
 
 /**
@@ -83,8 +98,11 @@ interface BoxOptions {
  */
 function box(m: Modules, options: BoxOptions = {}): Box {
 	const home = temp();
-	const root = join(home, "pkg");
+	const global = join(home, "global");
+	const root = join(global, "node_modules", "zigmini");
 	mkdirSync(root, { recursive: true });
+	const list = options.list === undefined ? null : { lock: [...options.list.lock], spec: options.list.spec, resolved: options.list.resolved };
+	if (list !== null) writeList(global, list.lock, list.spec, list.resolved);
 	mkdirSync(join(home, "data"), { recursive: true });
 	mkdirSync(join(home, "omo"), { recursive: true });
 	if (!options.noEngineLink) symlinkSync("5.1.19-zgw", join(home, "omo", "current"));
@@ -109,8 +127,18 @@ function box(m: Modules, options: BoxOptions = {}): Box {
 				}
 				if (args[1] === "add") {
 					const source = args[3]!;
-					const version = source.endsWith(".tgz") ? readFileSync(source, "utf8") : options.sources?.[source];
+					const file = source.endsWith(".tgz");
+					const version = file ? readFileSync(source, "utf8") : options.sources?.[source];
 					if (version === undefined) return { code: 1, stdout: "", stderr: `no ${source}` };
+					if (list !== null) {
+						const spec = file ? source : source.slice("zigmini@".length);
+						if (!file && list.lock.length > 1 && list.lock.includes(spec)) return { code: 0, stdout: "", stderr: "" };
+						const last = list.lock.at(-1);
+						list.lock = file && last !== undefined && !last.endsWith(".tgz") ? [source, last] : [spec];
+						list.spec = spec;
+						list.resolved = spec;
+						writeList(global, list.lock, list.spec, list.resolved);
+					}
 					b.installed = version;
 					writeFileSync(join(root, "package.json"), JSON.stringify({ version }));
 					return { code: 0, stdout: "", stderr: "" };
@@ -278,8 +306,11 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(b.installed, "1.0.0");
 		});
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, engineFails: true }, async (b) => {
-			await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
-			ok(b.calls.includes("stop gateway"), "another engine failure keeps the full rollback");
+			const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, true, "1.0.0"]);
+			strictEqual(b.calls.some((call) => /^(stop|start|restart) /.test(call)), false, "bug 513: another engine failure is untouched too");
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update");
+			strictEqual(readlinkSync(join(b.home, "omo", "current")), "5.1.19-zgw");
 		});
 	} },
 	{ name: "the-update-body-defaults-to-latest-and-rejects-wrong-types", run: (m) => {
@@ -440,8 +471,11 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "install-version-mismatch-and-restart-failure-roll-back", run: async (m) => {
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.2" } }, async (b) => {
 			const result = await m.helper.runHelper(request({}, b.home), b.deps);
-			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, true, "1.0.0"]);
 			ok(result.message.includes("설치된 버전이 1.0.2입니다(기대 1.0.1)"));
+			ok(result.message.includes("실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고"), result.message);
+			deepStrictEqual(b.calls.filter((call) => /^(stop|start|restart) /.test(call)), [], "bug 513: an install failure restarts nothing");
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update", "bug 513: and restores no DB backup");
 		});
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, restartFails: true }, async (b) => {
 			const result = await m.helper.runHelper(request({}, b.home), b.deps);
@@ -452,6 +486,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const result = await m.helper.runHelper(request({}, b.home), b.deps);
 			strictEqual(result.rolledBack, true);
 			ok(result.message.includes("새 버전 설치 실패: no zigmini@1.0.1"));
+			strictEqual(b.calls.includes("stop gateway"), false);
 		});
 	} },
 	{ name: "a-failed-pack-stops-before-any-change", run: async (m) => {
@@ -642,6 +677,109 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			ok(result.message.includes("zigmini doctor"));
 		});
 	} },
+	{ name: "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs", run: async (m) => {
+		const sources = { "zigmini@1.0.1": "1.0.1", "zigmini@1.0.0": "1.0.0" };
+		await withBox(m, { sources, list: { lock: ["1.0.0"], spec: "1.0.0", resolved: "1.0.0" } }, async (b) => {
+			const unhealthy = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "Could not connect to slot a" }) } };
+			const first = await m.helper.runHelper(request({}, b.home), unhealthy);
+			deepStrictEqual([first.ok, first.rolledBack, b.installed], [false, true, "1.0.0"]);
+			ok(b.calls.includes("add -g zigmini@1.0.0"), b.calls.join("\n"));
+			strictEqual(b.calls.some((call) => call.startsWith("add -g ") && call.endsWith(".tgz")), false, "the tarball is only the fallback");
+			const list = m.installList.readInstallList(b.root);
+			deepStrictEqual([list?.lockLines, list?.spec, list === null ? null : m.installList.judgeInstallList(list).state], [1, "1.0.0", "clean"]);
+			const second = await m.helper.runHelper(request({ id: "u2" }, b.home), b.deps);
+			deepStrictEqual([second.ok, b.installed], [true, "1.0.1"], second.message);
+		});
+	} },
+	{ name: "bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so", run: async (m) => {
+		const sources = { "zigmini@1.0.1": "1.0.1", "zigmini@1.0.0": "1.0.0" };
+		const tgz = "/h/update/prev-1.0.0.tgz";
+		await withBox(m, { sources, list: { lock: [tgz, "1.0.1"], spec: tgz, resolved: tgz } }, async (b) => {
+			const before = m.installList.readInstallList(b.root);
+			deepStrictEqual(before === null ? null : m.installList.judgeInstallList(before), { state: "tangled", problem: "duplicate" });
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, b.installed], [true, "1.0.1"], result.message);
+			strictEqual(b.calls.indexOf("add -g zigmini@1.0.0") >= 0 && b.calls.indexOf("add -g zigmini@1.0.0") < b.calls.indexOf("add -g zigmini@1.0.1"), true, b.calls.join("\n"));
+			ok(result.message.includes("설치 목록이 꼬여 있어(bun.lock에 zigmini가 2번 있습니다) `bun add -g zigmini@1.0.0`로 정리했습니다."), result.message);
+			ok(readFileSync(result.logPath, "utf8").includes("설치 목록(업데이트 전): tangled"));
+			ok(m.state.readState(b.home)?.result?.message.includes("정리했습니다"));
+		});
+	} },
+	{ name: "bug-513-offline-the-list-is-only-checked-the-failure-reported-and-the-tarball-is-the-fallback", run: async (m) => {
+		const tgz = "/h/update/prev-1.0.0.tgz";
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, list: { lock: [tgz, "1.0.1"], spec: tgz, resolved: tgz } }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, true, "1.0.0"], result.message);
+			ok(result.message.includes("설치된 버전이 1.0.0입니다(기대 1.0.1)"), result.message);
+			ok(result.message.includes("정리하지 못했습니다(no zigmini@1.0.0)"), result.message);
+			ok(result.message.includes("`zigmini doctor --fix`"), result.message);
+			deepStrictEqual(b.calls.filter((call) => /^(stop|start|restart) /.test(call)), []);
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, list: { lock: ["1.0.0"], spec: "1.0.0", resolved: "1.0.0" } }, async (b) => {
+			const unhealthy = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "unhealthy" }) } };
+			const result = await m.helper.runHelper(request({}, b.home), unhealthy);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed], [false, true, "1.0.0"], result.message);
+			const adds = b.calls.filter((call) => call.startsWith("add -g "));
+			deepStrictEqual(adds, ["add -g zigmini@1.0.1", "add -g zigmini@1.0.0", `add -g ${join(b.home, "update", "prev-1.0.0.tgz")}`, "add -g zigmini@1.0.0"]);
+			ok(result.message.includes("정리하지 못했습니다"), result.message);
+		});
+	} },
+	{ name: "bug-513-the-install-list-is-read-from-the-raw-lock-and-judged", run: (m) => {
+		const il = m.installList;
+		const list = (over: Partial<InstallListModule.InstallList>): InstallListModule.InstallList => ({ spec: "2.0.0-beta", lockLines: 1, resolved: "2.0.0-beta", installed: "2.0.0-beta", ...over });
+		deepStrictEqual(il.judgeInstallList(list({})), { state: "clean" });
+		deepStrictEqual(il.judgeInstallList(list({ lockLines: 2 })), { state: "tangled", problem: "duplicate" });
+		deepStrictEqual(il.judgeInstallList(list({ spec: "/x/prev.tgz", resolved: "/x/prev.tgz" })), { state: "file" });
+		deepStrictEqual(il.judgeInstallList(list({ resolved: "/x/prev.tgz" })), { state: "tangled", problem: "file_resolution" });
+		deepStrictEqual(il.judgeInstallList(list({ spec: "2.1.0-beta" })), { state: "tangled", problem: "version_mismatch" });
+		deepStrictEqual(il.judgeInstallList(list({ spec: "^2.0.0-beta", installed: "2.1.0-beta", resolved: "2.1.0-beta" })), { state: "clean" });
+		deepStrictEqual(il.judgeInstallList(list({ spec: "latest", installed: "9.9.9" })), { state: "clean" });
+		deepStrictEqual(["2.0.0-beta", "^1.2.0", "latest", "/a/b.tgz", "b.tgz", "file:x", "npm:zigmini@1", "a\\b", "x.tar.gz"].map(il.registrySpec),
+			[true, true, true, false, false, false, false, false, false]);
+		const home = temp();
+		try {
+			const root = join(home, "g", "node_modules", "zigmini");
+			strictEqual(il.readInstallList(root), null, "no global folder");
+			mkdirSync(root, { recursive: true });
+			writeFileSync(join(root, "package.json"), JSON.stringify({ version: "2.0.0-beta" }));
+			writeFileSync(join(home, "g", "package.json"), JSON.stringify({ dependencies: { other: "1.0.0" } }));
+			strictEqual(il.readInstallList(root), null, "no zigmini dependency");
+			writeList(join(home, "g"), ["/u/prev-2.0.0-beta.tgz", "2.1.0-beta"], "/u/prev-2.0.0-beta.tgz", "/u/prev-2.0.0-beta.tgz");
+			deepStrictEqual(il.readInstallList(root), { spec: "/u/prev-2.0.0-beta.tgz", lockLines: 2, resolved: "/u/prev-2.0.0-beta.tgz", installed: "2.0.0-beta" });
+			rmSync(join(home, "g", "bun.lock"));
+			deepStrictEqual(il.readInstallList(root), { spec: "/u/prev-2.0.0-beta.tgz", lockLines: 0, resolved: null, installed: "2.0.0-beta" });
+			strictEqual(il.globalFolder(root), join(home, "g"));
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "bug-513-the-repair-installs-the-installed-version-from-the-same-registry-and-checks-the-result", run: async (m) => {
+		const home = temp();
+		try {
+			const folder = join(home, "g");
+			const root = join(folder, "node_modules", "zigmini");
+			mkdirSync(root, { recursive: true });
+			writeFileSync(join(root, "package.json"), JSON.stringify({ version: "2.0.0-beta" }));
+			writeList(folder, ["/u/p.tgz", "2.1.0-beta"], "/u/p.tgz", "/u/p.tgz");
+			const list = m.installList.readInstallList(root)!;
+			const seen: { args: readonly string[]; cwd: string; env: Readonly<Record<string, string>> }[] = [];
+			const run = (repairs: boolean) => async (args: readonly string[], cwd: string, env: Readonly<Record<string, string>>) => {
+				seen.push({ args, cwd, env });
+				if (!repairs) return { code: 1, stdout: "", stderr: "warn\n\nerror: ConnectionRefused downloading package manifest zigmini\n" };
+				writeList(folder, ["2.0.0-beta"], "2.0.0-beta", "2.0.0-beta");
+				return { code: 0, stdout: "", stderr: "" };
+			};
+			const failed = await m.installList.repairInstallList(root, list, { bunPath: "/b/bun", bunInstall: "/b", registry: "http://r", run: run(false) });
+			deepStrictEqual([failed.fixed, failed.code, failed.command, failed.detail], [false, 1, "bun add -g zigmini@2.0.0-beta --registry http://r", "warn | error: ConnectionRefused downloading package manifest zigmini"]);
+			deepStrictEqual(seen[0], { args: ["/b/bun", "add", "-g", "zigmini@2.0.0-beta", "--registry", "http://r"], cwd: folder, env: { BUN_INSTALL: "/b" } });
+			const fixed = await m.installList.repairInstallList(root, list, { bunPath: "/b/bun", bunInstall: "/b", registry: null, run: run(true) });
+			deepStrictEqual([fixed.fixed, fixed.code, fixed.command, fixed.detail, fixed.after?.lockLines], [true, 0, "bun add -g zigmini@2.0.0-beta", "", 1]);
+			const none = await m.installList.repairInstallList(root, { ...list, installed: null }, { bunPath: "/b/bun", bunInstall: "/b", registry: null, run: run(true) });
+			deepStrictEqual([none.fixed, seen.length], [false, 2], "no installed version installs nothing");
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 	{ name: "improvement-77-the-result-is-recorded-before-the-old-generation-drain-and-the-helper-waits-for-it", run: async (m) => {
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
 			let release: () => void = () => {};
@@ -750,6 +888,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/helper.ts", anchor: "export async function waitFor(" },
 	{ file: "src/update/strategy.ts", anchor: "export const restartAll" },
 	{ file: "src/update/helper.ts", anchor: "async function untouchedRollback(" },
+	{ file: "src/update/helper.ts", anchor: "function rollbackAttempt(" },
+	{ file: "src/update/helper.ts", anchor: "function restoreEngineLink(" },
+	{ file: "src/update/install-list.ts", anchor: "export function registrySpec(" },
+	{ file: "src/update/install-list.ts", anchor: "export function readInstallList(" },
+	{ file: "src/update/install-list.ts", anchor: "export function judgeInstallList(" },
+	{ file: "src/update/install-list.ts", anchor: "export async function repairInstallList(" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
 	{ file: "src/update/state.ts", anchor: "export function parseState(" },
 	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },
@@ -764,6 +908,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	request: await import(join(src, "update/request.ts")) as Modules["request"],
 	helper: await import(join(src, "update/helper.ts")) as Modules["helper"],
+	installList: await import(join(src, "update/install-list.ts")) as Modules["installList"],
 	state: await import(join(src, "update/state.ts")) as Modules["state"],
 	strategy: await import(join(src, "update/strategy.ts")) as Modules["strategy"],
 	target: await import(join(src, "update/target.ts")) as Modules["target"],

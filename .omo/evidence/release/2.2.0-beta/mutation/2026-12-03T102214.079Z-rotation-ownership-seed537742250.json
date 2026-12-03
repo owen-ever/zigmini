@@ -1,0 +1,189 @@
+{
+  "target": "bugs 86/72 main session readiness and rotation holds (host/omo-bridge/continuity-control.ts, src/hub.ts)",
+  "seed": 537742250,
+  "count": 16,
+  "candidates": 62,
+  "excluded": {
+    "src/hub.ts#boolean-flip#0#return this.rotationBlockers(conv, false).filter((blocker) =>": "The flag only adds decision blockers, and the filter keeps main_turn, dialog and question; the result is the same."
+  },
+  "ms": 3193,
+  "results": [
+    {
+      "id": "src/hub.ts#number-shift#0#...(open.length > 0",
+      "file": "src/hub.ts",
+      "line": 2668,
+      "operator": "number-shift",
+      "before": "\t\t\t...(open.length > 0",
+      "after": "\t\t\t...(open.length > 1",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: the next session gets the open decision",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (typeof part.id !== \"string\" || !results.has(part.id)) return \"tool_result_unresolved\";",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 113,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof part.id !== \"string\" || !results.has(part.id)) return \"tool_result_unresolved\";",
+      "after": "\t\t\tif (typeof part.id !== \"string\" && !results.has(part.id)) return \"tool_result_unresolved\";",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: eval without its result",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!runtime.isIdle()) return result(\"native_run\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 161,
+      "operator": "negation-removal",
+      "before": "\t\tif (!runtime.isIdle()) return result(\"native_run\");",
+      "after": "\t\tif (runtime.isIdle()) return result(\"native_run\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: an empty session is ready",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!used) return false;",
+      "file": "src/hub.ts",
+      "line": 2678,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!used) return false;",
+      "after": "\t\tif (!used) return true;",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: no user message in the new session yet: no age rotation",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 2624,
+      "operator": "equality-flip",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind !== \"dialog\" || blocker.kind === \"question\")));",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: works, reports and decisions do not hold rotation",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 2675,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "",
+      "killedBy": "an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 2675,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, true)) return false;",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: a work's question does not hold main",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (!record(part) || part.type !== \"toolCall\") continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 112,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!record(part) || part.type !== \"toolCall\") continue;",
+      "after": "\t\t\tif (!record(part) && part.type !== \"toolCall\") continue;",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: a settled eval call leaves nothing behind",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "file": "src/hub.ts",
+      "line": 2683,
+      "operator": "relational-flip",
+      "before": "\t\t\tnow - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "after": "\t\t\tnow - started > (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "killedBy": "an-age-rotation-waits-the-full-session-age: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#if (!runtime.isIdle()) return result(\"native_run\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 161,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!runtime.isIdle()) return result(\"native_run\");",
+      "after": "",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 2624,
+      "operator": "equality-flip",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind !== \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: works, reports and decisions do not hold rotation",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 164,
+      "operator": "negation-removal",
+      "before": "\t\tif (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "after": "\t\tif (wakeEvidenceInvalid || wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: an empty session is ready",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 2624,
+      "operator": "logical-flip",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" && blocker.kind === \"question\")));",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: only main's own question",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 2675,
+      "operator": "logical-flip",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) && this.rotationHeldFor(conv.id, false)) return false;",
+      "killedBy": "an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 2624,
+      "operator": "literal-swap",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"select\")));",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: only main's own question",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (typeof part.id !== \"string\" || !results.has(part.id)) return \"tool_result_unresolved\";",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof part.id !== \"string\" || !results.has(part.id)) return \"tool_result_unresolved\";",
+      "after": "\t\t\tif (typeof part.id === \"string\" || !results.has(part.id)) return \"tool_result_unresolved\";",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: a settled eval call leaves nothing behind",
+      "verdict": "killed",
+      "ms": 103
+    }
+  ],
+  "survivors": []
+}

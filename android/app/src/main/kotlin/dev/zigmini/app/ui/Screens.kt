@@ -1838,6 +1838,7 @@ private fun waitReason(d: DecisionInfo, lang: UiLanguage): String {
     }
     fun reason(fallbackKey: String) = d.reason?.let { codeLabel("reason", it, lang) ?: it } ?: sl(lang, fallbackKey)
     val why = when {
+        d.status == "submitted" && d.reason == "owner_unavailable" -> sl(lang, "screens.wait.ownerUnavailable")
         d.status == "submitted" -> sl(lang, "screens.wait.submitted") + (d.answerRoute?.let { codeLabel("route", it, lang) }?.let { " $it." } ?: "")
         d.status == "needs_review" -> sl(lang, "screens.wait.checkCurrent", "reason" to reason("screens.wait.needsReviewFallback"))
         d.bindingState == "live" -> sl(lang, "screens.wait.live")

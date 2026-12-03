@@ -1,0 +1,281 @@
+{
+  "target": "improvement 349 and work 3b1ff69b: work model record, sub-task models and web card",
+  "seed": 1180913705,
+  "count": 24,
+  "candidates": 149,
+  "excluded": {
+    "src/work.ts#relational-flip#1#at: change?.at && change.at >= (last?.at ?? \"\") && change.at <= now ? change.at : now });": "change.at === now gives now from either branch, so <= and < record the same time",
+    "src/work.ts#relational-flip#0#if (!reads || ticket <= reads.applied) return;": "tickets are unique and each is observed once, so ticket === applied never happens",
+    "src/work.ts#number-shift#0#const reads = this.modelReads.get(workId) ?? { issued: 0, applied: 0 };": "the first ticket is above applied (0) either way; only relative order is compared",
+    "web/workstatus.js#nullish-dropped#0#modelText: item.kind === \"work\" ? modelLabel(item.model ?? null) : null,": "modelLabel(undefined) and modelLabel(null) both take the !model branch",
+    "src/work.ts#nullish-dropped#0#reason: last === null && starting ? \"start\" : change?.reason ?? null,": "bun:sqlite stores undefined as NULL (the surviving run read null back); the returned row only decides onModelChanged, which fires either way"
+  },
+  "ms": 4216,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return this.ready ? this.lives.get(workId)?.children?.models ?? [] : [];",
+      "file": "src/work-watch.ts",
+      "line": 453,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.ready ? this.lives.get(workId)?.children?.models ?? [] : [];",
+      "after": "",
+      "killedBy": "a-task-update-shows-the-sub-task-models-on-the-board-and-drops-them-when-it-ends: nothing before reconciliation finished",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "web/workstatus.js#number-shift#0#return parts.length > 0 ? parts.join(\" · \") : null;",
+      "file": "web/workstatus.js",
+      "line": 86,
+      "operator": "number-shift",
+      "before": "\treturn parts.length > 0 ? parts.join(\" · \") : null;",
+      "after": "\treturn parts.length > 1 ? parts.join(\" · \") : null;",
+      "killedBy": "the-model-line-names-the-assigned-model-then-now-and-sub-tasks-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");",
+      "file": "src/work.ts",
+      "line": 891,
+      "operator": "literal-swap",
+      "before": "\t\tconst starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");",
+      "after": "\t\tconst starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"needs_review\");",
+      "killedBy": "the-start-open-records-the-applied-model-once-and-reconciles-add-nothing: the start open's state, not the model setting",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");",
+      "file": "src/work.ts",
+      "line": 891,
+      "operator": "logical-flip",
+      "before": "\t\tconst starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" && command.delivery === \"pending\");",
+      "after": "\t\tconst starting = this.store.listWorkCommands(work.id).every((command) => command.kind === \"start\" || command.delivery === \"pending\");",
+      "killedBy": "a-session-reopened-for-a-sent-work-is-not-its-start: the first row of a running work is observed, not started",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#1#const models = value.filter((entry) => record(entry) && typeof entry.provider === \"string\" && entry.provider &&",
+      "file": "web/workstatus.js",
+      "line": 64,
+      "operator": "logical-flip",
+      "before": "\tconst models = value.filter((entry) => record(entry) && typeof entry.provider === \"string\" && entry.provider &&",
+      "after": "\tconst models = value.filter((entry) => record(entry) && typeof entry.provider === \"string\" || entry.provider &&",
+      "killedBy": "the-current-and-sub-task-models-parse-and-malformed-parts-drop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#return models.length > 0 ? models : null;",
+      "file": "web/workstatus.js",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\treturn models.length > 0 ? models : null;",
+      "after": "",
+      "killedBy": "the-current-and-sub-task-models-parse-and-malformed-parts-drop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (entry.type === \"thinking_level_change\") return { reason: \"changed\", at };",
+      "file": "src/work.ts",
+      "line": 276,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.type === \"thinking_level_change\") return { reason: \"changed\", at };",
+      "after": "\t\tif (entry.type !== \"thinking_level_change\") return { reason: \"changed\", at };",
+      "killedBy": "an-applied-engine-switch-records-its-model-and-reason-at-once: the next reconcile records it with the entry's time (as old as the last row is allowed)",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/work-watch.ts#number-shift#0#else models.push({ provider, id, count: 1 });",
+      "file": "src/work-watch.ts",
+      "line": 127,
+      "operator": "number-shift",
+      "before": "\t\telse models.push({ provider, id, count: 1 });",
+      "after": "\t\telse models.push({ provider, id, count: 2 });",
+      "killedBy": "the-watcher-groups-the-applied-models-of-running-sub-tasks-only: running tasks with an applied model, grouped by provider and id in first-seen order",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;",
+      "file": "src/store.ts",
+      "line": 3301,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (last && last.provider === model.provider && last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;",
+      "after": "\t\t\tif (last && last.provider === model.provider || last.modelId === model.modelId && last.thinkingLevel === model.thinkingLevel) return null;",
+      "killedBy": "the-store-keeps-one-row-per-actual-change-and-the-board-reads-the-first-and-latest: null is not an object (evaluating 'last.modelId')",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#return { provider, id, thinkingLevel: typeof thinkingLevel === \"string\" && thinkingLevel ? thinkingLevel : null, at };",
+      "file": "web/workstatus.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\treturn { provider, id, thinkingLevel: typeof thinkingLevel === \"string\" && thinkingLevel ? thinkingLevel : null, at };",
+      "after": "\treturn { provider, id, thinkingLevel: typeof thinkingLevel !== \"string\" && thinkingLevel ? thinkingLevel : null, at };",
+      "killedBy": "a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#2#if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;",
+      "file": "web/workstatus.js",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at !== \"string\") return null;",
+      "after": "\tif (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id || typeof at === \"string\") return null;",
+      "killedBy": "a-valid-model-parses-and-a-malformed-one-is-no-record: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/work.ts#return-change#0#return null;",
+      "file": "src/work.ts",
+      "line": 278,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "a-state-without-a-model-records-nothing-and-the-board-shows-no-model: no change records: no reason",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#1#if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id) continue;",
+      "file": "src/work-watch.ts",
+      "line": 124,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id) continue;",
+      "after": "\t\tif (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || id) continue;",
+      "killedBy": "the-watcher-groups-the-applied-models-of-running-sub-tasks-only: running tasks with an applied model, grouped by provider and id in first-seen order",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#if (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id) continue;",
+      "file": "src/work-watch.ts",
+      "line": 124,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof provider !== \"string\" || !provider || typeof id !== \"string\" || !id) continue;",
+      "after": "\t\tif (typeof provider !== \"string\" || !provider && typeof id !== \"string\" || !id) continue;",
+      "killedBy": "the-watcher-groups-the-applied-models-of-running-sub-tasks-only: running tasks with an applied model, grouped by provider and id in first-seen order",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const at = typeof entry.timestamp === \"string\" ? entry.timestamp : null;",
+      "file": "src/work.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\t\tconst at = typeof entry.timestamp === \"string\" ? entry.timestamp : null;",
+      "after": "\t\tconst at = typeof entry.timestamp !== \"string\" ? entry.timestamp : null;",
+      "killedBy": "an-applied-engine-switch-records-its-model-and-reason-at-once: the next reconcile records it with the entry's time (as old as the last row is allowed)",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#return row.modelExtra ? `${row.modelText} · ${row.modelExtra}` : row.modelText;",
+      "file": "web/workstatus.js",
+      "line": 507,
+      "operator": "statement-deletion",
+      "before": "\treturn row.modelExtra ? `${row.modelText} · ${row.modelExtra}` : row.modelText;",
+      "after": "",
+      "killedBy": "the-model-line-names-the-assigned-model-then-now-and-sub-tasks-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/workstatus.js#number-shift#0#return models.length > 0 ? models : null;",
+      "file": "web/workstatus.js",
+      "line": 67,
+      "operator": "number-shift",
+      "before": "\treturn models.length > 0 ? models : null;",
+      "after": "\treturn models.length > 1 ? models : null;",
+      "killedBy": "the-current-and-sub-task-models-parse-and-malformed-parts-drop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const same = models.find((model) => model.provider === provider && model.id === id);",
+      "file": "src/work-watch.ts",
+      "line": 125,
+      "operator": "logical-flip",
+      "before": "\t\tconst same = models.find((model) => model.provider === provider && model.id === id);",
+      "after": "\t\tconst same = models.find((model) => model.provider === provider || model.id === id);",
+      "killedBy": "the-watcher-groups-the-applied-models-of-running-sub-tasks-only: running tasks with an applied model, grouped by provider and id in first-seen order",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#const active = tasks.filter((task) => record(task) && (task.status === \"pending\" || task.status === \"running\")).length;",
+      "file": "src/work-watch.ts",
+      "line": 599,
+      "operator": "equality-flip",
+      "before": "\t\tconst active = tasks.filter((task) => record(task) && (task.status === \"pending\" || task.status === \"running\")).length;",
+      "after": "\t\tconst active = tasks.filter((task) => record(task) && (task.status === \"pending\" || task.status !== \"running\")).length;",
+      "killedBy": "a-task-update-shows-the-sub-task-models-on-the-board-and-drops-them-when-it-ends: one running sub-task is active",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#modelText: item.kind === \"work\" ? modelLabel(item.model ?? null) : null,",
+      "file": "web/workstatus.js",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\t\tmodelText: item.kind === \"work\" ? modelLabel(item.model ?? null) : null,",
+      "after": "\t\tmodelText: item.kind !== \"work\" ? modelLabel(item.model ?? null) : null,",
+      "killedBy": "a-work-row-carries-its-model-lines-and-a-session-row-none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/work-status.ts#equality-flip#2#return a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel === b.thinkingLevel;",
+      "file": "src/work-status.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\treturn a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel === b.thinkingLevel;",
+      "after": "\treturn a.provider === b.provider && a.modelId === b.modelId && a.thinkingLevel !== b.thinkingLevel;",
+      "killedBy": "the-board-keeps-the-assigned-model-and-adds-the-current-one-only-when-it-differs: one row and no sub-task: the assigned model only",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#2#typeof entry.id === \"string\" && entry.id && Number.isInteger(entry.count) && entry.count >= 1)",
+      "file": "web/workstatus.js",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\t\ttypeof entry.id === \"string\" && entry.id && Number.isInteger(entry.count) && entry.count >= 1)",
+      "after": "\t\ttypeof entry.id === \"string\" && entry.id && Number.isInteger(entry.count) || entry.count >= 1)",
+      "killedBy": "the-current-and-sub-task-models-parse-and-malformed-parts-drop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;",
+      "file": "src/work.ts",
+      "line": 258,
+      "operator": "logical-flip",
+      "before": "\tif (!record(model) || typeof model.provider !== \"string\" || !model.provider || typeof model.id !== \"string\" || !model.id) return null;",
+      "after": "\tif (!record(model) || typeof model.provider !== \"string\" && !model.provider || typeof model.id !== \"string\" || !model.id) return null;",
+      "killedBy": "a-state-without-a-model-records-nothing-and-the-board-shows-no-model: no model is guessed",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/work.ts#number-shift#1#for (let i = records.length - 1; i >= 0; i--) {",
+      "file": "src/work.ts",
+      "line": 268,
+      "operator": "number-shift",
+      "before": "\tfor (let i = records.length - 1; i >= 0; i--) {",
+      "after": "\tfor (let i = records.length - 1; i >= 1; i--) {",
+      "killedBy": "an-applied-engine-switch-records-its-model-and-reason-at-once: the event's own model and level, at once",
+      "verdict": "killed",
+      "ms": 142
+    }
+  ],
+  "survivors": []
+}
