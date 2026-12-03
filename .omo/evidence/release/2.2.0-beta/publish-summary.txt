@@ -1,0 +1,83 @@
+release-pack, release-publish (dry) and release-publish --publish at tag v2.2.0-beta (f60478fa), clean worktree, env -i, heavy slots. Summary lines.
+
+head f60478fa
+$ bun host/heavy-slot.ts run android -- bash ~/.zigmini-release/release/sign-env.sh bun scripts/release-pack.ts
+BUILD SUCCESSFUL in 3m 13s
+5be05ea30cee7b2714a5eda66509820789b7e44f520c1829e19bd415d4ec6b99  ~/Developer/zgw-wt/release-pack-2.2.0-beta/android/dist/zigmini.apk
+Signer #1 certificate DN: CN=zigmini, O=zigmini authors
+Signer #1 certificate SHA-256 digest: f0abb3b2dc701a451985697d5868f5fb4fac334fd86a68dd045c53b25c94778c
+release-pack: dist/release/zigmini-2.2.0-beta.tgz 17369233 bytes sha256 e15a1b86aa858ecc02c39325e8dc95a6a2eec843bee2469fcb1fad3ca946d32e
+release-pack: 기록 .omo/evidence/release/2.2.0-beta/pack.json
+PACK_EXIT 0
+
+== dry
+$ bun host/heavy-slot.ts run test -- bun scripts/release-publish.ts
+release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)
+발행: bun scripts/release-publish.ts --publish --otp <코드>
+DRY_EXIT 0
+== publish
+$ bun host/heavy-slot.ts run test -- bun scripts/release-publish.ts --publish
+release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)
+release-publish: 발행 전 설치·업데이트 검사를 시작합니다(새 설치, 직전 정상 버전에서 업데이트)
+RELEASE_GATE candidate 2.2.0-beta sha256 e15a1b86aa85, baseline 2.1.0-beta (latest 2.1.0-beta, 건너뜀 없음)
+GATE fresh RUN_ID 20261203154020 RESULT ~/Developer/zgw-wt/release-pack-2.2.0-beta/.omo/evidence/release-gate/2.2.0-beta/20261203154020-fresh.json
+정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261203154020
+STEP preflight start
+STEP preflight pass 249ms 홈 ~/.zigmini/qa/zigmini-qa-32-20261203154020/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261203154020/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261203154020.*
+STEP fake-model start
+STEP fake-model pass 42ms 가짜 모델 127.0.0.1:18645 (pid 22764), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261203154020/home/.omo/agent
+STEP readme-1-bun-install start
+STEP readme-1-bun-install pass 2848ms Bun을 ~/.zigmini/qa/zigmini-qa-32-20261203154020/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal start
+STEP readme-2-new-terminal pass 18ms bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261203154020/home/.bun/bin/bun), node·npm 없음
+STEP service-bun start
+STEP service-bun pass 10ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-candidate start
+STEP install-candidate pass 429ms zigmini 2.2.0-beta 설치(zigmini-2.2.0-beta.tgz)
+STEP readme-4-setup start
+STEP readme-4-setup pass 21007ms setup 종료 코드 0, Engine: 5.1.79-zgw.10 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261203154020.bridge, com.zigmini.qa-32.20261203154020.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP candidate-ready start
+STEP candidate-ready pass 56ms omo=ready, 게이트웨이 2.2.0-beta, zigmini --version 2.2.0-beta
+STEP cleanup start
+  cleanup: bootout com.zigmini.qa-32.20261203154020.bridge -> 0
+  cleanup: bootout com.zigmini.qa-32.20261203154020.gateway -> 0
+  cleanup: kill -TERM 23450 (already gone)
+  cleanup: kill -TERM 23454
+  cleanup: trash ~/.zigmini/qa/zigmini-qa-32-20261203154020 -> ~/.Trash/zigmini-qa-32-20261203154020-1796312446459
+STEP cleanup pass 1485ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 5개)
+GATE fresh RESULT_OK true passed=9 failed=0
+GATE update RUN_ID 20261203154021 RESULT ~/Developer/zgw-wt/release-pack-2.2.0-beta/.omo/evidence/release-gate/2.2.0-beta/20261203154020-update.json
+정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261203154021
+STEP preflight start
+STEP preflight pass 234ms 홈 ~/.zigmini/qa/zigmini-qa-32-20261203154021/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261203154021/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261203154021.*
+STEP fake-model start
+STEP fake-model pass 39ms 가짜 모델 127.0.0.1:18645 (pid 23732), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261203154021/home/.omo/agent
+STEP readme-1-bun-install start
+STEP readme-1-bun-install pass 2495ms Bun을 ~/.zigmini/qa/zigmini-qa-32-20261203154021/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal start
+STEP readme-2-new-terminal pass 12ms bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261203154021/home/.bun/bin/bun), node·npm 없음
+STEP service-bun start
+STEP service-bun pass 31ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-baseline start
+STEP install-baseline pass 522ms zigmini 2.1.0-beta 설치(zigmini@2.1.0-beta)
+STEP readme-4-setup start
+STEP readme-4-setup pass 19996ms setup 종료 코드 0, Engine: 5.1.79-zgw.9 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261203154021.gateway, com.zigmini.qa-32.20261203154021.bridge (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP baseline-ready start
+STEP baseline-ready pass 53ms omo=ready, 게이트웨이 2.1.0-beta, zigmini --version 2.1.0-beta
+STEP update-to-candidate start
+STEP update-to-candidate pass 22873ms 2.1.0-beta → 2.2.0-beta, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 2.2.0-beta","from":"2.1.0-beta","to":"2.2.0-beta","logPath":"~/.zigmini/qa/zigmini-qa-32-20261203154021/home/.zigmini/update/update-umx7q2f5w.log","finishedAt":"2026-12-03T15:41:32.037Z"}, omo=ready, 게이트웨이 2.2.0-beta, zigmini --version 2.2.0-beta, ZGW_LAN_PORT 보존
+STEP cleanup start
+  cleanup: bootout com.zigmini.qa-32.20261203154021.updater -> 0
+  cleanup: bootout com.zigmini.qa-32.20261203154021.gateway -> 0
+  cleanup: bootout com.zigmini.qa-32.20261203154021.bridge -> 0
+  cleanup: bootout com.zigmini.qa-32.20261203154021.bridge-b -> 0
+  cleanup: kill -TERM 24548
+  cleanup: kill -TERM 26583
+  cleanup: trash ~/.zigmini/qa/zigmini-qa-32-20261203154021 -> ~/.Trash/zigmini-qa-32-20261203154021-1796312495132
+STEP cleanup pass 2490ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)
+GATE update RESULT_OK true passed=10 failed=0
+release-publish: 발행 전 설치·업데이트 검사 통과(기록 .omo/evidence/release-gate/2.2.0-beta/20261203154020.json)
+release-publish: zigmini@2.2.0-beta 발행, 레지스트리 메타데이터 검사 통과
+PUBLISH_EXIT 0
+
+Registry check after publish: npm view zigmini@2.2.0-beta version = 2.2.0-beta; dist-tags latest = 2.2.0-beta; registry tarball sha256 = local e15a1b86aa858ecc02c39325e8dc95a6a2eec843bee2469fcb1fad3ca946d32e; no _resolved/_from/_where/_location and 0 home paths in the metadata. APK zigmini.apk (9712645 bytes, sha256 5be05ea3...ec6b99, versionCode 49) attached to the GitHub Pre-release v2.2.0-beta.
