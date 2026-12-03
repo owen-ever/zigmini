@@ -77,7 +77,7 @@ type Binding = { sessionId: string; generation: number; questions: Set<string>; 
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -91,6 +91,8 @@ export interface WorkRouterOptions {
 	onUpdate?(work: WorkItem): void;
 	/** Improvement 349: a new model row was recorded for the work (its card shows the model). */
 	onModelChanged?(work: WorkItem): void;
+	/** Improvement 504: main changed the work's display title; only displays refresh, nothing is sent to the work. */
+	onRetitled?(work: WorkItem): void;
 	onError?(error: unknown): void;
 	/** Synchronous: bind acknowledged authority, then sync this snapshot before replayed UI is forwarded. */
 	onBound?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[]): void;
@@ -138,6 +140,14 @@ class RoutingError extends Error {
 function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
 function required(value: unknown): string { if (!text(value)) throw new RoutingError("invalid_work_request", 400); return value; }
+
+/** Improvement 504: a work's display title, as zgw_work_retitle sets it, is one line of at most this many characters. */
+export const WORK_TITLE_MAX = 200;
+export function workTitle(value: unknown): string {
+	const title = typeof value === "string" ? value.trim() : "";
+	if (!title || title.length > WORK_TITLE_MAX || /[\r\n]/.test(title)) throw new RoutingError("invalid_title", 400);
+	return title;
+}
 function errorText(error: unknown): string {
 	// Admission refusals are typed, not inferred from model output or a prose substring.
 	if (error instanceof OmoCommandError) return error.code;
@@ -383,7 +393,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -608,6 +618,15 @@ export class WorkRouter {
 		}
 		const work = this.work(required(p.work_id));
 		if (work.ownerConv !== owner.conv) throw new RoutingError("work_owner_mismatch", 403);
+		if (request.operation === "retitle") {
+			// Improvement 504: only the display title changes. No command, wake, status change or session change follows.
+			const title = workTitle(p.title);
+			if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };
+			const renamed = this.store.retitleWork(work.id, title);
+			console.log(`work ${work.id} retitled: ${JSON.stringify(work.title)} -> ${JSON.stringify(title)}`);
+			this.options.onRetitled?.(renamed);
+			return { work_id: work.id, title, previous_title: work.title, changed: true };
+		}
 		if (request.operation === "get") {
 			let reconciliationError: string | null = null;
 			try { await this.reconcile(work.id); } catch (error) { reconciliationError = errorText(error); }

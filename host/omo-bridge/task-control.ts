@@ -44,6 +44,10 @@ const properties: Record<string, { fields: Params; required: string[]; descripti
 	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] } }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
 	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. Completion must cover that instruction; cancelled must include actual cleanup evidence." },
 	publish: { fields: { update_ids: { type: "array", items: string, minItems: 1 }, text: string }, required: ["update_ids", "text"], description: "Atomically publish unreported results into the main conversation. Do not repeat the published text in a final answer. A mixed already-published batch must be rewritten." },
+	retitle: { fields: { work_id: string, title: string }, required: ["work_id", "title"],
+		description: "Change only the display title of an existing work of this conversation, when its scope changed after zgw_work_start, so its card shows what the work does now. " +
+			"Nothing else changes: no instruction is sent and the work session is not woken or restarted; use zgw_work_send to change what the work does. " +
+			"The title is one line; an empty, multi-line or over-long title is refused. Returns the previous and the current title." },
 };
 function record(value: unknown): value is Params { return typeof value === "object" && value !== null && !Array.isArray(value); }
 
@@ -265,7 +269,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		});
 	}
 
-	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report"] : ["report"]) {
+	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report", "retitle"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },
 			required: ["kind", "summary", "details"],

@@ -179,7 +179,7 @@ Bun.serve({
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",
-			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ",
+			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ", "ZGW_TEST_TOOL ",
 		];
 		let markerIndex = -1;
 		let newestText = "";
@@ -280,6 +280,13 @@ Bun.serve({
 			routedStream = result
 				? chunk({ role: "assistant", content: `ZGW_PRECOMMENT_FINAL ${messageText(result)}` }, null) + chunk({}, "stop")
 				: toolStream([{ id: "call_precomment", name: "zgw_precomment", args: { text: line } }]);
+		} else if (newestText.startsWith("ZGW_TEST_TOOL ")) {
+			// One call of the named tool with the given arguments; the final text carries the tool result.
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_TOOL ".length)) as { name: string; args: unknown };
+			const result = messages.slice(markerIndex + 1).find((message) => message.role === "tool");
+			routedStream = result
+				? chunk({ role: "assistant", content: `ZGW_TOOL_RESULT ${messageText(result)}` }, null) + chunk({}, "stop")
+				: toolStream([{ id: "call_test_tool", name: spec.name, args: spec.args }]);
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {

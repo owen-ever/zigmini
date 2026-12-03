@@ -1,0 +1,18 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-retitle-guards.test.ts:
+work e23301e0-086b-4465-a51d-dd9e32744824 retitled: "핫픽스 2.1.1-beta" -> "배포 2.2.0-beta"
+(pass) guard (unmutated) work retitle: retitle-changes-only-the-display-title-and-wakes-nothing [27.04ms]
+(pass) guard (unmutated) work retitle: retitle-with-the-same-title-changes-and-refreshes-nothing [11.01ms]
+work 692ff831-138b-4a9d-af71-c3e8b3279090 retitled: "원래 제목" -> "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+(pass) guard (unmutated) work retitle: retitle-refuses-empty-blank-multiline-and-over-long-titles [10.84ms]
+(pass) guard (unmutated) work retitle: retitle-is-refused-for-another-conversations-work-a-work-or-agent-session-and-an-unknown-work [11.54ms]
+work d196d34b-7c4f-4edc-9fad-f801b6b6bc00 retitled: "옛 제목" -> "새 제목"
+(pass) guard (unmutated) work retitle: the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title [12.21ms]
+agent rules: package=used(~/Developer/zgw-wt/feat-work-retitle-523319bd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/feat-work-retitle-523319bd/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) guard (unmutated) work retitle: only-a-main-session-gets-the-retitle-tool-and-it-posts-the-retitle-operation [4.05ms]
+
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [96.00ms]

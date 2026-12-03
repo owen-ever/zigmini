@@ -1,0 +1,119 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-retitle-guards.test.ts:
+135 | class RoutingError extends Error {
+136 | 	constructor(readonly code: string, readonly status = 409) { super(code); }
+137 | }
+138 | function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
+139 | function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
+140 | function required(value: unknown): string { if (!text(value)) throw new RoutingError("invalid_work_request", 400); return value; }
+                                                                          ^
+error: invalid_work_request
+ status: 400,
+   code: "invalid_work_request"
+
+      at required (/private/tmp/zgw-retitle-before.NSnYBS/tree/src/work.ts:140:69)
+      at request (/private/tmp/zgw-retitle-before.NSnYBS/tree/src/work.ts:634:132)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:75:18)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:107:26)
+      at async withRouter (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:71:9)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle-guards.test.ts:7:112)
+(fail) guard (unmutated) work retitle: retitle-changes-only-the-display-title-and-wakes-nothing [37.52ms]
+135 | class RoutingError extends Error {
+136 | 	constructor(readonly code: string, readonly status = 409) { super(code); }
+137 | }
+138 | function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
+139 | function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
+140 | function required(value: unknown): string { if (!text(value)) throw new RoutingError("invalid_work_request", 400); return value; }
+                                                                          ^
+error: invalid_work_request
+ status: 400,
+   code: "invalid_work_request"
+
+      at required (/private/tmp/zgw-retitle-before.NSnYBS/tree/src/work.ts:140:69)
+      at request (/private/tmp/zgw-retitle-before.NSnYBS/tree/src/work.ts:634:132)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:75:18)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:118:27)
+      at async withRouter (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:71:9)
+      at async <anonymous> (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle-guards.test.ts:7:112)
+(fail) guard (unmutated) work retitle: retitle-with-the-same-title-changes-and-refreshes-nothing [13.54ms]
+118 | 		deepStrictEqual(await t.call({ work_id: id, title: " 같은 제목 " }), { work_id: id, title: "같은 제목", previous_title: "같은 제목", changed: false });
+119 | 		deepStrictEqual([t.retitled, t.store.getWork(id)!.updatedAt], [[], updatedAt]);
+120 | 	}) },
+121 | 	{ name: "retitle-refuses-empty-blank-multiline-and-over-long-titles", run: (m) => withRouter(m, async (t) => {
+122 | 		const id = t.work("main", "원래 제목");
+123 | 		strictEqual(m.work.WORK_TITLE_MAX, 200);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+undefined !== 200
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: 200,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:123:3
+      at withRouter (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:71:9)
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle-guards.test.ts:7:112
+(fail) guard (unmutated) work retitle: retitle-refuses-empty-blank-multiline-and-over-long-titles [14.03ms]
+(pass) guard (unmutated) work retitle: retitle-is-refused-for-another-conversations-work-a-work-or-agent-session-and-an-unknown-work [12.33ms]
+153 | 				headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+154 | 				body: JSON.stringify({ operation, requestKey: JSON.stringify([MAIN, operation]), sourceSessionPath: MAIN, payload: { work_id: id, title: "새 제목" } }) }), true, TOKEN);
+155 | 			return [response.status, await response.json()];
+156 | 		};
+157 | 		deepStrictEqual(await post("rename"), [400, { error: "invalid_work_request" }], "an unknown operation is still refused");
+158 | 		deepStrictEqual(await post("retitle"), [200, { work_id: id, title: "새 제목", previous_title: "옛 제목", changed: true }]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   400,
+-   200,
+    {
++     error: 'invalid_work_request'
+-     changed: true,
+-     previous_title: '옛 제목',
+-     title: '새 제목',
+-     work_id: '980bdc12-5872-42a8-a7a5-883f0f2da8a8'
+    }
+  ]
+
+ generatedMessage: true,
+     actual: [ 400, [Object ...] ],
+   expected: [ 200, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:158:3
+      at withRouter (/private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:71:9)
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle-guards.test.ts:7:112
+(fail) guard (unmutated) work retitle: the-internal-work-route-accepts-retitle-and-the-status-feed-publishes-the-new-title [12.88ms]
+agent rules: package=used(/private/tmp/zgw-retitle-before.NSnYBS/tree/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(/private/tmp/zgw-retitle-before.NSnYBS/tree/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+173 | 		const main = register({ zgw_role: "main", zgw_conv: "main" }, "interactive");
+174 | 		strictEqual(register({ zgw_role: "work", zgw_work: "w" }, "worker").has("zgw_work_retitle"), false, "a work session");
+175 | 		strictEqual(register({ zgw_role: "agent", zgw_conv: "c", zgw_agent: "a" }, "interactive").has("zgw_work_retitle"), false, "a registered agent");
+176 | 		strictEqual(register({ zgw_role: "main", zgw_conv: "main" }, "worker").has("zgw_work_retitle"), false, "a child task");
+177 | 		const tool = main.get("zgw_work_retitle");
+178 | 		ok(tool, "main has the tool");
+        ^
+AssertionError: main has the tool
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle.guards.ts:178:3
+      at /private/tmp/zgw-retitle-before.NSnYBS/tree/test/unit/work-retitle-guards.test.ts:7:112
+(fail) guard (unmutated) work retitle: only-a-main-session-gets-the-retitle-tool-and-it-posts-the-retitle-operation [2.20ms]
+
+ 1 pass
+ 5 fail
+Ran 6 tests across 1 file. [120.00ms]
