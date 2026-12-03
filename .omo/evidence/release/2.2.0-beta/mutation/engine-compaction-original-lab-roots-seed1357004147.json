@@ -1,0 +1,66 @@
+{
+  "target": "test/fixtures/engine/compaction-original/lab.ts (export function engineRoots)",
+  "seed": 1357004147,
+  "count": 24,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 569,
+  "results": [
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#if (!existsSync(join(stock, \"node_modules\", DIST))) throw new Error(\"compaction_original_lab_stock_missing\");",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(join(stock, \"node_modules\", DIST))) throw new Error(\"compaction_original_lab_stock_missing\");",
+      "after": "",
+      "killedBy": "a candidate without the stock beside it is refused: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#equality-flip#0#if (basename(candidate) !== BUILD) throw new Error(`compaction_original_lab_candidate_not_pinned_build:${basename(candidate)}`);",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (basename(candidate) !== BUILD) throw new Error(`compaction_original_lab_candidate_not_pinned_build:${basename(candidate)}`);",
+      "after": "\tif (basename(candidate) === BUILD) throw new Error(`compaction_original_lab_candidate_not_pinned_build:${basename(candidate)}`);",
+      "killedBy": "a check-omo layout gives its candidate and the stock beside it: compaction_original_lab_candidate_not_pinned_build:5.1.79-zgw.10",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#negation-removal#0#if (!existsSync(join(stock, \"node_modules\", DIST))) throw new Error(\"compaction_original_lab_stock_missing\");",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(join(stock, \"node_modules\", DIST))) throw new Error(\"compaction_original_lab_stock_missing\");",
+      "after": "\tif (existsSync(join(stock, \"node_modules\", DIST))) throw new Error(\"compaction_original_lab_stock_missing\");",
+      "killedBy": "a check-omo layout gives its candidate and the stock beside it: compaction_original_lab_stock_missing",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#return { stock, candidate };",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn { stock, candidate };",
+      "after": "",
+      "killedBy": "a check-omo layout gives its candidate and the stock beside it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#if (basename(candidate) !== BUILD) throw new Error(`compaction_original_lab_candidate_not_pinned_build:${basename(candidate)}`);",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\tif (basename(candidate) !== BUILD) throw new Error(`compaction_original_lab_candidate_not_pinned_build:${basename(candidate)}`);",
+      "after": "",
+      "killedBy": "an engine that is not the pinned build is refused: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": []
+}

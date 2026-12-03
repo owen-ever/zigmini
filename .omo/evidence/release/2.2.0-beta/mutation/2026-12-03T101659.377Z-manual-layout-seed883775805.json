@@ -1,0 +1,30 @@
+{
+  "seed": 883775805,
+  "candidates": 2,
+  "excluded": {},
+  "results": [
+    {
+      "id": "web/style.css#implicit-column#0#.settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }",
+      "file": "web/style.css",
+      "line": 568,
+      "operator": "implicit-column",
+      "before": ".settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }",
+      "after": ".settings.manual { z-index: 31;  }",
+      "killedBy": "the manual overlay has a viewport-bounded column even with wide content: an implicit or auto-minimum column lets either manual's content push the card off-screen",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/style.css#auto-minimum#0#.settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }",
+      "file": "web/style.css",
+      "line": 568,
+      "operator": "auto-minimum",
+      "before": ".settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }",
+      "after": ".settings.manual { z-index: 31; grid-template-columns: 1fr; }",
+      "killedBy": "the manual overlay has a viewport-bounded column even with wide content: an implicit or auto-minimum column lets either manual's content push the card off-screen",
+      "verdict": "killed",
+      "ms": 29
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,231 @@
+{
+  "target": "294 D1/D2 session side (host/omo-bridge/agent-aside-tool.ts)",
+  "seed": 923182474,
+  "count": 20,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 2496,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#1#return marked.length === 1 ? marked[0]! : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\treturn marked.length === 1 ? marked[0]! : null;",
+      "after": "\treturn marked.length === 1 ? marked[1]! : null;",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#1#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 || (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#return (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\treturn (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "after": "\treturn (policy as { missing?: unknown } | null)?.missing !== \"hold\" ? \"hold\" : \"refuse\";",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#relational-flip#0#if (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 40,
+      "operator": "relational-flip",
+      "before": "\tif (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "after": "\tif (asideGrantedOperations(policy).length >= 0) return \"run\";",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn (policy as { missing?: unknown } | null)?.missing === \"hold\" ? \"hold\" : \"refuse\";",
+      "after": "",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#return operations.length > 0;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\treturn operations.length > 0;",
+      "after": "\treturn operations.length > 1;",
+      "killedBy": "tool unit: any held zgw_aside operation allows every permission class; none allows nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#negation-removal#0#if (!event.isError) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "negation-removal",
+      "before": "\tif (!event.isError) return null;",
+      "after": "\tif (event.isError) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#0#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) || content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "after": "",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#0#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 67,
+      "operator": "held-literal-flip",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"image\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#return marked.length === 1 ? marked[0]! : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\treturn marked.length === 1 ? marked[0]! : null;",
+      "after": "\treturn marked.length === 2 ? marked[0]! : null;",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#1#const listed = operations !== null && typeof operations === \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tconst listed = operations !== null && typeof operations === \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "after": "\tconst listed = operations !== null && typeof operations !== \"object\" ? (operations as Record<string, unknown>)[ASIDE_TOOL] : undefined;",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return operations.length > 0;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn operations.length > 0;",
+      "after": "",
+      "killedBy": "tool unit: any held zgw_aside operation allows every permission class; none allows nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (!event.isError) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (!event.isError) return null;",
+      "after": "",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return marked.length === 1 ? marked[0]! : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn marked.length === 1 ? marked[0]! : null;",
+      "after": "",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#const marked = stdout.split(\"\\n\").map((line) => /^\\*\\s+(u\\d+)\\s.*\\bsigned in\\b/.exec(line)?.[1]).filter((id): id is string => id !== undefined);",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\tconst marked = stdout.split(\"\\n\").map((line) => /^\\*\\s+(u\\d+)\\s.*\\bsigned in\\b/.exec(line)?.[1]).filter((id): id is string => id !== undefined);",
+      "after": "\tconst marked = stdout.split(\"\\n\").map((line) => /^\\*\\s+(u\\d+)\\s.*\\bsigned in\\b/.exec(line)?.[2]).filter((id): id is string => id !== undefined);",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#if (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tif (asideGrantedOperations(policy).length > 0) return \"run\";",
+      "after": "\tif (asideGrantedOperations(policy).length > 1) return \"run\";",
+      "killedBy": "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#1#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId === \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#2#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 67,
+      "operator": "number-shift",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[1] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: undefined is not an object (evaluating 'content[1].text')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (!exists(bin)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\tif (!exists(bin)) return null;",
+      "after": "",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: ENOENT: no such file or directory, posix_spawn '/nonexistent/aside'",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

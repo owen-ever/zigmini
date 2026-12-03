@@ -1,0 +1,24 @@
+test:all on the release commit 8e5492f4 (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG, bun run heavy test). Summary lines; full log not kept.
+
+ 5879 pass
+ 0 fail
+Ran 5879 tests across 363 files. [351.22s]
+ 327 pass
+ 0 fail
+Ran 328 tests across 111 files. [1986.81s]
+head 8e5492f4 pre: free KiB 85035484
+TREE_CHECK before rows=0
+TEST_SPLIT shared files=363 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=363 alone=5 failed=none
+TEST_SPLIT shared files=111 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=111 alone=3 failed=none
+TREE_CHECK result clean
+TESTALL_EXIT 0

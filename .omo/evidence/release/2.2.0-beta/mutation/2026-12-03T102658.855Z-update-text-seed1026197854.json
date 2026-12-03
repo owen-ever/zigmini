@@ -1,0 +1,99 @@
+{
+  "target": "update texts (src/update/*.ts, improvement 253)",
+  "seed": 1026197854,
+  "count": 8,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 893,
+  "results": [
+    {
+      "id": "src/update/check.ts#equality-flip#1#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "file": "src/update/check.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "after": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name !== \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#return say(PHASE_TEXTS[phase]);",
+      "file": "src/update/state.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn say(PHASE_TEXTS[phase]);",
+      "after": "",
+      "killedBy": "update-progress-labels-follow-the-language-and-the-terminal-labels-stay-korean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };",
+      "file": "src/update/check.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };",
+      "after": "",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "file": "src/update/check.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "after": "",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (found === null) return null;",
+      "file": "src/update/request.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tif (found === null) return null;",
+      "after": "\tif (found !== null) return null;",
+      "killedBy": "the-pre-check-refusals-are-english-or-korean-and-keep-their-codes: null is not an object (evaluating 'found.store')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/update/strategy.ts#equality-flip#0#if (error !== null) return say(RESTART_FAILED, { target, error });",
+      "file": "src/update/strategy.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (error !== null) return say(RESTART_FAILED, { target, error });",
+      "after": "\t\t\tif (error === null) return say(RESTART_FAILED, { target, error });",
+      "killedBy": "the-restart-strategy-failure-and-the-handoff-failures-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (titles.length === 0) return null;",
+      "file": "src/update/request.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tif (titles.length === 0) return null;",
+      "after": "\tif (titles.length !== 0) return null;",
+      "killedBy": "the-waiting-questions-refusal-counts-in-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/update/check.ts#negation-removal#0#if (!res.ok) return { ok: false, error: say(REGISTRY_HTTP, { status: res.status }) };",
+      "file": "src/update/check.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\tif (!res.ok) return { ok: false, error: say(REGISTRY_HTTP, { status: res.status }) };",
+      "after": "\t\tif (res.ok) return { ok: false, error: say(REGISTRY_HTTP, { status: res.status }) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}
