@@ -1,0 +1,9 @@
+./android/build.sh test on the release commit 8e5492f4 (bun run heavy android). Summary lines.
+
+head 8e5492f4 pre: free KiB 85034420
+> Task :core:test
+> Task :core:test
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 5m 17s
+ANDROID_EXIT 0

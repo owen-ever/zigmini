@@ -1,0 +1,100 @@
+{
+  "seed": 917006825,
+  "candidates": 28,
+  "excluded": {
+    "src/work-watch.ts#return-change#0#return null;": "a string result has no string error/provider/model fields, same as null",
+    "src/work-watch.ts#statement-deletion#0#return null;": "undefined is falsy like null, so the observation gets no described fields either way"
+  },
+  "ms": 1709,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#else if (details.failureKind === null) live.compactionFailures = null;",
+      "file": "src/work-watch.ts",
+      "line": 439,
+      "operator": "equality-flip",
+      "before": "\t\t\t\telse if (details.failureKind === null) live.compactionFailures = null;",
+      "after": "\t\t\t\telse if (details.failureKind !== null) live.compactionFailures = null;",
+      "killedBy": "the-run-of-failures-survives-a-restart: false == true",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return true;",
+      "file": "src/work-watch.ts",
+      "line": 577,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\treturn true;",
+      "after": "",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: ending a run of failures re-judges the work, so the card drops the warning",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#return true;",
+      "file": "src/work-watch.ts",
+      "line": 577,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\treturn true;",
+      "after": "\t\t\t\t\treturn false;",
+      "killedBy": "an-applied-compaction-ends-the-run-of-failures: ending a run of failures re-judges the work, so the card drops the warning",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (blocking && record(event.fallback)) {",
+      "file": "src/work-watch.ts",
+      "line": 571,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (blocking && record(event.fallback)) {",
+      "after": "\t\t\t\t\tif (blocking || record(event.fallback)) {",
+      "killedBy": "success-speculative-idle-and-aborted-compactions-log-nothing: undefined is not an object (evaluating 'event.fallback.kind')",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "file": "src/work-watch.ts",
+      "line": 254,
+      "operator": "equality-flip",
+      "before": "\tif (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "after": "\tif (!failures || verdict.state !== \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "file": "src/work-watch.ts",
+      "line": 254,
+      "operator": "negation-removal",
+      "before": "\tif (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "after": "\tif (failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#if (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "file": "src/work-watch.ts",
+      "line": 254,
+      "operator": "logical-flip",
+      "before": "\tif (!failures || verdict.state === \"broken\" || TERMINAL.has(verdict.state)) return verdict;",
+      "after": "\tif (!failures || verdict.state === \"broken\" && TERMINAL.has(verdict.state)) return verdict;",
+      "killedBy": "a-silent-stop-after-one-failure-gets-the-status-request-and-the-second-in-a-row-is-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "file": "src/work-watch.ts",
+      "line": 343,
+      "operator": "logical-flip",
+      "before": "\tif (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "after": "\tif (failures || (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&",
+      "killedBy": "one-failed-compaction-after-the-report-is-a-warning-not-broken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 122
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,187 @@
+{
+  "target": "bug 127 (src/decisions.ts detached question handling, src/store.ts resume route and recheck report check)",
+  "seed": 2082608216,
+  "count": 16,
+  "candidates": 164,
+  "excluded": {},
+  "ms": 3923,
+  "results": [
+    {
+      "id": "src/work.ts#equality-flip#0#return value.flatMap((item) => record(item) && typeof item.uiRequestId === \"string\"",
+      "file": "src/work.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\treturn value.flatMap((item) => record(item) && typeof item.uiRequestId === \"string\"",
+      "after": "\treturn value.flatMap((item) => record(item) && typeof item.uiRequestId !== \"string\"",
+      "killedBy": "bug-426-dialog-receipts-read-the-engine-answer-ledger: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#1#!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "file": "src/decisions.ts",
+      "line": 564,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "after": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"pending\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "killedBy": "bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/work.ts#logical-flip#2#return lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "file": "src/work.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length && liveWaits(state.lifecycle?.waitingOn);",
+      "after": "\treturn lifecycle === \"waiting_human\" && !state.pendingQuestions?.length && !state.pendingDialogs?.length || liveWaits(state.lifecycle?.waitingOn);",
+      "killedBy": "bug-343-a-session-waits-only-for-its-children-or-background-work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#record(decision.payload) && decision.payload.waitForAnswer === false;",
+      "file": "src/decisions.ts",
+      "line": 70,
+      "operator": "logical-flip",
+      "before": "\t\trecord(decision.payload) && decision.payload.waitForAnswer === false;",
+      "after": "\t\trecord(decision.payload) || decision.payload.waitForAnswer === false;",
+      "killedBy": "a-waiting-work-question-closed-by-the-engine-stays-recheck-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.store.transitionDecision(decision.id, decision.revision, { status: \"delivered\", reason: \"dialog_receipt\" });",
+      "file": "src/decisions.ts",
+      "line": 565,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.store.transitionDecision(decision.id, decision.revision, { status: \"delivered\", reason: \"dialog_receipt\" });",
+      "after": "",
+      "killedBy": "bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh();",
+      "file": "src/decisions.ts",
+      "line": 567,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh();",
+      "after": "",
+      "killedBy": "bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#} else if (event.outcome !== \"timed_out\" && !detached) {",
+      "file": "src/decisions.ts",
+      "line": 593,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (event.outcome !== \"timed_out\" && !detached) {",
+      "after": "\t\t} else if (event.outcome === \"timed_out\" && !detached) {",
+      "killedBy": "a-waiting-work-question-closed-by-the-engine-stays-recheck-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 3594,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "after": "\t\t\tif (command || report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_replacement_details",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== \"select\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 625,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.method !== \"select\" || decision.permission ||",
+      "after": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.method === \"select\" || decision.permission ||",
+      "killedBy": "bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 285
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "file": "src/decisions.ts",
+      "line": 564,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "after": "\t\t\t\t!(decision.status === \"submitted\" && (decision.status === \"needs_review\" && decision.reason === \"receipt_unknown\"))) continue;",
+      "killedBy": "bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#if (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||",
+      "file": "src/store.ts",
+      "line": 4183,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id !== undefined ||",
+      "after": "\t\t\t\tif (details.answer_consumed !== true || details.replacement !== undefined || details.replacement_decision_id === undefined ||",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#const detached = !received && event.outcome !== \"timed_out\" && detachedQuestion(decision);",
+      "file": "src/decisions.ts",
+      "line": 584,
+      "operator": "equality-flip",
+      "before": "\t\tconst detached = !received && event.outcome !== \"timed_out\" && detachedQuestion(decision);",
+      "after": "\t\tconst detached = !received && event.outcome === \"timed_out\" && detachedQuestion(decision);",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#state: event.outcome === \"timed_out\" ? \"expired\" : \"closed\",",
+      "file": "src/decisions.ts",
+      "line": 586,
+      "operator": "equality-flip",
+      "before": "\t\t\tstate: event.outcome === \"timed_out\" ? \"expired\" : \"closed\",",
+      "after": "\t\t\tstate: event.outcome !== \"timed_out\" ? \"expired\" : \"closed\",",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "file": "src/decisions.ts",
+      "line": 433,
+      "operator": "negation-removal",
+      "before": "\t\tif (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "after": "\t\tif (decision && record(decision.payload) && Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "killedBy": "a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 295
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#decision.reason === \"async_wait_closed\") &&",
+      "file": "src/decisions.ts",
+      "line": 508,
+      "operator": "equality-flip",
+      "before": "\t\t\tdecision.reason === \"async_wait_closed\") &&",
+      "after": "\t\t\tdecision.reason !== \"async_wait_closed\") &&",
+      "killedBy": "a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#return decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute === \"live_response\";",
+      "file": "src/store.ts",
+      "line": 421,
+      "operator": "negation-removal",
+      "before": "\treturn decision.workId !== null && decision.method === \"select\" && !decision.permission && decision.answerRoute === \"live_response\";",
+      "after": "\treturn decision.workId !== null && decision.method === \"select\" && decision.permission && decision.answerRoute === \"live_response\";",
+      "killedBy": "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes: invalid_decision",
+      "verdict": "killed",
+      "ms": 104
+    }
+  ],
+  "survivors": []
+}
