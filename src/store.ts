@@ -3278,6 +3278,15 @@ export class Store {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE id = ?`).get(id);
 	}
 
+	/**
+	 * Improvement 504: sets the display title only. updated_at stays, because the work watcher judges a work's state from it
+	 * and a new title is not progress.
+	 */
+	retitleWork(workId: string, title: string): WorkItem {
+		if (this.db.query("UPDATE work_items SET title = ? WHERE id = ?").run(title, workId).changes !== 1) throw new WorkStoreError("work_not_found", [workId]);
+		return this.getWork(workId)!;
+	}
+
 	/** The last work-session entry id whose evidence has been fully applied: the `since` cursor of the next read. */
 	workEntryCursor(workId: string): string | null {
 		return this.db.query<{ entry_cursor: string | null }, [string]>("SELECT entry_cursor FROM work_items WHERE id = ?").get(workId)?.entry_cursor ?? null;

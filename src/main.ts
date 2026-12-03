@@ -418,6 +418,9 @@ const work = new WorkRouter(store, omo, {
 	onModelChanged() {
 		workStatus.schedule();
 	},
+	onRetitled() {
+		workStatus.schedule();
+	},
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
