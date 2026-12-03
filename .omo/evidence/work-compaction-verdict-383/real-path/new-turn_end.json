@@ -1,0 +1,20 @@
+{
+  "scenario": "turn_end",
+  "gateway": "fix branch",
+  "compactionEnd": {
+    "reason": "threshold",
+    "blocking": null,
+    "failureKind": null
+  },
+  "workStatus": {
+    "state": "unknown",
+    "note": "Context compaction failed (provider, failures: 1); the work goes on with its previous context"
+  },
+  "rpcOrder": [
+    "work:agent_start",
+    "work:compaction_start:threshold",
+    "work:compaction_end:threshold:failed=true",
+    "work:agent_settled"
+  ],
+  "mainPrompts": 0
+}

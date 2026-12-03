@@ -1,0 +1,8 @@
+QuestionMultilineGuardTest on origin/dev 1af49961 (code before the fix): tests=7 failures=5 errors=0
+FAIL chatCardInputAnswerGrowsThenScrolls: java.lang.AssertionError: past eight lines the field scrolls instead of growing expected:<672.0> but was:<1104.0>
+FAIL chatCardFieldsGrowThenScroll: java.lang.AssertionError: three lines (168.0) are taller than one (168.0)
+FAIL inboxEditorAnswerScrollsPastEightLines: java.lang.AssertionError: past eight lines the editor scrolls instead of growing expected:<672.0> but was:<1104.0>
+PASS pastedLinesKeepTheirBreaksInTheTypedAnswer
+PASS capturesALongTypedAnswer
+FAIL enterInATypedAnswerMakesANewLineAndTheLinesAreSent: org.junit.ComparisonFailure: expected:<first line[
+FAIL inboxInputAnswerGrowsThenScrolls: java.lang.AssertionError: past eight lines the field scrolls instead of growing expected:<672.0> but was:<1104.0>

@@ -1,4 +1,4 @@
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, type OmoEvent } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { isMergeNotice } from "./merge/notice.ts";
@@ -68,6 +68,11 @@ export interface Verdict {
 	readonly next: number;
 	readonly action?: "request_status";
 	readonly evidence?: Readonly<Record<string, unknown>>;
+	/**
+	 * Bug 383: failed blocking compactions since the last applied one, below the broken limit or answered by a later report.
+	 * The engine kept the previous context each time, so the work goes on; the note says so on the card.
+	 */
+	readonly warning?: { readonly signal: "compaction_failed"; readonly failures: number; readonly kind: CompactionFailureKind; readonly at: string };
 }
 
 /** Live runtime signals reset on connection changes; safe compaction outcomes reload from work observations. */
@@ -84,7 +89,12 @@ export interface Live {
 	/** Running sub-tasks from senpi-task's `omo.task.updated` and the models of the running ones; null while unknown. */
 	children: { active: number; models: readonly ChildModel[]; at: number } | null;
 	readonly compactionTerminals: Set<string>;
-	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
+	lastError: { kind: "model_error" | "retry_exhausted"; message: string; at: number } | null;
+	/**
+	 * Bug 383: failed blocking compactions since the last applied compaction (blocking or not), the latest kind and time; null
+	 * when none. A reply or a new run does not end it: the context is still not reduced. Reloads from work observations.
+	 */
+	compactionFailures: { count: number; kind: CompactionFailureKind; at: number } | null;
 	/** Bug 453: requests the latest state read listed as waiting on a person with no gateway card, since the first read that did. */
 	uncardedSeen: { readonly ids: readonly string[]; readonly since: number } | null;
 	/**
@@ -120,7 +130,7 @@ export function runningChildModels(tasks: readonly unknown[]): ChildModel[] {
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, uncardedSeen: null, uncardedHuman: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null, compactionFailures: null, uncardedSeen: null, uncardedHuman: null };
 }
 
 export interface JudgeInput {
@@ -143,6 +153,18 @@ const ERROR_LABELS = {
 	retry_exhausted: { en: "Retry failed", ko: "재시도 실패" },
 } as const satisfies Record<string, Text>;
 const MODEL_RESPONSE_ERROR: Text = { en: "Model response error", ko: "모델 응답 오류" };
+/**
+ * Bug 383: failed blocking compactions in a row that make a stopped work broken. One failure is not: the engine keeps the
+ * previous context, and its next required compaction applies a fallback checkpoint after the same failure. The limit is
+ * the one main uses to open a fresh session (hub.ts FRESH_SESSION_COMPACTION_FAILURES, bug 224 operator decision).
+ */
+const BROKEN_COMPACTION_FAILURES = 2;
+const NOTE_COMPACTION_WARNING: Text = {
+	en: "Context compaction failed ({kind}, failures: {count}); the work goes on with its previous context",
+	ko: "컨텍스트 압축 실패({kind}, {count}번): 이전 맥락으로 계속합니다",
+};
+const NOTE_COMPACTION_IN_ROW: Text = { en: "{count} in a row", ko: "연속 {count}번" };
+const NOTE_COMPACTION_NOT_RUN: Text = { en: "the command did not start", ko: "명령이 시작되지 않음" };
 const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 작업 {count}개 실행 중" };
 const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
 const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
@@ -226,6 +248,16 @@ function storeState(work: WorkItem): WatchState {
 }
 
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
+	const verdict = judgeRun(input, config);
+	const failures = input.live.compactionFailures;
+	// Bug 383: a failed compaction the work goes on from is a warning on its live verdict, never a state of its own.
+	if (!failures || verdict.state === "broken" || TERMINAL.has(verdict.state)) return verdict;
+	const warning = say(NOTE_COMPACTION_WARNING, { kind: failures.kind, count: failures.count });
+	return { ...verdict, note: verdict.note ? `${verdict.note} · ${warning}` : warning,
+		warning: { signal: "compaction_failed", failures: failures.count, kind: failures.kind, at: iso(failures.at) } };
+}
+
+function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	const { work, commands, updates, live, now } = input;
 	const base = Date.parse(work.updatedAt);
 	if (TERMINAL.has(work.status)) {
@@ -302,6 +334,19 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 		return {
 			state: "broken", reason: error.kind, note: `${say(ERROR_LABELS[error.kind])}: ${shorten(error.message, 80)}`, since: error.at, next: Infinity,
 			evidence: { signal: error.kind, at: iso(error.at), message: shorten(error.message, 300) },
+		};
+	}
+	const failures = live.compactionFailures;
+	// A failed required compaction before a prompt stops that turn: the engine rejects the command, and nothing sends it
+	// again (no status request follows a rejected command), so that alone is broken.
+	const turnStopped = command.delivery === "rejected";
+	if (failures && (failures.count >= BROKEN_COMPACTION_FAILURES || turnStopped) && failures.at >= commandAt &&
+		!(latestReport && Date.parse(latestReport.receivedAt) > failures.at)) {
+		return {
+			state: "broken", reason: "compaction_failed", since: failures.at, next: Infinity,
+			note: `${say(ERROR_LABELS.compaction_failed)}: ${failures.kind} (${failures.count >= BROKEN_COMPACTION_FAILURES
+				? say(NOTE_COMPACTION_IN_ROW, { count: failures.count }) : say(NOTE_COMPACTION_NOT_RUN)})`,
+			evidence: { signal: "compaction_failed", at: iso(failures.at), message: failures.kind, failures: failures.count, command_rejected: turnStopped },
 		};
 	}
 	if (command.delivery === "pending" || command.delivery === "sending") return { state: "running", reason: "command_sending", since: base, next: Infinity };
@@ -387,9 +432,11 @@ export class WorkWatcher {
 				if (update.kind !== "observation" || !record(details) || details.source !== "compaction-watcher" ||
 					typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;
 				if (typeof details.requestId === "string") live.compactionTerminals.add(details.requestId);
+				// Each failure observation adds one to the run; a null one ended it (an applied compaction, or before bug 383
+				// direction 3, a new run or a clean reply).
 				const failureKind = COMPACTION_FAILURE_KINDS.find((kind) => kind === details.failureKind);
-				if (failureKind) live.lastError = { kind: "compaction_failed", message: failureKind, at: details.at };
-				else if (details.failureKind === null) live.lastError = null;
+				if (failureKind) live.compactionFailures = { count: (live.compactionFailures?.count ?? 0) + 1, kind: failureKind, at: details.at };
+				else if (details.failureKind === null) live.compactionFailures = null;
 			}
 			this.lives.set(workId, live);
 		}
@@ -437,19 +484,18 @@ export class WorkWatcher {
 		const now = this.clock();
 		const live = this.live(workId);
 		live.lastActivityAt = now;
-		const previousError = live.lastError;
+		const previousFailures = live.compactionFailures;
 		this.pendingCompaction = null;
 		const changed = this.apply(live, event, now);
 		const described = this.pendingCompaction ? this.emitCompaction(workId, event, this.pendingCompaction) : null;
-		if (previousError !== live.lastError &&
-			(previousError?.kind === "compaction_failed" || live.lastError?.kind === "compaction_failed")) {
+		if (previousFailures !== live.compactionFailures) {
 			this.store.recordWorkUpdate(workId, {
 				sourceKey: `watch:compaction:${crypto.randomUUID()}`,
 				kind: "observation",
 				commandSeq: null,
 				summary: "compaction_state",
 				details: { source: "compaction-watcher", at: now,
-					failureKind: live.lastError?.kind === "compaction_failed" ? live.lastError.message : null,
+					failureKind: live.compactionFailures?.kind ?? null,
 					requestId: event.type === "compaction_end" && typeof event.requestId === "string" ? event.requestId : null,
 					// Only the described (sanitized) strings; never the event's own error text.
 					...(described ? Object.fromEntries(["error", "provider", "model"].flatMap((key) =>
@@ -515,18 +561,24 @@ export class WorkWatcher {
 				return true;
 			}
 			case "compaction_end": {
-				if (!blockingCompaction(event)) return false;
-				if (typeof event.requestId === "string") {
+				const blocking = blockingCompaction(event);
+				if (blocking && typeof event.requestId === "string") {
 					if (live.compactionTerminals.has(event.requestId)) return false;
 					live.compactionTerminals.add(event.requestId);
 				}
 				const outcome = compactionOutcome(event);
-				if (outcome.status === "completed" && record(event.fallback)) {
-					this.pendingCompaction = { line: "compaction_fallback", kind: String(event.fallback.kind), failure: event.fallback };
+				if (outcome.status === "completed") {
+					if (blocking && record(event.fallback)) {
+						this.pendingCompaction = { line: "compaction_fallback", kind: String(event.fallback.kind), failure: event.fallback };
+					}
+					// Bug 383: an applied compaction, blocking or not (an idle or speculative summary), reduced the context.
+					if (live.compactionFailures === null) return false;
+					live.compactionFailures = null;
+					return true;
 				}
-				if (outcome.status !== "failed") return false;
+				if (!blocking || outcome.status !== "failed") return false;
 				this.pendingCompaction = { line: "compaction_failed", kind: outcome.failureKind, failure: event.failure };
-				live.lastError = { kind: "compaction_failed", message: outcome.failureKind, at: now };
+				live.compactionFailures = { count: (live.compactionFailures?.count ?? 0) + 1, kind: outcome.failureKind, at: now };
 				return true;
 			}
 			case "auto_retry_end":

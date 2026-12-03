@@ -264,6 +264,17 @@ test("PreToolUse refuses a way around the guard before git runs", async () => {
 	expect(ext.asked).toEqual([]);
 });
 
+test("bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language", async () => {
+	const ext = extension("work", undefined);
+	const call = (code: string, language?: string) => ext.handlers.get("tool_call")!({ toolName: "eval", toolCallId: "e1", input: { code, language } }, ext.ctx(temp));
+	const read = "await Bun.$`git worktree add -b docs/x ../w origin/dev`;\nconst hooks = (await Bun.$`git -C ../w config --get core.hooksPath`.text()).trim();";
+	expect(await call(read, "js")).toBeUndefined();
+	expect(await call("await Bun.$`git -c core.hooksPath=/dev/null commit -m x`", "js")).toEqual({ block: true, reason: "GIT_GUARD_BYPASS hooks_path_override" });
+	expect(await call("# core.hooksPath\nprint(1)", "py")).toBeUndefined();
+	expect(await call("# core.hooksPath\nprint(1)", "js")).toEqual({ block: true, reason: "GIT_GUARD_BYPASS hooks_path_override" });
+	expect(ext.asked).toEqual([]);
+});
+
 test("PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook", async () => {
 	const dir = repo(false);
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);

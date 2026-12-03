@@ -1,0 +1,14 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/git-guard-subagent.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/git-guard-subagent.contract.test.ts:
+GG499_PROCESS_EVIDENCE {"direct":{"mode":"process","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-oJSteJ/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)","head":"init","denials":1},"clean":{"mode":"process","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-oJSteJ/gateway/git-guard/hooks GUARD_ENV true EXIT 0","head":"gg499","passes":1},"bash":{"mode":"process","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-oJSteJ/gateway/git-guard/hooks GUARD_ENV true RAN {\"text\":\"Git security check: commit refused\\nRepository: leak-bash\\nFindings by rule: private-list 1 (1)\\nLocations:\\n- private-list file.txt:1\\nDo not print or copy the found values. The user decides in the inbox card.\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"init","denials":1},"push":{"mode":"process","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-oJSteJ/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: push refused | Repository: pushed | Findings by rule: private-list 1 (1)","remoteRefs":"","denials":1}}
+(pass) 499 a work's task-host child: its commit and push of a finding are refused by the session hook, a clean commit passes [20965.72ms]
+GG499_UNCHANGED_EVIDENCE {"inProcess":{"mode":"in-process","response":"GG499_CHILD_DONE HOOKS $TMPDIR/zgw-contract-2LLxCg/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)","head":"init"}}
+(pass) 499 unchanged: a work's in-process child keeps the session hook in the engine process [8306.58ms]
+
+ 2 pass
+ 0 fail
+ 23 expect() calls
+Ran 2 tests across 1 file. [29.30s]
+EXIT 0

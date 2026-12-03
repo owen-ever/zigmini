@@ -157,7 +157,7 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 
 export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "watcher-restores-compaction-failure-after-reconnect-and-store-reopen", run: (m) => {
-		// Given: an actual stored work and a failed blocking compaction.
+		// Given: an actual stored work and two failed blocking compactions in a row (bug 383: one is only a warning).
 		const dir = mkdtempSync(join(tmpdir(), "zgw-compact-watch-restart-"));
 		let store = new m.store.Store(dir);
 		store.createConversation("main", "main");
@@ -170,6 +170,8 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 		try {
 			watcher.resume();
 			watcher.observe(work.id, { type: "agent_start" });
+			watcher.observe(work.id, { type: "compaction_end", requestId: "restart-quota", accepted: false,
+				failure: { kind: "quota" }, errorMessage: "PRIVATE_FIXTURE" });
 			const failure = { type: "compaction_end", requestId: "restart-refusal", accepted: false,
 				failure: { kind: "refused" }, errorMessage: "PRIVATE_FIXTURE" };
 			watcher.observe(work.id, failure);
@@ -197,7 +199,12 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			// Then: the same safe failure and original timestamp survive without duplicate replay.
 			deepStrictEqual(watcher.verdict(work), before);
 			ok(!JSON.stringify(store.listWorkUpdates(work.id)).includes("PRIVATE_FIXTURE"));
+			// A new run alone does not reduce the context; an applied compaction ends the run of failures.
 			watcher.observe(work.id, { type: "agent_start" });
+			watcher.observe(work.id, { type: "agent_settled" });
+			strictEqual(watcher.verdict(work).reason, "compaction_failed");
+			watcher.observe(work.id, { type: "agent_start" });
+			watcher.observe(work.id, { type: "compaction_end", requestId: "restart-applied", accepted: true, result: {} });
 			watcher.observe(work.id, { type: "agent_settled" });
 			strictEqual(watcher.verdict(work).reason, "stopped");
 			watcher.stop();
@@ -241,8 +248,10 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(scheduled, 0, "non-failure terminals without a previous error do not schedule a verdict change");
 			for (const failureKind of Object.keys(RECOVERY)) {
 				watcher.observe(work.id, { type: "agent_start" });
-				watcher.observe(work.id, { type: "compaction_end", aborted: true, accepted: false,
-					requestId: `watch-${failureKind}`, failure: { kind: failureKind, provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
+				// An applied compaction ends the previous kind's run; two failures in a row are broken (bug 383).
+				watcher.observe(work.id, { type: "compaction_end", requestId: `applied-${failureKind}`, accepted: true, result: {} });
+				for (const attempt of [1, 2]) watcher.observe(work.id, { type: "compaction_end", aborted: true, accepted: false,
+					requestId: `watch-${failureKind}-${attempt}`, failure: { kind: failureKind, provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
 				const updatesAfterFailure = store.listWorkUpdates(work.id).length;
 				watcher.observe(work.id, { type: "agent_settled" });
 				strictEqual(store.listWorkUpdates(work.id).length, updatesAfterFailure,
@@ -255,10 +264,11 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			watcher.observe(work.id, { type: "agent_start" });
 			strictEqual(watcher.verdict(work).state, "running");
 			scheduled = 0;
-			watcher.observe(work.id, { type: "compaction_end", requestId: "watch-provider", failure: { kind: "provider" } });
+			watcher.observe(work.id, { type: "compaction_end", requestId: "watch-provider-2", failure: { kind: "provider" } });
 			watcher.observe(work.id, { type: "compaction_end", aborted: true });
 			watcher.observe(work.id, { type: "compaction_end", blocking: false, failure: { kind: "quota" } });
 			strictEqual(scheduled, 0, "duplicate, cancelled and nonblocking terminals do not schedule a verdict change");
+			watcher.observe(work.id, { type: "compaction_end", requestId: "applied-last", accepted: true, result: {} });
 			watcher.observe(work.id, { type: "agent_settled" });
 			strictEqual(watcher.verdict(work).reason, "stopped");
 		} finally {
@@ -276,10 +286,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/client.ts", anchor: "const failed = structured ||", lines: 2 },
 	{ file: "src/hub.ts", anchor: 'if (!blockingCompaction(event) || this.compactionSeen(conv, event, false))', lines: 1 },
 	{ file: "src/hub.ts", anchor: 'if (!blockingCompaction(event) || this.compactionSeen(conv, event, true))', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (outcome.status !== "failed") return false;', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (!blocking || outcome.status !== "failed") return false;', lines: 1 },
 	{ file: "src/work-watch.ts", anchor: "if (live.compactionTerminals.has(event.requestId)) return false;", lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (failureKind) live.lastError = { kind: "compaction_failed"', lines: 2 },
-	{ file: "src/work-watch.ts", anchor: 'if (previousError !== live.lastError &&', lines: 2 },
+	{ file: "src/work-watch.ts", anchor: "if (failureKind) live.compactionFailures = {", lines: 2 },
+	{ file: "src/work-watch.ts", anchor: "if (previousFailures !== live.compactionFailures) {", lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;', lines: 1 },
 ];
 

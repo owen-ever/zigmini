@@ -1,0 +1,198 @@
+{
+  "seed": 452924041,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-dropped#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-inclusive#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#base-pattern-loose#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#key-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#state-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#renumber-dropped#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-kept#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+        if (processEnv[name] !== undefined)",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#guard-merge-dropped#0#+    Object.assign(env, gitGuardEnvironment(processEnv));",
+    "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#keys-without-guard#0#+    return [...new Set([...kept, ...explicit, ...Object.keys(gitGuardEnvironment(processEnv))])].sort();"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+        if (processEnv[name] !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 23,
+      "operator": "equality-flip",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "logical-flip",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: no hooks folder",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "negation-removal",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#base-pattern-loose#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "base-pattern-loose",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: base with a leading zero",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#1#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "logical-flip",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: base with a leading zero",
+      "verdict": "killed",
+      "ms": 231
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "equality-flip",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-kept#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 21,
+      "operator": "count-kept",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#state-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "state-check-dropped",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: no state folder",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#keys-without-guard#0#+    return [...new Set([...kept, ...explicit, ...Object.keys(gitGuardEnvironment(processEnv))])].sort();",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 44,
+      "operator": "keys-without-guard",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#guard-merge-dropped#0#+    Object.assign(env, gitGuardEnvironment(processEnv));",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 35,
+      "operator": "guard-merge-dropped",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "logical-flip",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: base with a leading zero",
+      "verdict": "killed",
+      "ms": 231
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#key-check-dropped#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "key-check-dropped",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: another key at the base",
+      "verdict": "killed",
+      "ms": 232
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#equality-flip#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "equality-flip",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#1#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "negation-removal",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-dropped#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "count-check-dropped",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: base not below the count",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#renumber-dropped#0#+    const env = { GIT_CONFIG_COUNT: \"1\", GIT_CONFIG_KEY_0: \"core.hooksPath\", GIT_CONFIG_VALUE_0: hooks, ZGW_GIT_GUARD_BASE_COUNT: \"0\" };",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 21,
+      "operator": "renumber-dropped",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#logical-flip#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "logical-flip",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: another key at the base",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#negation-removal#0#+    if (processEnv[`GIT_CONFIG_KEY_${base}`] !== \"core.hooksPath\" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE)",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 19,
+      "operator": "negation-removal",
+      "killedBy": "5179 a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch#count-check-inclusive#0#+    if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base) || !(Number(processEnv.GIT_CONFIG_COUNT) > Number(base)))",
+      "file": "host/omo-check/patches/omo-5.1.79-git-guard-env.patch",
+      "line": 16,
+      "operator": "count-check-inclusive",
+      "killedBy": "5179 a process without a complete guard entry gives a daemon no git config and no guard values: base not below the count",
+      "verdict": "killed",
+      "ms": 220
+    }
+  ],
+  "survivors": []
+}

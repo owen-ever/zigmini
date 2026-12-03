@@ -1,0 +1,18 @@
+{
+  "scenario": "pre_prompt",
+  "gateway": "fix branch",
+  "compactionEnd": {
+    "reason": "pre_prompt",
+    "blocking": null,
+    "failureKind": "refused"
+  },
+  "workStatus": {
+    "state": "broken",
+    "note": "Context compaction failed: refused (the command did not start)"
+  },
+  "rpcOrder": [
+    "work:compaction_start:pre_prompt",
+    "work:compaction_end:pre_prompt:failed=true"
+  ],
+  "mainPrompts": 0
+}

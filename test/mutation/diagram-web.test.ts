@@ -16,6 +16,14 @@ const EQUIVALENT: Readonly<Record<number, string>> = {
 	25: "The full-message marked lexer already resolves inline links; the redundant links assignment was removed.",
 };
 
+// Bug 503 renderer options: every seed runs all of these.
+const MARKED_REPLACEMENTS: readonly (readonly [string, string])[] = [
+	['src.startsWith("~~") ? false : undefined', 'false'],
+	['src.startsWith("~~") ? false : undefined', 'undefined'],
+	['src.startsWith("~~") ? false : undefined', 'src.startsWith("~") ? false : undefined'],
+	['breaks: true', 'breaks: false'],
+];
+
 // Each replacement mutates an executable boundary or traversal rule in the real
 // module. Every unit guard also runs against every sampled source mutant.
 const REPLACEMENTS: readonly (readonly [string, string])[] = [
@@ -50,27 +58,29 @@ const REPLACEMENTS: readonly (readonly [string, string])[] = [
 	['V${y2 - 24} H${x2}', 'V${y2 + 24} H${x2}'],
 ];
 
-function candidates(source: string): Mutant[] {
+function candidates(source: string, replacements: typeof REPLACEMENTS, group?: "marked"): Mutant[] {
 	const lines = source.split("\n");
-	return REPLACEMENTS.flatMap(([before, after], index) => {
-		if (index in EQUIVALENT) return [];
+	return replacements.flatMap(([before, after], index) => {
+		if (!group && index in EQUIVALENT) return [];
 		const line = lines.findIndex((text) => text.includes(before));
 		const original = lines[line];
 		if (line < 0 || original === undefined) throw new Error(`mutation_target_missing:${index}`);
-		return [{ file: FILE, id: `diagram-web-${index}`, line: line + 1,
+		return [{ file: FILE, id: `diagram-web-${group ?? "diagram"}-${index}`, line: line + 1,
 			operator: "source-boundary-replacement", before: original, after: original.replace(before, after) }];
 	});
 }
 
 test("diagram guards kill a bounded seeded sample of real-source mutations", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-	const pool = candidates(readFileSync(join(ROOT, FILE), "utf8"));
+	const source = readFileSync(join(ROOT, FILE), "utf8");
+	const pool = candidates(source, REPLACEMENTS);
+	const marked = candidates(source, MARKED_REPLACEMENTS, "marked");
 	const count = Math.max(1, Math.min(Number(process.env.ZGW_MUTATION_COUNT ?? 16), 32));
-	const sample = sampleMutants(pool, seed, count);
+	const sample = [...sampleMutants(marked, seed, marked.length), ...sampleMutants(pool, seed, count)];
 	const first = sample[0];
 	if (!first) throw new Error("mutation_sample_empty");
 	await runControl(first, SPEC);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${pool.length} excluded=${Object.keys(EQUIVALENT).length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${pool.length + marked.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	console.log(`MUTATION_EQUIVALENT ${JSON.stringify(EQUIVALENT)}`);
 	const results = [];
 	const start = performance.now();

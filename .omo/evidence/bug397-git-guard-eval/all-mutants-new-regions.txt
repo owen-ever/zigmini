@@ -1,0 +1,10 @@
+# Scratch check (not a seeded sample): every mutant of readsOnly, unescaped, cellPieces, evalBypassReason, bypassReason, writesHooksConfig
+# run 1 (before the added lexer tests): 129 mutants, 23 survivors; tests added and the read-call rule simplified
+# run 2:
+ALL_MUTANTS regions=6 mutants=126
+SURVIVED line=440 boolean-flip :: const call = gitCall(segment, null, false); => const call = gitCall(segment, null, true);
+SURVIVED line=500 equality-flip :: else if (code[i] === "/" && !klass) return i; => else if (code[i] !== "/" && !klass) return i;
+ALL_RESULT mutants=126 survivors=2
+DONE exit=0
+# line 440 survivor is recorded as EQUIVALENT in test/mutation/git-guard.test.ts (readsOnly never reads envReset)
+# line 500 survivor: killed after adding the test cell with /a"/ (single-mutant rerun: killedBy=bug-397-harmless-eval-cells-pass)

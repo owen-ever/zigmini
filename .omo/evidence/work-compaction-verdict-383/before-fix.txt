@@ -1,0 +1,11 @@
+# The same guards (test/unit/work-watch-compaction-log.guards.ts of this branch) run against origin/dev f0971038 src (before the fix)
+(pass) failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model
+(pass) fallback-compaction-logs-one-fallback-line-and-is-not-a-failure
+(pass) success-speculative-idle-and-aborted-compactions-log-nothing
+(pass) route-is-sanitized-and-non-string-described-fields-are-not-stored
+(fail) one-failed-compaction-after-the-report-is-a-warning-not-broken - Expected values to be strictly equal:
+(fail) a-silent-stop-after-one-failure-gets-the-status-request-and-the-second-in-a-row-is-broken - Expected values to be strictly equal:
+(fail) a-pre-prompt-failure-that-rejects-the-command-is-broken-at-once - Expected values to be strictly equal:
+(fail) an-applied-compaction-ends-the-run-of-failures - false == true
+(fail) the-run-of-failures-survives-a-restart - Expected values to be strictly equal:
+4 pass, 5 fail

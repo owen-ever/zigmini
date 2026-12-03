@@ -80,8 +80,13 @@ export function diagramLevels(diagram) {
 }
 
 export function diagramParts(text, markdown) {
-	const options = { gfm: true, breaks: true };
-	const tokens = markdown.lexer(text, options);
+	const renderer = new markdown.Marked({
+		gfm: true,
+		breaks: true,
+		// Let Marked handle double delimiters; leave single tildes to inline text.
+		tokenizer: { del: (src) => src.startsWith("~~") ? false : undefined },
+	});
+	const tokens = renderer.lexer(text);
 	const parts = [];
 	let ordinary = [];
 	// The lexer normalizes CRLF. Recover original spans for the body-size limit
@@ -101,7 +106,7 @@ export function diagramParts(text, markdown) {
 	const flush = () => {
 		if (ordinary.length === 0) return;
 		// The full-message lexer has already resolved inline reference links.
-		parts.push({ html: markdown.parser(ordinary, options) });
+		parts.push({ html: renderer.parser(ordinary) });
 		ordinary = [];
 	};
 	for (const token of tokens) {

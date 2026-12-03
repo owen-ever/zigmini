@@ -312,9 +312,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.watch.judge(judgeInput(m, T0 + 5 * MIN, { live: quiet })).note, undefined);
 	}) },
 	{ name: "work-watcher-error-and-stop-notes-follow-the-language", run: (m) => eachLang(m, (_, say) => {
-		const failed = (kind: "model_error" | "compaction_failed" | "retry_exhausted") => m.watch.judge(judgeInput(m, T0 + 2, { live: (live) => { stopped(live); live.lastError = { kind, message: "boom", at: T0 + 1 }; } }));
+		const failed = (kind: "model_error" | "retry_exhausted") => m.watch.judge(judgeInput(m, T0 + 2, { live: (live) => { stopped(live); live.lastError = { kind, message: "boom", at: T0 + 1 }; } }));
 		deepStrictEqual([failed("model_error").state, failed("model_error").reason, failed("model_error").note], ["broken", "model_error", say({ en: "Model error: boom", ko: "모델 오류: boom" })]);
-		strictEqual(failed("compaction_failed").note, say({ en: "Context compaction failed: boom", ko: "컨텍스트 압축 실패: boom" }));
+		const compaction = (count: number) => m.watch.judge(judgeInput(m, T0 + 2, { live: (live) => { stopped(live); live.compactionFailures = { count, kind: "quota", at: T0 + 1 }; } }));
+		deepStrictEqual([compaction(2).state, compaction(2).note], ["broken", say({ en: "Context compaction failed: quota (2 in a row)", ko: "컨텍스트 압축 실패: quota (연속 2번)" })]);
+		const rejected = m.watch.judge(judgeInput(m, T0 + 2, { delivery: "rejected", live: (live) => { stopped(live); live.compactionFailures = { count: 1, kind: "refused", at: T0 + 1 }; } }));
+		deepStrictEqual([rejected.state, rejected.note], ["broken", say({ en: "Context compaction failed: refused (the command did not start)", ko: "컨텍스트 압축 실패: refused (명령이 시작되지 않음)" })]);
+		deepStrictEqual([compaction(1).state, compaction(1).note], ["unknown", say({ en: "Context compaction failed (quota, failures: 1); the work goes on with its previous context", ko: "컨텍스트 압축 실패(quota, 1번): 이전 맥락으로 계속합니다" })]);
 		strictEqual(failed("retry_exhausted").note, say({ en: "Retry failed: boom", ko: "재시도 실패: boom" }));
 		const cancelled = m.watch.judge(judgeInput(m, T0 + MIN + 1, { kind: "cancel", live: (live) => { stopped(live); live.children = { active: 0, models: [], at: T0 }; } }));
 		deepStrictEqual([cancelled.state, cancelled.reason, cancelled.note], ["cancelled", "cancel_stopped", say({ en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" })]);

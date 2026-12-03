@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 8,
+  "revision": 9,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.8",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.9",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -28,7 +28,8 @@
     "omo-5.1.79-compile-cache-env.patch",
     "omo-5.1.79-resume-release-barrier.patch",
     "omo-5.1.79-account-hold-recheck.patch",
-    "omo-5.1.79-review-policy.patch"
+    "omo-5.1.79-review-policy.patch",
+    "omo-5.1.79-git-guard-env.patch"
   ],
   "files": [
     {
@@ -499,7 +500,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
       "originalSha256": "48b5db846d4734857ffa51f8da6ed53ae625be278264494b92a777cca02e0c26",
-      "patchedSha256": "b6e1a19cd977fb21773aeda9f31ce265573a822665927e5d275b03364bcb9d03"
+      "patchedSha256": "f3b0f76293e118be95c9bfaa58c84c8a0dc1a92f8df30f713ad4c41199947773"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",

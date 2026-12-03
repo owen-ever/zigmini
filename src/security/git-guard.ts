@@ -415,8 +415,31 @@ function commitNoVerify(args: readonly string[]): boolean {
 function writesHooksConfig(args: readonly string[]): boolean {
 	const scoped = args.some((arg) => /^(?:--global|--system|--file|-f|--blob)(?:=|$)/.test(arg));
 	const named = args.some((arg) => HOOKS_KEY.test(arg));
-	const reads = args.some((arg) => /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/.test(arg));
+	const reads = args.some((arg) => CONFIG_READ.test(arg));
 	return scoped && named && !reads;
+}
+
+const CONFIG_READ = /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/;
+const READERS = new Set(["grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "wc", "ls", "echo", "test", "["]);
+const GIT_READS = new Set(["grep", "log", "show", "diff", "status", "blame", "ls-files", "rev-parse"]);
+/** Options of a reader that write a file or run a program. */
+const READER_ACTIONS = /^(?:--pre|--output|--open-files-in-pager|-O)/;
+/** Redirections that write nothing: to /dev/null or onto another file descriptor. */
+const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
+
+/**
+ * A command line that only reads (bug 397): every command of it is a search, print or list program, a git read or a git
+ * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
+ * environment or the config of a git that runs after it.
+ */
+function readsOnly(command: string): boolean {
+	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "));
+	return nested.length === 0 && words.every((segment) => {
+		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
+		if (READERS.has(basename(segment[0]!))) return true;
+		const call = gitCall(segment, null, false);
+		return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
+	});
 }
 
 /** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
@@ -431,9 +454,9 @@ const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|te
 
 /** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
 export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(command)) return "git_config_environment";
-	if (MEMORY_ENV.test(command)) return "memory_root_environment";
-	for (const segment of command.split(/[;\n]|&&|\|\|/)) {
+	if (GIT_ENV.test(command) && !readsOnly(command)) return "git_config_environment";
+	if (MEMORY_ENV.test(command) && !readsOnly(command)) return "memory_root_environment";
+	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
 		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
 	}
 	for (const call of gitCalls(command, null)) {
@@ -446,13 +469,133 @@ export function bypassReason(command: string, guardDirs: readonly string[], home
 	return null;
 }
 
-/** An eval cell cannot be parsed as shell, so only the plain words of a way around the guard are refused there. */
-export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(code)) return "git_config_environment";
-	if (MEMORY_ENV.test(code)) return "memory_root_environment";
-	if (/--no-verify\b/.test(code) && /\bgit\b/.test(code)) return "no_verify";
-	if (/core\.hookspath/i.test(code)) return "hooks_path_override";
-	if (guardForms(guardDirs, home).some((form) => code.includes(form))) return "guard_files_changed";
+export type CellLanguage = "js" | "py";
+/** A comment or a string literal of an eval cell. A string's text has its escapes decoded and each interpolation (a hole) replaced by PLACEHOLDER. */
+interface CellPiece { readonly comment: boolean; readonly start: number; readonly end: number; readonly text: string; readonly holes: readonly (readonly [number, number])[] }
+
+const PLACEHOLDER = "\u0000";
+const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "\n": "" };
+function unescaped(raw: string): string {
+	return raw.replace(/\\(?:x([0-9a-fA-F]{2})|u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g, (_all, x?: string, braced?: string, u?: string, ch?: string) => {
+		if (ch !== undefined) return ESCAPES[ch] ?? ch;
+		const point = Number.parseInt(x ?? braced ?? u ?? "", 16);
+		return point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;
+	});
+}
+
+/** The comments and string literals of an eval cell (JavaScript, or Python), each with its place in the code. */
+function cellPieces(code: string, language: CellLanguage): CellPiece[] {
+	const pieces: CellPiece[] = [];
+	const py = language === "py";
+	const lineEnd = (from: number): number => { const end = code.indexOf("\n", from); return end < 0 ? code.length : end; };
+	const comment = (start: number, end: number): number => { pieces.push({ comment: true, start, end, text: "", holes: [] }); return end - 1; };
+	/** The index of the slash that closes the regular expression opened at `open`. */
+	const regexEnd = (open: number): number => {
+		const stop = lineEnd(open);
+		let klass = false;
+		for (let i = open + 1; i < stop; i++) {
+			if (code[i] === "\\") i++;
+			else if (code[i] === "[") klass = true;
+			else if (code[i] === "]") klass = false;
+			else if (code[i] === "/" && !klass) return i;
+		}
+		return stop - 1;
+	};
+	/** The Python f-string hole that starts after `open`: the index of its closing brace. */
+	const braceEnd = (open: number): number => {
+		let depth = 0;
+		for (let i = open; i < code.length; i++) {
+			if (code[i] === "{") depth++;
+			else if (code[i] === "}" && --depth === 0) return i;
+		}
+		return code.length;
+	};
+	/** The string that starts at `start` and whose body starts at `from`; returns the index of its last character. */
+	const string = (start: number, from: number, quote: string, raw: boolean, interpolated: boolean): number => {
+		const holes: [number, number][] = [];
+		let text = "", chunk = "", i = from;
+		const flush = (): void => { text += raw ? chunk : unescaped(chunk); chunk = ""; };
+		for (; i < code.length && !code.startsWith(quote, i); i++) {
+			const ch = code[i]!;
+			if (ch === "\n" && quote.length === 1 && quote !== "`") break;
+			if (ch === "\\") { chunk += code.slice(i, i + 2); i++; continue; }
+			if (interpolated && py && code.startsWith("{{", i)) { chunk += "{"; i++; continue; }
+			const close = !interpolated ? -1 : py ? ch === "{" ? braceEnd(i) : -1 : code.startsWith("${", i) ? lex(i + 2, true) : -1;
+			if (close < 0) { chunk += ch; continue; }
+			flush();
+			text += PLACEHOLDER;
+			holes.push([py ? i + 1 : i + 2, close]);
+			i = close;
+		}
+		flush();
+		const end = code.startsWith(quote, i) ? i + quote.length : i;
+		pieces.push({ comment: false, start, end, text, holes });
+		return end - 1;
+	};
+	/** Code from `from`; in a template hole, returns the index of the brace that closes it. */
+	const lex = (from: number, hole: boolean): number => {
+		let depth = 0, operand = false;
+		for (let i = from; i < code.length; i++) {
+			const ch = code[i]!;
+			if (py ? ch === "#" : code.startsWith("//", i)) { i = comment(i, lineEnd(i)); continue; }
+			if (!py && code.startsWith("/*", i)) { const close = code.indexOf("*/", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }
+			if (!py && ch === "/" && !operand) { i = regexEnd(i); operand = true; continue; }
+			if (ch === "'" || ch === "\"" || ch === "`") {
+				const prefix = py ? /[rRbBfFuU]{0,2}$/.exec(code.slice(Math.max(0, i - 2), i))![0] : "";
+				const quote = py && code.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+				i = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /f/i.test(prefix) : ch === "`");
+				operand = true;
+				continue;
+			}
+			if (ch === "{") depth++;
+			if (ch === "}" && depth-- === 0 && hole) return i;
+			if (!/\s/.test(ch)) operand = /[\w$)\]]/.test(ch);
+		}
+		return code.length;
+	};
+	lex(0, false);
+	return pieces;
+}
+
+const GIT_ENV_WORDS = new RegExp(GIT_ENV.source, "g");
+const MEMORY_ENV_WORDS = new RegExp(MEMORY_ENV.source, "g");
+const NO_VERIFY_WORDS = /--no-verify\b/g;
+const HOOKS_WORDS = /core\.hookspath/gi;
+/** A read call whose first argument is the string right after it. */
+const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|readdir|realpathSync|read)\s*\(\s*$/;
+
+/**
+ * The rule an eval cell breaks to get around the guard, or null (bug 397). Every string of the cell is checked as a
+ * command line by the bash rules, and a `-c` key the cell builds at run time is refused. A word of a way around the guard
+ * (a git config or memory root variable name, the hooks path key, --no-verify, a guard folder) passes only in a comment,
+ * in a string that only reads (readsOnly), as the path a read call reads, or for --no-verify in a cell with no commit or
+ * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
+ * cannot classify stays refused.
+ */
+export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? "", language: CellLanguage = "js"): string | null {
+	const pieces = cellPieces(code, language);
+	for (const piece of pieces.filter((p) => !p.comment)) {
+		const reason = bypassReason(piece.text, guardDirs, home);
+		if (reason !== null) return reason;
+		if (gitCalls(piece.text, null).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+	}
+	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
+	const harmless = (index: number): boolean => {
+		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
+		if (piece === undefined) return false;
+		return piece.comment || readsOnly(piece.text) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+	};
+	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
+		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
+	for (const [pattern, reason] of words) {
+		for (const match of code.matchAll(pattern)) {
+			if (harmless(match.index) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
+			return reason;
+		}
+	}
+	for (const form of guardForms(guardDirs, home)) {
+		for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+	}
 	return null;
 }
 
@@ -557,6 +700,8 @@ export const GUARD_ENV_STATE = "ZGW_GIT_GUARD_STATE";
 export const GUARD_ENV_BASE = "ZGW_GIT_GUARD_BASE_COUNT";
 export const GUARD_ENV_PACKAGE = "ZGW_GIT_GUARD_PACKAGE";
 export const GUARD_ENV_MEMORY = "ZGW_GIT_GUARD_MEMORY_ROOT";
+/** Bug 499: the gateway's web port, which a scan asks for the baseline revision; a task host has no ZGW_PORT. */
+export const GUARD_ENV_PORT = "ZGW_GIT_GUARD_PORT";
 
 /**
  * The memory root of an engine started with `env` (improvement 398), the way the engine computes it (omo-ai memory-core,
@@ -592,16 +737,29 @@ export function guardDirs(home: string): { readonly hooks: string; readonly stat
 }
 
 /**
+ * Bug 499: the zigmini home of a process the bridge gave the guard environment (guardDirs reversed from its state folder),
+ * or null. A task host gets the guard entries but not ZIGMINI_HOME (the engine's daemon allowlist), so the session hook
+ * there finds its home this way.
+ */
+export function guardHome(env: Readonly<Record<string, string | undefined>>): string | null {
+	const state = env[GUARD_ENV_STATE];
+	return state ? resolve(state, "..", "..") : null;
+}
+
+/**
  * Environment entries that point the engine's git at the guard hooks. Command-scope config (GIT_CONFIG_COUNT) wins over
  * every config file, so repository and user settings stay as they are; an existing parent COUNT keeps its entries.
- * The engine's memory root (engineMemoryRoot) goes with them, empty when unknown, so an inherited value never stays.
+ * The engine's memory root (engineMemoryRoot) and the gateway's web port go with them, empty when unknown, so an
+ * inherited value never stays.
  */
-export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null): Record<string, string> {
+export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null,
+	webPort: number | null = null): Record<string, string> {
 	const base = Number.parseInt(parent.GIT_CONFIG_COUNT ?? "0", 10);
 	const count = Number.isSafeInteger(base) && base > 0 ? base : 0;
 	return {
 		GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${count}`]: hooks,
 		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot, [GUARD_ENV_MEMORY]: memoryRoot ?? "",
+		[GUARD_ENV_PORT]: webPort === null ? "" : String(webPort),
 	};
 }
 
@@ -615,8 +773,18 @@ export function withoutGuardEnv(env: Readonly<Record<string, string | undefined>
 	delete copy[`GIT_CONFIG_VALUE_${count}`];
 	if (count > 0) copy.GIT_CONFIG_COUNT = String(count);
 	else delete copy.GIT_CONFIG_COUNT;
-	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY]) delete copy[key];
+	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY, GUARD_ENV_PORT]) delete copy[key];
 	return copy;
+}
+
+/**
+ * Bug 499: the environment of a guard scan child: `gitEnv` plus the gateway the guard belongs to (its home from the state
+ * folder, its web port), so a scan from a task host, which has neither ZIGMINI_HOME nor ZGW_PORT, reads the same baseline
+ * and asks the same gateway as a scan from the engine process.
+ */
+export function guardScanEnv(guard: Readonly<Record<string, string | undefined>>, gitEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	const home = guardHome(guard), port = guard[GUARD_ENV_PORT];
+	return { ...gitEnv, ...(home ? { ZIGMINI_HOME: home } : {}), ...(port ? { ZGW_PORT: port } : {}) };
 }
 
 export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
@@ -686,7 +854,7 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
-				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: plain, stallMs: deps.stallMs, totalMs: deps.totalMs });
+				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: guardScanEnv(env, plain), stallMs: deps.stallMs, totalMs: deps.totalMs });
 				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
 				if (outcome.kind === "disabled") break;
 			}

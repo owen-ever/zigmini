@@ -1,0 +1,17 @@
+{
+  "scenario": "pre_prompt",
+  "gateway": "origin/dev (before the fix)",
+  "compactionEnd": {
+    "reason": "pre_prompt",
+    "blocking": null,
+    "failureKind": "refused"
+  },
+  "workStatus": {
+    "state": "broken",
+    "note": "Context compaction failed: refused"
+  },
+  "rpcOrder": [
+    "compaction_start:pre_prompt",
+    "compaction_end:pre_prompt:accepted=false"
+  ]
+}

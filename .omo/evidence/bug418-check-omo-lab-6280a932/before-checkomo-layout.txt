@@ -1,0 +1,280 @@
+$ bun host/heavy-slot.ts run test -- env "ZGW_HOME=$TMPDIR/zgw418-home-s8xf" "ZGW_OMO_BIN=$TMPDIR/zgw418-home-s8xf/omo/5.1.79-zgw.9/node_modules/.bin/omo" bun test test/unit/engine-compaction-original.test.ts test/unit/engine-compaction-original-claude.test.ts test/unit/engine-compaction-original-fallback.test.ts test/unit/engine-compaction-original-gaps.test.ts test/unit/engine-compaction-original-package.test.ts test/unit/engine-compaction-original-payload.test.ts test/unit/engine-compaction-original-summary.test.ts "test/unit/engine-5179-failover.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-compaction-original.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async load (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original.guards.ts:21:20)
+-------------------------------
+
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadEngine (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/state.ts:49:20)
+-------------------------------
+
+
+test/unit/engine-compaction-original-summary.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadSummaryModules (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/summary.ts:77:20)
+-------------------------------
+
+
+test/unit/engine-compaction-original-gaps.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadGapModules (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/gaps.ts:65:20)
+-------------------------------
+
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadGapEngine (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/gaps.ts:226:20)
+-------------------------------
+
+
+test/unit/engine-compaction-original-package.test.ts:
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:142:32)
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [0.46ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [0.09ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [0.05ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [0.05ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [0.05ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [0.05ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [0.05ms]
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at run (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-compaction-original-package.guards.ts:210:31)
+(fail) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [0.05ms]
+
+test/unit/engine-compaction-original-claude.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadClaudeEngine (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/claude.ts:48:20)
+-------------------------------
+
+
+test/unit/engine-compaction-original-payload.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadPayloadEngine (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/payload.ts:219:20)
+-------------------------------
+
+
+test/unit/engine-5179-failover.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at load (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/unit/engine-5179-failover.guards.ts:626:20)
+-------------------------------
+
+
+test/unit/engine-compaction-original-fallback.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadSummaryModules (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/summary.ts:77:20)
+-------------------------------
+
+
+# Unhandled error between tests
+-------------------------------
+35 | }
+36 | 
+37 | /** The built contract test engine (a test cache): the stock tree and the candidate tree beside it. */
+38 | export function engineRoots(): { readonly stock: string; readonly candidate: string } {
+39 | 	const candidate = dirname(dirname(dirname(omoUnderTest())));
+40 | 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
+                                                                ^
+error: compaction_original_lab_needs_contract_engine
+      at engineRoots (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:40:60)
+      at patchedTexts (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:70:20)
+      at async loadLab (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/lab.ts:90:34)
+      at async loadPersistenceEngine (~/Developer/zigmini-gateway-wt/check-omo-418-6280a932/test/fixtures/engine/compaction-original/persistence.ts:59:20)
+-------------------------------
+
+
+ 0 pass
+ 9 fail
+ 10 errors
+Ran 9 tests across 8 files. [56.00ms]
+error: script "heavy" exited with code 1
