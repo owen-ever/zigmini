@@ -10,7 +10,7 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker, ruleKind } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
@@ -286,6 +286,13 @@ const hub = new Hub(
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
+		// A git security card's "allow and proceed": the card never offers it for a home path or an account name; checked again here.
+		gitGuardAllow: (values, actionId) => {
+			const kept = values.filter(({ value }) => !securityBaseline.isAutomaticValue(value)).map(({ value, rule }) => ({ value, ...ruleKind(rule) }));
+			// The card's answer does not name the client that sent it; the allow list shows it as the web inbox.
+			const result = store.addSecurityRepoValues(kept, { client: "web", deviceId: null }, `git-guard:${actionId}`);
+			if (result.changed > 0) securityAllowedUpdated(result.revision);
+		},
 	},
 	(e) => publish(e),
 );

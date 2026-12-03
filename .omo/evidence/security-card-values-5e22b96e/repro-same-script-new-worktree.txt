@@ -1,0 +1,8 @@
+{"path":"git-card-answer","kind":"baseline term","cardShown":true,"cardOptions":["Fix and try again","Proceed this time","Allow and proceed"],"answer":"Allow and proceed","cardShowsValue":true,"cardMarksValue":true,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":false,"modelTextHoldsValue":false}
+{"path":"git-card-answer","kind":"secret rule (same value)","cardShown":true,"cardOptions":["Fix and try again","Proceed this time","Allow and proceed"],"answer":"Allow and proceed","cardShowsValue":true,"cardMarksValue":true,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":false,"modelTextHoldsValue":false}
+{"path":"git-card-answer","kind":"email","cardShown":true,"cardOptions":["Fix and try again","Proceed this time","Allow and proceed"],"answer":"Allow and proceed","cardShowsValue":true,"cardMarksValue":true,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":false,"modelTextHoldsValue":false}
+{"path":"git-card-answer","kind":"ipv4","cardShown":true,"cardOptions":["Fix and try again","Proceed this time","Allow and proceed"],"answer":"Allow and proceed","cardShowsValue":true,"cardMarksValue":true,"cardMentionsRule":true,"fileACommitted":true,"fileBRefusedAgain":false,"modelTextHoldsValue":false}
+{"path":"message-card-remember","scopes":["transport"],"fileBRefused":true}
+{"path":"message-card-remember","scopes":["transport","repo"],"fileBRefused":false}
+{"path":"secret-rule-unit","allowed":"value of file A","fileB":"same value","fileBRefused":false}
+{"path":"secret-rule-unit","allowed":"value of file A","fileB":"other value","fileBRefused":true}

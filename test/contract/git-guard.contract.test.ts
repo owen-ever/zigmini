@@ -87,9 +87,12 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		await doneLeak;
 		const payload = card.payload as { title: string; detail: string; options: string[] };
 		expect(payload.title).toBe("Git security check: commit refused");
-		expect(payload.detail).toContain("file.txt:1");
-		expect(JSON.stringify(card)).not.toContain(TERM);
-		expect(payload.options).toEqual(["Fix and try again", "Proceed this time"]);
+		// Work 5e22b96e: the card shows the found text in its line; the agent's tool results and replies never hold it.
+		expect(payload.detail).toContain("**file.txt:1** · private-list");
+		expect(payload.detail).toContain(`+ 1 | value ${TERM}\n${" ".repeat("+ 1 | value ".length)}${"^".repeat(TERM.length)}`);
+		expect(JSON.stringify(card)).not.toContain("zgw-git-guard-allow:");
+		expect(payload.options).toEqual(["Fix and try again", "Proceed this time", "Allow and proceed"]);
+		expect(JSON.stringify(server.rpcEvents.filter((e) => e.type === "tool_execution_end" || e.type === "message_end"))).not.toContain(TERM);
 		expect(execFileSync("git", ["-C", leak, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("init");
 		evidence.refused = { title: payload.title, detail: payload.detail, options: payload.options, committed: false };
 
@@ -124,7 +127,7 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		const secondPayload = second.payload as { title: string; detail: string; options: string[] };
 		expect(secondPayload.title).toBe("Git security check: commit refused");
 		expect(secondPayload.detail).toContain("Repository: engine");
-		expect(JSON.stringify(second)).not.toContain(TERM);
+		expect(secondPayload.detail).toContain(`+ 1 | engine ${TERM}`);
 		const engineDelivered = socket.wait((e) => decisionOf(e)?.id === second.id && decisionOf(e)?.status === "delivered", socket.events.length, 60_000);
 		expect((await answer(second, "Proceed this time")).status).toBe(200);
 		await engineDelivered;

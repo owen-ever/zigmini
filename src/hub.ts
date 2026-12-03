@@ -40,6 +40,7 @@ import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPol
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -100,6 +101,11 @@ export interface HubOptions {
 	documents?: AttachmentService;
 	/** 294: agent session binding for /internal/agent-tools/*; `ready` runs after a bind so held grants are delivered. */
 	agentTools?: { readonly bindings: AgentToolBindings; readonly ready?: (convId: string) => void };
+	/**
+	 * The user picked "allow and proceed" on a git security card: keep its values in the allow list for the repository check.
+	 * Runs before the answer goes to the engine, so the retried git already reads them.
+	 */
+	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -303,6 +309,8 @@ export const HUB_TEXT = {
 	compactionCompleted: { en: "Finished summarizing the conversation. Continuing in the same session.", ko: "대화 요약을 완료했습니다. 같은 세션에서 계속합니다." },
 	turnEnded: { en: "The task finished.", ko: "작업이 끝났습니다." },
 	permissionTitle: { en: "Permission request: {tool}", ko: "권한 요청: {tool}" },
+	gitGuardAllowFailed: { en: "Could not keep the allowed values of the git security card in the allow list. The command proceeds this time only.",
+		ko: "Git 보안검사 카드에서 허용한 값을 허용 목록에 넣지 못했습니다. 이번 명령만 진행합니다." },
 	endedWhileOff: { en: "This question ended while the gateway was off.", ko: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." },
 	reattached: { en: "The gateway reconnected and continues to receive the work in progress.{recovered}", ko: "게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.{recovered}" },
 	sendReceiptUnknown: { en: "Could not confirm that the message was received after it was sent. To avoid running it twice, it will not be sent again automatically.",
@@ -599,6 +607,8 @@ export class Hub {
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
+	/** The "allow and proceed" of each open git security card, by its action id; it comes again with a card the engine sends again. */
+	private readonly guardAllows = new Map<string, GuardAllow>();
 	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
 	private readonly rotationFailures = new Map<string, { message: string; at: number }>();
 	private readonly closeRecoveries = new Map<string, CloseRecovery>();
@@ -3328,7 +3338,7 @@ export class Hub {
 		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
 		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
-		const rawTitle = typeof event.title === "string" ? event.title : "";
+		const { title: rawTitle, allow } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
 		const [firstLine, ...rest] = rawTitle.split("\n");
@@ -3351,6 +3361,7 @@ export class Hub {
 			},
 			(resolution) => this.onDialogResolved(owner, requestId, resolution),
 		);
+		if (method === "select" && allow !== null && request.options.includes(allow.option)) this.guardAllows.set(request.actionId, allow);
 		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
 			permission: request.permission,
@@ -3371,6 +3382,16 @@ export class Hub {
 	 */
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
 		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
+		const allow = this.guardAllows.get(resolution.actionId);
+		this.guardAllows.delete(resolution.actionId);
+		if (allow && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
+			try { this.options.gitGuardAllow?.(allow.values, resolution.actionId); }
+			catch (error) {
+				// The values are the user's findings: the log names the failure kind only.
+				console.error(`git guard allow ${sourceRequestId}: ${error instanceof Error ? error.name : "failed"}`);
+				this.emit(owner.conv, "notice", { message: say(HUB_TEXT.gitGuardAllowFailed), level: "error" });
+			}
+		}
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		const omo = this.omo;
 		if (current && omo) {

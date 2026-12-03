@@ -5,16 +5,32 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as ScanModule from "../../src/cli/scan.ts";
+import type * as RepoScanModule from "../../src/security/repo-scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests of the git security guard (work 4e1eada5): the ways around the guard, the commits the extension
 // scans itself, the scan result classification, the session git environment, push input, the shared state and the card.
 // They take the modules as parameters so the mutation run can execute them against a mutated copy of src/.
 
-export interface Modules { readonly guard: typeof GuardModule; readonly scan: typeof ScanModule }
+export interface Modules { readonly guard: typeof GuardModule; readonly scan: typeof ScanModule; readonly repo: typeof RepoScanModule }
 
 const HOME = "/srv/fixture";
 const DIRS = [`${HOME}/.zigmini/git-guard/hooks`, `${HOME}/.zigmini/git-guard/state`];
+
+// Found values are built at run time, so this file holds no text the repository check itself would find.
+const KEY = ["pass", "word"].join("");
+const VALUE = ["Fixture", "Value", "01"].join("");
+const LINE = `${KEY} = "${VALUE}"`;
+const COLUMN = LINE.indexOf(VALUE);
+/** A revealed finding of LINE on line 2 of a.txt, as the scan's --reveal row gives it. */
+const revealedAt = (extra: Partial<GuardModule.GuardLocation> = {}): GuardModule.GuardLocation => ({
+	rule: "credential-assignment", file: "a.txt", line: 2, values: [VALUE], allowable: true,
+	excerpt: { first: 1, lines: ["before", LINE, "after"], marks: [{ line: 2, start: COLUMN, end: COLUMN + VALUE.length }] }, ...extra,
+});
+const foundOf = (locations: readonly GuardModule.GuardLocation[]) => ({ kind: "found" as const, total: locations.length,
+	byRule: { "credential-assignment": locations.length }, locations });
+const denialOf = (locations: readonly GuardModule.GuardLocation[], mode: "commit" | "push" = "commit") =>
+	({ key: "k", mode, repoName: "repo", outcome: foundOf(locations), at: 0, sessionFile: null });
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bypass-commands-are-refused", run: ({ guard }) => {
@@ -381,6 +397,118 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(en.title.includes("Reason: stalled"));
 		strictEqual(guard.guardCard({ key: "k", mode: "push", repoName: "r", outcome: found, at: 0, sessionFile: null }, "en").title.split("\n")[0], "Git security check: push refused");
 	} },
+	// Work 5e22b96e: the card shows each found text in its lines, like a diff, and offers "allow and proceed" for its values.
+	{ name: "card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model", run: ({ guard }) => {
+		const card = guard.guardCard(denialOf([revealedAt()]), "en");
+		const lines = card.title.split("\n");
+		strictEqual(lines[0], "Git security check: commit refused");
+		ok(lines.includes("File content this commit adds. A + line has a finding; ^ marks the found text."));
+		ok(lines.includes("**a.txt:2** · credential-assignment"));
+		const block = lines.indexOf("```diff");
+		deepStrictEqual(lines.slice(block, block + 6), ["```diff", "  1 | before", `+ 2 | ${LINE}`, `${" ".repeat(6 + COLUMN)}${"^".repeat(VALUE.length)}`, "  3 | after", "```"]);
+		ok(lines.includes(`- \`${VALUE}\` (credential-assignment)`));
+		deepStrictEqual(card.options, ["Fix and try again", "Proceed this time", "Allow and proceed"]);
+		deepStrictEqual(card.allow, { option: "Allow and proceed", values: [{ value: VALUE, rule: "credential-assignment" }] });
+		ok(!card.text.includes(VALUE), "the model's reason never holds a found value");
+		ok(card.text.includes("- credential-assignment a.txt:2"));
+		const ko = guard.guardCard(denialOf([revealedAt()], "push"), "ko");
+		ok(ko.title.includes("이 push에 들어가는 파일 내용입니다."));
+		strictEqual(ko.options[2], "허용하고 진행");
+	} },
+	{ name: "card-offers-allow-only-when-every-value-can-be-kept-and-shown", run: ({ guard }) => {
+		const home = guard.guardCard(denialOf([revealedAt(), revealedAt({ rule: "user-home-path", allowable: false })]), "en");
+		deepStrictEqual(home.options, ["Fix and try again", "Proceed this time"]);
+		strictEqual(home.allow, null);
+		ok(home.title.includes("A home folder path or an account name cannot be allowed."));
+		strictEqual(guard.guardCard(denialOf([revealedAt({ values: [] })]), "en").allow, null, "no located value");
+		const many = Array.from({ length: 21 }, (_, i) => revealedAt({ values: [`${VALUE}${i}`] }));
+		const tooMany = guard.guardCard(denialOf(many), "en");
+		strictEqual(tooMany.allow, null);
+		ok(tooMany.title.includes("too long or too many"));
+		strictEqual(guard.guardCard(denialOf(many.slice(0, 20)), "en").allow?.values.length, 20);
+		strictEqual(guard.guardCard(denialOf([revealedAt({ values: ["x".repeat(201)] })]), "en").allow, null);
+		strictEqual(guard.guardCard(denialOf([revealedAt({ values: ["x".repeat(200)] })]), "en").allow?.values.length, 1);
+		strictEqual(guard.guardCard(denialOf([revealedAt({ values: ["a\nb"] })]), "en").allow, null);
+		const twice = guard.guardCard(denialOf([revealedAt(), revealedAt({ file: "b.txt", rule: "email" })]), "en");
+		deepStrictEqual(twice.allow?.values, [{ value: VALUE, rule: "credential-assignment" }], "one value found twice is one entry");
+	} },
+	{ name: "card-cuts-long-lines-around-the-found-text-and-lists-the-rest", run: ({ guard }) => {
+		const long = `${"a".repeat(300)}${LINE}${"b".repeat(300)}`;
+		const at = long.indexOf(VALUE);
+		const cut = guard.guardCard(denialOf([revealedAt({ excerpt: { first: 2, lines: [long], marks: [{ line: 2, start: at, end: at + VALUE.length }] } })]), "en");
+		const lines = cut.title.split("\n");
+		const shown = lines.find((line) => line.startsWith("+ 2 | "))!;
+		const carets = lines[lines.indexOf(shown) + 1]!;
+		strictEqual(shown.length, "+ 2 | ".length + 122);
+		ok(shown.startsWith("+ 2 | …") && shown.endsWith("…"));
+		strictEqual(shown.slice(carets.indexOf("^"), carets.length), VALUE);
+		const tab = guard.guardCard(denialOf([revealedAt({ excerpt: { first: 2, lines: [`\t${LINE}`], marks: [{ line: 2, start: COLUMN + 1, end: COLUMN + 1 + VALUE.length }] } })]), "en");
+		ok(tab.title.includes(`+ 2 |  ${LINE}`), "a tab is one space, so the marks stay under the found text");
+		const twelve = Array.from({ length: 12 }, (_, i) => revealedAt({ file: `f${i}.txt` }));
+		const listed = guard.guardCard(denialOf(twelve), "ko").title.split("\n");
+		strictEqual(listed.filter((line) => line === "```diff").length, 5);
+		ok(listed.includes(`- credential-assignment f5.txt:2 \`${VALUE}\``));
+		ok(!listed.some((line) => line.includes("f10.txt")));
+		ok(listed.includes("- ... 2건 더"));
+		const binary = guard.guardCard(denialOf([revealedAt({ line: null, excerpt: undefined, values: ["a`b"] })]), "en").title;
+		ok(binary.includes("- credential-assignment a.txt:- ``a`b``"));
+		ok(!binary.includes("```diff") && !binary.includes("File content this commit adds."));
+	} },
+	{ name: "allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts", run: ({ guard }) => {
+		const allow = { option: "Allow and proceed", values: [{ value: VALUE, rule: "credential-assignment" }] };
+		const sent = guard.withGuardAllow("head\nbody", allow);
+		ok(sent.startsWith("head\nbody\nzgw-git-guard-allow:") && !sent.includes(VALUE));
+		deepStrictEqual(guard.takeGuardAllow(sent), { title: "head\nbody", allow });
+		strictEqual(guard.withGuardAllow("head", null), "head");
+		deepStrictEqual(guard.takeGuardAllow("head\nbody"), { title: "head\nbody", allow: null });
+		deepStrictEqual(guard.takeGuardAllow("zgw-git-guard-allow:x"), { title: "zgw-git-guard-allow:x", allow: null }, "a one-line title has no allow line");
+		const line = (value: unknown) => `head\nzgw-git-guard-allow:${Buffer.from(JSON.stringify(value)).toString("base64url")}`;
+		for (const bad of [null, [], { option: "", values: allow.values }, { option: "x", values: [] }, { option: "x", values: [{ value: " ", rule: "email" }] },
+			{ option: "x", values: [{ value: "a\nb", rule: "email" }] }, { option: "x", values: [{ value: "v", rule: "Email Rule" }] },
+			{ option: "x", values: [{ value: "x".repeat(201), rule: "email" }] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
+			deepStrictEqual(guard.takeGuardAllow(line(bad)), { title: "head", allow: null }, JSON.stringify(bad));
+		}
+		deepStrictEqual(guard.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null });
+		strictEqual(guard.takeGuardAllow(line({ option: "x", values: Array.from({ length: 20 }, (_, i) => ({ value: `v${i}`, rule: "email" })) })).allow?.values.length, 20);
+	} },
+	{ name: "scan-reveal-rows-reach-the-card-in-their-own-shape-only", run: ({ guard }) => {
+		const summary = JSON.stringify({ type: "summary", counts: { total: 2, byRule: { email: 2 } } });
+		const excerpt = { first: 3, lines: ["x"], marks: [{ line: 3, start: 0, end: 1 }] };
+		const rows = [
+			{ type: "finding", rule: "email", file: "a", line: 3, values: ["v", 4, ""], allowable: true, excerpt },
+			{ type: "finding", rule: "email", file: "b", line: null, values: ["w"], allowable: "yes", excerpt: { first: 0, lines: [], marks: [] } },
+			{ type: "finding", rule: "email", file: "c", line: 1 },
+		].map((row) => JSON.stringify(row));
+		const outcome = guard.classifyScan(1, [...rows, summary].join("\n"));
+		deepStrictEqual(outcome.kind === "found" ? outcome.locations : null, [
+			{ rule: "email", file: "a", line: 3, values: ["v"], allowable: true, excerpt },
+			{ rule: "email", file: "b", line: null, values: ["w"], allowable: false },
+			{ rule: "email", file: "c", line: 1 },
+		]);
+		for (const bad of [{ first: 1, lines: [2], marks: [] }, { first: 1, lines: [], marks: [{ line: 1, start: -1, end: 1 }] }, { first: 1.5, lines: [], marks: [] }, "x"]) {
+			const one = guard.classifyScan(1, [JSON.stringify({ type: "finding", rule: "r", file: "f", line: 1, values: [], excerpt: bad }), summary].join("\n"));
+			strictEqual(one.kind === "found" ? one.locations[0]?.excerpt : null, undefined, JSON.stringify(bad));
+		}
+		ok(guard.scanCommand("/p", "/r", ["--scope", "staged"]).includes("--reveal"));
+	} },
+	{ name: "finding-excerpt-marks-the-located-values-in-their-lines", run: ({ repo }) => {
+		const text = `one\n${LINE}\r\nthree\nfour`;
+		const start = text.indexOf(VALUE);
+		const hit = { rule: "credential-assignment", value: VALUE, file: "a", line: 2, occurrences: [{ start, end: start + VALUE.length, token: VALUE }] };
+		deepStrictEqual(repo.findingExcerpt(text, hit), { first: 1, lines: ["one", LINE, "three"], marks: [{ line: 2, start: COLUMN, end: COLUMN + VALUE.length }] });
+		deepStrictEqual(repo.findingExcerpt("only", { ...hit, line: 1, occurrences: [{ start: 0, end: 4, token: "only" }] }), { first: 1, lines: ["only"], marks: [{ line: 1, start: 0, end: 4 }] });
+		const spanning = repo.findingExcerpt("ab\ncd\nef", { ...hit, line: 2, occurrences: [{ start: 1, end: 7, token: "x" }] });
+		deepStrictEqual(spanning?.marks, [{ line: 1, start: 1, end: 2 }, { line: 2, start: 0, end: 2 }, { line: 3, start: 0, end: 1 }]);
+		strictEqual(repo.findingExcerpt(text, { ...hit, line: undefined }), null);
+		const capped = repo.findingExcerpt(`${"z".repeat(repo.EXCERPT_LINE_CHARS + 5)}`, { ...hit, line: 1, occurrences: [] });
+		strictEqual(capped?.lines[0]?.length, repo.EXCERPT_LINE_CHARS);
+		const accounts = repo.accountTerms({ home: "/var/empty/fixture-owner", user: "fixture-owner" });
+		ok(repo.repoAllowable(hit, accounts));
+		ok(!repo.repoAllowable({ ...hit, rule: "user-home-path" }, accounts));
+		ok(!repo.repoAllowable({ ...hit, rule: "private-list", value: "fixture-owner" }, accounts));
+		ok(!repo.repoAllowable({ ...hit, occurrences: [] }, accounts));
+		ok(!repo.repoAllowable({ ...hit, occurrences: undefined }, accounts));
+	} },
 	{ name: "bug-381-a-failed-scan-names-its-own-reason", run: ({ guard }) => {
 		const row = (type: string, error: unknown) => JSON.stringify({ type, status: "not_scanned", error });
 		deepStrictEqual(guard.classifyScan(2, ["null", "[]", "{}", row("summary", "scan_execution_failed")].join("\n")),
@@ -432,6 +560,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(typeof ok1 !== "string" && ok1.scope === "range" && ok1.tip === "abc" && ok1.remote === "origin" && ok1.progress === true);
 		const staged = scan.parseScanArgs(["--scope", "staged"], "/r");
 		ok(typeof staged !== "string" && staged.scope === "staged" && staged.progress === undefined);
+		const reveal = scan.parseScanArgs(["--scope", "staged", "--json", "--reveal"], "/r");
+		ok(typeof reveal !== "string" && reveal.reveal === true);
+		ok(typeof staged !== "string" && staged.reveal === undefined);
+		for (const argv of [["--scope", "staged", "--reveal"], ["--scope", "all", "--json", "--reveal"], ["--json", "--reveal"], ["--scope", "staged", "--json", "--quiet", "--reveal"]]) {
+			strictEqual(typeof scan.parseScanArgs(argv, "/r"), "string", argv.join(" "));
+		}
 		for (const argv of [["--scope", "range", "--tip", "a"], ["--scope", "range", "--tip", "a", "--base", "b", "--remote", "o"],
 			["--scope", "staged", "--dev-ref", "dev"], ["--scope", "staged", "--exceptions", "x.txt"], ["--scope", "range", "--tip", "a", "--remote", "o", "--exceptions", "x.txt"],
 			["--scope", "staged", "--tip", "a"], ["--scope", "staged", "--base", "b"], ["--scope", "git", "--remote", "o"], ["--tip", "a"], ["--scope", "range", "--base", "b"]]) {
@@ -477,10 +611,24 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function hookSessionFile(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardCard(" },
 	{ file: "src/cli/scan.ts", anchor: "if (scope === \"range\" ? tip === undefined", lines: 3 },
-	{ file: "src/cli/scan.ts", anchor: "if (guardScope && (values.has", lines: 1 },
+	{ file: "src/cli/scan.ts", anchor: "if (guardScope && (values.has", lines: 2 },
+	// Work 5e22b96e: the found text on the card, "allow and proceed", and the allow line the gateway reads.
+	{ file: "src/security/git-guard.ts", anchor: "function rowExcerpt(" },
+	{ file: "src/security/git-guard.ts", anchor: "function revealed(" },
+	{ file: "src/security/git-guard.ts", anchor: "function allowOf(" },
+	{ file: "src/security/git-guard.ts", anchor: "const printable = ", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "function inlineCode(" },
+	{ file: "src/security/git-guard.ts", anchor: "function windowed(" },
+	{ file: "src/security/git-guard.ts", anchor: "function excerptBlock(" },
+	{ file: "src/security/git-guard.ts", anchor: "function foundDetail(" },
+	{ file: "src/security/git-guard.ts", anchor: "export function withGuardAllow(" },
+	{ file: "src/security/git-guard.ts", anchor: "export function takeGuardAllow(" },
+	{ file: "src/security/repo-scan.ts", anchor: "export function findingExcerpt(" },
+	{ file: "src/security/repo-scan.ts", anchor: "export function repoAllowable(" },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({
 	guard: await import(join(src, "security/git-guard.ts")),
 	scan: await import(join(src, "cli/scan.ts")),
+	repo: await import(join(src, "security/repo-scan.ts")),
 }) as Modules;
