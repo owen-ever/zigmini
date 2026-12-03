@@ -990,6 +990,29 @@
 - **수정:** 감시 시험 `bug510-run-script-stops-without-posix-ids-before-a-temp-dir`를 넣었습니다. 실행 스크립트를 `bun --preload`로 띄워 `process.getuid`, 그다음 `process.getgid`를 없앱니다. 두 경우 모두 종료 코드가 0이 아니고 `mutation_posix_ids_unavailable`로 멈추며, 임시 폴더와 잠금을 남기지 않는지 봅니다. 주입 지점은 이미 있는 `process` 전역 객체입니다(코드는 `process.getuid?.()`로 이 값이 없는 환경을 이미 다룸). 그래서 제품 코드에 새 주입 지점을 두지 않았습니다. 고치기 전·후 결과는 `.omo/evidence/mutation-509-510/`에 있습니다.
 - **담당 / 예정 버전 / 상태:** 작업 3f8588ca(`fix/mutation-guards-509-510`) / 다음 배포 / 수정 완료·배포 대기.
 
+### 511. 확인함 카드의 "현재상황 확인"이 저장된 운영자 답을 버리고 작업이 같은 질문을 다시 올림, 업데이트 배수 중에는 답 전달이 막힘
+
+- **발견:** 2026-12-03 KST, 작업 f52b5d97의 필수 카드 「로그인 준비」(운영 2.0.0-beta → 2.1.0-beta 업데이트 무렵). 조사·수정: 작업 e3b254bf.
+- **증상(확인됨, 작업 세션 기록 시각과 운영 API 결정 값):** 운영자는 같은 질문에 세 번 답하고 한 번 "현재상황 확인"을 눌렀습니다. 시각은 UTC입니다.
+  1. 02:24:48 작업이 필수 질문(`waitForAnswer: true`, 결정 45f17103)을 올렸습니다. 03:24:48 엔진이 이 질문 도구를 중단했습니다("Tool execution aborted"). 카드는 "현재상황 확인"만 남았습니다.
+  2. 03:28:36 "현재상황 확인" 명령(작업 명령 5)이 가자 작업이 같은 질문을 새로 올렸습니다(03:29:14, 결정 73bf9d63). 7초 뒤 업데이트가 옛 세대 배수를 시작했습니다.
+  3. 운영자가 73bf9d63에 답했습니다. 카드는 `needs_review`/`binding_unknown`이 되고 "현재상황 확인"만 남았습니다. 두 번 누른 확인 명령(작업 명령 7, 8)은 배수 중 `open_session: host_draining`으로 전달되지 않았고, 카드에는 이유가 보이지 않았습니다.
+  4. 03:40:44 main이 옛 세대를 끝내자 세션이 새 세대에서 열렸습니다. 엔진이 같은 질문을 다시 내어 새 카드(49b34fd4)가 생겼고, 확인 명령을 받은 작업은 대체 질문(b59b91bd)을 또 올렸습니다. 운영자는 두 카드에 다시 답했습니다.
+- **원인 A(확인됨, 엔진 코드와 세션 기록):** 엔진의 턴 무활동 한도(senpi `core/turn-deadline.js`, 기본 1시간)는 도구 진행만 활동으로 셉니다. 사람의 답을 기다리는 필수 질문도 1시간 뒤 턴과 함께 끊깁니다(세션 기록의 `deadline-stop` `inactivity`). 게이트웨이는 `question_resolved`(cancelled)를 받아 카드를 `engine_wait_closed`로 두고 "현재상황 확인"만 허용합니다(`src/decisions.ts` `questionResolved`, `info`). "필수 질문은 시간 제한이 없다"는 게이트웨이 계약과 어긋납니다.
+- **원인 B(확인됨, 코드 흐름):** 배수 중에는 세션을 옛 세대가 들고 있어 새 게이트웨이에 살아 있는 연결(live binding)이 없습니다(`src/hub.ts` `decisionLiveBinding`). 답은 저장되지만 전달 경로가 없어(`answerRoute` null) `binding_unknown`이 됩니다(`src/store.ts` `submitDecision`).
+- **원인 C(확인됨, 코드 흐름과 설계 문서):** "현재상황 확인"은 살아 있는 연결이 없으면 작업에 "이전 답을 다시 보내지 말고 질문을 다시 확인하라"는 명령만 보냅니다(`src/store.ts` `claimDecision`). 설계(`.omo/plans/work-routing-confirmation-inbox.md` Answer routing 6·8항)는 이미 보냈을 수 있는 답의 이중 전달을 막으려고 답을 넣지 않았습니다. 그러나 `binding_unknown` 답은 한 번도 보낸 적이 없어 이중 전달 위험이 없습니다. 이 경우를 나누지 않아 저장된 답이 버려지고, 작업은 같은 질문을 다시 올립니다.
+- **원인 D(확인됨, 코드 흐름):** 다시 열린 세션에서 엔진이 같은 질문(같은 `toolCallId`)을 다시 내면 `reboundQuestion`(`src/decisions.ts`)이 기존 결정에 다시 묶습니다. 이때 답이 없는 결정만 대상으로 해서, 답이 저장된 결정은 그대로 남고 새 카드가 생깁니다.
+- **원인 E(확인됨, 코드 흐름):** 작업 명령이 아직 보내지지 않았는데(`pending`, 오류 `host_draining`) `DecisionService.refresh`는 30초 뒤 카드를 `recheck_incomplete`/`receipt_unknown`으로 되돌립니다. 그래서 "현재상황 확인"만 다시 남는 고리가 생깁니다.
+- **원인 F(확인됨, 엔진 코드와 격리 판정 시험):** 엔진 5.1.79-zgw.8·.9의 배수 판정은 필수 질문을 기다리는 턴을 실행 중(`isStreaming`)으로 보고 park하지 않습니다. 옛 세대는 답, 겹침 마감(1시간/6시간), 강제 종료 중 하나가 올 때까지 끝나지 않습니다. 조사: `.omo/evidence/decision-recheck-511/drain-investigation.md`.
+- **영향 범위:** 모든 설치의 main·작업 확인함 카드. 1시간 넘게 답하지 않은 필수 질문, 업데이트 배수 중에 답한 질문, 살아 있는 연결 없이 저장된 답이 대상입니다. 운영자가 같은 답을 여러 번 하고, 업데이트가 질문 때문에 오래 걸립니다. 답이 사라지지는 않았습니다(DB에 남음).
+- **고친 방법(게이트웨이, C·D·E):** "현재상황 확인"은 보낸 적 없는 저장 답(`unsentAnswer`)이 있으면 그 답을 원래 질문 id·submission과 함께 보냅니다. 살아 있는 연결이 있으면 live로, 없으면 답 전달 명령으로 보냅니다(`src/store.ts` `claimDecision`). 다시 열린 세션이 같은 질문을 내면 저장 답이 있는 결정에 다시 묶고 그 답을 바로 보냅니다. 아직 보내지 않은 답 명령은 대체해 한 번만 갑니다(`rebindQuestion`, `reboundQuestion`). 아직 보내지 않은 작업 명령은 30초 판정으로 카드를 되돌리지 않고, 전송 거절이 있으면 사유 `owner_unavailable`("작업 세션이 아직 받을 수 없습니다")를 웹·Android 카드에 보여 줍니다(`DecisionService.refresh`).
+- **고친 방법(엔진, A·F, 운영자 결정 2026-12-03 "엔진 패치 (추천)", "엔진 고침 (추천)"):** 엔진 `5.1.79-zgw.10`(manifest revision 10)에 `omo-5.1.79-required-question-safe-point.patch`를 넣었습니다. 필수 질문이 열려 있는 동안 무활동 한도가 멈추고, 답이 오면 새 한도가 시작합니다. 배수 때 필수 질문만 기다리는 세션은 park되고, 새 세대가 같은 호출로 질문을 다시 냅니다.
+- **남은 한계:** 한 차례의 최대 실행 시간(기본 6시간)은 그대로입니다. 6시간 넘게 답하지 않은 필수 질문은 그 차례와 함께 끝납니다(추정, 원인 A와 같은 경로).
+- **검증:** 게이트웨이 감시 시험 `test/unit/decision-recheck-answer.guards.ts` 15건: origin/dev `18127114`의 `src`에서 6건 통과·9건 실패, 고친 코드에서 15건 모두 통과. 엔진: revision 9에서 단위 시험 4건 중 2건 실패와 두 세대 계약 시험 실패, revision 10에서 모두 통과. 증거: `.omo/evidence/decision-recheck-511/`.
+- **관련:** 버그 329(recheck가 늘 대체 질문을 요구함), 버그 45·46(막힌 질문의 recheck), 버그 236(지시가 막힌 질문 뒤에 있을 때 대기 해제), 개선 77(세대 교체).
+- **담당 / 예정 버전 / 상태:** 작업 e3b254bf / 미정 / 수정 완료·배포 대기.
+- **근거:** 작업 f52b5d97 세션 기록(구조와 시각만 읽음), `~/.zigmini/logs/gateway.log`의 `host_draining` 줄, `~/.zigmini/logs/updater.log` handoff umx6zwvqe, main이 운영 API로 읽은 결정 45f17103·73bf9d63·49b34fd4·b59b91bd의 값.
+
 ### 505. 무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음
 
 - **발견:** 2026-12-02 KST. main이 버그 397 수정 작업(`f86a6551`)의 뮤테이션 시험 대기를 조사하다 찾았습니다. 기록은 작업 `3a16a03f`가 했습니다. 운영자 지시 원문: "버그면 기록해두고".
