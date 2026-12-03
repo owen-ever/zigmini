@@ -26,6 +26,8 @@ interface EngineHost {
 	readonly dir: string;
 	readonly links: () => number;
 	readonly commands: string[];
+	/** The open_session requests as sent. */
+	readonly opens: Record<string, unknown>[];
 	/** Resolves when link n is closed; rejects after `ms`. */
 	readonly closed: (n: number, ms: number) => Promise<void>;
 }
@@ -33,6 +35,7 @@ interface EngineHost {
 async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost) => Promise<void>): Promise<void> {
 	let links = 0;
 	const commands: string[] = [];
+	const opens: Record<string, unknown>[] = [];
 	const ends = new Map<number, ReturnType<typeof Promise.withResolvers<void>>>();
 	const end = (n: number) => ends.get(n) ?? ends.set(n, Promise.withResolvers<void>()).get(n)!;
 	const server = Bun.serve<{ n: number }>({
@@ -51,6 +54,7 @@ async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost)
 			message(ws, message) {
 				const request: { readonly id: string; readonly type: string } = JSON.parse(String(message));
 				commands.push(`${ws.data.n}:${request.type}`);
+				if (request.type === "open_session") opens.push(request);
 				const link = plan(ws.data.n);
 				const answer = (data: unknown) => ws.send(JSON.stringify({ type: "response", id: request.id, success: true, data }));
 				if (request.type === "get_protocol_info") answer({ mode: "multi" });
@@ -73,7 +77,7 @@ async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost)
 				clearTimeout(timer);
 			}
 		};
-		await run({ record, dir, links: () => links, commands, closed });
+		await run({ record, dir, links: () => links, commands, opens, closed });
 	} finally {
 		server.stop(true);
 		rmSync(dir, { recursive: true, force: true });
@@ -87,6 +91,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(result, null);
 			strictEqual(host.links(), 2, "one reconnect");
 			deepStrictEqual(host.commands, ["2:get_protocol_info", "2:set_client_info", "2:open_session", "2:close_session"]);
+			const { sessionPath, cwd, retain_on_disconnect, auto_title } = host.opens[0] as { sessionPath: string; cwd: string; retain_on_disconnect: unknown; auto_title: unknown };
+			deepStrictEqual([sessionPath.startsWith(join(host.dir, "zgw-handoff-health-")), cwd, retain_on_disconnect, auto_title], [true, host.dir, false, false], "a throwaway session that is not kept");
 			deepStrictEqual(readdirSync(host.dir), [], "the throwaway session file is removed");
 		});
 	} },

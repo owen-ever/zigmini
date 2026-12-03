@@ -345,7 +345,7 @@ zigmini update <버전>     # 지정한 버전으로 업데이트
 아래 우회 방법을 씁니다.
 
 - **마법사가 "게이트웨이 준비를 기다리는 중"에서 "health 응답 없음"만 보입니다.** 게이트웨이가 웹 포트에서 응답하지 않습니다. 원인은 아직 찾지 못했습니다. 마법사는 기다리는 동안 launchd 상태와 로그 마지막 줄을 보이고, 600초 뒤 멈춥니다. `zigmini status`와 `zigmini doctor`를 실행하고 `~/.zigmini/logs/gateway.log`, `~/.zigmini/logs/bridge.log`를 봅니다. 엔진이 없거나 깨졌으면 `zigmini setup --engine-only --accept-license`로 엔진만 다시 설치하고 `zigmini doctor --fix`를 실행합니다.
-- **같은 업데이트가 "설치된 버전이 X입니다(기대 Y)"로 다시 실패합니다.** 2.1.0-beta 이전 버전의 업데이트가 실패해 이전 버전으로 되돌릴 때 Bun 전역 설치 목록에 zigmini 줄 2개를 남겼습니다. 그래서 같은 버전을 다시 설치해도 옛 버전이 남습니다. `bun add -g zigmini@<지금 버전>`(웹 설정에 보이는 버전)을 실행한 뒤 다시 업데이트합니다. 2.1.1-beta부터는 업데이트와 `zigmini doctor --fix`가 목록을 스스로 정리합니다.
+- **같은 업데이트가 "설치된 버전이 X입니다(기대 Y)"로 다시 실패합니다.** 2.1.0-beta 이전 버전의 업데이트가 실패해 이전 버전으로 되돌릴 때 Bun 전역 설치 목록에 zigmini 줄 2개를 남겼습니다. 그래서 같은 버전을 다시 설치해도 옛 버전이 남습니다. `bun add -g zigmini@<지금 버전>`(웹 설정에 보이는 버전)을 실행한 뒤 다시 업데이트합니다. 2.2.0-beta부터는 업데이트와 `zigmini doctor --fix`가 목록을 스스로 정리합니다.
 - **폰이 접속하지 못하거나 QR을 쓸 수 없습니다.** 외부 접속을 고르지 않아서 앱 포트가 꺼져 있습니다. 방식을 고른 뒤 웹 화면 설정에서 QR을 찍습니다.
   ```sh
   zigmini setup --access lan   # 또는 tailscale, domain --domain https://<도메인>

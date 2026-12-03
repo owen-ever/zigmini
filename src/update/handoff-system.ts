@@ -80,20 +80,21 @@ export const GENERATION_CHECK_MS = 60_000;
  * client's reconnect until it is ready within `timeoutMs`, and opens the session again after a dropped link.
  */
 export async function generationHealth(record: SlotRecord, token: string, sessionDir: string, cwd: string, timeoutMs = GENERATION_CHECK_MS): Promise<string | null> {
-	let wake: (ready: boolean) => void = () => {};
-	let nextReady = new Promise<boolean>((resolve) => { wake = resolve; });
-	let timedOut = false;
+	let wake: () => void = () => {};
+	let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });
+	let expire: () => void = () => {};
+	const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });
 	const client = new OmoClient(slotUrl(record), token, {
 		onEvent: () => {},
-		onStatus: (status: OmoStatus) => { if (status === "ready") wake(true); },
+		onStatus: (status: OmoStatus) => { if (status === "ready") wake(); },
 	});
 	const sessionPath = join(sessionDir, `zgw-handoff-health-${crypto.randomUUID()}.jsonl`);
-	const timer = setTimeout(() => { timedOut = true; wake(false); }, timeoutMs);
+	const timer = setTimeout(expire, timeoutMs);
 	client.start();
 	try {
 		for (;;) {
-			if (!await nextReady || timedOut) return say(NOT_CONNECTED, { slot: record.slot });
-			nextReady = new Promise<boolean>((resolve) => { wake = resolve; });
+			if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });
+			nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });
 			try {
 				const opened = await client.command<{ sessionId?: unknown }>("open_session", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });
 				if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);

@@ -29,3 +29,18 @@ killed 19/20: the survivor `&&` to `||` in the stale-slot condition of `tidy` (d
 slot) was a guard gap, closed by a `--fix` check with no stale slot and one with a clean install list. `update-handoff`
 stopped with `mutation_control_slow` (3616 ms control, 30 s limit) because the bug-512 guards wait for real reconnects;
 they moved to their own guard file and mutation test with a 60 s mutant limit.
+
+`run-2.log` (head 5c328d67, origin/dev 52419343 merged): `cli-doctor` seed 1804574881 20/20, `update-handoff` seed
+475730837 24/24, `update-handoff-health` seed 775438984 9/12. Survivors: flipping the deadline flag (`timedOut`) changed
+nothing because the deadline was kept twice (a flag and the wake call), and a mutated `retain_on_disconnect` was not
+observed. `generationHealth` now races one deadline promise with each wait, and the loopback host records the
+open_session request so the guard checks `retain_on_disconnect: false` and `auto_title: false`.
+
+`run-3.log` seed 1843203417 11/12: the survivor flipped `false` inside the type argument `Promise<false>` (type only, no
+runtime effect). The type arguments are now `Promise<boolean>`, so no type-only boolean is left to mutate.
+`after-stall2500-final.txt`: the real bridge and engine run again on this code: PASS after 3999 ms.
+
+`run-4.log` seed 715860041 12/12 (two mutants killed by the 60 s limit: one stops the reconnect wait, one makes the
+deadline resolve as ready).
+
+New guard tests in this work: 12 (5 helper, 3 doctor, 1 stale-slot, 3 generation-check), all of them mutation guards.
