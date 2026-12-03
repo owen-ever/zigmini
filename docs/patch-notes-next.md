@@ -268,6 +268,8 @@
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
 | 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
 | 505 | [무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음](#505-무거운-명령-자리-규칙이-작업마다-자기-브랜치의-hostheavy-slotts-사본으로-돌아-옛-브랜치-작업이-새-규칙뮤테이션-단독-실행을-지키지-않음) | 미착수 | 미정 | 미배정 |
+| 509 | [work-question-handoff 변이 시험이 시드 175379508에서 src/decisions.ts의 guardCardsCleared 정지 확인 삭제 변이를 잡지 못함](#509-work-question-handoff-변이-시험이-시드-175379508에서-srcdecisionsts의-guardcardscleared-정지-확인-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 510 | [mutation-runner 변이 시험이 시드 430516434에서 scripts/mutation-run.ts의 POSIX ID 확인 삭제 변이를 잡지 못함](#510-mutation-runner-변이-시험이-시드-430516434에서-scriptsmutation-runts의-posix-id-확인-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -967,6 +969,24 @@
 - **관련:** 버그 499(2겹), 버그 429(같은 프로세스 하위 작업의 표식). 같은 프로세스(in-process) 하위 작업의 1겹 여부는 확인하지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/bug499-66020355/README.md`의 "1겹 계측" 절.
+
+### 509. work-question-handoff 변이 시험이 시드 175379508에서 src/decisions.ts의 guardCardsCleared 정지 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-03 KST, 작업 116f4ee8(2.1.0-beta 배포)의 전체 `bun run test:mutation`(release/2.1.0-beta `e26175fc`).
+- **증상(확인됨):** `test/mutation/work-question-handoff.test.ts`가 시드 `175379508`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/decisions.ts` `guardCardsCleared`의 `if (this.stopped) return [];` 문장 삭제입니다.
+- **원인(확인됨, 코드 읽기):** 이 문장을 지우면 멈춘 확인함 서비스도 Git 보안검사 카드를 닫고 `refresh`를 부릅니다. 버그 127 감시 시험(`test/unit/work-question-handoff.guards.ts`)은 `service.stop()` 뒤에 `guardCardsCleared`를 부르는 경우를 보지 않습니다. 감시 시험의 빈틈이고, 제품 동작은 바뀌지 않았습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
+- **근거:** `v2.0.0-beta`(`795f836a`) 사본에서 같은 시드로 같은 결과(15/16, 같은 변이)를 재현했습니다(확인됨). 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/mutation-summary.md`, `.omo/evidence/release/2.1.0-beta/mutation/`.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+
+### 510. mutation-runner 변이 시험이 시드 430516434에서 scripts/mutation-run.ts의 POSIX ID 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-03 KST, 작업 116f4ee8(2.1.0-beta 배포)의 전체 `bun run test:mutation`(release/2.1.0-beta `e26175fc`).
+- **증상(확인됨):** `test/mutation/mutation-runner.test.ts`의 "run script's file and run limits" 묶음이 시드 `430516434`로 2개 중 1개만 잡았습니다. 살아남은 변이는 `scripts/mutation-run.ts` `runFile`의 `if (uid === undefined || gid === undefined) throw new Error("mutation_posix_ids_unavailable");` 문장 삭제입니다.
+- **원인(확인됨, 코드 읽기):** 이 확인은 2.0.0-beta(버그 497)에서 임시 폴더를 만들기 전으로 옮겼습니다. 감시 시험(`test/unit/mutation-runner.guards.ts`)에는 `process.getuid`나 `process.getgid`가 없는 경우가 없습니다. 그래서 확인을 지워도 macOS에서는 어떤 감시 시험도 차이를 보지 못합니다. 동등 변이는 아닙니다. 확인이 없으면 ID가 없는 환경에서 임시 폴더를 만든 뒤 `chownSync`에서 실패해 폴더가 남습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
+- **근거:** `v2.0.0-beta` 사본에서 같은 실행기(`bun scripts/mutation-run.ts mutation-runner.test.ts`)와 같은 시드로 같은 결과(1/2, 같은 변이)를 재현했습니다(확인됨). 실행기 없이 `bun test`로 직접 돌린 첫 재현은 긴 `$TMPDIR` 때문에 변이 없는 대조 실행부터 실패해 쓰지 않았습니다. 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/`.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 
 ### 505. 무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음
 
