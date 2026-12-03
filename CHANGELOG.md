@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Bugs 509 and 510: the mutation guard tests now cover a stopped decision service (`guardCardsCleared` closes no git guard card after `stop()`) and a run script that gets no POSIX user or group ID (it stops with `mutation_posix_ids_unavailable` before it makes a temp dir). Seeds 175379508 and 430516434 now kill every sampled mutant. Test-only change: no user, operator or compatibility effect.
+
 ## 2.1.0-beta - 2026-12-03
 
 Regular release, Android versionCode 48, engine `5.1.79-zgw.9` (manifest revision 9). MINOR by semantic versioning: the bundle has a new feature, improvement 506 (question card fields take several lines on web and Android); operator instruction "게이트웨이 배포 진행해". No public contract is removed. See the [release notes](docs/releases/2.1.0-beta.md) or the [Korean release notes](docs/releases/2.1.0-beta.ko.md).

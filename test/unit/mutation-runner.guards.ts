@@ -184,9 +184,9 @@ test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spaw
 	return dir;
 }
 
-async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = []) {
+async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = [], bunArgs: readonly string[] = []) {
 	const started = performance.now();
-	const child = Bun.spawn([BUN, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([BUN, ...bunArgs, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
 	const err = new Response(child.stderr).text();
 	if (signalAfterMs !== undefined) setTimeout(() => child.kill("SIGTERM"), signalAfterMs);
@@ -446,6 +446,25 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			// The /tmp dir would get the group wheel; it must carry the user's own group like a dir under os.tmpdir().
 			ok(defaults.out.includes("SUITE_TMP_GID_MINE=true"), defaults.out);
 			strictEqual(existsSync(seen(defaults.out)), false, "default file temp dir left behind");
+		}),
+	},
+	{
+		// Bug 510: without a POSIX user or group ID the script stops before it makes a file temp dir (bug 497), not after it.
+		name: "bug510-run-script-stops-without-posix-ids-before-a-temp-dir",
+		run: (m) => within(async (t) => {
+			const base = join(t.root, "b");
+			mkdirSync(base);
+			const dir = suites(t.root, ["pass"]);
+			for (const id of ["getuid", "getgid"]) {
+				const preload = join(t.root, `no-${id}.ts`);
+				writeFileSync(preload, `Object.defineProperty(process, ${JSON.stringify(id)}, { value: undefined });\n`);
+				const lock = join(t.root, `${id}.lock`);
+				const run = await runScript(m, { ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir }, undefined, [], ["--preload", preload]);
+				ok(run.code !== 0 && run.code !== 143, run.out);
+				ok(run.out.includes("mutation_posix_ids_unavailable"), run.out);
+				deepStrictEqual(readdirSync(base), [], `${id}: file temp dir made without POSIX ids`);
+				strictEqual(existsSync(lock), false, `${id}: lock left behind`);
+			}
 		}),
 	},
 	{
