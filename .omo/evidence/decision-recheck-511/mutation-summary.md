@@ -14,3 +14,4 @@ in a clean environment. Result files: `mutation/*.json` (seed, mutants, survivor
 | replay | 284396103 | 15/16 | live check of the request id in the recheck resend: added guard for a question with a deadline. |
 | 4 (fresh) | 367970793 | 13/16 | two mutants in the unchanged permission check: region narrowed to the changed lines; the duplicated "answer not sent yet" predicate in Store and DecisionService merged into `Store.undeliveredAnswer`. |
 | 5 (fresh) | 259903297 | 16/16 | none |
+| replay | 367970793 | 16/16 | none (after the region and predicate changes; one earlier replay attempt ended at the slot-wait time limit, exit 142, before any mutant ran) |
