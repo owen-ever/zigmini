@@ -79,6 +79,7 @@ function buildSandbox() {
 	for (const sub of ["android", "host", "src/runtime", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
 	copyFileSync(join(ROOT, "android/build.sh"), join(dir, "android/build.sh"));
 	copyFileSync(SCRIPT, join(dir, "host/heavy-slot.ts"));
+	copyFileSync(join(ROOT, "src/heavy-slots.ts"), join(dir, "src/heavy-slots.ts"));
 	copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
 [ "$1" = image ] && exit 0

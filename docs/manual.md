@@ -254,6 +254,7 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
+- Heavy command tag: a developer of the gateway itself can run heavy commands (full tests, Android builds, mutation runs) through the host slots of `bun run heavy`. When a work runs one, its slot shows a small tag with the slot kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command and when it started. An install that doesn't use these slots never shows the tag.
 - Click a finished work's slot to clear it. With the keyboard, focus the slot and press Enter or Space.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.
@@ -554,6 +555,7 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
+- The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command and when it started.
 - Tap a finished slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.

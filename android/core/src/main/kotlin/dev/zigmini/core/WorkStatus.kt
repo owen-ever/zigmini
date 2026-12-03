@@ -31,7 +31,31 @@ data class WorkStatusItem(
     val model: WorkModel? = null,
     val currentModel: WorkModel? = null,
     val childModels: List<ChildWorkModel> = emptyList(),
+    val heavy: HeavyWorkStatus? = null,
 )
+
+data class HeavyWorkStatus(val holding: List<HeavyUse>, val waiting: List<HeavyUse>)
+
+data class HeavyUse(val kind: String, val command: String?, val startedAt: String?, val slots: List<String> = emptyList())
+
+private fun heavyUsesOf(element: JsonElement?, holding: Boolean): List<HeavyUse> =
+    (element as? JsonArray).orEmpty().mapNotNull {
+        val row = it as? JsonObject ?: return@mapNotNull null
+        val kind = row["kind"].nonBlankString() ?: return@mapNotNull null
+        HeavyUse(
+            kind,
+            row["command"].nonBlankString(),
+            row["startedAt"].nonBlankString()?.takeIf { at -> runCatching { Instant.parse(at) }.isSuccess },
+            if (holding) (row["slots"] as? JsonArray).orEmpty().mapNotNull { slot -> slot.nonBlankString() } else emptyList(),
+        )
+    }
+
+private fun heavyWorkStatusOf(element: JsonElement?): HeavyWorkStatus? {
+    val row = element as? JsonObject ?: return null
+    val holding = heavyUsesOf(row["holding"], holding = true)
+    val waiting = heavyUsesOf(row["waiting"], holding = false)
+    return HeavyWorkStatus(holding, waiting).takeUnless { holding.isEmpty() && waiting.isEmpty() }
+}
 
 /** Improvement 349: the model the engine actually applied, not the requested model. */
 data class WorkModel(val provider: String, val id: String, val thinkingLevel: String?, val at: String)
@@ -112,7 +136,7 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
         workModelOf(o["currentModel"])?.takeUnless { it.copy(at = model?.at ?: it.at) == model }
     } else null
     val childModels = if (kind == WorkItemKind.Work) childModelsOf(o["childModels"]) else emptyList()
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model, currentModel, childModels)
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model, currentModel, childModels, heavyWorkStatusOf(o["heavy"]))
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */

@@ -29,7 +29,35 @@ export interface WorkStatusRow {
 	readonly modelText: string | null;
 	/** Work 3b1ff69b: the session's changed model and the running sub-tasks' models, or null without them. */
 	readonly modelExtra: string | null;
+	/** Improvement 371: the heavy command slots the row's session holds or waits for, or null. */
+	readonly heavy: HeavyUses | null;
+	/** One detail line for each heavy slot use, held slots first; empty without a use. */
+	readonly heavyLines: readonly string[];
 }
+
+/** Improvement 371: the heavy command slots a session holds and waits for (`heavy` of a work.status item). */
+export type HeavyUses = NonNullable<WorkStatusItem["heavy"]>;
+
+/** A card's heavy slot tag: its label, its width in drawing units, and whether the session only waits. */
+export interface HeavyMark {
+	readonly waiting: boolean;
+	readonly label: string;
+	readonly w: number;
+}
+
+/** A heavy slot tag at its place: on a work card, or under the hub for the main session. */
+export interface PlacedHeavyMark extends HeavyMark {
+	readonly x: number;
+	readonly y: number;
+	readonly h: number;
+}
+
+export const HEAVY_MARK: {
+	readonly units: number; readonly unitPx: number; readonly pad: number; readonly h: number; readonly baseline: number;
+	readonly card: { readonly inset: number; readonly top: number }; readonly hub: { readonly gap: number };
+};
+export function heavyMark(heavy: HeavyUses | null | undefined): HeavyMark | null;
+export function heavyLines(heavy: HeavyUses | null | undefined, now: number): string[];
 
 export function modelLabel(model: WorkModelView | null): string;
 export function modelExtra(item: Pick<WorkStatusItem, "currentModel" | "childModels">): string | null;
@@ -68,6 +96,7 @@ export interface GraphNode extends WorkStatusRow, SlotBox {
 	readonly empty: false;
 	readonly lines: readonly string[];
 	readonly stateLine: StateLine;
+	readonly heavyMark: PlacedHeavyMark | null;
 	readonly hue: string;
 	readonly anchor: { readonly x: number; readonly y: number };
 	readonly target: { readonly x: number; readonly y: number };
@@ -86,6 +115,8 @@ export interface GraphLayout {
 	readonly width: number;
 	readonly height: number;
 	readonly hub: { readonly x: number; readonly y: number; readonly r: number };
+	/** Improvement 371: the main session's heavy slot tag under the hub, or null without a use. */
+	readonly hubMark: PlacedHeavyMark | null;
 	readonly publisher: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 	readonly slots: readonly (GraphNode | EmptySlot)[];
 	readonly nodes: readonly GraphNode[];

@@ -577,6 +577,8 @@ bun run heavy mutation -- bun run test:mutation
 ```
 `./android/build.sh` (apk, test, release, mutation, app-test, test-live) and the test runs of `./check-omo.sh` get a slot by themselves. The slot folder is `heavy-slots` under the runtime home (`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`). A command that runs inside a slot gets `ZGW_HEAVY_SLOT=<종류>` (kind), and if it requests the same kind again, it does not take another slot (for example `bun run heavy omo-check -- ./check-omo.sh`). With `ZGW_HEAVY_SLOTS=off` or `CI=true`, it runs at once without a slot. The next request reclaims a slot held by a dead process. The slots do not send signals to processes.
 
+Each slot also keeps `info.json`: the kind, the command (shortened, the home folder written as `~`), the start time, and the file name of the agent session that ran it (from `PI_SESSION_FILE`). A waiting command keeps `.wait-<PID>.json` until it gets a slot or ends. The gateway reads the slot folder of its own runtime home every 2 seconds, read only, and shows a mark on the card of that session: a work slot, or under Zig for main (improvement 371). A command without a matching session, for example one typed in a terminal, shows on no card. Slots taken by an older copy of `host/heavy-slot.ts` (PID only) still count but show on no card. Without a slot folder nothing new shows.
+
 | File | What it checks |
 |---|---|
 | `versions.contract.test.ts` | That the installed omo/senpi is the same as the version that last passed the contract tests (`compat.json`) |
