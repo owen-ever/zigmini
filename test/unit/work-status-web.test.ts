@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import type { WorkStatusData, WorkStatusItem } from "../../src/work-status.ts";
-import { setLanguage } from "../../web/i18n.js";
+import { setLanguage, t, UI_LANGUAGES } from "../../web/i18n.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration, captionText, createWorkStatus, endGeneration, fitLabel, fitLines, GRAPH, graphLayout,
 	CHILD_WAIT_LABEL, FOLD_KEY, foldLabel, incomingReports, parseWorkStatus, readFolded, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS,
 	workStatusView, writeFolded,
 } from "../../web/workstatus.js";
+import * as heavySpec from "./work-heavy-web.guards.ts";
 
 // The expectations below are the Korean texts.
 setLanguage("ko");
@@ -240,3 +242,51 @@ test("the watcher's unresponsive and broken states parse with their reason line;
 	expect(view.slots[2]).toMatchObject({ state: "running", note: null });
 	expect(STATE_LABELS).toMatchObject({ unresponsive: "응답 없음", broken: "고장" });
 });
+
+test("a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card", () => {
+	const status = createWorkStatus();
+	const generation = beginGeneration(status);
+	const heavy = { holding: [{ kind: "test", slots: ["test-1", "total-1"], command: "bun run test:all", startedAt: at(120) }], waiting: [] };
+	const busy: WorkStatusItem = { ...workItem(1), heavy };
+	applyWorkStatusSnapshot(status, generation, { workStatus: data(1, [session("running"), busy, workItem(2)], [busy, workItem(2)]) });
+
+	const marked = graphLayout(workStatusView(status, titles, NOW));
+
+	expect(workStatusView(status, titles, NOW).slots[0]?.heavy).toEqual(heavy);
+	expect(marked.nodes.map((node) => node.heavyMark?.label ?? null)).toEqual(["test", null]);
+	expect(marked.hubMark).toBeNull();
+
+	// The command ended: the next frame has no heavy field, the mark goes, and the card keeps its slot and its lines.
+	expect(applyWorkStatusEvent(status, generation, data(2, [session("running"), workItem(1), workItem(2)], [workItem(1), workItem(2)]))).toBe(true);
+	const after = graphLayout(workStatusView(status, titles, NOW));
+	expect(after.nodes.map((node) => node.heavyMark)).toEqual([null, null]);
+	const drawn = (layout: typeof after) => layout.nodes.map((node) => [node.key, node.x, node.y, node.lines, node.stateLine]);
+	expect(drawn(after)).toEqual(drawn(marked));
+});
+
+test("each language words a held slot and a wait apart and keeps the detail of the use", () => {
+	const keys = ["workstatus.heavy.holding", "workstatus.heavy.waiting"];
+	const wordings: string[] = [];
+	try {
+		for (const lang of UI_LANGUAGES) {
+			setLanguage(lang);
+			const texts = keys.map((key) => t(key, { detail: "test-1" }));
+			for (const [i, text] of texts.entries()) {
+				expect(text).not.toBe(keys[i]);
+				expect(text).toContain("test-1");
+				expect(text).not.toMatch(/[\u2013\u2014{}]/);
+			}
+			expect(new Set(texts).size).toBe(keys.length);
+			wordings.push(texts.join("\n"));
+		}
+	} finally {
+		setLanguage("ko");
+	}
+	// A language without its own wording would repeat the English one, which the runtime falls back to.
+	expect(new Set(wordings).size).toBe(UI_LANGUAGES.length);
+});
+
+// Improvement 371: the heavy slot mark guards, unmutated here and against seeded mutants in test/mutation/work-heavy-web.test.ts.
+const ROOT = join(import.meta.dir, "../..");
+const heavyModules = heavySpec.load(join(ROOT, "src"), ROOT);
+for (const guard of heavySpec.GUARDS) test(`guard (unmutated) heavy slot mark: ${guard.name}`, async () => await guard.run(await heavyModules));

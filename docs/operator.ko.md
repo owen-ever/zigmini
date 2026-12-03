@@ -597,6 +597,8 @@ bun run heavy mutation -- bun run test:mutation
 ```
 `./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행은 스스로 슬롯을 얻습니다. 슬롯 폴더는 실행 홈(`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`) 아래 `heavy-slots`입니다. 슬롯 안에서 실행된 명령은 `ZGW_HEAVY_SLOT=<종류>`를 받고, 같은 종류를 다시 요청하면 슬롯을 더 얻지 않습니다(예: `bun run heavy omo-check -- ./check-omo.sh`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 죽은 프로세스가 쥐던 슬롯은 다음 요청이 회수합니다. 슬롯은 프로세스에 신호를 보내지 않습니다.
 
+슬롯마다 `info.json`도 남깁니다. 여기에는 종류, 명령(짧게 줄이고 홈 폴더는 `~`로 씀), 시작 시각, 명령을 돌린 에이전트 세션의 파일 이름(`PI_SESSION_FILE`에서 얻음)이 있습니다. 기다리는 명령은 슬롯을 잡거나 끝날 때까지 `.wait-<PID>.json`을 남깁니다. 게이트웨이는 자기 실행 홈의 슬롯 폴더를 2초마다 읽기만 하고, 그 세션의 칸에 표식을 보입니다. 작업이면 작업 칸, main이면 지그 아래입니다(개선 371). 맞는 세션이 없는 명령(예: 터미널에서 직접 돌린 명령)은 어느 칸에도 보이지 않습니다. 옛 `host/heavy-slot.ts` 사본이 잡은 슬롯(PID만 있음)은 상한에는 세지만 칸에는 보이지 않습니다. 슬롯 폴더가 없으면 새로 보이는 것이 없습니다.
+
 | 파일 | 확인하는 것 |
 |---|---|
 | `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |

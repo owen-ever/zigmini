@@ -1,0 +1,9 @@
+seed=1809851938198384 mutants=8 excluded=0 chosen=8
+heavySlotMark@IFNULL#3:negate killed: AssertionError
+heavySlotMark@IFNULL#0:negate killed: AssertionError
+heavySlotMark@IFNULL#2:negate killed: AssertionError
+heavySlotMark@IFNONNULL#0:negate killed: AssertionError
+heavySlotMark@IFNONNULL#1:negate killed: AssertionError
+heavySlotMark@ARETURN#0:returnNull killed: AssertionError
+heavySlotMark@IADD#0:toISUB killed: AssertionError
+heavySlotMark@IFNULL#1:negate killed: AssertionError
