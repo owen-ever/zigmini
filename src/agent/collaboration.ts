@@ -113,8 +113,9 @@ export class AgentCollaboration {
 		this.admission = new CollaborationAdmission(host.store, host.files, host.authority,
 			exports ? { assertSelectedExportEligible: (tx, receipt) => exports.assertSelectedExportEligible(tx, receipt) } : undefined);
 		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
-			retire: conv => this.sessions.retire(conv), gate: request => this.admission.gate(request),
+			retire: (conv, inputs) => this.sessions.retire(conv, inputs), gate: request => this.admission.gate(request),
 			permission: outcome => this.admission.permission(outcome),
+			stage: transferId => this.admission.stage(transferId),
 			artifactRead: hold => {
 				if (host.artifactReadAdmission) return host.artifactReadAdmission(hold);
 				if (hold.representation.view !== "raw" && !host.documentReader) throw new CollaborationStoreError("document_representations_unavailable", 503);
@@ -418,15 +419,20 @@ export class AgentCollaboration {
 	private async answerTransfer(input: Parameters<Store["answerAgentStage"]>[0]): Promise<Response> {
 		const { store } = this.host, gate = this.admission.gate();
 		const answered = store.answerAgentStage(input, gate);
-		if (answered.state !== "ready") return Response.json({ state: answered.state, transferId: answered.transferId, errorCode: answered.errorCode });
-		using core = new AgentContentFiles(this.host.files.root);
-		await new AgentArtifacts(core, store, gate).stage(answered.transferId, async stage => {
-			const exports = this.host.attachments;
-			if (stage.source.kind !== "attachment" || !exports) throw new CollaborationStoreError("attachment_export_unavailable", 503);
-			const exported = await exports.exportBytes(stage.source.origin);
-			return { bytes: exported.bytes, name: exported.name, mediaType: exported.mediaType };
-		});
-		return this.stageReceipt(store.agentStage(answered.transferId) ?? answered);
+		try {
+			if (answered.state !== "ready") return Response.json({ state: answered.state, transferId: answered.transferId, errorCode: answered.errorCode });
+			using core = new AgentContentFiles(this.host.files.root);
+			await new AgentArtifacts(core, store, gate).stage(answered.transferId, async stage => {
+				const exports = this.host.attachments;
+				if (stage.source.kind !== "attachment" || !exports) throw new CollaborationStoreError("attachment_export_unavailable", 503);
+				const exported = await exports.exportBytes(stage.source.origin);
+				return { bytes: exported.bytes, name: exported.name, mediaType: exported.mediaType };
+			});
+			return this.stageReceipt(store.agentStage(answered.transferId) ?? answered);
+		} finally {
+			// Todo 23 (Q2): the final outcome (staged, denied, cancelled or unknown) continues the source model once through the dispatcher.
+			this.host.hub.continueCollaborationStage(answered.transferId);
+		}
 	}
 	/**
 	 * The gateway's message security check (MessageGuard through the Hub) over every text a read would release, plus the

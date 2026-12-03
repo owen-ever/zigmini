@@ -23,7 +23,8 @@ const files = (operation: string, args: Record<string, unknown>) => ({ name: "zg
 type Rig = Awaited<ReturnType<typeof gapsRig>>;
 type Attachments = ReturnType<typeof attachmentWorld>;
 
-export async function t22World() {
+/** `guard`: the gateway message security check given to the Hub, as main.ts wires it (todo 23 F2 case). */
+export async function t22World(hooks: { readonly guard?: NonNullable<Parameters<typeof gapsRig>[2]>["guard"] } = {}) {
 	const temp = mkdtempSync(join(tmpdir(), "t22-engine-"));
 	mkdirSync(join(temp, "tmp"));
 	const modules = await loadAttachments(join(import.meta.dir, "../../src"));
@@ -33,7 +34,7 @@ export async function t22World() {
 	try {
 		rig = await gapsRig("t22", undefined, {
 			env: { TMPDIR: join(temp, "tmp"), ...testTrashEnv(join(temp, "trash")) },
-			omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true,
+			omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true, ...(hooks.guard ? { guard: hooks.guard } : {}),
 			documents: (store, home) => {
 				mkdirSync(join(home, "t22-attachments"), { recursive: true });
 				const made = attachmentWorld(modules, { store, root: join(home, "t22-attachments") });

@@ -84,7 +84,12 @@ Bun.serve({
 		else if (OWNER.test(text)) { phase = OWNER.exec(text)![1]!; key = `${actor}:${phase}`; }
 		else {
 			const envelope: unknown = JSON.parse(text.slice("ZGW_COLLABORATION_INPUT ".length));
-			if (record(envelope) && envelope.origin === "collaboration_artifact_read" && typeof envelope.continuationId === "string" && record(envelope.read)) {
+			if (record(envelope) && envelope.origin === "collaboration_stage" && record(envelope.payload) && typeof envelope.payload.continuationId === "string") {
+				// Todo 23: an owner-answered stage continuation; its payload carries the stage outcome and, once sealed, the artifact.
+				phase = "stage"; key = envelope.payload.continuationId;
+				if (typeof envelope.payload.artifactId === "string") context.stagedArtifactId = envelope.payload.artifactId;
+				if (typeof envelope.requestId === "string") context.requestId = envelope.requestId;
+			} else if (record(envelope) && envelope.origin === "collaboration_artifact_read" && typeof envelope.continuationId === "string" && record(envelope.read)) {
 				// An owner-allowed read continuation: its one allowed call repeats the stored read arguments.
 				phase = "read"; key = envelope.continuationId;
 				if (typeof envelope.read.requestId === "string") context.readRequestId = envelope.read.requestId;

@@ -1,0 +1,75 @@
+import { test, expect } from "bun:test";
+import { join } from "node:path";
+import { build, load } from "./agent-collaboration-tool-permission.guards.ts";
+import type { CollaborationBinding } from "../../src/agent/collaboration-types.ts";
+
+const m = await load(join(import.meta.dir, "../../src"));
+test("probe D1: an independent request on the same agent between the card and the answer", async () => {
+	const w = await build(m);
+	try {
+		const card = w.card();
+		w.settle();
+		// An independent request from main to the same target agent runs (admitted and consumed) before the answer.
+		const receipt = w.store.acceptAgentRequest({ toolCallId: "indep-target", targetAgentId: w.agentId, kind: "task", text: "indep", files: [] }, w.main, w.gate);
+		const req = w.store.getAgentRequest(receipt.requestId)!, act = w.store.agentActivations(receipt.requestId)[0]!;
+		const b2: CollaborationBinding = { ...w.binding, inputId: act.inputId, activationId: act.id };
+		w.store.admitAgentInput({ activationId: act.id, activationRevision: act.revision, requestRevision: req.revision, previousBinding: w.store.agentBinding("target"), wireMessage: "x", nativeIdentity: true }, b2, w.gate);
+		await w.answer(card.decisionId, "allow");
+		console.log("PROBE", JSON.stringify({ continuations: w.continuations().map(c => c.state), blocked: w.blocked().map(e => e.data), parent: w.store.getAgentRequest(w.parent.request.id)?.state }));
+		expect(w.continuations()).toHaveLength(1);
+		expect(w.blocked()).toEqual([]);
+	} finally { await w.close(); }
+});
+
+test("probe D3: the executing agent's authority epoch changed during the run (revoke-all, then reopened)", async () => {
+	const w = await build(m);
+	try {
+		w.settle();
+		const receipt = w.store.acceptAgentRequest({ toolCallId: "x-result", targetAgentId: w.agentId, kind: "task", text: "x", files: [] }, w.main, w.gate);
+		const req = w.store.getAgentRequest(receipt.requestId)!, act = w.store.agentActivations(receipt.requestId)[0]!;
+		const bx: CollaborationBinding = { ...w.binding, inputId: act.inputId, activationId: act.id };
+		const input = w.store.admitAgentInput({ activationId: act.id, activationRevision: act.revision, requestRevision: req.revision, previousBinding: w.store.agentBinding("target"), wireMessage: "x", nativeIdentity: true }, bx, w.gate);
+		w.store.rebuildLedger("target", bx.sessionPath, bx.durableSessionId, [{ entryId: `entry:${bx.inputId}`, parentId: null, type: "message", role: "user",
+			ts: null, stopReason: null, customType: null, notificationId: null, clientInputId: bx.inputId, text: "x", data: null }], `entry:${bx.inputId}`);
+		w.store.consumeMainInput(input, { entry: w.store.ledgerUser(bx.sessionPath, { clientInputId: bx.inputId })!, durableId: bx.durableSessionId });
+		const running = w.store.getAgentRequest(req.id)!;
+		w.store.prepareAgentResult({ requestId: req.id, expectedRevision: running.revision, files: [] }, bx);
+		const prepared = w.store.getAgentRequest(req.id)!;
+		w.store.recordAgentResultIntent({ requestId: req.id, expectedRevision: prepared.revision, toolCallId: "result:x", outcome: "completed", text: "X DONE", artifacts: [] }, bx);
+		// The owner revoked everything (epoch+1, blocked) and the agent was reopened before the settle.
+		w.db.query("INSERT OR IGNORE INTO agent_permission_epochs (agent_id) VALUES (?)").run(w.agentId);
+		w.db.query("UPDATE agent_permission_epochs SET authority_epoch = authority_epoch + 1, access_state = 'open' WHERE agent_id = ?").run(w.agentId);
+		const a = w.store.getAgentActivation(act.id)!;
+		w.store.settleAgentActivation({ activationId: a.id, expectedRevision: a.revision, settlementId: "s", ownedInFlight: 0, reconciled: true }, bx);
+		let out: unknown;
+		try { out = w.store.finalizeAgentActivation(act.id, () => w.gate); } catch (e) { out = { error: (e as { code?: string }).code }; }
+		console.log("PROBE3", JSON.stringify({ out: out && typeof out === "object" && "result" in out ? { result: (out as { result: { text: string } | null }).result?.text ?? null } : out, state: w.store.getAgentRequest(req.id)?.state, epochAtAccept: req.recipientAuthorityEpoch }));
+		expect(w.store.getAgentRequest(req.id)?.resultId).toBeNull();
+	} finally { await w.close(); }
+});
+
+test("probe D1-steer: owner message on the target after the independent request, then the answer", async () => {
+	const w = await build(m);
+	try {
+		const card = w.card();
+		w.settle();
+		const receipt = w.store.acceptAgentRequest({ toolCallId: "indep-target", targetAgentId: w.agentId, kind: "task", text: "indep", files: [] }, w.main, w.gate);
+		const req = w.store.getAgentRequest(receipt.requestId)!, act = w.store.agentActivations(receipt.requestId)[0]!;
+		const b2: CollaborationBinding = { ...w.binding, inputId: act.inputId, activationId: act.id };
+		w.store.admitAgentInput({ activationId: act.id, activationRevision: act.revision, requestRevision: req.revision, previousBinding: w.store.agentBinding("target"), wireMessage: "x", nativeIdentity: true }, b2, w.gate);
+		// The owner writes to the target agent; the Hub binds the owner's input.
+		const owner = w.store.appendEvent("target", "message.user", { text: "STEER" });
+		w.store.recordAgentBinding({ ...w.binding, inputId: "owner-steer", activationId: null, ownerInputRevision: owner.seq });
+		await w.answer(card.decisionId, "allow");
+		const later = w.store.acceptAgentRequest({ toolCallId: "later", targetAgentId: w.agentId, kind: "task", text: "later", files: [] }, w.main, w.gate);
+		const [cont] = w.continuations();
+		let refused: string | undefined;
+		if (cont) {
+			const r = w.store.getAgentRequest(w.parent.request.id)!;
+			try { w.store.admitAgentInput({ activationId: cont.id, activationRevision: cont.revision, requestRevision: r.revision, previousBinding: w.store.agentBinding("target"), wireMessage: "p", nativeIdentity: true },
+				{ ...w.binding, inputId: cont.inputId, activationId: cont.id, ownerInputRevision: owner.seq }, w.gate); } catch (e) { refused = (e as { code?: string }).code; }
+		}
+		console.log("PROBE4", JSON.stringify({ parent: w.store.getAgentRequest(w.parent.request.id)?.state, indep: w.store.getAgentRequest(req.id)?.state, continuations: w.continuations().map(c => c.state), refused,
+			head: w.store.nextAgentInput("target")?.request.id === w.parent.request.id ? "held-continuation" : w.store.nextAgentInput("target")?.request.id === later.requestId ? "later-request" : "other" }));
+	} finally { await w.close(); }
+});

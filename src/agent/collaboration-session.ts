@@ -13,17 +13,22 @@ export const collaborationRecord = (value: unknown): value is Record<string, unk
 export const collaborationText = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 export type CollaborationLifecycle = {
 	readonly bind: (conv: string, inputId: string, dispatch?: CollaborationDispatch) => Promise<void>;
-	readonly gate: (request: AgentRequest) => CollaborationGate;
-	readonly permission: (outcome: CollaborationPermissionOutcome) => AgentActivation;
+	readonly gate: (request?: AgentRequest) => CollaborationGate;
+	/** Null when the outcome ended a parked request instead of continuing it (Q1). */
+	readonly permission: (outcome: CollaborationPermissionOutcome) => AgentActivation | null;
+	/** Todo 23 (Q2): allocates an owner-answered stage's one continuation; null until its outcome is final and its asking turn settled. */
+	readonly stage: (transferId: string) => { readonly conv: string; readonly activation: AgentActivation | null } | null;
 	/** Supplied only by the actual registered document/owner adapter; absence is not authority. */
 	readonly artifactRead: (hold: ArtifactSecurityHold) => CollaborationGate;
-	readonly retire: (conv?: string) => void;
+	/** With `inputs`, only a session bound for one of those inputs is retired (a newer input's session stays). */
+	readonly retire: (conv?: string, inputs?: ReadonlySet<string>) => void;
 };
 export type CollaborationDispatch = {
 	readonly activationId: string | null;
 	readonly requestId: string | null;
 	readonly rootId: string | null;
 	readonly read?: { readonly continuationId: string; readonly arguments: ArtifactSecurityHold["readArguments"] };
+	readonly stage?: { readonly continuationId: string };
 	readonly claim: (binding: CollaborationBinding) => void;
 };
 type Session = {
@@ -35,13 +40,15 @@ type Session = {
 	readonly secret: ReturnType<typeof createSecretKey>;
 	readonly nonces: Set<string>;
 };
+
 const reject: (code: string) => never = code => { throw new CollaborationStoreError(code, 403); };
 
 /** Gateway-owned secrets and nonce claims share the same lifetime as the actual Hub session lease. */
 export class CollaborationSessions {
 	private readonly sessions = new Map<string, Session>();
 	constructor(private readonly hub: Pick<Hub, "collaborationSession">, private readonly store: Store) {}
-	retire(conv?: string): void {
+	retire(conv?: string, inputs?: ReadonlySet<string>): void {
+		if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? "")) return;
 		if (conv === undefined) this.sessions.clear();
 		else this.sessions.delete(conv);
 	}
@@ -66,6 +73,7 @@ export class CollaborationSessions {
 			inputId, activationId: dispatch?.activationId ?? null, sessionPath: lease.sessionPath, durableSessionId: lease.durableId,
 			gatewayGeneration: lease.generation, definitionSha: runtime.definitionSha, ownerInputRevision: lease.ownerInputRevision,
 			...(dispatch?.read ? { readContinuationId: dispatch.read.continuationId } : {}),
+			...(dispatch?.stage ? { stageContinuationId: dispatch.stage.continuationId } : {}),
 		});
 		const identity = parseManagedCallIdentity({
 			role: lease.agentId === null ? "main" : "agent", agentId: lease.agentId, convId: conv,
@@ -102,6 +110,7 @@ export class CollaborationSessions {
 			const activation = binding.activationId === null ? null : this.store.getAgentActivation(binding.activationId);
 			const read = binding.readContinuationId === undefined ? null : this.store.nextArtifactReadInput(conv)?.hold;
 			const unclaimed = activation ? activation.state === "queued" && activation.binding === null && activation.inputId === inputId :
+				binding.stageContinuationId !== undefined ? this.store.nextStageInput(conv)?.stage.continuationId === binding.stageContinuationId :
 				read?.continuation.id === binding.readContinuationId && read?.continuation.state === "queued" &&
 					read.continuation.targetBinding === null && read.continuation.dispatchReceiptId === null;
 			if (reservationId && reserved && unclaimed) {

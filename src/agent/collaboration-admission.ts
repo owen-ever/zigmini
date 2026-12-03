@@ -41,9 +41,20 @@ export class CollaborationAdmission {
 	permission(outcome: CollaborationPermissionOutcome) {
 		const gate = this.gate();
 		if (gate.mode !== "authority") throw new CollaborationStoreError("authority_adapter_required", 503);
-		const request = this.store.getAgentRequest(outcome.collaborationRequestId);
-		const binding = request && this.store.agentBinding(request.targetConv);
+		// 292 N6: the answer continues the asking execution, identified by its own stored binding, never by whatever input
+		// (an owner turn or an independent request) the conversation bound since.
+		const binding = this.store.getAgentActivation(outcome.blockedActivationId)?.binding;
 		if (!binding) throw new CollaborationStoreError("permission_outcome_conflict");
+		// Q1 (operator decision): a deny or cancel of a parked request's card ends that request; it is never resumed.
+		if (outcome.outcome !== "allowed" && this.store.agentInputOvertaken(binding)) {
+			this.store.endParkedPermission(outcome, binding, gate);
+			return null;
+		}
 		return this.store.dispatchCollaborationPermission(outcome, binding, gate);
+	}
+
+	/** Todo 23 (Q2): the owner-answered stage's continuation, through the same dispatcher and gate. */
+	stage(transferId: string) {
+		return this.store.dispatchCollaborationStage(transferId, this.gate());
 	}
 }

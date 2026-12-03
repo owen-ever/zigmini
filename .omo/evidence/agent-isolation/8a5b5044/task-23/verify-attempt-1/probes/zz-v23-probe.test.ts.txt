@@ -1,0 +1,206 @@
+// Todo-23 verifier attempt 1 scratch probe (not a committed test). Placed in the scratch copy as test/unit/zz-v23-probe.test.ts.
+// Each case prints one V23_ROW line with what it observed; assertions are the verifier's expectations from the binding decisions.
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import type { CollaborationBinding } from "../../src/agent/collaboration-types.ts";
+import { build } from "./agent-collaboration-tool-permission.guards.ts";
+import { load } from "./agent-isolation-t23.guards.ts";
+import { world as storeWorld, consume as storeConsume, settle as storeSettle } from "../fixtures/agent-collaboration-store.ts";
+
+const m = await load(join(import.meta.dir, "../../src"));
+type World = Awaited<ReturnType<typeof build>>;
+const row = (name: string, value: unknown) => console.log(`V23_ROW ${name} ${JSON.stringify(value)}`);
+const codeOf = (run: () => unknown): string | null => { try { run(); return null; } catch (error) { return (error as { code?: string }).code ?? String(error); } };
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:fixture" } as const;
+const replies = (w: World, requestId: string) => w.store.agentActivations(requestId).filter(a => a.direction === "reply").length;
+const revokeAll = (w: World) => w.store.toolPermissions.revokeAll(w.agentId, { operationId: crypto.randomUUID(),
+	expectedPolicyRevision: m.tools.access(w.db, w.agentId).policyRevision }, OWNER);
+function ownerInput(w: World): number {
+	const seq = w.store.appendEvent("target", "message.user", { text: "OWNER WRITES" }).seq;
+	w.store.recordAgentBinding({ ...w.binding, activationId: null, inputId: `owner:target:${seq}`, ownerInputRevision: seq });
+	return seq;
+}
+function admitContinuation(w: World, ownerRevision: number) {
+	const [continuation] = w.continuations();
+	if (!continuation) throw new TypeError("probe_continuation_missing");
+	const request = w.store.getAgentRequest(w.parent.request.id)!;
+	return w.store.admitAgentInput({ activationId: continuation.id, activationRevision: continuation.revision, requestRevision: request.revision,
+		previousBinding: w.store.agentBinding("target"), wireMessage: "permission", nativeIdentity: true },
+	{ ...w.binding, inputId: continuation.inputId, activationId: continuation.id, ownerInputRevision: ownerRevision }, w.gate);
+}
+async function withWorld(body: (w: World) => Promise<void>) { const w = await build(m); try { await body(w); } finally { await w.close(); } }
+
+test("V23-U1 deny answered BEFORE the owner's message, then the owner writes: what happens to R", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	await w.answer(card.decisionId, "deny");
+	const queued = w.continuations().map(c => c.state);
+	const revision = ownerInput(w);
+	const afterOwner = w.store.getAgentRequest(w.parent.request.id)?.state;
+	const admitted = codeOf(() => admitContinuation(w, revision));
+	const source = w.store.mainTurn("target")?.source;
+	row("U1-deny-before-owner", { queued, afterOwner, admitted, outcome: source && "input_ref" in source ? (source.input_ref as { outcome?: string }).outcome : null,
+		final: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id) });
+	expect(afterOwner).toBe("waiting_owner");
+}));
+
+test("V23-U2 ACK loss of the resumed parked continuation: unknown, never re-queued, a replayed answer adds nothing", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	const revision = ownerInput(w);
+	const submission = await w.answer(card.decisionId, "allow");
+	admitContinuation(w, revision);
+	const marked = w.store.markUncertainAgentDeliveries();
+	await w.answer(card.decisionId, "allow", submission);
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { marked, continuations: w.continuations().map(c => c.state), request: w.store.getAgentRequest(w.parent.request.id)?.state,
+		next: w.store.nextAgentInput("target")?.activation.id ?? null, replies: replies(w, w.parent.request.id), intents: w.intents().length };
+	row("U2-ack-loss", r);
+	expect(r).toEqual({ marked: 1, continuations: ["unknown"], request: "unresolved_delivery", next: null, replies: 0, intents: 1 });
+}));
+
+test("V23-U3 rotation while parked, then allow: refused, R ends once, nothing queued", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	ownerInput(w);
+	w.store.setThread("target", "session:target-rotated");
+	await w.answer(card.decisionId, "allow");
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { continuations: w.continuations().length, request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id),
+		blocked: w.blocked().map(e => (e.data as { code: string }).code), next: w.store.nextAgentInput("target")?.activation.id ?? null };
+	row("U3-rotation-parked", r);
+	expect([r.continuations, r.request, r.replies, r.next]).toEqual([0, "interrupted", 1, null]);
+}));
+
+test("V23-U4 revoke-all + reopen (epoch change) while parked BEFORE the allow, then allow", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	ownerInput(w);
+	revokeAll(w);
+	w.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(w.agentId);
+	const cardAfterRevoke = w.store.getDecision(card.decisionId)?.status;
+	const requestAfterRevoke = w.store.getAgentRequest(w.parent.request.id)?.state;
+	let answered: string | null = null;
+	try { await w.answer(card.decisionId, "allow"); } catch (error) { answered = (error as Error).message.slice(0, 240); }
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { cardAfterRevoke, requestAfterRevoke, answered, continuations: w.continuations().length, request: w.store.getAgentRequest(w.parent.request.id)?.state,
+		replies: replies(w, w.parent.request.id), blocked: w.blocked().map(e => (e.data as { code: string }).code), next: w.store.nextAgentInput("target")?.activation.id ?? null };
+	row("U4-epoch-parked-before-allow", r);
+	expect(r.continuations).toBe(0);
+	expect(r.replies).toBeLessThanOrEqual(1);
+	expect(r.next).toBe(null);
+}));
+
+test("V23-U5 duplicate deny with a different submission while parked: one end, one reply", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	ownerInput(w);
+	await w.answer(card.decisionId, "deny");
+	let second: string | null = null;
+	try { await w.answer(card.decisionId, "deny"); } catch (error) { second = (error as Error).message.slice(0, 240); }
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { second, request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id), continuations: w.continuations().length };
+	row("U5-duplicate-deny", r);
+	expect([r.request, r.replies, r.continuations]).toEqual(["interrupted", 1, 0]);
+}));
+
+/** B executes main's request R, asks C, C's result reaches B's reply run, and that run stages the file for D (the t23 guard world). */
+function executionStage(w: ReturnType<typeof storeWorld>) {
+	const ownerB = w.store.appendEvent("B", "message.user", { text: "B OWNER" }).seq;
+	w.store.recordAgentBinding({ ...w.store.agentBinding("B")!, inputId: "owner:B:1", ownerInputRevision: ownerB });
+	const r = w.store.acceptAgentRequest({ toolCallId: "v23:r", targetAgentId: "B", kind: "task", text: "r", files: [] }, w.main, w.gate);
+	const b = storeConsume(w, r.requestId);
+	const q = w.store.acceptAgentRequest({ toolCallId: "v23:q", targetAgentId: "C", kind: "question", text: "q", files: [] }, b, w.gate);
+	storeSettle(w, b);
+	const c = storeConsume(w, q.requestId);
+	const running = w.store.getAgentRequest(q.requestId)!;
+	const [file] = w.store.prepareAgentResult({ requestId: q.requestId, expectedRevision: running.revision,
+		files: [{ sha256: "c".repeat(64), bytes: 10, mediaType: "application/pdf", name: "c.pdf", sealedName: "sealed-c" }] }, c);
+	storeSettle(w, c);
+	const prepared = w.store.getAgentRequest(q.requestId)!;
+	const result = w.store.commitAgentResult({ requestId: q.requestId, expectedRevision: prepared.revision, toolCallId: "result:c", text: "C DONE", outcome: "completed", artifacts: [file!.id] }, c, w.gate);
+	const reply = w.store.agentActivations(q.requestId).find(a => a.direction === "reply")!;
+	const rb = { ...w.store.agentBinding("B")!, activationId: reply.id, inputId: reply.inputId };
+	w.store.recordAgentBinding(rb);
+	const claimed = w.store.claimAgentActivation({ activationId: reply.id, expectedRevision: reply.revision, requestRevision: w.store.getAgentRequest(q.requestId)!.revision }, rb, w.gate);
+	w.store.recordAgentActivationEvidence({ activationId: claimed.id, expectedRevision: claimed.revision, state: "consumed", consumedEntry: `entry:${claimed.id}` }, rb);
+	const artifact = result.manifest[0]!, grant = w.store.agentArtifactGrant(artifact.id, "B", q.requestId)!;
+	const pending = w.store.beginAgentStage({ operationKey: "v23:exec-stage", source: { kind: "artifact", requestId: q.requestId, artifactId: artifact.id, grantId: grant.grantId,
+		grantRevision: grant.revision, sha256: artifact.sha256 }, target: { agentId: "D", convId: "D", lifecycleEpoch: 1 }, ownerPrincipalRef: "owner:fixture", authority: null }, rb, w.gate);
+	const answer = () => {
+		const answered = w.store.answerAgentStage({ transferId: pending.transferId, expectedRevision: 1, submissionId: crypto.randomUUID(), scopeDigest: pending.scopeDigest, choice: "allow", ownerPrincipalRef: "owner:fixture" }, w.gate);
+		const staging = w.store.claimAgentStage(pending.transferId, answered.revision, w.gate);
+		w.store.sealAgentStage({ transferId: pending.transferId, expectedRevision: staging.revision, sha256: artifact.sha256, bytes: 10, mediaType: "application/pdf", name: "copy.pdf", sealedName: `sealed-${pending.transferId}` }, w.gate);
+	};
+	return { requestId: r.requestId, rb, transferId: pending.transferId, answer };
+}
+
+for (const abusive of [false, true]) test(`V23-U6 another request X on the same agent ${abusive ? "WITH" : "without"} the stage's continuation id in its binding: can X send R's staged file?`, () => {
+	const w = storeWorld(m.storage);
+	try {
+		const s = executionStage(w);
+		s.answer();
+		storeSettle(w, s.rb);
+		// X is an independent request to B, queued before the stage's continuation (so it is the FIFO head).
+		const x = w.store.acceptAgentRequest({ toolCallId: "v23:x", targetAgentId: "B", kind: "task", text: "x", files: [] }, w.main, w.gate);
+		const continued = w.store.dispatchCollaborationStage(s.transferId, w.gate);
+		const stage = w.store.agentStage(s.transferId)!;
+		const xAct = w.store.agentActivations(x.requestId).find(a => a.direction === "request")!;
+		const xReq = w.store.getAgentRequest(x.requestId)!;
+		const prev = w.store.agentBinding("B")!;
+		const binding: CollaborationBinding = { ...prev, activationId: xAct.id, inputId: xAct.inputId, ...(abusive ? { stageContinuationId: stage.continuationId } : {}) };
+		const head = w.store.nextAgentInput("B")?.activation.id === xAct.id;
+		const admitted = codeOf(() => w.store.admitAgentInput({ activationId: xAct.id, activationRevision: xAct.revision, requestRevision: xReq.revision,
+			previousBinding: prev, wireMessage: "x", nativeIdentity: true }, binding, w.gate));
+		const stageAfterBind = w.store.agentStage(s.transferId)?.state;
+		let sent: string | null = "not_attempted";
+		if (admitted === null) {
+			const act = w.store.getAgentActivation(xAct.id)!;
+			w.store.recordAgentActivationEvidence({ activationId: act.id, expectedRevision: act.revision, state: "consumed", consumedEntry: `entry:${act.id}` }, binding);
+			sent = codeOf(() => w.store.acceptAgentRequest({ toolCallId: "v23:x-send", targetAgentId: "D", kind: "question", text: "slip", files: [stage.artifactId!] }, binding, w.gate));
+		}
+		const artifact = w.store.agentArtifact(stage.artifactId!);
+		const r = { abusive, head, continuation: continued?.activation?.direction ?? null, admitted, stageAfterBind, sent,
+			artifactRequest: artifact?.requestId === null ? null : artifact?.requestId === x.requestId ? "X's child" : artifact?.requestId === s.requestId ? "R" : "other", artifactState: artifact?.state };
+		row(`U6-stage-bind-abuse-${abusive ? "with" : "without"}`, r);
+		// Expected (plan QA-T23-A): another request's execution can never send R's staged file.
+		expect(r.sent).not.toBe(null);
+	} finally { w.close(); }
+});
+
+test("V23-U4b revoke-all + reopen while R waits on its card with NO owner input (not parked): does R end?", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	revokeAll(w);
+	w.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(w.agentId);
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { card: w.store.getDecision(card.decisionId)?.status, outcome: w.store.collaborationPermissionOutcome(card.decisionId)?.outcome ?? null,
+		request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id), continuations: w.continuations().length };
+	row("U4b-revoke-not-parked", r);
+}));
+
+test("V23-U4c revoke-all (access stays blocked) while parked, no allow: does R end and is the requester told?", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	ownerInput(w);
+	revokeAll(w);
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { card: w.store.getDecision(card.decisionId)?.status, outcome: w.store.collaborationPermissionOutcome(card.decisionId)?.outcome ?? null,
+		request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id), continuations: w.continuations().length };
+	row("U4c-revoke-parked-blocked", r);
+	expect([r.request, r.replies]).toEqual(["interrupted", 1]);
+}));
+
+test("V23-U7 the owner cancels the parked request's card ({cancelled:true}): R ends once", () => withWorld(async (w) => {
+	const card = w.card();
+	w.settle();
+	ownerInput(w);
+	const info = w.store.getDecision(card.decisionId)!;
+	const response = await w.service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${card.decisionId}/answer`, { method: "POST",
+		body: JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { cancelled: true } }) }));
+	w.hub.continueCollaborationPermission(card.decisionId);
+	const r = { status: response.status, card: w.store.getDecision(card.decisionId)?.status, outcome: w.store.collaborationPermissionOutcome(card.decisionId)?.outcome ?? null,
+		request: w.store.getAgentRequest(w.parent.request.id)?.state, replies: replies(w, w.parent.request.id), continuations: w.continuations().length };
+	row("U7-cancel-parked", r);
+	expect([r.request, r.replies, r.continuations]).toEqual(["interrupted", 1, 0]);
+}));

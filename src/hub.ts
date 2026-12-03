@@ -30,7 +30,7 @@ import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
-import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
+import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
@@ -676,7 +676,9 @@ export class Hub {
 	) {
 		if (!store.getConversation("main")) store.createConversation("main", "main");
 		this.maintenanceId = store.getSetting("maintenance.owner") || null;
-		store.onCollaborationEvents = () => this.publishCollaborationEvents();
+		// Todo 23 (F11): a transaction that queued a result-less final reply (revoke-all, Stop, a refusal) wakes its requester here, whichever
+		// route or service made it final.
+		store.onCollaborationEvents = () => store.finalRepliesQueued() ? this.wakeCollaborationReplies() : this.publishCollaborationEvents();
 	}
 
 	attachOmo(omo: OmoRpc): void {
@@ -719,6 +721,11 @@ export class Hub {
 	acceptCollaborationPermission(outcome: import("./agent/collaboration-types.ts").CollaborationPermissionOutcome) {
 		if (!this.collaboration) throw new CollaborationStoreError("authority_adapter_required", 503);
 		const activation = this.collaboration.permission(outcome);
+		if (!activation) {
+			// Q1: a deny or cancel of a parked request ended that request; its requester is told, and nothing resumes.
+			this.wakeCollaborationReplies();
+			return null;
+		}
 		void this.dispatchCollaboration(activation.targetConv);
 		return { activationId: activation.id, inputId: activation.inputId, state: activation.state };
 	}
@@ -753,7 +760,8 @@ export class Hub {
 		const input = this.store.mainTurn(convId)?.inputs.find(row => (row.data as MainInput).input_id === inputId);
 		if (!sessionId || !input || this.store.mainInputConsumed(input)) return;
 		const data: MainInput = JSON.parse(JSON.stringify(input.data));
-		if (data.origin !== "agent_collaboration" && data.origin !== "agent_tool_permission") return;
+		if (data.origin !== "agent_collaboration" && data.origin !== "agent_tool_permission" &&
+			(data.origin !== "collaboration_stage" || data.input_ref.activation_id === null)) return;
 		const ledger = await this.currentLedger(convId, sessionId, generation);
 		const entry = ledger && this.ledgerInputEntry(ledger, data);
 		if (!ledger || !entry || generation !== this.generation) return;
@@ -837,6 +845,7 @@ export class Hub {
 			}
 		}
 		for (const decisionId of this.store.collaborationPermissionDecisions(activationId)) this.continueCollaborationPermission(decisionId);
+		for (const transferId of this.store.collaborationStageTransfers(activationId)) this.continueCollaborationStage(transferId);
 		this.wakeCollaborationReplies();
 	}
 
@@ -850,6 +859,8 @@ export class Hub {
 	wakeCollaborationReplies(): void {
 		// The pages get a cancel or a result-less end at once, whatever the engine's state (a closed Store queues nothing).
 		this.publishCollaborationEvents();
+		// Todo 23 (F10): a request that became final closed its 294 cards; the inbox pages see them closed.
+		this.decisions?.refresh();
 		// A disconnected Hub dispatches nothing; its Store may already be closed under a late continuation.
 		if (this.omoStatus !== "ready") return;
 		for (const reply of this.store.takeFinalReplies()) this.noticeCollaboration(reply);
@@ -868,7 +879,8 @@ export class Hub {
 		if (!lifecycle || !available()) return Promise.resolve();
 		const first = this.store.nextAgentInput(convId);
 		const firstRead = this.store.nextArtifactReadInput(convId);
-		if (!first && !firstRead) return Promise.resolve();
+		const firstStage = this.store.nextStageInput(convId);
+		if (!first && !firstRead && !firstStage) return Promise.resolve();
 		// Operator decision q1: while the owner's Stop stands every peer and artifact-read input stays queued; the owner's next message lifts it.
 		if (this.ownerStopStands(convId)) {
 			this.noticeOwnerStopped(convId);
@@ -887,7 +899,7 @@ export class Hub {
 					readable = null;
 				}
 			}
-			if (!first && !readable) return;
+			if (!first && !readable && !firstStage) return;
 			const { sessionId } = await this.ensureSession(conv);
 			const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number; isCompacting?: boolean;
 				isBashRunning?: boolean }>("get_state", { sessionId });
@@ -898,6 +910,14 @@ export class Hub {
 				runtime.ownedInFlight !== 0) return;
 			const next = this.store.nextAgentInput(convId);
 			const read = readable && this.store.nextArtifactReadInput(convId);
+			const staged = this.store.nextStageInput(convId);
+			// Todo 23 (Q2): an owner turn's stage continuation keeps its FIFO place among the conversation's authored inputs.
+			if (staged && (!next || staged.seq < next.activation.inputSeq) && (!read || staged.seq < read.seq)) {
+				const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: "collaboration_stage", transferId: staged.stage.transferId,
+					trust: "delegated", payload: this.store.collaborationStagePayload(staged.stage.transferId) })}`;
+				await this.prompt(convId, body, { stage: staged.stage });
+				return;
+			}
 			if (read && (!next || read.seq < next.activation.inputSeq)) {
 				const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: "collaboration_artifact_read",
 					holdId: read.hold.id, readOperationId: read.hold.readOperationId, continuationId: read.hold.continuation.id,
@@ -908,17 +928,18 @@ export class Hub {
 			if (!next) return;
 			const event = this.store.getEvent(next.activation.inputSeq);
 			const intent: import("./agent/collaboration-types.ts").CollaborationIntent = JSON.parse(JSON.stringify(event?.data));
-			let payload: unknown;
+			let payload: unknown, stageContinuationId: string | undefined;
 			switch (intent.origin) {
 				case "agent_collaboration": payload = this.store.getEvent(intent.messageSeq)?.data; break;
 				case "agent_tool_permission": payload = intent.outcome; break;
-				case "collaboration_artifact_read": case "collaboration_stage": throw new CollaborationStoreError("input_source_mismatch");
+				case "collaboration_stage": payload = this.store.collaborationStagePayload(intent.transferId); stageContinuationId = intent.continuationId; break;
+				case "collaboration_artifact_read": throw new CollaborationStoreError("input_source_mismatch");
 				default: return collaborationNever(intent);
 			}
 			// A single JSON value keeps slash/control/envelope-looking peer bytes literal.
 			const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: intent.origin, requestId: next.request.id,
 				rootId: next.request.rootId, activationId: next.activation.id, trust: "delegated", payload })}`;
-			await this.prompt(convId, body, { collaboration: next });
+			await this.prompt(convId, body, { collaboration: next, ...(stageContinuationId ? { stageContinuationId } : {}) });
 		})().catch(error => {
 			// Every caller drops this promise (`void`), so nothing may escape it. A flight whose engine generation ended, or
 			// whose session was not ready, is stale rather than failed: its input was never claimed and stays queued for the
@@ -937,7 +958,8 @@ export class Hub {
 			this.collaborationFlights.delete(convId);
 			// A settle before the prompt ACK must not lose the wake for the next FIFO item.
 			if (available() && (this.store.nextAgentInput(convId)?.activation.id !== first?.activation.id ||
-				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id)) void this.dispatchCollaboration(convId);
+				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id ||
+				this.store.nextStageInput(convId)?.stage.transferId !== firstStage?.stage.transferId)) void this.dispatchCollaboration(convId);
 		}).catch(error => console.error(`collaboration dispatch wake failed (${convId}): ${errorMessage(error)}`));
 		this.collaborationFlights.set(convId, flight);
 		return flight;
@@ -982,6 +1004,34 @@ export class Hub {
 		} catch (error) {
 			if (!(error instanceof CollaborationStoreError)) throw error;
 			this.emit(blocked.targetConv, "agent.collaboration.blocked", { code: error.code, decisionId });
+			// Q1: a definite refusal (revoke, rotation, epoch or outcome change) ends that request only; the requester is told once.
+			if (COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
+				this.store.refuseHeldAgentRequest(outcome.collaborationRequestId, error.code);
+				this.wakeCollaborationReplies();
+			}
+		}
+	}
+
+	/**
+	 * Todo 23 (Q2): the owner's answer to a stage (and the settle of the turn that asked) continue its source exactly once through the
+	 * 292 dispatcher; the Store allocates the continuation by CAS when the outcome is final. A refusal is reported on the source.
+	 */
+	continueCollaborationStage(transferId: string): void {
+		const lifecycle = this.collaboration;
+		if (!lifecycle) return;
+		try {
+			const continued = lifecycle.stage(transferId);
+			if (!continued) return;
+			void this.dispatchCollaboration(continued.conv);
+		} catch (error) {
+			if (!(error instanceof CollaborationStoreError)) throw error;
+			const stage = this.store.agentStage(transferId);
+			if (!stage) return;
+			this.emit(stage.sourceBinding.convId, "agent.collaboration.blocked", { code: error.code, transferId });
+			if (stage.originRequestId && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
+				this.store.refuseHeldAgentRequest(stage.originRequestId, error.code);
+				this.wakeCollaborationReplies();
+			}
 		}
 	}
 
@@ -2028,15 +2078,16 @@ export class Hub {
 				const after = entry && this.ledgerAfter(ledger, entry);
 				// The cooperative cancel interrupt ends its run with an aborted final message; that run is over, so it settles too.
 				// A stopped reply to a root requester executes no request, so nothing else could ever settle it.
-				const cancelInterrupted = !!after && turnAborted(after) && (data.origin === "agent_collaboration" || data.origin === "agent_tool_permission") &&
-					(this.store.cancelRequestedExecutions().some(execution => execution.activationId === data.input_ref.activation_id) ||
-						this.store.agentReplyWithoutExecution(data.input_ref.activation_id));
+				const execution = data.origin === "agent_collaboration" || data.origin === "agent_tool_permission" || data.origin === "collaboration_stage" ? data.input_ref.activation_id : null;
+				const cancelInterrupted = !!after && turnAborted(after) && execution !== null &&
+					(this.store.cancelRequestedExecutions().some(row => row.activationId === execution) || this.store.agentReplyWithoutExecution(execution));
 				if (!entry || !after || !(turnFinished(after) || cancelInterrupted)) return;
 				const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
 				if (consumed) this.publishStored(consumed);
 				switch (data.origin) {
-					case "agent_collaboration": case "agent_tool_permission": {
-						const activation = this.store.getAgentActivation(data.input_ref.activation_id);
+					case "agent_collaboration": case "agent_tool_permission": case "collaboration_stage": {
+						// An owner turn's stage continuation has no execution of its own to settle.
+						const activation = data.input_ref.activation_id === null ? null : this.store.getAgentActivation(data.input_ref.activation_id);
 						if (activation?.binding && activation.state === "consumed" && !activation.quiesced) {
 							const evidence = { settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight ?? -1, reconciled: true };
 							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision, ...evidence }, activation.binding);
@@ -2859,10 +2910,12 @@ export class Hub {
 		readonly documents?: readonly AttachmentMetadata[];
 		/** Bug 357: the accepted body of the stored user message `messageSeq`, before references, documents or handoff. */
 		readonly originalText?: string;
-	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly artifactRead?: never } |
-		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never }) = {}): Promise<void> {
-		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, originalText } = options;
-		const authored = collaboration !== undefined || artifactRead !== undefined;
+	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly stageContinuationId?: string; readonly artifactRead?: never; readonly stage?: never } |
+		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never; readonly stage?: never } |
+		{ readonly stage: import("./agent/collaboration-types.ts").AgentArtifactStage; readonly collaboration?: never; readonly artifactRead?: never }) = {}): Promise<void> {
+		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, documents = [], collaboration, artifactRead, stage, originalText } = options;
+		const stageContinuationId = stage?.continuationId ?? ("stageContinuationId" in options ? options.stageContinuationId : undefined);
+		const authored = collaboration !== undefined || artifactRead !== undefined || stage !== undefined;
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
@@ -2932,6 +2985,7 @@ export class Hub {
 					rootId: collaboration.request.rootId } : { activationId: null, requestId: null, rootId: null };
 				await lifecycle.bind(convId, inputId, { ...context,
 					...(artifactRead ? { read: { continuationId: artifactRead.continuation.id, arguments: artifactRead.readArguments } } : {}),
+					...(stageContinuationId ? { stage: { continuationId: stageContinuationId } } : {}),
 					claim: binding => {
 						if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId ||
 							rt.running || rt.run !== run || rt.admitting !== 1 || rt.rotating || this.maintenanceId) {
@@ -2945,6 +2999,8 @@ export class Hub {
 						} else if (artifactRead && previousBinding) {
 							input = this.store.admitArtifactRead({ holdId: artifactRead.id, expectedRevision: artifactRead.revision,
 								previousBinding, wireMessage: wire }, binding, lifecycle.artifactRead(artifactRead));
+						} else if (stage && previousBinding) {
+							input = this.store.admitStageInput({ transferId: stage.transferId, previousBinding, wireMessage: wire }, binding, lifecycle.gate());
 						} else throw new CollaborationStoreError("artifact_resume_conflict");
 						this.publishStored(input);
 					} });
@@ -3002,8 +3058,7 @@ export class Hub {
 			if (retired) return;
 			if (collaboration) {
 				const activation = this.store.getAgentActivation(collaboration.activation.id);
-				if (error instanceof CollaborationStoreError && ["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
-					"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict"].includes(error.code)) {
+				if (error instanceof CollaborationStoreError && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) {
 					this.store.rejectQueuedAgentInput(collaboration.activation.id, error.code);
 					this.wakeCollaborationReplies();
 				}
@@ -3011,6 +3066,13 @@ export class Hub {
 					activationId: activation.id, expectedRevision: activation.revision, state: "unknown" }, activation.binding);
 				if (error instanceof CollaborationStoreError) this.emit(convId, "agent.collaboration.blocked", { code: error.code });
 				else this.emit(convId, "agent.collaboration.blocked", { code: "dispatch_unknown" });
+				return;
+			}
+			if (stage) {
+				// A stage continuation that crossed admission is never sent again (its binding replaced the staging one); a definite refusal
+				// before that ends it (F2), and any other failure leaves it queued for the next dispatch.
+				if (error instanceof CollaborationStoreError && COLLABORATION_DEFINITE_REFUSALS.has(error.code)) this.store.rejectStageInput(stage.transferId, error.code);
+				this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "dispatch_unknown", transferId: stage.transferId });
 				return;
 			}
 			if (artifactRead) {
@@ -3067,6 +3129,11 @@ export class Hub {
 		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
 		const agent = Boolean(this.store.getConversation(convId)?.agentId);
 		if (agent) this.store.appendEvent(convId, OWNER_STOP, { owner_input_revision: this.store.lastSeq(convId, "message.user") });
+		// F4 (operator Q1 decision): Stop ends the agent's requests parked or waiting on their own 294 card; their requesters are told once.
+		if (agent) {
+			this.store.endHeldOnOwnerStop(convId);
+			this.wakeCollaborationReplies();
+		}
 		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
 			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
 			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
@@ -3359,7 +3426,7 @@ export class Hub {
 						let native: { entry: LedgerEntry; durableId: string } | undefined;
 						switch (data.origin) {
 							case "user": case "work_update": break;
-							case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": {
+							case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage": {
 								const ledger = await this.currentLedger(conv, sessionId, this.generation);
 								const entry = ledger && this.ledgerInputEntry(ledger, data);
 								if (!ledger || !entry) return;
@@ -3468,14 +3535,19 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
-				const source = this.store.mainTurn(conv)?.source;
+				const settledTurn = this.store.mainTurn(conv);
+				const source = settledTurn?.source;
+				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
+				// even when it joined this turn) is not consumed yet and keeps its session for its own run.
+				const consumedInputs = () => new Set((this.store.mainTurn(conv)?.inputs ?? []).filter(input => this.store.mainInputConsumed(input))
+					.map(input => (input.data as MainInput).input_id).filter((id): id is string => typeof id === "string"));
 				if (source && source.origin !== "user" && source.origin !== "work_update") {
 					const generation = this.generation, run = rt.run;
 					const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number }>("get_state", { sessionId });
 					if (generation !== this.generation || rt.run !== run || rt.sessionId !== sessionId ||
 						state.isStreaming !== false || state.pendingMessageCount !== 0) return;
 				}
-				this.collaboration?.retire(conv);
+				this.collaboration?.retire(conv, consumedInputs());
 				rt.running = false;
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -3858,7 +3930,7 @@ export class Hub {
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
 		switch (turn.source.origin) {
-			case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read":
+			case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage":
 				// Reconcile exact evidence only. Recovery never creates a replacement peer input.
 				for (const input of turn.inputs) {
 					const data: MainInput = JSON.parse(JSON.stringify(input.data));
@@ -4094,7 +4166,7 @@ export class Hub {
 	private ledgerInputEntry(ledger: LedgerState, data: MainInput): LedgerEntry | null {
 		switch (data.origin) {
 			case "work_update": return null;
-			case "user": case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": break;
+			case "user": case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": case "collaboration_stage": break;
 			default: return collaborationNever(data);
 		}
 		if (typeof data.input_id !== "string" || data.session_path !== ledger.sessionPath) return null;

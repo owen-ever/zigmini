@@ -17,6 +17,8 @@ export interface CollaborationBinding {
 	readonly definitionSha: string;
 	readonly ownerInputRevision: number;
 	readonly readContinuationId?: string;
+	/** Todo 23: the owner-answered stage this input continues (writable, unlike a read continuation); it keeps that stage usable across its own bind. */
+	readonly stageContinuationId?: string;
 }
 export interface CollaborationTarget {
 	readonly agentId: string;
@@ -219,7 +221,7 @@ export interface CollaborationPermissionOutcome {
 }
 export type CollaborationIntent =
 	| { readonly origin: "agent_collaboration"; readonly requestId: string; readonly activationId: string; readonly direction: AgentActivation["direction"]; readonly messageSeq: number }
-	| { readonly origin: "collaboration_stage"; readonly transferId: string; readonly continuationId: string }
+	| { readonly origin: "collaboration_stage"; readonly transferId: string; readonly continuationId: string; readonly decisionRevision: number }
 	| { readonly origin: "agent_tool_permission"; readonly outcome: CollaborationPermissionOutcome }
 	| { readonly origin: "collaboration_artifact_read"; readonly holdId: string; readonly readOperationId: string; readonly continuationId: string; readonly reviewedScopeDigest: string };
 
@@ -242,6 +244,9 @@ export function collaborationDigest(value: unknown): string {
 export const AGENT_REQUEST_FINAL_STATES = ["completed", "failed", "cancelled", "interrupted", "version_conflict"] as const satisfies readonly AgentRequestState[];
 /** The final states as a SQL list literal for `state IN ...` / `state NOT IN ...`, including the partial unique index. */
 export const AGENT_REQUEST_FINAL_SQL = `(${AGENT_REQUEST_FINAL_STATES.map(state => `'${state}'`).join(",")})`;
+/** Definite authority refusals of a collaboration input before dispatch or of its result at the final publish: the request ends (never retried, never unknown). */
+export const COLLABORATION_DEFINITE_REFUSALS: ReadonlySet<string> = new Set(["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
+	"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict", "permission_outcome_conflict"]);
 export function agentRequestTerminal(state: AgentRequestState): boolean {
 	return (AGENT_REQUEST_FINAL_STATES as readonly AgentRequestState[]).includes(state);
 }

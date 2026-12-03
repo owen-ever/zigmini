@@ -1,0 +1,209 @@
+{
+ "todo": 23,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t23",
+ "head": "39973947f385863fd8a14071fa8eebcb396e0b1f",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "decisions": {
+  "Q1": "operator: park, then resume on allow (re-asked card)",
+  "Q2": "operator card 176b8b58: A, typed stage continuation"
+ },
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration.ts": "f98ebb3ae7384375d3298e5a41837ee97c530a734c58b2b1888d5492621d8dac",
+  "src/agent/collaboration-admission.ts": "40c3c6f52badc156216ddfcaaec23ebe90735eb308ed90d47ea63267c832ec30",
+  "src/agent/collaboration-session.ts": "ced5472a8e5f31e673a26b8db31543943b7d1286b55d507b2fd8495be6c44be4",
+  "src/agent/collaboration-types.ts": "e9f3fb0836106b05392736ef5d63f1d9d4d367789f189358a3a089eaf0a3a0d5",
+  "src/agent/collaboration.ts": "e205e3420a426e15a2e0923332ad498d9afb2b230a6ebbb3b28db9c1629ab4d4",
+  "src/hub.ts": "dc14929ae5a06aafcc33457931c1ddc7ba48eaa8e48ac31a53d5ace00a22cfa1",
+  "src/store.ts": "ec6b47e04adc75ff1d5e8402f09dc61fb5a7b696b536404094cdda2d1c6bcbba",
+  "test/contract/agent-collaboration-read-engine.contract.test.ts": "bf0b65827ab19c4ffa65a5c719ce8ec81b72e316e095ecb097c629380ce7dfe6",
+  "test/contract/agent-collaboration-tool-permission.contract.test.ts": "1e47192ed665386b10b041a6ce04395b5cac6fa3314a7bad9ccb012eebbe86cf",
+  "test/fixtures/agent-collaboration-gaps-model.ts": "1fbe884c9c13fca38a71546621f7cec1167e3ce337b24357b711b5881759c970",
+  "test/unit/agent-collaboration-tool-permission.guards.ts": "37d6bcf68897384be774420cb1d354be240247b62aa527b19a81d5150eac7040",
+  "test/unit/security-check.test.ts": "fa9b203998e8cb211fe7bf4b8878e682d29ec0749546a21109e52ad2b37ea93c",
+  "test/mutation/agent-isolation-t23.test.ts": "c424c165d40c1ae7b9b7ab4825876b851201749352df83a5f89bb723a6bc3dcf",
+  "test/unit/agent-isolation-t23.guards.ts": "1718af618d9458477a7c21d6f5da3152efb613c6458b634e23233b27b6fe88f9",
+  "test/unit/agent-isolation-t23.test.ts": "63f21f55d17e2ed03de9b4a52cf32c8ee5cf15a2bb4b11be5d8a4f963aa96407"
+ },
+ "failFirst": [
+  {
+   "case": "D1 independent request before the 294 allow",
+   "head": "0 continuations, permission_outcome_conflict, request stuck waiting_owner",
+   "final": "one continuation, admitted after the independent run",
+   "evidence": "fail-first.md, fail-first-units-head.txt"
+  },
+  {
+   "case": "D3 epoch change during the run / blocked at settle",
+   "head": "result published / agent_access_blocked thrown out of finalize",
+   "final": "no result, request interrupted, requester told once",
+   "evidence": "fail-first.md, fail-first-units-head.txt"
+  },
+  {
+   "case": "Q2 owner-allowed stage (real engine, T23-H stage)",
+   "head": "resumed false, 0 prompts, artifact unbound, next input invalidates the stage",
+   "final": "one resume, sealed file sent, reply settled",
+   "evidence": "fail-first.md (ff-q1q2-contract-2), H.md"
+  },
+  {
+   "case": "Q1 owner message then allow (real engine, T23-P)",
+   "head": "owner message interrupted R; allow request_blocked; no resume",
+   "final": "R parked, owner turn ran once, R resumed once after it and completed",
+   "evidence": "fail-first.md (ff-q1q2-contract-2), H.md"
+  },
+  {
+   "case": "t23 unit guards on HEAD sources",
+   "head": "23 of 26 failed (3 sentinels passed by design)",
+   "final": "42/0 (16 guards added later from mutation)",
+   "evidence": "fail-first-units-head.txt"
+  }
+ ],
+ "gates": [
+  {
+   "name": "tsc",
+   "command": "./node_modules/.bin/tsc --noEmit (node_modules = APFS clone of a same-lock install)",
+   "result": "exit 0, 0 lines",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-tsc.log"
+  },
+  {
+   "name": "call-path units (whole unit suite)",
+   "command": "bun scripts/test-split.ts unit",
+   "result": "6205 pass / 1 fail (T12 generate_image: pre-existing order-dependent; fails in the full run on pristine HEAD too, passes alone on both trees); timing files all pass",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-units-3.log",
+   "headComparison": [
+    "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-head-units.log",
+    "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-head-t04-t12.log",
+    "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-wt-t04-t12.log"
+   ]
+  },
+  {
+   "name": "t23 unit guards",
+   "command": "bun test test/unit/agent-isolation-t23.test.ts",
+   "result": "42/0 (final bytes)"
+  },
+  {
+   "name": "collaboration batch 1",
+   "command": "bun test <collab-1.txt>",
+   "result": "16/4, the 4 known Q-10 SIGKILL restart cases (2 more passes than todo 22: the new T23 cases)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-collab-1.log"
+  },
+  {
+   "name": "collaboration batch 2",
+   "command": "bun test <collab-2.txt>",
+   "result": "20/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-collab-2.log"
+  },
+  {
+   "name": "todo 17-19 and 22 contracts",
+   "command": "skill-workspace, skill-registry, goal-wake, goal-wake-hub, agent-stop-evidence, work-stop-evidence, agent-collaboration-api, agent-collaboration-results",
+   "result": "76/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-t17-19-22.log"
+  },
+  {
+   "name": "attachment-api",
+   "command": "bun test test/unit/attachment-api.test.ts",
+   "result": "35/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-att-api.log"
+  },
+  {
+   "name": "attachment-engine",
+   "command": "bun test test/contract/attachment-engine.contract.test.ts",
+   "result": "27/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-att-engine.log"
+  },
+  {
+   "name": "rev-7 policy-gate + registry",
+   "command": "AGENT_TOOL_ENGINE_SOURCE=own rev-7 (5.1.79-zgw.7)",
+   "result": "2/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-rev7.log"
+  },
+  {
+   "name": "ownership x3",
+   "command": "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts",
+   "result": "48/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-ownership-x3.log"
+  },
+  {
+   "name": "affected contracts",
+   "command": "agent-control-native, agent-research, agent-tool-aside-hold, gateway-host, agent-tool-engine",
+   "result": "agent-tool-engine.contract: 9 fail, the identical 9 names fail on the pristine HEAD tree in the same environment (environment/pre-existing, todo 6 fixture file); every other file passes",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-affected.log",
+   "headComparison": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-head-tool-engine.log"
+  },
+  {
+   "name": "known-failure group",
+   "command": "agent-api, gaps-restart, maintenance, session-resume, attachment-flow",
+   "result": "9/19, exactly the 19 known names (compared name by name with todo 22's log)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-known-19.log"
+  },
+  {
+   "name": "plan QA todo 23 (fresh copy)",
+   "command": "bun test test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts",
+   "result": "9/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-planqa-23.log"
+  },
+  {
+   "name": "todo-16 probes (fresh copy)",
+   "command": "agent-thread-verify5 contract + t16z-hub unit (from task-16/verify-attempt-5, placed in the copy only)",
+   "result": "16/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-t16-2.log"
+  },
+  {
+   "name": "candidate manifest re-derive",
+   "command": "scratch/rederive.ts on the fresh copy",
+   "result": "16 patches, 83 files original+patched verified, 0 unlisted, manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880 (engine untouched, same as todo 22)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/g-rederive.log"
+  },
+  {
+   "name": "mutation",
+   "command": "ZGW_MUTATION_COUNT=1000, fresh seeds, all 186 candidates",
+   "result": "186/186 twice (seeds 987016911, 1581762268), 0 survivors, 0 equivalent",
+   "log": "mutation.md, mutation-runs/"
+  }
+ ],
+ "newTests": {
+  "unitGuards": 42,
+  "contractCases": 2,
+  "mutationSentinels": 42,
+  "ratio": "95%"
+ },
+ "changedExistingTests": [
+  {
+   "file": "test/unit/agent-collaboration-tool-permission.guards.ts",
+   "change": "build exported; Q07-T12 now expects the parked continuation to resume after the owner turn",
+   "why": "operator Q1 decision 'park, then resume on allow' replaces the refusal T12 pinned"
+  },
+  {
+   "file": "test/unit/security-check.test.ts",
+   "change": "prompt inventory lists a third authored 'body' entry",
+   "why": "the stage continuation is a new authored prompt entry; the assertions that every authored body runs checkCollaborationText before the prompt are unchanged"
+  },
+  {
+   "file": "test/fixtures/agent-collaboration-gaps-model.ts",
+   "change": "scripted model understands the collaboration_stage envelope (phase 'stage', $stagedArtifactId)",
+   "why": "new contract case"
+  }
+ ],
+ "scan": {
+  "command": "GIT_INDEX_FILE=<temp: worktree index + the 15 changed/new files + task-23 evidence> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+  "exit": 0,
+  "didScan": true,
+  "total": 0,
+  "source": "baseline",
+  "revision": 6,
+  "evidenceFilesInIndex": 16,
+  "realIndexUnchanged": true,
+  "note": "run after every evidence file was written; repeated once after this doneclaim/progress update (logs scan-1, scan-2)",
+  "production": "only the scan's read-only revision check (status 200)"
+ },
+ "notDone": [
+  "Nothing committed; the orchestrator commits after independent verification.",
+  "Hub stage dispatch/prompt/settle wiring is covered by the real-engine contract cases, not by unit mutation.",
+  "A stage invalidated by an unrelated bind before the owner answers leaves its card pending and its request running (todo-22 behaviour, unchanged; follow-up)."
+ ],
+ "observations": [
+  "estimated, not confirmed: ~/.zigmini/cache/node-compile-cache gained 1397 entries during this attempt; bursts coincide with some of my real-engine contract runs and also with periods when I ran nothing (other tasks); src/runtime/compile-cache.ts shows engine processes inherit NODE_COMPILE_CACHE, so real-engine test fixtures probably write there (pre-existing isolation gap, not touched by this change). No other new entry under ~/.zigmini outside data/logs/heavy-slots/secrets (not opened).",
+  "environment: this worktree had no node_modules; early 'tsc clean' notes were void (perl exec failed silently). Final tsc ran with an APFS clone of a same-lock install (removed after the gates)."
+ ]
+}
