@@ -607,8 +607,6 @@ export class Hub {
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
-	/** The "allow and proceed" of each open git security card, by its action id; it comes again with a card the engine sends again. */
-	private readonly guardAllows = new Map<string, GuardAllow>();
 	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
 	private readonly rotationFailures = new Map<string, { message: string; at: number }>();
 	private readonly closeRecoveries = new Map<string, CloseRecovery>();
@@ -3359,9 +3357,9 @@ export class Hub {
 				detail: detailParts.filter(Boolean).join("\n\n"),
 				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
 			},
-			(resolution) => this.onDialogResolved(owner, requestId, resolution),
+			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
+			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
 		);
-		if (method === "select" && allow !== null && request.options.includes(allow.option)) this.guardAllows.set(request.actionId, allow);
 		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
 			permission: request.permission,
@@ -3380,11 +3378,9 @@ export class Hub {
 	 * card's submission (`answerId`). The engine's reply comes after the extension's dialog took the answer; that reply is
 	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
 	 */
-	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
+	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution, allow: GuardAllow | null = null): void {
 		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
-		const allow = this.guardAllows.get(resolution.actionId);
-		this.guardAllows.delete(resolution.actionId);
-		if (allow && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
+		if (allow !== null && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
 			try { this.options.gitGuardAllow?.(allow.values, resolution.actionId); }
 			catch (error) {
 				// The values are the user's findings: the log names the failure kind only.

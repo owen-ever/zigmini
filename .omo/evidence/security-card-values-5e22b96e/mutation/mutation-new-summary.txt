@@ -1,0 +1,2 @@
+NEW_REGIONS regions=13 candidates=104
+NEW_REGIONS_RESULT killed=104/104

@@ -20,8 +20,8 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "\t\tconst { title: rawTitle, allow } = takeGuardAllow(", lines: 1 },
-	{ file: "src/hub.ts", anchor: "\t\tif (method === \"select\" && allow !== null && request.options.includes(allow.option))", lines: 1 },
-	{ file: "src/hub.ts", anchor: "\t\tconst allow = this.guardAllows.get(resolution.actionId);", lines: 9 },
+	{ file: "src/hub.ts", anchor: "(resolution) => this.onDialogResolved(owner, requestId, resolution, method === \"select\" ? allow : null),", lines: 1 },
+	{ file: "src/hub.ts", anchor: "\t\tif (allow !== null && resolution.by === \"user\"", lines: 8 },
 	{ file: "src/store.ts", anchor: "\taddSecurityRepoValues(" },
 ];
 
@@ -93,12 +93,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.hub.handleScopedUiRequest(MAIN, card(m, "c"));
 		t.hub.handleScopedUiRequest(MAIN, card(m, "n", { options: OPTIONS.slice(0, 2) }));
 		t.hub.handleScopedUiRequest(MAIN, card(m, "x", { method: "confirm" }));
+		t.hub.handleScopedUiRequest(MAIN, card(m, "i", { method: "input" }));
+		t.hub.handleScopedUiRequest(MAIN, { ...card(m, "plain"), title: "Pick one\nPlain select" });
 		ok(answer(m, t, "p", "Proceed this time"));
 		ok(answer(m, t, "f", "Fix and try again"));
+		ok(answer(m, t, "i", "Allow and proceed"), "an input dialog takes free text, so its answer can spell the option");
+		ok(answer(m, t, "plain", "Allow and proceed"));
+		ok(t.hub.answerAction({ actionId: m.approvals.scopedActionId(MAIN.scope, "x"), confirmed: true }));
 		t.hub.cancelScopedDialogs(MAIN);
 		deepStrictEqual(t.kept, []);
 		const confirm = t.events.find((e) => e.type === "action.request" && e.data.sourceRequestId === "x")!.data;
 		strictEqual(confirm.detail, `Repository: r\n\n- \`${VALUE}\` (email)`, "an allow line is never shown, whatever the card");
+		const plain = t.events.find((e) => e.type === "action.request" && e.data.sourceRequestId === "plain")!.data;
+		deepStrictEqual([plain.title, plain.detail], ["Pick one", "Plain select"]);
 	}) },
 	{ name: "a card the engine sends again keeps its allow, and an answer after the card ended keeps nothing", run: (m) => rig(m, (t) => {
 		ok(t.hub.bindScopedUiOwner(MAIN));

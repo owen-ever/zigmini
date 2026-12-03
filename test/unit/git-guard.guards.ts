@@ -452,6 +452,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(listed.includes("- ... 2건 더"));
 		const binary = guard.guardCard(denialOf([revealedAt({ line: null, excerpt: undefined, values: ["a`b"] })]), "en").title;
 		ok(binary.includes("- credential-assignment a.txt:- ``a`b``"));
+		const edge = guard.guardCard(denialOf([revealedAt({ line: null, excerpt: undefined, values: ["`x", "y`"] })]), "en").title;
+		ok(edge.includes("a.txt:- `` `x ``, `` y` ``"), "a value that starts or ends with a backtick is padded inside its fence");
 		ok(!binary.includes("```diff") && !binary.includes("File content this commit adds."));
 	} },
 	{ name: "allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts", run: ({ guard }) => {
@@ -465,7 +467,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const line = (value: unknown) => `head\nzgw-git-guard-allow:${Buffer.from(JSON.stringify(value)).toString("base64url")}`;
 		for (const bad of [null, [], { option: "", values: allow.values }, { option: "x", values: [] }, { option: "x", values: [{ value: " ", rule: "email" }] },
 			{ option: "x", values: [{ value: "a\nb", rule: "email" }] }, { option: "x", values: [{ value: "v", rule: "Email Rule" }] },
-			{ option: "x", values: [{ value: "x".repeat(201), rule: "email" }] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
+			{ option: "x", values: [{ value: "x".repeat(201), rule: "email" }] }, { option: "x", values: [null] }, { option: "x", values: ["v"] }, { option: "x", values: Array.from({ length: 21 }, (_, i) => ({ value: `v${i}`, rule: "email" })) }]) {
 			deepStrictEqual(guard.takeGuardAllow(line(bad)), { title: "head", allow: null }, JSON.stringify(bad));
 		}
 		deepStrictEqual(guard.takeGuardAllow("head\nzgw-git-guard-allow:%%%"), { title: "head", allow: null });
@@ -485,7 +487,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ rule: "email", file: "b", line: null, values: ["w"], allowable: false },
 			{ rule: "email", file: "c", line: 1 },
 		]);
-		for (const bad of [{ first: 1, lines: [2], marks: [] }, { first: 1, lines: [], marks: [{ line: 1, start: -1, end: 1 }] }, { first: 1.5, lines: [], marks: [] }, "x"]) {
+		for (const bad of [{ first: 1, lines: [2], marks: [] }, { first: 1, lines: [], marks: [{ line: 1, start: -1, end: 1 }] }, { first: 1.5, lines: [], marks: [] }, "x", null]) {
 			const one = guard.classifyScan(1, [JSON.stringify({ type: "finding", rule: "r", file: "f", line: 1, values: [], excerpt: bad }), summary].join("\n"));
 			strictEqual(one.kind === "found" ? one.locations[0]?.excerpt : null, undefined, JSON.stringify(bad));
 		}

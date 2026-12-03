@@ -343,7 +343,6 @@ function inlineCode(text: string): string {
 
 /** A line cut to LINE_WINDOW characters around its first mark (… where cut), and the column the line's index 0 has in it. */
 function windowed(line: string, at: number): { readonly text: string; readonly shift: number } {
-	if (line.length <= LINE_WINDOW) return { text: line, shift: 0 };
 	const from = Math.max(0, Math.min(at - 30, line.length - LINE_WINDOW)), to = from + LINE_WINDOW;
 	const lead = from > 0 ? "…" : "";
 	return { text: `${lead}${line.slice(from, to)}${to < line.length ? "…" : ""}`, shift: lead.length - from };
