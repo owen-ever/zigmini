@@ -221,7 +221,6 @@
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
-| 397 | [Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함) | 미착수(2026-12-02 재발) | 미정 | 미배정 |
 | 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
@@ -255,7 +254,6 @@
 | 414 | [agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함](#414-agent-web-변이-시험의-모델-묶음이-시드-831032803에서-webagentsjs756-모델-목록-조회-조건-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 415 | [work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함](#415-work-bounds-변이-시험이-시드-898326720에서-srcworkts431-머지-예고-전송-삭제-변이를-잡지-못함) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
-| 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
 | 420 | [Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음](#420-claude-계정-2개가-모두-막힘으로-판정돼-작업이-멈춤-계정-넘어가기는-동작했고-두-번째-계정도-1850z부터-막혔지만-막힌-이유는-어디에도-남지-않음) | 미착수 | 미정 | 미배정 |
 | 421 | [계정 재시도 시각(21:40Z)이 지나도 작업이 스스로 다시 시작하지 않음: 엔진의 재시도 타이머는 목표가 active일 때만 걸리고, 게이트웨이에는 재시도 시각으로 작업을 깨우는 경로가 없음](#421-계정-재시도-시각2140z이-지나도-작업이-스스로-다시-시작하지-않음-엔진의-재시도-타이머는-목표가-active일-때만-걸리고-게이트웨이에는-재시도-시각으로-작업을-깨우는-경로가-없음) | 미착수 | 미정 | 미배정 |
 | 431 | [전체 뮤테이션 실행(작업 06a6d328)에서 이번 변경과 무관한 파일의 생존 변이 4개와 release-pack의 npm 경로 실패가 나옴](#431-전체-뮤테이션-실행작업-06a6d328에서-이번-변경과-무관한-파일의-생존-변이-4개와-release-pack의-npm-경로-실패가-나옴) | 미착수 | 미정 | 미배정 |
@@ -264,16 +262,14 @@
 | 446 | [뮤테이션 실행기(`scripts/mutation-run.ts`)가 아직 옛 공용 잠금 `/tmp/zgw-heavy.lock`을 잡음](#446-뮤테이션-실행기scriptsmutation-runts가-아직-옛-공용-잠금-tmpzgw-heavylock을-잡음) | 미착수 | 미정 | 미배정 |
 | 448 | [무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함](#448-무중단-업데이트-뒤-하위-작업-기록이-paused로-굳어-task_send가-paused-and-can-no-longer-be-continued로-거부함) | 조사 중단(운영자 결정) | 미정 | 미배정 |
 | 454 | [contract 공유 묶음에서 Q-06(협업 주인 질문 답 뒤 재개) 계약 시험이 간헐적으로 실패함: B의 재개 턴이 결과 없이 끝나 요청이 interrupted가 됨](#454-contract-공유-묶음에서-q-06협업-주인-질문-답-뒤-재개-계약-시험이-간헐적으로-실패함-b의-재개-턴이-결과-없이-끝나-요청이-interrupted가-됨) | 미착수 | 미정 | 미배정 |
-| 455 | [zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀](#455-zigmini-scan의-기본-범위all-검사가-큰-저장소에서-끝나지-않음-메모리가-수-gb까지-늘고-gc로-cpu를-계속-씀) | 수정 완료·배포 대기 | 다음 배포 | 작업 0a77dc7e |
 | 456 | [turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함](#456-turn-stats-계약-시험이-contract-공유-묶음에서-시험-게이트웨이-시작-중-apicommands-요청의-econnreset으로-실패함) | 미착수 | 미정 | 미배정 |
 | 458 | [GitHub CI(우분투)에서 unit·contract 시험이 실패함: 시험 정리 코드가 macOS 전용 `/usr/bin/trash`를 직접 부름](#458-github-ci우분투에서-unitcontract-시험이-실패함-시험-정리-코드가-macos-전용-usrbintrash를-직접-부름) | 미착수 | 미정 | 미배정 |
 | 462 | [1.4.0-beta 발행의 두 번째 뮤테이션 검사에서 드러난 기존 감시 약점 5개(1.3.0-beta에도 있음)](#462-140-beta-발행의-두-번째-뮤테이션-검사에서-드러난-기존-감시-약점-5개130-beta에도-있음) | 후속 사례만 수정 | 2.0.0-beta(후속 사례) | e79d0b7a |
 | 463 | [앱 채팅 입력칸에서 물리 키보드의 왼쪽·오른쪽 방향키가 커서를 옮기지 않고 포커스를 쪽지·전송 버튼으로 옮김](#463-앱-채팅-입력칸에서-물리-키보드의-왼쪽오른쪽-방향키가-커서를-옮기지-않고-포커스를-쪽지전송-버튼으로-옮김) | 미착수 | 미정 | 미배정 |
 | 479 | [계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)](#479-계약-시험이-공용-엔진-캐시를-복사하는-동안-다른-시험이-그-안에-임시-폴더를-만들고-지워-복사가-실패함engine_clone_failed) | 미착수 | 미정 | 미배정 |
-| 499 | [별도 프로세스 하위 작업의 git commit·push에 Git 보안검사 훅이 적용되지 않음](#499-별도-프로세스-하위-작업의-git-commitpush에-git-보안검사-훅이-적용되지-않음) | 미착수(우선순위 높음) | 미정 | 미배정 |
-| 503 | [웹 채팅에서 물결표 하나씩 쓴 범위 표기 사이의 글자가 취소선으로 바뀜](#503-웹-채팅에서-물결표-하나씩-쓴-범위-표기-사이의-글자가-취소선으로-바뀜) | 수정 완료·배포 대기 | 미정 | 작업 0c4d7658 |
 | 505 | [무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음](#505-무거운-명령-자리-규칙이-작업마다-자기-브랜치의-hostheavy-slotts-사본으로-돌아-옛-브랜치-작업이-새-규칙뮤테이션-단독-실행을-지키지-않음) | 미착수 | 미정 | 미배정 |
-| 508 | [머지 예고와 감시자 상태 요청이 작업의 열린 확인함 카드를 다시 확인 필요로 바꿈](#508-머지-예고와-감시자-상태-요청이-작업의-열린-확인함-카드를-다시-확인-필요로-바꿈) | 수정 완료·배포 대기 | 미정 | 작업 e7ad502a |
+| 509 | [work-question-handoff 변이 시험이 시드 175379508에서 src/decisions.ts의 guardCardsCleared 정지 확인 삭제 변이를 잡지 못함](#509-work-question-handoff-변이-시험이-시드-175379508에서-srcdecisionsts의-guardcardscleared-정지-확인-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 510 | [mutation-runner 변이 시험이 시드 430516434에서 scripts/mutation-run.ts의 POSIX ID 확인 삭제 변이를 잡지 못함](#510-mutation-runner-변이-시험이-시드-430516434에서-scriptsmutation-runts의-posix-id-확인-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -458,22 +454,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `383c012a`의 check-omo 실행 로그(임시, 요약은 `.omo/evidence/engine-5.1.79/mutation-final.md`).
 
-### 418. check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함
-
-- **발견:** 2026-11-21 KST, 작업 `383c012a`가 격리 홈에서 `./check-omo.sh 5.1.79`(`--accept` 없음)를 돌렸을 때.
-- **증상(확인됨):** 단위 테스트 5503개 중 8개가 실패했습니다. 8개 모두 `test/unit/engine-compaction-original-package.test.ts`이고 오류는 `compaction_original_lab_needs_contract_engine`입니다. 연동 테스트 29개는 모두 통과했습니다. 그래서 check-omo 결과가 `passed: false`(기능 실패)가 됩니다.
-- **원인(확인됨, 코드):** `test/fixtures/engine/compaction-original/lab.ts`의 `engineRoots()`는 시험 엔진 경로에 `zgw-contract-engine`이 들어 있지 않으면 오류를 던집니다(이 검사는 origin/dev `2ae64e81`에도 같습니다). check-omo는 시험 엔진으로 `$ZGW_HOME/omo/<버전>-zgw`를 넘깁니다(`ZGW_OMO_BIN`). 그래서 엔진 버전과 관계없이 이 8개는 check-omo 안에서 늘 실패합니다.
-- **영향 범위:** check-omo(수동 점검과 예약 점검)가 패치 엔진을 "기능 실패"로 판정합니다. `--accept`와 예약 적용이 막힙니다. 게이트웨이의 설치·업데이트는 영향이 없습니다.
-- **재확인(2026-12-02, 작업 `6280a932`, 확인됨, 재현):** origin/dev `f0971038`에서도 같습니다. 격리 홈에 check-omo와 같은 설치 함수(`installStock`, `buildPatched`)로 `omo/5.1.79`와 `omo/5.1.79-zgw.9`를 만들고, check-omo 단위 시험과 같은 환경(`ZGW_HOME`, `ZGW_OMO_BIN`)으로 `lab.ts`를 쓰는 단위 시험 8개 파일을 돌렸습니다. 결과는 0 pass, 9 fail, 10 errors이고, 모든 오류가 `compaction_original_lab_needs_contract_engine`입니다. 범위는 처음 기록보다 넓습니다. bun은 package 시험 8개만 실패로 셉니다. 나머지 7개 파일(`engine-compaction-original`, `-summary`, `-gaps`, `-fallback`, `-payload`, `-claude`, `engine-5179-failover`)은 불러오는 단계에서 오류가 나서("Unhandled error between tests") check-omo에서 한 번도 돌지 않았습니다.
-- **고친 방법(확인됨, 코드 흐름):** 기록된 두 방향 중 "`engineRoots()`가 설치 배치를 받음"을 골랐습니다. 이유는 다음과 같습니다.
-  - package 시험은 후보 엔진의 실제 바이트를 manifest 해시와 대조합니다(`verifyHashes(candidate, …)`). check-omo가 계약 시험 엔진을 넘기면, check-omo가 받아들일 후보 대신 다른 엔진을 검사하게 되어 증명이 약해집니다.
-  - 계약 시험 엔진과 check-omo는 같은 설치 함수로 같은 배치(`<omo 폴더>/<PIN>`, `<omo 폴더>/<빌드>`)를 만듭니다.
-  1. `engineRoots()`는 시험 엔진(`ZGW_OMO_BIN`, 없으면 만든 계약 시험 엔진)의 실제 경로를 따라갑니다. 폴더 이름이 고정 manifest의 빌드(`5.1.79-zgw.9`)이고 바로 옆에 stock(`5.1.79`)이 있어야 받습니다. 경로 이름 검사는 뺐습니다. 다른 버전이나 패치 없는 엔진은 `compaction_original_lab_candidate_not_pinned_build`로 거부합니다.
-  2. 원래 검사가 지키던 조건(설치된 엔진에 쓰지 않음)은 유지합니다. `loadLab()`은 계약 시험 엔진 캐시에만 시험 폴더를 바로 씁니다. 그 밖의 엔진이면 그 엔진의 APFS 복제본(`buildEngineClone`, manifest 해시 확인)에 씁니다. 같은 프로세스의 동시 사용은 복제본 하나를 함께 쓰고, 마지막 `cleanup()`이 복제본을 지웁니다. bun test는 프로세스 종료 이벤트(`exit`, `beforeExit`)를 부르지 않으므로(확인됨, 재현: bun 1.4.2) 종료 때 지우는 방법은 쓰지 않습니다.
-- **검증(확인됨):** 고친 뒤 같은 check-omo 배치 명령에서 lab.ts를 쓰는 8개 파일과 새 시험 파일(9개 파일, 95개 시험)이 모두 통과했습니다. 후보 엔진의 dist 폴더에는 새 파일이 생기지 않았고, 복제본 임시 폴더도 남지 않았습니다. 계약 시험 엔진으로 돌리는 기존 방식도 같은 95개가 모두 통과했습니다.
-- **담당 / 예정 버전 / 상태:** 작업 `6280a932` / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`; 재현과 고친 뒤 결과 `.omo/evidence/bug418-check-omo-lab-6280a932/`; 코드 `test/fixtures/engine/compaction-original/lab.ts`(`engineRoots`, `acquireLabEngine`, `loadLab`); 시험 `test/unit/engine-compaction-original-lab.test.ts`, `test/mutation/engine-compaction-original-lab.test.ts`.
-
 ### 420. Claude 계정 2개가 모두 막힘으로 판정돼 작업이 멈춤: 계정 넘어가기는 동작했고, 두 번째 계정도 18:50Z부터 막혔지만 막힌 이유는 어디에도 남지 않음
 
 - **발견:** 2026-11-22 KST, 작업 `52991345`가 운영자 보고를 조사했습니다. 운영자 말: "한도 막힐 일이 없어 어제 내가 클로드 계정 1개 더 추가해놔서 막혀도 바로 다른 계정으로 넘어가서 사용할 수 있었어". 운영자는 2026-11-20 KST에 Claude 구독 계정을 1개 더 추가했습니다.
@@ -603,67 +583,6 @@
   2. 또는 값을 바꾸는 곳에서 `input` 이벤트를 보내 기존 처리기가 높이를 다시 재게 합니다. 이때 자동 전송 취소·슬래시 메뉴 같은 부작용이 없는지 확인합니다.
   3. 어느 방향이든 "4줄 입력 → 보내지 않고 대화 전환 → 빈 입력칸 높이"를 고치기 전에 실패하는 시험으로 넣습니다.
 - **근거:** 위 파일:줄(origin/dev `a914ffaa`), 첨부 이미지 2개(위 증상 목록).
-
-### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
-
-- **발견:** 2026-11-20 18:4x KST, 설치본 1.1.1-beta의 main 세션(main 보고). 기록은 작업 `14dfb9d5`입니다.
-- **증상(확인됨):** main이 eval(js) 셀에서 `Bun.$`로 `grep`을 돌리며 검색어로 `core.hooksPath`를 넣었습니다. 셀에는 git 명령이 없었습니다. 셀은 실행되지 않고 `GIT_GUARD_BYPASS hooks_path_override`로 거부되었습니다. 같은 문자열을 배열 `join`으로 만들어 셀 본문에 그대로 보이지 않게 하자 통과했습니다. 아래 격리 재현에서 같은 결과가 나왔습니다.
-- **원인(확인됨, 코드 흐름과 단위 재현):**
-  1. 확장 `host/omo-bridge/git-guard.ts:120-123`은 eval 호출마다 셀 코드 전체를 `evalBypassReason`에 넘깁니다. 결과가 있으면 실행 전에 거부합니다.
-  2. `src/security/git-guard.ts:356`은 셀 코드 전체에서 `/core\.hookspath/i`를 찾기만 합니다. git 명령인지, `-c`·`--config-env` 옵션인지 보지 않습니다. 그래서 grep 검색어, 주석, 읽기 전용 `git config --get`도 거부합니다.
-  3. 설계(`.omo/plans/git-guard-precommit-scan.md` 2.6, 66-72줄)는 eval 글에 규칙 2(`-c core.hooksPath…`, `--config-env=core.hooksPath…`)를 적용한다고 적었습니다. 구현은 옵션 모양이 아니라 키 이름만 봅니다. 구현이 설계보다 넓습니다.
-  4. main이 추정한 `shellWords`는 이 거부의 원인이 아닙니다. `shellWords`·`gitCalls`는 bash 도구 검사(`bypassReason`, `src/security/git-guard.ts:337-350`)에만 씁니다. bash 도구에서 같은 grep은 통과합니다(재현 9).
-  5. 시험 `test/unit/git-guard.guards.ts:52-60`은 eval의 거부 사례와 `git commit` 통과 하나만 봅니다. git이 아닌 명령과 읽기 전용 언급의 통과 사례가 없어서 이 넓은 판정을 잡지 못했습니다.
-- **같은 종류의 오판(확인됨, 단위 재현):** 글자만 보는 다른 규칙도 git이 아닌 명령과 읽기 전용 동작을 거부합니다.
-  - eval: 코드에 `GIT_CONFIG_COUNT` 같은 이름이 있으면 grep 검색어라도 `git_config_environment`입니다(`src/security/git-guard.ts:354`).
-  - eval: 코드 어디든 `--no-verify` 글자와 `git` 단어가 함께 있으면 `no_verify`입니다(355줄). 예: `git log` 셀 안의 문서 문자열.
-  - eval: 가드 폴더 경로를 읽기만 해도 `guard_files_changed`입니다(357줄).
-  - bash: 명령 글에 `GIT_CONFIG_COUNT` 같은 이름이 있으면 grep도 `git_config_environment`입니다(338줄).
-  - bash: 가드 폴더 경로를 읽는 명령에 `2>/dev/null`이 있으면 `>`를 쓰기 동작으로 보고 `guard_files_changed`를 냅니다(334줄, 340줄).
-  - 이 다섯 가지 중 355줄을 빼면 설계 2.6의 규칙 4·5와 72줄 "가드 폴더 경로 언급"의 글대로입니다(설계 글과 대조해 확인함). 355줄은 규칙 1(commit·push의 `--no-verify`)보다 넓습니다. 설계 자체가 "git commit·push와 훅을 끄는 git 명령만 거부"라는 의도보다 넓습니다.
-- **글자를 쪼개면 진짜 우회도 통과함(확인됨, 재현 14):** eval 글 검사는 글자만 보므로, 키 이름을 `join`으로 만든 `git -c <키>=/dev/null commit`도 통과합니다. 그 뒤 세션 git 훅(`host/git-guard/hook.ts`)이 이 커밋을 여전히 검사하는지는 확인하지 않았습니다(모름). 오판은 정상 작업을 막지만, 보호 효과는 글자 쪼개기로 피할 수 있습니다.
-- **격리 재현(확인됨):** 작업 소유 임시 폴더에서 dev `8f025554`의 `src/security/git-guard.ts`를 불러 함수만 호출했습니다. 가짜 HOME을 썼고 운영 게이트웨이와 운영 DB는 쓰지 않았습니다. `<키>`는 `core.hooksPath`입니다.
-
-  | 번호 | 도구 | 입력 | 결과 | 맞는가 |
-  | --- | --- | --- | --- | --- |
-  | 1 | eval | ``Bun.$`grep -rn <키> src host` `` | `hooks_path_override` | 오판 |
-  | 2 | eval | 같은 grep, 키를 `join`으로 만듦 | 통과 | 맞음 |
-  | 3 | eval | 주석에만 키 이름 | `hooks_path_override` | 오판 |
-  | 4 | eval | ``Bun.$`git config --get <키>` `` | `hooks_path_override` | 오판 |
-  | 5 | eval | ``Bun.$`grep -rn GIT_CONFIG_COUNT src` `` | `git_config_environment` | 오판 |
-  | 6 | eval | ``Bun.$`git log -1` `` + 문자열 `--no-verify` | `no_verify` | 오판 |
-  | 7 | eval | 가드 상태 파일 `readFileSync` | `guard_files_changed` | 오판 |
-  | 8 | eval | ``Bun.$`git -c <키>=/dev/null commit -m x` `` | `hooks_path_override` | 맞음 |
-  | 9 | bash | `grep -rn <키> src host` | 통과 | 맞음 |
-  | 10 | bash | `git config --get <키>` | 통과 | 맞음 |
-  | 11 | bash | `grep -rn GIT_CONFIG_COUNT src` | `git_config_environment` | 오판 |
-  | 12 | bash | `cat <가드 상태 폴더>/x.json 2>/dev/null` | `guard_files_changed` | 오판 |
-  | 13 | bash | `git -c <키>=/dev/null commit -m x` | `hooks_path_override` | 맞음 |
-  | 14 | eval | 8번 명령, 키를 `join`으로 만듦 | 통과 | 놓침 |
-
-- **출하 범위(확인됨):** 설치본 `~/.zigmini/generations/1.1.1-beta-2bb3c6f7403e`의 `src/security/git-guard.ts`와 `host/omo-bridge/git-guard.ts`는 dev `8f025554`와 글자가 같습니다(파일 비교). 태그 `v1.1.0-beta.6`에도 같은 356줄과 호출(122줄)이 있습니다. 개선 389(git 가드)와 함께 출하되었습니다.
-- **영향 범위:** 가드는 게이트웨이의 main 세션과 작업 세션에만 걸립니다(`host/omo-bridge/git-guard.ts:58-61`, 확인됨). 그 세션이 eval 셀에서 git 설정·훅을 조사하거나, 문서·시험에 키 이름·환경 변수 이름·가드 폴더 경로를 다루면 셀 전체가 실행되지 않습니다(확인됨). 이 저장소의 git 가드 작업처럼 그 글자를 자주 쓰는 일에서 도구 호출이 계속 막히고, 세션이 글자 쪼개기로 돌아가게 됩니다(추정). 등록 에이전트와 사용자 화면에는 영향이 없습니다(가드가 걸리지 않음, 위 58-61줄).
-- **재발(2026-12-02, 작업 d114ee2c):** 운영자가 Git 보안검사 카드에 "이것도 버그로 기록해"라고 답했습니다. 지금은 고치지 않습니다(운영자 지시 "고치지 말고"). 새 번호를 쓰지 않고 같은 버그인 이 항목에 더합니다. 작업 153f87cc가 이 사례를 기록했습니다(코드 수정 없음).
-  - 증상(확인됨, main 지시문과 작업 d114ee2c 보고 `dbc4778e`): 09:40 KST쯤 작업 d114ee2c가 eval 셀 하나에서 문서 worktree를 만들고, 저장소의 훅 경로 설정(`<키>`)을 읽었습니다. 가드가 셀 전체를 `GIT_GUARD_BYPASS hooks_path_override`로 거부했습니다(그 작업 세션 기록 74줄). 읽기는 아무것도 바꾸지 않았습니다. 셀 전체가 거부되어 worktree가 만들어지지 않았고, 그 작업의 문서 기록이 몇 시간 멈췄습니다. 위 재현 4번(eval의 `git config --get <키>`)과 같은 경우입니다.
-  - 현재 코드 위치(확인됨, origin/dev `ba9b1c13`): `evalBypassReason`은 `src/security/git-guard.ts:450-457`이고, 키 이름 판정은 454줄입니다. 셀 코드에 키 이름이 있기만 하면 거부합니다. 읽기(`git config --get`)와 쓰기, `-c` 덮어쓰기를 나누지 않습니다. bash 도구 경로 `bypassReason`(433-447줄)은 git 호출을 나눠 읽고, `-c` 덮어쓰기(440줄)와 훅 설정 쓰기(444줄, `hooks_path_global_config`)만 거부합니다.
-  - 추가 영향(확인됨, 이 사례): 거부는 셀 단위입니다. 같은 셀의 관계없는 명령(이 사례의 worktree 만들기)도 실행되지 않습니다.
-  - 고칠 방향(후보, 정하지 않음): 아래 후보 1의 한 형태입니다. eval 경로는 읽기 전용임이 입증된 호출만 통과시킵니다. 쓰기, `-c` 덮어쓰기, 환경 변수 덮어쓰기, 분류할 수 없는 경우는 계속 거부합니다. 시험: d114ee2c 모양(worktree 만들기와 설정 읽기를 한 셀에)이 고치기 전에는 거부되고 고친 뒤에는 통과합니다. 설정 쓰기와 `-c` 덮어쓰기는 계속 거부됩니다.
-- **수정(2026-12-02, 작업 f86a6551, 브랜치 `fix/git-guard-eval-397`):** 아래 후보 1·3을 합친 형태로 고쳤습니다. 가드 정책(무엇을 우회로 보는가)은 바꾸지 않았습니다.
-  1. eval 검사는 셀을 주석, 문자열, 코드로 나눠 읽습니다(`cellPieces`, JavaScript와 Python). 문자열의 escape는 풀고, 보간(`${…}`, f-string의 `{…}`)은 "알 수 없는 값"으로 바꿉니다. 확장은 eval의 언어를 함께 넘깁니다(`host/omo-bridge/git-guard.ts`).
-  2. 셀의 모든 문자열을 bash 도구와 같은 규칙(`bypassReason`)으로 명령줄로 검사합니다. 그래서 `Bun.$`·`tool.bash`·`subprocess` 안의 `-c <키>=…`, 전역 설정 쓰기, commit·push의 `--no-verify`·`-n`, `env -i`, 가드 폴더 쓰기를 bash와 같게 거부합니다. 고치기 전에는 eval의 `git commit -n`을 놓쳤습니다.
-  3. `-c`·`--config-env`의 키를 실행 중에 만드는 git 호출(보간, `$K`, 문자열 이어 붙이기로 키가 비는 경우)은 키를 알 수 없으므로 거부합니다. 재현 14(글자 쪼개기)를 이제 막습니다.
-  4. 우회 단어(설정·메모리 환경 변수 이름, 훅 경로 키, `--no-verify`, 가드 폴더 경로)는 다음 위치에서만 통과합니다: 주석, 읽기만 하는 명령 문자열, 읽기 함수(`readFileSync`, `existsSync` 등)가 읽는 경로. `--no-verify`는 주석 밖에 commit·push가 없는 셀에서도 통과합니다. 코드, 보간, 그 밖의 문자열에 있으면 계속 거부합니다(분류할 수 없으면 거부).
-  5. "읽기만 하는 명령"(`readsOnly`)은 grep·rg·cat·head·tail·wc·ls·echo·test, git의 읽기 명령(grep·log·show·diff·status·blame·ls-files·rev-parse), 설정 읽기(`git config --get`·`--get-all`·`--list` 등)로만 된 명령줄입니다. 대입, 쓰기 리디렉션, 명령 치환, 파일을 쓰거나 프로그램을 부르는 옵션(`--output`, `--pre` 등)이 있으면 읽기로 보지 않습니다. 훅 경로 키의 로컬 쓰기(`git config <키> <값>`)도 eval에서는 거부합니다.
-  6. bash 도구 경로: 환경 변수 이름 규칙은 명령 전체가 읽기만 할 때 통과합니다(재현 11). `/dev/null`과 파일 설명자로 보내는 리디렉션(`2>/dev/null`, `2>&1`)은 쓰기로 보지 않습니다(재현 12). 다른 bash 규칙, 커밋·push 훅 검사, 승인 처리는 바꾸지 않았습니다.
-  - 결과(확인됨, 단위 시험 `test/unit/git-guard.guards.ts`의 bug-397 시험 3개와 `test/unit/git-guard.test.ts`의 확장 시험): 재현 1·3·4·5·6·7·9·10·11·12와 d114ee2c 모양(worktree 만들기와 설정 읽기를 한 셀에)은 통과합니다. 재현 8·13·14와 설정 쓰기, `-c` 덮어쓰기, 환경 변수 덮어쓰기, `--no-verify`·`-n`, 환경 초기화, 가드 폴더 쓰기는 거부됩니다. 고치기 전 실패 출력은 `.omo/evidence/bug397-git-guard-eval/fail-before.txt`입니다.
-  - 남는 한계(확인됨, 코드): 셀이 실행 중에 만든 이름(`process.env[k]`)이나 `Bun.spawn`의 `env` 객체로 환경을 비우는 경우는 글로 알 수 없어 이 검사가 잡지 못합니다. 고치기 전에도 잡지 못했습니다.
-- **담당 / 예정 버전 / 상태:** 작업 f86a6551 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 위 파일:줄(dev `8f025554` 기준, 재발 줄은 origin/dev `ba9b1c13` 기준), 설계 `.omo/plans/git-guard-precommit-scan.md` 66-72줄, 작업 `14dfb9d5`의 격리 재현 결과(커밋하지 않은 임시 스크립트, 결과는 위 표), main 보고(2026-11-20 18:4x KST).
-- **고칠 방향 후보(정하지 않음):**
-  1. eval 글 검사를 설계 규칙 2의 모양으로 좁힙니다. 셀 안의 `Bun.$` 템플릿 글을 꺼내 bash와 같은 `bypassReason`(`gitCalls`)으로 판정합니다. 그러면 git 명령 모양(`-c`·`--config-env` 뒤의 키, 전역 범위 `git config` 쓰기)일 때만 거부합니다.
-  2. eval 글 검사를 없애고, 세션 git 훅과 가드 폴더 쓰기 보호에만 맡깁니다. 이 방향은 셀이 `process.env`나 `Bun.spawn`의 env로 훅 설정을 지우는 우회를 무엇으로 막을지 따로 정해야 합니다.
-  3. 환경 변수 이름 규칙(eval·bash)을 대입·`unset`·`env` 값으로 쓸 때로 좁힙니다. 가드 폴더 규칙의 `>`는 그 경로로 보낼 때만 쓰기로 봅니다(`2>/dev/null` 제외).
-  4. 어느 방향이든 git이 아닌 명령과 읽기 전용 언급이 통과하는 시험을 `test/unit/git-guard.guards.ts`에 넣고, 고치기 전에 실패하는지 확인합니다. 글자 쪼개기 우회(재현 14)를 어디서 막을지도 함께 정합니다.
 
 ### 406. main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함
 
@@ -1039,38 +958,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 255bdded) / 미정 / 미착수.
 - **근거:** `.omo/evidence/scan-object-cache-255bdded/mutation-sweep/`(두 스윕의 결과 파일), `.omo/evidence/scan-object-cache-255bdded/mutation/`(표본 실행). 재현: `ZGW_MUTATION_COUNT=400 ZGW_MUTATION_SEED=69975467 bun run test:mutation security-scan-cli`.
 
-### 499. 별도 프로세스 하위 작업의 git commit·push에 Git 보안검사 훅이 적용되지 않음
-
-- **발견:** 2026-11-30 KST. 다른 맥의 조사에서 발견했습니다. 운영자가 확인함 카드 "훅 빈틈 수정"에서 "(나) 기록만"을 고르고 "우선순위 높은걸로 할당해둬."라고 덧붙였습니다. 작업 c88f603e가 이 항목을 기록했습니다(코드 수정 없음).
-- **우선순위: 높음(운영자 지정 2026-11-30).** Git 보안검사(개선 389)의 두 겹이 모두 빠져서, 발견이 있는 내용도 검사 없이 커밋됐습니다. 엔진은 category 하위 작업을 기본으로 별도 프로세스에서 돌립니다(버그 448).
-- **증상(확인됨, 다른 맥):** Astra 작업 세션이 git 쓰기를 별도 프로세스(`execution_mode: process`) 하위 작업에 맡겼고, 그 하위 작업이 평범한 `git commit`으로 커밋 6개를 만들었습니다. 뒤의 `zigmini scan`은 종료 1, 발견 28건을 냈습니다. 그 기간에 `~/.zigmini/git-guard/state`의 `pass`·`denials` 기록은 0건이었습니다.
-- **원인:**
-  - 확인됨(코드 흐름과 이 맥 재현, 2겹 세션 훅): 브리지는 가드 항목(`GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`로 훅 폴더 지정, `ZGW_GIT_GUARD_*`)을 엔진 프로세스 환경에만 넣습니다(`host/omo-bridge/bridge.ts` `engineEnv`). 엔진은 하위 작업 호스트를 `daemonEnvironment`(엔진 `modes/rpc/host-daemon-env.js`)의 허용 목록 환경으로 띄우고, 이 목록에는 `GIT_CONFIG_*`·`ZGW_*`가 없습니다. 재현(엔진 `5.1.79-zgw.8`, origin/dev `1af49961`, 계약 시험): 별도 프로세스 하위 작업의 git 훅 폴더는 `.git/hooks`였고, 하위 작업 프로세스 환경에 `ZGW_GIT_GUARD_STATE`가 없었습니다. 발견이 있는 커밋(eval의 `Bun.$`, `tool.bash` 모두)과 push가 모두 통과했고 `denials`·`pass` 기록은 0건이었습니다. 다른 맥의 추정("하위 작업 git이 줄어든 환경을 물려받는다")은 이 재현으로 확인됐습니다.
-  - 확인됨(이 맥 재현): 하위 작업 호스트에는 `ZIGMINI_HOME`·`ZGW_PORT`도 없습니다. 그래서 가드 항목만 넘기면 훅의 검사가 기준 파일을 찾지 못하거나(시험에서 `baseline_missing`으로 모두 거부) 기본 포트(8700)의 게이트웨이에 기준 개정을 묻습니다.
-  - 확인됨(임시 계측 실행, 1겹 명령 검사): 하위 작업 호스트의 세션은 게이트웨이 확장(`-e` 목록)을 아예 로드하지 않습니다. 원래 노트의 `if (!isMain && !isWork) return`보다 앞선 원인입니다. 별도 항목 507로 옮겼습니다.
-- **수정(작업 66020355, 2겹만, 운영자 결정 2026-12-02 "(가) 2겹만 지금 머지"):**
-  1. 엔진 패치 manifest revision 9(`5.1.79-zgw.9`, `omo-5.1.79-git-guard-env.patch`, `modes/rpc/host-daemon-env.js`만 변경): `gitGuardEnvironment`가 가드 항목 하나만 첫 번째 항목으로 다시 번호를 매겨 데몬 환경에 넣습니다. 부모의 다른 `GIT_CONFIG_*` 항목과 그 밖의 이름은 그대로 버립니다. 가드 항목이 불완전하면 아무것도 넣지 않습니다. 엔진의 `omo-task.js`, `agent-session.js`는 바꾸지 않았습니다.
-  2. 가드 환경에 게이트웨이 웹 포트(`ZGW_GIT_GUARD_PORT`)를 더했습니다. 훅의 검사 자식은 가드 state 폴더에서 찾은 홈(`ZIGMINI_HOME`)과 이 포트를 씁니다(`src/security/git-guard.ts` `guardHome`, `guardScanEnv`). 훅의 화면 언어도 그 홈에서 읽습니다(`host/git-guard/hook.ts`).
-- **결과(확인됨, `test/contract/git-guard-subagent.contract.test.ts`):** 수정 후 별도 프로세스 하위 작업의 발견이 있는 커밋(eval, `tool.bash`)과 push가 거부되고 각각 `denials` 기록 1건이 생깁니다. 깨끗한 커밋은 `pass` 기록 1건과 함께 통과합니다. 같은 프로세스(in-process) 하위 작업은 수정 전후 모두 거부됩니다(변화 없음).
-- **남는 한계:**
-  - 하위 작업에는 1겹이 없습니다(507). `--no-verify`, `-c core.hooksPath=…`, 환경 초기화로 훅을 건너뛰면 검사 없이 커밋됩니다.
-  - 하위 작업의 거부는 확인함 카드가 되지 않습니다. 훅의 거부 안내만 하위 작업 출력에 남고, 하위 작업 세션 파일이 붙은 `denials` 기록은 카드로 가져가는 세션이 없어 남습니다.
-  - 추정: `process_runner: child-process`(기본값 아님) 경로는 시험하지 않았습니다. 배포 전에 떠 있던 하위 작업 호스트는 엔진 교체 뒤 새 환경으로 다시 뜰 때부터 가드가 붙습니다.
-- **담당 / 예정 버전 / 상태:** 작업 66020355 / 다음 배포 / 수정 완료·배포 대기(2겹). 1겹은 507.
-- **근거:** `.omo/evidence/bug499-66020355/`(수정 전후 계약 시험 결과, 뮤테이션 결과, 계측 실행 요약), `host/omo-check/patches/README.md` revision 9 절.
-
-### 508. 머지 예고와 감시자 상태 요청이 작업의 열린 확인함 카드를 다시 확인 필요로 바꿈
-
-- **발견:** 2026-12-02 KST, 작업 0a77dc7e(버그 455 수정). 조사·수정: 작업 e7ad502a.
-- **증상(확인됨, 운영 기록):** 작업 0a77dc7e의 Git 보안검사 "커밋 거부" 카드 2장(373c3cc9, cde9f670)이 답 없이 열려 있었습니다. 다른 작업(ff21c93b)의 머지 예고 2건(명령 2 upcoming, 3 merged)이 오자 두 카드가 "다시 확인 필요"(`needs_review`, 사유 `context_changed`)로 바뀌었습니다. 카드에는 "현재 상황 확인" 단추만 남아 답을 고를 수 없었고, 작업의 완료 보고는 `required_decisions_pending`으로 거절됐습니다. 운영자가 "현재 상황 확인"을 눌러 작업이 git을 다시 실행한 뒤에야 카드가 닫혔습니다(`git_guard_cleared`).
-- **원인(확인됨, 코드 흐름과 재현):** `src/store.ts`의 `decisionContextReason`은 카드보다 늦은 `instruct` 명령(답 전달 명령 제외)이 하나라도 있으면 `context_changed`를 돌려줍니다. 머지 예고(`notice: "merge"`)와 감시자 상태 요청(`watcher: "status_request"`)도 `instruct`라서 여기에 셈니다. 작업 알림마다 도는 `DecisionService.refresh`(`src/decisions.ts`)가 카드를 `needs_review`로 바꾸고, `info()`는 "현재 상황 확인"만 허용합니다. 답 없이 마감된 필수 카드는 원래 완료를 막지 않고 작업과 함께 닫히지만(bae933a5, 버그 22), `needs_review`가 되면 완료를 막습니다.
-- **설계와 갈라진 곳(확인됨):** 확인함 설계(`.omo/plans/work-routing-confirmation-inbox.md` 128줄)는 "질문 이후 일반 instruct"만 재확인 조건으로 둡니다. 머지 예고(개선 388, a7ea9139)는 보고가 필요 없는 정보 명령이고, 같은 저장소의 버그 75 규칙(`src/store.ts`의 `current`), 작업 감시자, 버그 236 대기 지시 알림, 버그 475 상태 정리는 예고를 이미 빼고 있습니다. `decisionContextReason`은 머지 예고보다 먼저 생긴 코드(b8788de4, 0.7.0-beta)이고, 개선 388과 버그 475가 이 함수를 빠뜨렸습니다. 예고를 여기에 남기기로 한 논의는 찾지 못했습니다.
-- **영향 범위:** 같은 저장소·대상으로 머지하는 작업이 둘 이상이고 한 작업에 열린 카드(Git 보안검사 카드, 질문, 허가)가 있을 때. 답할 수 있던 카드가 "현재 상황 확인"만 남고, 답 없이 마감된 필수 카드는 작업 완료를 막습니다. 감시자는 열린 카드가 있으면 상태 요청을 보내지 않으므로(`src/work-watch.ts` `judgeRun`), 상태 요청 경로는 드문 경우입니다(추정). main 대화 카드는 채팅 이벤트로 따로 판정해 영향이 없습니다.
-- **고친 방법:** `src/store.ts`에 `workNotice(payload)`(감시자 상태 요청 또는 머지 예고)를 두고, 버그 75 `current` 규칙과 `decisionContextReason`이 같은 판정을 씁니다. 게이트웨이가 스스로 보낸 알림은 카드를 바꾸지 않고, main이나 운영자의 지시는 전처럼 카드를 재확인으로 보냅니다. 카드를 강제로 닫거나 완료 검사를 끄지 않았습니다.
-- **검증:** 새 감시 시험 `test/unit/merge-notice-decision.guards.ts`(6건, 실제 `Store`와 `DecisionService`, 임시 DB). 첫 5건을 origin/dev `04ecc615`의 `src`에 돌리면 4건 실패(예고 뒤 `needs_review`/`recheck`만, 완료 `required_decisions_pending`), 고친 코드에서는 5건 통과. 일반 지시가 카드를 재확인으로 보내고 완료를 막는 시험은 고치기 전·후 모두 통과. 뮤테이션: 시드 720006784, 후보 16개 모두 죽임(`test/mutation/merge-notice-decision.test.ts`).
-- **담당 / 예정 버전 / 상태:** 작업 e7ad502a / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/merge-notice-decision-e7ad502a/`(고치기 전·후 시험 출력, 뮤테이션 결과).
-
 ### 507. 별도 프로세스 하위 작업 세션에 Git 보안검사 1겹(게이트웨이 확장)이 없음
 
 - **발견:** 2026-12-02 KST, 작업 66020355(버그 499 수정 중).
@@ -1083,55 +970,23 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/bug499-66020355/README.md`의 "1겹 계측" 절.
 
-### 503. 웹 채팅에서 물결표(`~`) 하나씩 쓴 범위 표기 사이의 글자가 취소선으로 바뀜
+### 509. work-question-handoff 변이 시험이 시드 175379508에서 src/decisions.ts의 guardCardsCleared 정지 확인 삭제 변이를 잡지 못함
 
-- **발견:** 2026-12-01 KST. 운영자가 웹 채팅 화면의 표를 보고 요청했습니다. 원문: "\"~\" 문자열이 마크다운에서 생기는 이런 이슈 해결해줬으면 싶다. 이미지보면 취소선 처리되버린다...이거 작업 예정에 추가해". 작업 84eac7db가 이 항목을 기록했습니다(코드 수정 없음).
-- **버그로 분류한 이유:** 글쓴이는 `2~15`를 "2부터 15까지"로 썼습니다. 화면은 그 뜻과 다른 글자를 보여 줍니다. 숫자 일부가 줄로 지워져 "끝남·취소됨"처럼 읽힙니다. 상태 표에서 이렇게 보이면 내용을 잘못 읽게 됩니다.
-- **증상(확인됨, 표시 코드 실행):**
-  - 표 칸 `2~15, 17~19`는 `2<del>15, 17</del>19`로 나옵니다. 첫 물결표와 다음 물결표 사이의 글자(`15, 17`)가 취소선이 됩니다.
-  - 표 칸 `1, 16, 20~22, 최종 확인 F1~F4`는 `1, 16, 20<del>22, 최종 확인 F1</del>F4`로 나옵니다.
-  - 홈 경로도 같습니다. `~/a~/b`는 `<del>/a</del>/b`, `~/Developer/x 와 2~3`은 `<del>/Developer/x 와 2</del>3`으로 나옵니다.
-  - 물결표가 한 줄에 하나뿐이면 바뀌지 않습니다(`1~2`는 그대로). 두 개가 짝을 이룰 때만 생깁니다.
-  - 대조: `~~두 개~~`는 `<del>두 개</del>`입니다. 앞에 역슬래시를 붙인 `2\~15, 17~19`는 취소선 없이 `2~15, 17~19`로 나옵니다.
-  - 운영자가 본 화면은 웹입니다. Android 앱에는 취소선 처리가 없습니다(아래 "Android" 줄). 첨부 이미지는 운영 데이터 폴더에 있어 이 작업에서 열지 않았습니다. 이미지 내용은 main의 지시문 설명을 따랐습니다.
-- **원인(확인됨, 코드와 실행):**
-  - 웹 채팅은 vendor `marked` 18.0.14(`web/vendor/VERSIONS.txt:3`, `web/index.html:325`)를 `{ gfm: true, breaks: true }`로 부릅니다(`web/diagram.js:82-83` `diagramParts`, `:224`에서 DOMPurify를 거쳐 넣음; 호출은 `web/app.js:697-699` `renderMarkdown`).
-  - `marked`의 GFM 취소선 규칙은 물결표 하나와 두 개를 모두 받습니다. `web/vendor/marked.umd.js`(14줄, 압축된 한 줄)의 GFM `del` 정규식이 `^(~~?)…\1`이고, 여는 기호 `delLDelim`·닫는 기호 `delRDelim`도 `~~?`입니다. 그래서 `~텍스트~`도 `<del>`이 됩니다.
-  - `marked`에는 물결표 하나 취소선을 끄는 옵션이 없습니다. 이 판의 기본 옵션 이름은 `async, breaks, extensions, gfm, hooks, pedantic, renderer, silent, tokenizer, walkTokens`뿐입니다(`marked.getDefaults()` 실행 결과). `remark-gfm`의 `singleTilde` 같은 설정은 없습니다. 끄려면 `tokenizer`·`extensions`로 `del` 규칙을 바꾸거나 `gfm`을 꺼야 합니다.
-  - 게이트웨이 코드는 `del` 규칙을 바꾸지 않습니다. 저장소의 `web/` 아래(`vendor` 제외)에 `strikethrough`·`singleTilde`·`del` 설정이 없습니다.
-- **추정:** GitHub의 GFM도 물결표 하나 취소선을 허용합니다. `marked`는 그 동작을 따른 것으로 보입니다. 이 작업에서 GitHub 동작은 따로 확인하지 않았습니다.
-- **영향 범위:**
-  - 웹(확인됨, 코드): `renderMarkdown`을 쓰는 모든 곳이 같습니다.
-    - 채팅 답(`web/app.js:1392` 스트리밍, `:1410`, `:1418`), 사용자 메시지(`:1370`), 프리코멘트(`:1386`).
-    - 질문 카드의 질문 글(`:719-723` `questionHead`), 설명(`:714-716` `detailBlock`, 권한 요청의 명령은 제외), 선택지 설명(`:1051`, `:4239`, `:4282`). 모두 `cardMarkdown`(`:706-711`)으로 `renderMarkdown`을 부릅니다.
-    - 설정 "매뉴얼"(`:5546`).
-    - 작업 보고나 게시글은 main이 채팅에 쓰면 위 채팅 경로로 나옵니다(추정: 이 작업은 작업 보고 전용 화면을 따로 찾지 않았습니다).
-  - Android(확인됨, 코드): 취소선이 생기지 않습니다. 물결표는 글자 그대로 보입니다.
-    - 채팅·질문 카드·매뉴얼은 `AnswerMarkdown`(`android/app/src/main/kotlin/dev/zigmini/app/ui/Tables.kt:39`, `Diagrams.kt:59-60`, `QuestionMarkdown.kt:11,17`, `Manual.kt:45`)을 거쳐 `markdownLite`(`Theme.kt:86`)로 그립니다. 표 칸은 `inlineLite`(`Tables.kt:158`, `Theme.kt:147`)입니다.
-    - 줄 안 서식 정규식은 `**굵게**`와 `` `코드` ``만 찾습니다(`Theme.kt:80` `INLINE`, `:149-158`). 취소선 처리는 없습니다. 그래서 `~~두 개~~`도 물결표 그대로 보입니다.
-  - 웹과 Android가 같은 글을 다르게 보여 줍니다. 웹은 `~~두 개~~`를 취소선으로, Android는 물결표 그대로 보여 줍니다.
-  - 모든 설치(확인됨, 코드): `marked` 설정은 패키지의 `web/`에 있습니다. 다른 사용자의 설치도 같습니다.
-- **담당 / 예정 버전 / 상태:** 작업 0c4d7658 / 미정 / 수정 완료·배포 대기.
-- **적용한 수정:** 1번. `web/diagram.js`의 공용 렌더러가 Marked의 `del` tokenizer를 설정합니다. 연속 물결표 두 개로 시작할 때만 기존 취소선 규칙에 넘깁니다. 한 개는 일반 글자로 남깁니다. 원문과 기존 정화 처리는 바꾸지 않았습니다.
-- **회귀 근거:** `test/unit/diagram-web.guards.ts`의 두 표 칸에서 수정 전에는 위와 같은 `<del>`이 나왔고, 수정 후에는 원문이 나옵니다. 일반 글, 홈 경로, `~~두 개~~`, 이스케이프, 인라인 코드와 코드 펜스도 확인했습니다.
-- **당시 검토한 방향:**
-  1. 웹에서 물결표 하나 취소선을 끄고 `~~두 개~~` 취소선은 남깁니다(`marked`의 `del` 규칙을 `tokenizer`나 `extensions`로 바꿈).
-     - 장점: 범위 표기와 홈 경로가 글자 그대로 나옵니다. 의도한 `~~두 개~~` 취소선은 유지됩니다. 채팅·질문 카드·매뉴얼이 한 곳(`diagramParts`의 `marked` 설정)에서 함께 바뀝니다.
-     - 단점: `~텍스트~`로 취소선을 쓰던 글은 취소선이 사라집니다. GitHub 화면과 달라질 수 있습니다(추정). `marked`를 올릴 때 이 변경이 맞는지 다시 확인해야 합니다.
-     - 기본 동작 변경입니다. 모든 설치의 웹 화면에 적용됩니다.
-  2. 1번에 더해 Android에도 `~~두 개~~` 취소선을 넣어 웹과 맞춥니다.
-     - 장점: 같은 글이 웹과 Android에서 같은 모양입니다.
-     - 단점: Android 표시 코드(`markdownLite`, `inlineLite`)와 스트리밍 캐시(`MarkdownLiteCache`)를 함께 고치고 시험해야 합니다. 앱 업데이트가 필요합니다.
-     - 기본 동작 변경입니다. 모든 설치의 Android 앱에 적용됩니다.
-  3. 웹 표시 전에 글의 물결표 하나를 `\~`로 바꿉니다.
-     - 장점: `marked` 설정을 건드리지 않습니다.
-     - 단점: 코드 블록·코드 조각 안의 물결표까지 바뀌지 않게 하려면 마크다운 구조를 따로 읽어야 합니다. 1번보다 틀릴 곳이 많습니다. 원문 복사(`dataset.raw`)와 화면 글이 달라지지 않는지도 확인해야 합니다.
-     - 기본 동작 변경입니다. 모든 설치의 웹 화면에 적용됩니다.
-  4. 표시 코드는 그대로 두고 에이전트 규칙에 "범위는 `-`나 `\~`로 쓴다"를 넣습니다.
-     - 장점: 코드 변경이 없습니다.
-     - 단점: 원인을 고치지 않습니다. 사용자가 직접 쓴 메시지와 이미 저장된 기록은 계속 취소선으로 보입니다. 에이전트가 규칙을 놓치면 다시 생깁니다. 임시방편이므로 단독 해결책으로는 맞지 않습니다.
-  - 어느 방향이든 고치기 전에 `2~15, 17~19`가 취소선이 되는 시험을 먼저 실패시키고, 고친 뒤 통과를 확인합니다. `~~두 개~~` 취소선과 코드 조각 안의 물결표도 함께 확인합니다.
-- **근거:** 위 파일:줄(origin/dev `371b5959`). 표시 코드 실행: worktree에서 `bun -e`로 `web/vendor/marked.umd.js`와 `web/diagram.js`의 `diagramParts`를 불러 위 입력을 넣었습니다. 출력은 "증상" 줄과 같습니다. 저장소에 시험 파일을 더하지 않았습니다.
+- **발견:** 2026-12-03 KST, 작업 116f4ee8(2.1.0-beta 배포)의 전체 `bun run test:mutation`(release/2.1.0-beta `e26175fc`).
+- **증상(확인됨):** `test/mutation/work-question-handoff.test.ts`가 시드 `175379508`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/decisions.ts` `guardCardsCleared`의 `if (this.stopped) return [];` 문장 삭제입니다.
+- **원인(확인됨, 코드 읽기):** 이 문장을 지우면 멈춘 확인함 서비스도 Git 보안검사 카드를 닫고 `refresh`를 부릅니다. 버그 127 감시 시험(`test/unit/work-question-handoff.guards.ts`)은 `service.stop()` 뒤에 `guardCardsCleared`를 부르는 경우를 보지 않습니다. 감시 시험의 빈틈이고, 제품 동작은 바뀌지 않았습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
+- **근거:** `v2.0.0-beta`(`795f836a`) 사본에서 같은 시드로 같은 결과(15/16, 같은 변이)를 재현했습니다(확인됨). 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/mutation-summary.md`, `.omo/evidence/release/2.1.0-beta/mutation/`.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+
+### 510. mutation-runner 변이 시험이 시드 430516434에서 scripts/mutation-run.ts의 POSIX ID 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-03 KST, 작업 116f4ee8(2.1.0-beta 배포)의 전체 `bun run test:mutation`(release/2.1.0-beta `e26175fc`).
+- **증상(확인됨):** `test/mutation/mutation-runner.test.ts`의 "run script's file and run limits" 묶음이 시드 `430516434`로 2개 중 1개만 잡았습니다. 살아남은 변이는 `scripts/mutation-run.ts` `runFile`의 `if (uid === undefined || gid === undefined) throw new Error("mutation_posix_ids_unavailable");` 문장 삭제입니다.
+- **원인(확인됨, 코드 읽기):** 이 확인은 2.0.0-beta(버그 497)에서 임시 폴더를 만들기 전으로 옮겼습니다. 감시 시험(`test/unit/mutation-runner.guards.ts`)에는 `process.getuid`나 `process.getgid`가 없는 경우가 없습니다. 그래서 확인을 지워도 macOS에서는 어떤 감시 시험도 차이를 보지 못합니다. 동등 변이는 아닙니다. 확인이 없으면 ID가 없는 환경에서 임시 폴더를 만든 뒤 `chownSync`에서 실패해 폴더가 남습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다.
+- **근거:** `v2.0.0-beta` 사본에서 같은 실행기(`bun scripts/mutation-run.ts mutation-runner.test.ts`)와 같은 시드로 같은 결과(1/2, 같은 변이)를 재현했습니다(확인됨). 실행기 없이 `bun test`로 직접 돌린 첫 재현은 긴 `$TMPDIR` 때문에 변이 없는 대조 실행부터 실패해 쓰지 않았습니다. 대상 파일과 감시 시험은 `v2.0.0-beta`와 2.1.0-beta 사이에 바뀌지 않았습니다. 증거: `.omo/evidence/release/2.1.0-beta/`.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 
 ### 505. 무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음
 
@@ -1244,128 +1099,6 @@
   - 부모 세션 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-993d428a….jsonl`(2026-11-25T22:38:52~22:41:16Z), `~/.omo/agent/logs/session.log`(22:38:58.409Z `compaction_start`), `~/.zigmini/logs/updater.log:194-208`, `~/.zigmini/logs/gateway.log:67114-67121`(07:39:28~29 `open_session`).
   - 정상 기준: `.omo/evidence/zero-downtime-spike/RESULT.md:39-117`, `.omo/plans/gateway-zero-downtime-upgrade.md:76`.
 - **버그 459와의 관계:** 448 수정 작업 `05933237`이 재현 중에 찾은 다른 엔진 결함(두 번째 Resume이 부모 보류를 풀지 않고 `resumed: true`로 답함)은 이 사고의 원인이 아닙니다. 버그 459(1.4.0-beta에서 고침, CHANGELOG 1.4.0-beta 절)로 따로 적었습니다.
-
-### 455. zigmini scan의 기본 범위(all) 검사가 큰 저장소에서 끝나지 않음: 메모리가 수 GB까지 늘고 GC로 CPU를 계속 씀
-
-- **발견:** 2026-11-26 10:35~11:07 KST. main이 다른 저장소(ux-control-tower)의 dev 머지 전 검사에서 발견했습니다. 운영자가 자료를 드라이브에 올렸고, 작업 04b1753f가 이 항목을 기록했습니다(코드 수정 없음).
-- **증상(확인됨, main 관찰과 sample 자료):**
-  - 명령은 `zigmini scan ~/Documents/owen-ever/ux-control-tower`(기본 범위 `all`)입니다. 실행기는 설치본 `zigmini` 1.2.1-beta입니다. 저장소는 main `315f03f`, 폴더 11GB입니다. 추적되는 `.omo` 파일이 약 3,966개이고, 가장 큰 추적 파일은 약 72MB zip입니다(작업 세션 보고).
-  - main이 본 프로세스 상태는 다음과 같습니다.
-
-    | 시각(KST) | 실행 시간 | CPU | RSS |
-    | --- | --- | --- | --- |
-    | 10:47 | 11분 | 약 100% | 약 2.9GB |
-    | 11:06 | 31분 | 100% | 약 5.9GB |
-
-  - 11:06에 저장소 안에서 열린 파일은 1개였습니다(lsof).
-  - 11:06:50 KST macOS `sample`(2초): physical footprint 11.5G, 최대 19.3G입니다. 메인 스레드는 표본 1,627개 모두 JS를 실행 중이었습니다. Heap Helper Thread(가비지 수거) 6개가 각각 표본 683개(약 42%) 동안 일했습니다.
-  - 11:07:11에 SIGTERM으로 끝냈습니다(종료 코드 143, 끝나기 직전 RSS 약 4.3GB, 작업 세션 보고).
-  - 대조: 같은 저장소의 `--scope staged`(AGENTS.md 19개)는 종료 0으로 끝났습니다. oneway 저장소 3개는 전체 범위도 끝났습니다(종료 1, 발견 있음, 이 항목과 별개).
-- **원인(확인됨, 코드):** `all` 범위는 같은 내용을 여러 번, 큰 덩어리로 메모리에 올려 검사합니다. 설치본 1.2.1-beta와 origin/dev `daf6d241`의 `src/security/repo-scan.ts`·`src/security/terms.ts`·`src/security/dex-strings.ts`는 같은 파일입니다(파일 비교). `src/cli/scan.ts`의 차이는 개정 확인 추적(버그 381)뿐입니다.
-  1. 작업 복사본 검사: `scanTracked`는 추적 파일마다 파일 전체를 읽어 검사합니다(`src/security/repo-scan.ts:261`, `readFileSync`).
-  2. Git 객체 검사: `scanGitObjects`는 HEAD, dev, origin/dev, 모든 태그에서 닿는 모든 객체를 `git cat-file --batch` 한 번으로 읽습니다. 출력 전체를 버퍼 하나로 받습니다(`:373`, 출력 한도 1GiB `:177`). 그래서 파일의 예전 판도 모두 읽고, 작업 복사본에 있는 파일도 다시 검사합니다. `all` 범위는 1과 2를 모두 돌리므로 HEAD의 파일을 두 번 검사합니다(`src/cli/scan.ts:313-318`).
-  3. zip은 모든 항목을 한꺼번에 풀어 배열에 담은 뒤 검사합니다(`repo-scan.ts:195-218`, `:215`).
-  4. 이진 파일은 전체를 UTF-8로 한 번, UTF-16LE로 두 번 문자열로 바꾸고, 이어 붙인 한 문자열로 검사합니다(`:180-190`, `scanBytes` `:232-258`).
-  5. 글 파일은 줄마다 `findPrivate`를 부릅니다(`:253`). 이 함수는 줄의 낱말 후보마다 SHA-256 객체를 새로 만듭니다(`src/security/terms.ts:51`, `:87-89`).
-  6. 진행 출력(`--progress`)은 `staged`·`range` 범위에만 있습니다(`src/cli/scan.ts:312-314`). `all` 범위는 끝날 때까지 아무것도 내지 않습니다. 그래서 멈춤과 느림을 구별할 수 없습니다.
-- **측정(확인됨, 이 맥, 12:5x KST):** 커밋하지 않은 임시 스크립트로 `scanBytes`를 직접 불렀습니다(origin/dev `daf6d241`, 기준은 저장소의 해시 파일만 씀).
-
-  | 입력 | 크기 | 시간 | 처리 속도 | RSS 증가 |
-  | --- | --- | --- | --- | --- |
-  | 글(한 줄 약 90자) | 4MiB | 747ms | 5.4MiB/s | 45MiB |
-  | 글(한 줄 약 90자) | 32MiB | 4,625ms | 6.9MiB/s | 149MiB |
-  | 무작위 이진 | 4MiB | 220ms | 18MiB/s | 141MiB |
-  | 무작위 이진 | 32MiB | 1,735ms | 18MiB/s | 923MiB |
-
-  - 이진 자료는 크기의 약 29~35배 메모리를 씁니다. 32MiB 실행 전체의 최대 RSS는 1.40GB였습니다(`/usr/bin/time -l`).
-  - 글은 초당 약 6MiB를 처리합니다. 31분이면 약 11GiB를 처리하는 시간입니다.
-- **원인(추정):** 이번 실행은 끝없는 반복이 아니라 매우 느린 검사로 봅니다. 큰 zip·이진 파일과 그 예전 판, 그리고 이력 전체를 메모리에 올리는 처리 때문에 메모리가 늘고, 가비지 수거가 CPU를 씁니다. ux-control-tower의 추적 파일 크기와 이력 객체 크기는 재지 못했습니다. 그 저장소는 지금 이 맥의 같은 경로에 없습니다(12:5x KST 확인). 이력 객체가 1GiB를 넘으면 `cat-file` 단계는 끝없이 돌지 않고 출력 한도 오류(종료 2)로 끝나야 합니다. 이번 실행이 어느 단계에 있었는지는 모릅니다(진행 출력 없음).
-- **영향 범위:**
-  - 큰 파일이나 긴 이력이 있는 저장소의 `zigmini scan` 기본 범위입니다. 그런 저장소에서는 실행마다 일어납니다.
-  - 저장소 규칙(AGENTS.md)상 다른 저장소의 dev 머지 전 검사는 이 명령이 종료 0이어야 합니다. 그래서 그런 저장소는 머지 전 검사를 끝낼 수 없고, 작업이 멈춥니다.
-  - 실행 하나가 수 GB(이번에는 최대 19.3G)의 메모리를 씁니다. 같은 맥의 운영 게이트웨이와 다른 작업에도 부담이 됩니다.
-  - Git 보안검사(커밋·push)는 `staged`·`range` 범위만 쓰므로 해당하지 않습니다. 이 저장소의 `test:all` 개인정보 검사도 같은 함수를 씁니다(`test/unit/private-strings.test.ts:91`, `:102`). 지금 크기에서는 끝납니다.
-  - 검사가 끝나지 않을 뿐, 결과를 "깨끗함"으로 잘못 내지는 않습니다. 데이터 손실과 보안 누출은 없습니다.
-- **우선순위: 높음.** 이유:
-  - 큰 저장소의 필수 dev 머지 전 검사를 끝낼 수 없어 작업이 멈춥니다(기준의 "작업 멈춤").
-  - 한 번에 수 GB의 메모리를 써서 같은 맥의 운영 게이트웨이에 영향을 줄 수 있습니다.
-  - 우회 수단이 없습니다. `--scope staged`는 머지 전 검사의 범위(작업 브랜치와 dev 전체)를 대신하지 못합니다.
-- **담당 / 예정 버전 / 상태:** 작업 0a77dc7e / 다음 배포 / 수정 완료·배포 대기.
-- **재확인(확인됨, 2026-12-03 KST, 작업 0a77dc7e):** `daf6d241` 뒤 버그 468(`4c2e7f4b`, Git 객체를 256MiB 묶음으로 읽음)과 개선 472(`eff8f62b`, 깨끗한 객체 기록)가 들어왔습니다. 그래도 origin/dev `704d2c92`에서 재현됐습니다.
-  - 시험 저장소(합성): 커밋 6개, Git 객체 629MB. 커밋마다 48MiB 무작위 이진, 48MiB zip(24MiB 항목 2개), 16MiB 글을 바꿉니다. 발견을 글, zip 안, 이진 안 UTF-16, 예전 판에만, 창 경계에 걸쳐 심었습니다. 만드는 명령과 측정 명령은 `.omo/evidence/scan-memory-455/`에 있습니다.
-  - 고치기 전 `zigmini scan <저장소>`(기본 범위, 격리 홈, 상한 30분·RSS 6GiB): 70초에 RSS 6GiB를 넘어 멈췄습니다(최대 RSS 6,165MiB, 최대 footprint 5,215MiB). 끝나지 않았습니다.
-- **원인(확인됨, 측정과 코드 흐름):**
-  1. 이진·zip: 이진 파일 하나의 메모리가 크기에 비례했습니다. 무작위 이진 하나의 최대 footprint는 8MiB 245MiB, 32MiB 995MiB, 96MiB 1,913MiB였습니다. 파일 전체를 문자열 세 벌(UTF-8, UTF-16LE 두 정렬)로 풀고, 출력 가능한 문자가 아닌 곳마다 나눠 모든 조각의 배열을 만든 뒤, 한 문자열로 검사했기 때문입니다. 한 문자열 검사는 글자당 약 400바이트를 씁니다(32MiB 무작위 이진의 문자열 약 200만 자에 800MiB). zip은 모든 항목을 한꺼번에 풀었습니다.
-  2. Git 묶음: 한 번 읽은 출력은 모이는 동안 여러 벌 메모리에 있습니다. 같은 저장소의 Git 객체 단계 RSS는 256MiB 묶음 3.0GB, 32MiB 묶음 1.7GB, 객체 하나씩 1.7GB였습니다.
-  3. HEAD 이중 검사: `all`은 작업 복사본 파일과 같은 내용의 HEAD blob을 다시 읽고 검사했습니다.
-  4. 글 파일: CPU 분석에서 시간의 약 40%가 낱말 후보마다 만드는 SHA-256이었습니다.
-  5. `all`에는 진행 출력이 없어 멈춤과 느림을 구별할 수 없었습니다.
-- **고친 방법(아래 후보 1~6을 측정으로 정함):**
-  - 후보 3: 이진 파일은 1MiB씩 흐름 해독기(stream)로 풀고, 창 끝에 걸친 문자열은 다음 창으로 넘깁니다. 그래서 문자열 목록은 한 번에 푼 때와 같습니다. 4자 이상인 문자열만 만듭니다. 문자열은 약 26만 자 조각으로 검사하고, 결과는 한 문자열 검사의 결과(값마다 한 번, 전체 문자열의 위치)로 합칩니다. zip 항목은 차례로 하나씩 풀어 검사합니다(`src/security/repo-scan.ts`의 `binaryStrings`, `scanBinary`, `zipEntries`). 경계 겹침 대신 문자열을 끝까지 잇는 방식을 골랐습니다. 겹침은 같은 발견을 두 번 세어 건수가 바뀝니다.
-  - 후보 1: Git 객체 읽기 묶음을 256MiB에서 32MiB로 줄였습니다. 더 큰 객체는 하나씩 읽습니다. 측정에서 32MiB는 객체 하나씩 읽기와 메모리가 같았습니다. 흐름 읽기(비동기)는 검사 함수와 시험 호출 약 20곳을 비동기로 바꿔야 하고, 메모리는 더 줄지 않아 고르지 않았습니다.
-  - 후보 2: 같은 실행의 작업 복사본 단계가 파일마다 (blob ID, 경로)와 발견을 기억하고, Git 단계는 같은 ID·이름의 blob을 읽지 않고 그 발견을 씁니다(`ScanPass`). 발견 목록과 건수는 그대로입니다. `SCAN_CACHE`에 `reused`를 더했습니다.
-  - 후보 4: 최근 낱말 후보 10만 개의 해시를 기억합니다(`src/security/terms.ts`). 글 처리 속도가 초당 9.6MiB에서 16.6MiB가 됐습니다.
-  - 후보 5: `--progress`가 `all`·`tracked`·`git`에서도 `SCAN_PHASE <tracked|git> <수>`와 `SCAN_PROGRESS <끝낸 수>/<전체>`를 씁니다. 기본은 지금처럼 쓰지 않습니다.
-  - 후보 6: 큰 재현은 `test:all`에 넣지 않고 증거 명령으로 남겼습니다. 기본 시험은 작은 입력으로 창 경계, 조각 합치기, zip 항목 차례 풀기, blob 재사용과 진행 출력을 봅니다(`test/unit/scan-memory.test.ts`, `test/unit/private-strings.guards.ts`의 `MEMORY_GUARDS`).
-  - 알려진 차이(추정, 영향 없음): 이진 파일 문자열이 26만 자를 넘을 때, 조각 끝까지 닫히지 않은 따옴표나 키 블록 안의 발견은 허용 대조용 토큰이 전체 문자열 끝이 아니라 조각 끝에서 끝납니다. 규칙·값·위치·건수는 같습니다. 허용 값이 그 긴 토큰과 정확히 같아야만 달라지므로 실제 영향은 없다고 봅니다.
-- **검증(확인됨):**
-  - 시험: `test:all` 통과(커밋 `031882dc`, 단위 5,818개·계약 327개, 실패 0). 뮤테이션은 새 무작위 시드로 private-strings 20/20(시드 870900497), private-git-scope 13/13(973570722), scan-cache 18/18(1500705507), scan-memory 이진 13/13(506702813)·재사용 8/8(772829109)입니다. 바뀐 줄의 변이 전수 점검은 60개 중 동등 변이 4개만 남았습니다(`.omo/evidence/scan-memory-455/sweep-changed-lines.json`).
-  - 같은 시험 저장소, 같은 명령: 고친 뒤 27.9~29.5초에 끝났습니다(종료 1, 발견 46건). 두 번 잰 최대 footprint는 809MiB와 983MiB, 최대 RSS는 1,716MiB와 1,791MiB입니다(고치기 전 5,215MiB 이상, 중단).
-  - 이력이 두 배(커밋 12개, 1.2GB)인 저장소: 55.3초, 최대 footprint 906MiB. 메모리는 이력 크기를 따라 늘지 않고, 시간만 비례합니다.
-  - 발견 목록: 시험 저장소의 Git 객체 25개와 작업 복사본 파일 4개 모두에서, 고치기 전·후 `scanBytes`의 규칙·값(해시로 비교)·줄·위치·토큰이 모두 같았습니다(29/29). 고친 뒤 명령 출력의 규칙별 건수(private-term 4, private-list 8, user-home-path 6, email 24, phone-model 2, mac-address 2, 합계 46)는 객체별 합계와 같습니다.
-  - 이진 파일 하나(무작위 96MiB): 최대 footprint 1,913MiB → 837MiB, 처리 속도 초당 18MiB → 29MiB입니다.
-  - 오류·한도는 지금처럼 종료 2입니다(예: zip 항목 방식 오류, 1GiB를 넘는 객체 하나). 종료 코드 계약은 바꾸지 않았습니다.
-  - 남은 것: 한 파일의 메모리는 여전히 파일 크기에 따라 늘어납니다(96MiB 이진에 약 840MiB, 64MiB 글에 약 875MiB). 검사 뒤 GC 후 살아 있는 힙은 작습니다(96MiB 입력에 입력을 빼고 약 14MiB). 그래서 보유가 아니라 검사 중 생긴 쓰레기를 런타임이 늦게 거두는 것으로 봅니다(추정).
-- **고칠 방향 후보(2026-11-26 기록, 위에서 정함):**
-  1. Git 객체를 스트림으로 읽어 하나씩 검사하고 버립니다(`cat-file --batch`를 버퍼 하나가 아닌 스트림으로 읽음).
-  2. `all` 범위에서 HEAD의 blob과 내용이 같은 작업 복사본 파일은 한 번만 검사합니다.
-  3. zip 항목을 하나씩 풀어 검사하고 버립니다. 이진 파일은 정한 크기 단위(경계 겹침 포함)로 나눠 문자열을 만듭니다.
-  4. 실행 하나 동안 낱말 후보의 해시 결과를 기억해 같은 낱말을 다시 해시하지 않습니다.
-  5. `all` 범위에도 진행 출력(단계, 객체 수, 읽은 바이트)을 냅니다.
-  6. 고친 뒤 확인: 큰 zip과 긴 이력이 있는 시험 저장소를 만들고, 시간과 최대 메모리에 한도를 둡니다. 고치기 전 실패, 고친 뒤 통과를 보입니다.
-- **근거:** 드라이브 팀 폴더 `zigmini-resource`의 운영자 전달 폴더 `bug/20261126/`: `zigmini-scan-hang-README.md`(1,183바이트, main 관찰 기록), `zigmini-scan-hang-sample.txt`(166,439바이트, 11:06:50 KST macOS `sample`, README에는 `uxct-scan-sample.txt`로 적힘). 코드는 origin/dev `daf6d241` 기준 위 파일:줄입니다. 측정 스크립트와 출력은 `~/Documents/zigmini-output/tmp/scan-bench-04b1753f/`에 있습니다(임시, 커밋하지 않음).
-
-### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
-
-- **발견:** 2026-11-19 KST. 작업 2db2011d(개선 348·버그 347·버그 298)의 세션에서 작업 감시자가 20:12와 20:20에 "고장 (컨텍스트 압축 실패: incomplete)"을 main에 보고했습니다. 두 번 모두 세션은 그 뒤에도 계속 진행했고, 작업은 기술 검증을 끝냈습니다. 운영자 지시 "세션 컴팩션 실패한 원인 확인해."로 조사했습니다(작업 397e9860).
-- **증상(확인됨):**
-  - 세션 파일 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-c73df03b….jsonl`(68,611,635바이트, 2026-11-14부터 명령 28개)에는 실패한 압축의 기록이 없습니다. 이 파일의 `compaction` 항목은 성공한 6건뿐입니다(11-14, 11-15 두 번, 11-16, 11-17, 11-19 20:43:45).
-  - 실패 무렵 맥락은 약 818,000~850,000 토큰이었습니다(대화 모델 `claude-opus-5-5`, 20:13:11 818,491, 20:20:12 849,089 토큰). 다음 성공은 20:43:45의 미리 만든(speculative) 요약입니다. 요약 모델은 `anthropic-subscription/claude-sonnet-5-5`, 압축 전 890,222 토큰, 요약 7,039자입니다. 그 뒤 첫 응답은 181,788 토큰이었습니다(세션 파일 10107·10113·10131행).
-  - 게이트웨이 로그(`~/.zigmini/logs/gateway.log`)의 `compaction_failed` 줄 18개는 모두 main 대화의 것입니다. 작업 세션의 실패 줄은 없습니다.
-- **원인:**
-  - **확인됨(판정 위치와 입력):** 감시자는 엔진의 `compaction_end` 이벤트만 봅니다. 차단 압축(`blocking`이 false가 아니고 reason이 `speculative`·`idle`이 아님)이 실패하면 `lastError`를 `compaction_failed`로 두고, 메시지는 엔진이 준 `failure.kind`입니다(`src/work-watch.ts:442-451`, `src/omo/client.ts:36-53`). `lastError`가 있으면 판정은 바로 "고장"입니다(`src/work-watch.ts:260`). 다음 `agent_start`나 오류 없는 응답이 오면 지웁니다(`:410-414`, `:438`). 세션 기록이나 크기는 판정에 쓰지 않습니다.
-  - **확인됨(작업 실패의 이유가 사라짐):** 작업 경로는 DB 관찰 기록에 `failureKind`와 `requestId`만 남깁니다(`src/work-watch.ts:386-396`). 공급자·모델·오류 문구·입력 토큰을 남기는 `compaction_failed` 로그는 main 대화 경로에만 있습니다(`src/hub.ts:2077`, 호출 `:2940`). 엔진도 실패한 압축을 세션 파일에 쓰지 않습니다. 그래서 이번 두 실패의 실제 이유는 남아 있지 않습니다.
-  - **확인됨(엔진에서 `incomplete`가 나오는 곳):** 설치 엔진 `5.1.51-zgw.6`의 `@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/` 기준입니다. 패치 소스는 `host/omo-check/patches/omo-5.1.51-compaction-port.patch`(1304·1381·2090·2108행)와 `omo-5.1.51-compaction-recovery.patch`(863행)입니다.
-    1. 요약이 바뀐 보호 작업 의도를 돌려줌: "Compaction changed protected task intent"(`speculative.js:405`). 요청은 성공했지만 요약의 원래 요청 블록이 세션에 저장된 것과 다르면 버립니다.
-    2. 요약 응답이 정상 종료(`stopReason: stop`)가 아니거나 도구 호출이 섞임: "Compaction summary did not finish normally"(`speculative.js:129`).
-    3. 공급자 스트림이 중간에 잘림(`upstream_stream_truncated`, `speculative.js:103`·`:165`).
-    4. 미리 만들던 요약 작업을 가져왔는데 결과가 비어 있음: "Warm compaction returned no result"(`index.js:363`).
-    5. 엔진 기본 경로의 요약이 비어 있음: "Compaction returned no summary"(`index.js:386`).
-  - **확인됨(세션이 계속 진행한 이유):** 압축이 실패하면 엔진은 "Compaction failed; previous context retained"로 끝내고 이전 맥락을 그대로 씁니다(`index.js:331`, `:392`). 차례 시작 전 압축이 실패하면 그 차례만 멈춥니다(`ctx.abort("system")`, `index.js:497`·`:517`). 실패 때 맥락(약 850,000 토큰)이 모델 창 안에 있었으므로 다음 차례는 그대로 돌았습니다. 20:43:45의 미리 만든 요약이 성공해 맥락이 줄었습니다.
-  - **추정(가장 유력한 하위 원인):** 1번 보호 의도 검사입니다. 이 설치의 게이트웨이 로그에 남은 `incomplete` 8건은 모두 이 검사이고, 입력 토큰 0·요청 여부 미상으로 남았습니다(`gateway.log` 13155·13162·32385·32405·32408·33032·33058·33955행, main 대화). 이 작업의 보호 의도는 첫 명령("1ce8ac0d-… 구현 작업 진행시켜")이고, 그 뒤 명령이 28개 쌓였습니다. 요약 모델이 새 명령을 원래 요청에 섞으면 이 검사가 요약을 버립니다. 같은 일을 다루는 계획은 개선 357입니다.
-  - **추정(실패 시점):** 세션 파일에서 차례가 "실행 중"이 된 뒤 엔진 차례 시작까지의 간격은 20:12:55.922→20:12:56.099(0.2초), 20:19:26.565→20:20:06.240(40초)입니다(9840·9841, 9903·9910행). 20:12는 이미 실패한 미리 만든 요약을 바로 가져온 경우, 20:20은 차례 시작 전 압축이 약 40초 돌다 실패한 경우와 맞습니다. 이벤트 시각이 기록되지 않아 확인하지 못했습니다.
-  - **추정에서 뺀 후보:** 감시자의 오판(압축은 성공했는데 실패로 판정)은 아닙니다. 두 시각에 성공한 `compaction` 항목이 없습니다. 맥락 초과(`context_budget`)와 시간 초과(`timeout`)도 아닙니다. 엔진은 이 둘을 따로 분류합니다(`speculative.js:106-113`). wake 알림과의 경쟁은 4번 경로로만 가능하고, 근거는 없습니다.
-  - **모름:** 두 실패가 위 1~5 중 어느 것인지, 요약 모델과 걸린 시간.
-- **영향 범위:** 압축이 실패한 작업 세션. 작업은 계속 진행하는데도 main은 "고장"을 받고, 원인을 볼 수 없어 조사가 필요해집니다. 같은 이유로 실패가 반복되면 맥락이 모델 창에 가까워집니다. main 대화는 버그 223의 로그와 버그 224의 새 세션 복구가 있지만, 작업 세션에는 둘 다 없습니다.
-- **관련 항목:** 개선 357(압축 때 요청 원문 보존, 보호 의도 검사 대상), 버그 223·224(main 대화의 압축 실패 로그와 2회 연속 실패 복구, 출하됨), 버그 8·개선 14(작업 감시자 한계). 이 항목은 작업 세션 쪽의 기록과 판정만 다룹니다.
-- **담당 / 예정 버전 / 상태:** 작업 d554746c(방향 1), 작업 ff21c93b(방향 2~4 검토와 방향 3) / 방향 1은 1.1.0-beta.6에 출하 / 방향 2·4는 이미 해결됨 / 방향 3은 수정 완료·배포 대기(다음 운영 배포).
-- **최신 상태 검토(2026-12-02 KST, 작업 ff21c93b, dev `f0971038` 기준):**
-  - 방향 2(확인됨, 이미 해결): 관찰 기록 `compaction_state`에 정리한 `error`·`provider`·`model`이 들어갑니다(`src/work-watch.ts`의 `observe`, 시험 `test/unit/work-watch-compaction-log.guards.ts`). 방향 1과 같이 출하했습니다.
-  - 방향 4(확인됨, 이미 해결): 하위 원인은 버그 385로 확인되었고, 개선 357이 글자 비교를 원문 보존으로 바꿨습니다(1.1.0-beta.6 절). 운영 1.1.1-beta 설치(2026-11-20 16:35 KST) 뒤 `gateway.log`의 `incomplete` 실패는 0건입니다.
-  - 운영 기록(확인됨): 같은 기간 `compaction_failed`는 작업 세션 5건, main 0건입니다. 5건 모두 작업 8a5b5044, 경로 `pre_prompt`, 종류 `account_blocked`, 모델 `anthropic-subscription/claude-sonnet-5-5`이고 2026-11-30 19:16 KST 무렵부터 연속입니다(시각은 앞뒤 로그 줄로 잡은 범위, 추정).
-  - 방향 3(확인됨, 필요): 감시자는 압축 실패 한 번에도 멈춘 작업을 바로 "고장"으로 판정했습니다. 운영 엔진 5.1.79-zgw.8도 실패하면 이전 맥락을 유지하고(`compaction/index.js`의 "Compaction failed; previous context retained"), 같은 실패 뒤 다음 필수 압축은 보호 대체 요약을 씁니다(R-5' 규칙 2).
-- **방향 3 수정(작업 ff21c93b, 브랜치 `fix/work-compaction-verdict-383`):** 실패한 차단 압축을 "마지막 적용된 압축 뒤 연속 횟수"로 솅니다(`Live.compactionFailures`). 한 번은 판정을 바꾸지 않고 카드 설명에 경고(`Verdict.warning`)를 붙입니다. 2번 연속이고 마지막 실패 뒤 보고가 없으면 고장입니다. 기준 2는 main의 `FRESH_SESSION_COMPACTION_FAILURES`(버그 224 운영자 결정)와 같습니다. 차례 시작 전 필수 압축이 실패해 엔진이 명령을 거절하면(차례 중단) 한 번이라도 고장입니다. 거절된 명령에는 상태 요청이 가지 않아 그 명령을 다시 보내는 곳이 없기 때문입니다(이전과 같은 알림 유지). 새 실행이나 정상 응답은 횟수를 지우지 않고, 적용된 압축(차단형이든 idle·미리 만든 요약이든)만 지웁니다. 횟수는 관찰 기록으로 재시작 뒤에도 다시 솅니다. 고치기 전 실패 4건과 고친 뒤 통과는 `.omo/evidence/work-compaction-verdict-383/`에 있습니다.
-- **고칠 방향 후보:**
-  1. 작업 세션의 차단 압축 실패도 main과 같은 `compaction_failed` 로그 한 줄로 남깁니다(작업 ID, 공급자·모델, 정리한 오류 문구, 입력 토큰). 원인 확인을 먼저 합니다.
-  2. 관찰 기록(`compaction_state`)에 정리한 오류 문구와 모델을 함께 둡니다.
-  3. 엔진이 이전 맥락을 지키고 계속 진행하는 실패는 "고장" 대신 경고로 보입니다. 연속 실패나 차례 중단이 반복될 때만 "고장"으로 올립니다.
-  4. 하위 원인이 1번으로 확인되면 개선 357로 넘깁니다.
-- **근거:** 위 파일:줄(dev `25fdabb0` 기준), 설치 엔진 파일:줄, 세션 파일 9840~9927행·10107~10131행, `~/.zigmini/logs/gateway.log`의 `compaction_failed` 줄.
-- **실제 원인 분석(2026-11-19, 작업 485f6715):**
-  - **확인됨(실패 분기):** 두 실패는 위 1번, 보호 의도 글자 비교 검사(`speculative.js:403-405`)입니다. 실패 이유는 엔진 밖에 남아 있었습니다. 엔진 압축 로그(`~/.omo/agent/logs/compaction.log`)와 Claude SDK 요청 기록(`~/.claude/projects/<저장소 경로 이름>/`)입니다. 20:06~20:43 KST에 차단 압축 실패는 2번이 아니라 11번이었고, 요약 응답 11건은 모두 정상 종료했지만 의도 블록 글자가 저장본(868자)과 달랐습니다. 20:43:45 응답 1건만 같아서 적용되었습니다.
-  - **확인됨(재현):** 같은 응답 12건을 모델 호출 없이 엔진 코드에 넣으면 패치 엔진은 11건 `incomplete`·1건 수용, 원본 5.1.51은 12건 모두 수용입니다.
-  - 이 검사와 원인은 버그 385에 따로 적었습니다. 이 항목은 작업 세션 실패의 기록과 판정만 다룹니다. 위 "추정(가장 유력한 하위 원인)"은 확인되었고, "추정(실패 시점)"은 맞습니다. 20:12는 이미 실패한 미리 만든 요약(세대 48)을 넘겨받은 경우이고, 20:20은 차단 압축 새 요청(세대 50)이 약 39초 돌다 실패한 경우입니다.
-  - 증거: `.omo/evidence/compaction-cause-485f6715/`.
 
 ### 386. 파일 선택기("@" 목록)도 Chrome의 같은 누름 keyup에서 조합 플래그를 내려, 조합을 끝내는 Enter가 항목을 고를 수 있음(추정)
 
@@ -2370,7 +2103,6 @@
 | 294 | [등록 에이전트 도구 권한: 확인함 허가, 편집·회수, Aside 선택 탭](#294-등록-에이전트-도구-권한-확인함-허가-편집회수-aside-선택-탭) | 수정 중(기능 브랜치, dev 미머지) | 미정(버전 미배정) | 작업 83f99d33 |
 | 326 | 협업 대상 권한을 취소한 뒤 403이 된 에이전트 읽기를 웹 요청 카드에 보여 주기. 증상: 에이전트 쪽 읽기의 403(`artifact_forbidden`)이 웹으로 가는 이벤트가 없어 카드에 거절이 보이지 않음(확인됨, 열린 편집기 갱신과 거절 문구는 동작). 이유: 새 이벤트·카드 표시가 필요한 새 기능이라 형님 결정(2026-11-12)으로 협업 292 범위에서 뺌. 영향: owner는 웹 카드 대신 에이전트 회신으로만 거절을 알게 됨. 근거: 계획 T11-A4, `final/coverage-ledger-v3.md` | 미착수 | 미정 | 미배정 |
 | 348 | [에이전트 전용 모델을 글 입력 대신 목록에서 고르게 하고, 상단 모델 선택창에 전용 모델을 "(지정모델)"로 표시](#348-에이전트-전용-모델을-글-입력-대신-목록에서-고르게-하고-상단-모델-선택창에-전용-모델을-지정모델로-표시) | 수정 완료·배포 대기(작업 브랜치, 최종 검증 별도) | 미정(예약 없음) | 작업 2db2011d, 기능 묶음 A |
-| 357 | [대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사](#357-대화-요약에서-요청-원문을-코드로-보존하고-전달-누락-검사) | 수정 완료·배포 대기 | 다음 beta | 작업 d554746c, 047dcc7a |
 | 371 | [작업 상태창에 heavy 슬롯 사용 현황 표시 (어느 작업이 어느 슬롯을 쓰는지, 대기 중인 명령)](#371-작업-상태창에-heavy-슬롯-사용-현황-표시-어느-작업이-어느-슬롯을-쓰는지-대기-중인-명령) | 미착수 | 미정 | 미배정 |
 | 372 | [작업 상태 카드 hover 내용을 생략 없이 전부 표시](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시) | 미착수 | 미정 | 미배정 |
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
@@ -2380,19 +2112,8 @@
 | 447 | [게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기](#447-게이트웨이-업데이트-뒤-끝나지-않은-작업을-게이트웨이가-스스로-점검해-main에-넘기기) | 미착수 | 미정 | 미배정 |
 | 472 | [git 이력이 늘기만 해서 머지 전 보안검사 시간과 저장소 크기가 계속 커짐](#472-git-이력이-늘기만-해서-머지-전-보안검사-시간과-저장소-크기가-계속-커짐) | 후보 1 수정 완료·배포 대기, 후보 2 하지 않음, 후보 3 미착수 | 후보 1 다음 beta, 후보 3 미정 | 후보 1 작업 255bdded, 후보 3 미배정 |
 | 477 | [정해 둔 시각에 정해 둔 지시를 실행하는 일반 예약 기능 (크론잡처럼 도는 기능)](#477-정해-둔-시각에-정해-둔-지시를-실행하는-일반-예약-기능-크론잡처럼-도는-기능) | 미착수 | 미정 | 미배정 |
-| 500 | [README 내용 정리(너무 김)](#500-readme-내용-정리너무-김) | 수정 완료·배포 대기 | 2.1.0-beta | 작업 951d5d97 |
 | 501 | [뷰터뷰(view-interview): 설계 인터뷰 중 아키텍처·흐름도를 실시간으로 그리며 진행](#501-뷰터뷰view-interview-설계-인터뷰-중-아키텍처흐름도를-실시간으로-그리며-진행) | 미착수 | 미정 | 미배정 |
 | 504 | [기존 작업 카드의 표시 제목 수정](#504-기존-작업-카드의-표시-제목-수정) | 미착수 | 미정 | 미배정 |
-| 506 | [질문 카드의 기타 입력·입력형 답변 칸에서 줄바꿈](#506-질문-카드의-기타-입력입력형-답변-칸에서-줄바꿈) | 수정 완료·배포 대기 | 다음 beta | 작업 c7ceb4bd |
-
-### 506. 질문 카드의 기타 입력·입력형 답변 칸에서 줄바꿈
-
-- **요청(2026-12-02 KST, 운영자 원문):** "질문카드에서 기타입력이나, 입력형 답변 창 줄바꿈 가능하도록 수정해, 텍스트의 내용이 길어지는 경우 사용성이 너무 저하됨."
-- **증상:** 웹 질문 카드의 질문별 "기타" 칸은 한 줄 칸(`input`)입니다. Enter를 눌러도 줄이 바뀌지 않고, 여러 줄 글을 붙여 넣으면 줄바꿈이 사라집니다(확인됨, `web/app.js` `renderLegacyBody`·`renderAnswerFields`의 `createElement("input")`/`make("input", …)`). 앱의 질문별 입력 칸은 `singleLine = true`입니다(확인됨, `Screens.kt` `QuestionFields`). 의견 칸과 입력형 답변 칸은 이미 여러 줄이지만 높이 상한이 없습니다.
-- **바꿀 동작:** 질문 카드의 모든 자유 입력 칸(기타, 입력형·editor형 답변, 의견)에서 Enter(앱은 키보드 줄바꿈 키)가 줄을 바꿉니다. 보내기는 보내기 버튼으로만 합니다. 칸은 글에 맞춰 늘어나고 약 8줄을 넘으면 칸 안에서 스크롤됩니다. 답의 가운데 줄바꿈은 세션까지 그대로 갑니다.
-- **영향 범위:** 웹 채팅 질문 카드와 확인함, Android 채팅 질문 카드와 확인함. 답 형식(`answers`의 `selected`/`text`)과 게이트웨이 API는 바뀌지 않습니다.
-- **상태:** 수정 완료·배포 대기. 웹은 질문별 칸을 `textarea`로 바꾸고, 모든 답 칸에 `field-sizing: content`와 8줄 최대 높이를 줍니다. 답 요약(`approval-meta`, `inbox-note`)은 줄바꿈을 그대로 보여 줍니다. 앱은 `singleLine`을 빼고 모든 답 칸에 `maxLines = 8`을 줍니다.
-- **근거:** 작업 c7ceb4bd, `.omo/evidence/question-multiline-c7ceb4bd/`.
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -2568,51 +2289,6 @@
   4. 웹과 Android의 `FORMAL_SETTINGS_SHOWN`을 `true`로 바꾸고 `web/index.html`의 `hidden`을 빼서 설정 묶음을 다시 보이게 합니다. 숨김 확인 시험의 기대값도 되돌립니다. 설정 설명 문구가 실제 동작과 맞는지 다시 확인합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작합니다.
 - **근거:** 버그 374, 작업 1df10895.
-
-### 357. 대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사
-
-- **출하:** 본 구현(코드 보존 원문, 대체 압축)은 1.1.0-beta.6(엔진 `5.1.51-zgw.8`)에 출하했습니다. 내용은 CHANGELOG의 1.1.0-beta.6 절에 있습니다. 지금 엔진 5.1.79의 manifest 개정 1~9에도 `omo-5.1.79-compaction-original.patch`와 `omo-5.1.79-compaction-original-payload.patch`가 모두 들어 있습니다. 운영 엔진은 `5.1.79-zgw.8`입니다(2026-12-02 확인).
-- **후속: GPT 실제 시험 (닫힘, 2026-12-02 KST, 작업 `047dcc7a`)**
-  - **상태:** 시험 통과. 하네스 변경(아래)은 dev에 있고 배포 대기입니다. 다음 발행 때 이 항목을 CHANGELOG로 옮깁니다.
-  - **경과:** 2026-11-20 첫 GPT 실행은 HTTP 429 두 번으로 요약 단계에 가지 못했습니다(`live-gpt/result.json`). 운영자는 Claude만 확인하고 머지하라고 정했습니다(확인함 "GPT 실제 시험", 선택 "미확인으로 둠", dev 머지 `a75b1f38`).
-  - **허가:** 운영자 확인함 답(2026-12-02, 결정 `bf50a722`, 선택 "(가) 1회 허가"). 기존 GPT 구독 로그인만 쓰고, 실제 전송 최대 6회, 360초, 입력 최대 6만 토큰, 1회만 돌립니다.
-  - **시험 전 운영 기록 검토(2026-11-20 ~ 12-02, 운영 DB는 열지 않음):**
-
-    | 구분 | 내용 | 판정 |
-    | --- | --- | --- |
-    | 압축 실패 | `~/.omo/agent/logs/compaction.log`의 실패·대체 이벤트 0건. 세션 파일의 대체 압축 기록 0건. `gateway.log`에서 날짜가 분명한 `compaction_failed` 5줄은 모두 Claude 계정 한도(`account_blocked`, 요청을 보내지 않음, 작업 `8a5b5044`, 11-30) | 확인됨 |
-    | GPT 로컬 요약 경로 | 요약 모델 `gpt-6-luna` 압축 4건(11-30, 12-01). 보호 원문 기록 69개가 모두 사용자 입력 영수증과 같음. 요약 앞 영역이 기록으로 다시 만든 영역과 같고 1번만 있음(운영 엔진의 `renderProtectedOriginal`·`stripProtectedOriginal`로 대조) | 확인됨 |
-    | GPT 원격 압축 경로(`openai-remote`) | 11-20 이후 운영 기록 0건. payload 패치가 이 경로(`openai-remote.js`, `openai-remote-convert.js`)도 바꾸므로 실제 시험이 필요했음 | 확인됨 |
-
-  - **후보 엔진:** 원격 dev manifest 개정 9(sha256 `9bb4b147...b236`)로 `5.1.79-zgw.9`를 `$TMPDIR` 아래 격리 폴더에 만들었습니다(`src/engine/install.ts` `buildPatched`, `~/.zigmini/omo/5.1.79`는 `cp -c`로 읽기만 함). 영수증은 `live-gpt-5179/candidate.json`입니다(패치 20개 해시, manifest 파일 95개 일치, 파일 31675개·링크 13개). `~/.zigmini/omo` 목록은 빌드 전후 같았습니다.
-  - **하네스 변경:** `test/fixtures/compaction-live-candidate.ts`의 `bindOriginalCandidate`가 5.1.51 manifest 해시와 개정 8에 묶여 있었습니다. 이제 `src/engine/compat.json`이 고정한 엔진의 manifest를 읽습니다. 영수증의 manifest 해시·개정·대상 이름이 그 manifest와 같고, manifest에 357 패치 두 개가 있어야 결합합니다. 모델 호출 없는 확인: 새 영수증은 결합하고, 옛 5.1.51 영수증은 `manifest_binding`으로 거부합니다. `test/unit/compaction-original-live.test.ts`와 `compaction-live.test.ts`는 32개 통과(`live-gpt-5179/offline-test.txt`), `bun run typecheck` 통과.
-  - **명령(한 번 실행, 바깥 상한 420초, 무거운 명령 슬롯):**
-
-    ```sh
-    cd <dev에서 만든 worktree>
-    BIN=<격리 폴더>/gateway/omo/5.1.79-zgw.9/node_modules/omo-ai/bin/omo.js
-    EV=.omo/evidence/compaction-intent357/live-gpt-5179
-    env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
-      ZGW_OMO_BIN="$BIN" COMPACTION_LIVE_CANDIDATE_RECEIPT="$EV/candidate.json" \
-      bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 420 \
-      bun test/runtime/compaction-provider.live.ts \
-      --scenario original357 --provider chatgpt-subscription \
-      --max-dispatches 6 --max-queries 6 --deadline-ms 360000 \
-      --max-input-tokens 60000 --evidence-dir "$EV"
-    ```
-
-  - **결과(`live-gpt-5179/result.json`, status `PASS`, 압축 경로 `openai-remote`, 모델 `gpt-6-luna`):**
-
-    | 통과 기준 | 결과 | 판정 |
-    | --- | --- | --- |
-    | 1. 두 요약 뒤 원문·확인 1·목표 변경이 글자 그대로 저장 | 1회차 기록 1개, 2회차 기록 3개(개정 3), 모두 `recordsByteEqual: true`, 요약이 영역으로 시작 | 통과 |
-    | 2. 확인 1 응답 | `{"goal":"build-index","schemaRevision":7,...}`와 같음(`rounds[0].answer.exact`) | 통과 |
-    | 3. 확인 2 응답 | `{"goal":"audit-index","schemaRevision":8,...}`와 같음(`rounds[1].answer.exact`) | 통과 |
-    | 4. 각 확인의 마지막 모델 입력에 보호 원문 1번 | 두 회차 모두 영역 1번, 여는 표시 1번 | 통과 |
-    | 5. 한도 | 실제 전송 6/6회(HTTP 6번 모두 200, 재시도 없음), 26.8초/360초, 입력 추정 36,808/60,000 토큰(공급자 보고 48,191, 캐시 읽기 포함) | 통과 |
-
-    시험 프로세스와 임시 폴더는 실행기가 정리했습니다(`parentCleanup`: 프로세스 정리, 임시 폴더 삭제, 바깥 상한 미도달). `result.json`의 `firstAnswerProof`는 기본 시나리오용 진단이라 이 판정에 쓰지 않습니다. 2026-11-20 Claude 통과 결과도 같은 값입니다.
-  - **증거:** `.omo/evidence/compaction-intent357/live-gpt-5179/`(candidate.json, result.json, offline-test.txt). 이전 `live-gpt/`, `live-claude/`, `candidate.json`(5.1.51)은 그대로 둡니다.
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
 
@@ -3153,100 +2829,6 @@
 
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 표의 파일:줄(origin/dev `db2c7d6a`), 엔진 `~/.zigmini/omo/5.1.79-zgw.6`의 `@code-yeongyu/senpi` CHANGELOG와 번들, 버그 476 기록(작업 6f774e82, dev 머지 `04e85851`), 기록 작업 f02c4a2d.
-
-### 500. README 내용 정리(너무 김)
-
-- **요청(운영자 원문, 2026-11-30 KST):**
-  - "readme 쓸데없이 엄청 긴거 같나 내용 정리 한 번 필요할듯함. 작업 예정으로 기록해둬."
-  - 추가 지시: "버전별 변경사항 같은거 리드미에 쓰지마 지금 보면 1.1.0인가 그 버전이랑 몇개 내용 있던데 그런 쓰잘데기 없는걸 제외해. 어차피 체인지로그도 있는데 중복이기도 하고."
-- **요청 내용:** `README.md`와 `README.ko.md`가 불필요하게 깁니다. 내용을 정리합니다. 이번에는 README를 고치지 않고 기록만 합니다(작업 98e8cd13).
-- **결정(운영자 결정 2026-11-30):** README에는 버전별 변경 내용을 쓰지 않는다. 버전별 변경은 `CHANGELOG.md`(와 `docs/releases/`)에만 둔다. 이유: CHANGELOG와 중복.
-- **현재 상태(확인됨, origin/dev `41b896b8`, 2026-11-30 KST):**
-  - `README.md`는 453줄, 46,424바이트입니다. `README.ko.md`는 452줄, 50,873바이트입니다.
-  - 절별 크기입니다. 줄 범위는 `README.md` 기준이고, `README.ko.md`는 완료 답변 통계 절이 한 줄 짧아서, 그 다음 절(영어판 318번 줄)부터 한 줄씩 앞당겨집니다.
-
-    | 절 | 줄 범위 | 영어판 줄 / 바이트 | 한국어판 줄 / 바이트 |
-    | --- | --- | --- | --- |
-    | 제목과 소개 | 3-6 | 4 / 291 | 4 / 329 |
-    | Requirements (요구 사항) | 7-15 | 9 / 746 | 9 / 767 |
-    | Permission notice (권한 안내) | 16-23 | 8 / 1,319 | 8 / 1,496 |
-    | **Install (설치)** | 24-156 | **133 / 10,008 (21.6%)** | **133 / 10,966 (21.6%)** |
-    | External access (외부 접속) | 157-168 | 12 / 1,029 | 12 / 1,006 |
-    | Phone registration (폰 등록) | 169-187 | 19 / 2,323 | 19 / 2,236 |
-    | App signing fingerprint (앱 서명 지문) | 188-195 | 8 / 729 | 8 / 674 |
-    | User manual (사용자 매뉴얼) | 196-199 | 4 / 293 | 4 / 259 |
-    | Attaching files from the gateway Mac (파일 첨부) | 200-213 | 14 / 1,584 | 14 / 2,101 |
-    | **What's new in … (버전별 새 기능) 7개 절** | 214-306 | **93 / 11,163 (24.0%)** | **93 / 12,497 (24.6%)** |
-    | Completed-answer statistics (완료 답변 통계) | 307-317 | 11 / 656 | 10 / 725 |
-    | Voice (음성) | 318-321 | 4 / 768 | 4 / 710 |
-    | **Security check (보안검사)** | 322-335 | **14 / 4,703 (10.1%)** | **14 / 5,263 (10.3%)** |
-    | Update (업데이트) | 336-359 | 24 / 2,401 | 24 / 2,475 |
-    | Commands (명령) | 360-385 | 26 / 3,269 | 26 / 3,677 |
-    | Agent rules (에이전트 규칙) | 386-401 | 16 / 1,836 | 16 / 2,140 |
-    | Troubleshooting (문제 해결) | 402-419 | 18 / 500 | 18 / 542 |
-    | Known installation problems (알려진 설치 문제) | 420-431 | 12 / 1,792 | 12 / 1,975 |
-    | Uninstall (제거) | 432-448 | 17 / 426 | 17 / 436 |
-    | License (라이선스) | 449-453 | 6 / 526 | 6 / 540 |
-
-  - 가장 큰 세 부분은 버전별 새 기능(약 24%), 설치(약 22%), 보안검사(약 10%)입니다. 이 세 부분이 전체의 약 56%입니다.
-- **버전 번호를 붙인 변경 설명(확인됨, 위 결정의 대상):**
-  - 버전별 새 기능 절(영어판·한국어판 같은 줄):
-
-    | README 줄 | 내용 | `CHANGELOG.md`의 같은 버전 절 | `docs/releases/` |
-    | --- | --- | --- | --- |
-    | 214-248 "What's new in 1.1.0-beta.1" | 제목은 1.1.0-beta.1이지만, 216-242에 1.1.0-beta.1부터 1.4.1-beta까지 14개 릴리스 요약이 있고, 244-247에 기능 4줄이 있습니다. 2.0.0-beta는 없습니다. | 1.1.0-beta.1 `:305`, beta.2 `:293`, beta.3 `:276`, beta.4 `:257`, beta.5 `:248`, beta.6 `:206`, 1.1.1-beta `:187`, 1.1.2-beta `:172`, 1.1.3-beta `:159`, 1.2.0-beta `:147`, 1.2.1-beta `:125`, 1.3.0-beta `:100`, 1.4.0-beta `:70`, 1.4.1-beta `:61` | 모두 있음 |
-    | 249-256 "What's new in 1.0.0-beta.3" | 릴리스 요약과 3줄 | `:403` | 있음 |
-    | 257-263 "What's new in 1.0.0-beta.2" | 릴리스 요약과 2줄 | `:418` | 있음 |
-    | 264-274 "What's new in 1.0.0-beta.1" | 릴리스 요약과 6줄 | `:434` | 있음 |
-    | 275-284 "What's new in 0.9.0-beta.3" | 릴리스 요약과 5줄 | `:586` | 있음 |
-    | 285-293 "What's new in 0.9.0-beta.2" | 릴리스 요약과 4줄 | `:685` | 있음 |
-    | 294-306 "What's new in 0.9.0-beta.1" | 릴리스 요약, 4줄, 303 발행과 설치의 구분, 305 그때 남은 버그(80, 184, 205, 212) | `:737` | 있음 |
-
-  - 중복 대조: 위 릴리스 요약 줄에 나오는 버그·개선 번호와 엔진 빌드(예: `5.1.79-zgw.6`)는 모두 `CHANGELOG.md`의 같은 버전 절에 있습니다(줄마다 번호와 빌드 문자열을 대조함). 문장 전체를 한 글자씩 대조하지는 않았습니다.
-  - 본문 안의 버전 붙은 문장(영어판 줄 / 한국어판 줄):
-    - 22 / 22: 등록 에이전트의 도구 권한은 "엔진 `5.1.51-zgw.6`"이 필요하다는 문장. 지금 고정 엔진은 `5.1.79`입니다(`src/engine/compat.json`). 같은 변경은 `CHANGELOG.md:305`(1.1.0-beta.1 절)에 있습니다.
-    - 100 / 100: 설치 15번의 "0.9.0-beta.3에서는 5.1.48" 설명. 바로 아래 102번 명령은 `omo-ai@5.1.79`입니다.
-    - 350, 358 / 349, 357: 무중단 전환은 "0.8.0-beta.1 다음 버전부터"라는 조건. 같은 변경은 `CHANGELOG.md:1122`(0.8.0-beta.1 절)에 있습니다.
-    - 383 / 382: Claude CLI 로그인은 "엔진 5.1.79부터"라는 조건.
-  - 버전 번호는 없지만 변경 이력 번호를 붙인 본문: 330 / 329(개선 250, 389, 398, 버그 377, 개선 375).
-  - 변경 설명이 아닌 버전 값(결정 대상 아님): 10, 26-64(Bun `1.4.0` 이상 요구), 75(예시 출력 `0.9.0-beta.1`), 102(설치 명령 `omo-ai@5.1.79`), 123("이 문서를 쓸 때 엔진 5.1.79").
-  - 오래된 값(확인됨): 429 / 428의 알려진 설치 문제는 `bun add -g omo-ai@5.1.51`을 안내합니다. 설치 15번(102)은 `omo-ai@5.1.79`입니다. 22번 줄의 `5.1.51-zgw.6`, 100번 줄의 `5.1.48`도 지금 고정 버전과 다릅니다.
-- **다른 문서와 겹치는 절(확인됨: 같은 주제의 절이 있음. 문장까지 대조한 곳은 따로 적음):**
-
-  | README 절(영어판 줄) | 겹치는 문서와 절 |
-  | --- | --- |
-  | Install 1-14번, Bun 확인과 PATH(26-99) | `docs/second-mac-check.md` "4. Check Bun"(`:74`), "5. Install"(`:125`). 첫 단계의 분기 문장이 같습니다(대조함). |
-  | What's new 7개 절(214-306) | `CHANGELOG.md`, `docs/releases/*.md`(위 표) |
-  | Permission notice의 등록 에이전트 문단(22) | `docs/manual.md` "Tool permissions"(`:434`) |
-  | Phone registration(169-187) | `docs/manual.md` "4.2 Device registration"(`:531`), "4.6 Notifications"(`:566`) |
-  | Attaching files from the gateway Mac(200-213) | `docs/manual.md` "Files on this Mac"(`:156`), `docs/operator.md` "Mac file attachments"(`:412`) |
-  | Completed-answer statistics(307-317) | `docs/operator.md` "Completed-turn statistics"(`:427`) |
-  | Voice(318-321) | `docs/manual.md` "Voice settings"(`:373`), "2.9 Voice on the web"(`:377`), "4.8 Voice"(`:586`) |
-  | Security check(322-335) | `docs/security-check.md`(한국어판만 있음), `docs/manual.md` "Git security guard"(`:292`), `docs/operator.md:88` |
-  | Update(336-359) | `docs/operator.md` "Update procedure"(`:240`), `docs/manual.md` "5.3 How to update"(`:619`) |
-  | Commands(360-385) | `docs/manual.md` "6. CLI"(`:637`). 매뉴얼은 전체 목록을 README의 명령 절로 보냅니다(`:655`). |
-  | Agent rules(386-401) | `docs/manual.md` "2.12 Agent rules"(`:452`)에 "Replacing a common rule item" 문단이 같은 문장으로 있습니다(대조함). `docs/operator.md` "Agent rule files"(`:182`) |
-  | Troubleshooting, Known installation problems(402-431) | `docs/manual.md` "5.4 Common problems"(`:624`), 정리 줄은 `docs/operator.md` "Housekeeping"(`:457`) |
-
-  위 `docs/` 문서의 `.ko.md` 판도 같은 절을 가집니다.
-- **영향 범위:**
-  - `README.md`와 `README.ko.md`는 같은 커밋에서 함께 고칩니다(`AGENTS.md`의 문서 언어 규칙).
-  - npm 패키지 페이지(확인됨, 2026-11-30 KST `https://registry.npmjs.org/zigmini` 조회): `readmeFilename`은 `README.md`이고 readme는 45,777자입니다. `latest` 태그는 `1.4.1-beta`입니다. 그래서 npm 페이지에는 `README.md` 전체가 보입니다. 패키지 `files`에는 `README.md`와 `README.ko.md`가 둘 다 들어갑니다(`package.json`). README를 고치면 그 다음 발행부터 npm 페이지가 바뀝니다(추정: npm은 발행한 판의 README를 보여 줌). `README.ko.md`가 npm 페이지에서 따로 보이는지는 모릅니다.
-  - README 절로 가는 링크와 참조: `docs/operator.md:78`, `docs/operator.ko.md:76`, `docs/design-v0.md:133`(설치 절 링크), `docs/manual.md:102`, `:628`, `:655`와 `docs/manual.ko.md`의 같은 줄(명령 절, 설치 절 참조).
-  - README를 읽는 시험: `test/unit/doc-links.test.ts:69-74`(README 상대 링크와 절 링크 확인), `:94-106`(README의 모든 `zigmini <명령>`이 `zigmini --help`에 있는지 확인), `test/unit/fresh-install-check.guards.ts:202-204`(설치 5번의 `printf` 줄이 그대로 있는지 확인). README를 고치면 이 시험이 같이 걸립니다.
-- **정리 후보(미결정, 위 결정 말고는 정하지 않음):**
-
-  | 후보 | 내용 | 주의 |
-  | --- | --- | --- |
-  | 1 | 위 결정대로 버전별 새 기능 7개 절(214-306)을 뺍니다. 본문의 버전 붙은 문장(22, 100, 350, 358, 383)과 변경 이력 번호(330)를 지금 동작 설명으로 바꿉니다. | 결정은 확정입니다. 본문 문장을 어떻게 바꿀지는 미정입니다. |
-  | 2 | 설치 절의 Bun 설치·PATH 분기(1-14번)를 줄이거나 한 문서로 모읍니다. | `docs/second-mac-check.md`와 같은 내용입니다. 시험 `fresh-install-check.guards.ts:202-204`가 5번 `printf` 줄을 봅니다. |
-  | 3 | 보안검사 절을 요약과 링크로 줄입니다. | 자세한 문서 `docs/security-check.md`는 한국어판만 있습니다. |
-  | 4 | 명령, 업데이트, 에이전트 규칙, 파일 첨부, 완료 답변 통계, 음성 절을 짧게 하고 매뉴얼이나 운영 문서로 보냅니다. | 지금 매뉴얼은 명령 목록과 설치 명령을 README로 보냅니다. 한 곳을 기준 문서로 정해야 합니다. |
-  | 5 | 오래된 버전 값(22, 100, 429)을 고칩니다. | 후보 1과 같이 고칠 수 있습니다. |
-
-- **담당 / 예정 버전 / 상태:** 작업 951d5d97 / 2.1.0-beta / 수정 완료·배포 대기.
-  - 한 일(2026-12-03 KST): 후보 1과 5를 고쳤습니다. 버전별 새 기능 7개 절을 빼고, 본문의 버전 조건·변경 이력 번호를 지금 동작 설명으로 바꿨습니다. 오래된 엔진 값, `zigmini scan` 종료 코드 4, `zigmini rules` 명령, 규칙 파일 세 개를 지금 코드에 맞췄습니다. 영어판은 화면 이름을 코드 사전의 영어 이름으로 씁니다. 맨 위에 Claude Code에 붙여 넣는 "슈퍼 퀵스타트"를 넣었습니다. 후보 2~4(설치·보안검사·다른 절 줄이기)는 하지 않았습니다.
-- **근거:** origin/dev `41b896b8`의 `README.md`, `README.ko.md`, `CHANGELOG.md`, `docs/manual.md`, `docs/operator.md`, `docs/second-mac-check.md`, `src/engine/compat.json`, `package.json`, 위 시험 파일:줄, npm 레지스트리 조회(2026-11-30 KST), 기록 작업 98e8cd13.
 
 ### 501. 뷰터뷰(view-interview): 설계 인터뷰 중 아키텍처·흐름도를 실시간으로 그리며 진행
 
