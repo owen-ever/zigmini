@@ -144,6 +144,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.recheck_requested" to ("A check of the current state was requested" to "현재 상황 확인을 요청했습니다"),
     "screens.reason.request_permission_requested" to ("A new approval request was sent" to "새 승인 요청을 보냈습니다"),
     "screens.reason.command_pending" to ("A follow-up instruction is on its way" to "후속 지시를 보내는 중입니다"),
+    "screens.reason.owner_unavailable" to ("The work session cannot take it yet" to "작업 세션이 아직 받을 수 없습니다"),
 
     "screens.inbox.close" to ("Close the inbox" to "확인함 닫기"),
     "screens.inbox.back" to ("Back" to "뒤로"),
@@ -265,6 +266,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "작업이 {status} 상태라 더 실행할 수 없습니다. 원문과 이력만 볼 수 있습니다."
         ),
     "screens.wait.submitted" to ("The answer is on its way." to "답변을 전달하는 중입니다."),
+    "screens.wait.ownerUnavailable" to (
+        "The work session cannot take it now, for example while it moves to the updated gateway. The gateway sends it by itself when the session opens again. You do not need to answer again." to
+            "작업 세션이 지금은 받을 수 없습니다(예: 업데이트로 세션을 옮기는 중). 세션이 다시 열리면 게이트웨이가 저절로 전달합니다. 다시 답하지 않아도 됩니다."
+        ),
     "screens.wait.needsReviewFallback" to ("It needs another check" to "다시 확인이 필요합니다"),
     "screens.wait.checkCurrent" to ("{reason}. Check the current state." to "{reason}. 현재 상황을 확인해 주세요."),
     "screens.wait.live" to ("It waits for your answer now." to "지금 답을 기다리고 있습니다."),

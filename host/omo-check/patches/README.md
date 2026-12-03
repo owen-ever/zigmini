@@ -1,5 +1,23 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 10: required-question safe points (bug 511)
+
+Revision 10 builds `5.1.79-zgw.10` from the same upstream and thread-schema pins.
+The 20 previous patches are unchanged; `omo-5.1.79-required-question-safe-point.patch` comes last.
+The gateway launcher and native RPC workers use the unbundled senpi modules.
+
+- The session's inactivity lease pauses on the first required wait and starts a full new window when the
+  last wait settles. Optional questions do not change the lease. The absolute `turn_max_runtime_ms` cap
+  (six hours by default) still applies.
+- During native handoff, a session can park while all live tool calls are pending required questions. Bash,
+  compaction, session work, queued/admitted input, in-flight RPCs and busy workers still veto the park.
+  The old host checks again before claiming teardown and records the original call interruption before abort.
+  Reopen reissues it through the existing required-question recovery path.
+
+Guards: `test/unit/engine-5179-required-question.test.ts` and
+`test/mutation/engine-5179-required-question.test.ts`. End to end:
+`test/contract/required-question-handoff.contract.test.ts`.
+
 ## OMO 5.1.79 revision 9: a task host keeps the Git security guard (bug 499, work 66020355)
 
 Manifest revision 9 builds `5.1.79-zgw.9` from the same pins. The 19 revision 8 patches are unchanged;

@@ -1,0 +1,40 @@
+# bug 511 gateway guards (test/unit/decision-recheck-answer.guards.ts, 15 guards)
+# before: src of origin/dev 18127114 (git archive into a temp dir), after: worktree src with the fix. Clean env, bun.
+
+## before (origin/dev 18127114)
+(pass) an answer stored with no live binding waits for review and is not sent anywhere
+(fail) a recheck of a stored answer that never left the gateway sends that answer to the work, not a new question :: answerRoute
+(pass) a recheck of a stored answer with the question live again resends it to the engine once, with no command
+(fail) a question the reopened session asks again takes the stored answer, with no new card :: Expected values to be strictly equal:
+(fail) a question asked again replaces the stored answer's command the work has not received yet :: Expected values to be strictly equal:
+(pass) a question asked again after its answer command was sent opens a new card and never sends the answer twice
+(fail) a command the work cannot receive yet keeps the card waiting with that reason, then delivers :: status
+(fail) a recheck command the work cannot receive yet does not send the card back to recheck :: status
+(pass) a stored cancel or a changed context still asks the owner to recheck without an answer
+(fail) an answer that went live is never sent again: its recheck asks the owner and a second recheck is refused :: status
+(fail) a stored answer sent by command whose receipt is unknown asks for a recheck of its delivery :: reason
+(fail) main's receipt of a later recheck does not count as the receipt of the stored answer :: reason
+(pass) a recheck after a late follow-up answer still waits for a new question, not for that answer
+(pass) an unanswered question parked by a handoff comes back as the same answerable card
+(fail) a recheck of main's stored answer sends that answer to main and its input receipt delivers it :: answerRoute
+ 6 pass
+ 9 fail
+
+## after (fix)
+(pass) an answer stored with no live binding waits for review and is not sent anywhere
+(pass) a recheck of a stored answer that never left the gateway sends that answer to the work, not a new question
+(pass) a recheck of a stored answer with the question live again resends it to the engine once, with no command
+(pass) a question the reopened session asks again takes the stored answer, with no new card
+(pass) a question asked again replaces the stored answer's command the work has not received yet
+(pass) a question asked again after its answer command was sent opens a new card and never sends the answer twice
+(pass) a command the work cannot receive yet keeps the card waiting with that reason, then delivers
+(pass) a recheck command the work cannot receive yet does not send the card back to recheck
+(pass) a stored cancel or a changed context still asks the owner to recheck without an answer
+(pass) an answer that went live is never sent again: its recheck asks the owner and a second recheck is refused
+(pass) a stored answer sent by command whose receipt is unknown asks for a recheck of its delivery
+(pass) main's receipt of a later recheck does not count as the receipt of the stored answer
+(pass) a recheck after a late follow-up answer still waits for a new question, not for that answer
+(pass) an unanswered question parked by a handoff comes back as the same answerable card
+(pass) a recheck of main's stored answer sends that answer to main and its input receipt delivers it
+ 15 pass
+ 0 fail
