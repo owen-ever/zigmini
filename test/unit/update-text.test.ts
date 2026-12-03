@@ -49,10 +49,10 @@ test("the update helper writes its result text in the language saved in its inst
 	}
 });
 
-test("the update helper reports a failed install, a rollback and the lost records in both languages", async () => {
+test("the update helper reports a failed restart, a rollback and the lost records in both languages", async () => {
 	for (const [lang, expected] of [
-		["en", ["Update failed: Installing the new version failed: x.", "Rolled back to 1.0.0. Records made after the pre-update backup (conversations and so on) may be lost."]],
-		["ko", ["업데이트에 실패했습니다: 새 버전 설치 실패: x.", "1.0.0으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."]],
+		["en", ["Update failed: restart broke.", "Rolled back to 1.0.0. Records made after the pre-update backup (conversations and so on) may be lost."]],
+		["ko", ["업데이트에 실패했습니다: restart broke.", "1.0.0으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."]],
 	] as const) {
 		const home = temp();
 		try {
@@ -64,12 +64,14 @@ test("the update helper reports a failed install, a rollback and the lost record
 			let clock = 0;
 			const result = await helper.runHelper({ ...REQUEST, backup: join(home, "b") }, {
 				...deps, probe: async () => ({ status: 200, omo: "ready", version: "1.0.0" }), now: () => (clock += 1000),
+				strategy: { name: "test", run: async () => "restart broke" },
 				run: async (args) => {
 					if (args[1] === "pm") {
 						writeFileSync(args[args.indexOf("--filename") + 1]!, "tgz");
 						return { code: 0, stdout: "", stderr: "" };
 					}
-					return args.includes("zigmini@1.0.1") ? { code: 1, stdout: "", stderr: "x" } : { code: 0, stdout: "", stderr: "" };
+					writeFileSync(join(home, "pkg", "package.json"), JSON.stringify({ version: args.includes("zigmini@1.0.1") ? "1.0.1" : "1.0.0" }));
+					return { code: 0, stdout: "", stderr: "" };
 				},
 			});
 			for (const part of expected) expect(result.message).toContain(part);
