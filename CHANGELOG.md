@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Improvement 517 recorded in `docs/patch-notes-next.md` (docs only): contract tests will run every test one engine start can serve (grouped by engine settings, across file borders) and then stop it, and cleanup will stop the engine and its children at once instead of waiting for the bridge pipes. The goal is a shorter `test:all` before dev merges and releases, with no test removed. The operator chose both changes; the open checks listed in the note (real cleanup time, bridge output and update behavior, zero leftover processes, state reset between tests, group count) must pass before the work starts. No code change yet; no user, operator or compatibility effect.
+- Improvement 514 note extended in `docs/patch-notes-next.md` (docs only): for now the heavy command slots stay an operator-only feature. They come from the repository script `bun run heavy` (`host/heavy-slot.ts`, not in the npm package), so normal npm installs, and the user projects they work on, never use slots. The scope for other users is still open: the work that implements 514 first reports the listed scope questions (repository script or gateway-wide feature, how to detect heavy commands, on by default or by setting, resource measuring on other Macs and Linux) to the operator and waits for a decision. No code change; no user, operator or compatibility effect.
 
 ## 2.2.0-beta - 2026-12-03
 
