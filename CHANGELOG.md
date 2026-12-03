@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (improvement 500): `README.md` and `README.ko.md` are shorter and match the current package. The per-version "What's new" sections and other release-note text in the body (version conditions, bug and improvement numbers, an old open-bug list) are gone; per-version changes stay in this file and `docs/releases/`, and the Update section links to them. A short "Super quick start" at the top gives a request to paste into Claude Code: it checks the Mac, installs Bun and zigmini, and then asks you to run `zigmini setup` yourself, because only you can type the permission consent. Stale values are fixed (engine pin, `zigmini scan` exit code 4, the `zigmini rules` command, the three agent rule files), and the English README uses the English screen labels. No behavior or compatibility change.
+
 ## 2.1.0-beta - 2026-12-03
 
 Regular release, Android versionCode 48, engine `5.1.79-zgw.9` (manifest revision 9). MINOR by semantic versioning: the bundle has a new feature, improvement 506 (question card fields take several lines on web and Android); operator instruction "게이트웨이 배포 진행해". No public contract is removed. See the [release notes](docs/releases/2.1.0-beta.md) or the [Korean release notes](docs/releases/2.1.0-beta.ko.md).
