@@ -24,7 +24,21 @@ const PASS_TTL_MS = 10 * 60_000;
 export type GuardMode = "commit" | "push";
 export type GuardLanguage = "en" | "ko";
 
-export interface GuardLocation { readonly rule: string; readonly file: string; readonly line: number | null }
+/** The lines around a finding (scan --reveal): lines from `first`, and the found text by line and column. */
+export interface GuardExcerpt {
+	readonly first: number;
+	readonly lines: readonly string[];
+	readonly marks: readonly { readonly line: number; readonly start: number; readonly end: number }[];
+}
+export interface GuardLocation {
+	readonly rule: string;
+	readonly file: string;
+	readonly line: number | null;
+	/** scan --reveal: the found values (the units the allow list keeps), whether the allow list can pass them, and the lines. */
+	readonly values?: readonly string[];
+	readonly allowable?: boolean;
+	readonly excerpt?: GuardExcerpt;
+}
 export type GuardOutcome =
 	| { readonly kind: "pass" }
 	| { readonly kind: "disabled" }
@@ -33,24 +47,45 @@ export type GuardOutcome =
 
 /** The scan child: the installed package's own CLI with the running Bun. */
 export function scanCommand(packageRoot: string, repo: string, scope: readonly string[]): string[] {
-	return [process.execPath, join(packageRoot, "src", "cli", "main.ts"), "scan", repo, ...scope, "--json", "--progress"];
+	return [process.execPath, join(packageRoot, "src", "cli", "main.ts"), "scan", repo, ...scope, "--json", "--progress", "--reveal"];
 }
 
 /** Bug 381: the failure code of the scan's summary row (such as baseline_probe_failed); only a plain code, never other text. */
 function scanError(stdout: string): string | null {
 	for (const line of stdout.split("\n")) {
 		if (!line.startsWith("{")) continue;
-		let row: unknown;
+		// A valid JSON value beginning with "{" is an object. Its fields are still untrusted.
+		let row: { type?: unknown; error?: unknown };
 		try { row = JSON.parse(line); }
 		catch { continue; }
-		if (typeof row !== "object" || row === null || (row as Record<string, unknown>).type !== "summary") continue;
-		const error = (row as Record<string, unknown>).error;
+		if (row.type !== "summary") continue;
+		const error = row.error;
 		return typeof error === "string" && /^[a-z0-9_:-]{1,64}$/.test(error) ? error : null;
 	}
 	return null;
 }
 
-/** Classify a finished scan child by its exit code and its JSON rows (values never appear in them). */
+const natural = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+/** The excerpt of a finding row, or undefined when it has another shape. */
+function rowExcerpt(value: unknown): GuardExcerpt | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const { first, lines, marks } = value as Record<string, unknown>;
+	if (!natural(first) || first < 1 || !Array.isArray(lines) || !lines.every((line) => typeof line === "string") || !Array.isArray(marks)) return undefined;
+	const valid = marks.every((mark) => typeof mark === "object" && mark !== null &&
+		natural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) && natural((mark as Record<string, unknown>).end));
+	return valid ? { first, lines, marks } : undefined;
+}
+
+/** The --reveal fields of a finding row (values, allowable, excerpt) that have the expected shape. */
+function revealed(row: Record<string, unknown>): Partial<GuardLocation> {
+	if (!Array.isArray(row.values)) return {};
+	const excerpt = rowExcerpt(row.excerpt);
+	return { values: row.values.filter((value): value is string => typeof value === "string" && value.length > 0),
+		allowable: row.allowable === true, ...(excerpt === undefined ? {} : { excerpt }) };
+}
+
+/** Classify a finished scan child by its exit code and its JSON rows (--reveal rows carry the found values for the card). */
 export function classifyScan(code: number | null, stdout: string): GuardOutcome {
 	if (code === 4) return { kind: "disabled" };
 	if (code === 0) return { kind: "pass" };
@@ -60,7 +95,7 @@ export function classifyScan(code: number | null, stdout: string): GuardOutcome 
 	const counts = summary?.counts as { total?: unknown; byRule?: Record<string, number> } | null | undefined;
 	if (typeof counts?.total !== "number" || counts.total < 1) return { kind: "unable", reason: "scan_report_invalid" };
 	const locations = rows.filter((row) => row.type === "finding").map((row) => ({
-		rule: String(row.rule), file: String(row.file), line: typeof row.line === "number" ? row.line : null,
+		rule: String(row.rule), file: String(row.file), line: typeof row.line === "number" ? row.line : null, ...revealed(row),
 	}));
 	return { kind: "found", total: counts.total, byRule: counts.byRule ?? {}, locations };
 }
@@ -252,31 +287,156 @@ const TEXT = {
 	en: {
 		commit: "Git security check: commit refused", push: "Git security check: push refused", unable: "Git security check: check failed",
 		repo: "Repository", findings: "Findings by rule", where: "Locations", more: "more", reason: "Reason",
-		fix: "Fix and try again", retry: "Try again", proceed: "Proceed this time",
+		fix: "Fix and try again", retry: "Try again", proceed: "Proceed this time", allow: "Allow and proceed",
 		model: "Do not print or copy the found values. The user decides in the inbox card.",
+		shown: { commit: "File content this commit adds. A + line has a finding; ^ marks the found text.",
+			push: "File content this push adds. A + line has a finding; ^ marks the found text." },
+		allowHead: "\"Allow and proceed\" keeps these values in the allow list. Until you delete them there, they pass in any file, repository and session:",
+		notAllowable: "A home folder path or an account name cannot be allowed. Fix the files, or proceed this time.",
+		tooMany: "These values are too long or too many for the allow list. Fix the files, or proceed this time.",
 	},
 	ko: {
 		commit: "Git 보안검사: 커밋 거부", push: "Git 보안검사: push 거부", unable: "Git 보안검사: 검사 못 함",
 		repo: "저장소", findings: "규칙별 건수", where: "위치", more: "건 더", reason: "원인",
-		fix: "고친 뒤 다시 시도", retry: "다시 시도", proceed: "이번만 그대로 진행",
+		fix: "고친 뒤 다시 시도", retry: "다시 시도", proceed: "이번만 그대로 진행", allow: "허용하고 진행",
 		model: "찾은 값을 출력하거나 옮기지 마세요. 사용자가 확인함 카드에서 정합니다.",
+		shown: { commit: "이 커밋에 들어가는 파일 내용입니다. + 줄에 걸린 것이 있고, ^ 표시가 걸린 글자입니다.",
+			push: "이 push에 들어가는 파일 내용입니다. + 줄에 걸린 것이 있고, ^ 표시가 걸린 글자입니다." },
+		allowHead: "'허용하고 진행'을 고르면 아래 값을 허용 목록에 넣습니다. 허용 목록에서 지울 때까지 어느 파일·저장소·세션에서도 통과합니다:",
+		notAllowable: "홈 폴더 경로나 계정 이름은 허용할 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
+		tooMany: "값이 너무 길거나 많아서 허용 목록에 넣을 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
 	},
 } as const;
 
 export function proceedLabel(lang: GuardLanguage): string { return TEXT[lang].proceed; }
 
-/** The card and the model's reason: rules, locations and counts only (the scan already masks locations), never a value. */
-export function guardCard(denial: GuardDenial, lang: GuardLanguage): { readonly title: string; readonly options: readonly [string, string]; readonly text: string } {
+/** What "allow and proceed" keeps: the card's option label and each found value with the rule that found it. */
+export interface GuardAllow { readonly option: string; readonly values: readonly { readonly value: string; readonly rule: string }[] }
+export const ALLOW_VALUES_MAX = 20;
+export const ALLOW_VALUE_CHARS = 200;
+const LOCATIONS_SHOWN = 10;
+const EXCERPTS_SHOWN = 5;
+const LINE_WINDOW = 120;
+
+/**
+ * The values "allow and proceed" keeps, or null when the card cannot offer it: a finding the allow list never passes (a home
+ * path, an account name, no located value), more than ALLOW_VALUES_MAX values, or a value the card cannot show in one line.
+ */
+function allowOf(locations: readonly GuardLocation[], option: string): GuardAllow | null {
+	if (locations.length === 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;
+	const values = new Map<string, string>();
+	for (const location of locations) for (const value of location.values!) if (!values.has(value)) values.set(value, location.rule);
+	if (values.size > ALLOW_VALUES_MAX || [...values.keys()].some((value) => value.length > ALLOW_VALUE_CHARS || /[\r\n]/.test(value))) return null;
+	return { option, values: [...values].map(([value, rule]) => ({ value, rule })) };
+}
+
+/** One character per character: a tab or another control character would move the ^ marks or break the card. */
+const printable = (text: string) => text.replace(/[\u0000-\u001f\u007f]/g, (ch) => ch === "\t" ? " " : "?");
+
+/** Inline code that holds any text: a fence longer than the longest backtick run inside it. */
+function inlineCode(text: string): string {
+	const value = printable(text);
+	const fence = "`".repeat(Math.max(0, ...[...value.matchAll(/`+/g)].map((m) => m[0].length)) + 1);
+	const pad = value.startsWith("`") || value.endsWith("`") ? " " : "";
+	return `${fence}${pad}${value}${pad}${fence}`;
+}
+
+/** A line cut to LINE_WINDOW characters around its first mark (… where cut), and the column the line's index 0 has in it. */
+function windowed(line: string, at: number): { readonly text: string; readonly shift: number } {
+	const from = Math.max(0, Math.min(at - 30, line.length - LINE_WINDOW)), to = from + LINE_WINDOW;
+	const lead = from > 0 ? "…" : "";
+	return { text: `${lead}${line.slice(from, to)}${to < line.length ? "…" : ""}`, shift: lead.length - from };
+}
+
+/** A finding's lines as a diff block: its line is a + line, the others are context, and ^ marks the found text below a line. */
+function excerptBlock(location: GuardLocation & { readonly excerpt: GuardExcerpt }): string[] {
+	const { first, lines, marks } = location.excerpt;
+	const width = String(first + lines.length - 1).length;
+	const out = ["```diff"];
+	lines.forEach((raw, index) => {
+		const number = first + index;
+		const own = marks.filter((mark) => mark.line === number);
+		const { text, shift } = windowed(printable(raw), own[0]?.start ?? 0);
+		const prefix = `${number === location.line ? "+" : " "} ${String(number).padStart(width)} | `;
+		out.push(`${prefix}${text}`);
+		const under = Array.from({ length: text.length }, () => " ");
+		for (const mark of own) for (let column = Math.max(0, mark.start + shift); column < Math.min(text.length, mark.end + shift); column++) under[column] = "^";
+		const carets = under.join("").trimEnd();
+		if (carets.length > 0) out.push(`${" ".repeat(prefix.length)}${carets}`);
+	});
+	out.push("```");
+	return out;
+}
+
+/** The card body below its first line (Markdown): each finding with its lines and found text, then what "allow" keeps. */
+function foundDetail(denial: GuardDenial, o: Extract<GuardOutcome, { kind: "found" }>, allow: GuardAllow | null, lang: GuardLanguage): string[] {
+	const t = TEXT[lang];
+	const out: string[] = [];
+	if (o.locations.some((l) => l.excerpt !== undefined)) out.push(t.shown[denial.mode], "");
+	let blocks = 0;
+	for (const location of o.locations.slice(0, LOCATIONS_SHOWN)) {
+		const where = `${printable(location.file)}:${location.line ?? "-"}`;
+		if (location.excerpt !== undefined && blocks < EXCERPTS_SHOWN) {
+			blocks++;
+			out.push(`**${where}** · ${location.rule}`, ...excerptBlock({ ...location, excerpt: location.excerpt }));
+		} else {
+			const values = (location.values ?? []).slice(0, 3).map(inlineCode).join(", ");
+			out.push(`- ${location.rule} ${where}${values ? ` ${values}` : ""}`);
+		}
+	}
+	if (o.locations.length > LOCATIONS_SHOWN) out.push(`- ... ${o.locations.length - LOCATIONS_SHOWN}${lang === "ko" ? "" : " "}${t.more}`);
+	out.push("");
+	if (allow !== null) out.push(t.allowHead, ...allow.values.map(({ value, rule }) => `- ${inlineCode(value)} (${rule})`));
+	else out.push(o.locations.some((l) => l.allowable !== true) ? t.notAllowable : t.tooMany);
+	return out;
+}
+
+/**
+ * The card (title: its first line is the head, the rest its Markdown body with the found text for the user's inbox) and the
+ * model's reason (text: rules, locations and counts only, never a value). `allow` is set when the card offers "allow and
+ * proceed" (its last option).
+ */
+export function guardCard(denial: GuardDenial, lang: GuardLanguage): { readonly title: string; readonly options: readonly string[]; readonly text: string; readonly allow: GuardAllow | null } {
 	const t = TEXT[lang], o = denial.outcome;
 	const head = o.kind === "unable" ? t.unable : t[denial.mode];
 	const lines = [`${t.repo}: ${denial.repoName}`];
-	if (o.kind === "found") {
-		lines.push(`${t.findings}: ${Object.entries(o.byRule).map(([rule, count]) => `${rule} ${count}`).join(", ")} (${o.total})`);
-		lines.push(`${t.where}:`, ...o.locations.slice(0, 10).map((l) => `- ${l.rule} ${l.file}:${l.line ?? "-"}`));
-		if (o.locations.length > 10) lines.push(`- ... ${o.locations.length - 10}${lang === "ko" ? "" : " "}${t.more}`);
-	} else lines.push(`${t.reason}: ${o.reason}`);
-	const title = [head, ...lines].join("\n");
-	return { title, options: [o.kind === "unable" ? t.retry : t.fix, t.proceed], text: `${title}\n${t.model}` };
+	if (o.kind === "unable") {
+		const title = [head, ...lines, `${t.reason}: ${o.reason}`].join("\n");
+		return { title, options: [t.retry, t.proceed], text: `${title}\n${t.model}`, allow: null };
+	}
+	lines.push(`${t.findings}: ${Object.entries(o.byRule).map(([rule, count]) => `${rule} ${count}`).join(", ")} (${o.total})`);
+	const where = [`${t.where}:`, ...o.locations.slice(0, LOCATIONS_SHOWN).map((l) => `- ${l.rule} ${l.file}:${l.line ?? "-"}`)];
+	if (o.locations.length > LOCATIONS_SHOWN) where.push(`- ... ${o.locations.length - LOCATIONS_SHOWN}${lang === "ko" ? "" : " "}${t.more}`);
+	const allow = allowOf(o.locations, t.allow);
+	const revealedCard = o.locations.some((l) => l.values !== undefined);
+	const title = [head, ...lines, ...(revealedCard ? ["", ...foundDetail(denial, o, allow, lang)] : where)].join("\n");
+	return { title, options: allow === null ? [t.fix, t.proceed] : [t.fix, t.proceed, t.allow], text: [head, ...lines, ...where, t.model].join("\n"), allow };
+}
+
+/**
+ * The last line of a card title that hands "allow and proceed" to the gateway in the same request as the card. The gateway
+ * removes it before it shows the card (takeGuardAllow) and keeps the values when the user picks that option.
+ */
+export const GUARD_ALLOW_PREFIX = "zgw-git-guard-allow:";
+export function withGuardAllow(title: string, allow: GuardAllow | null): string {
+	return allow === null ? title : `${title}\n${GUARD_ALLOW_PREFIX}${Buffer.from(JSON.stringify(allow)).toString("base64url")}`;
+}
+
+/** The card title without its allow line, and the allow it holds when that has the shape withGuardAllow writes. */
+export function takeGuardAllow(title: string): { readonly title: string; readonly allow: GuardAllow | null } {
+	const at = title.lastIndexOf("\n");
+	if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null };
+	const rest = { title: title.slice(0, at), allow: null };
+	let input: unknown;
+	try { input = JSON.parse(Buffer.from(title.slice(at + 1 + GUARD_ALLOW_PREFIX.length), "base64url").toString("utf8")); }
+	catch { return rest; }
+	if (typeof input !== "object" || input === null) return rest;
+	const { option, values } = input as Record<string, unknown>;
+	if (typeof option !== "string" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;
+	const entries = values.map((entry) => typeof entry === "object" && entry !== null ? entry as Record<string, unknown> : {});
+	const valid = entries.every(({ value, rule }) => typeof value === "string" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&
+		!/[\r\n]/.test(value) && typeof rule === "string" && /^[a-z0-9-]{1,64}$/.test(rule));
+	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) } } : rest;
 }
 
 /** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */
@@ -414,8 +574,31 @@ function commitNoVerify(args: readonly string[]): boolean {
 function writesHooksConfig(args: readonly string[]): boolean {
 	const scoped = args.some((arg) => /^(?:--global|--system|--file|-f|--blob)(?:=|$)/.test(arg));
 	const named = args.some((arg) => HOOKS_KEY.test(arg));
-	const reads = args.some((arg) => /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/.test(arg));
+	const reads = args.some((arg) => CONFIG_READ.test(arg));
 	return scoped && named && !reads;
+}
+
+const CONFIG_READ = /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/;
+const READERS = new Set(["grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "wc", "ls", "echo", "test", "["]);
+const GIT_READS = new Set(["grep", "log", "show", "diff", "status", "blame", "ls-files", "rev-parse"]);
+/** Options of a reader that write a file or run a program. */
+const READER_ACTIONS = /^(?:--pre|--output|--open-files-in-pager|-O)/;
+/** Redirections that write nothing: to /dev/null or onto another file descriptor. */
+const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
+
+/**
+ * A command line that only reads (bug 397): every command of it is a search, print or list program, a git read or a git
+ * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
+ * environment or the config of a git that runs after it.
+ */
+function readsOnly(command: string): boolean {
+	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "));
+	return nested.length === 0 && words.every((segment) => {
+		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
+		if (READERS.has(basename(segment[0]!))) return true;
+		const call = gitCall(segment, null, false);
+		return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === "config" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));
+	});
 }
 
 /** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
@@ -430,9 +613,9 @@ const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|te
 
 /** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
 export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(command)) return "git_config_environment";
-	if (MEMORY_ENV.test(command)) return "memory_root_environment";
-	for (const segment of command.split(/[;\n]|&&|\|\|/)) {
+	if (GIT_ENV.test(command) && !readsOnly(command)) return "git_config_environment";
+	if (MEMORY_ENV.test(command) && !readsOnly(command)) return "memory_root_environment";
+	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
 		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
 	}
 	for (const call of gitCalls(command, null)) {
@@ -445,13 +628,133 @@ export function bypassReason(command: string, guardDirs: readonly string[], home
 	return null;
 }
 
-/** An eval cell cannot be parsed as shell, so only the plain words of a way around the guard are refused there. */
-export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(code)) return "git_config_environment";
-	if (MEMORY_ENV.test(code)) return "memory_root_environment";
-	if (/--no-verify\b/.test(code) && /\bgit\b/.test(code)) return "no_verify";
-	if (/core\.hookspath/i.test(code)) return "hooks_path_override";
-	if (guardForms(guardDirs, home).some((form) => code.includes(form))) return "guard_files_changed";
+export type CellLanguage = "js" | "py";
+/** A comment or a string literal of an eval cell. A string's text has its escapes decoded and each interpolation (a hole) replaced by PLACEHOLDER. */
+interface CellPiece { readonly comment: boolean; readonly start: number; readonly end: number; readonly text: string; readonly holes: readonly (readonly [number, number])[] }
+
+const PLACEHOLDER = "\u0000";
+const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "\n": "" };
+function unescaped(raw: string): string {
+	return raw.replace(/\\(?:x([0-9a-fA-F]{2})|u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g, (_all, x?: string, braced?: string, u?: string, ch?: string) => {
+		if (ch !== undefined) return ESCAPES[ch] ?? ch;
+		const point = Number.parseInt(x ?? braced ?? u ?? "", 16);
+		return point <= 0x10ffff ? String.fromCodePoint(point) : PLACEHOLDER;
+	});
+}
+
+/** The comments and string literals of an eval cell (JavaScript, or Python), each with its place in the code. */
+function cellPieces(code: string, language: CellLanguage): CellPiece[] {
+	const pieces: CellPiece[] = [];
+	const py = language === "py";
+	const lineEnd = (from: number): number => { const end = code.indexOf("\n", from); return end < 0 ? code.length : end; };
+	const comment = (start: number, end: number): number => { pieces.push({ comment: true, start, end, text: "", holes: [] }); return end - 1; };
+	/** The index of the slash that closes the regular expression opened at `open`. */
+	const regexEnd = (open: number): number => {
+		const stop = lineEnd(open);
+		let klass = false;
+		for (let i = open + 1; i < stop; i++) {
+			if (code[i] === "\\") i++;
+			else if (code[i] === "[") klass = true;
+			else if (code[i] === "]") klass = false;
+			else if (code[i] === "/" && !klass) return i;
+		}
+		return stop - 1;
+	};
+	/** The Python f-string hole that starts after `open`: the index of its closing brace. */
+	const braceEnd = (open: number): number => {
+		let depth = 0;
+		for (let i = open; i < code.length; i++) {
+			if (code[i] === "{") depth++;
+			else if (code[i] === "}" && --depth === 0) return i;
+		}
+		return code.length;
+	};
+	/** The string that starts at `start` and whose body starts at `from`; returns the index of its last character. */
+	const string = (start: number, from: number, quote: string, raw: boolean, interpolated: boolean): number => {
+		const holes: [number, number][] = [];
+		let text = "", chunk = "", i = from;
+		const flush = (): void => { text += raw ? chunk : unescaped(chunk); chunk = ""; };
+		for (; i < code.length && !code.startsWith(quote, i); i++) {
+			const ch = code[i]!;
+			if (ch === "\n" && quote.length === 1 && quote !== "`") break;
+			if (ch === "\\") { chunk += code.slice(i, i + 2); i++; continue; }
+			if (interpolated && py && code.startsWith("{{", i)) { chunk += "{"; i++; continue; }
+			const close = !interpolated ? -1 : py ? ch === "{" ? braceEnd(i) : -1 : code.startsWith("${", i) ? lex(i + 2, true) : -1;
+			if (close < 0) { chunk += ch; continue; }
+			flush();
+			text += PLACEHOLDER;
+			holes.push([py ? i + 1 : i + 2, close]);
+			i = close;
+		}
+		flush();
+		const end = code.startsWith(quote, i) ? i + quote.length : i;
+		pieces.push({ comment: false, start, end, text, holes });
+		return end - 1;
+	};
+	/** Code from `from`; in a template hole, returns the index of the brace that closes it. */
+	const lex = (from: number, hole: boolean): number => {
+		let depth = 0, operand = false;
+		for (let i = from; i < code.length; i++) {
+			const ch = code[i]!;
+			if (py ? ch === "#" : code.startsWith("//", i)) { i = comment(i, lineEnd(i)); continue; }
+			if (!py && code.startsWith("/*", i)) { const close = code.indexOf("*/", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }
+			if (!py && ch === "/" && !operand) { i = regexEnd(i); operand = true; continue; }
+			if (ch === "'" || ch === "\"" || ch === "`") {
+				const prefix = py ? /[rRbBfFuU]{0,2}$/.exec(code.slice(Math.max(0, i - 2), i))![0] : "";
+				const quote = py && code.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+				i = string(i - prefix.length, i + quote.length, quote, /r/i.test(prefix), py ? /f/i.test(prefix) : ch === "`");
+				operand = true;
+				continue;
+			}
+			if (ch === "{") depth++;
+			if (ch === "}" && depth-- === 0 && hole) return i;
+			if (!/\s/.test(ch)) operand = /[\w$)\]]/.test(ch);
+		}
+		return code.length;
+	};
+	lex(0, false);
+	return pieces;
+}
+
+const GIT_ENV_WORDS = new RegExp(GIT_ENV.source, "g");
+const MEMORY_ENV_WORDS = new RegExp(MEMORY_ENV.source, "g");
+const NO_VERIFY_WORDS = /--no-verify\b/g;
+const HOOKS_WORDS = /core\.hookspath/gi;
+/** A read call whose first argument is the string right after it. */
+const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|readdir|realpathSync|read)\s*\(\s*$/;
+
+/**
+ * The rule an eval cell breaks to get around the guard, or null (bug 397). Every string of the cell is checked as a
+ * command line by the bash rules, and a `-c` key the cell builds at run time is refused. A word of a way around the guard
+ * (a git config or memory root variable name, the hooks path key, --no-verify, a guard folder) passes only in a comment,
+ * in a string that only reads (readsOnly), as the path a read call reads, or for --no-verify in a cell with no commit or
+ * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
+ * cannot classify stays refused.
+ */
+export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? "", language: CellLanguage = "js"): string | null {
+	const pieces = cellPieces(code, language);
+	for (const piece of pieces.filter((p) => !p.comment)) {
+		const reason = bypassReason(piece.text, guardDirs, home);
+		if (reason !== null) return reason;
+		if (gitCalls(piece.text, null).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+	}
+	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
+	const harmless = (index: number): boolean => {
+		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
+		if (piece === undefined) return false;
+		return piece.comment || readsOnly(piece.text) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+	};
+	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
+		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
+	for (const [pattern, reason] of words) {
+		for (const match of code.matchAll(pattern)) {
+			if (harmless(match.index) || reason === "no_verify" && !/\b(?:commit|push)\b/.test(uncommented)) continue;
+			return reason;
+		}
+	}
+	for (const form of guardForms(guardDirs, home)) {
+		for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+	}
 	return null;
 }
 
@@ -556,6 +859,8 @@ export const GUARD_ENV_STATE = "ZGW_GIT_GUARD_STATE";
 export const GUARD_ENV_BASE = "ZGW_GIT_GUARD_BASE_COUNT";
 export const GUARD_ENV_PACKAGE = "ZGW_GIT_GUARD_PACKAGE";
 export const GUARD_ENV_MEMORY = "ZGW_GIT_GUARD_MEMORY_ROOT";
+/** Bug 499: the gateway's web port, which a scan asks for the baseline revision; a task host has no ZGW_PORT. */
+export const GUARD_ENV_PORT = "ZGW_GIT_GUARD_PORT";
 
 /**
  * The memory root of an engine started with `env` (improvement 398), the way the engine computes it (omo-ai memory-core,
@@ -591,16 +896,29 @@ export function guardDirs(home: string): { readonly hooks: string; readonly stat
 }
 
 /**
+ * Bug 499: the zigmini home of a process the bridge gave the guard environment (guardDirs reversed from its state folder),
+ * or null. A task host gets the guard entries but not ZIGMINI_HOME (the engine's daemon allowlist), so the session hook
+ * there finds its home this way.
+ */
+export function guardHome(env: Readonly<Record<string, string | undefined>>): string | null {
+	const state = env[GUARD_ENV_STATE];
+	return state ? resolve(state, "..", "..") : null;
+}
+
+/**
  * Environment entries that point the engine's git at the guard hooks. Command-scope config (GIT_CONFIG_COUNT) wins over
  * every config file, so repository and user settings stay as they are; an existing parent COUNT keeps its entries.
- * The engine's memory root (engineMemoryRoot) goes with them, empty when unknown, so an inherited value never stays.
+ * The engine's memory root (engineMemoryRoot) and the gateway's web port go with them, empty when unknown, so an
+ * inherited value never stays.
  */
-export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null): Record<string, string> {
+export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null,
+	webPort: number | null = null): Record<string, string> {
 	const base = Number.parseInt(parent.GIT_CONFIG_COUNT ?? "0", 10);
 	const count = Number.isSafeInteger(base) && base > 0 ? base : 0;
 	return {
 		GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${count}`]: hooks,
 		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot, [GUARD_ENV_MEMORY]: memoryRoot ?? "",
+		[GUARD_ENV_PORT]: webPort === null ? "" : String(webPort),
 	};
 }
 
@@ -614,8 +932,18 @@ export function withoutGuardEnv(env: Readonly<Record<string, string | undefined>
 	delete copy[`GIT_CONFIG_VALUE_${count}`];
 	if (count > 0) copy.GIT_CONFIG_COUNT = String(count);
 	else delete copy.GIT_CONFIG_COUNT;
-	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY]) delete copy[key];
+	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY, GUARD_ENV_PORT]) delete copy[key];
 	return copy;
+}
+
+/**
+ * Bug 499: the environment of a guard scan child: `gitEnv` plus the gateway the guard belongs to (its home from the state
+ * folder, its web port), so a scan from a task host, which has neither ZIGMINI_HOME nor ZGW_PORT, reads the same baseline
+ * and asks the same gateway as a scan from the engine process.
+ */
+export function guardScanEnv(guard: Readonly<Record<string, string | undefined>>, gitEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	const home = guardHome(guard), port = guard[GUARD_ENV_PORT];
+	return { ...gitEnv, ...(home ? { ZIGMINI_HOME: home } : {}), ...(port ? { ZGW_PORT: port } : {}) };
 }
 
 export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
@@ -685,7 +1013,7 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
-				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: plain, stallMs: deps.stallMs, totalMs: deps.totalMs });
+				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: guardScanEnv(env, plain), stallMs: deps.stallMs, totalMs: deps.totalMs });
 				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
 				if (outcome.kind === "disabled") break;
 			}

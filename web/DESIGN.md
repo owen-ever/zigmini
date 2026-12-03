@@ -73,6 +73,16 @@ reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waiti
 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
+A card whose session holds or waits for a heavy command slot (`bun run heavy <kind>`, improvement 371) carries one
+small tag (`ws-heavy`): 10 units high, a 700 8px monospace label naming the kind of the first slot it holds and "+N"
+for its other uses. The tag is filled with the card's hue (label in the canvas colour) while the session holds a slot,
+and is a dashed outline (label in the hue) while it only waits, dashed like the "+N 대기" tag and the empty slots, so
+the two never differ by colour alone. On a work card it is right-aligned in the band between the title and the state
+line and moves no other line. The hub is the main session, so the main session's tag hangs centred under the hub: 20
+units under the hub circle, just under the particle figure, in the hub ring's tint (#a3acff). It stands beside the hub
+group and takes focus; the user card never changes. The tooltip adds one line for each use (slots or kind · command ·
+relative start), and the same lines end the spoken label of the card or of the hub's tag. Without a use nothing new is
+drawn. The tag has no motion.
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
 connection's snapshot or while disconnected the drawing dims and the caption says it is checking. At
 640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the

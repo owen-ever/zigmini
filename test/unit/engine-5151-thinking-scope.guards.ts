@@ -9,7 +9,7 @@ import { omoUnderTest } from "../fixtures/contract-engine.ts";
 // never reads or writes the per-model thinking memory that every OMO process on this Mac shares (state.json), and a
 // model switch keeps the session's own level. Without the variable (terminal OMO) the stock behavior stays.
 // The guards apply the patch in the repository copy (the mutation run mutates it) to the files the earlier manifest
-// patches produced, write the results next to the originals in the built contract test engine and import them there.
+// patches produced. Import SettingsManager and the exercised AgentSession methods next to their real dependencies.
 // The pinned engine version (src/engine/compat.json) names the stock folder, the patch and the manifest; the file name
 // of this guard keeps the origin of the patch (5.1.51).
 export const PIN: string = (JSON.parse(readFileSync(join(import.meta.dir, "../../src/engine/compat.json"), "utf8")) as { omo: string }).omo;
@@ -75,11 +75,30 @@ export async function load(src: string, root: string): Promise<Modules> {
 	};
 	try {
 		const settingsPath = place("settings-manager.js");
-		const sessionPath = place("agent-session.js");
+		const source = patched.get(`${CORE}/agent-session.js`);
+		ok(source, "thinking_scope_patch_missing:agent-session.js");
+		const methods = ["_getThinkingForModelSwitch", "_setThinkingLevel", "_clampThinkingLevel"].map((name) => {
+			const start = source.indexOf(`\n    ${name}(`);
+			const end = source.indexOf("\n    }\n", start);
+			ok(start >= 0 && end > start, `thinking_scope_method_missing:${name}`);
+			return source.slice(start, end + 6);
+		});
+		const levels = /^const THINKING_LEVELS_WITH_MAX = .*;$/m.exec(source)?.[0];
+		ok(levels, "thinking_scope_levels_missing");
+		const sessionPath = join(folder, "agent-session.js");
+		// These guards call methods on a stand-in session. Loading the complete class also
+		// loads tools, providers, and the UI, none of which that stand-in can exercise.
+		writeFileSync(sessionPath, [
+			'import { supportsConfigurationUpdate } from "@earendil-works/pi-ai";',
+			'import { DEFAULT_THINKING_LEVEL } from "../core/defaults.js";',
+			'import { clampThinkingSelection, getSupportedThinkingLevels } from "../core/thinking-levels.js";',
+			levels,
+			`export const session = {${methods.join(",")}};`,
+		].join("\n"));
 		const settings = await import(settingsPath);
 		const session = await import(sessionPath);
 		return {
-			session: session.AgentSession.prototype as Proto,
+			session: session.session,
 			createSettings: (cwd, agentDir) => settings.SettingsManager.create(cwd, agentDir) as Settings,
 		};
 	} finally {

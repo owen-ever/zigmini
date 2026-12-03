@@ -10,8 +10,8 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-helper.g
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message: error.message }, prevTgz, log, phase, bun, finish });":
-		"Bug 299: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+	"src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });":
+		"Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
 	"src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
 };
 

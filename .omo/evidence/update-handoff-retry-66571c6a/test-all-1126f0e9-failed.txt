@@ -1,0 +1,36 @@
+test:all on 1126f0e9 (summary lines; full log not kept). One failure: doc-links found `zigmini lines` in the new README sentence and read it as a command; fixed in 63482b83.
+
+pre: free KiB 85728568 fseventsd  39728   8.0
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <user cache dir>/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+(fail) doc links (Todo 31) > every `zigmini <command>` in the public README exists in `zigmini --help` [32.51ms]
+(fail) doc links (Todo 31) > every `zigmini <command>` in the public README exists in `zigmini --help` [32.51ms]
+ 5878 pass
+ 1 fail
+Ran 5879 tests across 363 files. [361.43s]
+TEST_SPLIT shared files=363 exit=1
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.60s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [15.36s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [796.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [134.77s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.78s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=363 alone=5 failed=shared
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TESTALL_EXIT 1
+post: free KiB 85318124 fseventsd  23376   0.6

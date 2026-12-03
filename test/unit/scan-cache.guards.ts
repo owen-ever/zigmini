@@ -63,11 +63,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const file = m.sc.scanCacheFile(home), set = terms(MARKER), all = checkedObjects(git);
 		const first = scan(m, gitDir, set, file);
 		deepStrictEqual(first.files, []);
-		deepStrictEqual(first.stats, { state: "missing", entries: 0, hits: 0, skippedBytes: 0, read: all.count, readBytes: all.bytes,
+		deepStrictEqual(first.stats, { state: "missing", entries: 0, hits: 0, skippedBytes: 0, read: all.count, readBytes: all.bytes, reused: 0,
 			added: all.count, saved: true, error: null });
 		ok(existsSync(file));
 		const second = scan(m, gitDir, set, file);
-		deepStrictEqual(second.stats, { state: "loaded", entries: all.count, hits: all.count, skippedBytes: all.bytes, read: 0, readBytes: 0,
+		deepStrictEqual(second.stats, { state: "loaded", entries: all.count, hits: all.count, skippedBytes: all.bytes, read: 0, readBytes: 0, reused: 0,
 			added: 0, saved: true, error: null });
 	}) },
 	{ name: "cache-new-commit-reads-only-new-objects", run: (m) => fixture((git, gitDir, home) => {

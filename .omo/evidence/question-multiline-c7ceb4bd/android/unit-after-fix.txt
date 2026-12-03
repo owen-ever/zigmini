@@ -1,0 +1,13 @@
+./android/build.sh app-test 'dev.zigmini.app.Question*' on the fixed working tree (branch feat/question-multiline-c7ceb4bd): BUILD SUCCESSFUL
+dev.zigmini.app.QuestionInputSplitGuardTest tests 6 failures 0 errors 0
+dev.zigmini.app.QuestionInputTest tests 1 failures 0 errors 0
+dev.zigmini.app.QuestionMarkdownGuardTest tests 2 failures 0 errors 0
+dev.zigmini.app.QuestionMarkdownTest tests 6 failures 0 errors 0
+dev.zigmini.app.QuestionMultilineGuardTest tests 7 failures 0 errors 0
+  PASS chatCardInputAnswerGrowsThenScrolls
+  PASS chatCardFieldsGrowThenScroll
+  PASS inboxEditorAnswerScrollsPastEightLines
+  PASS pastedLinesKeepTheirBreaksInTheTypedAnswer
+  PASS capturesALongTypedAnswer
+  PASS enterInATypedAnswerMakesANewLineAndTheLinesAreSent
+  PASS inboxInputAnswerGrowsThenScrolls

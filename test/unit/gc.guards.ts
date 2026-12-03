@@ -165,6 +165,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(prefix.found.length, 3);
 		deepStrictEqual((await omoWorld(m, { commands: null })).found, []);
 		deepStrictEqual((await omoWorld(m, { links: {} })).found, []);
+		deepStrictEqual((await omoWorld(m, { dirs: {} })).found, [], "a readable current link is not enough if the engine directory cannot be listed");
 	} },
 	{ name: "current-link-must-name-a-direct-child", run: (m) => {
 		const link = `${ROOTS.omo}/current`;

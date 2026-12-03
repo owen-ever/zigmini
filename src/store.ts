@@ -438,6 +438,14 @@ export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method"
 }
 
 /**
+ * A work command the gateway sends on its own, not a main or user command: the watcher's status request and a merge notice
+ * (work 3680071a). It does not make an earlier report stale (bug 75), and it does not change an open card's context (bug 508).
+ */
+export function workNotice(payload: unknown): boolean {
+	return (object(payload) && payload.watcher === "status_request") || isMergeNotice(payload);
+}
+
+/**
  * The user deleted an item from the confirmation inbox. `hide`: it was already answered or its work has ended, so only
  * the inbox stops listing it. `cancel`: the asker still waits, so it is told the question was cancelled without an answer.
  */
@@ -518,6 +526,15 @@ export function replacementQuestionPayload(payload: Record<string, unknown>): Re
  * ended without a replacement; the question stands as asked). A permission is never resumed (submitDecision, info).
  */
 export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", INSTRUCTION_RELEASED, "async_wait_closed", "recheck_incomplete"]);
+
+/**
+ * Bug 511: an answer the gateway stored but never sent anywhere (no live binding when it came, e.g. while a generation
+ * handoff drained the owner's session). Sending it later is its first delivery, so a recheck or a reissued question takes it.
+ */
+export function unsentAnswer(decision: Decision): boolean {
+	return !decision.permission && decision.submissionId !== null && decision.answerRoute === null &&
+		object(decision.answer) && decision.answer.cancelled !== true;
+}
 
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
@@ -2850,6 +2867,33 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Values the user allowed on a git security card, for the repository check and the message check (scopes transport and
+	 * repo). A value already allowed for messages only gains the repository scope. One revision for the whole change.
+	 */
+	addSecurityRepoValues(values: readonly { readonly value: string; readonly kind: string; readonly label: string }[], approver: SecurityApprover, source: string): { revision: number; changed: number } {
+		return this.db.transaction(() => {
+			const current = this.securityAllowedValues();
+			let changed = 0;
+			const seen = new Set<string>();
+			for (const { value, kind, label } of values) {
+				const existing = current.values.find((entry) => entry.value === value);
+				if (seen.has(value) || existing?.scopes?.includes("repo")) continue;
+				seen.add(value);
+				if (existing) {
+					this.db.query("UPDATE security_allowed_values SET data = ? WHERE id = ?").run(JSON.stringify({ ...existing, scopes: ["transport", "repo"] }), existing.id);
+				} else {
+					const entry: AllowedValue = { id: crypto.randomUUID(), value, kind, label, approvedAt: new Date().toISOString(), approvedBy: approver,
+						heldId: source, scopes: ["transport", "repo"] };
+					this.db.query("INSERT INTO security_allowed_values VALUES (?, ?, ?)").run(entry.id, value, JSON.stringify(entry));
+				}
+				changed++;
+			}
+			if (changed > 0) this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: current.revision + (changed > 0 ? 1 : 0), changed };
+		}).immediate();
+	}
+
 	deleteSecurityAllowedValues(expectedRevision: number, id?: string): { revision: number; removed: number } {
 		return this.db.transaction(() => {
 			let revision = this.securityAllowedValues().revision;
@@ -3560,6 +3604,15 @@ export class Store {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE id = ?`).get(id);
 	}
 
+	/**
+	 * Improvement 504: sets the display title only. updated_at stays, because the work watcher judges a work's state from it
+	 * and a new title is not progress.
+	 */
+	retitleWork(workId: string, title: string): WorkItem {
+		if (this.db.query("UPDATE work_items SET title = ? WHERE id = ?").run(title, workId).changes !== 1) throw new WorkStoreError("work_not_found", [workId]);
+		return this.getWork(workId)!;
+	}
+
 	/** The last work-session entry id whose evidence has been fully applied: the `since` cursor of the next read. */
 	workEntryCursor(workId: string): string | null {
 		return this.db.query<{ entry_cursor: string | null }, [string]>("SELECT entry_cursor FROM work_items WHERE id = ?").get(workId)?.entry_cursor ?? null;
@@ -3862,9 +3915,8 @@ export class Store {
 			}
 			const commands = this.listWorkCommands(workId);
 			const command = commands.find((c) => c.seq === report.commandSeq);
-			// The watcher's status requests ask about the command before them; they do not make its report stale.
-			// Merge notices (work 3680071a) are informational and do not either. Any later main or user command still does.
-			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || (object(c.payload) && c.payload.watcher === "status_request") || isMergeNotice(c.payload));
+			// A gateway notice (status request, merge notice) does not make this report stale. Any later main or user command still does.
+			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));
 			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
 				throw new WorkStoreError("invalid_report_command", [workId]);
 			}
@@ -4167,8 +4219,9 @@ export class Store {
 			if (terminalWork(work.status)) return `work_${work.status}`;
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
 			if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;
+			// Bug 508: only a main or user instruction changes the card's context; a gateway notice does not.
 			const newer = this.listWorkCommands(work.id).some((command) =>
-				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! &&
+				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&
 				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));
 			return newer ? "context_changed" : null;
 		}
@@ -4230,14 +4283,23 @@ export class Store {
 				// Preserve this newly observed stale state, then return the conflict after commit.
 				return new DecisionStoreError("decision_conflict", decision);
 			}
-			const control = request.mode === "recheck" || request.mode === "request_permission";
+			// Bug 511: a recheck of an answer that never left the gateway sends that answer; the owner is not asked again.
+			const resend = request.mode === "recheck" && contextReason === null && unsentAnswer(decision);
+			const control = !resend && (request.mode === "recheck" || request.mode === "request_permission");
 			if (request.mode === "recheck" || request.mode === "request_permission") {
 				if ("response" in request || decision.status === "submitted" ||
 					(request.mode === "request_permission" && (!decision.permission || decision.bindingState === "live"))) {
 					throw new DecisionStoreError("invalid_decision_answer", decision);
 				}
-				this.db.query("UPDATE decisions SET status = 'submitted', reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
-					.run(`${request.mode}_requested`, new Date().toISOString(), id);
+				if (resend) {
+					const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath &&
+						liveBinding.sourceRequestId === decision.sourceRequestId;
+					this.db.query("UPDATE decisions SET status = 'submitted', reason = 'recheck_resend', answer_route = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+						.run(live ? "live_response" : "follow_up_command", new Date().toISOString(), id);
+				} else {
+					this.db.query("UPDATE decisions SET status = 'submitted', reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+						.run(`${request.mode}_requested`, new Date().toISOString(), id);
+				}
 				decision = this.getDecision(id)!;
 			} else {
 				if (request.mode !== "answer" && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
@@ -4256,7 +4318,7 @@ export class Store {
 			const linked = linkedId ? this.getAgentRequest(linkedId) : null;
 			const targetScope = knownWork ? decision.scope : `conv:${decision.ownerConv}`;
 			if (control || decision.answerRoute === "follow_up_command") {
-				const operation = request.mode === "resume" ? "answer" : request.mode;
+				const operation = control ? request.mode : "answer";
 				const instructions = control
 					? decision.permission
 						? "Recheck the current execution and obtain a NEW native permission request. Do not reuse an old approval. Report kind=question with details.replaces_decision_id, details.submission_id and the actual new replacement_decision_id. ACK alone does not answer the old decision."
@@ -4270,9 +4332,10 @@ export class Store {
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,
-					decision_revision: request.expectedRevision, submission_id: request.submissionId,
+					decision_revision: resend ? decision.submissionRevision : request.expectedRevision,
+					submission_id: resend ? decision.submissionId : request.submissionId,
 					method: decision.method, question: decision.payload, instructions,
-					...(!control && "response" in request ? { response: request.response } : {}),
+					...(resend ? { response: decision.answer } : !control && "response" in request ? { response: request.response } : {}),
 				};
 				if (knownWork && work) {
 					commandId = this.addWorkCommand(work.id, {
@@ -4620,11 +4683,11 @@ export class Store {
 				this.reconcileWorkCommandReceipts(workId);
 			}
 			for (const decision of decisions) {
-				if (decision.workId !== null || decision.permission || decision.submissionMode !== "resume" ||
-					decision.answerRoute !== "follow_up_command" || !["submitted", "needs_review"].includes(decision.status)) continue;
-				const operation = decision.submissionId ? this.decisionOperation(decision.submissionId) : null;
-				if (!operation || operation.data.request.mode !== "resume" ||
-					operation.data.commandId !== decision.commandId || !this.decisionOperationReceived(operation)) continue;
+				if (decision.workId !== null || decision.permission || decision.answerRoute !== "follow_up_command" ||
+					!["submitted", "needs_review"].includes(decision.status) || decision.submissionId === null) continue;
+				// The operation that made the answer's command: the resume itself, or (bug 511) the recheck that sent the stored answer.
+				const operation = decision.submissionMode === "resume" ? this.decisionOperation(decision.submissionId) : this.latestDecisionOperation(decision.id);
+				if (!operation || operation.data.commandId !== decision.commandId || !this.decisionOperationReceived(operation)) continue;
 				const current = this.getDecision(decision.id)!;
 				this.transitionDecision(current.id, current.revision, { status: "delivered", reason: "command_receipt" });
 			}
@@ -4790,14 +4853,22 @@ export class Store {
 		}).immediate();
 	}
 
-	/** Improvement 77: moves an unanswered question decision to the request id its reissued question carries. */
+	/**
+	 * Improvement 77: moves a question decision to the request id its reissued question carries. Bug 511: a decision that holds
+	 * an answer not sent yet (stored without a route, or in a work command the work has not received) takes the reissued
+	 * request as its live route; that command is superseded so the answer goes once. The caller sends the answer.
+	 */
 	rebindQuestion(id: string, expectedRevision: number, next: { readonly sourceRequestId: string; readonly legacyActionId: string }): Decision {
 		return this.db.transaction(() => {
 			const d = this.decisionAtRevision(id, expectedRevision);
+			const resend = this.undeliveredAnswer(d);
+			if (resend && d.commandId !== null) this.setWorkCommandDelivery(d.commandId, "superseded", { disposition: `reissued_question:${next.sourceRequestId}` });
 			const updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: "live",
-				status: "pending", reason: null, revision: d.revision + 1, updatedAt: new Date().toISOString() };
-			this.db.query("UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
-				.run(updated.sourceRequestId, updated.legacyActionId, updated.bindingState, updated.status, updated.reason, updated.revision, updated.updatedAt, id);
+				status: resend ? "submitted" : "pending", reason: resend ? "reissue_resend" : null, answerRoute: resend ? "live_response" : d.answerRoute,
+				commandId: resend ? null : d.commandId, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query(`UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = ?, status = ?, reason = ?, answer_route = ?,
+				command_id = ?, revision = ?, updated_at = ? WHERE id = ?`).run(updated.sourceRequestId, updated.legacyActionId, updated.bindingState,
+				updated.status, updated.reason, updated.answerRoute, updated.commandId, updated.revision, updated.updatedAt, id);
 			this.appendEvent(d.ownerConv, "decision.rebound", {
 				decisionId: id, scope: d.scope, sourceSessionPath: d.sourceSessionPath, oldSourceRequestId: d.sourceRequestId,
 				sourceRequestId: next.sourceRequestId, toolCallId: object(d.payload) ? d.payload.toolCallId : null,
@@ -4849,6 +4920,23 @@ export class Store {
 			this.db.query(`UPDATE decisions SET submission_id = ?, submission_revision = ?, submission_mode = ?, answer = ?, answer_route = ?,
 				status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?`)
 				.run(next.submissionId, next.submissionRevision, next.submissionMode, JSON.stringify(response), route, next.status, next.reason, next.revision, next.updatedAt, id);
+			return next;
+		}).immediate();
+	}
+
+	/** Bug 511: the decision holds an answer that has not left the gateway: stored without a route, or in a work command not sent yet. */
+	undeliveredAnswer(decision: Decision): boolean {
+		return unsentAnswer(decision) || (decision.answerRoute === "follow_up_command" && decision.commandId !== null &&
+			this.getWorkCommand(decision.commandId)?.delivery === "pending");
+	}
+
+	/** Bug 511: a submitted decision whose command waits for its owner says why; its status, route and command stay. */
+	noteSubmittedDecision(id: string, expectedRevision: number, reason: string): Decision {
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			if (d.status !== "submitted") throw new DecisionStoreError("invalid_decision_transition", d);
+			const next: Decision = { ...d, reason, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET reason = ?, revision = ?, updated_at = ? WHERE id = ?").run(next.reason, next.revision, next.updatedAt, id);
 			return next;
 		}).immediate();
 	}
@@ -4944,7 +5032,7 @@ export class Store {
 
 	private reconcileWorkCommandReceipts(workId: string): void {
 		const decisions = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE work_id = ?
-			AND ${unresolvedDecisions} AND permission = 0 AND submission_mode = 'resume' AND submission_id IS NOT NULL
+			AND ${unresolvedDecisions} AND permission = 0 AND submission_mode IN ('answer', 'resume') AND submission_id IS NOT NULL
 			AND answer_route = 'follow_up_command' AND command_id IS NOT NULL`).all(workId).map(toDecision);
 		for (const decision of decisions) {
 			const command = decision.commandId === null ? null : this.getWorkCommand(decision.commandId);

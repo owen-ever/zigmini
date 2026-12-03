@@ -1,0 +1,5 @@
+MUTATION_SEED seed=1000405899 sample=40 candidates=363 excluded=5
+MUTANT {"file":"src/security/git-guard.ts","line":72,"operator":"logical-flip","before":"if (typeof value !== \"object\" || value === null) return undefined;","after":"if (typeof value !== \"object\" && value === null) return undefined;","killedBy":null}
+MUTATION_RESULT seed=1000405899 killed=39/40 ms=9230
+(fail) the git guard guard tests kill a seeded sample of code mutants of the git security guard [9235.47ms]
+MUTATION_FILE_FAILED file=git-guard.test.ts seed=1000405899

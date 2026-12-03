@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "node": "compaction357-gpt-5179",
+  "builtBy": "src/engine/install.ts buildPatched(\"5.1.79\", <QA>/gateway/omo, host/omo-check/patches)",
+  "stock": "cp -c -R of ~/.zigmini/omo/5.1.79 (read only)",
+  "stockTree": {
+    "files": 31674,
+    "symlinks": 13,
+    "sha256": "eb03ad8ded24097c75397b526014728c7f98ee7b5ad152963c9cda5389f9ca88"
+  },
+  "target": "5.1.79-zgw.9",
+  "revision": 9,
+  "candidate": "<QA>/gateway/omo/5.1.79-zgw.9",
+  "manifestSha256": "9bb4b14723b8ec6ba77188d1177e195146b594bfe65e86c16851c58a41fcb236",
+  "patches": [
+    {
+      "patch": "omo-5.1.79-rpc-port.patch",
+      "sha256": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1"
+    },
+    {
+      "patch": "omo-5.1.79-compaction-port.patch",
+      "sha256": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70"
+    },
+    {
+      "patch": "omo-5.1.79-provider-port.patch",
+      "sha256": "b4cfe7a08a29f3064b89ff643eceb543c4893747022f24dd11ad513c81a54f09"
+    },
+    {
+      "patch": "omo-5.1.79-runtime-compat.patch",
+      "sha256": "6e5cefea387f5bf7edba27460da76f27c82fdc53afa31bb67e95ffbd5d5f760d"
+    },
+    {
+      "patch": "omo-5.1.79-compaction-recovery.patch",
+      "sha256": "07b406a30fb4e40f6d61d9e505f0aecac5085eca257bce66d634fbb1427a9ea0"
+    },
+    {
+      "patch": "omo-5.1.79-provider-failover.patch",
+      "sha256": "78a831f881925a299de2e4e500d55e827ba09311a8a210d9a50608baba4e4c1c"
+    },
+    {
+      "patch": "omo-5.1.79-compaction-long-context.patch",
+      "sha256": "e409381866ec1b49dad54908b9e99840fb5dafa7cba353e9d5f0d0c8813eeddf"
+    },
+    {
+      "patch": "omo-5.1.79-memory-receipts.patch",
+      "sha256": "7f41b39e98587fc41e422065ef1bec1f6d60ad78eed0cce28345e0d14d62433e"
+    },
+    {
+      "patch": "omo-5.1.79-agent-tool-authority.patch",
+      "sha256": "34f47798fd3d6bde106fed2313fb7f6449888d2bed9be218abe5ad3d333c1bae"
+    },
+    {
+      "patch": "omo-5.1.79-thinking-scope.patch",
+      "sha256": "107ee4b18882a1569bf970a2297121286917d2f802b5af249d37213966ef5829"
+    },
+    {
+      "patch": "omo-5.1.79-compaction-original.patch",
+      "sha256": "551f32b10b579b2a540d372e121b3b5a64243b78762761304e0e9753845fbba0"
+    },
+    {
+      "patch": "omo-5.1.79-compaction-original-payload.patch",
+      "sha256": "cd893e9a274d99faf69264b0559badea414aae8723b015ed28fd864dd301e0f3"
+    },
+    {
+      "patch": "omo-5.1.79-settle-order.patch",
+      "sha256": "1919a53e5d9fdb415211392689ac7f2d14526885a1b4d689c9cd068a35831a2e"
+    },
+    {
+      "patch": "omo-5.1.79-restart-contract.patch",
+      "sha256": "827f7200e617e2dc8ef196fc90184a4ddb85fcf5e3cd485677dc50c60751c974"
+    },
+    {
+      "patch": "omo-5.1.79-init-deep-advisor.patch",
+      "sha256": "97fa47314636c421272133d06b329db17a8b190ba5653096d71d443f029d42de"
+    },
+    {
+      "patch": "omo-5.1.79-compile-cache-env.patch",
+      "sha256": "1b0da7e3049c2a05cfa64ac064d27b29e2147f829335fb8ad0ddccc8d3459c22"
+    },
+    {
+      "patch": "omo-5.1.79-resume-release-barrier.patch",
+      "sha256": "80bc915115ad4a3131e51c8ddc860436419eeb10bbabca9a5451763f7be7ba15"
+    },
+    {
+      "patch": "omo-5.1.79-account-hold-recheck.patch",
+      "sha256": "03ff265b936a354535133818f418efc1d8cb8b4b5150d451180221ca1504d02a"
+    },
+    {
+      "patch": "omo-5.1.79-review-policy.patch",
+      "sha256": "60411f695e1f68c42754cf9cbb8efe058fdbddc0512f9ba2f7240c92e0a9cf84"
+    },
+    {
+      "patch": "omo-5.1.79-git-guard-env.patch",
+      "sha256": "6e08717d33d18164d2a76ae7473728a40b5d272eed4aaa617c5fc9554bc042a8"
+    }
+  ],
+  "manifestFiles": 95,
+  "manifestFilesMatchBuiltTree": true,
+  "builtTree": {
+    "files": 31675,
+    "symlinks": 13,
+    "sha256": "fbc051a595cef6facf67663df117a2f54c7f0bbcbeb45aa81f880782ea729fc8",
+    "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])"
+  }
+}

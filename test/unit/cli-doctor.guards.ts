@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
+import type { InstallList } from "../../src/update/install-list.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
 import { join } from "node:path";
@@ -365,6 +366,69 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const none = await collectWith(modules, { deps: { unknownRuleIds: () => [] } });
 		strictEqual(status(none.report, "rules.mapping"), undefined);
 	} },
+	{ name: "bug-513-the-install-list-item-shows-clean-file-tangled-and-unreadable-lists", run: async (modules) => {
+		const item = modules.doctor.installListItem;
+		deepStrictEqual(item({ spec: "2.0.0-beta", lockLines: 1, resolved: "2.0.0-beta", installed: "2.0.0-beta" }),
+			{ id: "install.list", label: "설치 목록", status: "ok", detail: "zigmini 2.0.0-beta (2.0.0-beta)" });
+		strictEqual(item({ spec: "/k/zigmini-2.1.0-beta.dev.3.gabc1234.tgz", lockLines: 1, resolved: "/k/zigmini-2.1.0-beta.dev.3.gabc1234.tgz", installed: "2.1.0-beta.dev.3.gabc1234" }).status, "info");
+		const tangled = item({ spec: "/u/prev-2.0.0-beta.tgz", lockLines: 2, resolved: "/u/prev-2.0.0-beta.tgz", installed: "2.0.0-beta" });
+		deepStrictEqual([tangled.status, tangled.detail], ["bad", "bun.lock에 zigmini가 2번 있습니다. `zigmini doctor --fix`로 정리합니다"]);
+		strictEqual(item(null).status, "info");
+		const absent = await collectWith(modules);
+		deepStrictEqual([status(absent.report, "install.list"), status(absent.report, "runtime.slots")], [undefined, undefined], "a checkout has neither item");
+	} },
+	{ name: "bug-513-fix-repairs-a-tangled-install-list-without-restarting-anything", run: async (modules) => {
+		const tangled: InstallList = { spec: "/u/prev-2.0.0-beta.tgz", lockLines: 2, resolved: "/u/prev-2.0.0-beta.tgz", installed: "2.0.0-beta" };
+		const clean: InstallList = { spec: "2.0.0-beta", lockLines: 1, resolved: "2.0.0-beta", installed: "2.0.0-beta" };
+		let current = tangled;
+		const repairs: InstallList[] = [];
+		const deps = { installList: () => current, repairInstallList: async (list: InstallList) => {
+			repairs.push(list);
+			current = clean;
+			return { command: "bun add -g zigmini@2.0.0-beta", code: 0, after: clean, fixed: true, detail: "" };
+		} };
+		const check = doctorSystem(modules.launchd, { deps });
+		strictEqual(await modules.doctor.doctorCommand([], check.deps, context()), 1, "a tangled list is a problem");
+		deepStrictEqual(repairs, [], "doctor without --fix only checks");
+		const fixing = doctorSystem(modules.launchd, { deps });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], fixing.deps, context()), 0);
+		deepStrictEqual(repairs, [tangled]);
+		ok(fixing.fake.stdout.includes("설치 목록 정리: bun add -g zigmini@2.0.0-beta\n"), fixing.fake.stdout);
+		ok(fixing.fake.stdout.includes("[정상] 설치 목록  zigmini 2.0.0-beta (2.0.0-beta)"), fixing.fake.stdout);
+		deepStrictEqual(mutating(fixing.fake), [], "no launchd agent is touched");
+		strictEqual(fixing.fake.stderr.includes("--fix로 고칠 수 있는"), false);
+		current = tangled;
+		const offline = doctorSystem(modules.launchd, { deps: { installList: () => tangled, repairInstallList: async () =>
+			({ command: "bun add -g zigmini@2.0.0-beta", code: 1, after: tangled, fixed: false, detail: "error: ConnectionRefused downloading package manifest zigmini" }) } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix", "--json"], offline.deps, context()), 1);
+		ok(offline.fake.stderr.includes("설치 목록을 정리하지 못했습니다(bun add -g zigmini@2.0.0-beta: error: ConnectionRefused downloading package manifest zigmini)"), offline.fake.stderr);
+		strictEqual(offline.fake.stderr.includes("--fix로 고칠 수 있는"), false);
+		deepStrictEqual((JSON.parse(offline.fake.stdout) as Report).fix, { targets: [], failed: [] });
+		const clean2 = doctorSystem(modules.launchd, { deps: { installList: () => clean, repairInstallList: async () => { throw new Error("must not repair a clean list"); } } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], clean2.deps, context()), 0);
+		strictEqual(clean2.fake.stdout.includes("설치 목록 정리"), false);
+	} },
+	{ name: "bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs", run: async (modules) => {
+		const cleared: string[] = [];
+		const stale = doctorSystem(modules.launchd, { deps: { staleSlots: async () => cleared.length === 0 ? ["a(starting)"] : [], clearStaleSlots: async () => { cleared.push("a"); return ["a"]; } } });
+		const { report } = { report: await modules.doctor.collect(stale.deps, context()) };
+		deepStrictEqual([status(report, "runtime.slots"), report.ok], ["warn", true]);
+		ok(detail(report, "runtime.slots").includes("슬롯 a(starting)"));
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], stale.deps, context()), 0);
+		deepStrictEqual(cleared, ["a"]);
+		ok(stale.fake.stdout.includes("슬롯 정리: a\n"), stale.fake.stdout);
+		ok(stale.fake.stdout.includes("[정상] 실행 세대 슬롯  남은 슬롯 없음"), stale.fake.stdout);
+		const busy = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => null } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], busy.deps, context()), 0);
+		ok(busy.fake.stderr.includes("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n"), busy.fake.stderr);
+		const plain = doctorSystem(modules.launchd, { deps: { staleSlots: async () => ["a(starting)"], clearStaleSlots: async () => { throw new Error("must not clear without --fix"); } } });
+		strictEqual(await modules.doctor.doctorCommand([], plain.deps, context()), 0);
+		const none = doctorSystem(modules.launchd, { deps: { staleSlots: async () => [], clearStaleSlots: async () => { throw new Error("must not clear without a stale slot"); } } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], none.deps, context()), 0);
+		strictEqual(none.fake.stdout.includes("슬롯 정리"), false);
+		const unreadable = await collectWith(modules, { deps: { staleSlots: async () => null } });
+		strictEqual(status(unreadable.report, "runtime.slots"), undefined);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -379,6 +443,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "function count(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function parseCounts(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
+	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
+	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

@@ -1,0 +1,155 @@
+{
+  "target": "work card context rule (bug 508)",
+  "seed": 105426335,
+  "count": 12,
+  "candidates": 49,
+  "excluded": {},
+  "ms": 2241,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "file": "src/store.ts",
+      "line": 3887,
+      "operator": "negation-removal",
+      "before": "\t\t\tevent.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "after": "\t\t\tevent.type === \"message.user\" && (object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (securityDecision(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 3867,
+      "operator": "statement-deletion",
+      "before": "\t\tif (securityDecision(decision)) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!work) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 3870,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!work) return \"owner_unknown\";",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 126
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (decision.method === \"question\" && !decision.permission) return null;",
+      "file": "src/store.ts",
+      "line": 3884,
+      "operator": "negation-removal",
+      "before": "\t\tif (decision.method === \"question\" && !decision.permission) return null;",
+      "after": "\t\tif (decision.method === \"question\" && decision.permission) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 3881,
+      "operator": "negation-removal",
+      "before": "\t\tif (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";",
+      "after": "\t\tif (decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 126
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 3873,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
+      "after": "\t\t\tif (blockedQuestion(decision) && releasedWorkQuestion(decision)) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "file": "src/store.ts",
+      "line": 3877,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "after": "\t\t\t\t(object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 128
+    },
+    {
+      "id": "src/store.ts#negation-removal#1#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "file": "src/store.ts",
+      "line": 3887,
+      "operator": "negation-removal",
+      "before": "\t\t\tevent.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "after": "\t\t\tevent.type === \"message.user\" && (!object(event.data) || Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 130
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!work) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 3870,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!work) return \"owner_unknown\";",
+      "after": "\t\t\tif (work) return \"owner_unknown\";",
+      "killedBy": "merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "file": "src/store.ts",
+      "line": 3887,
+      "operator": "equality-flip",
+      "before": "\t\t\tevent.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "after": "\t\t\tevent.type !== \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 127
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (securityDecision(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 3867,
+      "operator": "return-change",
+      "before": "\t\tif (securityDecision(decision)) return null;",
+      "after": "\t\tif (securityDecision(decision)) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 139
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (decision.method === \"question\" && !decision.permission) return null;",
+      "file": "src/store.ts",
+      "line": 3884,
+      "operator": "literal-swap",
+      "before": "\t\tif (decision.method === \"question\" && !decision.permission) return null;",
+      "after": "\t\tif (decision.method === \"select\" && !decision.permission) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 131
+    }
+  ],
+  "survivors": [
+    "src/store.ts#negation-removal#0#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+    "src/store.ts#statement-deletion#0#if (securityDecision(decision)) return null;",
+    "src/store.ts#statement-deletion#0#if (!work) return \"owner_unknown\";",
+    "src/store.ts#negation-removal#0#if (decision.method === \"question\" && !decision.permission) return null;",
+    "src/store.ts#negation-removal#0#if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return \"owner_unknown\";",
+    "src/store.ts#logical-flip#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
+    "src/store.ts#negation-removal#0#(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));",
+    "src/store.ts#negation-removal#1#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+    "src/store.ts#equality-flip#0#event.type === \"message.user\" && (!object(event.data) || !Object.hasOwn(event.data, \"decision_operation\")))) {",
+    "src/store.ts#return-change#0#if (securityDecision(decision)) return null;",
+    "src/store.ts#literal-swap#0#if (decision.method === \"question\" && !decision.permission) return null;"
+  ]
+}

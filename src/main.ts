@@ -12,7 +12,7 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker, ruleKind } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
@@ -69,6 +69,7 @@ import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
@@ -286,6 +287,13 @@ const hub = new Hub(
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
+		// A git security card's "allow and proceed": the card never offers it for a home path or an account name; checked again here.
+		gitGuardAllow: (values, actionId) => {
+			const kept = values.filter(({ value }) => !securityBaseline.isAutomaticValue(value)).map(({ value, rule }) => ({ value, ...ruleKind(rule) }));
+			// The card's answer does not name the client that sent it; the allow list shows it as the web inbox.
+			const result = store.addSecurityRepoValues(kept, { client: "web", deviceId: null }, `git-guard:${actionId}`);
+			if (result.changed > 0) securityAllowedUpdated(result.revision);
+		},
 	},
 	(e) => publish(e),
 );
@@ -310,9 +318,10 @@ const watcher = new WorkWatcher(store, {
 			(text) => sanitizeProviderError(text, checker));
 	},
 }, watchConfigFromEnv());
+const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => workStatus.schedule());
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}));
+}), () => heavySlots.snapshot());
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -417,6 +426,9 @@ const work = new WorkRouter(store, omo, {
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
 	onModelChanged() {
+		workStatus.schedule();
+	},
+	onRetitled() {
 		workStatus.schedule();
 	},
 	onDecisionsChanged() {
@@ -1254,6 +1266,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+heavySlots.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
 function tickSchemaNotice(): void {
@@ -1284,6 +1297,7 @@ function shutdown(): void {
 	clearInterval(updateTick);
 	decisions.stop();
 	messageGuard.stop();
+	heavySlots.stop();
 	watcher.stop();
 	work.stop();
 	omo.stop();

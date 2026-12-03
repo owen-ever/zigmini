@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
 	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GuardState, inGuardDirs, inMemoryStore,
-	proceedLabel, runGuardScan, scanCommand, withoutGuardEnv, type GuardDenial, type GuardLanguage,
+	proceedLabel, runGuardScan, scanCommand, withGuardAllow, withoutGuardEnv, type GuardDenial, type GuardLanguage,
 } from "../../src/security/git-guard.ts";
 import { readUiLanguage } from "../../src/ui-language.ts";
 
@@ -29,8 +29,10 @@ interface ExtensionApi {
 
 const NOTE = {
 	en: { approved: "The user approved this one time. Run the same command again.", refused: "The user did not approve. Fix the files and try again.",
+		allowed: "The user allowed the found values (kept in the allow list). Run the same command again.",
 		later: "The user answers in the inbox card. Do not retry until the answer arrives.", user: "User answer" },
 	ko: { approved: "사용자가 이번만 진행을 허가했습니다. 같은 명령을 다시 실행하세요.", refused: "사용자가 허가하지 않았습니다. 파일을 고친 뒤 다시 시도하세요.",
+		allowed: "사용자가 걸린 값을 허용 목록에 넣고 진행을 허가했습니다. 같은 명령을 다시 실행하세요.",
 		later: "사용자가 확인함 카드에서 답합니다. 답이 오기 전에는 다시 시도하지 마세요.", user: "사용자 답" },
 } as const;
 
@@ -92,27 +94,33 @@ export default function gitGuard(pi: ExtensionApi): void {
 	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399). The
 	 * gateway takes the engine's reply to its answer as the card's receipt (bug 426). A card of a tool call stays recorded
 	 * until it is answered; a later pass of the same session, repository and kind closes it (bug 419, see tool_result).
+	 * "Allow and proceed" approves once like "proceed"; the gateway keeps the card's values in the allow list when the user
+	 * picks it (the allow line of the card's title, withGuardAllow).
 	 */
 	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string | undefined): Promise<{ approved: boolean; note: string }> => {
 		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
+		const approvedBy = (answer: string | undefined) => answer === proceedLabel(language) ? note.approved
+			: card.allow !== null && answer === card.allow.option ? note.allowed : null;
 		if (denial.outcome.kind === "unable" && isWork) void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
 		const title = card.title.split("\n")[0];
 		const ask = async () => {
 			const open = toolCallId !== undefined && denial.sessionFile !== null && denial.repo !== undefined
 				? state.recordCard({ sessionFile: denial.sessionFile, repo: denial.repo, mode: denial.mode, toolCallId, title: title ?? "" }) : null;
-			const answer = await ctx.ui.select(card.title, [...card.options], toolCallId === undefined ? undefined : { toolCallId });
+			const answer = await ctx.ui.select(withGuardAllow(card.title, card.allow), [...card.options], toolCallId === undefined ? undefined : { toolCallId });
 			if (answer !== undefined && open !== null) state.dropCard(open);
-			if (answer === proceedLabel(language)) state.approve(denial.key, denial.sessionFile);
+			if (approvedBy(answer) !== null) state.approve(denial.key, denial.sessionFile);
 			return answer;
 		};
 		if (isWork) {
 			const answer = await ask();
-			if (answer === proceedLabel(language)) { return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${note.approved}` }; }
+			const approval = approvedBy(answer);
+			if (approval !== null) { return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${approval}` }; }
 			return { approved: false, note: `${card.text}\n${note.user}: ${answer ?? "-"}\n${note.refused}` };
 		}
 		void ask().then((answer) => {
-			if (answer !== proceedLabel(language) || denial.sessionFile === null) return;
-			pi.sendMessage({ customType: "zgw.git_guard", content: `[git guard] ${title}: ${note.user}: ${answer}. ${note.approved}`, display: true },
+			const approval = approvedBy(answer);
+			if (approval === null || denial.sessionFile === null) return;
+			pi.sendMessage({ customType: "zgw.git_guard", content: `[git guard] ${title}: ${note.user}: ${answer}. ${approval}`, display: true },
 				{ triggerTurn: true, deliverAs: "followUp" });
 		}, (error: unknown) => { console.error(`git guard: card failed: ${error instanceof Error ? error.message : String(error)}`); });
 		return { approved: false, note: `${card.text}\n${note.later}` };
@@ -125,7 +133,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 		}
 		if (event.toolName === "eval" && typeof event.input.code === "string") {
 			started.set(event.toolCallId, Date.now());
-			const reason = evalBypassReason(event.input.code, guarded);
+			const reason = evalBypassReason(event.input.code, guarded, undefined, event.input.language === "py" ? "py" : "js");
 			return reason === null ? undefined : { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
 		}
 		if (event.toolName !== "bash" || typeof event.input.command !== "string") return;

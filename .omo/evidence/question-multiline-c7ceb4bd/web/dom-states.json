@@ -1,0 +1,328 @@
+{
+ "before-phone": {
+  "tag": "before-phone",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "step": 19,
+  "notices": 8,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "INPUT",
+   "value": "",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "afterEnter": {
+   "tag": "INPUT",
+   "value": "first linesecond line",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "INPUT",
+   "value": "pasted line 1 pasted line 2 pasted line 3 pasted line 4 pasted line 5 pasted line 6 pasted line 7 pasted line 8 pasted line 9 pasted line 10 pasted line 11 pasted line 12",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "card": {
+   "x": 68,
+   "right": 310,
+   "viewportWidth": 390
+  },
+  "sendButton": {
+   "left": 84,
+   "right": 224
+  },
+  "beforeSend": {
+   "other": "first linesecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "My answer: first linesecond line / note 1\nnote 2",
+   "height": 30,
+   "whiteSpace": "normal"
+  },
+  "restored": {
+   "width": 1440,
+   "height": 900
+  }
+ },
+ "before-desktop": {
+  "tag": "before-desktop",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "step": 19,
+  "notices": 9,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "INPUT",
+   "value": "",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "afterEnter": {
+   "tag": "INPUT",
+   "value": "first linesecond line",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "INPUT",
+   "value": "pasted line 1 pasted line 2 pasted line 3 pasted line 4 pasted line 5 pasted line 6 pasted line 7 pasted line 8 pasted line 9 pasted line 10 pasted line 11 pasted line 12",
+   "height": 32,
+   "scrollHeight": 30,
+   "clientHeight": 30
+  },
+  "card": {
+   "x": 580,
+   "right": 1220,
+   "viewportWidth": 1440
+  },
+  "sendButton": {
+   "left": 596,
+   "right": 736
+  },
+  "beforeSend": {
+   "other": "first linesecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "My answer: first linesecond line / note 1\nnote 2",
+   "height": 15,
+   "whiteSpace": "normal"
+  }
+ },
+ "after-desktop": {
+  "tag": "after-desktop",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "step": 19,
+  "notices": 0,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "TEXTAREA",
+   "value": "",
+   "height": 36,
+   "scrollHeight": 34,
+   "clientHeight": 34
+  },
+  "afterEnter": {
+   "tag": "TEXTAREA",
+   "value": "first line\nsecond line",
+   "height": 59,
+   "scrollHeight": 57,
+   "clientHeight": 57
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "TEXTAREA",
+   "value": "pasted line 1\npasted line 2\npasted line 3\npasted line 4\npasted line 5\npasted line 6\npasted line 7\npasted line 8\npasted line 9\npasted line 10\npasted line 11\npasted line 12",
+   "height": 193,
+   "scrollHeight": 281,
+   "clientHeight": 191
+  },
+  "card": {
+   "x": 580,
+   "right": 1220,
+   "viewportWidth": 1440
+  },
+  "sendButton": {
+   "left": 596,
+   "right": 736
+  },
+  "beforeSend": {
+   "other": "first line\nsecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "My answer: first line\nsecond line / note 1\nnote 2",
+   "height": 45,
+   "whiteSpace": "pre-wrap"
+  }
+ },
+ "after-phone": {
+  "tag": "after-phone",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "step": 19,
+  "notices": 1,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "TEXTAREA",
+   "value": "",
+   "height": 36,
+   "scrollHeight": 34,
+   "clientHeight": 34
+  },
+  "afterEnter": {
+   "tag": "TEXTAREA",
+   "value": "first line\nsecond line",
+   "height": 59,
+   "scrollHeight": 57,
+   "clientHeight": 57
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "TEXTAREA",
+   "value": "pasted line 1\npasted line 2\npasted line 3\npasted line 4\npasted line 5\npasted line 6\npasted line 7\npasted line 8\npasted line 9\npasted line 10\npasted line 11\npasted line 12",
+   "height": 193,
+   "scrollHeight": 281,
+   "clientHeight": 191
+  },
+  "card": {
+   "x": 68,
+   "right": 310,
+   "viewportWidth": 390
+  },
+  "sendButton": {
+   "left": 84,
+   "right": 224
+  },
+  "beforeSend": {
+   "other": "first line\nsecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "My answer: first line\nsecond line / note 1\nnote 2",
+   "height": 45,
+   "whiteSpace": "pre-wrap"
+  },
+  "restored": {
+   "width": 1440,
+   "height": 900
+  }
+ },
+ "after-desktop-ko": {
+  "tag": "after-desktop-ko",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "step": 19,
+  "notices": 2,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "TEXTAREA",
+   "value": "",
+   "height": 36,
+   "scrollHeight": 34,
+   "clientHeight": 34
+  },
+  "afterEnter": {
+   "tag": "TEXTAREA",
+   "value": "first line\nsecond line",
+   "height": 59,
+   "scrollHeight": 57,
+   "clientHeight": 57
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "TEXTAREA",
+   "value": "pasted line 1\npasted line 2\npasted line 3\npasted line 4\npasted line 5\npasted line 6\npasted line 7\npasted line 8\npasted line 9\npasted line 10\npasted line 11\npasted line 12",
+   "height": 193,
+   "scrollHeight": 281,
+   "clientHeight": 191
+  },
+  "card": {
+   "x": 580,
+   "right": 1220,
+   "viewportWidth": 1440
+  },
+  "sendButton": {
+   "left": 596,
+   "right": 688
+  },
+  "beforeSend": {
+   "other": "first line\nsecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "내 답변: first line\nsecond line / note 1\nnote 2",
+   "height": 46,
+   "whiteSpace": "pre-wrap"
+  }
+ },
+ "after-phone-ko": {
+  "tag": "after-phone-ko",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "step": 19,
+  "notices": 3,
+  "fresh": "clicked",
+  "initial": {
+   "tag": "TEXTAREA",
+   "value": "",
+   "height": 36,
+   "scrollHeight": 34,
+   "clientHeight": 34
+  },
+  "afterEnter": {
+   "tag": "TEXTAREA",
+   "value": "first line\nsecond line",
+   "height": 59,
+   "scrollHeight": 57,
+   "clientHeight": 57
+  },
+  "cardStillOpen": true,
+  "afterPaste": {
+   "tag": "TEXTAREA",
+   "value": "pasted line 1\npasted line 2\npasted line 3\npasted line 4\npasted line 5\npasted line 6\npasted line 7\npasted line 8\npasted line 9\npasted line 10\npasted line 11\npasted line 12",
+   "height": 193,
+   "scrollHeight": 281,
+   "clientHeight": 191
+  },
+  "card": {
+   "x": 68,
+   "right": 310,
+   "viewportWidth": 390
+  },
+  "sendButton": {
+   "left": 84,
+   "right": 176
+  },
+  "beforeSend": {
+   "other": "first line\nsecond line",
+   "note": "note 1\nnote 2"
+  },
+  "myAnswer": {
+   "text": "내 답변: first line\nsecond line / note 1\nnote 2",
+   "height": 46,
+   "whiteSpace": "pre-wrap"
+  },
+  "restored": {
+   "width": 1440,
+   "height": 900
+  }
+ },
+ "after-inbox-ko": {
+  "tag": "after-inbox-ko",
+  "notices": 4,
+  "fresh": "clicked",
+  "inbox": {
+   "tag": "TEXTAREA",
+   "value": "첫 줄 답변\n둘째 줄 답변",
+   "height": 59
+  },
+  "chatMirror": {
+   "value": "첫 줄 답변\n둘째 줄 답변",
+   "height": 59
+  }
+ }
+}

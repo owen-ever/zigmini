@@ -1,0 +1,126 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 842076725,
+  "count": 10,
+  "candidates": 261,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset"
+  },
+  "ms": 1970,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (call.sub === \"push\" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 466,
+      "operator": "logical-flip",
+      "before": "\t\tif (call.sub === \"push\" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "after": "\t\tif (call.sub === \"push\" || call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "killedBy": "ordinary-commands-pass: git push --verbose origin dev",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const py = language === \"py\";",
+      "file": "src/security/git-guard.ts",
+      "line": 489,
+      "operator": "equality-flip",
+      "before": "\tconst py = language === \"py\";",
+      "after": "\tconst py = language !== \"py\";",
+      "killedBy": "bug-397-harmless-eval-cells-pass: // the hook path lives in core.hooksPath",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return inside(top) && inside(common);",
+      "file": "src/security/git-guard.ts",
+      "line": 731,
+      "operator": "statement-deletion",
+      "before": "\t\treturn inside(top) && inside(common);",
+      "after": "",
+      "killedBy": "memory-store-is-the-real-root-only: undefined == true",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (ch === \"}\" && depth-- === 0 && hole) return i;",
+      "file": "src/security/git-guard.ts",
+      "line": 551,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (ch === \"}\" && depth-- === 0 && hole) return i;",
+      "after": "",
+      "killedBy": "bug-397-harmless-eval-cells-pass: const W = `${process.env.HOME}/w`;",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (!root || !isAbsolute(root)) return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 725,
+      "operator": "statement-deletion",
+      "before": "\tif (!root || !isAbsolute(root)) return false;",
+      "after": "",
+      "killedBy": "memory-store-is-the-real-root-only: a relative root that names the real root is still refused",
+      "verdict": "killed",
+      "ms": 319
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#if (NO_VERIFY.test(arg)) return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 404,
+      "operator": "boolean-flip",
+      "before": "\t\tif (NO_VERIFY.test(arg)) return true;",
+      "after": "\t\tif (NO_VERIFY.test(arg)) return false;",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "file": "src/security/git-guard.ts",
+      "line": 543,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "after": "\t\t\tif (ch !== \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "killedBy": "bug-397-harmless-eval-cells-pass: await Bun.$`grep -rn core.hooksPath src host`",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (passes.length === 0) return [];",
+      "file": "src/security/git-guard.ts",
+      "line": 236,
+      "operator": "equality-flip",
+      "before": "\t\tif (passes.length === 0) return [];",
+      "after": "\t\tif (passes.length !== 0) return [];",
+      "killedBy": "bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 331
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (interpolated && py && code.startsWith(\"{{\", i)) { chunk += \"{\"; i++; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 522,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (interpolated && py && code.startsWith(\"{{\", i)) { chunk += \"{\"; i++; continue; }",
+      "after": "\t\t\tif (interpolated || py && code.startsWith(\"{{\", i)) { chunk += \"{\"; i++; continue; }",
+      "killedBy": "eval-code-bypass-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (ch !== undefined) return ESCAPES[ch] ?? ch;",
+      "file": "src/security/git-guard.ts",
+      "line": 480,
+      "operator": "statement-deletion",
+      "before": "\t\tif (ch !== undefined) return ESCAPES[ch] ?? ch;",
+      "after": "",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: await tool.bash({ command: \"grep x f\\ngit -c core.hooksPath=/x commit\" })",
+      "verdict": "killed",
+      "ms": 67
+    }
+  ],
+  "survivors": []
+}

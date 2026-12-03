@@ -1,0 +1,59 @@
+{
+  "seed": 1477453000,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+        requiredListeners.get(sessionId)?.();",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+            requiredListeners.get(sessionId)?.();",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#expire-through-question#0#+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#ignore-session-work#0#+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork)",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#admit-other-tools#0#+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))",
+    "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#reject-all-question-waits#0#+            return \"question\";"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#admit-other-tools#0#+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))",
+      "before": "+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))",
+      "after": "+        if (calls?.size > 0 && true)",
+      "killed": true,
+      "failedTests": [
+        "(fail) drain parks a question-only session but retains it with another busy cause"
+      ]
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+        requiredListeners.get(sessionId)?.();",
+      "before": "+        requiredListeners.get(sessionId)?.();",
+      "after": "+        void 0;",
+      "killed": true,
+      "failedTests": [
+        "(fail) a required wait survives inactivity; the last settlement starts a fresh full lease"
+      ]
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#reject-all-question-waits#0#+            return \"question\";",
+      "before": "+            return \"question\";",
+      "after": "+            return \"busy\";",
+      "killed": true,
+      "failedTests": [
+        "(fail) drain parks a question-only session but retains it with another busy cause"
+      ]
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#ignore-session-work#0#+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork)",
+      "before": "+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork)",
+      "after": "+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || false)",
+      "killed": true,
+      "failedTests": [
+        "(fail) drain parks a question-only session but retains it with another busy cause"
+      ]
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#expire-through-question#0#+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))",
+      "before": "+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))",
+      "after": "+        if (false && hasPendingRequiredQuestion(this.session.sessionId))",
+      "killed": true,
+      "failedTests": [
+        "(fail) a required wait survives inactivity; the last settlement starts a fresh full lease"
+      ]
+    }
+  ],
+  "survivors": []
+}

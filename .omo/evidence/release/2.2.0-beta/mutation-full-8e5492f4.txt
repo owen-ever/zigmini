@@ -1,0 +1,561 @@
+bun run test:mutation (all files) on the release commit 8e5492f4, fresh random seeds, bun run heavy mutation. Summary lines; per-file JSON evidence in mutation/.
+
+head 8e5492f4 pre: free KiB 83745408
+MUTATION_SEED seed=1565433599
+MUTATION_RESULT seed=1565433599 killed=12/12 survived=0
+MUTATION_SEED seed=594785090 sample=16 candidates=116 excluded=0
+MUTATION_SEED seed=558246562 sample=20 candidates=36 excluded=0
+MUTATION_RESULT seed=558246562 killed=20/20 ms=2028
+MUTATION_SEED seed=3411291783
+ADMISSION_MUTATION_RESULT {"seed":3411291783,"controls":15,"kills":15,"survivors":0,"watchers":15,"newCases":39}
+MUTATION_SEED seed=278391431
+MUTATION_SEED {"seed":868483772,"candidates":8,"sampled":["baseline-drops-collaboration","baseline-drops-cancel","baseline-adds-aside","blocked-gets-baseline","baseline-drops-files","baseline-names-owner"],"excluded":[]}
+MUTATION_SEED seed=47372154
+CANCEL_MUTATION_RESULT {"seed":47372154,"controls":3,"kills":3,"survivors":0,"watchers":3,"newCases":3}
+MUTATION_SEED {"seed":3862466861,"candidates":15,"sampled":["close-keeps-outbox","flush-never-scheduled","wake-does-not-publish","target-status-stored","recipient-not-listed","recipient-always-other","admission-does-not-publish","status-not-queued","target-status-not-sent","hook-not-registered","target-reply-not-queued","owner-origin-as-peer","outbox-taken-twice","requester-reply-not-queued","inbox-header-raw-conv"],"excluded":[]}
+MUTATION_SEED {"seed":3042371979,"candidates":9,"sampled":["root-reply-refused","final-reply-taken-twice","root-reply-ignores-request","final-reply-not-recorded","owner-turn-checked-as-peer","wake-skips-final-replies","final-reply-unmapped","final-reply-reason-unchecked","half-bound-peer-allowed"],"excluded":[]}
+MUTATION_SEED {"seed":851348348,"candidates":12,"sampled":["lineage-requires-result","reject-no-reply","reply-claims-completed","claim-blocks-cancelled-reply","owner-input-no-reply","reply-to-final-parent","next-skips-cancelled-reply","wake-list-ignores-direction"],"excluded":[]}
+MUTATION_SEED seed=1955622199 sample=12 candidates=16 excluded=0
+MUTATION_SEED seed=1546791184
+T12_MUTATION_RESULT {"seed":1546791184,"controls":1,"mutants":3,"kills":3,"survivors":0}
+MUTATION_SEED seed=2056665702
+GAPS_MUTATION_RESULT {"seed":2056665702,"controls":1,"mutants":6,"kills":6,"survivors":0,"watchers":5,"newCases":7}
+MUTATION_SEED seed=3224771983
+MUTATION_SEED seed=2499236708
+GAPS_RACE_MUTATION_RESULT {"seed":2499236708,"mutants":10,"kills":10,"survivors":0,"watchers":8,"unitCases":12}
+MUTATION_SEED seed=3825807421
+RESTART_MUTATION_RESULT {"seed":3825807421,"control":0,"kills":4,"survivors":0,"watchers":4,"newCases":4}
+MUTATION_SEED seed=851752719 sample=24 candidates=136 excluded=0
+MUTATION_RESULT seed=851752719 killed=24/24 ms=1476
+MUTATION_SEED seed=1232633639
+MUTATION_SEED seed=3995521927
+MUTATION_SEED seed=2126907317
+MUTATION_SEED seed=3599360939
+MUTATION_SEED seed=3189890783
+MUTATION_SEED seed=2110602613
+MUTATION_SEED seed=1365713730
+MUTATION_SEED seed=758401895
+QUESTIONS_MUTATION_RESULT {"seed":758401895,"controls":5,"kills":5,"survivors":0,"watchers":5,"newCases":6}
+MUTATION_SEED seed=3223602702
+MUTATION_SEED seed=2994996563
+RECOVERY_MUTATION_RESULT {"seed":2994996563,"controls":3,"kills":3,"survivors":0,"watchers":3,"newCases":4}
+MUTATION_SEED seed=360289496
+RESULTS_MUTATION_RESULT {"seed":360289496,"controls":4,"kills":4,"survivors":0,"watchers":4,"newCases":5}
+MUTATION_SEED seed=3873878780
+STOP_MUTATION_RESULT {"seed":3873878780,"mutants":8,"kills":8,"survivors":0,"watchers":4,"unitCases":5}
+MUTATION_SEED {"seed":75617325,"candidates":18,"sampled":40,"mandatoryCaps":2,"mandatoryRepairs":26,"excluded":[]}
+MUTATION_SEED {"seed":4007079386,"candidates":10,"sampled":["commit-old-list","retry-agent-allowed","final-drops-interrupted","retryable-includes-completed","duplicate-old-receipt","final-adds-unresolved","unfinished-child-old-list"],"excluded":[]}
+MUTATION_SEED {"seed":754402063,"candidates":15,"sampled":["bridge-signs-null-activation","store-trusts-signed-activation","store-skips-link","decisions-never-reports-answer","check-accepts-native-permission","store-trusts-named-request"],"excluded":[]}
+MUTATION_SEED seed=1194570031 sample=24 candidates=249 excluded=0
+MUTATION_RESULT seed=1194570031 killed=24/24 ms=1465
+MUTATION_SEED seed=1573718365 sample=10 excluded=0
+MUTATION_SEED seed=27842569 sample=40 excluded=0
+MUTATION_SEED seed=861195176 sample=17 candidates=95 excluded=0
+MUTATION_SEED seed=1957586239 sample=15 candidates=15 excluded=0
+MUTATION_RESULT seed=1957586239 killed=15/15
+MUTATION_SEED seed=1813979627 sample=12 candidates=20 excluded=0
+MUTATION_RESULT seed=1813979627 killed=12/12 ms=766
+MUTATION_SEED seed=532744961 sample=8 candidates=20 excluded=2
+MUTATION_SEED seed=1596985917 sample=15 excluded=0
+MUTATION_SEED seed=680187626 sample=5 candidates=5 excluded=0
+MUTATION_RESULT seed=680187626 killed=5/5 ms=539
+MUTATION_SEED seed=678092953 sample=18 candidates=18 excluded=0
+MUTATION_SEED seed=810119617 sample=21 candidates=26
+MUTATION_SEED bundle=agent-model-web seed=416393328 sample=12 candidates=18 excluded=0
+MUTATION_RESULT bundle=agent-model-web seed=416393328 killed=12/12 ms=998
+MUTATION_SEED bundle=command21-header seed=350404444 sample=14 candidates=38 excluded=0
+MUTATION_RESULT bundle=command21-header seed=350404444 killed=14/14 ms=21151
+MUTATION_SEED seed=649789184 sample=16 candidates=80 excluded=0
+MUTATION_RESULT seed=649789184 killed=16/16 ms=1566
+MUTATION_SEED seed=2120223147 sample=16 candidates=60
+MUTATION_RESULT seed=2120223147 killed=16/16
+MUTATION_SEED seed=752475383 sample=20 candidates=59 excluded=0
+MUTATION_RESULT seed=752475383 killed=20/20 ms=1983
+MUTATION_SEED seed=2000446161 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=2000446161 killed=16/16 ms=1587
+MUTATION_SEED seed=165858657 sample=16 candidates=85 excluded=1
+MUTATION_SEED bundle=command21-server seed=1428237770 sample=20 candidates=61 excluded=1
+MUTATION_RESULT bundle=command21-server seed=1428237770 killed=20/20 ms=8179
+MUTATION_SEED seed=187041185 sample=14 candidates=14
+MUTATION_SEED seed=1150486109 sample=20 candidates=142 excluded=0
+MUTATION_RESULT seed=1150486109 killed=20/20 ms=2125
+MUTATION_SEED seed=546995828 sample=20 candidates=171 excluded=2
+MUTATION_RESULT seed=546995828 killed=20/20 ms=2106
+MUTATION_SEED seed=731013522 sample=20 candidates=45 excluded=0
+MUTATION_RESULT seed=731013522 killed=20/20 ms=1907
+MUTATION_SEED seed=1607285863 sample=16 candidates=16 excluded=1
+MUTATION_RESULT seed=1607285863 killed=16/16 ms=1597
+MUTATION_SEED seed=142556422 sample=20 candidates=55 excluded=0
+MUTATION_RESULT seed=142556422 killed=20/20 ms=4260
+MUTATION_SEED seed=937581017 sample=20 candidates=45 excluded=0
+MUTATION_RESULT seed=937581017 killed=20/20 ms=3299
+MUTATION_SEED seed=327441034 sample=20 candidates=92 excluded=0
+MUTATION_RESULT seed=327441034 killed=20/20 ms=3117
+MUTATION_SEED seed=1808600350 sample=20 candidates=23 excluded=0
+MUTATION_RESULT seed=1808600350 killed=20/20 ms=1916
+MUTATION_SEED seed=923182474 sample=20 candidates=50 excluded=0
+MUTATION_RESULT seed=923182474 killed=20/20 ms=2496
+MUTATION_SEED seed=673665214 sample=20 candidates=46 excluded=1
+MUTATION_RESULT seed=673665214 killed=20/20 ms=3052
+MUTATION_SEED seed=1696579157 sample=16 candidates=37
+MUTATION_RESULT seed=1696579157 killed=16/16
+MUTATION_SEED seed=1352276896 sample=16 candidates=152 excluded=2
+MUTATION_RESULT seed=1352276896 killed=16/16 ms=3133
+MUTATION_SEED seed=1584405153 sample=20 candidates=47 excluded=1
+MUTATION_RESULT seed=1584405153 killed=20/20 ms=3283
+MUTATION_SEED seed=2135290058 sample=20 candidates=83 excluded=1
+MUTATION_RESULT seed=2135290058 killed=20/20 ms=12794
+MUTATION_SEED seed=1400150670 sample=24 candidates=110 excluded=0
+MUTATION_RESULT seed=1400150670 killed=24/24 ms=1660
+MUTATION_SEED seed=1136155759 sample=24 candidates=240 excluded=0
+MUTATION_RESULT seed=1136155759 killed=24/24 ms=1644
+MUTATION_SEED seed=1206571489 sample=24 candidates=595 excluded=0
+MUTATION_RESULT seed=1206571489 killed=24/24 ms=1820
+MUTATION_SEED bundle=model-select seed=1187132319 sample=12 candidates=106 excluded=0
+MUTATION_RESULT bundle=model-select seed=1187132319 killed=12/12 ms=966
+MUTATION_SEED seed=1265537091 sample=6 candidates=6 excluded=6
+MUTATION_RESULT seed=1265537091 killed=6/6 ms=70196
+MUTATION_SEED seed=383818800 sample=10 candidates=23 excluded=2
+MUTATION_RESULT seed=383818800 killed=10/10 ms=55550
+MUTATION_SEED seed=616934409 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=616934409 killed=10/10 ms=6503
+MUTATION_SEED seed=993698081 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=993698081 killed=16/16 ms=967
+MUTATION_SEED seed=972415040 sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=972415040 killed=16/16 ms=1169
+BUG304_MUTATION_SEED 3812126507
+MUTATION_SEED seed=31542658
+T5_MUTATION_SEED 1206315778
+T5_HOST_MUTATION_SEED 486990367
+MUTATION_SEED seed=515045008
+MUTATION_SEED seed=177328061
+MUTATION_SEED seed=1660166513
+MUTATION_SEED seed=498200275
+MUTATION_SEED seed=693418034
+MUTATION_SEED seed=525941718
+MUTATION_SEED seed=1100430380
+MUTATION_SEED seed=1619359306
+MUTATION_SEED seed=407131633
+MUTATION_SEED seed=1369162025
+MUTATION_SEED seed=1465178930
+MUTATION_SEED seed=903323171
+MUTATION_SEED seed=174167478
+PDF_BUDGET_MUTATION_SEED 3151477573
+MUTATION_SEED seed=1183642075
+MUTATION_SEED seed=1690161251
+MUTATION_SEED seed=315026942
+MUTATION_SEED seed=926078499
+READ_OCR_MUTATION_SEED 2011707583
+89 | 	if (start < 0) throw new Error(`mutation_anchor_missing:${anchor}`);
+error: mutation_anchor_missing:if ((request.mode === "answer" || request.mode === "resume" || (local
+MUTATION_FILE_FAILED file=blocked-main-question.test.ts seed=unknown
+MUTATION_SEED seed=1121069886 sample=4 candidates=4
+MUTATION_RESULT seed=1121069886 killed=4/4
+MUTATION_SEED seed=1676855406 sample=8 candidates=8 excluded=0
+MUTATION_RESULT seed=1676855406 killed=8/8 ms=465
+MUTATION_SEED seed=1528236408 sample=12 candidates=26 excluded=0
+MUTATION_RESULT seed=1528236408 killed=12/12 ms=1127
+MUTATION_SEED seed=1488838389 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=1488838389 killed=12/12 ms=672
+MUTATION_SEED seed=1557939301 sample=10 candidates=24 excluded=0
+MUTATION_RESULT seed=1557939301 killed=10/10 ms=12
+MUTATION_SEED seed=1119219436 sample=20 candidates=46 excluded=0
+MUTANT {"line":94,"operator":"radix-change","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((10#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1119219436 killed=20/20 ms=43
+MUTATION_SEED seed=905784751 slice=none sample=20 candidates=125 excluded=0
+MUTATION_RESULT seed=905784751 killed=20/20 ms=2457
+MUTATION_SEED seed=1552238365 slice=none sample=20 candidates=147 excluded=0
+MUTATION_RESULT seed=1552238365 killed=20/20 ms=2783
+MUTATION_SEED seed=852186081 slice=none sample=20 candidates=227 excluded=0
+MUTATION_RESULT seed=852186081 killed=20/20 ms=3291
+MUTATION_SEED seed=1628962667 slice=none sample=20 candidates=212 excluded=0
+MUTATION_RESULT seed=1628962667 killed=20/20 ms=5070
+MUTATION_SEED seed=2120801671 sample=16 candidates=38 excluded=0
+MUTATION_RESULT seed=2120801671 killed=16/16 ms=1433
+MUTATION_SEED seed=637255960 slice=none sample=20 candidates=170 excluded=1
+MUTATION_RESULT seed=637255960 killed=20/20 ms=2652
+MUTATION_SEED seed=762994304 sample=4 candidates=4 excluded=0
+MUTATION_RESULT seed=762994304 killed=4/4 ms=442
+MUTATION_SEED seed=1477433134 sample=8 candidates=12 excluded=0
+MUTATION_RESULT seed=1477433134 killed=8/8 ms=867
+MUTATION_SEED seed=706545203 sample=16 candidates=68 excluded=0
+MUTATION_RESULT seed=706545203 killed=16/16 ms=3570
+MUTATION_SEED seed=713028694 sample=16 candidates=32 excluded=0
+MUTATION_RESULT seed=713028694 killed=16/16 ms=12908
+MUTATION_SEED seed=1734281825 sample=8 candidates=13
+MUTATION_RESULT seed=1734281825 killed=8/8
+MUTATION_SEED seed=1475071610 sample=8 candidates=42 excluded=0
+MUTATION_RESULT seed=1475071610 killed=8/8 ms=1693
+MUTATION_SEED seed=543592382 sample=8 candidates=77 excluded=1
+MUTATION_RESULT seed=543592382 killed=8/8 ms=1986
+MUTATION_SEED seed=904266063 sample=16 candidates=36 excluded=1
+MUTATION_RESULT seed=904266063 killed=16/16 ms=1556
+MUTATION_SEED seed=260862865 sample=16 candidates=89
+MUTATION_RESULT seed=260862865 killed=16/16
+MUTATION_SEED seed=1972811791 sample=24 candidates=71 excluded=1
+MUTATION_RESULT seed=1972811791 killed=24/24 ms=33103
+MUTATION_SEED seed=823673986 sample=16 candidates=92 excluded=1
+MUTATION_RESULT seed=823673986 killed=16/16 ms=3427
+MUTATION_SEED seed=1298190395 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=1298190395 killed=16/16 ms=3133
+MUTATION_SEED seed=889421683 slice=- sample=6 candidates=22 excluded=0
+MUTATION_RESULT seed=889421683 killed=6/6 ms=32959
+MUTATION_SEED seed=1244448697 sample=7 candidates=7
+MUTATION_RESULT seed=1244448697 killed=7/7 ms=1112
+MUTATION_SEED seed=516057803 sample=20 candidates=29 excluded=4
+MUTATION_RESULT seed=516057803 killed=20/20
+MUTATION_SEED seed=971955058 sample=10 candidates=18 excluded=0
+MUTATION_RESULT seed=971955058 killed=10/10 ms=2075
+MUTATION_SEED seed=1533931120 sample=15 candidates=40 excluded=0
+MUTATION_RESULT seed=1533931120 killed=15/15 ms=34595
+BUG324_MUTATION_SEED 1148892917
+MUTATION_SEED seed=743083876 sample=15 candidates=78 excluded=0
+MUTATION_RESULT seed=743083876 killed=15/15
+MUTATION_SEED seed=1786452874 sample=2 candidates=2
+MUTATION_RESULT seed=1786452874 killed=2/2
+MUTATION_SEED seed=206112870 sample=4 candidates=8
+MUTATION_RESULT seed=206112870 killed=4/4
+MUTATION_SEED seed=321955739 sample=10 candidates=24
+MUTATION_RESULT seed=321955739 killed=10/10
+MUTATION_SEED seed=580196074 sample=19 candidates=45
+MUTATION_RESULT seed=580196074 killed=19/19
+MUTATION_SEED seed=1770050787 sample=5 candidates=11
+MUTATION_RESULT seed=1770050787 killed=5/5
+MUTATION_SEED seed=780296093 sample=6 candidates=42
+MUTATION_RESULT seed=780296093 killed=6/6
+MUTATION_SEED settings-manager.js seed=1244607944 sample=8 candidates=13
+MUTATION_RESULT settings-manager.js seed=1244607944 killed=8/8 ms=2445
+MUTATION_SEED agent-session.js seed=1797681341 sample=8 candidates=8
+MUTATION_RESULT agent-session.js seed=1797681341 killed=8/8 ms=2163
+MUTATION_SEED seed=278723171 sample=3 candidates=22
+MUTATION_RESULT seed=278723171 killed=3/3
+MUTATION_SEED seed=1404798897 sample=2 candidates=7
+MUTATION_RESULT seed=1404798897 killed=2/2
+MUTATION_SEED seed=1493616803 sample=17 candidates=36
+MUTATION_RESULT seed=1493616803 killed=17/17
+MUTATION_SEED seed=378745520 sample=3 candidates=19
+MUTATION_RESULT seed=378745520 killed=3/3
+MUTATION_SEED seed=1511029531 sample=45 candidates=115
+MUTATION_RESULT seed=1511029531 killed=45/45
+MUTATION_SEED seed=333699291 sample=5 candidates=11
+MUTATION_RESULT seed=333699291 killed=5/5
+MUTATION_SEED seed=3281857835 sample=5 candidates=6
+MUTATION_RESULT {"seed":3281857835,"candidates":["host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+        requiredListeners.get(sessionId)?.();","host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+            requiredListeners.get(sessionId)?.();","host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#expire-through-question#0#+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))","host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#ignore-session-work#0#+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())","host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#admit-other-tools#0#+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))","host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#reject-all-question-waits#0#+            return \"question\";"],"results":[{"id":"host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#reject-all-question-waits#0#+            return \"question\";","before":"+            return \"question\";","after":"+            return \"busy\";","killed":true,"failedTests":["(fail) drain parks a question-only session but retains it with another busy cause"]},{"id":"host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#ignore-session-work#0#+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())","before":"+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())","after":"+        if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || false || session.agent?.hasQueuedMessages())","killed":true,"failedTests":["(fail) drain parks a question-only session but retains it with another busy cause"]},{"id":"host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#admit-other-tools#0#+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))","before":"+        if (calls?.size > 0 && [...calls].every((id) => required.has(id)))","after":"+        if (calls?.size > 0 && true)","killed":true,"failedTests":["(fail) drain parks a question-only session but retains it with another busy cause"]},{"id":"host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#expire-through-question#0#+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))","before":"+        if (kind === \"inactivity\" && hasPendingRequiredQuestion(this.session.sessionId))","after":"+        if (false && hasPendingRequiredQuestion(this.session.sessionId))","killed":true,"failedTests":["(fail) a required wait survives inactivity; the last settlement starts a fresh full lease"]},{"id":"host/omo-check/patches/omo-5.1.79-required-question-safe-point.patch#do-not-restore-lease#0#+        requiredListeners.get(sessionId)?.();","before":"+        requiredListeners.get(sessionId)?.();","after":"+        void 0;","killed":true,"failedTests":["(fail) a required wait survives inactivity; the last settlement starts a fresh full lease"]}],"survivors":[]}
+MUTATION_SEED seed=816984054 sample=10 candidates=22
+MUTATION_RESULT seed=816984054 killed=10/10
+MUTATION_SEED seed=792434773 sample=3 candidates=9
+MUTATION_RESULT seed=792434773 killed=3/3
+MUTATION_SEED seed=446774486 sample=2 candidates=4
+MUTATION_RESULT seed=446774486 killed=2/2
+MUTATION_SEED seed=576718860 sample=16 candidates=81 excluded=0
+MUTATION_RESULT seed=576718860 killed=16/16 ms=1637 peakRssKb=62064
+MUTATION_SEED seed=1215626795 sample=10 candidates=15
+MUTATION_RESULT seed=1215626795 killed=10/10
+MUTATION_SEED seed=1693784052 sample=8 candidates=11
+MUTATION_RESULT seed=1693784052 killed=8/8
+MUTATION_SEED seed=2796484562 sample=8 candidates=15
+MUTATION_RESULT seed=2796484562 killed=8/8
+MUTATION_SEED engine-compaction-original-claude seed=1069892733 sample=15 candidates=15 excluded=0
+MUTATION_RESULT engine-compaction-original-claude seed=1069892733 killed=15/15 ms=6487
+MUTATION_SEED engine-compaction-original-fallback seed=1389944489 sample=34 candidates=34 excluded=0
+MUTATION_RESULT engine-compaction-original-fallback seed=1389944489 killed=34/34 ms=11990
+MUTATION_SEED engine-compaction-original-gaps seed=305160605 sample=37 candidates=37 excluded=1
+MUTATION_RESULT engine-compaction-original-gaps seed=305160605 killed=37/37 ms=14081
+MUTATION_SEED engine-compaction-original-lab-roots seed=1357004147 sample=5 candidates=5 excluded=0
+MUTATION_RESULT engine-compaction-original-lab-roots seed=1357004147 killed=5/5 ms=569
+MUTATION_SEED engine-compaction-original-lab-write seed=250093845 sample=7 candidates=7 excluded=0
+MUTATION_RESULT engine-compaction-original-lab-write seed=250093845 killed=7/7 ms=812
+MUTATION_SEED engine-compaction-original-payload seed=608171757 sample=28 candidates=28 excluded=0
+MUTATION_RESULT engine-compaction-original-payload seed=608171757 killed=28/28 ms=25158
+MUTATION_SEED engine-compaction-original-summary seed=1022012912 sample=13 candidates=13 excluded=0
+MUTATION_RESULT engine-compaction-original-summary seed=1022012912 killed=13/13 ms=5041
+MUTATION_SEED engine-compaction-original seed=1779434582 sample=40 candidates=83 excluded=1
+MUTATION_RESULT engine-compaction-original seed=1779434582 killed=40/40 ms=11022
+MUTATION_SEED seed=2940571445 sample=8 candidates=8
+MUTATION_RESULT seed=2940571445 killed=8/8
+MUTATION_SEED seed=1803549459 sample=8 candidates=44
+MUTATION_RESULT seed=1803549459 killed=8/8
+MUTATION_SEED seed=1040281494 sample=8 candidates=10
+MUTATION_RESULT seed=1040281494 killed=8/8
+MUTATION_SEED seed=339855924 sample=3 candidates=3
+MUTATION_RESULT seed=339855924 killed=3/3
+MUTATION_SEED seed=1690954237 sample=16 candidates=60
+MUTATION_RESULT seed=1690954237 killed=16/16
+MUTATION_SEED seed=1018630145 sample=10 candidates=14
+MUTATION_RESULT seed=1018630145 killed=10/10
+MUTATION_SEED seed=1280346959 sample=10 candidates=13
+MUTATION_RESULT seed=1280346959 killed=10/10
+MUTATION_SEED seed=906072944 sample=7 candidates=7
+MUTATION_RESULT seed=906072944 killed=7/7
+MUTATION_SEED seed=1550738043 sample=14 candidates=14
+MUTATION_RESULT seed=1550738043 killed=14/14
+MUTATION_SEED seed=294957733 sample=10 candidates=10
+MUTATION_RESULT seed=294957733 killed=10/10
+MUTATION_SEED seed=64195312 sample=16 candidates=25
+MUTATION_RESULT seed=64195312 killed=16/16
+MUTATION_SEED seed=1088070784 sample=16 candidates=111 excluded=0
+MUTATION_RESULT seed=1088070784 killed=16/16 ms=1132
+MUTATION_SEED seed=1907411689 sample=16 candidates=153 excluded=2
+MUTATION_RESULT seed=1907411689 killed=16/16 ms=3357
+MUTATION_SEED seed=67202831 sample=5 candidates=5 excluded=0
+MUTATION_RESULT seed=67202831 killed=5/5 ms=938
+MUTATION_SEED seed=565796335 sample=16 candidates=52 excluded=5
+MUTATION_RESULT seed=565796335 killed=16/16 ms=3439
+MUTATION_SEED seed=251445548 sample=16 candidates=164 excluded=1
+MUTATION_RESULT seed=251445548 killed=16/16 ms=1796
+MUTATION_SEED seed=866458120 sample=20 candidates=202
+MUTATION_RESULT seed=866458120 killed=20/20
+MUTATION_SEED seed=797735853 sample=8 candidates=8 excluded=0
+MUTATION_RESULT seed=797735853 killed=8/8 ms=586
+MUTATION_SEED seed=946087376 sample=20 candidates=217 excluded=0
+MUTATION_RESULT seed=946087376 killed=20/20 ms=1481
+MUTATION_SEED seed=110085660 sample=16 candidates=42 excluded=0
+MUTATION_RESULT seed=110085660 killed=16/16 ms=948
+MUTATION_SEED seed=1506999400 sample=20 candidates=150 excluded=1
+MUTATION_RESULT seed=1506999400 killed=20/20 ms=2297
+MUTATION_SEED seed=1045248291 sample=20 candidates=40 excluded=0
+MUTATION_RESULT seed=1045248291 killed=20/20 ms=3497
+MUTATION_SEED seed=1319806748 sample=8 candidates=8 excluded=0
+MUTATION_RESULT seed=1319806748 killed=8/8 ms=3295
+MUTATION_SEED seed=2118860596 sample=10 candidates=260 excluded=5
+MUTATION_RESULT seed=2118860596 killed=10/10 ms=1866
+MUTATION_SEED seed=2089841642 sample=4 candidates=4 excluded=0 omo=<user cache dir>/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+MUTATION_RESULT seed=2089841642 killed=4/4 ms=18909
+MUTATION_SEED seed=893959793 sample=16 candidates=115 excluded=4
+MUTATION_RESULT seed=893959793 killed=16/16 ms=1390
+MUTATION_SEED seed=145360088 sample=8 candidates=15
+MUTATION_RESULT seed=145360088 killed=8/8 ms=709
+SELECTOR_MUTATION_SEED 1922553379
+SELECTOR_MUTATION_RESULT {"seed":1922553379,"cases":29,"watcherCases":10,"mutations":[{"index":0,"sourceFile":"src/attachments/host-selector.ts","before":"p.scopeKey !== scopeKey(s)","after":"false","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"d803d26f60e3c38f9d49b2a18f5d19398cb7bb6bd4ffe9740511650608d23867","killedBy":"surveillance scope principal draft conversation recipient and generation are exact","exit":1,"timedOut":false},{"index":1,"sourceFile":"src/attachments/host-selector.ts","before":"if (existing) {","after":"if (existing && false) {","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"75fd242c0aca8115a3603c92490fd279148ebe9a9356af9e8561a39b5c13212d","killedBy":"surveillance retry returns original receipt without rereading changed source","exit":1,"timedOut":false},{"index":2,"sourceFile":"src/attachments/host-selector.ts","before":"source.format === \"pdf\" && !prefix.equals(Buffer.from(\"%PDF-\"))","after":"false","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"d5795bb582599e9cc326c925eabd2797fce293509c521858cd108e15b8a44a6d","killedBy":"surveillance PDF magic rejects invalid source without publishing original","exit":1,"timedOut":false},{"index":3,"sourceFile":"src/attachments/host-selector.ts","before":"Buffer.from(\"original\\0\"), 0x00000004)","after":"Buffer.from(\"original\\0\"), 0)","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"237544e203a3b7c9dd184ee4690ab04ca8a5e276bc1de4f6a87c5651e83b7658","killedBy":"surveillance exclusive atomic publication cannot overwrite an existing original","exit":1,"timedOut":false},{"index":4,"sourceFile":"host/document-reader/HostSelector.swift","before":"O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC","after":"O_RDONLY | O_NONBLOCK | O_CLOEXEC","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"fefeddb95efa9b6a93a169a8dbfbbacf1ff5b3ff89d3eb84eca0b40d7768bb0a","killedBy":"surveillance leaf nofollow refuses a symlink even with matching target identity","exit":1,"timedOut":false},{"index":5,"sourceFile":"host/document-reader/HostSelector.swift","before":"O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)","after":"O_RDONLY | O_DIRECTORY | O_CLOEXEC)","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"2de5947a94bcc00f6b0107b0d890180ea56c68ad60d15fe88d26ee487c1474f3","killedBy":"surveillance ancestor nofollow refuses a swapped alias to the same listed inode","exit":1,"timedOut":false},{"index":6,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard before == expected else","after":"guard before.size > 0, expected.size > 0 else","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"82e73bfdabd21c72c39473e0bd697d0d81e20c987848184ceba1cd3c681f4fcb","killedBy":"surveillance real subscribed open boundary refuses replacement with zero outside bytes","exit":1,"timedOut":false},{"index":7,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard total <= before.size else { throw SelectorFailure.changed }","after":"guard total > 0 else { throw SelectorFailure.changed }","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"978da1a54b33b8dbbd5505a3f3c45899a615713b05b1fe89ad29e7a74091805f","killedBy":"surveillance source growth at copy boundary reports file_changed without a chunk","exit":1,"timedOut":false},{"index":8,"sourceFile":"host/document-reader/HostSelector.swift","before":"guard before == after, total == before.size, total > 0 else","after":"guard total == before.size, total > 0 else","sourceSha256":"f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b","mutantSha256":"79663c50089bb2f62fe42cded9d65cc6b3a7702d187a45462d3a322f2b19e69d","killedBy":"surveillance same descriptor mutation after first chunk refuses successful completion","exit":1,"timedOut":false},{"index":9,"sourceFile":"src/attachments/host-selector.ts","before":"if (!published) discard(directory);","after":"if (published && !published) discard(directory);","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"74e8059ed2bacd1f5abce60156f50a2814de638688492b03ecd8866104bcb266","killedBy":"surveillance source modified during copy fails and leaves no partial bytes","exit":1,"timedOut":false}],"killed":10,"survived":0,"timeouts":0,"equivalent":[]}
+MUTATION_SEED seed=656885705 sample=20 candidates=414 excluded=5
+MUTATION_RESULT seed=656885705 killed=20/20 ms=2149
+MUTATION_SEED seed=721172183 sample=20 candidates=143 excluded=0
+MUTATION_RESULT seed=721172183 killed=20/20 ms=2792
+MUTATION_SEED {"seed":2564177517,"candidates":5,"sampled":["wake-guard-inverted","dispatch-liveness-and","wake-guard-removed","dispatch-reads-before-liveness"],"excluded":[]}
+MUTATION_SEED seed=1159270092 sample=8 candidates=16 excluded=0
+MUTATION_RESULT seed=1159270092 killed=8/8 ms=3595
+MUTATION_SEED seed=967788929 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=967788929 killed=12/12 ms=1851
+MUTATION_SEED seed=1037917845 sample=16 candidates=24 excluded=0
+MUTATION_RESULT seed=1037917845 killed=16/16 ms=1553
+MUTATION_SEED seed=931228873 sample=24 candidates=43 excluded=0
+MUTATION_RESULT seed=931228873 killed=24/24 ms=2221
+MUTATION_SEED seed=1516998550 sample=12 candidates=47 excluded=0
+MUTATION_RESULT seed=1516998550 killed=12/12 ms=2142
+MUTATION_SEED seed=2985281291 sample=10 catalog=20 excluded=0
+MUTATION_SEED seed=1155330912 sample=24 candidates=58 excluded=0
+MUTATION_RESULT seed=1155330912 killed=24/24 ms=12654
+MUTATION_SEED seed=883775805 sample=2 candidates=2 excluded=0
+MUTATION_RESULT seed=883775805 killed=2/2
+MUTATION_SEED seed=419562995 sample=16 candidates=35 excluded=0
+MUTATION_RESULT seed=419562995 killed=16/16 ms=1583
+MUTATION_SEED seed=1528832196 sample=32 candidates=48 excluded=0
+MUTATION_RESULT seed=1528832196 killed=32/32 ms=47625
+MUTATION_SEED seed=1646774396 sample=12 candidates=16 excluded=0
+MUTATION_RESULT seed=1646774396 killed=12/12 ms=2003
+MUTATION_SEED seed=1417602434 sample=40 candidates=118 excluded=1
+MUTATION_RESULT seed=1417602434 killed=40/40 ms=3673
+MUTATION_SEED seed=1879508073 sample=8 candidates=18 excluded=0
+MUTATION_RESULT seed=1879508073 killed=8/8 ms=1127
+MUTATION_SEED seed=1487197559 sample=12 candidates=12 excluded=0
+MUTATION_RESULT seed=1487197559 killed=12/12 ms=1041
+MUTATION_SEED seed=808095249 sample=4 candidates=13 excluded=10
+MUTATION_RESULT seed=808095249 killed=4/4 ms=13771
+MUTATION_SEED seed=1647085827 sample=2 candidates=7 excluded=10
+MUTATION_RESULT seed=1647085827 killed=2/2 ms=6073
+MUTATION_SEED seed=909086452 sample=4 candidates=5 excluded=10
+MUTATION_RESULT seed=909086452 killed=4/4 ms=19058
+MUTATION_SEED seed=1356684025 sample=4 candidates=11 excluded=10
+MUTATION_RESULT seed=1356684025 killed=4/4 ms=5147
+MUTATION_SEED seed=53412486 sample=2 candidates=16 excluded=10
+MUTATION_RESULT seed=53412486 killed=2/2 ms=13395
+MUTATION_SEED seed=999049324 sample=2 candidates=32 excluded=10
+MUTATION_RESULT seed=999049324 killed=2/2 ms=13404
+MUTATION_SEED seed=1527685781 sample=6 candidates=15
+MUTATION_RESULT seed=1527685781 killed=6/6
+MUTATION_SEED seed=1148196440 sample=16 candidates=37 excluded=0
+MUTATION_RESULT seed=1148196440 killed=16/16
+MUTATION_SEED seed=1933181841 sample=24 candidates=55 excluded=0
+MUTATION_RESULT seed=1933181841 killed=24/24 ms=31795
+MUTATION_SEED seed=1693800991 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=1693800991 killed=12/12 ms=673
+MUTATION_SEED seed=2092598917 sample=12 candidates=28 excluded=0
+MUTATION_RESULT seed=2092598917 killed=12/12 ms=683
+MUTATION_SEED seed=1554505436 sample=1 candidates=2 excluded=0
+MUTATION_RESULT seed=1554505436 killed=1/1
+MUTATION_SEED seed=304044844 sample=10 candidates=15 excluded=4
+MUTATION_RESULT seed=304044844 killed=10/10 ms=546
+MUTATION_SEED seed=2071024934 sample=64 candidates=73 excluded=1
+MUTATION_RESULT seed=2071024934 killed=64/64 ms=5533
+MUTATION_SEED seed=490429042 sample=12 candidates=12 excluded=0
+MUTATION_RESULT seed=490429042 killed=12/12 ms=966
+MUTATION_SEED seed=1118112522 sample=20 candidates=47 excluded=0
+MUTATION_RESULT seed=1118112522 killed=20/20 ms=13025
+MUTATION_SEED seed=813787505 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=813787505 killed=10/10 ms=1521
+MUTATION_SEED seed=1431831416 sample=12 candidates=26 excluded=0
+MUTATION_RESULT seed=1431831416 killed=12/12
+SCOPE_MUTATION_SEED seed=76067376 candidates=13 sample=13 selectedGuards=8
+SCOPE_MUTATION_RESULT seed=76067376 killed=13/13 survivors=0 ms=5758
+MUTATION_SEED seed=612262934 sample=20 candidates=324 excluded=9
+MUTATION_RESULT seed=612262934 killed=20/20 ms=20388
+MUTATION_SEED seed=209480638 sample=16 candidates=59 excluded=1
+MUTATION_RESULT seed=209480638 killed=16/16 ms=1555
+MUTATION_SEED seed=1146988212 sample=16 candidates=39 excluded=10
+MUTATION_RESULT seed=1146988212 killed=16/16 ms=2078
+MUTATION_SEED seed=160837894 sample=16 candidates=51 excluded=0
+MUTATION_RESULT seed=160837894 killed=16/16 ms=1767
+MUTATION_SEED seed=1764803624 sample=4 candidates=4 excluded=0
+MUTATION_RESULT seed=1764803624 killed=4/4 ms=266
+MUTATION_SEED seed=2137693886 sample=16 candidates=39 excluded=0
+MUTATION_RESULT seed=2137693886 killed=16/16 ms=1674
+MUTATION_SEED seed=1337218056 sample=12 candidates=51 excluded=0
+MUTATION_RESULT seed=1337218056 killed=12/12 ms=2103
+MUTATION_SEED seed=449017164 sample=24 candidates=37 excluded=0
+MUTATION_RESULT seed=449017164 killed=24/24 ms=2417
+MUTATION_SEED seed=1501174951 sample=24 candidates=36 excluded=1
+MUTATION_RESULT seed=1501174951 killed=24/24 ms=2379
+MUTATION_SEED seed=81611947 sample=16 candidates=55 excluded=0
+MUTATION_RESULT seed=81611947 killed=15/16 ms=2748
+MUTATION_FILE_FAILED file=question-rebind.test.ts seed=81611947
+MUTATION_SEED seed=1944137543 sample=20 candidates=99 excluded=2
+MUTATION_RESULT seed=1944137543 killed=20/20 ms=4221
+MUTATION_SEED seed=618775625 sample=20 candidates=23 excluded=1
+MUTATION_RESULT seed=618775625 killed=20/20 ms=3010
+MUTATION_SEED seed=314917881 sample=20 candidates=174 excluded=0
+MUTATION_RESULT seed=314917881 killed=20/20 ms=4574
+MUTATION_SEED seed=1682204325 sample=20 candidates=97 excluded=1
+MUTATION_RESULT seed=1682204325 killed=20/20 ms=20768
+MUTATION_SEED seed=1358294446 sample=20 candidates=114 excluded=8
+MUTATION_RESULT seed=1358294446 killed=20/20
+MUTATION_SEED seed=543610259 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=543610259 killed=12/12 ms=1657
+MUTATION_SEED seed=1300889071 sample=15 candidates=84 excluded=2 omo=/private<user cache dir>/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user
+MUTATION_RESULT seed=1300889071 killed=15/15 ms=3696
+MUTATION_SEED seed=1682600862 sample=20 candidates=133 excluded=0
+MUTATION_RESULT seed=1682600862 killed=20/20 ms=22363
+MUTATION_SEED seed=730215829 sample=16 candidates=34 excluded=2
+MUTATION_RESULT seed=730215829 killed=16/16 ms=3113
+MUTATION_SEED seed=537742250 sample=16 candidates=62 excluded=1
+MUTATION_RESULT seed=537742250 killed=16/16 ms=3193
+MUTATION_SEED seed=1988320264 sample=16 candidates=30 excluded=0
+MUTATION_RESULT seed=1988320264 killed=16/16
+MUTATION_SEED seed=1866977891 sample=5 candidates=5 excluded=0
+MUTATION_RESULT seed=1866977891 killed=5/5 ms=961
+MUTATION_SEED seed=1679033703 sample=12 candidates=62 excluded=0
+MUTATION_RESULT seed=1679033703 killed=12/12 ms=1737
+MUTATION_SEED seed=1019091653 sample=24 candidates=197 excluded=0
+MUTATION_RESULT seed=1019091653 killed=24/24 ms=2477
+MUTATION_SEED seed=1662506504 sample=20 candidates=28 excluded=0
+MUTATION_RESULT seed=1662506504 killed=20/20 ms=1896
+SCAN_CACHE_MUTATION_SEED seed=683011969 candidates=18 sample=18
+SCAN_CACHE_MUTATION_RESULT seed=683011969 killed=18/18 survivors=0 ms=9045
+SCAN_MEMORY_MUTATION_SEED group=binary seed=280580818 candidates=13 sample=13
+SCAN_MEMORY_MUTATION_RESULT group=binary seed=280580818 killed=13/13 survivors=0 ms=1775
+SCAN_MEMORY_MUTATION_SEED group=pass seed=1451974371 candidates=8 sample=8
+SCAN_MEMORY_MUTATION_RESULT group=pass seed=1451974371 killed=8/8 survivors=0 ms=3838
+MUTATION_SEED seed=1235171393 sample=16 candidates=124 excluded=5
+MUTATION_RESULT seed=1235171393 killed=16/16 ms=2166
+MUTATION_SEED seed=2015695805 sample=20 candidates=136 excluded=3
+MUTATION_RESULT seed=2015695805 killed=20/20 ms=1755
+MUTATION_SEED seed=1277563146 sample=20 candidates=174 excluded=0
+MUTATION_RESULT seed=1277563146 killed=20/20 ms=3817
+MUTATION_SEED seed=33995871 sample=16 candidates=277 excluded=13
+MUTATION_RESULT seed=33995871 killed=16/16 ms=13852
+MUTATION_SEED seed=1533687319 sample=32 candidates=294 excluded=1
+MUTATION_RESULT seed=1533687319 killed=32/32 ms=13545
+MUTATION_SEED seed=1285524973 sample=24 candidates=241 excluded=0
+MUTATION_RESULT seed=1285524973 killed=24/24 ms=21889
+MUTATION_SEED seed=1586168289 sample=6 candidates=6 excluded=0
+MUTATION_RESULT seed=1586168289 killed=6/6 ms=632
+MUTATION_SEED seed=1148625921 sample=12 candidates=55 excluded=0
+MUTATION_RESULT seed=1148625921 killed=12/12 ms=1176
+MUTATION_SEED seed=1606382266 sample=8 candidates=26 excluded=0
+MUTATION_RESULT seed=1606382266 killed=8/8 ms=1595
+MUTATION_SEED seed=393499597 sample=11 candidates=11
+MUTATION_RESULT seed=393499597 killed=11/11
+MUTATION_SEED seed=552684036 sample=24 candidates=37
+MUTATION_RESULT seed=552684036 killed=24/24
+MUTATION_SEED seed=229560135 sample=12 candidates=24 excluded=0
+MUTATION_RESULT seed=229560135 killed=12/12 ms=669
+MUTATION_SEED seed=1884808660 sample=12 candidates=38 excluded=0
+MUTATION_RESULT seed=1884808660 killed=12/12 ms=1306
+MUTATION_SEED seed=1891400847 sample=12 candidates=19 excluded=0
+MUTATION_RESULT seed=1891400847 killed=12/12 ms=1643
+MUTATION_SEED seed=1902037702 sample=16 candidates=63 excluded=0
+MUTATION_RESULT seed=1902037702 killed=16/16 ms=1191
+MUTATION_SEED bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=1005958155 sample=12 candidates=15
+MUTATION_RESULT bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=1005958155 killed=12/12 ms=2223
+MUTATION_SEED bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=1945292233 sample=12 candidates=18
+MUTATION_RESULT bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=1945292233 killed=12/12 ms=2494
+MUTATION_SEED bug 369 level readers (src/thinking-scope.ts) seed=1131170389 sample=12 candidates=21
+MUTATION_RESULT bug 369 level readers (src/thinking-scope.ts) seed=1131170389 killed=12/12 ms=2187
+MUTATION_SEED bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=1689430710 sample=2 candidates=2
+MUTATION_RESULT bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=1689430710 killed=2/2 ms=589
+MUTATION_SEED seed=1553131131 sample=12 candidates=50 excluded=0
+MUTATION_RESULT seed=1553131131 killed=12/12 ms=1165
+MUTATION_SEED seed=1752241297 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=1752241297 killed=16/16 ms=895
+MUTATION_SEED seed=296218975 sample=16 candidates=175 excluded=0
+MUTATION_RESULT seed=296218975 killed=16/16 ms=1260
+MUTATION_SEED seed=598205983 sample=16 candidates=38 excluded=0
+MUTATION_RESULT seed=598205983 killed=16/16 ms=1299
+MUTATION_SEED seed=1673300222 sample=16 candidates=82
+MUTATION_RESULT seed=1673300222 killed=16/16
+MUTATION_SEED seed=2097824154 sample=12 candidates=37
+MUTATION_RESULT seed=2097824154 killed=12/12
+MUTATION_SEED seed=1167516071 sample=12 candidates=62
+MUTATION_RESULT seed=1167516071 killed=12/12
+MUTATION_SEED seed=474440179 sample=12 candidates=27 excluded=1
+MUTATION_RESULT seed=474440179 killed=12/12 ms=1203
+MUTATION_SEED seed=1288575770 sample=16 candidates=133 excluded=3
+MUTATION_RESULT seed=1288575770 killed=16/16 ms=2207
+MUTATION_SEED seed=1048051371 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=1048051371 killed=12/12 ms=161202
+MUTATION_SEED seed=413961687 sample=24 candidates=76 excluded=0
+MUTATION_RESULT seed=413961687 killed=24/24 ms=2344
+MUTATION_SEED seed=58368117 sample=20 candidates=342 excluded=2
+MUTATION_RESULT seed=58368117 killed=20/20 ms=2780
+MUTATION_SEED seed=1026197854 sample=8 candidates=30 excluded=0
+MUTATION_RESULT seed=1026197854 killed=8/8 ms=893
+MUTATION_SEED seed=1302188103 sample=16 candidates=113 excluded=0
+MUTATION_RESULT seed=1302188103 killed=16/16 ms=913
+MUTATION_SEED seed=42675187 sample=16 candidates=96 excluded=0
+MUTATION_RESULT seed=42675187 killed=16/16 ms=1632
+MUTATION_SEED seed=1022302512 sample=6 candidates=6 excluded=0
+MUTATION_RESULT seed=1022302512 killed=6/6 ms=654
+MUTATION_SEED seed=1233732568 sample=12 candidates=35 excluded=5 budgetMs=325000 mutantLimitMs=90000
+MUTATION_RESULT seed=1233732568 killed=12/12 ms=125658
+MUTATION_SEED seed=2080592822 slice=none sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=2080592822 killed=16/16 ms=3461
+MUTATION_SEED seed=47477241 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=47477241 killed=16/16 ms=1595
+MUTATION_SEED seed=372927025 sample=16 candidates=33 excluded=0
+MUTATION_RESULT seed=372927025 killed=16/16 ms=904
+MUTATION_SEED seed=877355329 sample=16 candidates=23 excluded=2
+MUTATION_RESULT seed=877355329 killed=16/16 ms=1732
+MUTATION_SEED seed=1808647068 sample=16 candidates=53 excluded=0
+MUTATION_RESULT seed=1808647068 killed=16/16 ms=1317
+MUTATION_SEED seed=1286374000 sample=20 candidates=92 excluded=1
+MUTATION_RESULT seed=1286374000 killed=20/20 ms=3542
+MUTATION_SEED seed=987065709 sample=24 candidates=51 excluded=0
+MUTATION_RESULT seed=987065709 killed=24/24 ms=2312
+MUTATION_SEED seed=2075462080 sample=12 candidates=23 excluded=0
+MUTATION_RESULT seed=2075462080 killed=12/12 ms=685
+MUTATION_SEED seed=1180913705 sample=24 candidates=149 excluded=5
+MUTATION_RESULT seed=1180913705 killed=24/24 ms=4216
+MUTATION_SEED seed=1853995619 sample=9 candidates=9 excluded=0
+MUTATION_RESULT seed=1853995619 killed=9/9 ms=1225
+MUTATION_SEED seed=2082608216 sample=16 candidates=164 excluded=0
+MUTATION_RESULT seed=2082608216 killed=16/16 ms=3923
+MUTATION_SEED seed=1591051713 sample=12 candidates=36 excluded=0
+MUTATION_RESULT seed=1591051713 killed=12/12 ms=1930
+MUTATION_SEED seed=1078116463 sample=12 candidates=14 excluded=0
+MUTATION_RESULT seed=1078116463 killed=12/12 ms=2315
+MUTATION_SEED seed=917006825 sample=8 candidates=28 excluded=2
+MUTATION_RESULT seed=917006825 killed=8/8 ms=1709
+MUTATION_SEED seed=735784189 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=735784189 killed=10/10 ms=1040
+MUTATION_RUN files=297 passed=295 failed=2 timedOut=0 notRun=0 seconds=2840
+MUTATION_EXIT 1
+post: free KiB 83780676

@@ -38,11 +38,14 @@
 ### `zigmini scan`
 
 ```sh
-zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-dir <경로>] [--baseline <파일>] [--json] [--out <파일>] [--sync-hashes] [--prune] [--exceptions <파일>] [--quiet]
+zigmini scan [<저장소>] [--scope all|tracked|git] [--progress] [--dev-ref <ref>] [--git-dir <경로>] [--baseline <파일>] [--json] [--out <파일>] [--sync-hashes] [--prune] [--exceptions <파일>] [--quiet]
 ```
 
 - `--scope all`(기본)은 추적 파일과 Git 객체를 모두 검사합니다. `tracked`는 추적 파일만, `git`은 Git 객체만 봅니다. bare 저장소는 `git`만 됩니다. Git 객체 범위는 아래 "Git 객체 검사 범위"와 같습니다(작업 브랜치 + dev).
 - 깨끗함 기록(개선 472): `zigmini scan`은 발견이 없던 Git 객체를 `<zigmini 홈>/cache/security-scan/clean-objects`(운영 설치는 `~/.zigmini/cache/security-scan/clean-objects`)에 기록하고, 다음 실행에서 같은 입력이면 다시 읽지 않습니다. 기록 키는 (객체 ID, 검사에 쓴 이름)의 해시입니다. 기록 전체의 지문에는 검사 코드(`repo-scan.ts`에서 import로 닿는 파일 전부와 Bun 판), 검사어·해시 목록, 기준 출처·개정·허용 목록이 들어갑니다. 지문이 다르거나 기록이 없거나 깨졌으면 모든 객체를 읽습니다. 발견이 있는 객체는 기록하지 않아 매번 다시 검사합니다. stderr의 `SCAN_CACHE {...}` 줄에 기록 상태(`loaded`, `missing`, `unreadable`, `invalid`, `stale`)와 건너뛴·읽은 객체 수를 씁니다. `test:all`의 개인정보 검사는 기록을 쓰지 않고 매번 모두 읽습니다. 기록을 지워도 다음 실행이 모두 읽을 뿐입니다.
+- 큰 저장소(버그 455): 메모리는 저장소 크기가 아니라 가장 큰 파일에 따라 정해집니다. Git 객체는 32MiB 단위로 읽고, 그보다 큰 객체는 하나씩 읽습니다. 이진 파일은 1MiB씩 풀어 문자열을 모으고, 약 26만 자 단위로 검사합니다. zip 항목은 하나씩 풀어 검사합니다. `all` 범위는 작업 복사본 파일과 내용·이름이 같은 Git blob을 다시 읽지 않고 같은 실행의 결과를 씁니다. 발견 목록은 한 번에 검사할 때와 같습니다. `SCAN_CACHE`의 `reused`는 이렇게 다시 쓴 blob 수입니다.
+- `--progress`는 stderr에 진행을 씁니다. `all`·`tracked`·`git` 범위는 단계마다 `SCAN_PHASE <tracked|git> <전체 수>`를 한 줄 쓰고, 파일·객체마다 `SCAN_PROGRESS <끝낸 수>/<전체 수>`를 씁니다. 큰 저장소에서 오래 걸리는 검사와 멈춘 검사를 구별할 때 씁니다.
+- `--reveal`은 Git 보안검사 카드 전용입니다(버그 518). `--json`과 Git 보안검사 범위(`--scope staged`, `--scope range`)에서만 받습니다. 발견 줄마다 걸린 값(허용 목록이 기억하는 단위), 허용 목록으로 뺄 수 있는지(`allowable`), 앞뒤 줄과 걸린 위치(`excerpt`)를 더합니다. 이 출력에는 값이 들어가므로 로그나 파일에 남기지 않습니다. 가드는 이 출력을 확인함 카드에만 씁니다. 세션 훅의 거부 기록(`<홈>/git-guard/state/denials`, 0600)에도 값이 들어가고, 확장이 카드를 띄울 때 그 기록을 지웁니다.
 - `--sync-hashes`는 검사하지 않고 기준 용어로 저장소의 해시 목록만 갱신합니다. `--prune`을 함께 주면 기준에 없는 해시를 뺍니다. 스테이징·커밋은 하지 않습니다.
 - 보고에는 규칙, 파일, 줄만 씁니다. 값은 `<redacted>`로 가립니다. 마지막 줄은 `SECURITY_SCAN_SUMMARY`입니다. `--json`은 한 줄에 객체 하나씩 씁니다. `--out`은 새 파일만 만들고 기준 파일, 해시 목록, `.git` 안에는 쓰지 않습니다.
 - 종료 코드:

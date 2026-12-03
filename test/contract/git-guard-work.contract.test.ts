@@ -123,9 +123,11 @@ test("real gateway: a work commit card is delivered after proceed, main gets no 
 		const workId = card.scope.slice("work:".length);
 		const payload = card.payload as { title: string; detail: string; options: string[] };
 		expect(payload.title).toBe("Git security check: commit refused");
-		expect(payload.detail).toContain("file.txt:1");
-		expect(payload.options).toEqual(["Fix and try again", "Proceed this time"]);
-		expect(JSON.stringify(card)).not.toContain(TERM);
+		// Work 5e22b96e: the card shows the found text in its line; the agent's tool results and replies never hold it.
+		expect(payload.detail).toContain(`+ 1 | value ${TERM}`);
+		expect(payload.options).toEqual(["Fix and try again", "Proceed this time", "Allow and proceed"]);
+		expect(JSON.stringify(card)).not.toContain("zgw-git-guard-allow:");
+		expect(JSON.stringify(server.rpcEvents.filter((e) => e.type === "tool_execution_end" || e.type === "message_end"))).not.toContain(TERM);
 		expect(lastSubject()).toBe("init");
 		evidence.refused = { scope: card.scope, title: payload.title, committed: false };
 

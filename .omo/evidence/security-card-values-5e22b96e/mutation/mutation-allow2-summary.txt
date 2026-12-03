@@ -1,0 +1,3 @@
+MUTATION_SEED seed=1574318610 sample=14 candidates=14 excluded=0
+MUTATION_RESULT seed=1574318610 killed=14/14 ms=2752
+(pass) work 5e22b96e guards kill a fresh seeded sample of git security card allow mutants [2754.05ms]

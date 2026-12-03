@@ -1,0 +1,395 @@
+$ bun host/heavy-slot.ts run test -- sh -c "node_modules/.bin/tsc --noEmit && bun test test/unit/merge-notice-decision.test.ts test/unit/decision-store.test.ts test/unit/work-question-release.test.ts test/unit/question-deadlock.test.ts test/unit/blocked-main-question.test.ts test/unit/merge-turn.test.ts test/unit/reconcile-work.test.ts test/unit/work-question-handoff.test.ts test/unit/decision-reconcile.test.ts test/unit/work.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/work-question-handoff.test.ts:
+(pass) bug 127 guard: bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes [17.49ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-a-native-question-and-a-permission [9.34ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card [9.34ms]
+(pass) bug 127 guard: bug-401-answer-consumed-must-be-true-and-alone [8.44ms]
+(pass) bug 127 guard: bug-401-answer-consumed-does-not-close-a-card-already-delivered-or-closed [8.55ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-a-main-conversation-card [7.54ms]
+(pass) bug 127 guard: bug-426-a-work-session-forwards-its-ui-events-and-native-permission-evidence-only [0.05ms]
+(pass) bug 127 guard: bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission [8.27ms]
+(pass) bug 127 guard: bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume [8.56ms]
+(pass) bug 127 guard: bug-426-an-answered-dialog-card-holds-back-completion-until-the-engine-receipt [7.98ms]
+(pass) bug 127 guard: bug-426-dialog-receipts-read-the-engine-answer-ledger [0.06ms]
+(pass) bug 127 guard: bug-343-a-session-waits-only-for-its-children-or-background-work [0.05ms]
+(pass) bug 127 guard: bug-475-a-human-wait-with-no-open-question-counts-as-waiting-only-while-a-child-or-background-wait-is-live [0.09ms]
+(pass) bug 127 guard: a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer [8.78ms]
+(pass) bug 127 guard: a-live-detached-question-refuses-a-resume-answer [7.67ms]
+(pass) bug 127 guard: a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision [7.80ms]
+(pass) bug 127 guard: a-waiting-work-question-closed-by-the-engine-stays-recheck-only [8.18ms]
+(pass) bug 127 guard: a-detached-question-that-times-out-expires-as-before [7.94ms]
+(pass) bug 127 guard: a-detached-question-answered-live-keeps-the-receipt-review [10.97ms]
+(pass) bug 127 guard: a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it [10.19ms]
+(pass) bug 127 guard: a-detached-question-missing-from-the-reopened-session-stays-resumable [8.48ms]
+(pass) bug 127 guard: a-recheck-turn-that-ends-without-a-replacement-leaves-the-question-resumable [8.95ms]
+(pass) bug 127 guard: a-permission-whose-recheck-ended-without-a-replacement-is-never-resumed [9.21ms]
+(pass) bug 127 guard: a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question [9.48ms]
+(pass) bug 127 guard: a-question-report-on-an-ordinary-command-keeps-its-string-details [9.30ms]
+(pass) bug 127 guard: bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title [9.28ms]
+(pass) bug 127 guard: a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again [7.77ms]
+
+test/unit/merge-turn.test.ts:
+(pass) today's case: a preparing code merge waits while another work runs its final test [0.55ms]
+(pass) entering the final test sends the upcoming notice with the changed files to the other works of the group only [0.16ms]
+(pass) a documentation-only merge goes ahead of a running final test, but still one turn at a time [0.21ms]
+(pass) a documentation-only entry ahead does not block a code merge [0.04ms]
+(pass) ready goes before final_test, and of two final tests the earlier one goes first [0.31ms]
+(pass) two preparing works: the first claimer gets the turn [0.06ms]
+(pass) a merged release removes the holder, tells the others the merge with its commit, and wakes the waiting work [0.27ms]
+(pass) an aborted release returns the work to its phase before the merge and keeps the entry [0.12ms]
+(pass) refusals: claim before announce, release without the turn, announce while holding, bad phase and branch [0.17ms]
+(pass) a work that ended leaves the queue, frees its turn and wakes the waiting work [0.12ms]
+(pass) status prunes ended works and lists each group in merge order with its holder [0.12ms]
+(pass) merge order: holder, ready, final tests by phase time, then preparing by announce time [0.07ms]
+(pass) worktrees of one repository share one group; another target is another group [0.05ms]
+(pass) a turn that frees in one target wakes no waiting work of another target [0.09ms]
+(pass) a claim recomputes the branch files, so a branch reduced to documents merges as documentation only [0.06ms]
+(pass) a claim sends the upcoming notice only when the work did not announce its final test [0.07ms]
+(pass) withdraw removes the entry and frees a held turn for waiting works [0.10ms]
+(pass) a notice is an informational merge command that asks for no report [0.18ms]
+(pass) today's case: while work A runs its final test, work B's code merge waits, so A merges its tested tree without a new test run [444.95ms]
+(pass) a documentation-only merge during A's final test goes first and A still needs no new test run [393.37ms]
+(pass) without the turn, B's earlier code merge makes A's merge check ask for a new test run [247.32ms]
+
+test/unit/reconcile-work.test.ts:
+(pass) rows > D1: a cancel not accepted on an idle readable session closes cancelled/reconcile_cancel_unreachable [0.16ms]
+(pass) rows > D1: a cancel whose session was refused without retry closes cancelled [0.02ms]
+(pass) rows > D1: a pending cancel behind a closed session closes cancelled even with an unread session [0.02ms]
+(pass) rows > D1 needs fresh idleness: a state read before the cancel was created keeps the work [0.02ms]
+(pass) rows > D1 needs a reachable-or-dead session: an unread session without a close event keeps
+(pass) rows > D2: an unexpected session close with no report closes failed/reconcile_session_closed [0.03ms]
+(pass) rows > D2: an accepted cancel on a closed session closes cancelled/reconcile_cancel_unreachable [0.01ms]
+(pass) rows > D2: a report on the latest seq keeps the work
+(pass) rows > D2: a close event observed before the latest command was created is not evidence [0.02ms]
+(pass) rows > D2: handoff_parked and generation_ended closes are not evidence [0.01ms]
+(pass) rows > A3: a non-retryable refused session asks for confirmation as unreachable [0.01ms]
+(pass) rows > A3: a rejected latest command asks for confirmation as unreachable [0.01ms]
+(pass) rows > A1: an unknown command absent from the session asks for confirmation as undelivered [0.01ms]
+(pass) rows > A1: a pending command with an admission error of this generation asks for confirmation as undelivered
+(pass) rows > A1: an error left from an earlier generation alone is not an admission failure
+(pass) rows > A1: a command found in the session, or a session not read, keeps
+(pass) rows > A4: a pending command blocked behind an earlier unknown command absent from the session asks as undelivered [0.01ms]
+(pass) rows > A4: the blocking command found in the session, or not unknown, keeps [0.01ms]
+(pass) rows > A2: an accepted instruct on an idle session read after acceptance with no report asks as no_report [0.01ms]
+(pass) rows > A2: a state read before acceptance never counts, so a just-accepted command is kept
+(pass) rows > A2: an accepted cancel belongs to cancel_stopped and is kept; a reported seq is kept
+(pass) rows > K: a pending command without any error and nothing blocking it is kept
+(pass) rows > K: a work without commands is kept
+(pass) row order D1, D2, A3, A1, A4, A2, K > a cancel with a closed session is D1, not D2 [0.01ms]
+(pass) row order D1, D2, A3, A1, A4, A2, K > a closed session with a rejected instruct is D2, not A3 [0.02ms]
+(pass) row order D1, D2, A3, A1, A4, A2, K > a refused session with an unknown command absent from it is A3, not A1
+(pass) row order D1, D2, A3, A1, A4, A2, K > an unknown latest also blocking-shaped is A1, not A4
+(pass) guards (each alone flips a close or confirm into keep) > G1 omo not ready keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G1 omo not ready keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G2 not evaluated after this generation's dispatch keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G2 not evaluated after this generation's dispatch keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G3 streaming keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G3 streaming keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G4 children active keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G4 children active keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G5 open decision keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G5 open decision keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G6 dispatch in flight keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G6 dispatch in flight keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status completed keeps a D2 close and an A1 confirm [0.01ms]
+(pass) guards (each alone flips a close or confirm into keep) > G7 status failed keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status cancelled keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status waiting_input keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G8 a retryable refusal keeps a D1 close behind a closed session [0.02ms]
+(pass) guards (each alone flips a close or confirm into keep) > G4 unknown children (null) keeps closes and A2/A3 but allows A1 and A4 confirms [0.04ms]
+(pass) guards (each alone flips a close or confirm into keep) > G3 ignores a streaming state read before the close event, but not one read after it [0.02ms]
+(pass) retryable refusals keep the work submitted > host_memory_pressure and session_closing are retryable, as is any refusal with retry_after_ms [0.02ms]
+(pass) retryable refusals keep the work submitted > host_memory_pressure keeps a work that would otherwise be A3 or A1 [0.01ms]
+(pass) retryable refusals keep the work submitted > session_closing keeps a work that would otherwise be A3 or A1
+
+test/unit/decision-reconcile.test.ts:
+(pass) guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [31.76ms]
+(pass) guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [13.15ms]
+(pass) guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [7.44ms]
+(pass) guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [8.17ms]
+(pass) guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [7.32ms]
+(pass) guard (unmutated): a work report reconciles native permission receipts of that work only [9.27ms]
+(pass) guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [11.75ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=128.7 refreshes=1
+(pass) bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [292.69ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=28.8
+(pass) bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [275.97ms]
+
+test/unit/work.test.ts:
+(pass) work native completion collects every message with durable work attribution before turn settlement [12.83ms]
+(pass) work recovery captures enabled downtime text and excludes aborted error and non-assistant entries [9.53ms]
+(pass) enabled startup recovers a final reply appended after a work was recorded complete [10.54ms]
+(pass) work activation seeds historical entries and stale or internal session frames cannot collect [8.43ms]
+(pass) persisted work entry is collected before its native session can park [7.84ms]
+(pass) scheduled admission and native success report use the durable router without an early main wake [12.21ms]
+(pass) scheduled admission and native failure report use the durable router without an early main wake [10.08ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) activity publication follows real WorkRouter status transitions [12.61ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"info"} [9.17ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"error"} [9.06ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"info"} [8.41ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"warning"} [8.37ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"error"} [8.02ms]
+(pass) connection loss before identity validation rejects, while loss after durable acceptance preserves pending [7.92ms]
+(pass) a new ready generation cannot authorize a request using an old identity response [6.91ms]
+(pass) shutdown while identity validation is pending never reads the closed Store [7.01ms]
+(pass) ten durable starts return before any open completes, duplicate source keys do not create more work [8.80ms]
+(pass) same request key with changed content conflicts; source keys must bind the caller's path [7.04ms]
+(pass) bearer, even empty Origin, LAN, wrong role and stale source paths are rejected without writes [7.15ms]
+(pass) typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command [7.37ms]
+(pass) same-work transmission serializes only to ACK and reuses the fixed worker path and model [7.25ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [7.78ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [7.80ms]
+(pass) the watcher's status request is one instruct prompt to the work's own session, never main, and waits for unsettled commands [7.76ms]
+(pass) lost ACK is unknown, blocks later instructions, and late ACK changes only its original command [30.33ms]
+(pass) queue and history are positive evidence; unrelated strings and absence never replay an unknown [7.98ms]
+(pass) a history envelope that OMO extended with an injected block is still receipt evidence [8.26ms]
+(pass) explicit supersede refuses a live queued envelope, then replaces rather than retries unknown [7.58ms]
+(pass) report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery [7.92ms]
+(pass) a work session reports while restart recovery is still on an earlier work (bug 5) [8.33ms]
+(pass) a worker replacement report publishes one canonical chat card and replay stays silent [10.76ms]
+(pass) an answered extension dialog card of a work is delivered by the engine's reply to the answer (bug 426) [9.25ms]
+dialog answer init-deep-1: extension_ui_response: unknown_extension_ui_request
+(pass) a refused dialog answer leaves the card unconfirmed; the work's ledger read delivers a lost reply (bug 426) [9.24ms]
+(pass) a work whose session waits for child tasks or background work stays running, not unknown (bug 343) [8.31ms]
+(pass) a native permission event that arrives while the work session opens is replayed to Hub after the open [7.47ms]
+(pass) stale reports and stale runtime events do not complete a newer instruction [7.60ms]
+(pass) a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75) [7.97ms]
+(pass) the command envelope tells the worker to report with the highest command_seq it received (bug 75) [7.08ms]
+(pass) interrupt ACK and settled do not claim cancellation; only worker cleanup report does [7.35ms]
+(pass) bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs [7.37ms]
+(pass) bug 453: an engine that does not list dialogs leaves them unknown, not empty [7.12ms]
+(pass) cooperative cancellation is a steer command and publish emits precisely the committed event once [8.21ms]
+(pass) gateway restart reconciles sending to unknown without a prompt; cold reopen is not resumption [7.65ms]
+(pass) late ACK during supersede validation rejects before accepting a replacement command [7.51ms]
+(pass) a current completion receipt does not hide an earlier unknown command [7.67ms]
+(pass) only an acknowledged current open binds authority, before snapshot and buffered UI delivery [7.21ms]
+(pass) disconnect during open prevents stale ACK authority and readiness blocks reconciliation [7.13ms]
+(pass) release callbacks identify the exact invalidated handle and stale closes cannot release its replacement [7.39ms]
+(pass) session_closed during native creation leaves rejected admission unbound and permits an explicit retry [7.48ms]
+(pass) session_parked during native creation leaves rejected admission unbound and permits an explicit retry [7.51ms]
+(pass) a failed native creation default blocks prompting until a successful explicit retry [7.53ms]
+(pass) agent_start and unexpected loss persist observations; live-state recovery does not replay [8.05ms]
+(pass) parking preserves waiting; same-path reopen and stale events neither fail nor resume work [7.72ms]
+(pass) unexpected session closure marks unfinished work unknown but preserves completed results [7.75ms]
+(pass) agent_settled that a closing session publishes does not read the closing session [7.19ms]
+(pass) a queued work ACK uses only an exact owned atomic resume and never resends its prompt [7.37ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) consumed user completion does not wait for an unrelated notification history read [10.91ms]
+(pass) Hub does not wake main for work status observations, which count as delivered [8.12ms]
+(pass) Hub wakes main for a work report, carrying only the report and not earlier observations [8.45ms]
+(pass) Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router [10.69ms]
+(pass) report-only completion selects the stored publication, not a trailing assistant sentence [8.93ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a report-only publish terminates even when an earlier turn carried an unconsumed user input [10.12ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a publish does not terminate when the carried user input is delivered in the same run [10.08ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) lost injection ACK is reconciled from actual custom history before recovery can send another notification [10.58ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference [14.51ms]
+(pass) replacement main includes current unfinished work in its first notification and consumes handoff only after receipt [10.61ms]
+(pass) a required inbox question recovers on gateway readiness and answers through the recovered binding [10.06ms]
+(pass) acknowledged worker questions do not hold main rotation and survive stale release [9.74ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the host publish tool propagates the router's report-only termination decision over actual HTTP [13.56ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main precomment tool records one immediate message per call and returns failures as results [10.13ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main report tool accepts JSON-string details for a received recheck and still requires that exact command [1.85ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq [1.39ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection [10.43ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (true) [31.98ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (false) [32.04ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) recovery cannot close a user input accepted while the older reporting history is in flight [11.05ms]
+(pass) ready attaches main before a worker with no reports, and worker admission does not block main input [9.58ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) accepted user intent survives notification admission disconnect and is dispatched once [12.69ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry [8.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) an acknowledged queued notification survives bootstrap settle until exact consumption [9.59ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes [33.86ms]
+(pass) ready recovery reads one work session at a time [9.07ms]
+(pass) work recovery reads only entries after its applied cursor, which survives a gateway restart [8.86ms]
+(pass) a cursor native no longer has is rebuilt from one whole-session read [8.60ms]
+(pass) a completion deferred by a required decision stays after the cursor and is read again [8.71ms]
+(pass) a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24) [8.55ms]
+(pass) whole-session reads stay one at a time when works reconcile outside ready recovery [7.88ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) bug 127: the worker report tool unwraps JSON-string details to an object; a non-object string stays as sent [2.79ms]
+(pass) bug 127: a recheck question report without object details is refused over HTTP with a detail and skipped by recovery [8.67ms]
+(pass) reconcile (b): restart with an unknown command absent from an idle session asks main once [8.24ms]
+(pass) reconcile (c): restart that delivers a pending command raises no alert [7.33ms]
+(pass) reconcile (d): main's cancel closes an undelivered work even if the session never admits it, and a new instruct reopens it [8.67ms]
+(pass) reconcile (d): a cancel refused by a non-retryable native error closes the same way [7.52ms]
+(pass) reconcile (e): an unexpected session_closed without a report fails the work and a restart sends nothing [7.68ms]
+(pass) reconcile (i): after a session_closed closure a new instruct reopens the session and is not closed again [7.67ms]
+(pass) reconcile (f): a state read before the latest acceptance never counts as idle [7.43ms]
+(pass) reconcile (g): session_closed/handoff_parked on an idle unfinished work raises no alert and closes nothing [7.41ms]
+(pass) reconcile (g): session_parked/handoff_parked on an idle unfinished work raises no alert and closes nothing [7.30ms]
+(pass) reconcile (g): session_closed/generation_ended on an idle unfinished work raises no alert and closes nothing [7.37ms]
+(pass) reconcile (h): an agent_settled read after acceptance with no report asks main exactly once [8.46ms]
+(pass) reconcile: active children keep an idle work and emit nothing [7.77ms]
+(pass) reconcile: without a children source close rows stay unknown and keep [7.32ms]
+(pass) reconcile (T2): a restart whose reconcile is refused still dispatches and asks main about an unreachable session [7.67ms]
+(pass) F-1: after a gateway-only restart an idle work with no sub-tasks learns 0 children at bind, so its session loss closes it [8.91ms]
+(pass) F-1: a running sub-task in OMO's answer keeps the work open after its session loss [8.01ms]
+(pass) F-1: an OMO without omo.task.list (refused) keeps the child count unknown, so the session loss keeps the work [7.78ms]
+(pass) F-1: a parent session OMO does not know keeps the child count unknown, so the session loss keeps the work [7.61ms]
+(pass) F-1: no answer at all keeps the child count unknown, so the session loss keeps the work [7.78ms]
+(pass) bug 335: the 10099181 stalled work closes as reconcile_stalled after a gateway restart, from its session record [9.26ms]
+(pass) bug 335: without a child-task answer the same stalled work is not closed and main is asked once [10.55ms]
+(pass) work 3680071a: entering the final test sends the other work an informational merge notice, and its code merge then waits [9.05ms]
+(pass) work 3680071a: a merge notice neither keeps an earlier completion report from closing the work (bug 75) nor raises the queued-instruction notice (bug 236) [8.18ms]
+(pass) work 3680071a: the watcher waits on the work's own last command, not on a merge notice after it [7.84ms]
+(pass) work 3680071a: only a work session may use the merge turn, and a work that ends leaves it and wakes the waiting work [8.12ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository [2.42ms]
+(pass) zgw_work_list without a filter lists only unfinished works with short rows (usage leak 2) [8.40ms]
+(pass) zgw_work_list returns open decisions and replacement candidates only, never older history (usage leak 1) [14.70ms]
+(pass) zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6) [8.88ms]
+(pass) zgw_work_list filter all pages newest first with a cursor and no history fields (usage leak 2) [10.83ms]
+(pass) zgw_work_get returns the latest reports without observations and pages older ones (usage leak 4) [11.04ms]
+(pass) a work report response names only that work's actionable decisions (usage leak 5) [8.51ms]
+(pass) work tool responses stay under fixed size bounds with a large history (usage leak 1, 2, 4) [220.95ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a work notification carries at most the oldest 20 unreported updates and the rest wake main again after the turn (usage leak 6) [14.52ms]
+(pass) main still finds the newer delivered permission a replacement report names (usage leak 1, fake-model permission path) [8.59ms]
+(pass) improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays [860.56ms]
+(pass) improvement 470 (a): a branch not in origin/dev is kept with its reason once, and removed by a later scan after the push [1045.16ms]
+(pass) improvement 470 (b) a tracked change keeps the worktree and its files [644.79ms]
+(pass) improvement 470 (c) a new untracked file keeps the worktree and its files [640.15ms]
+(pass) improvement 470 (c) an ignored capture under .omo/evidence keeps the worktree and its files [690.49ms]
+(pass) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends [896.22ms]
+(pass) improvement 470 (d): a work that only reported progress keeps the worktree [498.60ms]
+(pass) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree [549.74ms]
+(pass) improvement 470 (e): a process inside the worktree keeps it until the process ends [1014.80ms]
+(pass) improvement 470: the main checkout and a worktree no work announced are never touched [870.29ms]
+
+test/unit/blocked-main-question.test.ts:
+(pass) bug 43 guard: only a live main question without an idle deadline blocks main [0.03ms]
+(pass) bug 43 guard: a blocked main question stays answerable while chat queues and its answer reaches the pending request [10.55ms]
+(pass) bug 43 guard: a recheck of a pending blocked question rebinds it in the gateway without main input [8.64ms]
+(pass) bug 43 guard: a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight [8.45ms]
+(pass) bug 43 guard: a recheck with a stale revision is a conflict and changes nothing [7.47ms]
+(pass) bug 43 guard: the store settles a local recheck only for a pending, unresolved blocked question with its own live binding [10.43ms]
+(pass) bug 43 guard: a remote recheck (optional question, or a native wait seen to end) never resends a committed answer [10.01ms]
+(pass) bug 43 guard: bug 93: an optional main question stays answerable after chat, and the answer goes to its native wait [8.15ms]
+(pass) bug 43 guard: bug 93: a main question already held as context_changed before the fix takes the answer again [8.05ms]
+(pass) bug 43 guard: bug 93: chat still changes the context of a main decision that is not a question, or of a permission [7.54ms]
+PROPERTY_SEED blocked-main-question-sequences seed=1262724033 runs=40
+(pass) property: chat, reconnect and recheck sequences never strand a blocked main question or queue input to main [340.74ms]
+PROPERTY_SEED optional-main-question-context seed=896191695 runs=40
+(pass) property: an optional main question stays answerable whatever chat messages follow it [288.60ms]
+PROPERTY_SEED decision-shape-context seed=212616849 runs=40
+(pass) property: chat changes the context only of main decisions that are not questions [339.27ms]
+
+test/unit/merge-notice-decision.test.ts:
+(pass) merge notice decision guard: merge notices leave an unanswered git guard card answerable, and its late answer goes to the work [11.30ms]
+(pass) merge notice decision guard: a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale [9.75ms]
+(pass) merge notice decision guard: a watcher status request does not make an open card stale [9.53ms]
+(pass) merge notice decision guard: after merge notices an expired unanswered card still lets the work complete and closes with it [10.00ms]
+(pass) merge notice decision guard: an ordinary instruction still makes an expired card stale, and the stale required card holds the work's completion [9.80ms]
+
+test/unit/decision-store.test.ts:
+(pass) waiting decision titles: pending and needs_review of main and works, oldest first; submitted, delivered and closed are not waiting [9.78ms]
+(pass) stable UUID, source identity, aliases and required defaults survive reopen [10.19ms]
+(pass) native question replacement survives reopen and requires an exact current binding [13.16ms]
+(pass) NULL source paths dedupe across connections while source scope and path remain distinct [10.33ms]
+(pass) reused source or legacy alias rejects changes rather than overwriting the question [8.52ms]
+(pass) question edits share the binding revision and stale choices cannot submit [9.12ms]
+(pass) two connections submit one winner and return latest decision on stale CAS [9.40ms]
+(pass) submission dedupe survives reopen and later revisions; changed payload and reused IDs conflict [11.36ms]
+(pass) timeout before submission preserves pending and requires explicit resume [9.33ms]
+(pass) timeout after live submission never changes the chosen route or loses the answer [8.96ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: undefined [8.68ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: {"sourceSessionPath":"/wrong","sourceRequestId":"q1"} [8.62ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: {"sourceSessionPath":"/sessions/main.jsonl","sourceRequestId":"wrong"} [8.63ms]
+(pass) unknown binding cannot be revived by caller observation and report-only questions can resume [8.91ms]
+(pass) expired permission cannot reuse an approval, while explicit live denial is persisted as a selection [8.66ms]
+(pass) cancel preserves unresolved required intent and cannot be delivered as an answer [8.76ms]
+(pass) required grouped answers reject partial, comment-only, malformed and mixed payloads [9.48ms]
+(pass) malformed Store inputs and stale state are rejected without partial mutations [8.86ms]
+(pass) keyset pages use the UUID tie-breaker and global counters exclude terminal records [52.32ms]
+(pass) submission transaction rolls back repeatedly, including its idempotency key [10.45ms]
+(pass) old action history backfills complete, denied, timeout, partial, cancelled and missing records without replay [17.89ms]
+(pass) backfill and marker rollback on repeated interruption then migrate exactly once [14.34ms]
+(pass) legacy missing options or request IDs remain review, and synthetic keys cannot collide with real aliases [10.68ms]
+(pass) cancel is accepted only for a live answer, never an unknown binding [8.65ms]
+(pass) a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22) [10.94ms]
+(pass) required submitted survives expiry and blocks completion atomically across reopen [11.81ms]
+(pass) required needs_review survives expiry and blocks completion atomically across reopen [11.56ms]
+(pass) a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19) [9.83ms]
+(pass) a question report with no unresolved decision of its own work is refused and changes nothing (bug 24) [9.42ms]
+(pass) correlated ordinary answer report reconciles lost ACK before the required guard and allows completion [9.61ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_operation":"recheck"} [9.30ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_operation":"request_permission"} [8.98ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_id":"another"} [9.66ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"submission_id":"another"} [9.26ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_revision":999} [9.36ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"response":{"value":"B"}} [9.26ms]
+(pass) one delivered sibling does not erase the remaining required decision [9.50ms]
+(pass) permission re-request ACK blocks both before and after an unanswered native replacement exists [9.30ms]
+(pass) cancelled user intent remains required even after a completed worker report [9.09ms]
+(pass) completion observes a required decision committed by another Store connection [9.90ms]
+(pass) failed closes only its own unresolved decisions and keeps delivered evidence [9.49ms]
+(pass) cancelled closes only its own unresolved decisions and keeps delivered evidence [9.22ms]
+(pass) optional leftovers close on completion, while unknown observations never close required decisions [9.35ms]
+(pass) answer receipt and completion roll back together: BEFORE UPDATE OF status ON decisions WHEN NEW.status = 'delivered' [10.13ms]
+(pass) answer receipt and completion roll back together: BEFORE INSERT ON work_updates [10.21ms]
+(pass) answer receipt and completion roll back together: BEFORE UPDATE OF omo_cursor ON work_items [10.09ms]
+(pass) a waiting_input write fault also rolls back the positive command receipt [9.99ms]
+(pass) a stale completion remains history rather than waiting_input for a newer instruction [9.01ms]
+(pass) atomic ordinary claim creates exactly one command and dedupes after reopen [10.54ms]
+(pass) answer route, command and request key roll back together: BEFORE INSERT ON work_commands [10.81ms]
+(pass) answer route, command and request key roll back together: BEFORE INSERT ON events WHEN NEW.type = 'decision.operation' [10.56ms]
+(pass) main late answer and accepted-user pending intent commit together [10.63ms]
+(pass) two Store connections cannot create two answer commands [9.81ms]
+(pass) an uncertain live answer can recheck without changing its answer or route [9.50ms]
+(pass) sibling answer commands do not stale one another but general instructions do [9.85ms]
+(pass) ordinary recheck explicitly replaces the question, accepts a new answer, and permits completion [10.37ms]
+(pass) replacement fault rolls back new question, old closure, receipt and work report [10.07ms]
+(pass) main history requires the exact accepted envelope in the current owning session [9.45ms]
+(pass) known terminal work rejects a new late-answer command [9.33ms]
+(pass) a rechecked work dialog card whose answer the dialog consumed closes only from its own work session, then the work completes (bug 401) [10.54ms]
+(pass) main replacement reports bind owner, received command and exact question; valid replay is idempotent [10.15ms]
+(pass) main recheck links an already answered newer question by replacement_decision_id; foreign, stale and mismatched links stay rejected [10.01ms]
+
+test/unit/work-question-release.test.ts:
+(pass) work question release guard: a live required work question is released into an open inbox item, once [9.68ms]
+(pass) work question release guard: a newer instruction leaves a released work question answerable, while it makes an optional one stale [10.35ms]
+(pass) work question release guard: the late answer to a released work question reaches the work as a follow-up command [10.32ms]
+(pass) work question release guard: an optional work question, a main question, an answered question and a stopped service release nothing [11.20ms]
+(pass) work question release guard: a chat-card answer to a released work question is a resume; a live one stays a native answer [12.34ms]
+(pass) work question release guard: a work question whose native wait closed for another reason is not resumed by a chat-card answer [9.74ms]
+
+test/unit/question-deadlock.test.ts:
+(pass) bug 45/46 guard: a live required question without an idle deadline blocks its owner, main or work [0.04ms]
+(pass) bug 45/46 guard: a blocked work question stays answerable after a newer instruction and its answer goes to the pending request [10.40ms]
+(pass) bug 45/46 guard: owner and ended-work checks still win over the blocked work question exemption [9.69ms]
+(pass) bug 45/46 guard: a recheck of a blocked work question rebinds it in the gateway with no work command [10.97ms]
+(pass) bug 45/46 guard: a recheck of a blocked work question resends a committed answer once, without a work command [10.27ms]
+(pass) bug 45/46 guard: a recheck of a question in an ended work keeps its decision conflict [9.60ms]
+(pass) bug 45/46 guard: an optional work question still needs a recheck after an instruction, routed as a work command [10.06ms]
+(pass) bug 45/46 guard: a blocked work question whose native wait is gone is rechecked through a work command [9.64ms]
+(pass) bug 45/46 guard: a question seen live again after an unknown binding is pending again, main or work [8.55ms]
+(pass) bug 45/46 guard: a live binding keeps the review of a committed answer or a changed context, and only a live binding ends it [9.46ms]
+
+ 336 pass
+ 0 fail
+ 1820 expect() calls
+Ran 336 tests across 10 files. [12.99s]

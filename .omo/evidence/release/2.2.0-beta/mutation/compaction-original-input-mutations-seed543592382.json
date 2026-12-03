@@ -1,0 +1,99 @@
+{
+  "seed": 543592382,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 1986,
+  "results": [
+    {
+      "id": "src/engine/original-input.ts#equality-flip#3#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId === \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#0#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin !== \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2337,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin !== \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "file": "src/work.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\treturn originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "file": "src/engine/original-input.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin !== \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: original_input_invalid",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#2#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId === \"\" && v.inputId === clientInputId &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 2770,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = !authored && originalText === undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    }
+  ],
+  "survivors": []
+}

@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MERGE_QUEUE_SETTING, type MergeEntry } from "../../src/merge/queue.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the usage-leak fix (work 90f218a9, items 1, 2, 4): zgw_work_list and zgw_work_get stay bounded.
@@ -136,6 +137,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([judge({ active: 0, at: t0 }, null).state, judge({ active: 0, at: t0 }, null).reason], ["unknown", "cancel_unconfirmed"]);
 		strictEqual(judge({ active: 1, at: t0 }).reason, "children_running");
 	} },
+	{ name: "listing a finished holder delivers one turn-free command to the waiting work only", run: (m) => withRouter(m, async (t) => {
+		const [holder, waiter, , other] = t.works(4);
+		if (!holder || !waiter || !other) throw new Error("missing queue fixture");
+		const entry = (workId: string, waiting: boolean): MergeEntry => ({
+			workId, title: workId, branch: workId, repo: "/fixture/.git", target: "dev",
+			phase: waiting ? "preparing" : "merging", before: "ready", testedSha: null, files: [], docsOnly: true,
+			announcedAt: "2026-11-01T00:00:00Z", phaseAt: "2026-11-01T00:00:00Z", noticeSent: true, waiting,
+		});
+		t.store.setSetting(MERGE_QUEUE_SETTING, JSON.stringify([entry(holder, false), entry(waiter, true)]));
+		await t.call("list", {});
+		await t.call("list", { filter: "unreported" });
+		const notices = (id: string) => t.store.listWorkCommands(id).filter(c => c.kind === "instruct");
+		deepStrictEqual([notices(holder).length, notices(waiter).length, notices(other).length], [0, 1, 0]);
+		const payload = notices(waiter)[0]?.payload;
+		ok(payload && typeof payload === "object" && "merge_notice" in payload);
+		const notice = payload.merge_notice;
+		ok(notice && typeof notice === "object" && "kind" in notice && "from_work_id" in notice);
+		deepStrictEqual([notice.kind, notice.from_work_id], ["turn_free", holder]);
+	}) },
 	{ name: "list-default-is-active-short-rows-and-unreported-is-narrow", run: (m) => withRouter(m, async (t) => {
 		const works = t.works(6);
 		const listing = await t.call("list", {});

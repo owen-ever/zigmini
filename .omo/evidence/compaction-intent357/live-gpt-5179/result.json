@@ -1,0 +1,673 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "chatgpt-subscription",
+  "status": "PASS",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 60000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": true,
+  "scenario": "original357",
+  "sendCounting": "original357 also admits each Claude SDK internal /messages HTTP request (hidden requests and retries) against the query limit, and the cumulative estimated input tokens of every observed request against the input limit, before it is sent.",
+  "candidate": {
+    "target": "5.1.79-zgw.9",
+    "revision": 9,
+    "manifestSha256": "9bb4b14723b8ec6ba77188d1177e195146b594bfe65e86c16851c58a41fcb236",
+    "manifestFiles": 95,
+    "buildReceiptSha256": "ae894df9911f542b3d8428e6515e9a004d5f9d6916877ef2b2f2e98582be5108",
+    "patches": 20,
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "fbc051a595cef6facf67663df117a2f54c7f0bbcbeb45aa81f880782ea729fc8",
+      "files": 31675,
+      "links": 13,
+      "bytes": 577220693
+    },
+    "launcherGraphSha256": "dceea945a8e806d189fdca2718c93e13bf2f52b561b721f3a674d429b8614b2b",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "5c5da60d96e426a7d30ca3cd7ba26cf7c4d6eaeb6df363ed3beec52c6fb0792d"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "61d48fcff07c6918fa4ad8ba254071d358698828065153cd6d0bc7a8494b386c"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "dd279e3e9bab3b3fd28600bc59c912316ae684bc3b5adaf7c2e742f996183f72"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "624f7f38f5a1775d4e03e968afbc4b26f20ab0c970da71a05889ae0cfbd7feaa"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "05ad1b5e92a524e4f74ab0bbe18e0a8c5edc5195ccb45dea83ca1222a304bdec"
+      },
+      {
+        "path": "test/fixtures/compaction-live-original.ts",
+        "sha256": "acacc7d67d105ec1d6be521b9c5dfcfb48132193e11735d034022d46b3bd5b9a"
+      }
+    ]
+  },
+  "authSelection": {
+    "explicitRequestedAccount": false,
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "gpt-6-luna",
+  "contextWindow": 922000,
+  "otherProviderModels": 0,
+  "promptSurface": "app",
+  "systemPromptSha256": "f645e6a0b2684fc808c85eb36d4726e77f7fb10e6ff0e32f14863113565d3eba",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "rounds": [
+    {
+      "round": 1,
+      "preparation": {
+        "summarized": [
+          true,
+          true,
+          true
+        ],
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "inputTokens": 135
+      },
+      "stored": {
+        "round": 1,
+        "records": 1,
+        "recordsByteEqual": true,
+        "revision": 1,
+        "userEntriesWithReceipt": 1,
+        "mode": "openai-remote",
+        "summaryStartsWithRegion": true,
+        "regionSha256": "439efc23d7e4e28f47e759f0f50f3f2ffee93c5ec661d8eacbc5ae124f320cc3",
+        "regionBytes": 1043
+      },
+      "answer": {
+        "json": true,
+        "exact": true,
+        "format": "json",
+        "characters": 93,
+        "fields": [
+          {
+            "key": "goal",
+            "exact": true
+          },
+          {
+            "key": "schemaRevision",
+            "exact": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true
+          }
+        ]
+      },
+      "finalRequest": {
+        "observedRequests": 1,
+        "regionCount": 1,
+        "openCount": 1
+      }
+    },
+    {
+      "round": 2,
+      "preparation": {
+        "summarized": [
+          true,
+          true,
+          true
+        ],
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "inputTokens": 548
+      },
+      "stored": {
+        "round": 2,
+        "records": 3,
+        "recordsByteEqual": true,
+        "revision": 3,
+        "userEntriesWithReceipt": 3,
+        "mode": "openai-remote",
+        "summaryStartsWithRegion": true,
+        "regionSha256": "9524eb0a667da18d32a85fbff0099af0368126a733da05c7af01cbc39da88d62",
+        "regionBytes": 3001
+      },
+      "answer": {
+        "json": true,
+        "exact": true,
+        "format": "json",
+        "characters": 93,
+        "fields": [
+          {
+            "key": "goal",
+            "exact": true
+          },
+          {
+            "key": "schemaRevision",
+            "exact": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true
+          }
+        ]
+      },
+      "finalRequest": {
+        "observedRequests": 1,
+        "regionCount": 1,
+        "openCount": 1
+      }
+    }
+  ],
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 1
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 826,
+  "preparation": {
+    "summarizedFacts": [
+      false,
+      false,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 197
+  },
+  "compaction": {
+    "schema": "senpi.compaction.openai-remote.v1",
+    "route": "openai-remote",
+    "accepted": true,
+    "requestedModel": "gpt-6-luna",
+    "observedModel": null,
+    "summaryFacts": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "e172b60d",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "8a6c06f2",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "3a96868a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "0edc552b",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7a4820d2",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a1fa0a24",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "f34ca4f6",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a06dfee6",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "cbff0a96",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "a373df7f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "2bc7de45",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7a1f0520",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a333d87a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "eb0db1c2",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "d45dd4fd",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "1241df92",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "bb1c56cf",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "ac305ba7",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a8fe3e47",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "28d054f9",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "30c25a32",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "3c73de13",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "f9f1e529",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "385fd06d",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "ddc9f6db",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "c3a2b94c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "166b18a5",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "d0e100ef",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7ca9a7f9",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7e5754af",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "8a251068",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "8a507ee6",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "33bdd5a7",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "d101d4d9",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 767,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": false,
+    "format": "json",
+    "characters": 93,
+    "diagnostics": {
+      "routingPrefix": false,
+      "embeddedObject": {
+        "present": true,
+        "exactKeys": false,
+        "exact": false,
+        "fields": [
+          {
+            "key": "artifactPrefix",
+            "exact": false,
+            "typeMatches": false
+          },
+          {
+            "key": "cacheNamespace",
+            "exact": false,
+            "typeMatches": false
+          },
+          {
+            "key": "schemaRevision",
+            "exact": false,
+            "typeMatches": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true,
+            "typeMatches": true
+          }
+        ]
+      },
+      "prefixCharacters": 0,
+      "suffixCharacters": 0
+    },
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": false
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": false
+      },
+      {
+        "key": "schemaRevision",
+        "exact": false
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "receipts": 4,
+  "nativeDisposed": true,
+  "dispatches": 6,
+  "queries": 6,
+  "exhausted": null,
+  "sdkMessageHttpAdmitted": 0,
+  "estimatedInputTokensTotal": 36808,
+  "providerInputTokens": 48191,
+  "providerUsageReports": 6,
+  "sdkHttp": 0,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [],
+  "sdkResults": [],
+  "otherHttp": 0,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 4988,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 5033,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6389,
+      "nativeItemHashes": [
+        "57b6f2fd185e90ee36683d3b14e660807f8e2f55128d65d96b66a3ba4338dcf5"
+      ],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6833,
+      "nativeItemHashes": [
+        "57b6f2fd185e90ee36683d3b14e660807f8e2f55128d65d96b66a3ba4338dcf5"
+      ],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6730,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6835,
+      "nativeItemHashes": [
+        "2fd4c14e7501abf6c10df065d340022a4bfd145148b571e8cb045558142d148f"
+      ],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": null
+    }
+  ],
+  "httpResponses": [
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    }
+  ],
+  "observedModels": [],
+  "elapsedMs": 26769,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 26924
+  }
+}

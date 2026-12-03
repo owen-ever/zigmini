@@ -1,0 +1,113 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/merge-notice-decision.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/merge-notice-decision.test.ts:
+82 | 		run: (m) => withSetup(m, (t) => {
+83 | 			const card = t.guardCard();
+84 | 			t.expire(card.id);
+85 | 			t.notice("upcoming");
+86 | 			t.notice("merged");
+87 | 			deepStrictEqual(t.state(card.id), { status: "pending", reason: "timeout", allowedActions: ["resume", "recheck"] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   reason: 'context_changed',
++   status: 'needs_review'
+-   reason: 'timeout',
+-   status: 'pending'
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:87:4)
+      at withSetup (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:76:8)
+(fail) merge notice decision guard: merge notices leave an unanswered git guard card answerable, and its late answer goes to the work [23.62ms]
+ 96 | 	{
+ 97 | 		name: "a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale",
+ 98 | 		run: (m) => withSetup(m, (t) => {
+ 99 | 			const card = t.guardCard();
+100 | 			t.notice("merged");
+101 | 			deepStrictEqual(t.state(card.id), { status: "pending", reason: null, allowedActions: ["answer"] });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'recheck'
+-     'answer'
+    ],
++   reason: 'context_changed',
++   status: 'needs_review'
+-   reason: null,
+-   status: 'pending'
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:101:4)
+      at withSetup (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:76:8)
+(fail) merge notice decision guard: a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale [10.54ms]
+107 | 		name: "a watcher status request does not make an open card stale",
+108 | 		run: (m) => withSetup(m, (t) => {
+109 | 			const card = t.guardCard();
+110 | 			t.expire(card.id);
+111 | 			t.statusRequest();
+112 | 			deepStrictEqual(t.state(card.id), { status: "pending", reason: "timeout", allowedActions: ["resume", "recheck"] });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   reason: 'context_changed',
++   status: 'needs_review'
+-   reason: 'timeout',
+-   status: 'pending'
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:112:4)
+      at withSetup (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:76:8)
+(fail) merge notice decision guard: a watcher status request does not make an open card stale [10.17ms]
+120 | 			t.notice("upcoming");
+121 | 			t.notice("merged");
+122 | 			throws(() => t.store.recordWorkUpdate(t.work.id, {
+123 | 				sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: t.start.seq, summary: "done", details: {},
+124 | 			}), (error: Error) => error.message === "required_decisions_pending");
+125 | 			deepStrictEqual(t.state(card.id), { status: "pending", reason: "timeout", allowedActions: ["resume", "recheck"] });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   reason: 'context_changed',
++   status: 'needs_review'
+-   reason: 'timeout',
+-   status: 'pending'
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:125:4)
+      at withSetup (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/unit/merge-notice-decision.guards.ts:76:8)
+(fail) merge notice decision guard: after merge notices, the work's completion on its real command is still held by the open required card, which stays answerable [10.85ms]
+
+ 0 pass
+ 4 fail
+Ran 4 tests across 1 file. [81.00ms]
+error: script "heavy" exited with code 1

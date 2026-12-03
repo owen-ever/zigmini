@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
+import { openIsolatedEmptyStore } from "../fixtures/isolated-empty-store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-
 export interface Modules {
 	readonly hub: typeof import("../../src/hub.ts");
 	readonly store: typeof import("../../src/store.ts");
@@ -54,7 +54,7 @@ export async function withHub(m: Modules, run: (t: ReturnType<typeof rigParts>) 
 
 export function rigParts(m: Modules) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-compaction-deadlock-"));
-	const store = new m.store.Store(dir);
+	const store = openIsolatedEmptyStore(m.store.Store, dir);
 	const events: Envelope[] = [];
 	const calls: Call[] = [];
 	const waiters: { type: string; count: number; resolve: () => void }[] = [];

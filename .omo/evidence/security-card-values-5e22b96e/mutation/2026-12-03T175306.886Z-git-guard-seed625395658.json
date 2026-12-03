@@ -1,0 +1,127 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 625395658,
+  "count": 10,
+  "candidates": 362,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+    "src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];": "claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499"
+  },
+  "ms": 2577,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#} catch { return false; }",
+      "file": "src/security/git-guard.ts",
+      "line": 891,
+      "operator": "boolean-flip",
+      "before": "\t} catch { return false; }",
+      "after": "\t} catch { return true; }",
+      "killedBy": "memory-store-is-the-real-root-only: false == true",
+      "verdict": "killed",
+      "ms": 281
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#2#return call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === \"config\" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));",
+      "file": "src/security/git-guard.ts",
+      "line": 600,
+      "operator": "logical-flip",
+      "before": "\t\treturn call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) || call.sub === \"config\" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));",
+      "after": "\t\treturn call !== null && call.configs.length === 0 && (GIT_READS.has(call.sub) && call.sub === \"config\" && call.subArgs.some((arg) => CONFIG_READ.test(arg)));",
+      "killedBy": "bug-397-harmless-eval-cells-pass: await Bun.$`git config --get core.hooksPath`",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return copy;",
+      "file": "src/security/git-guard.ts",
+      "line": 936,
+      "operator": "statement-deletion",
+      "before": "\treturn copy;",
+      "after": "",
+      "killedBy": "session-git-environment-round-trips: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (call.sub === \"push\" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 625,
+      "operator": "equality-flip",
+      "before": "\t\tif (call.sub === \"push\" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "after": "\t\tif (call.sub !== \"push\" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return \"no_verify\";",
+      "killedBy": "bypass-commands-are-refused: git push --no-verify origin dev",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (!root || !isAbsolute(root)) return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 884,
+      "operator": "statement-deletion",
+      "before": "\tif (!root || !isAbsolute(root)) return false;",
+      "after": "",
+      "killedBy": "memory-store-is-the-real-root-only: a relative root that names the real root is still refused",
+      "verdict": "killed",
+      "ms": 305
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#const valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "file": "src/security/git-guard.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\tconst valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "after": "\tconst valid = marks.every((mark) => typeof mark === \"object\" || mark !== null &&",
+      "killedBy": "scan-reveal-rows-reach-the-card-in-their-own-shape-only: {\"first\":1,\"lines\":[],\"marks\":[{\"line\":1,\"start\":-1,\"end\":1}]}",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#2#if (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "file": "src/security/git-guard.ts",
+      "line": 702,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch === \"`\") {",
+      "after": "\t\t\tif (ch === \"'\" || ch === \"\\\"\" || ch !== \"`\") {",
+      "killedBy": "bug-397-harmless-eval-cells-pass: await Bun.$`grep -rn core.hooksPath src host`",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes(\"=\")) i++; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 786,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes(\"=\")) i++; continue; }",
+      "after": "\t\t\tif (COMMIT_SAFE_VALUE.has(name)) { if (arg.includes(\"=\")) i++; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#!/[\\r\\n]/.test(value) && typeof rule === \"string\" && /^[a-z0-9-]{1,64}$/.test(rule));",
+      "file": "src/security/git-guard.ts",
+      "line": 438,
+      "operator": "logical-flip",
+      "before": "\t\t!/[\\r\\n]/.test(value) && typeof rule === \"string\" && /^[a-z0-9-]{1,64}$/.test(rule));",
+      "after": "\t\t!/[\\r\\n]/.test(value) && typeof rule === \"string\" || /^[a-z0-9-]{1,64}$/.test(rule));",
+      "killedBy": "allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts: {\"option\":\"x\",\"values\":[{\"value\":\" \",\"rule\":\"email\"}]}",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#const valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "file": "src/security/git-guard.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tconst valid = marks.every((mark) => typeof mark === \"object\" && mark !== null &&",
+      "after": "\tconst valid = marks.every((mark) => typeof mark === \"object\" && mark === null &&",
+      "killedBy": "scan-reveal-rows-reach-the-card-in-their-own-shape-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 309
+    }
+  ],
+  "survivors": []
+}

@@ -6,7 +6,7 @@ import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mu
 import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and the paths module it imports to a temp
+// The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and its dependencies to a temp
 // tree, changes one line, and runs the guards against the import and the subprocess of that copy.
 
 const RACE_ONLY = "force only matters when another process removes the path between the check just before and this rmSync; the path was "
@@ -29,6 +29,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		mkdirSync(join(dir, "host"));
 		mkdirSync(join(dir, "src/runtime"), { recursive: true });
 		copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
+		copyFileSync(join(ROOT, "src/heavy-slots.ts"), join(dir, "src/heavy-slots.ts"));
 		const script = join(dir, SCRIPT_FILE);
 		writeFileSync(script, lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };

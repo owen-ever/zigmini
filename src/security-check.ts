@@ -82,6 +82,12 @@ export const KIND_LABELS: Readonly<Record<string, Text>> = {
 	"device-id": { en: "Device identifier", ko: "기기 식별값" },
 	"other": { en: "Other security value", ko: "기타 보안 값" },
 };
+/** The finding kind of a rule id and its user-facing name (for an allow-list entry); rules without an entry are "other". */
+export function ruleKind(ruleId: string): { readonly kind: string; readonly label: string } {
+	const kind = KIND_OF_RULE[ruleId] ?? "other";
+	return { kind, label: say(KIND_LABELS[kind]!) };
+}
+
 const FINDING_COUNT: Text = { en: "{label}: {count}", ko: "{label} {count}건" };
 const HOLD_MESSAGE: Text = {
 	en: "The security check held this message and did not send it to the engine: {summary}.",
@@ -185,7 +191,6 @@ export class MessageGuard {
 	private on: boolean;
 	private readonly held = new Map<string, { info: HeldMessage; send: HeldSend; snapshot: unknown }>();
 	private readonly memory = new Map<string, SecurityHoldRecord>();
-	private readonly flights = new Map<string, Promise<void>>();
 	private readonly failures = new Map<string, SecurityRuntimeError>();
 	private readonly alarms = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly waiters = new Map<string, Set<() => void>>();
@@ -394,10 +399,8 @@ export class MessageGuard {
 				} catch {
 					this.failPersistence(id, intent.remember ? "allowlist_persist_failed" : "state_persist_failed");
 				}
-				const flight = this.dispatch(id).finally(() => this.flights.delete(id));
-				this.flights.set(id, flight);
 				// A storage outage may prevent even a terminal record. Retain the durable reservation, never replay.
-				void flight.catch(() => {
+				void this.dispatch(id).catch(() => {
 					this.failures.set(id, new SecurityRuntimeError("state_persist_failed", this.memory.get(id)?.state));
 					for (const resolve of this.waiters.get(id) ?? []) resolve();
 					this.waiters.delete(id);

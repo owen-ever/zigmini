@@ -1,0 +1,193 @@
+{
+  "target": "bug 72 follow-up: unconsumed input release and forced rotation (src/hub.ts, src/store.ts, src/decisions.ts)",
+  "seed": 565796335,
+  "count": 16,
+  "candidates": 52,
+  "excluded": {
+    "src/hub.ts#boolean-flip#0#return forced ? this.rotationBlockers(conv, false).some((blocker) => blocker.kind === \"main_turn\") : this.rotationBlocked(conv);": "The inbox flag only adds decision blockers; the forced check reads main_turn blockers alone.",
+    "src/store.ts#relational-flip#0#WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ?`,": "The input seq belongs to its main.input event, so no turn.completed event has that seq.",
+    "src/store.ts#relational-flip#0#\"SELECT COUNT(*) AS n FROM events WHERE conv = ? AND seq > ? AND type = 'session.compaction' AND json_extract(data, '$.status') = 'completed'\",": "The boundary seq is a session.rotated event (or 0), never a session.compaction event.",
+    "src/store.ts#number-shift#0#).get(conv, afterSeq)?.n ?? 0;": "COUNT(*) always returns one row, so the fallback never runs.",
+    "src/store.ts#number-shift#0#).get(conv, inputSeq, inputSeq)?.n ?? 0;": "COUNT(*) always returns one row, so the fallback never runs."
+  },
+  "ms": 3439,
+  "results": [
+    {
+      "id": "src/hub.ts#number-shift#0#this.workSummary(conv).length > 0",
+      "file": "src/hub.ts",
+      "line": 2665,
+      "operator": "number-shift",
+      "before": "\t\t\tthis.workSummary(conv).length > 0",
+      "after": "\t\t\tthis.workSummary(conv).length > 1",
+      "killedBy": "a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open: the next session is told where the works are",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const forced = reason === \"size\" || reason === \"compactions\";",
+      "file": "src/hub.ts",
+      "line": 2139,
+      "operator": "equality-flip",
+      "before": "\t\tconst forced = reason === \"size\" || reason === \"compactions\";",
+      "after": "\t\tconst forced = reason !== \"size\" || reason === \"compactions\";",
+      "killedBy": "a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#...(open.length > 0",
+      "file": "src/hub.ts",
+      "line": 2668,
+      "operator": "number-shift",
+      "before": "\t\t\t...(open.length > 0",
+      "after": "\t\t\t...(open.length > 1",
+      "killedBy": "the-forced-reason-is-named-in-the-handoff-and-the-notice: a single open decision is handed over",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!path?.startsWith(\"/\")) return null;",
+      "file": "src/hub.ts",
+      "line": 2630,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!path?.startsWith(\"/\")) return null;",
+      "after": "",
+      "killedBy": "a-conversation-without-a-session-file-is-never-forced: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 652,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "after": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath && decision.bindingState !== \"live\" || decision.permission ||",
+      "killedBy": "a-forced-rotation-expires-only-live-non-permission-waits-of-the-closed-session: another session's wait stays",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 652,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "after": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"unknown\" || decision.permission ||",
+      "killedBy": "a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2080,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued || state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "killedBy": "an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation: the lost input is carried",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2080,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount === 1 && !rt.running &&",
+      "killedBy": "an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2080,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount !== 0 && !rt.running &&",
+      "killedBy": "an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return 0;",
+      "file": "src/hub.ts",
+      "line": 247,
+      "operator": "number-shift",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return 0;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return 1;",
+      "killedBy": "a-conversation-without-a-session-file-is-never-forced: a session file omo has not written yet has no size",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return 0;",
+      "file": "src/hub.ts",
+      "line": 247,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return 0;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return 0;",
+      "killedBy": "the-tenth-update-compaction-forces-a-rotation-and-only-completed-ones-of-the-session-count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#!Array.isArray(state.pendingQuestions) ||",
+      "file": "src/hub.ts",
+      "line": 2192,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t!Array.isArray(state.pendingQuestions) ||",
+      "after": "\t\t\t\t!Array.isArray(state.pendingQuestions) &&",
+      "killedBy": "the-forced-reason-is-named-in-the-handoff-and-the-notice: Missing expected rejection: only a forced rotation closes an open native question",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#this.store.carriedTurns(conv, input.seq) >= UNCONSUMED_INPUT_RELEASE_TURNS) {",
+      "file": "src/hub.ts",
+      "line": 2081,
+      "operator": "relational-flip",
+      "before": "\t\t\t\t\t\tthis.store.carriedTurns(conv, input.seq) >= UNCONSUMED_INPUT_RELEASE_TURNS) {",
+      "after": "\t\t\t\t\t\tthis.store.carriedTurns(conv, input.seq) > UNCONSUMED_INPUT_RELEASE_TURNS) {",
+      "killedBy": "an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2080,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && state?.isStreaming !== false && state.pendingMessageCount === 0 && !rt.running &&",
+      "killedBy": "an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const forced = reason === \"size\" || reason === \"compactions\";",
+      "file": "src/hub.ts",
+      "line": 2139,
+      "operator": "logical-flip",
+      "before": "\t\tconst forced = reason === \"size\" || reason === \"compactions\";",
+      "after": "\t\tconst forced = reason === \"size\" && reason === \"compactions\";",
+      "killedBy": "a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 652,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || decision.permission ||",
+      "after": "\t\t\tif (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState === \"live\" || decision.permission ||",
+      "killedBy": "a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 157
+    }
+  ],
+  "survivors": []
+}

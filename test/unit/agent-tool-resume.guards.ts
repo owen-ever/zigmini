@@ -247,13 +247,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([idle.seen.ack.length, idle.w.state(), idle.seen.continued], [0, "ready", []]);
 		const live = deliveryLedger({ collaboration: false });
 		const calls: string[] = [];
-		const out = await m.createAgentToolDeliverer({ ledger: live.led, engine: () => engineFor(calls), generation: 3 }).deliver("inv-1");
+		const reviews: string[][] = [];
+		const review = (id: string, reason: string) => { reviews.push([id, reason]); };
+		const out = await m.createAgentToolDeliverer({ ledger: live.led, engine: () => engineFor(calls), generation: 3, review }).deliver("inv-1");
 		strictEqual(out.state, "resumed");
+		deepStrictEqual(reviews, []);
 		// C4: only an accepted (or duplicate) continuation is persisted as continued, exactly once per delivery.
 		deepStrictEqual(live.seen.continued, [out.state === "resumed" ? out.continuationId : ""]);
 		deepStrictEqual(live.seen.ack, [["durable-b", "agent-b", 3]]);
 		deepStrictEqual(live.seen.startAck, [{ durableSessionId: "durable-b" }]);
 		deepStrictEqual(calls.filter((type) => type === "zgw.agent_tool_execute"), ["zgw.agent_tool_execute"]);
+		const uncertain = deliveryLedger({ collaboration: false });
+		const command = engineFor([]);
+		const lost = m.createAgentToolDeliverer({ ledger: uncertain.led, generation: 3, review, engine: () => async (type, params) => {
+			if (type === "zgw.agent_tool_execute") throw new Error("fixture lost reply");
+			return command(type, params);
+		} });
+		deepStrictEqual(await lost.deliver("inv-1"), { state: "outcome_unknown", reason: "execute_response_lost" });
+		deepStrictEqual(reviews, [["inv-1", "execute_response_lost"]]);
+		deepStrictEqual(uncertain.seen.continued, []);
 	} },
 	{ name: "production deliverer: a second trigger while one delivery runs is in_flight; ready delivery visits each id", run: async (m) => {
 		const { led } = deliveryLedger({ collaboration: false }, ["a", "b"]);

@@ -1,0 +1,234 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 1775510446,
+  "count": 20,
+  "candidates": 342,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 3262,
+  "results": [
+    {
+      "id": "src/update/state.ts#equality-flip#3#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at === \"string\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/install-list.ts#statement-deletion#0#return { state: \"clean\" };",
+      "file": "src/update/install-list.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: \"clean\" };",
+      "after": "",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return { omo: pin.omo, threadSchema: typeof pin.threadSchema === \"number\" && Number.isInteger(pin.threadSchema) ? pin.threadSchema : null };",
+      "file": "src/update/target.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { omo: pin.omo, threadSchema: typeof pin.threadSchema === \"number\" && Number.isInteger(pin.threadSchema) ? pin.threadSchema : null };",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/update/install-list.ts#equality-flip#0#if (typeof spec !== \"string\") return null;",
+      "file": "src/update/install-list.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (typeof spec !== \"string\") return null;",
+      "after": "\tif (typeof spec === \"string\") return null;",
+      "killedBy": "bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs: pm pack --filename /tmp/zgw-mutant-run-bLP26g/zgw-update-guard-mfgK8d/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#0#rmSync(join(deps.home, PREV_FILE), { force: true });",
+      "file": "src/update/helper.ts",
+      "line": 254,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(join(deps.home, PREV_FILE), { force: true });",
+      "after": "\t\trmSync(join(deps.home, PREV_FILE), { force: false });",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "file": "src/update/helper.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\t\tconst probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "after": "\t\tconst probe = await waitFor(deps, (p) => p?.omo !== \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: a ready new version is not waited for",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/install-list.ts#statement-deletion#0#if (typeof spec !== \"string\") return null;",
+      "file": "src/update/install-list.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof spec !== \"string\") return null;",
+      "after": "",
+      "killedBy": "bug-513-the-install-list-is-read-from-the-raw-lock-and-judged: no zigmini dependency",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (next === null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "file": "src/update/request.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (next === null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "after": "\tif (next !== null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse(\"in_progress\", say(IN_PROGRESS)) };",
+      "file": "src/update/request.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse(\"in_progress\", say(IN_PROGRESS)) };",
+      "after": "",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const message = notes.length === 0 ? result.message : [/[.!?]$/.test(result.message) ? result.message : `${result.message}.`, ...notes].join(\" \");",
+      "file": "src/update/helper.ts",
+      "line": 160,
+      "operator": "equality-flip",
+      "before": "\t\tconst message = notes.length === 0 ? result.message : [/[.!?]$/.test(result.message) ? result.message : `${result.message}.`, ...notes].join(\" \");",
+      "after": "\t\tconst message = notes.length !== 0 ? result.message : [/[.!?]$/.test(result.message) ? result.message : `${result.message}.`, ...notes].join(\" \");",
+      "killedBy": "bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so: 1.0.1으로 업데이트했습니다",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/update/install-list.ts#return-change#0#if (typeof spec !== \"string\") return null;",
+      "file": "src/update/install-list.ts",
+      "line": 68,
+      "operator": "return-change",
+      "before": "\tif (typeof spec !== \"string\") return null;",
+      "after": "\tif (typeof spec !== \"string\") return \"context_changed\";",
+      "killedBy": "bug-513-the-install-list-is-read-from-the-raw-lock-and-judged: no zigmini dependency",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/update/target.ts#return-change#0#if (typeof pin.omo !== \"string\") return null;",
+      "file": "src/update/target.ts",
+      "line": 90,
+      "operator": "return-change",
+      "before": "\t\tif (typeof pin.omo !== \"string\") return null;",
+      "after": "\t\tif (typeof pin.omo !== \"string\") return \"context_changed\";",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: {\"omo\":5}",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#return { status: 400, body: { ok: false, code: \"bad_request\", message: say(BAD_CONSENT_BODY) } };",
+      "file": "src/update/request.ts",
+      "line": 212,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { status: 400, body: { ok: false, code: \"bad_request\", message: say(BAD_CONSENT_BODY) } };",
+      "after": "\t\treturn { status: 400, body: { ok: true, code: \"bad_request\", message: say(BAD_CONSENT_BODY) } };",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#return state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;",
+      "file": "src/update/state.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\treturn state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;",
+      "after": "",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/update/state.ts#return-change#0#if (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "file": "src/update/state.ts",
+      "line": 129,
+      "operator": "return-change",
+      "before": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "after": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return \"context_changed\";",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/install-list.ts#equality-flip#0#return { spec, lockLines, resolved, installed: typeof installed === \"string\" ? installed : null };",
+      "file": "src/update/install-list.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\treturn { spec, lockLines, resolved, installed: typeof installed === \"string\" ? installed : null };",
+      "after": "\treturn { spec, lockLines, resolved, installed: typeof installed !== \"string\" ? installed : null };",
+      "killedBy": "bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so: 업데이트에 실패했습니다: 설치된 버전이 1.0.0입니다(기대 1.0.1). 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0으로 되돌렸습니다. 설치 목록이 꼬여 있고(bun.lock에 zigmini가 2번 있습니다) 정리하지 못했습니다(no installed version). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요. 설치 목록이 꼬여 있고(bun.lock에 zigmini가 2번 있습니다) 정리하지 못했습니다(no installed version). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "file": "src/update/target.ts",
+      "line": 127,
+      "operator": "logical-flip",
+      "before": "\tif (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "after": "\tif (typeof dist?.tarball !== \"string\" && typeof dist.integrity !== \"string\") throw new TargetError(say(NO_SUCH_VERSION, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#1#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 110,
+      "operator": "logical-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" && typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: {\"id\":\"u1\",\"from\":1,\"to\":\"1.0.1\",\"phase\":\"install\",\"at\":\"2026-10-15T12:00:00.000Z\",\"result\":null}",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#if (restarted !== null) throw new StepError(restarted);",
+      "file": "src/update/helper.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\t\tif (restarted !== null) throw new StepError(restarted);",
+      "after": "",
+      "killedBy": "install-version-mismatch-and-restart-failure-roll-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (version !== undefined && typeof version !== \"string\") return null;",
+      "file": "src/update/request.ts",
+      "line": 133,
+      "operator": "equality-flip",
+      "before": "\tif (version !== undefined && typeof version !== \"string\") return null;",
+      "after": "\tif (version === undefined && typeof version !== \"string\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    }
+  ],
+  "survivors": []
+}

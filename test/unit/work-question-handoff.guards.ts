@@ -263,6 +263,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.work.sessionWaiting({ isStreaming: false }), false);
 		strictEqual(m.work.sessionWaiting({ isStreaming: false, lifecycle: null }), false);
 	} },
+	// Bug 475: only a person's wait with no open question or dialog and a live child or background wait counts as a run that goes on.
+	{ name: "bug-475-a-human-wait-with-no-open-question-counts-as-waiting-only-while-a-child-or-background-wait-is-live", run: (m) => {
+		const waits = (state: unknown, waitingOn: unknown, extra: Record<string, unknown> = {}) =>
+			m.work.sessionWaiting({ isStreaming: false, lifecycle: { state, waitingOn }, ...extra });
+		const live = [{ children: 2 }, { background: [{ activeCount: 1 }] }, { children: 0, background: [{ activeCount: 0 }, { activeCount: 3 }] }];
+		const idle = [undefined, null, {}, { children: 0 }, { background: [] }, { background: [{ activeCount: 0 }] }, { background: ["x"] }, { children: "2" }];
+		deepStrictEqual(live.map((on) => waits("waiting_human", on)), [true, true, true]);
+		deepStrictEqual(idle.map((on) => waits("waiting_human", on)), idle.map(() => false));
+		// Another lifecycle state never takes the human-wait branch, whatever it names as live.
+		for (const state of ["running", "done", "paused", undefined]) deepStrictEqual(live.map((on) => waits(state, on)), [false, false, false]);
+		// An open question or dialog is a wait for the person, not for the run to go on.
+		for (const extra of [{ pendingQuestions: [{}] }, { pendingDialogs: [{}] }]) strictEqual(waits("waiting_human", live[0], extra), false);
+		strictEqual(waits("waiting_human", live[0], { pendingQuestions: [], pendingDialogs: [] }), true);
+	} },
 	{ name: "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer", run: (m) => within(m, (s) => {
 		const first = s.ask("r1");
 		deepStrictEqual([first.bindingState, s.service.info(first).allowedActions], ["live", ["answer"]]);
@@ -413,6 +427,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(Object.values(m.decisions.GIT_GUARD_CLEARED).includes((resolved[0]!.data as { answer: { reason: string } }).answer.reason));
 		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
 		ok(m.work.workUiEvent({ type: "extension_event", name: "zgw.git_guard_cleared" } as never));
+	}) },
+	// Bug 509: a stopped service (gateway shutdown or generation drain) closes no card; the next service sees it unchanged.
+	{ name: "bug-509-a-stopped-service-closes-no-guard-card", run: (m) => within(m, (s) => {
+		const title = "Git security check: commit refused";
+		const card = s.store.createDecision({
+			ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: s.work.sessionPath, sourceRequestId: "g1",
+			sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: "select", permission: false, required: true,
+			payload: { title, options: ["Fix and try again", "Proceed this time"], toolCallId: "call_a" }, bindingState: "live", deadlineAt: null,
+		});
+		s.service.stop();
+		deepStrictEqual(s.service.guardCardsCleared(s.owner, { cards: [{ toolCallId: "call_a", title }] }), []);
+		const after = s.store.getDecision(card.id)!;
+		deepStrictEqual([after.status, after.reason, after.revision], [card.status, card.reason, card.revision]);
 	}) },
 	{ name: "a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again", run: (m) => within(m, (s) => {
 		const old = s.ask("r1", { detached: false });

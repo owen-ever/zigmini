@@ -1,0 +1,11 @@
+MUTATION_SEED seed=1908394244 sample=3 candidates=19
+(pass) 5179 git-guard-env sentinel 1/3 kills a seeded mutant of the daemon guard entry [257.44ms]
+(pass) 5179 git-guard-env sentinel 2/3 kills a seeded mutant of the daemon guard entry [249.08ms]
+(pass) 5179 git-guard-env sentinel 3/3 kills a seeded mutant of the daemon guard entry [244.67ms]
+MUTATION_RESULT seed=1908394244 killed=3/3
+MUTATION_SEED seed=1270535058 sample=10 candidates=14 excluded=0
+MUTATION_RESULT seed=1270535058 killed=10/10 ms=2028
+(pass) work 5e22b96e guards kill a fresh seeded sample of git security card allow mutants [2030.31ms]
+MUTATION_SEED seed=625395658 sample=10 candidates=362 excluded=5
+MUTATION_RESULT seed=625395658 killed=10/10 ms=2577
+(pass) the git guard guard tests kill a seeded sample of code mutants of the git security guard [2582.15ms]

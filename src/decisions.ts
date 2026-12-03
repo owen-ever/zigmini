@@ -315,8 +315,7 @@ export class DecisionService {
 		if (!claim.fresh) return this.info(this.required(id));
 		const decision = claim.decision;
 		const operation = claim.operation;
-		if ((request.mode === "answer" || request.mode === "resume" || (local && decision.status === "submitted")) &&
-			decision.answerRoute === "live_response") {
+		if ((request.mode === "answer" || request.mode === "resume" || decision.reason === "recheck_resend") && decision.answerRoute === "live_response") {
 			try {
 				if (!this.ports.sendLive(decision)) this.review(id, "receipt_unknown");
 			} catch (error) {
@@ -418,7 +417,9 @@ export class DecisionService {
 	observe(owner: DecisionOwner, observation: DecisionObservation): Decision | null {
 		if (this.stopped) return null;
 		const source = { scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: observation.sourceRequestId };
-		let decision = this.store.getDecisionBySource(source) ?? this.reboundQuestion(owner, observation);
+		let decision = this.store.getDecisionBySource(source);
+		const rebound = decision ? null : this.reboundQuestion(owner, observation);
+		decision ??= rebound;
 		const workId = owner.scope.startsWith("work:") ? owner.scope.slice("work:".length) : null;
 		const sourceEventSeq = decision && record(decision.payload) && typeof decision.payload.sourceEventSeq === "number"
 			? decision.payload.sourceEventSeq : this.store.lastSeq(owner.conv, "message.user");
@@ -454,6 +455,11 @@ export class DecisionService {
 					state: bindingState, reason: "pending_observed", deadlineAt: observation.deadlineAt,
 				});
 			}
+		}
+		// Bug 511: the reissued question takes the answer the gateway stored; the owner is not asked again.
+		if (rebound?.reason === "reissue_resend") {
+			try { if (!this.ports.sendLive(rebound)) this.review(rebound.id, "receipt_unknown"); }
+			catch (error) { this.error(error); this.review(rebound.id, "receipt_unknown"); }
 		}
 		this.refresh();
 		return this.required(decision.id);
@@ -502,8 +508,12 @@ export class DecisionService {
 			decision.reason === "async_wait_closed") &&
 			decision.submissionId === null && decision.answer === null && record(decision.payload) &&
 			isDeepStrictEqual(decision.payload.questions, observation.payload.questions));
-		if (siblings.length !== 1 || waiting.length !== 1) return null;
-		const old = waiting[0]!;
+		// Bug 511: or the one decision that holds an answer not sent yet (no route, or a work command the work has not received).
+		const answered = siblings.filter((decision) => decision.required && record(decision.payload) &&
+			isDeepStrictEqual(decision.payload.questions, observation.payload.questions) && this.store.undeliveredAnswer(decision));
+		const candidates = [...waiting, ...answered];
+		if (siblings.length !== 1 || candidates.length !== 1) return null;
+		const old = candidates[0]!;
 		return this.store.rebindQuestion(old.id, old.revision, { sourceRequestId: observation.sourceRequestId, legacyActionId: observation.actionId });
 	}
 
@@ -690,8 +700,18 @@ export class DecisionService {
 				if (decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
 					const started = Date.parse(operation?.ts ?? decision.updatedAt);
-					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode);
-					if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {
+					// A recheck that sent the stored answer (bug 511) waits for that answer's receipt, not for a new question.
+					const resent = decision.reason === "recheck_resend" || (decision.commandId !== null && operation?.data.commandId === decision.commandId);
+					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent;
+					// Bug 511: a work command not sent yet (its session cannot open now, e.g. a draining generation holds it) is not
+					// late: the card keeps waiting and says why, and the command goes when the session opens again.
+					const command = operation?.data.commandId ? this.store.getWorkCommand(operation.data.commandId) : null;
+					const waitingOwner = command?.delivery === "pending" || command?.delivery === "sending";
+					if (waitingOwner) {
+						if (command?.delivery === "pending" && command.error !== null && decision.reason !== "owner_unavailable") {
+							this.store.noteSubmittedDecision(decision.id, decision.revision, "owner_unavailable");
+						}
+					} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {
 						this.review(decision.id, "recheck_incomplete");
 					} else if (now >= started + this.receiptMs ||
 						(settledScope === decision.scope && decision.answerRoute === "live_response")) {

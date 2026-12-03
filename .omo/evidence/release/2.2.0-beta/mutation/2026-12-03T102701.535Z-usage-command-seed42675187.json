@@ -1,0 +1,187 @@
+{
+  "target": "Todo 25 and bug 433 /usage command (src/usage.ts)",
+  "seed": 42675187,
+  "count": 16,
+  "candidates": 96,
+  "excluded": {},
+  "ms": 1632,
+  "results": [
+    {
+      "id": "src/usage.ts#number-shift#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 363,
+      "operator": "number-shift",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "\t\treturn windows.length > 1 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 353,
+      "operator": "statement-deletion",
+      "before": "\tif (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return used;",
+      "file": "src/usage.ts",
+      "line": 218,
+      "operator": "statement-deletion",
+      "before": "\treturn used;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'used.get')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (!win || seconds === null) continue;",
+      "file": "src/usage.ts",
+      "line": 269,
+      "operator": "equality-flip",
+      "before": "\t\tif (!win || seconds === null) continue;",
+      "after": "\t\tif (!win || seconds !== null) continue;",
+      "killedBy": "codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "file": "src/usage.ts",
+      "line": 363,
+      "operator": "relational-flip",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "after": "\t\treturn windows.length >= 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };",
+      "killedBy": "claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!account) return;",
+      "file": "src/usage.ts",
+      "line": 147,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!account) return;",
+      "after": "\t\t\tif (account) return;",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'account.name')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "file": "src/usage.ts",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\t\tconst label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "after": "\t\tconst label = kind === null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "killedBy": "claude-windows-from-limits-or-fields: even one current window takes precedence over legacy fields",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "file": "src/usage.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "after": "\t\t\tconst cliDir = dirId !== null || CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;",
+      "killedBy": "claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "file": "src/usage.ts",
+      "line": 250,
+      "operator": "logical-flip",
+      "before": "\t\tconst label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "after": "\t\tconst label = kind !== null || Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;",
+      "killedBy": "claude-windows-from-limits-or-fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at === null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 382,
+      "operator": "statement-deletion",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.slot')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 214,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null || at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "file": "src/usage.ts",
+      "line": 354,
+      "operator": "statement-deletion",
+      "before": "\tif (access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "file": "src/usage.ts",
+      "line": 354,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "after": "\tif (access !== null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#slot: name.includes(\"@\") ? say({ en: \"Account {number}\", ko: \"계정 {number}\" }, { number: index + 1 }) : name,",
+      "file": "src/usage.ts",
+      "line": 154,
+      "operator": "number-shift",
+      "before": "\t\t\t\tslot: name.includes(\"@\") ? say({ en: \"Account {number}\", ko: \"계정 {number}\" }, { number: index + 1 }) : name,",
+      "after": "\t\t\t\tslot: name.includes(\"@\") ? say({ en: \"Account {number}\", ko: \"계정 {number}\" }, { number: index + 2 }) : name,",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 353,
+      "operator": "relational-flip",
+      "before": "\tif (expires !== null && expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (expires !== null && expires < now) return { ...base, status: \"expired\" };",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

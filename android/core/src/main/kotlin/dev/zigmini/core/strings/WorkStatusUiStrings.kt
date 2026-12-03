@@ -30,4 +30,9 @@ val WorkStatusUiStrings: Map<String, Pair<String, String>> = mapOf(
     "ws.modelNow" to ("now {model}" to "지금 {model}"),
     "ws.modelSub" to ("sub {models}" to "하위 {models}"),
     "ws.noModelRecord" to ("No record" to "기록 없음"),
+    "ws.heavyDetails" to ("Show slot details" to "슬롯 상세 보기"),
+    "ws.heavyHolding" to ("Heavy command slot in use" to "무거운 명령 슬롯 사용 중"),
+    "ws.heavyWaiting" to ("Waiting for a heavy command slot" to "무거운 명령 슬롯 대기 중"),
+    "ws.heavyHoldingMark" to ("Using a {kind} slot" to "{kind} 슬롯 사용 중"),
+    "ws.heavyWaitingMark" to ("Waiting for a {kind} slot" to "{kind} 슬롯 대기 중"),
 )

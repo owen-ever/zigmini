@@ -1,0 +1,98 @@
+{
+  "target": "Bug 455 bounded scan, pass (src/security/repo-scan.ts)",
+  "seed": 772829109,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 3697,
+  "results": [
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#never-reuse",
+      "file": "src/security/repo-scan.ts",
+      "line": 564,
+      "operator": "never-reuse",
+      "before": "\t\tconst found = types.get(id) === \"blob\" ? pass?.tracked.get(trackedKey(id, file)) : undefined;",
+      "after": "\t\tconst found = undefined as readonly PrivateFinding[] | undefined;",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#record-without-path",
+      "file": "src/security/repo-scan.ts",
+      "line": 392,
+      "operator": "record-without-path",
+      "before": "\t\tpass?.tracked.set(trackedKey(blobId(bytes), file), found);",
+      "after": "\t\tpass?.tracked.set(trackedKey(blobId(bytes), \"\"), found);",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#report-reused-first",
+      "file": "src/security/repo-scan.ts",
+      "line": 583,
+      "operator": "report-reused-first",
+      "before": "\tfor (const id of pending) findings.push(...results.get(id) ?? []);",
+      "after": "\tfor (const id of [...results.keys()]) findings.push(...results.get(id) ?? []);",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#share-approval-domain",
+      "file": "src/security/repo-scan.ts",
+      "line": 556,
+      "operator": "share-approval-domain",
+      "before": "\t\t\t\t...(hit.sourceId === undefined ? {} : { sourceId: domain(hit.sourceId) }) })));",
+      "after": "\t\t\t...(hit.sourceId === undefined ? {} : { sourceId: hit.sourceId }) })));",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: a reused archive entry keeps its own approval domain",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#reused-clean-not-recorded",
+      "file": "src/security/repo-scan.ts",
+      "line": 545,
+      "operator": "reused-clean-not-recorded",
+      "before": "\t\tif (found.length === 0) {",
+      "after": "\t\tif (found.length !== 0) {",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: false == true",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#tracked-progress-lags",
+      "file": "src/security/repo-scan.ts",
+      "line": 394,
+      "operator": "tracked-progress-lags",
+      "before": "\t\tpass?.progress?.(\"tracked\", index + 1, files.length);",
+      "after": "\t\tpass?.progress?.(\"tracked\", index, files.length);",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#uncounted-reuse",
+      "file": "src/security/repo-scan.ts",
+      "line": 588,
+      "operator": "uncounted-reuse",
+      "before": "\t\t\tread: toRead.length, readBytes: bytes(toRead), reused: pending.length - toRead.length, added, saved: error === null, error });",
+      "after": "\t\t\tread: toRead.length, readBytes: bytes(toRead), reused: 0, added, saved: error === null, error });",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "all-scope-reuses-unchanged-head-blobs#git-progress-stalls",
+      "file": "src/security/repo-scan.ts",
+      "line": 558,
+      "operator": "git-progress-stalls",
+      "before": "\t\tpass?.progress?.(\"git\", ++done, pending.length);",
+      "after": "\t\tpass?.progress?.(\"git\", done, pending.length);",
+      "killedBy": "all-scope-reuses-unchanged-head-blobs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 223
+    }
+  ],
+  "survivors": []
+}

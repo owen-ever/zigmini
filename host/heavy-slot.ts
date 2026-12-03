@@ -6,61 +6,50 @@
  *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <command...>
  *   bun run heavy test -- bun run test:all
  *
- * A slot is a directory under <runtime home>/heavy-slots (home from src/runtime/paths.ts) that holds the owner's PID. A command needs one slot of its kind
+ * A slot under <runtime home>/heavy-slots holds the owner's PID and optional display info. Waiting commands publish
+ * dot-prefixed markers so older copies of this tool ignore them. A command needs one slot of its kind
  * (android 1, test 2, mutation 1, omo-check 1) and one of the shared total (2). A claim is atomic: the PID file is
  * written into a private directory made with mkdir, which is then renamed onto the slot name (the rename fails while
  * the slot exists). A slot whose owner PID is gone is reclaimed; reclaiming only removes the directory and never
  * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
  * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
  *
+ * A mutation run is exclusive (bug 461): it takes every total slot, so no other heavy command runs beside it. Its unmutated
+ * control must finish within a tenth of the mutant limit, and another work's test run on the same Mac stretched that wall
+ * time past the limit. While it waits it holds EXCLUSIVE_WAIT, which stops new commands from starting, so a stream of
+ * test runs cannot keep it out. Heavy commands it starts itself (an Android build in a guard) run inside it without a slot.
+ *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
-import { runtimeHome } from "../src/runtime/paths.ts";
+import { EXCLUSIVE_WAIT, heavySlotsDir, isAlive, isKind, SLOT_INFO_FILE, slotInfo, slotOwner as ownerOf, type Kind, type SlotInfo } from "../src/heavy-slots.ts";
 
-export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const;
-export type Kind = keyof typeof KIND_CAPS;
+export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
+export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const satisfies Record<Kind, number>;
 export const TOTAL_CAP = 2;
 export const NOTICE_MS = 10_000;
+export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 const POLL_MS = 500;
 const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
 
 export type Env = Record<string, string | undefined>;
 
-export function isKind(value: string): value is Kind {
-	return Object.hasOwn(KIND_CAPS, value);
-}
-
 export function isBypassed(env: Env): boolean {
 	return env.ZGW_HEAVY_SLOTS === "off" || env.CI === "true";
 }
 
+export function isExclusive(kind: string): boolean {
+	return isKind(kind) && EXCLUSIVE_KINDS.has(kind);
+}
+
 export function needsSlot(env: Env, kind: Kind): boolean {
-	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;
+	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? "");
 }
 
 export function slotDir(env: Env): string {
-	return join(runtimeHome(env), "heavy-slots");
-}
-
-export function isAlive(pid: number): boolean {
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
-function ownerOf(path: string): number | null {
-	try {
-		const pid = Number(readFileSync(join(path, "pid"), "utf8").trim());
-		return Number.isInteger(pid) && pid > 0 ? pid : null;
-	} catch {
-		return null;
-	}
+	return heavySlotsDir(env);
 }
 
 function slotNames(kind: Kind): string[] {
@@ -71,17 +60,21 @@ function totalNames(): string[] {
 	return Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);
 }
 
-export function claim(dir: string, name: string, pid: number): boolean {
+export function claim(dir: string, name: string, pid: number, info?: SlotInfo): boolean {
 	const temp = join(dir, `.claim-${name}-${pid}`);
 	rmSync(temp, { recursive: true, force: true });
 	mkdirSync(temp);
-	writeFileSync(join(temp, "pid"), `${pid}\n`);
 	try {
-		renameSync(temp, join(dir, name));
-		return true;
-	} catch {
+		writeFileSync(join(temp, "pid"), `${pid}\n`);
+		if (info) writeFileSync(join(temp, SLOT_INFO_FILE), JSON.stringify(info));
+		try {
+			renameSync(temp, join(dir, name));
+			return true;
+		} catch {
+			return false;
+		}
+	} finally {
 		rmSync(temp, { recursive: true, force: true });
-		return false;
 	}
 }
 
@@ -98,6 +91,12 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive): nu
 		return reaped;
 	}
 	for (const name of names) {
+		const wait = /^\.wait-([1-9]\d*)\.(?:json|tmp)$/.exec(name);
+		if (wait) {
+			const pid = Number(wait[1]);
+			if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });
+			continue;
+		}
 		const temp = /^\.claim-.+-(\d+)$/.exec(name);
 		if (temp) {
 			if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });
@@ -139,28 +138,36 @@ export interface Slot {
 	release(): void;
 }
 
-export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive): Slot | null {
+/** One total slot, or every total slot for an exclusive kind; none while another process holds EXCLUSIVE_WAIT. */
+export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive, info?: SlotInfo): Slot | null {
 	mkdirSync(dir, { recursive: true });
 	reap(dir, alive);
+	const waiter = ownerOf(join(dir, EXCLUSIVE_WAIT));
+	if (waiter !== null && waiter !== pid) return null;
+	const exclusive = isExclusive(kind);
+	const totals: string[] = [];
 	for (const total of totalNames()) {
-		if (!claim(dir, total, pid)) continue;
-		for (const name of slotNames(kind)) {
-			if (!claim(dir, name, pid)) continue;
-			const names = [total, name];
-			let held = true;
-			return {
-				names,
-				release() {
-					if (!held) return;
-					held = false;
-					for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
-				},
-			};
+		if (claim(dir, total, pid, info)) totals.push(total);
+		else if (exclusive) break;
+		if (totals.length > 0 && !exclusive) break;
+	}
+	const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;
+	if (name === undefined) {
+		for (const total of totals) {
+			rmSync(join(dir, total), { recursive: true, force: true });
 		}
-		rmSync(join(dir, total), { recursive: true, force: true });
 		return null;
 	}
-	return null;
+	const names = [...totals, name];
+	let held = true;
+	return {
+		names,
+		release() {
+			if (!held) return;
+			held = false;
+			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
+		},
+	};
 }
 
 export interface WaitOptions {
@@ -176,22 +183,43 @@ export function waitLine(kind: Kind, pids: readonly number[]): string {
 	return `슬롯 대기: ${kind} (사용 중: ${pids.join(", ")})`;
 }
 
-export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}): Promise<Slot> {
+export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}, info?: SlotInfo): Promise<Slot> {
 	const pid = options.pid ?? process.pid;
 	const alive = options.alive ?? isAlive;
 	const now = options.now ?? Date.now;
 	const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms));
 	const notice = options.notice ?? ((line: string) => console.error(line));
+	const exclusive = isExclusive(kind);
+	const marker = join(dir, `.wait-${pid}.json`);
+	const temp = join(dir, `.wait-${pid}.tmp`);
+	let marked = false;
 	let told: number | null = null;
-	for (;;) {
-		const slot = tryAcquire(dir, kind, pid, alive);
-		if (slot) return slot;
-		const at = now();
-		if (told === null || at - told >= NOTICE_MS) {
-			notice(waitLine(kind, holders(dir)));
-			told = at;
+	try {
+		for (;;) {
+			if (exclusive) {
+				mkdirSync(dir, { recursive: true });
+				claim(dir, EXCLUSIVE_WAIT, pid);
+			}
+			const slot = tryAcquire(dir, kind, pid, alive, info);
+			if (slot) return slot;
+			const at = now();
+			if (!marked) {
+				marked = true;
+				writeFileSync(temp, JSON.stringify(info ?? slotInfo(kind, [], process.env, new Date(at))));
+				renameSync(temp, marker);
+			}
+			if (told === null || at - told >= NOTICE_MS) {
+				notice(waitLine(kind, holders(dir)));
+				told = at;
+			}
+			await sleep(options.pollMs ?? POLL_MS);
 		}
-		await sleep(options.pollMs ?? POLL_MS);
+	} finally {
+		if (marked) {
+			rmSync(temp, { force: true });
+			rmSync(marker, { force: true });
+		}
+		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) rmSync(join(dir, EXCLUSIVE_WAIT), { recursive: true, force: true });
 	}
 }
 
@@ -223,7 +251,8 @@ export async function runHeavy(kind: Kind, command: readonly string[], options: 
 	const env = options.env ?? process.env;
 	const childEnv = { ...env, ZGW_HEAVY_SLOT: kind };
 	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
-	const slot = await acquire(options.dir ?? slotDir(env), kind, options);
+	const info = slotInfo(kind, command, env, new Date((options.now ?? Date.now)()));
+	const slot = await acquire(options.dir ?? slotDir(env), kind, options, info);
 	const release = () => slot.release();
 	const onSignal = (code: number) => () => {
 		release();

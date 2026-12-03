@@ -154,6 +154,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const two = merged.cards.get("req-2");
 		deepStrictEqual([two?.kind, two?.state, two?.revision, two?.resultId, two?.text, two?.files, two?.rootId, two?.seq, two?.listed], ["task", "queued", 1, "r", "목록 본문", ["art-9"], "req-1", null, true]);
 		deepStrictEqual(m.mergeRequestListing(merged.cards, listing).changed, []);
+		const assigned = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", targetAgent: "agent-b" }] }).cards;
+		for (const targetAgent of ["", 7]) {
+			const refreshed = m.mergeRequestListing(assigned, { requests: [{ requestId: "req-1", targetAgent }] });
+			strictEqual(refreshed.cards.get("req-1")?.targetAgent, "agent-b");
+			deepStrictEqual(refreshed.changed, []);
+		}
 		const stateOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "question", state: "completed", revision: 3, resultId: null }] });
 		deepStrictEqual([stateOnly.changed, stateOnly.cards.get("req-1")?.state], [["req-1"], "completed"]);
 		const kindOnly = m.mergeRequestListing(merged.cards, { requests: [{ requestId: "req-1", kind: "task", state: "running", revision: 3, resultId: null }] });

@@ -1,0 +1,101 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 1557939301,
+  "count": 10,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 12,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 127,
+      "before": ".messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }",
+      "id": "web/style.css:127:swap:min-height",
+      "operator": "swap-value",
+      "after": ".messages-wrap { position: relative; flex: 1; min-height: auto; display: flex; flex-direction: column; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 150,
+      "before": ".msg-body { min-width: 0; flex: 1; }",
+      "id": "web/style.css:150:swap:min-width",
+      "operator": "swap-value",
+      "after": ".msg-body { min-width: auto; flex: 1; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 171,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:171:swap:max-width",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: none; height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 41,
+      "before": "body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }",
+      "id": "web/style.css:41:delete:overflow-wrap",
+      "operator": "delete-declaration",
+      "after": "body { word-break: keep-all;  overflow: hidden; }",
+      "killedBy": "long-words-wrap: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 171,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:171:swap:height",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: 100%; height: visible; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:191:delete:display",
+      "operator": "delete-declaration",
+      "after": ".msg-text table { border-collapse: collapse;  overflow-x: auto; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 90,
+      "before": ".chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }",
+      "id": "web/style.css:90:swap:min-width",
+      "operator": "swap-value",
+      "after": ".chat { display: flex; flex-direction: column; min-width: auto; min-height: 0; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:191:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: block; overflow-x: visible; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 171,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:171:delete:height",
+      "operator": "delete-declaration",
+      "after": ".msg-text img { max-width: 100%;  }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 90,
+      "before": ".chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }",
+      "id": "web/style.css:90:delete:min-width",
+      "operator": "delete-declaration",
+      "after": ".chat { display: flex; flex-direction: column;  min-height: 0; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

@@ -756,7 +756,7 @@ export function modelSelection(row, options, status = "ready") {
 	let current = null;
 	if (provider !== null || modelId !== null) {
 		const unavailable = agentModelLaneError(pair) || all.find((option) => option.provider === provider && option.id === modelId && option.agentUnavailable);
-		const listed = provider !== null && modelId !== null ? list.find((option) => option.provider === provider && option.id === modelId) : undefined;
+		const listed = list.find((option) => option.provider === provider && option.id === modelId);
 		if (unavailable) current = { kind: "unavailable", key: SAVED_MODEL_KEY, label: t("agents.model.unavailable", { model: `${provider}/${modelId}` }), provider, modelId };
 		else if (listed) current = { kind: "listed", key: modelOptionKey(listed), label: typeof listed.name === "string" && listed.name !== "" ? listed.name : listed.id, provider, modelId };
 		else if (provider === null || modelId === null) current = { kind: "partial", key: SAVED_MODEL_KEY, label: t("agents.model.partial", { model: `${provider ?? "?"}/${modelId ?? "?"}` }), provider, modelId };
@@ -773,7 +773,6 @@ export function modelSelection(row, options, status = "ready") {
  */
 export function modelSelectValue(options, key) {
 	if (key === "") return { value: undefined };
-	if (typeof key !== "string") return { error: t("agents.error.model.option") };
 	const hits = modelOptions(options).filter((option) => !option.agentUnavailable && !agentModelLaneError(option) && modelOptionKey(option) === key);
 	if (hits.length !== 1) return { error: t("agents.error.model.option") };
 	return { value: { provider: hits[0].provider, modelId: hits[0].id } };
@@ -913,7 +912,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 	const laneOf = (id) => {
 		let lane = lanes.get(id);
 		if (!lane) {
-			lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };
+			lane = { latest: null, handle: null, due: [], inflight: null, last: null };
 			lanes.set(id, lane);
 		}
 		return lane;
@@ -965,7 +964,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 				fire(lane);
 			}
 			while (lane.inflight !== null) await lane.inflight;
-			return lane.saved;
+			return lane.saved !== false;
 		},
 		/** The newest state this page holds for a draft (waiting, due or sent), or null: what a reopen falls back to when the wire does not answer. */
 		latest(draftId) { return lanes.get(draftId)?.last ?? null; },

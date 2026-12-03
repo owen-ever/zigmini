@@ -55,9 +55,9 @@ export class FakeProcess implements Adapter.AsideProcess {
 	readonly stdout: ReadableStream<Uint8Array>;
 	readonly exited: Promise<number>;
 	alive = true;
+	/** The process ignores end() (a CLI slow to stop) until kill() or crash(). */
+	holdExit = false;
 	exitCode: number | null = null;
-	/** The process ignores the polite end (stdin closed) and lives until it is killed. */
-	lingers = false;
 	private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
 	private resolveExit: (code: number) => void = () => {};
 
@@ -73,7 +73,7 @@ export class FakeProcess implements Adapter.AsideProcess {
 		}
 	}
 
-	end(): void { if (!this.lingers) this.exit(0); }
+	end(): void { if (!this.holdExit) this.exit(0); }
 	kill(): void { this.exit(137); }
 	/** The process ends on its own (a CLI crash). */
 	crash(): void { this.exit(1); }
@@ -94,6 +94,8 @@ export class FakeAside {
 	readonly processes: FakeProcess[] = [];
 	focusChanges = 0;
 	viewportChanges = 0;
+	/** Processes started while this is set ignore end() until they are killed or crash. */
+	holdExit = false;
 	/** Runs once inside one script: after its first page read, or for act after the click or fill, before the second identity check. */
 	midway: (() => void) | null = null;
 	/** Agent isolation todo 20: changes the browser at an exact point of the next scripts (before a script, inside openTab, before a click). */
@@ -101,8 +103,6 @@ export class FakeAside {
 	stdoutOverride: string | null = null;
 	/** The process reads the script and never answers. */
 	hang = false;
-	/** Processes spawned from now on ignore the polite end (FakeProcess.lingers). */
-	lingers = false;
 	/** The next script that reaches the CLI calls `entered`, then its answer waits for `until` (the gate is then cleared). */
 	gate: { readonly entered: () => void; readonly until: Promise<void> } | null = null;
 
@@ -118,7 +118,7 @@ export class FakeAside {
 		strictEqual(argv[1], "--account");
 		strictEqual(argv.length, 3);
 		const proc = new FakeProcess(this.processes.length + 1, argv, (p, line) => this.line(bin, p, line));
-		proc.lingers = this.lingers;
+		proc.holdExit = this.holdExit;
 		this.processes.push(proc);
 		return proc;
 	};
@@ -277,6 +277,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(tabs.map(({ title, url }) => ({ title, url })), [
 			{ title: "valid.example", url: "https://valid.example/path" }, { title: "other.example", url: "https://other.example/" },
 		]);
+	} },
+	{ name: "list_tabs never asks the registry about an entry with an empty or non-string target id", run: async (m) => {
+		const s = setup(m);
+		const asked: string[] = [];
+		const find = s.registry.find.bind(s.registry);
+		const designate = s.registry.designate.bind(s.registry);
+		s.registry.find = (input) => { asked.push(input.targetId); return find(input); };
+		s.registry.designate = (input) => { asked.push(input.targetId); return designate(input); };
+		s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${JSON.stringify({ tabs: [{ targetId: "", url: "https://a.example/" },
+			{ targetId: 7, url: "https://b.example/" }, { targetId: "ok", url: "https://c.example/" }] })}`;
+		deepStrictEqual((await listed(s)).map(({ url }) => url), ["https://c.example/"]);
+		deepStrictEqual(asked.filter((id) => id !== "ok"), [], "invalid tab IDs must not reach the registry");
 	} },
 	{ name: "list_tabs denies missing permission before account lookup and refuses an unconfirmed account before CLI", run: async (m) => {
 		let checks = 0;
@@ -542,7 +554,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		s.fake.stdoutOverride = "secret stack trace";
 		const res = await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle });
 		deepStrictEqual(res, { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle });
-		for (const value of ["null", "[]", "5"]) {
+		for (const value of ["null", "[]", "5", "{"]) {
 			s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${value}`;
 			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle }), { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle }, value);
 		}
@@ -611,6 +623,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: String(b.targetHandle) }), { ok: true, targetHandle: b.targetHandle, closed: true });
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "account_changed", targetHandle: a.targetHandle });
 		strictEqual(s.fake.processes.length, 2);
+	} },
+	{ name: "D5: an account change marks the old session's owned tabs target_changed while its process is still stopping", run: async (m) => {
+		let account = "acct-1";
+		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"], account: () => account });
+		s.fake.holdExit = true;
+		const a = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+		s.fake.holdExit = false;
+		account = "acct-2";
+		strictEqual((await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/b" }) as Res).ok, true);
+		const old = s.fake.processes[0] as FakeProcess;
+		strictEqual(old.alive, true);
+		account = "acct-1";
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "target_changed", targetHandle: a.targetHandle });
+		old.crash();
+		await old.exited;
 	} },
 	...T20_GUARDS(),
 ];
@@ -1017,7 +1044,7 @@ function T20_GUARDS(): Guard<Modules>[] {
 		{ name: "T20-M: after an account switch the old session's owned tabs are lost at once, even while that process has not exited (bug 340)", run: async (m) => {
 			let account = "acct-1";
 			const s = setup(m, { grants: CONTROL, account: () => account });
-			s.fake.lingers = true;
+			s.fake.holdExit = true;
 			try {
 				const first = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
 				account = "acct-2";

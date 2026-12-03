@@ -1,3 +1,5 @@
+import { basename } from "node:path";
+import type { HeavySnapshot } from "./heavy-slots.ts";
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
 import type { ChildModel, Verdict } from "./work-watch.ts";
@@ -5,7 +7,7 @@ import type { ChildModel, Verdict } from "./work-watch.ts";
 /**
  * Display projection of what the gateway is working on: every conversation's main session plus its delegated works,
  * as one ordered list for the web sidebar and the app's status screen. Read-only: it never changes turn authority, and
- * it carries titles, states, times and a work's models only — never goals, paths, transcripts or credentials.
+ * it carries display fields, not goals, session paths or transcripts.
  */
 
 export type SessionState = "running" | "idle" | "unknown";
@@ -42,6 +44,14 @@ export interface WorkStatusItem {
 	readonly currentModel?: WorkModelView;
 	/** Works only: the models the engine applied to the work's running sub-tasks, grouped; present only while one runs. */
 	readonly childModels?: readonly ChildModel[];
+	readonly heavy?: { readonly holding: readonly HeavyUse[]; readonly waiting: readonly HeavyUse[] };
+}
+
+export interface HeavyUse {
+	readonly kind: string;
+	readonly slots?: readonly string[];
+	readonly command: string | null;
+	readonly startedAt: string | null;
 }
 
 /** One model of a work session as clients read it. */
@@ -68,6 +78,22 @@ export interface WorkStatusData {
 	readonly slots: readonly (WorkStatusItem | null)[];
 	/** Started works waiting for a free slot. */
 	readonly queued: number;
+}
+
+function heavyBySession(snapshot?: HeavySnapshot): ReadonlyMap<string, NonNullable<WorkStatusItem["heavy"]>> {
+	const bySession = new Map<string, { holding: HeavyUse[]; waiting: HeavyUse[] }>();
+	function add(session: string, list: "holding" | "waiting", use: HeavyUse): void {
+		const status = bySession.get(session) ?? { holding: [], waiting: [] };
+		status[list].push(use);
+		bySession.set(session, status);
+	}
+	for (const { session, kind, slots, command, startedAt } of snapshot?.holders ?? []) {
+		if (session && kind) add(session, "holding", { kind, slots, command, startedAt });
+	}
+	for (const { session, kind, command, startedAt } of snapshot?.waiting ?? []) {
+		if (session) add(session, "waiting", { kind, command, startedAt });
+	}
+	return bySession;
 }
 
 /** Work cards shown beside the main card. A work keeps its slot until the user clears it after it has finished. */
@@ -125,10 +151,11 @@ interface Projection {
 	readonly now: number;
 	readonly verdicts: Map<string, Verdict>;
 	readonly models: ReturnType<Store["workModelSpans"]>;
+	readonly heavy: ReturnType<typeof heavyBySession>;
 }
 
-function projection(store: Store): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans() };
+function projection(store: Store, snapshot?: HeavySnapshot): Projection {
+	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyBySession(snapshot) };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -144,6 +171,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 	const items: WorkStatusItem[] = [];
 	const finished: WorkStatusItem[] = [];
 	for (const conv of store.listConversations()) {
+		const heavy = conv.threadId ? p.heavy.get(basename(conv.threadId)) : undefined;
 		items.push({
 			kind: "session",
 			id: conv.id,
@@ -151,6 +179,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 			title: conv.title,
 			state: sessionState(activity.activity(conv.id)),
 			updatedAt: store.recentEvents(conv.id, 1)[0]?.ts ?? conv.createdAt,
+			...(heavy ? { heavy } : {}),
 		});
 		for (const work of store.listWorks(conv.id)) {
 			const item = toItem(work, verdictOf(judge, work, p), judge.childModels(work.id), p);
@@ -210,6 +239,7 @@ function readSlots(store: Store): SlotState {
 
 function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildModel[], p: Projection): WorkStatusItem {
 	const span = p.models.get(work.id);
+	const heavy = p.heavy.get(basename(work.sessionPath));
 	return {
 		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0,
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
@@ -218,6 +248,7 @@ function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildMod
 		...(span ? { model: workModelView(span.assigned) } : {}),
 		...(span && !sameModel(span.assigned, span.current) ? { currentModel: workModelView(span.current) } : {}),
 		...(childModels.length > 0 ? { childModels } : {}),
+		...(heavy ? { heavy } : {}),
 	};
 }
 
@@ -242,11 +273,12 @@ export class WorkStatusFeed {
 		private readonly activity: ActivitySource,
 		private readonly judge: WorkJudge,
 		private readonly publish: (data: WorkStatusData) => void,
+		private readonly heavySource?: () => HeavySnapshot,
 	) {}
 
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
-		const p = projection(this.store);
+		const p = projection(this.store, this.heavySource?.());
 		const items = projectWorkStatus(this.store, this.activity, this.judge, p);
 		const works = allWorks(this.store, this.judge, p);
 		const state = this.saveSlots(assignSlots(readSlots(this.store), works));

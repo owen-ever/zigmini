@@ -1,0 +1,231 @@
+{
+  "target": "plan todo 2 runtime paths (src/runtime/paths.ts, src/runtime/install-kind.ts)",
+  "seed": 1662506504,
+  "count": 20,
+  "candidates": 28,
+  "excluded": {},
+  "ms": 1896,
+  "results": [
+    {
+      "id": "src/runtime/paths.ts#statement-deletion#0#return Number(value(env, name) ?? fallback);",
+      "file": "src/runtime/paths.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\treturn Number(value(env, name) ?? fallback);",
+      "after": "",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/install-kind.ts#logical-flip#1#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "\treturn dir === global || dir.startsWith(global + sep) && dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/runtime/paths.ts#statement-deletion#0#return value(env, \"ZGW_RUNTIME_SLOT\") === \"b\" ? \"b\" : \"a\";",
+      "file": "src/runtime/paths.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\treturn value(env, \"ZGW_RUNTIME_SLOT\") === \"b\" ? \"b\" : \"a\";",
+      "after": "",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/install-kind.ts#logical-flip#1#return join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "file": "src/runtime/install-kind.ts",
+      "line": 11,
+      "operator": "logical-flip",
+      "before": "\treturn join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "after": "\treturn join(env.BUN_INSTALL || join(env.HOME && homedir(), \".bun\"), \"install\", \"global\");",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/paths.ts#number-shift#2#export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "file": "src/runtime/paths.ts",
+      "line": 16,
+      "operator": "number-shift",
+      "before": "export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "after": "export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18991, stt: 8787, tts: 23245 } as const;",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/install-kind.ts#statement-deletion#0#return join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "file": "src/runtime/install-kind.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\treturn join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "after": "",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/install-kind.ts#logical-flip#0#return join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "file": "src/runtime/install-kind.ts",
+      "line": 11,
+      "operator": "logical-flip",
+      "before": "\treturn join(env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "after": "\treturn join(env.BUN_INSTALL && join(env.HOME || homedir(), \".bun\"), \"install\", \"global\");",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/paths.ts#number-shift#3#export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "file": "src/runtime/paths.ts",
+      "line": 16,
+      "operator": "number-shift",
+      "before": "export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "after": "export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8788, tts: 23245 } as const;",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/install-kind.ts#statement-deletion#0#if (env.BUN_INSTALL_GLOBAL_DIR) return env.BUN_INSTALL_GLOBAL_DIR;",
+      "file": "src/runtime/install-kind.ts",
+      "line": 10,
+      "operator": "statement-deletion",
+      "before": "\tif (env.BUN_INSTALL_GLOBAL_DIR) return env.BUN_INSTALL_GLOBAL_DIR;",
+      "after": "",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/paths.ts#number-shift#0#return slot === \"b\" ? base + 1 : base;",
+      "file": "src/runtime/paths.ts",
+      "line": 91,
+      "operator": "number-shift",
+      "before": "\treturn slot === \"b\" ? base + 1 : base;",
+      "after": "\treturn slot === \"b\" ? base + 2 : base;",
+      "killedBy": "improvement-77-slot-b-gets-its-own-socket-pid-maintenance-file-and-the-next-bridge-port: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/paths.ts#statement-deletion#0#return slot === \"b\" ? base + 1 : base;",
+      "file": "src/runtime/paths.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\treturn slot === \"b\" ? base + 1 : base;",
+      "after": "",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/runtime/paths.ts#equality-flip#0#const data = value(env, \"ZGW_DATA_DIR\") ?? join(home, layout === \"legacy\" ? \"gateway-data\" : \"data\");",
+      "file": "src/runtime/paths.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tconst data = value(env, \"ZGW_DATA_DIR\") ?? join(home, layout === \"legacy\" ? \"gateway-data\" : \"data\");",
+      "after": "\tconst data = value(env, \"ZGW_DATA_DIR\") ?? join(home, layout !== \"legacy\" ? \"gateway-data\" : \"data\");",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/paths.ts#logical-flip#0#return raw === undefined || raw === \"\" ? undefined : raw;",
+      "file": "src/runtime/paths.ts",
+      "line": 74,
+      "operator": "logical-flip",
+      "before": "\treturn raw === undefined || raw === \"\" ? undefined : raw;",
+      "after": "\treturn raw === undefined && raw === \"\" ? undefined : raw;",
+      "killedBy": "zigmini-home-beats-zgw-home-beats-the-user-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/paths.ts#equality-flip#0#return slot === \"b\" ? \"-b\" : \"\";",
+      "file": "src/runtime/paths.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\treturn slot === \"b\" ? \"-b\" : \"\";",
+      "after": "\treturn slot !== \"b\" ? \"-b\" : \"\";",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/paths.ts#number-shift#0#export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "file": "src/runtime/paths.ts",
+      "line": 16,
+      "operator": "number-shift",
+      "before": "export const DEFAULT_PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "after": "export const DEFAULT_PORTS = { web: 8701, app: 8701, bridge: 18990, stt: 8787, tts: 23245 } as const;",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/install-kind.ts#equality-flip#0#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "\treturn dir !== global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/paths.ts#equality-flip#0#sessions: value(env, \"ZGW_OMO_SESSION_DIR\") ?? join(home, layout === \"legacy\" ? \"omo-agent/sessions\" : \"sessions\"),",
+      "file": "src/runtime/paths.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\t\tsessions: value(env, \"ZGW_OMO_SESSION_DIR\") ?? join(home, layout === \"legacy\" ? \"omo-agent/sessions\" : \"sessions\"),",
+      "after": "\t\tsessions: value(env, \"ZGW_OMO_SESSION_DIR\") ?? join(home, layout !== \"legacy\" ? \"omo-agent/sessions\" : \"sessions\"),",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/paths.ts#statement-deletion#0#return value(env, \"ZIGMINI_HOME\") ?? value(env, \"ZGW_HOME\") ?? join(value(env, \"HOME\") ?? homedir(), DEFAULT_HOME);",
+      "file": "src/runtime/paths.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\treturn value(env, \"ZIGMINI_HOME\") ?? value(env, \"ZGW_HOME\") ?? join(value(env, \"HOME\") ?? homedir(), DEFAULT_HOME);",
+      "after": "",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: The \"paths[0]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/runtime/paths.ts#equality-flip#0#return value(env, \"ZGW_RUNTIME_SLOT\") === \"b\" ? \"b\" : \"a\";",
+      "file": "src/runtime/paths.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\treturn value(env, \"ZGW_RUNTIME_SLOT\") === \"b\" ? \"b\" : \"a\";",
+      "after": "\treturn value(env, \"ZGW_RUNTIME_SLOT\") !== \"b\" ? \"b\" : \"a\";",
+      "killedBy": "no-variables-give-the-new-layout-under-dot-zigmini: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/install-kind.ts#logical-flip#0#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "\treturn dir === global && dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "killedBy": "install-kind-is-npm-only-inside-the-bun-global-folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,51 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation merge-notice-decision
+$ bun scripts/mutation-run.ts merge-notice-decision
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=24702
+MUTATION_RUN contract engine <tmp>/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/merge-notice-decision.test.ts:
+MUTATION_SEED seed=1299612147 sample=12 candidates=16 excluded=0
+MUTATION_CONTROL ms=135 limit=10000
+MUTANT {"file":"src/store.ts","line":3574,"operator":"logical-flip","before":"const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));","after":"const current = command !== undefined || commands.every((c) => c.seq <= command.seq || workNotice(c.payload));","killedBy":null}
+MUTANT {"file":"src/store.ts","line":439,"operator":"logical-flip","before":"return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);","after":"return (object(payload) && payload.watcher === \"status_request\") && isMergeNotice(payload);","killedBy":"merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3878,"operator":"statement-deletion","before":"return newer ? \"context_changed\" : null;","after":"","killedBy":"merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3877,"operator":"negation-removal","before":"(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));","after":"(object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));","killedBy":"the answer command of one card, sent after merge notices, does not make another open card stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3574,"operator":"logical-flip","before":"const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));","after":"const current = command !== undefined && commands.every((c) => c.seq <= command.seq && workNotice(c.payload));","killedBy":"after merge notices an expired unanswered card still lets the work complete and closes with it: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":439,"operator":"logical-flip","before":"return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);","after":"return (object(payload) || payload.watcher === \"status_request\") || isMergeNotice(payload);","killedBy":"a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":439,"operator":"equality-flip","before":"return (object(payload) && payload.watcher === \"status_request\") || isMergeNotice(payload);","after":"return (object(payload) && payload.watcher !== \"status_request\") || isMergeNotice(payload);","killedBy":"a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3876,"operator":"equality-flip","before":"command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&","after":"command.kind !== \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&","killedBy":"a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3574,"operator":"equality-flip","before":"const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));","after":"const current = command === undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));","killedBy":"after merge notices an expired unanswered card still lets the work complete and closes with it: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":3877,"operator":"negation-removal","before":"(!object(command.payload) || !Object.hasOwn(command.payload, \"decision_operation\")));","after":"(!object(command.payload) || Object.hasOwn(command.payload, \"decision_operation\")));","killedBy":"a merge notice leaves a live card answerable, while a later ordinary instruction still makes it stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3876,"operator":"logical-flip","before":"command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&","after":"command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) ||","killedBy":"merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":3876,"operator":"negation-removal","before":"command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&","after":"command.kind === \"instruct\" && command.seq > decision.sourceCommandSeq! && workNotice(command.payload) &&","killedBy":"merge notices leave an unanswered git guard card answerable, and its late answer goes to the work: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1299612147 killed=11/12 ms=2011
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/.omo/evidence/merge-notice-decision-e7ad502a/2026-12-02T230042.308Z-merge-notice-decision-seed1299612147.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-merge-notice-decision-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "work card context rule (bug 508)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/store.ts#logical-flip#0#const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/merge-notice-recheck-e7ad502a/test/mutation/merge-notice-decision.test.ts:39:51)
+(fail) merge notice decision guards (bug 508) kill a seeded sample of code mutants of the card context rule [2012.67ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.04s]
+MUTATION_FILE_FAILED file=merge-notice-decision.test.ts seed=1299612147
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

@@ -1,0 +1,59 @@
+{
+  "seed": 1148892917,
+  "at": "2026-12-03T10:06:15.254Z",
+  "source": "src/housekeeping/collectors/docker-image.ts",
+  "mutants": 7,
+  "survivors": 0,
+  "equivalents": [],
+  "results": [
+    {
+      "index": 0,
+      "before": "\t\t\ttimedOut = true;\n",
+      "after": "\n",
+      "killed": true,
+      "by": "hung_docker_times_out_and_kills_the_group"
+    },
+    {
+      "index": 1,
+      "before": "return timedOut ? { code: DOCKER_TIMEOUT_CODE,",
+      "after": "return false ? { code: DOCKER_TIMEOUT_CODE,",
+      "killed": true,
+      "by": "hung_docker_times_out_and_kills_the_group"
+    },
+    {
+      "index": 2,
+      "before": "stdout: \"\", stderr: \"docker_timeout\" } : { code, stdout, stderr }",
+      "after": "stdout: \"\", stderr: \"docker_timeout\" } : { code: 0, stdout, stderr }",
+      "killed": true,
+      "by": "normal_docker_answers_its_output"
+    },
+    {
+      "index": 3,
+      "before": "export const DOCKER_TIMEOUT_MS = 5_000;",
+      "after": "export const DOCKER_TIMEOUT_MS = 5_001;",
+      "killed": true,
+      "by": "default_limit_is_short"
+    },
+    {
+      "index": 4,
+      "before": "export const DOCKER_TIMEOUT_CODE = 124;",
+      "after": "export const DOCKER_TIMEOUT_CODE = 0;",
+      "killed": true,
+      "by": "hung_docker_times_out_and_kills_the_group"
+    },
+    {
+      "index": 5,
+      "before": "\t\t} catch {\n\t\t\treturn null;\n\t\t}\n\t\tlet timedOut",
+      "after": "\t\t} catch {\n\t\t\treturn { code: 0, stdout: \"\", stderr: \"\" };\n\t\t}\n\t\tlet timedOut",
+      "killed": true,
+      "by": "missing_docker_is_null"
+    },
+    {
+      "index": 6,
+      "before": "return info !== null && info.code === 0;",
+      "after": "return info !== null;",
+      "killed": true,
+      "by": "hung_docker_is_unusable"
+    }
+  ]
+}

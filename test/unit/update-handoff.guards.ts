@@ -303,12 +303,35 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(typeof noRequest, "string");
 		await m.strategy.externalHandoff(() => silent.proc).settle?.();
 	} },
+	{ name: "bug-513-clear-stale-slots-removes-gone-ones-and-stops-at-a-running-one", run: async (m) => {
+		const slot = (name: "a" | "b", state: SlotRecord["state"]): SlotRecord => ({ slot: name, state, port: name === "a" ? 18990 : 18991, version: "0.8.0", snapshot: null, engine: null, since: "" });
+		const run = async (omo: "running" | "exited" | null) => {
+			const calls: string[] = [];
+			const written: (SlotRegistry | null)[] = [];
+			const deps = {
+				writeRegistry: (registry: SlotRegistry | null) => { written.push(registry); },
+				stopBridge: async (name: "a" | "b") => { calls.push(`stop ${name}`); },
+				generation: async (record: SlotRecord) => { calls.push(`status ${record.slot}`); return omo === null ? null : { omo, draining: false, pid: null }; },
+				log: () => {},
+			};
+			const result = await m.handoff.clearStaleSlots(deps, { schema: 1, slots: [slot("b", "active"), slot("a", "starting")] });
+			return { result, calls, written };
+		};
+		const gone = await run(null);
+		deepStrictEqual(gone.calls, ["status a", "stop a"]);
+		deepStrictEqual(gone.written, [{ schema: 1, slots: [slot("b", "active")] }]);
+		deepStrictEqual(gone.result, { registry: { schema: 1, slots: [slot("b", "active")] }, running: null });
+		deepStrictEqual((await run("exited")).calls, ["status a", "stop a"]);
+		const running = await run("running");
+		deepStrictEqual([running.calls, running.written, running.result.running?.slot], [["status a"], [], "a"]);
+	} },
 ];
 
 export const GUARDS = koreanGuards(KO_GUARDS);
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff.ts", anchor: "export async function runHandoff(" },
+	{ file: "src/update/handoff.ts", anchor: "export async function clearStaleSlots(" },
 	{ file: "src/update/handoff.ts", anchor: "async function until(" },
 	{ file: "src/update/handoff.ts", anchor: "function aPort(" },
 	{ file: "src/update/strategy.ts", anchor: "export function packageStrategies(" },

@@ -1,0 +1,13 @@
+# Bug 418 final test:all on 5f0af979 (branch fix/check-omo-357-lab-418 with origin/dev 1056700b merged)
+
+Command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun run test:all (exit 0)
+
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine <darwin-user-dir>/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+TEST_SPLIT result shared=357 alone=5 failed=none
+TEST_SPLIT contract engine <darwin-user-dir>/C/zgw-contract-engine/5.1.79-9bb4b14723b8ec6b/omo/5.1.79-zgw.9/node_modules/.bin/omo
+TEST_SPLIT result shared=110 alone=3 failed=none
+TREE_CHECK result clean
+
+tsc --noEmit passed (test:all runs it first). New file test/unit/engine-compaction-original-lab.test.ts ran in the unit split.
+zigmini scan on 5f0af979: exit 0, didScan true, total 0, baseline revision 6.

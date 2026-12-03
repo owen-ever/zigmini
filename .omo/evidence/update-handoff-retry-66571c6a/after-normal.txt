@@ -1,0 +1,10 @@
+tree=after mode=normal (before = origin/dev dd803307, after = the fix)
+pre: free KiB 86332316, fseventsd rss/cpu  43328  60.5
+$ bun host/heavy-slot.ts run test -- bun "~/Developer/zgw-wt/fix-update-handoff-66571c6a/.omo/evidence/update-handoff-retry-66571c6a/repro-stall.ts" "<work>" normal "<pkg>/after" "<contract engine cache>/5.1.79-zgw.10" "28994"
+mode=normal engine=5.1.79-zgw.10
+t=3009ms generation status omo=running
+t=4229ms generationHealth took 1206ms -> ok
+engine was still alive after the bridge stopped; killed
+2026-12-03T07:37:27.843Z omo bridge: requester fede6a1b-b1dc-4297-aea8-99bc51a297d5 lost: frontend_closed
+VERDICT PASS mode=normal: ok
+post: free KiB 86269848, fseventsd rss/cpu  36256  91.7, listeners on 28994-28995:        0

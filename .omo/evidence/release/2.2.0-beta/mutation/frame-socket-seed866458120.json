@@ -1,0 +1,229 @@
+{
+  "target": "src/omo/frame-socket.ts",
+  "seed": 866458120,
+  "candidates": 202,
+  "results": [
+    {
+      "id": "src/omo/frame-socket.ts#statement-deletion#0#this.protocolError(parsed.code, parsed.reason);",
+      "file": "src/omo/frame-socket.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.protocolError(parsed.code, parsed.reason);",
+      "after": "",
+      "killedBy": "a-bad-frame-or-a-refused-handshake-fails-without-messages: timeout: protocol close",
+      "verdict": "killed",
+      "ms": 5322
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#2#length = Number(new DataView(buffer.buffer, buffer.byteOffset + 2, 8).getBigUint64(0));",
+      "file": "src/omo/frame-socket.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\t\tlength = Number(new DataView(buffer.buffer, buffer.byteOffset + 2, 8).getBigUint64(0));",
+      "after": "\t\tlength = Number(new DataView(buffer.buffer, buffer.byteOffset + 2, 8).getBigUint64(1));",
+      "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: Out of bounds access",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#close(code = 1000, reason = \"\"): void {",
+      "file": "src/omo/frame-socket.ts",
+      "line": 175,
+      "operator": "number-shift",
+      "before": "\tclose(code = 1000, reason = \"\"): void {",
+      "after": "\tclose(code = 1001, reason = \"\"): void {",
+      "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#if (this.readyState === 0) {",
+      "file": "src/omo/frame-socket.ts",
+      "line": 205,
+      "operator": "number-shift",
+      "before": "\t\tif (this.readyState === 0) {",
+      "after": "\t\tif (this.readyState === 1) {",
+      "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/omo/frame-socket.ts#relational-flip#0#if (this.inputBytes < this.inputNeeded) return;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 232,
+      "operator": "relational-flip",
+      "before": "\t\tif (this.inputBytes < this.inputNeeded) return;",
+      "after": "\t\tif (this.inputBytes <= this.inputNeeded) return;",
+      "killedBy": "a-final-two-byte-frame-arriving-alone-is-delivered: timeout: empty final frame",
+      "verdict": "killed",
+      "ms": 2339
+    },
+    {
+      "id": "src/omo/frame-socket.ts#statement-deletion#0#this.input.push(chunk.slice());",
+      "file": "src/omo/frame-socket.ts",
+      "line": 230,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.input.push(chunk.slice());",
+      "after": "",
+      "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#if (buffer.length < 10) return { kind: \"need\", bytes: 10 };",
+      "file": "src/omo/frame-socket.ts",
+      "line": 105,
+      "operator": "number-shift",
+      "before": "\t\tif (buffer.length < 10) return { kind: \"need\", bytes: 10 };",
+      "after": "\t\tif (buffer.length < 11) return { kind: \"need\", bytes: 10 };",
+      "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#frame[3] = length & 0xff;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 28,
+      "operator": "number-shift",
+      "before": "\t\tframe[3] = length & 0xff;",
+      "after": "\t\tframe[4] = length & 0xff;",
+      "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/frame-socket.ts#relational-flip#0#if (this.pending.length > 0) {",
+      "file": "src/omo/frame-socket.ts",
+      "line": 61,
+      "operator": "relational-flip",
+      "before": "\t\tif (this.pending.length > 0) {",
+      "after": "\t\tif (this.pending.length >= 0) {",
+      "killedBy": "the-write-queue-keeps-unwritten-bytes-in-order-until-flushed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/frame-socket.ts#statement-deletion#0#if (control && (!fin || length > 125)) return { kind: \"error\", code: 1002, reason: \"invalid_control_frame\" };",
+      "file": "src/omo/frame-socket.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\tif (control && (!fin || length > 125)) return { kind: \"error\", code: 1002, reason: \"invalid_control_frame\" };",
+      "after": "",
+      "killedBy": "invalid-server-frames-are-protocol-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#1#length = (buffer[2]! << 8) | buffer[3]!;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "\t\tlength = (buffer[2]! << 8) | buffer[3]!;",
+      "after": "\t\tlength = (buffer[2]! << 9) | buffer[3]!;",
+      "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#const frame = new Uint8Array(2 + extra + 4 + length);",
+      "file": "src/omo/frame-socket.ts",
+      "line": 22,
+      "operator": "number-shift",
+      "before": "\tconst frame = new Uint8Array(2 + extra + 4 + length);",
+      "after": "\tconst frame = new Uint8Array(3 + extra + 4 + length);",
+      "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#frame[2] = length >>> 8;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\t\tframe[2] = length >>> 8;",
+      "after": "\t\tframe[3] = length >>> 8;",
+      "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#1#payload.forEach((byte, i) => { frame[at + 4 + i] = byte ^ mask[i & 3]!; });",
+      "file": "src/omo/frame-socket.ts",
+      "line": 35,
+      "operator": "number-shift",
+      "before": "\tpayload.forEach((byte, i) => { frame[at + 4 + i] = byte ^ mask[i & 3]!; });",
+      "after": "\tpayload.forEach((byte, i) => { frame[at + 4 + i] = byte ^ mask[i & 4]!; });",
+      "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/frame-socket.ts#statement-deletion#0#this.fail(1006, \"handshake_accept_mismatch\");",
+      "file": "src/omo/frame-socket.ts",
+      "line": 222,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.fail(1006, \"handshake_accept_mismatch\");",
+      "after": "",
+      "killedBy": "handshake-accept-mismatch-and-empty-status-fail-before-open: timeout: edge close",
+      "verdict": "killed",
+      "ms": 5334
+    },
+    {
+      "id": "src/omo/frame-socket.ts#relational-flip#0#if (control && (!fin || length > 125)) return { kind: \"error\", code: 1002, reason: \"invalid_control_frame\" };",
+      "file": "src/omo/frame-socket.ts",
+      "line": 109,
+      "operator": "relational-flip",
+      "before": "\tif (control && (!fin || length > 125)) return { kind: \"error\", code: 1002, reason: \"invalid_control_frame\" };",
+      "after": "\tif (control && (!fin || length >= 125)) return { kind: \"error\", code: 1002, reason: \"invalid_control_frame\" };",
+      "killedBy": "invalid-server-frames-are-protocol-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/omo/frame-socket.ts#relational-flip#0#const code = payload.length >= 2 ? (payload[0]! << 8) | payload[1]! : 1005;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 266,
+      "operator": "relational-flip",
+      "before": "\t\t\tconst code = payload.length >= 2 ? (payload[0]! << 8) | payload[1]! : 1005;",
+      "after": "\t\t\tconst code = payload.length > 2 ? (payload[0]! << 8) | payload[1]! : 1005;",
+      "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 315
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#if (opcode !== 0) this.fragmentOpcode = opcode;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 276,
+      "operator": "number-shift",
+      "before": "\t\tif (opcode !== 0) this.fragmentOpcode = opcode;",
+      "after": "\t\tif (opcode !== 1) this.fragmentOpcode = opcode;",
+      "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/omo/frame-socket.ts#number-shift#0#if (this.pending.length > 0) {",
+      "file": "src/omo/frame-socket.ts",
+      "line": 61,
+      "operator": "number-shift",
+      "before": "\t\tif (this.pending.length > 0) {",
+      "after": "\t\tif (this.pending.length > 1) {",
+      "killedBy": "the-write-queue-keeps-unwritten-bytes-in-order-until-flushed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/omo/frame-socket.ts#relational-flip#1#const extra = length < 126 ? 0 : length <= 0xffff ? 2 : 8;",
+      "file": "src/omo/frame-socket.ts",
+      "line": 21,
+      "operator": "relational-flip",
+      "before": "\tconst extra = length < 126 ? 0 : length <= 0xffff ? 2 : 8;",
+      "after": "\tconst extra = length < 126 ? 0 : length < 0xffff ? 2 : 8;",
+      "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": [],
+  "excluded": []
+}

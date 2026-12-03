@@ -1031,8 +1031,9 @@ function renderLegacyBody(card, req) {
 			opts.className = "approval-options";
 			const chosen = new Set();
 			picked.set(q.id, chosen);
-			const other = document.createElement("input");
+			const other = document.createElement("textarea");
 			other.className = "approval-input";
+			other.rows = 1;
 			other.placeholder = t("approval.otherPlaceholder");
 			const hint = makeQuestionLockHint();
 			const controls = { opts, other, hint };
@@ -4217,7 +4218,8 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 			block.append(questionHead(questionParts(q)));
 			const opts = make("div", "approval-options");
 			const chosen = new Set(given.selected);
-			const other = make("input", "approval-input");
+			const other = make("textarea", "approval-input");
+			other.rows = 1;
 			const hint = makeQuestionLockHint();
 			const controls = { opts, other, hint };
 			const refreshLock = () => syncQuestionLock(controls, questionInputLock(q, given), locked);

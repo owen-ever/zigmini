@@ -121,6 +121,8 @@ export interface ScanCacheStats {
 	/** Objects read and checked, and their bytes. */
 	readonly read: number;
 	readonly readBytes: number;
+	/** Blobs not read because the working-copy phase of the same run checked them under the same name (bug 455). */
+	readonly reused: number;
 	/** Clean objects added to the record by this run. */
 	readonly added: number;
 	readonly saved: boolean;

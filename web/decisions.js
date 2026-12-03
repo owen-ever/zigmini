@@ -601,6 +601,7 @@ const REASON_LABELS = {
 	timeout: "decisions.reason.timeout", report_only: "decisions.reason.report_only", main_released: "decisions.reason.main_released",
 	instructions_changed: "decisions.reason.instructions_changed", context_changed: "decisions.reason.context_changed",
 	recheck_requested: "decisions.reason.recheck_requested", request_permission_requested: "decisions.reason.request_permission_requested",
+	owner_unavailable: "decisions.reason.owner_unavailable",
 };
 
 /** Why the item still waits, in the user's words; unmapped server codes are shown as-is. */
@@ -612,7 +613,8 @@ export function waitReason(decision) {
 		return parts.join(" ");
 	}
 	if (decision.status === "submitted") {
-		if (decision.reason?.endsWith("_requested")) parts.push(t("decisions.wait.requested", { reason: t(REASON_LABELS[decision.reason] ?? decision.reason) }));
+		if (decision.reason === "owner_unavailable") parts.push(t("decisions.wait.owner_unavailable"));
+		else if (decision.reason?.endsWith("_requested")) parts.push(t("decisions.wait.requested", { reason: t(REASON_LABELS[decision.reason] ?? decision.reason) }));
 		else {
 			parts.push(t("decisions.wait.answer_sending"));
 			if (decision.answerRoute) parts.push(`${ROUTE_LABELS[decision.answerRoute] ?? decision.answerRoute}.`);

@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 7,
+  "revision": 10,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.7",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.10",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -27,9 +27,22 @@
     "omo-5.1.79-init-deep-advisor.patch",
     "omo-5.1.79-compile-cache-env.patch",
     "omo-5.1.79-resume-release-barrier.patch",
-    "omo-5.1.79-account-hold-recheck.patch"
+    "omo-5.1.79-account-hold-recheck.patch",
+    "omo-5.1.79-review-policy.patch",
+    "omo-5.1.79-git-guard-env.patch",
+    "omo-5.1.79-required-question-safe-point.patch"
   ],
   "files": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+      "originalSha256": "7639b2d10c7d1a38a5bdc516ecd67c93d2840f298705fa64a9bdb9e141aab432",
+      "patchedSha256": "e0f725972856e11cabb7c87a4bfe78e977949af6bd7063c622a4f699e558cd93"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
+      "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
+      "patchedSha256": "882ddc623d22d31dfff913772cfbf86f7d9c55308d66ab21263d228f079bfd28"
+    },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
       "originalSha256": "4e0237e17c7679e5a909474f3dd1219a379e42ac4bccb151309e8dd6f772f45d",
@@ -158,7 +171,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
       "originalSha256": "5ba725e7c89de333b9f6f785d1e979315df27aaf25927e0f9aaafc8835beb102",
-      "patchedSha256": "39284a64cc48f472e8673d827f4680865b0667afc2d41fa88643a4a1b126b8ef"
+      "patchedSha256": "ab98ab73126312e2da17656620a99c3a4120502d5dd07c2292602aecacfe6709"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
@@ -488,12 +501,32 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
       "originalSha256": "48b5db846d4734857ffa51f8da6ed53ae625be278264494b92a777cca02e0c26",
-      "patchedSha256": "b6e1a19cd977fb21773aeda9f31ce265573a822665927e5d275b03364bcb9d03"
+      "patchedSha256": "f3b0f76293e118be95c9bfaa58c84c8a0dc1a92f8df30f713ad4c41199947773"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
       "originalSha256": "d5fd7c8b638b3e506f4c3e10a94f8bb1c745f106869dd3cee7198330ce59d9fb",
       "patchedSha256": "5b86fbffa12f182799b1c760bb342336999c54543669efde617126bfae4cc70e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+      "originalSha256": "ecd096a968e01a1a5745ffd715af84fd13d4c7d00cf40100f66c57831bb008c7",
+      "patchedSha256": "ec270e120b973be540f9b20f9f502e25c71f278913ffaaa6cbefe074de3f80da"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/turn-deadline.js",
+      "originalSha256": "7bd7cff3c5401652e77651c667c5146299edf6ac5216b70a88b72d0bec5ab1a6",
+      "patchedSha256": "9d92370881356848bbcc20e983c0fcec2c4254fc54a00d4ce8b8eb085cf42108"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+      "originalSha256": "d654afd588fdb918e28f944f5f652e8c028287cc75f9ee754e94408bc995960c",
+      "patchedSha256": "613b78ff324889dcee7db263904c552e1918b3f57a9d9fd147ad84ba008be121"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+      "originalSha256": "5320c03e64bc0e147f3b73956f470bc205b001a62b00bcf8732493e16f763027",
+      "patchedSha256": "6ee03f3ff465b9f2e2fddd72e0117562c4c618f7235449e05cf412197646139b"
     }
   ]
 }
