@@ -1,13 +1,13 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { GatewayHostGuard } from "../../src/gateway-hosts.ts";
 import { systemTailscaleAsync } from "../../src/cli/access.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants as osConstants, homedir, tmpdir } from "node:os";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError } from "./agent-collaboration.ts";
 import { CollaborationSnapshots, peerFileOperations, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import type { CollaborationTool } from "./agent-collaboration.ts";
-import { AgentContentError, AgentContentFiles, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
+import { AgentContentError, AgentContentFiles, lockFile, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
 import { MEDIA_MAX_BYTES, sniffImage } from "../../src/media.ts";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
@@ -581,12 +581,13 @@ export function agentPath(path: string): string {
 	}
 	return realpathSync(path);
 }
-function owner(path: string): { sessionId: string; pid: number } | undefined {
-	try {
-		const data: unknown = JSON.parse(readFileSync(path, "utf8"));
-		if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0) return { sessionId: data.sessionId, pid: data.pid };
-		throw new Error("agent_lock_invalid");
-	} catch (error) { if (missing(error)) return undefined; throw error; }
+type LockRecord = { readonly sessionId: string; readonly pid: number; readonly incarnation?: string };
+function lockRecord(text: string): LockRecord | undefined {
+	if (text === "") return undefined;
+	const data: unknown = JSON.parse(text);
+	if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0 &&
+		(data.incarnation === undefined || typeof data.incarnation === "string")) return data as LockRecord;
+	throw new Error("agent_lock_invalid");
 }
 function live(pid: number): boolean {
 	try { process.kill(pid, 0); return true; } catch (error) {
@@ -594,22 +595,53 @@ function live(pid: number): boolean {
 		throw error;
 	}
 }
-/** All lock changes share one exclusive claim directory; a conflicting claimant never removes a newer lock. */
-function claimLock(root: string, sessionId: string, release = false): boolean {
-	const claim = join(root, ".lock.claim");
-	try { mkdirSync(claim); } catch (error) {
-		if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
-		throw error;
+function readLock(fd: number): string {
+	const bytes = Buffer.alloc(Number(fstatSync(fd).size));
+	return bytes.subarray(0, readSync(fd, bytes, 0, bytes.length, 0)).toString("utf8");
+}
+/**
+ * PV-24: one session incarnation's write lock on its knowledge folder. The kernel lock on the open `.lock` (lockFile) is the only
+ * proof of a live holder: it ends when that descriptor closes, by release or by the end of the bridge process, never by time or a
+ * PID. The file is the holder's receipt ({sessionId, pid, incarnation}); a held lock whose file no longer names this incarnation is
+ * dropped and claimed again under the same rules. A record an older bridge wrote (no incarnation, no kernel lock) is kept while its
+ * PID lives and is taken over only when no process has that PID.
+ */
+export class KnowledgeLock {
+	private fd: number | undefined;
+	private readonly incarnation = randomUUID();
+	private readonly path: string;
+	constructor(root: string, private readonly sessionId: string) { this.path = join(root, ".lock"); }
+	private current(fd: number): boolean {
+		try {
+			const held = fstatSync(fd), named = lstatSync(this.path);
+			return held.dev === named.dev && held.ino === named.ino && lockRecord(readLock(fd))?.incarnation === this.incarnation;
+		} catch (error) { if (missing(error) || (error instanceof Error && error.message === "agent_lock_invalid")) return false; throw error; }
 	}
-	try {
-		const path = join(root, ".lock");
-		const held = owner(path);
-		const ours = held?.sessionId === sessionId && held.pid === process.pid;
-		if (release) { if (ours) unlinkSync(path); return ours; }
-		if (held && !ours && live(held.pid)) return false;
-		if (!ours) writeFileSync(path, JSON.stringify({ sessionId, pid: process.pid }), { mode: 0o600 });
+	private drop(): void {
+		if (this.fd !== undefined) closeSync(this.fd);
+		this.fd = undefined;
+	}
+	claim(): boolean {
+		if (this.fd !== undefined && this.current(this.fd)) return true;
+		this.drop();
+		const fd = lockFile(this.path);
+		if (fd === null) return false;
+		try {
+			const prior = lockRecord(readLock(fd));
+			if (prior && prior.incarnation === undefined && live(prior.pid)) { closeSync(fd); return false; }
+			const receipt = Buffer.from(JSON.stringify({ sessionId: this.sessionId, pid: process.pid, incarnation: this.incarnation }));
+			ftruncateSync(fd, 0);
+			writeSync(fd, receipt, 0, receipt.length, 0);
+			fsyncSync(fd);
+		} catch (error) { closeSync(fd); throw error; }
+		this.fd = fd;
 		return true;
-	} finally { rmdirSync(claim); }
+	}
+	/** Removes the file only while this incarnation still holds it, then ends the kernel lock. */
+	release(): void {
+		if (this.fd !== undefined && this.current(this.fd)) unlinkSync(this.path);
+		this.drop();
+	}
 }
 
 // allow: SIZE_OK - existing single-session lifecycle closure; this bounded integration retains its shared lock, memory and input state.
@@ -661,6 +693,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		},
 	});
 	let root = "", agents = "", sessionId = "", ready = false, agentName = "";
+	// PV-24: this incarnation's knowledge lock; made at session_start, released at session_shutdown.
+	let knowledgeLock: KnowledgeLock | undefined;
+	const claimLock = (): boolean => knowledgeLock !== undefined && knowledgeLock.claim();
 	// Agent isolation todo 18: this session's browser tabs and queued browser scripts as one source of the engine's owned-execution Stop.
 	let ownedStop: (() => void) | undefined;
 	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
@@ -1004,7 +1039,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;
 		const outsideWorkspace = workspaceWriteDenial(relative(root, path).split(sep), workspace);
 		if (outsideWorkspace) return outsideWorkspace;
-		if (!claimLock(root, sessionId)) return "agent_knowledge_locked";
+		if (!claimLock()) return "agent_knowledge_locked";
 		return undefined;
 	};
 	// D09: the descriptor copies of the scan calls in flight, by tool call id, with the input each call was given.
@@ -1189,6 +1224,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (root !== expected) throw new Error("agent_knowledge_symlink");
 		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
 		sessionId = ctx.sessionManager.getSessionId();
+		knowledgeLock?.release();
+		knowledgeLock = new KnowledgeLock(root, sessionId);
 		ownedStop?.();
 		ownedStop = registerOwnedExecution(sessionId, "browser", async () => aside ? await aside.cleanup(id, "user_stop") : { stopped: [], failed: [] });
 		maxBytes = memory.maxBytes;
@@ -1218,7 +1255,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		else if (memoryFile !== undefined) sections.push(`<agent-memory>\n${memoryFile.toString("utf8")}\n</agent-memory>`);
 		memoryIndex = sections.length > memoryStart ? memoryStart : -1;
 		promptParts = sections;
-		if (!claimLock(root, sessionId)) warn("knowledge_locked");
+		if (!claimLock()) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
 		else {
 			try { mkdirSync(join(root, "outputs"), { recursive: true }); } catch { warn("outputs_unavailable"); }
@@ -1238,7 +1275,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const sdk = await sdkForSession();
 			fileBoundary = new CollaborationSnapshots({ root: realpathSync(join(runtimeHome(), "agents")), control: collaboration,
 				queue: sdk.withFileMutationQueue, workspaceDenial: (parts) => workspaceWriteDenial(parts, workspace), assertKnowledgeLock() {
-					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock(root, sessionId)) throw new CollaborationExtensionError("agent_knowledge_locked");
+					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock()) throw new CollaborationExtensionError("agent_knowledge_locked");
 				} });
 			const files = knowledgeFiles(sdk, { agents, knowledge: root, beforeWrite: (path, bytes) => {
 				const reason = pathDenial(path, true);
@@ -1268,7 +1305,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		retireChildFiles = undefined;
 		endScans();
 		collaboration?.revoke();
-		if (root && sessionId) claimLock(root, sessionId, true);
+		knowledgeLock?.release();
+		knowledgeLock = undefined;
 		ready = false;
 		dropSkills();
 		workspace = UNBOUND;

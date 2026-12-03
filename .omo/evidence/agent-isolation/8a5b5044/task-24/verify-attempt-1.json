@@ -1,0 +1,108 @@
+{
+ "todo": 24,
+ "work": "8a5b5044",
+ "verifier": "independent adversarial verifier, attempt 1 (senpi task st_01a23db9)",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t24",
+  "branch": "feat/agent-isolation-8a5b5044-w4-t24",
+  "head": "d7b9606637ddc560b48cb66ef0e53d7d57a5f498",
+  "uncommittedFiles": 19,
+  "bytesMatchDoneclaim": "19/19 sha256 equal to doneclaim.json sourceSha256; my test tree equals the worktree (diff -rq empty)"
+ },
+ "verdict": "confirmed",
+ "confidence": 0.86,
+ "summary": "The lock and cleanup changes hold under every attack I ran: no recovery by time or by one PID, no fd leak to children, no write through a replaced or linked .lock, one holder across incarnations, processes and bridge versions; cleanup lists every new leftover class with a keep reason, re-checks at selection, refuses replaced paths, late references, running/unknown executions and foreign roots, and only moves into .collaboration/trash. All gates pass or match pristine d7b96066. Six findings, none blocking: two premise corrections about zero-downtime updates (P3 harmless, P4 a small recoverable window), one residual identity gap for artifact selections through housekeeping clean (identical bytes only), and three pre-existing or informational items.",
+ "failFirst": {
+  "executorClaims": "Reproduced on my d7b96066 tree with the executor's unchanged probe (logs/u-probe-head.log FAILFIRST): L1 locked forever, L2 second incarnation writes and the first one's end removes the lock, L3 reused PID locks forever, L4 a session writes while the live owner is refused; C1 1 seal/0 rows, C2 pending file left on replay, C3 0 candidates, C4 trash succeeds on a usable stage, C5 replacement moved. All nine as fail-first.md states.",
+  "perFinding": [
+   { "id": "F1", "onD7b96066": "older/older only; no new code", "onFinal": "old (d7b96066/main lock code) and KnowledgeLock refuse each other while alive; crash of either is taken over (L-mixed)", "evidence": "logs/u-probe-final2.log" },
+   { "id": "F2", "onD7b96066": "a seal no row names is never a candidate (C1)", "onFinal": "an older-bridge claim (no requestId) leaves its in-flight seal keep=null; a new claim of an open request gives snapshot_open (C-P4)", "evidence": "logs/u-probe-final2.log, logs/u-probe-head.log" },
+   { "id": "F3", "onD7b96066": "seed 1009578491: 36 killed / 3 survived (scan lines 1417, 1420 and apply_patch '..' line 1349); seed 946677185: 38/1 (line 1349)", "onFinal": "seed 1009578491: 35/3 (same three mutants at 1455, 1458, 1387); seed 946677185: 37/1 (same mutant at 1387)", "evidence": "logs/g-mut-ctl.log, g-mut-ctlC-head.log, g-mut-ctlB-final.log, g-mut-ctlB-head.log" },
+   { "id": "F4", "onD7b96066": "same live() code (kill(pid,0); only ESRCH means dead) [code]", "onFinal": "PID-only record naming PID 1 -> claim throws EPERM (L-legacy-reuse); reused live PID of this user -> refused; dead -> taken over", "evidence": "logs/u-probe-final2.log" },
+   { "id": "F5", "onD7b96066": "a replacement with DIFFERENT bytes was moved (C5)", "onFinal": "through housekeeping clean: different bytes refused (artifact_digest_conflict, row and file stay); identical bytes moved (C-artifact-copy-via-clean)", "evidence": "logs/u-probe-final2.log" },
+   { "id": "F6", "onD7b96066": "a stage seal without a row is never a candidate", "onFinal": "stage DB commit failure -> stage unknown, its row-less seal keep=null (C-fail)", "evidence": "logs/u-probe-final2.log" }
+  ]
+ },
+ "findings": [
+  {
+   "id": "F1", "severity": "info", "blocking": false, "operatorDecision": false,
+   "title": "Premise P3 is false, but the lock stays safe when two bridge versions share a knowledge folder",
+   "detail": "Zero-downtime updates (main 2.2.0-beta declares generationHandoff; docs/operator.md 'Update procedure', bridge and bridge-b, one ~/.zigmini home) run an old and a new runtime generation at the same time, so an older bridge and this code can share a knowledge folder during the drain. My probe runs the d7b96066/main lock code verbatim in a child process against KnowledgeLock: each refuses while the other lives, the old code's release lets the new one in, and a SIGKILLed holder of either kind is taken over. Only the premise text in progress.md is wrong; no code change needed."
+  },
+  {
+   "id": "F2", "severity": "low", "blocking": false, "operatorDecision": true,
+   "title": "P4 window: during a zero-downtime update an older generation's in-flight snapshot seals are listed as deletable",
+   "detail": "P4 assumes the older bridge no longer runs. During the drain it does: its snapshot writes claim.json without requestId, then seals files before complete.json. The new collector sets snapshotOpen only for claims with a requestId, so those seals are keep=null. Effect is bounded: nothing moves without an operator selection, the move goes only to .collaboration/trash (recoverable), and the old snapshot then fails closed (its read-back or the result commit cannot find the file). Options: (a) accept and document (my recommendation for this todo: the window is one update's drain and needs a manual pick); (b) keep row-less seals while a claim without requestId exists AND runtime-slots.json shows a draining generation (no time rule involved); (c) the executor's first version (keep while any legacy claim exists) keeps such seals forever. Needs an operator choice only if (a) is not acceptable."
+  },
+  {
+   "id": "F3", "severity": "info", "blocking": false, "operatorDecision": false,
+   "title": "B-t24-2 confirmed pre-existing; two more pre-existing survivors in the agent-control mutation spec",
+   "detail": "Seed 946677185: the apply_patch '..' statement deletion survives on d7b96066 (line 1349, 38/39) and on the final bytes (line 1387, 37/38): same mutant, so B-t24-2 is pre-existing. My fresh seed 1009578491 also samples two scan-output mutants (`scan.skipped > 0` -> `>= 0`, `typeof value === \"string\"` -> `!==` in shown()) that survive identically on d7b96066 (lines 1417/1420) and final (1455/1458). None is in a todo-24 region; record them with B-t24-2 as one follow-up."
+  },
+  {
+   "id": "F4", "severity": "low", "blocking": false, "operatorDecision": false,
+   "title": "A PID-only lock record naming another user's process makes claim() throw (EPERM) instead of refusing",
+   "detail": "live() treats only ESRCH as dead and rethrows EPERM (unchanged from d7b96066). With an older-bridge record whose PID was reused by a root process, the write gate blocks with a lock_failed reason and session_start throws instead of warning knowledge_locked. It fails closed and ends when that process ends, the same outcome as 'kept while its PID lives'. Follow-up: treat EPERM as alive."
+  },
+  {
+   "id": "F5", "severity": "low", "blocking": false, "operatorDecision": false,
+   "title": "Artifact selections through housekeeping clean do not carry the scan identity",
+   "detail": "File-only leftovers put the scanned identity into the candidate id; artifacts use `agent-collaboration:<artifactId>` and clean() re-runs find, so trashCleanup receives the re-scan's identity. Through the real clean path an artifact file replaced after the scan by an identical-bytes copy is moved (the byte check passes); a different-bytes replacement is refused (artifact_digest_conflict, row and file stay). No data is lost (the moved file has the row's exact bytes, and nlink must be 1), but it is narrower than the executor's claim, and the guard 'an artifact file replaced by an identical copy after the scan keeps its row' calls trashCleanup directly, not through clean(). Suggested follow-up: put the identity in the artifact candidate id as well and add a clean()-path guard."
+  },
+  {
+   "id": "F6", "severity": "info", "blocking": false, "operatorDecision": false,
+   "title": "A stage whose DB commit fails leaves an unknown stage and a deletable row-less seal",
+   "detail": "Judged correct: an unknown stage never replays, so no row can adopt the seal; the unknown stage row itself is kept. Recorded so the 'unknown is preserved' reading is explicit."
+  }
+ ],
+ "premises": {
+  "P1": "agree: product trash = .collaboration/trash (existing design, never the macOS Trash)",
+  "P2": "agree: requestId added to claim.json on the receipt's own call path",
+  "P3": "premise false (F1) but not a gap: interop is conservative both ways; no operator decision needed",
+  "P4": "premise false during a zero-downtime drain (F2); low, recoverable; operator decision candidate only if accepting the window is not wanted"
+ },
+ "claimsChecked": {
+  "lock": "confirmed: kernel lock (flock) on the open .lock, O_CLOEXEC, re-checked against the path and the incarnation on every claim; record names the incarnation; PID-only record kept while its PID lives, taken over on ESRCH; no .lock.claim use left; no time code",
+  "cleanup": "confirmed: one keep rule (agentArtifactKeep) used by listing and trashAgentArtifact; five new classes listed with keep or null; re-classification at selection; file-only ids name the scanned identity; moves only into .collaboration/trash; B-t24-1 fixed (final 1 entry after 3 replays, d7b96066 4)",
+  "acceptance": "confirmed: no recovery by time or one PID; no automatic or permanent delete (static: the only new unlink is the incarnation's own .lock; probe: file count equal before/after select-all); no evidence deletion; no cleanup outside the agents root (symlinked roots never listed or moved)",
+  "adaptedTests": "confirmed: no assertion removed or loosened; 4 files add the identity argument or new row fields with the same expectations, the contract adds scenario G only",
+  "anchors": "gaps-http and agent-compaction anchors carry the same rules; the agent-control release anchor is a related rule (release only while ours) and the old claim-refusal rule moved to `if (fd === null) return false;`, which the t24 spec covers and killed in both of my runs",
+  "B-t24-2": "confirmed pre-existing (F3)",
+  "regression17to23": "none: collaboration batches, todo 17-19/22 and 23 contracts, todo-18 QA, ownership, todo-16 probes pass; known group and tool-engine equal pristine"
+ },
+ "gates": {
+  "tsc": "exit 0, tsc 7.0.2 (logs/g-tsc.log)",
+  "wholeUnitSuite": "final 6233 pass / 1 fail (T12 generate_image) in the shared run, 5 isolated files pass (logs/g-units.log); pristine d7b96066 6217 pass / 1 fail of 6218, the same T12 case, 5 isolated files pass (logs/g-units-head.log); t04+t12 alone pass on both (36/0, logs/g-t12-*.log): pre-existing order dependence",
+  "planQa": "bun test test/unit/agent-collaboration-cleanup.test.ts test/contract/housekeeping.contract.test.ts: 22 pass / 0 fail, scenarios A-E on the real OMO and G on the real gateway (logs/g-planqa.log)",
+  "todo24GuardsContracts": "16 T24 guards + contract G inside the plan QA run; probes 16/0 (logs/u-probe-final2.log)",
+  "collaborationBatch1": "20 pass / 4 fail, the 4 known Q-10 restart cases (logs/g-collab-1.log)",
+  "collaborationBatch2": "20 / 0 (logs/g-collab-2.log)",
+  "todo17to19and22Contracts": "76 / 0 (logs/g-t17-19-22.log)",
+  "todo23": "unit t23 54 / 0 (logs/g-t23-unit.log); its contracts (tool-permission, read-engine, stop) ran in the collaboration batches",
+  "todo18QaCommand": "169 / 0 (logs/g-t18-stop.log)",
+  "affectedCallPaths": "agent-control-native, agent-research, agent-tool-aside-hold, gateway-host, agent-compaction, agent-media-tools: 31 / 0 (logs/g-affected.log)",
+  "rev7PolicyGateRegistry": "2 / 0 with AGENT_TOOL_ENGINE_SOURCE = own rev-7 engine (logs/g-rev7.log)",
+  "ownershipX3": "48 / 0 (logs/g-ownership-x3.log)",
+  "todo16Probes": "16 / 0 (logs/g-t16.log)",
+  "knownFailureGroup": "final 9 pass / 19 fail, pristine 9 / 19, the same 19 names as each other and as the reference list (notes/known-*.txt)",
+  "agentToolEngine": "final 8 failures, pristine 8, the same 8 names (also the executor's list) (notes/tool-engine-*-fails.txt)",
+  "mutationT24": "fresh seeds 418412877 and 1396278756: 88/88 killed each, 0 survivors (mutation-runs/*.json); sentinels 16 of 18 new tests = 89%",
+  "mutationReanchored": "agent-compaction seed 1970590402 8/8; gaps-http seed 617197406 10/10; agent-control seed 1009578491 35/38 (3 pre-existing, F3) and seed 946677185 37/38 (B-t24-2)",
+  "scan": "exit 0, didScan true, total 0 (scan field)"
+ },
+ "scan": "~/.bun/bin/zigmini scan <copy of my final tree + all task-24 evidence incl. this attempt> --scope tracked with a temporary GIT_INDEX_FILE (19 changed/new files + 122 evidence files force-added, 141 staged): exit 0, didScan true, total 0, baseline revision 6 verified; the worktree's real index hash unchanged (logs/scan-1.log). Re-run after this field and cleanup.md were written: last line of verify-attempt-1/cleanup.md.",
+ "environment": {
+  "trees": "own clones under ~/Developer/zigmini-gateway-wt/t24-verify1-root (outside $TMPDIR)",
+  "nodeModules": "APFS clone of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int/node_modules (package.json and bun.lock hashes equal)",
+  "engines": "own E2 rev-3 source 5.1.79-4bd5aba13b689e01 and own rev-7 contract engine 5.1.79-a08207ad32a97e5e, built from the read-only shared stock; shared engine digest unchanged",
+  "slots": "every heavy command through the slot launcher in the foreground of its chain, perl alarm, clean env; minimum free disk 81.1 GiB; fseventsd RSS at most 14.5 MB; its CPU reached 77% right after some runs and fell below 50% within 3 s each time (bounded wait in heavy.sh)"
+ },
+ "evidence": [
+  "verify-attempt-1/notes.md",
+  "verify-attempt-1/task-24-manual-qa.md",
+  "verify-attempt-1/cleanup.md",
+  "verify-attempt-1/probes/",
+  "verify-attempt-1/logs/",
+  "verify-attempt-1/mutation-runs/"
+ ]
+}

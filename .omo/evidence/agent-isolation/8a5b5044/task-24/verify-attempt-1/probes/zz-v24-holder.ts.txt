@@ -1,0 +1,26 @@
+// Todo-24 verifier attempt 1 scratch fixture (never committed). A separate process that claims a KnowledgeLock, launches
+// children, then is killed (a crash) while the children live. Args: <agent-control module> <knowledge> <session> <mode>.
+// mode "children": children launched by Bun.spawn, node:child_process spawn and exec (sh -c) - none is given the lock fd.
+// mode "leak" (control): one child is handed the lock descriptor explicitly as its fd 3, as an fd leak would.
+// Prints CLAIMED|REFUSED, then CHILDREN <pids>; the parent then SIGKILLs it (a crash) while the children live.
+import { spawn, exec } from "node:child_process";
+const [modulePath, root, sessionId, mode] = process.argv.slice(2);
+if (!modulePath || !root || !sessionId || !mode) throw new Error("usage");
+const control = await import(modulePath) as typeof import("../../host/omo-bridge/agent-control.ts");
+const lock = new control.KnowledgeLock(root, sessionId);
+console.log(lock.claim() ? "CLAIMED" : "REFUSED");
+const pids: number[] = [];
+const kills: (() => void)[] = [];
+if (mode === "children") {
+	const a = Bun.spawn(["/bin/sleep", "120"]); pids.push(a.pid); kills.push(() => a.kill("SIGKILL"));
+	const b = spawn("/bin/sleep", ["120"], { stdio: "ignore" }); pids.push(b.pid!); kills.push(() => b.kill("SIGKILL"));
+	const c = exec("exec /bin/sleep 120"); pids.push(c.pid!); kills.push(() => c.kill("SIGKILL"));
+} else {
+	const fd = (lock as unknown as { fd: number }).fd;
+	const a = spawn("/bin/sleep", ["120"], { stdio: ["ignore", "ignore", "ignore", fd] }); pids.push(a.pid!); kills.push(() => a.kill("SIGKILL"));
+}
+console.log(`CHILDREN ${pids.join(",")}`);
+// The parent SIGKILLs this process now (a crash: no release, no unlink), so only an inherited descriptor could keep the lock.
+for await (const _ of Bun.stdin.stream()) { /* held until stdin closes */ }
+for (const kill of kills) kill();
+export {};

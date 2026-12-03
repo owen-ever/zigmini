@@ -304,7 +304,8 @@ export class CollaborationSnapshots {
 		using core = new AgentContentFiles(this.runtime.root);
 		const receipt = [".collaboration", "snapshots", input.key];
 		try {
-			core.publish({ directory: receipt, name: "claim.json", bytes: Buffer.from(JSON.stringify({ payload: input.payload })),
+			// Todo 24: the request ID ties a claim whose snapshot never completed to its request, so housekeeping can tell when it ended.
+			core.publish({ directory: receipt, name: "claim.json", bytes: Buffer.from(JSON.stringify({ payload: input.payload, requestId: input.call.requestId })),
 				immutable: true, exact: true });
 		} catch (error) {
 			if (!(error instanceof AgentContentError) || error.code !== "file_exists") throw error;

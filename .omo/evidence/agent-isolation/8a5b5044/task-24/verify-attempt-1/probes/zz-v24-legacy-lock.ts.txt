@@ -1,0 +1,51 @@
+// Todo-24 verifier attempt 1 scratch fixture (never committed): the knowledge lock of an OLDER bridge, i.e. owner/live/claimLock
+// copied verbatim from host/omo-bridge/agent-control.ts at d7b96066 (lines 584-613, helpers 520-521; production main has the same
+// code). Args: <knowledge> <session>. Prints CLAIMED|REFUSED; each stdin line "claim" or "release" runs that call and prints the
+// boolean; it exits when stdin closes (without releasing, like a crash of the old bridge when killed).
+import { mkdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
+function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
+function owner(path: string): { sessionId: string; pid: number } | undefined {
+	try {
+		const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+		if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0) return { sessionId: data.sessionId, pid: data.pid };
+		throw new Error("agent_lock_invalid");
+	} catch (error) { if (missing(error)) return undefined; throw error; }
+}
+function live(pid: number): boolean {
+	try { process.kill(pid, 0); return true; } catch (error) {
+		if (error instanceof Error && "code" in error && error.code === "ESRCH") return false;
+		throw error;
+	}
+}
+function claimLock(root: string, sessionId: string, release = false): boolean {
+	const claim = join(root, ".lock.claim");
+	try { mkdirSync(claim); } catch (error) {
+		if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
+		throw error;
+	}
+	try {
+		const path = join(root, ".lock");
+		const held = owner(path);
+		const ours = held?.sessionId === sessionId && held.pid === process.pid;
+		if (release) { if (ours) unlinkSync(path); return ours; }
+		if (held && !ours && live(held.pid)) return false;
+		if (!ours) writeFileSync(path, JSON.stringify({ sessionId, pid: process.pid }), { mode: 0o600 });
+		return true;
+	} finally { rmdirSync(claim); }
+}
+const [root, sessionId] = process.argv.slice(2);
+if (!root || !sessionId) throw new Error("usage");
+console.log(claimLock(root, sessionId) ? "CLAIMED" : "REFUSED");
+let buffered = "";
+for await (const chunk of Bun.stdin.stream()) {
+	buffered += new TextDecoder().decode(chunk);
+	let at: number;
+	while ((at = buffered.indexOf("\n")) >= 0) {
+		const line = buffered.slice(0, at).trim(); buffered = buffered.slice(at + 1);
+		if (line === "claim") console.log(`CLAIM ${claimLock(root, sessionId)}`);
+		if (line === "release") console.log(`RELEASE ${claimLock(root, sessionId, true)}`);
+	}
+}
+export {};

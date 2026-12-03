@@ -183,14 +183,15 @@ export class AgentCollaboration {
 			throw error;
 		}
 	}
-	/** Housekeeping candidates and the operator-selected move to the Trash (the Store re-checks every reference). */
+	/** Todo 24: housekeeping candidates (every collaboration leftover with why it stays) and the operator-selected move to the product trash. */
 	cleanupRows() {
-		return this.host.store.agentArtifactCleanupRows().map(row => ({ artifactId: row.artifactId, state: row.state, bytes: row.bytes,
-			target: join(this.host.files.root, ".collaboration", "artifacts", row.sealedName) }));
-	}
-	trashArtifact(artifactId: string): void {
 		using core = new AgentContentFiles(this.host.files.root);
-		new AgentArtifacts(core, this.host.store, this.admission.gate()).trash(artifactId);
+		return new AgentArtifacts(core, this.host.store, this.admission.gate()).cleanupItems()
+			.map(item => ({ kind: item.kind, key: item.key, identity: item.identity, bytes: item.bytes, keep: item.keep, target: join(this.host.files.root, ...item.parts) }));
+	}
+	trashCleanup(key: string, identity: string): void {
+		using core = new AgentContentFiles(this.host.files.root);
+		new AgentArtifacts(core, this.host.store, this.admission.gate()).trashCleanup(key, identity);
 	}
 	async handle(req: Request, trusted: boolean): Promise<Response> {
 		const denied = maintenanceAuth(req, trusted, this.token);

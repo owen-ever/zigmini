@@ -22,6 +22,26 @@ export interface MaterializedArtifact {
 }
 type ArtifactRead = { readonly requestId: string; readonly artifactId: string; readonly readOperationId: string };
 
+/**
+ * Todo 24: one collaboration leftover the operator may move to the product trash (`.collaboration/trash/`). `keep` is why it must
+ * stay (a running or unknown owner, a live grant, reader, transfer or hold, a live publish); null means deletable. A sealed file
+ * a DB row names is an "artifact" (key = artifact id); "seal" is a sealed file no live row names (a failed DB commit, a crash, or a
+ * tombstone whose move did not happen); "pending" a publish's temporary file; "workspace" a request-private work folder; "receipt"
+ * a snapshot receipt folder. `identity` is the contentIdentity seen by this scan.
+ */
+export interface CleanupItem {
+	readonly kind: "artifact" | "seal" | "pending" | "workspace" | "receipt";
+	readonly key: string;
+	readonly parts: readonly string[];
+	readonly identity: string;
+	readonly bytes: number | null;
+	readonly keep: string | null;
+}
+
+function text(value: unknown, key: string): string | undefined {
+	return typeof value === "object" && value !== null && typeof (value as Record<string, unknown>)[key] === "string" ? (value as Record<string, string>)[key] : undefined;
+}
+
 function digest(bytes: Uint8Array): string { return createHash("sha256").update(bytes).digest("hex"); }
 
 /** A byte provider consumes a claimed server stage, never a model-supplied grant or host path. */
@@ -182,10 +202,107 @@ export class AgentArtifacts {
 		return manifest;
 	}
 
-	trash(artifactId: string): AgentArtifact {
+	private list(parts: readonly string[]) {
+		try { return this.files.list(parts); }
+		catch (error) { if (error instanceof AgentContentError && error.errno === 2) return []; throw error; }
+	}
+
+	/** A receipt file's JSON; undefined when it is missing or unreadable (the receipt is then unknown, never deletable). */
+	private receipt(parts: readonly string[]): unknown {
+		try { return JSON.parse(this.files.read(parts).toString("utf8")); }
+		catch (error) { if (error instanceof SyntaxError || error instanceof AgentContentError) return undefined; throw error; }
+	}
+
+	/**
+	 * Todo 24 (PV-28): every collaboration leftover with the reason it must stay. Read only: the Store's rules decide a request's or an
+	 * artifact's end, a pending file is live while its publish holds the kernel lock, and a sealed file no row names is kept while a
+	 * snapshot whose request is not over may still name it. Items of an open request are its normal working files and are not listed.
+	 */
+	cleanupItems(): CleanupItem[] {
+		const items: CleanupItem[] = [];
+		const referenced = new Map<string, string | null>();
+		let snapshotOpen = false;
+		for (const entry of this.list([".collaboration", "snapshots"])) {
+			if (entry.kind !== "directory") continue;
+			const parts = [".collaboration", "snapshots", entry.name];
+			const complete = this.receipt([...parts, "complete.json"]);
+			const requestId = text(complete, "requestId") ?? text(this.receipt([...parts, "claim.json"]), "requestId");
+			const keep = requestId === undefined ? "receipt_unknown" : this.store.agentRequestKeep(requestId);
+			const listed = (complete as { files?: unknown } | null | undefined)?.files;
+			const files = Array.isArray(listed) ? listed : null;
+			// A claim with no request ID comes from an older bridge, which no longer runs: a replay of it ends as snapshot_unknown and never
+			// names a sealed file, so only a claim of a request that is not over may still name one.
+			if (files === null) snapshotOpen ||= requestId !== undefined && keep !== null;
+			else for (const file of files) { const sealedName = text(file, "sealedName"); if (sealedName !== undefined) referenced.set(sealedName, keep); }
+			if (keep !== "request_open") items.push({ kind: "receipt", key: parts.join("/"), parts, identity: entry.identity, bytes: null, keep });
+		}
+		for (const agent of this.list([".collaboration", "work"])) {
+			if (agent.kind !== "directory") continue;
+			for (const epoch of this.list([".collaboration", "work", agent.name])) {
+				if (epoch.kind !== "directory") continue;
+				for (const request of this.list([".collaboration", "work", agent.name, epoch.name])) {
+					if (request.kind !== "directory") continue;
+					const parts = [".collaboration", "work", agent.name, epoch.name, request.name];
+					const keep = this.store.agentRequestKeep(request.name);
+					if (keep !== "request_open") items.push({ kind: "workspace", key: parts.join("/"), parts, identity: request.identity, bytes: null, keep });
+				}
+			}
+		}
+		const rows = new Map(this.store.agentArtifactCleanupRows().map(row => [row.artifactId, row]));
+		const seen = new Set<string>();
+		for (const entry of this.list([".collaboration", "artifacts"])) {
+			if (entry.kind !== "file") continue;
+			const parts = [".collaboration", "artifacts", entry.name], bytes = Number(entry.size);
+			if (entry.name.startsWith(".pending-")) {
+				items.push({ kind: "pending", key: parts.join("/"), parts, identity: entry.identity, bytes, keep: this.files.locked(parts) ? "publish_active" : null });
+				continue;
+			}
+			const artifact = this.store.agentArtifactBySealedName(entry.name);
+			if (artifact && artifact.state !== "trashed") {
+				const row = rows.get(artifact.id);
+				if (row) { seen.add(row.artifactId); items.push({ kind: "artifact", key: row.artifactId, parts, identity: entry.identity, bytes, keep: row.keep }); }
+				continue;
+			}
+			const keep = artifact ? (bytes === artifact.bytes ? null : "file_changed")
+				: referenced.has(entry.name) ? referenced.get(entry.name) ?? null : snapshotOpen ? "snapshot_open" : null;
+			if (keep !== "request_open") items.push({ kind: "seal", key: parts.join("/"), parts, identity: entry.identity, bytes, keep });
+		}
+		for (const row of rows.values()) {
+			if (!seen.has(row.artifactId)) items.push({ kind: "artifact", key: row.artifactId, parts: [".collaboration", "artifacts", row.sealedName], identity: "", bytes: row.bytes, keep: row.keep ?? "file_missing" });
+		}
+		return items;
+	}
+
+	/**
+	 * Todo 24: moves one operator-selected leftover to `.collaboration/trash/`. It is classified again first, so a reader, grant,
+	 * transfer, hold or snapshot that appeared after the scan keeps it, and it must still be the entry the scan described: a replaced
+	 * path, or a sealed file whose bytes no longer match its row, is refused. A pending file moves only while this call holds its lock.
+	 */
+	trashCleanup(key: string, identity: string): void {
+		const item = this.cleanupItems().find(candidate => candidate.key === key);
+		// An artifact the listing leaves out (an open request or a live grant keeps it) meets the Store's same rule, which refuses it.
+		if (!item && this.store.agentArtifact(key)) { this.trash(key, identity); return; }
+		if (!item) throw new CollaborationStoreError("no_longer_a_candidate", 409);
+		if (item.identity === "" || item.identity !== identity) throw new AgentContentError("file_changed", 409);
+		if (item.keep !== null) throw new CollaborationStoreError(item.keep, 409);
+		if (item.kind === "artifact") { this.trash(item.key, identity); return; }
+		const tombstone = item.kind === "seal" ? this.store.agentArtifactBySealedName(item.parts[2]!) : null;
+		if (tombstone) this.checkBytes(tombstone, this.files.read(item.parts));
+		const to = item.parts[1] === "artifacts" ? [".collaboration", "trash", ...item.parts.slice(2)] : [".collaboration", "trash", ...item.parts.slice(1)];
+		this.files.move({ from: item.parts, to, kind: item.kind === "workspace" || item.kind === "receipt" ? "directory" : "file", expected: identity, unlocked: item.kind === "pending" });
+	}
+
+	/**
+	 * Explicit Trash of one artifact. Before the tombstone is written the sealed file must still hold the row's bytes, and it moves only
+	 * while it is the file `identity` names (todo 24). A retry after the move finds the tombstone and checks the bytes in the trash.
+	 */
+	trash(artifactId: string, identity: string): AgentArtifact {
+		const artifact = this.store.agentArtifact(artifactId);
+		if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
+		if (artifact.state !== "trashed") this.checkBytes(artifact, this.files.read([".collaboration", "artifacts", artifact.sealedName]));
 		const tombstone = this.store.trashAgentArtifact(artifactId);
 		try {
-			this.files.trash(tombstone.sealedName);
+			this.files.trash(tombstone.sealedName, identity);
 		} catch (error) {
 			// A retry after the physical rename must match the original immutable bytes in Trash.
 			if (!(error instanceof AgentContentError) || error.errno !== 2) throw error;

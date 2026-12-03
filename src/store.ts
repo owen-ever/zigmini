@@ -2367,15 +2367,62 @@ export class Store {
 	}
 
 	/**
-	 * Housekeeping candidates: sealed collaboration files of finished requests that no live grant keeps. Listing changes
-	 * nothing; trashAgentArtifact repeats every reference check at the operator's selection.
+	 * Todo 24: why a request still keeps its collaboration files (its row is missing, it is open, or an execution of it is running
+	 * or unknown), or null once it ended for good. A final request takes no new file, grant or reader, so null cannot turn back.
 	 */
-	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string }[] {
-		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a JOIN agent_requests r ON r.id=a.request_id
-			WHERE a.state<>'trashed' AND r.state IN ${AGENT_REQUEST_FINAL_SQL}
-			AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0) ORDER BY a.id`).all()
+	agentRequestKeep(requestId: string): string | null {
+		const request = this.getAgentRequest(requestId);
+		if (!request) return "request_unknown";
+		if (!agentRequestTerminal(request.state)) return "request_open";
+		const activations = this.agentActivations(request.id);
+		if (activations.some(a => a.state === "unknown")) return "activation_unknown";
+		if (activations.some(a => a.state !== "queued" && a.state !== "rejected" && !a.quiesced)) return "activation_running";
+		return null;
+	}
+
+	/**
+	 * Todo 24: why a collaboration artifact must stay, or null when nothing keeps it. The housekeeping listing shows this reason and
+	 * trashAgentArtifact refuses on it, so a candidate and its deletion share one rule. An artifact no request took (an unbound stage
+	 * seal) is free only when its stage can never be used again (invalidated).
+	 */
+	private agentArtifactKeep(artifact: AgentArtifact): string | null {
+		if (artifact.requestId !== null) {
+			const keep = this.agentRequestKeep(artifact.requestId);
+			if (keep) return keep;
+		} else {
+			const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE artifact_id=?").get(artifact.id);
+			// A sealed stage is staged until a binding change or a revoke invalidates it (deny and cancel come before any seal).
+			const stage: AgentArtifactStage | null = row ? JSON.parse(row.data) : null;
+			if (stage?.state !== "invalidated") return "stage_open";
+		}
+		for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifact.id)) {
+			const grant: ArtifactGrant = JSON.parse(row.data);
+			if (!grant.revoked) return "grant_live";
+			if (this.agentReaders(grant.grantId).length > 0) return "reader_active";
+		}
+		if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifact.id, artifact.id)) return "transfer_active";
+		if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifact.id)) return "hold_active";
+		return null;
+	}
+
+	/**
+	 * Housekeeping candidates: sealed collaboration files whose owner ended (a final or unknown request, or a dead or unknown unbound
+	 * stage) and that no live grant keeps, each with the reason it must still stay (null = deletable). Listing changes nothing;
+	 * trashAgentArtifact repeats the same check at the operator's selection.
+	 */
+	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string; readonly keep: string | null }[] {
+		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a LEFT JOIN agent_requests r ON r.id=a.request_id
+			WHERE a.state<>'trashed' AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0)
+			AND ((a.request_id IS NOT NULL AND (r.id IS NULL OR r.state IN ${AGENT_REQUEST_FINAL_SQL}))
+				OR (a.request_id IS NULL AND NOT EXISTS (SELECT 1 FROM agent_artifact_stages s WHERE s.artifact_id=a.id AND s.state='staged'))) ORDER BY a.id`).all()
 			.map(row => JSON.parse(row.data) as AgentArtifact)
-			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state }));
+			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state, keep: this.agentArtifactKeep(artifact) }));
+	}
+
+	/** Todo 24: the artifact row that names a sealed file, a live one before a tombstone, or null for a file no row names. */
+	agentArtifactBySealedName(sealedName: string): AgentArtifact | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE json_extract(data,'$.sealedName')=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
+		return row ? JSON.parse(row.data) : null;
 	}
 
 	trashAgentArtifact(artifactId: string): AgentArtifact {
@@ -2383,16 +2430,7 @@ export class Store {
 			const artifact = this.agentArtifact(artifactId);
 			if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
 			if (artifact.state === "trashed") return artifact;
-			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
-			const ended = request !== null && agentRequestTerminal(request.state);
-			if (request && (!ended || this.agentActivations(request.id).some(a => a.state === "unknown" ||
-				(a.state !== "queued" && a.state !== "rejected" && !a.quiesced)))) throw new CollaborationStoreError("artifact_busy");
-			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifactId)) {
-				const grant: ArtifactGrant = JSON.parse(row.data);
-				if (!grant.revoked || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError("artifact_busy");
-			}
-			if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifactId, artifactId)) throw new CollaborationStoreError("artifact_busy");
-			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifactId)) throw new CollaborationStoreError("artifact_busy");
+			if (this.agentArtifactKeep(artifact) !== null) throw new CollaborationStoreError("artifact_busy");
 			const tombstone: AgentArtifact = { ...artifact, state: "trashed" };
 			this.db.query("UPDATE agent_artifacts SET data=? WHERE id=?").run(JSON.stringify(tombstone), artifactId);
 			return tombstone;
