@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Bugs 509 and 510: the mutation guard tests now cover a stopped decision service (`guardCardsCleared` closes no git guard card after `stop()`) and a run script that gets no POSIX user or group ID (it stops with `mutation_posix_ids_unavailable` before it makes a temp dir). Seeds 175379508 and 430516434 now kill every sampled mutant. Test-only change: no user, operator or compatibility effect.
 - Improvement 371: work status cards on the web and in the app show a small heavy command tag when that work (or main, under Zig) runs a command through `bun run heavy`: filled while it holds a slot, dotted while it waits. Hover or long press shows the slots, the command and the start time. `host/heavy-slot.ts` now writes `info.json` per slot and `.wait-<PID>.json` while waiting, using the session file name the work session already has (`PI_SESSION_FILE`); no new setting or variable. Installs without a slot folder (normal npm installs) see no change. Old PID-only slots still work.
 
 ## 2.1.0-beta - 2026-12-03
