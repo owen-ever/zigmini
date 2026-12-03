@@ -1,0 +1,33 @@
+$ bun add -g zigmini@2.0.0-beta -> 0
+STATE installed from the registry: installed=2.0.0-beta package.json=2.0.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.0.0-beta\","]
+RESULT attempt 1: ok=false rolledBack=true message=Update failed: Installing the new version failed: error: No version matching "0.0.1-missing" found for specifier "zigmini" (but package exists) | error: zigmini@0.0.1-missing failed to resolve. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.
+SERVICE_CALLS attempt 1: []
+DB attempt 1: live
+LOG attempt 1: 업데이트 2.0.0-beta → 0.0.1-missing (출처 zigmini@0.0.1-missing, 요청 cli, 전략 handoff)
+LOG attempt 1: 단계: pack
+LOG attempt 1: 설치 목록(업데이트 전): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 1: $ bun pm pack -> 0
+LOG attempt 1: 단계: install
+LOG attempt 1: $ bun add -g zigmini@0.0.1-missing -> 1
+LOG attempt 1: 실패(실행 중인 것은 그대로): Installing the new version failed: error: No version matching "0.0.1-missing" found for specifier "zigmini" (but package exists) | error: zigmini@0.0.1-missing failed to resolve
+LOG attempt 1: 단계: rollback
+LOG attempt 1: $ bun add -g zigmini@2.0.0-beta -> 0
+LOG attempt 1: 설치 목록(되돌린 뒤): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 1: 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"Update failed: Installing the new version failed: error: No version matching \"0.0.1-missing\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.1-missing failed to resolve. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.","from":"2.0.0-beta","to":"0.0.1-missing","logPath":"<work>/zhome/update/update-repro1.log","finishedAt":"2026-12-03T07:18:02.389Z"}
+STATE after attempt 1: installed=2.0.0-beta package.json=2.0.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.0.0-beta\","]
+RESULT attempt 2: ok=false rolledBack=true message=Update failed: Installing the new version failed: error: No version matching "0.0.1-missing" found for specifier "zigmini" (but package exists) | error: zigmini@0.0.1-missing failed to resolve. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.
+SERVICE_CALLS attempt 2: []
+DB attempt 2: live
+LOG attempt 2: 업데이트 2.0.0-beta → 0.0.1-missing (출처 zigmini@0.0.1-missing, 요청 cli, 전략 handoff)
+LOG attempt 2: 단계: pack
+LOG attempt 2: 설치 목록(업데이트 전): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 2: $ bun pm pack -> 0
+LOG attempt 2: 단계: install
+LOG attempt 2: $ bun add -g zigmini@0.0.1-missing -> 1
+LOG attempt 2: 실패(실행 중인 것은 그대로): Installing the new version failed: error: No version matching "0.0.1-missing" found for specifier "zigmini" (but package exists) | error: zigmini@0.0.1-missing failed to resolve
+LOG attempt 2: 단계: rollback
+LOG attempt 2: $ bun add -g zigmini@2.0.0-beta -> 0
+LOG attempt 2: 설치 목록(되돌린 뒤): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 2: 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"Update failed: Installing the new version failed: error: No version matching \"0.0.1-missing\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.1-missing failed to resolve. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.","from":"2.0.0-beta","to":"0.0.1-missing","logPath":"<work>/zhome/update/update-repro2.log","finishedAt":"2026-12-03T07:18:03.138Z"}
+STATE after attempt 2: installed=2.0.0-beta package.json=2.0.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.0.0-beta\","]
+VERDICT FAIL: the same update tried again did not install 0.0.1-missing (installed 2.0.0-beta)

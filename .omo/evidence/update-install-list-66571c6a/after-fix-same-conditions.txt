@@ -1,0 +1,32 @@
+$ bun add -g zigmini@2.0.0-beta -> 0
+STATE installed from the registry: installed=2.0.0-beta package.json=2.0.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.0.0-beta\","]
+RESULT attempt 1: ok=false rolledBack=true message=Update failed: Check of the new generation (slot a) failed: Could not connect to slot a. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.
+SERVICE_CALLS attempt 1: []
+DB attempt 1: live
+LOG attempt 1: 업데이트 2.0.0-beta → 2.1.0-beta (출처 zigmini@2.1.0-beta, 요청 cli, 전략 handoff)
+LOG attempt 1: 단계: pack
+LOG attempt 1: 설치 목록(업데이트 전): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 1: $ bun pm pack -> 0
+LOG attempt 1: 단계: install
+LOG attempt 1: $ bun add -g zigmini@2.1.0-beta -> 0
+LOG attempt 1: 단계: restart
+LOG attempt 1: 실패(실행 중인 것은 그대로): Check of the new generation (slot a) failed: Could not connect to slot a
+LOG attempt 1: 단계: rollback
+LOG attempt 1: $ bun add -g zigmini@2.0.0-beta -> 0
+LOG attempt 1: 설치 목록(되돌린 뒤): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 1: 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"Update failed: Check of the new generation (slot a) failed: Could not connect to slot a. The running gateway and bridge were not restarted, and the installation was rolled back to 2.0.0-beta.","from":"2.0.0-beta","to":"2.1.0-beta","logPath":"<work>/zhome/update/update-repro1.log","finishedAt":"2026-12-03T07:16:52.244Z"}
+STATE after attempt 1: installed=2.0.0-beta package.json=2.0.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.0.0-beta\","]
+RESULT attempt 2: ok=true rolledBack=false message=Updated to 2.1.0-beta
+SERVICE_CALLS attempt 2: []
+DB attempt 2: live
+LOG attempt 2: 업데이트 2.0.0-beta → 2.1.0-beta (출처 zigmini@2.1.0-beta, 요청 cli, 전략 handoff)
+LOG attempt 2: 단계: pack
+LOG attempt 2: 설치 목록(업데이트 전): clean, 의존 2.0.0-beta, bun.lock 줄 1, 설치 2.0.0-beta
+LOG attempt 2: $ bun pm pack -> 0
+LOG attempt 2: 단계: install
+LOG attempt 2: $ bun add -g zigmini@2.1.0-beta -> 0
+LOG attempt 2: 단계: restart
+LOG attempt 2: 단계: health
+LOG attempt 2: 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 2.1.0-beta","from":"2.0.0-beta","to":"2.1.0-beta","logPath":"<work>/zhome/update/update-repro2.log","finishedAt":"2026-12-03T07:16:53.055Z"}
+STATE after attempt 2: installed=2.1.0-beta package.json=2.1.0-beta bun.lock dependency lines=1 ["\"zigmini\": \"2.1.0-beta\","]
+VERDICT PASS: the same update tried again installed 2.1.0-beta (installed 2.1.0-beta)

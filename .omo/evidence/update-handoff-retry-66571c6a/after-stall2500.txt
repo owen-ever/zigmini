@@ -1,0 +1,15 @@
+tree=after mode=stall2500 (before = origin/dev dd803307, after = the fix)
+pre: free KiB 86249396, fseventsd rss/cpu  42048 135.6
+$ bun host/heavy-slot.ts run test -- bun "~/Developer/zgw-wt/fix-update-handoff-66571c6a/.omo/evidence/update-handoff-retry-66571c6a/repro-stall.ts" "<work>" "stall2500" "<pkg>/after" "<contract engine cache>/5.1.79-zgw.10" "28992"
+mode=stall2500 engine=5.1.79-zgw.10
+t=3006ms generation status omo=running
+t=3021ms engine SIGSTOP for 2500ms
+t=5523ms engine SIGCONT
+t=7046ms generationHealth took 4025ms -> ok
+engine was still alive after the bridge stopped; killed
+2026-12-03T07:36:58.321Z omo bridge: requester 9b371d5d-b616-495a-a5bf-9bcc9d65092d lost: omo_requester_unavailable
+senpi rpc host stall: event loop blocked 2338ms (no attributed session; cpu=17ms heap=-64MB)
+senpi rpc host: served a client that did not prove the endpoint key on <work>/zhome/run/omo-rpc.sock (deprecated, refused from the next release; see docs/rpc.md#authentication)
+2026-12-03T07:37:00.329Z omo bridge: requester 84ada6a4-0278-4e89-9df4-f2cd8c0e6cb3 lost: frontend_closed
+VERDICT PASS mode=stall2500: ok
+post: free KiB 86283376, fseventsd rss/cpu  43328   0.3, listeners on 28992-28993:        0

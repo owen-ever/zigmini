@@ -1,4 +1,4 @@
-import { existsSync, readlinkSync, statfsSync } from "node:fs";
+import { existsSync, readFileSync, readlinkSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
 import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
@@ -10,14 +10,24 @@ import { type InstallKind } from "../runtime/install-kind.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
+import { runCommand } from "../update/cli.ts";
+import { clearStaleSlots } from "../update/handoff.ts";
+import { type SlotControl, slotControl } from "../update/handoff-system.ts";
+import type { SlotRegistry } from "../runtime/slots.ts";
+import { type InstallList, judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, type Repair, repairInstallList } from "../update/install-list.ts";
+import { readState, updateRunning } from "../update/state.ts";
+import { textIn } from "../server-text.ts";
 import { unknownRuleIds } from "./rules.ts";
 import { accessItem, pingAccess, readAccess } from "./access.ts";
-import { agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
+import { agentState, bootstrap, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
 
 /**
  * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
  * `DoctorDeps`, so tests and a future macOS app drive the same functions. `--fix` restarts only the broken launchd
- * agents; it never sends a signal to a process (the RPC host daemons are listed, not stopped).
+ * agents; it never sends a signal to a process (the RPC host daemons are listed, not stopped). Bug 513: `--fix` also
+ * repairs a tangled global install list with the update helper's repair (the installed version again from the same
+ * registry, no version change) and removes runtime slots an interrupted update left behind whose engine is gone. A version
+ * change, a restart for the list, a DB restore, `bun remove -g` and engine or generation folders stay with the operator.
  */
 
 export type Status = "ok" | "bad" | "warn" | "off" | "info";
@@ -54,6 +64,13 @@ export interface DoctorDeps extends LaunchdDeps {
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
 	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
 	readonly access?: () => Promise<DoctorItem>;
+	/** npm install only: Bun's global install list of this package; null when it is not in a Bun global folder. */
+	readonly installList?: () => InstallList | null;
+	readonly repairInstallList?: (list: InstallList) => Promise<Repair>;
+	/** Slots left starting or draining whose engine no longer runs, as `<slot>(<state>)`; null when they cannot be read. */
+	readonly staleSlots?: () => Promise<readonly string[] | null>;
+	/** Removes those slots and returns them; null when an update runs (its new slot may still be starting). */
+	readonly clearStaleSlots?: () => Promise<readonly string[] | null>;
 }
 
 export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
@@ -79,6 +96,16 @@ function launchdItem(deps: DoctorDeps, ctx: LaunchdContext, name: Service): Doct
 	if (state.pid !== null) return { id, label, status: "ok", detail: `pid ${state.pid}` };
 	if (!state.loaded) return { id, label, status: "bad", detail: owner === "missing" ? "등록 안 됨" : "plist는 있으나 launchd에 올라 있지 않음" };
 	return { id, label, status: "bad", detail: `멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}` };
+}
+
+export function installListItem(list: InstallList | null): DoctorItem {
+	const id = "install.list";
+	const label = "설치 목록";
+	if (list === null) return { id, label, status: "info", detail: "전역 bun 설치 목록을 찾지 못해 확인하지 않았습니다" };
+	const judged = judgeInstallList(list);
+	if (judged.state === "clean") return { id, label, status: "ok", detail: `zigmini ${list.installed ?? "?"} (${list.spec})` };
+	if (judged.state === "file") return { id, label, status: "info", detail: `파일에서 설치한 판 ${list.installed ?? "?"}. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다` };
+	return { id, label, status: "bad", detail: `${textIn("ko", PROBLEM_TEXT[judged.problem], problemValues(list))}. \`zigmini doctor --fix\`로 정리합니다` };
 }
 
 /** The new version check (Todo 22): its lookup failure shows here and nowhere else. */
@@ -158,6 +185,12 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	if (reconcile !== null) items.push({ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: `${reconcile}개` });
 
 	if (deps.access !== undefined) items.push(await deps.access());
+	if (deps.installList !== undefined) items.push(installListItem(deps.installList()));
+	const stale = deps.staleSlots === undefined ? null : await deps.staleSlots();
+	if (stale !== null) {
+		items.push(stale.length === 0 ? { id: "runtime.slots", label: "실행 세대 슬롯", status: "ok", detail: "남은 슬롯 없음" }
+			: { id: "runtime.slots", label: "실행 세대 슬롯", status: "warn", detail: `끝나지 않은 이전 전환의 슬롯 ${stale.join(", ")}. \`zigmini doctor --fix\`로 정리합니다` });
+	}
 
 	const unknownIds = (deps.unknownRuleIds ?? (() => unknownRuleIds(ctx.paths.home)))();
 	if (unknownIds.length > 0) items.push({ id: "rules.mapping", label: "규칙 매핑", status: "warn",
@@ -210,6 +243,26 @@ async function fixOne(deps: DoctorDeps, ctx: LaunchdContext, name: Service, note
 	return true;
 }
 
+/** The `--fix` repairs that need no restart: the install list and the stale slots. Returns whether one ran. */
+async function tidy(deps: DoctorDeps, report: DoctorReport, note: (text: string) => void): Promise<boolean> {
+	const status = (id: string) => report.items.find((item) => item.id === id)?.status;
+	let acted = false;
+	const list = status("install.list") === "bad" ? deps.installList?.() ?? null : null;
+	if (list !== null && deps.repairInstallList !== undefined) {
+		acted = true;
+		const repair = await deps.repairInstallList(list);
+		if (repair.fixed) note(`설치 목록 정리: ${repair.command}\n`);
+		else deps.err(`설치 목록을 정리하지 못했습니다(${repair.command}: ${repair.detail}). 인터넷 연결을 확인하세요. .tgz 파일로 설치한 개발판이면 \`bun add -g <파일>\`로 그 파일을 다시 설치하세요.\n`);
+	}
+	if (status("runtime.slots") === "warn" && deps.clearStaleSlots !== undefined) {
+		acted = true;
+		const cleared = await deps.clearStaleSlots();
+		if (cleared === null) deps.err("업데이트가 진행 중이라 슬롯을 정리하지 않았습니다.\n");
+		else note(`슬롯 정리: ${cleared.length === 0 ? "없음" : cleared.join(", ")}\n`);
+	}
+	return acted;
+}
+
 export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, ctx: LaunchdContext): Promise<number> {
 	const json = argv.includes("--json");
 	const fix = argv.includes("--fix");
@@ -219,12 +272,13 @@ export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, c
 	}
 	let report = await collect(deps, ctx);
 	let fixed: DoctorReport["fix"];
-	if (fix && !report.ok) {
+	const note = json ? deps.err : deps.out;
+	const tidied = fix && await tidy(deps, report, note);
+	if (fix && (!report.ok || tidied)) {
 		const targets = fixTargets(report);
-		const note = json ? deps.err : deps.out;
 		const failed: Service[] = [];
 		for (const name of targets) if (!await fixOne(deps, ctx, name, note)) failed.push(name);
-		if (targets.length === 0) deps.err("--fix로 고칠 수 있는 이상 구성요소가 없습니다.\n");
+		if (targets.length === 0 && !tidied) deps.err("--fix로 고칠 수 있는 이상 구성요소가 없습니다.\n");
 		else if (failed.length < targets.length) await waitReady(deps, ctx);
 		fixed = { targets, failed };
 		report = { ...await collect(deps, ctx), fix: fixed };
@@ -274,7 +328,24 @@ export function engineFolder(omoRoot: string, target: string): string | null {
 	return version === "" || version.startsWith("..") || version.includes(sep) ? null : version;
 }
 
+/** undefined when runtime-slots.json cannot be read; null when there is none. */
+function readSlots(control: SlotControl): SlotRegistry | null | undefined {
+	try {
+		return control.readRegistry();
+	} catch {
+		return undefined;
+	}
+}
+
 export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind): DoctorDeps {
+	// The slot bridges answer their generation status only with the bridge token.
+	const slots = (): SlotControl | null => {
+		try {
+			return slotControl(base, ctx, readFileSync(ctx.paths.omoTokenFile, "utf8").trim());
+		} catch {
+			return null;
+		}
+	};
 	// One doctor scan per run serves both role counts.
 	let scanned: Promise<{ reconcile: number; gc: number } | null> | null = null;
 	const housekeeping = () => scanned ??= (async () => {
@@ -351,6 +422,33 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			}
 		},
 		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		...kind === "npm" ? {
+			installList: () => readInstallList(ctx.packageRoot),
+			repairInstallList: (list: InstallList) => repairInstallList(ctx.packageRoot, list, { bunPath: ctx.bunPath,
+				bunInstall: bunInstallRoot(ctx.packageRoot, ctx.bunPath, ctx.env), registry: ctx.env.ZIGMINI_REGISTRY_URL || null, run: runCommand }),
+		} : {},
+		staleSlots: async () => {
+			const control = slots();
+			const registry = control === null ? null : readSlots(control);
+			if (control === null || registry === undefined) return null;
+			const stale: string[] = [];
+			for (const record of registry?.slots.filter((slot) => slot.state !== "active") ?? []) {
+				if ((await control.generation(record, "status"))?.omo !== "running") stale.push(`${record.slot}(${record.state})`);
+			}
+			return stale;
+		},
+		clearStaleSlots: async () => {
+			if (updateRunning(readState(ctx.paths.home), Date.now())) return null;
+			const control = slots();
+			const registry = control === null ? null : readSlots(control);
+			if (control === null || !registry) return [];
+			const removed: string[] = [];
+			await clearStaleSlots({ ...control, log: () => {}, stopBridge: async (slot) => {
+				removed.push(slot);
+				await control.stopBridge(slot);
+			} }, registry);
+			return removed;
+		},
 		voiceInstall: () => kind === "checkout" ? null
 			: { on: readVoiceSetting(ctx.paths.voiceSettingFile), installed: existsSync(voiceLayout(ctx.paths.voice).installed) },
 		consent: () => {

@@ -333,7 +333,7 @@ The bridge also tells every session your profile nickname at each turn, so you d
    ```sh
    zigmini doctor
    ```
-3. If an agent has stopped, start it again. `--fix` starts again only the launchd agents that have a problem.
+3. If an agent has stopped, start it again. `--fix` starts again only the launchd agents that have a problem. It also repairs a tangled install list (it installs the same version again from the same registry) and removes slots an interrupted update left.
    ```sh
    zigmini doctor --fix
    ```
@@ -346,6 +346,7 @@ The bridge also tells every session your profile nickname at each turn, so you d
 Use these workarounds.
 
 - **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
+- **The same update fails again with "The installed version is X (expected Y)".** A failed update of 2.1.0-beta or older put the previous version back in a way that left two zigmini lines in Bun's global install list, so installing the same version again keeps the old one. Run `bun add -g zigmini@<current version>` (the version the web settings show), then update again. From 2.1.1-beta on, the update and `zigmini doctor --fix` repair the list themselves.
 - **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method, then scan the QR codes in the web screen settings:
   ```sh
   zigmini setup --access lan   # or tailscale, or domain --domain https://<domain>
