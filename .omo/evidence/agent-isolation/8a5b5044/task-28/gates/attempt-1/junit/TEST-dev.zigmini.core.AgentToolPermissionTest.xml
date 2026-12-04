@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.core.AgentToolPermissionTest" tests="30" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:03:13.073Z" hostname="ad275fa77ca7" time="0.567">
+  <properties/>
+  <testcase name="aMigrationCardListsEveryItemWithItsToolsAndTargets()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.02"/>
+  <testcase name="aGrantAnswerIsNeverSentForAnOrdinaryDecision()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.011"/>
+  <testcase name="aMigrationAnswerMissingAnItemOrForAnotherDigestIsNeverSent()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.026"/>
+  <testcase name="aStaleCursorDropsTheReadPagesAndStartsFromTheFirstPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.028"/>
+  <testcase name="theChatCardNeverAnswersAToolPurposeOverTheSocket()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="aListThatStaysStaleFailsAfterTheRetries()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.009"/>
+  <testcase name="theToolCardTextsExistInBothLanguages()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="allowAndDenyBuildTheStructuredGrantAnswer()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="theGrantTheGatewayReusedCountsOnlyAfterTheWholeList()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="aGrantOfAnotherRegistrationScopeOrAgentIsNeverTheCardsGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="everyCatalogToolHasAReadableNameInBothLanguages()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.005"/>
+  <testcase name="anOldRevisionProposalIsBlocked()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.006"/>
+  <testcase name="aMalformedProposalIsReviewedOnTheWebOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="theGatewayClientFollowsTheCursorOfThePreviousPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.307"/>
+  <testcase name="theProposalCarriesItsWholeToolKey()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="anUnlistedOperationStillParsesWithoutBecomingDisplayText()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="resourcesShowFromTheKnowledgeFolderOnAndNeverTheHomePath()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="aFailureOnAnyPageThrowsAndIsNeverNoGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.005"/>
+  <testcase name="answersCarryTheFeatureMarkerAndRefusalsAreResults()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.058"/>
+  <testcase name="anActionCardConfirmsOneActionOnceAndAGrantCardLastsUntilRevoked()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="aMigrationAnswerCarriesOneChoicePerItemForTheShownDigest()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="aRepeatedCursorStopsTheRead()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.005"/>
+  <testcase name="noGrantIsConcludedOnlyAfterTheLastPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="anEditCardFindsItsGrantByIdOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="theFiftyFirstGrantOnPageTwoIsTheCardsGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="aToolPurposeDecisionShowsItsServerProposal()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.0"/>
+  <testcase name="pagesOfTwoPolicyRevisionsAreNeverMixed()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="plainAnswersAreNeverSentForAToolPurpose()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.005"/>
+  <testcase name="aMalformedMigrationIsReviewedOnTheWebOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="revokeSendsTheShownRevisionAndReportsConflicts()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

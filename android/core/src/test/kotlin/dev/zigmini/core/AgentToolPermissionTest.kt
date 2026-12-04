@@ -20,6 +20,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -193,19 +194,158 @@ class AgentToolPermissionTest {
         assertEquals(AGENT_TOOL_FEATURE, seen.last().header("X-Zigmini-Features"))
     }
 
-    @Test fun theGrantListFindsTheGrantOfADecision() {
-        val body = """{"items":[{"id":"g0","agentId":"agent-1","toolKey":{"originalName":"other"},"operations":["read"],"originDecisionId":"x",
-            "state":"active","revision":1},{"id":"g1","agentId":"agent-1","incarnation":1,"authorityEpoch":0,"toolKey":{"sourceKind":"extension",
-            "ownerId":"aside","originalName":"aside_tab_read","registrationDigest":"r1"},"operations":["read"],"scope":{"tab":"threads"},
-            "originDecisionId":"t1","state":"active","revision":3}],"pending":[],"policy":{"agentId":"agent-1","lifecycleEpoch":1,
-            "accessState":"open","authorityEpoch":0,"policyRevision":7},"nextCursor":null}"""
-        val list = api(200, body).toolPermissions("agent-1")
-        assertEquals("http://gateway.test/api/agents/agent-1/tool-permissions", seen.last().url.toString())
-        assertEquals(7, list.policy?.policyRevision)
-        val proposal = assertNotNull(toolDecision().toolGrantProposal())
-        assertEquals("g1", list.grantFor("t1", proposal)?.id)
-        assertEquals("g1", list.grantFor("other-decision", proposal)?.id)
-        assertNull(list.copy(items = list.items.map { it.copy(state = "revoked") }).grantFor("t1", proposal))
+    private val key = ToolKeyInfo("extension", "aside", "aside_tab_read", "r1")
+    private val scope = buildJsonObject { put("tab", "threads") }
+    private val proposal get() = assertNotNull(toolDecision().toolGrantProposal())
+
+    private fun grant(id: String, decision: String = "d-$id", toolKey: ToolKeyInfo = key, scope: JsonElement = this.scope, agent: String = "agent-1",
+        state: String = "active", revision: Int = 1, incarnation: Int = 0, authorityEpoch: Int = 0) =
+        AgentToolGrant(id, agent, incarnation, authorityEpoch, toolKey = toolKey, operations = listOf("read"), scope = scope, originDecisionId = decision,
+            state = state, revision = revision)
+
+    private fun fillers(from: Int, count: Int) = (from until from + count).map { grant("f$it", scope = buildJsonObject { put("tab", "f$it") }) }
+
+    private fun page(items: List<AgentToolGrant>, next: String? = null, policy: Int = 7, lifecycle: Int = 0, authority: Int = 0) =
+        AgentToolPermissions(items, AgentAccessInfo(agentId = "agent-1", lifecycleEpoch = lifecycle, authorityEpoch = authority, policyRevision = policy), next)
+
+    /** A paged list: the page each cursor returns (a page may throw), and every cursor asked for, in order. */
+    private class Pages(private val pages: (String?, Int) -> AgentToolPermissions) {
+        val asked = mutableListOf<String?>()
+        fun load(cursor: String?): AgentToolPermissions {
+            val again = asked.count { it == cursor }
+            asked.add(cursor)
+            return pages(cursor, again)
+        }
+    }
+
+    @Test fun theFiftyFirstGrantOnPageTwoIsTheCardsGrant() {
+        val pages = Pages { cursor, _ -> if (cursor == null) page(fillers(0, 50), next = "c1") else page(listOf(grant("own", decision = "t1", revision = 3))) }
+        assertEquals(ToolGrantLookup.Found(grant("own", decision = "t1", revision = 3), 7), findToolGrant("t1", proposal, pages::load))
+        assertEquals(listOf(null, "c1"), pages.asked)
+    }
+
+    @Test fun noGrantIsConcludedOnlyAfterTheLastPage() {
+        val pages = Pages { cursor, _ -> when (cursor) { null -> page(fillers(0, 50), next = "c1"); "c1" -> page(fillers(50, 50), next = "c2"); else -> page(fillers(100, 1)) } }
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", proposal, pages::load))
+        assertEquals(listOf(null, "c1", "c2"), pages.asked)
+    }
+
+    @Test fun aGrantOfAnotherRegistrationScopeOrAgentIsNeverTheCardsGrant() {
+        val others = listOf(
+            grant("registration", toolKey = key.copy(registrationDigest = "r2")), grant("owner", toolKey = key.copy(ownerId = "other")),
+            grant("name-only", toolKey = ToolKeyInfo(originalName = "aside_tab_read")), grant("scope", scope = buildJsonObject { put("tab", "other") }),
+            grant("agent", decision = "t1", agent = "agent-2"), grant("agent-reuse", agent = "agent-2"),
+        )
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", proposal) { page(others) })
+    }
+
+    @Test fun theGrantTheGatewayReusedCountsOnlyAfterTheWholeList() {
+        val reused = grant("reused", decision = "older")
+        assertEquals(ToolGrantLookup.Found(reused, 7), findToolGrant("t1", proposal) { if (it == null) page(listOf(reused), next = "c1") else page(fillers(0, 2)) })
+        val own = grant("own", decision = "t1")
+        assertEquals(ToolGrantLookup.Found(own, 7), findToolGrant("t1", proposal) { if (it == null) page(listOf(reused), next = "c1") else page(listOf(own)) })
+        val suspended = own.copy(state = "suspended")
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", proposal) { if (it == null) page(listOf(reused), next = "c1") else page(listOf(suspended)) })
+    }
+
+    /** V-t28-1: the gateway reuses only a grant of the agent's current lifecycle incarnation and authority epoch (tool-permissions.ts:655-658). */
+    @Test fun theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch() {
+        val restored = grant("restored", decision = "older", incarnation = 1, authorityEpoch = 3)
+        val current = grant("current", decision = "newer", incarnation = 2, authorityEpoch = 3)
+        assertEquals(ToolGrantLookup.Found(current, 7), findToolGrant("t1", proposal) { page(listOf(restored, current), lifecycle = 2, authority = 3) })
+        assertEquals(ToolGrantLookup.Found(current, 7), findToolGrant("t1", proposal) {
+            if (it == null) page(listOf(restored), next = "c1", lifecycle = 2, authority = 3) else page(listOf(current), lifecycle = 2, authority = 3)
+        })
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", proposal) { page(listOf(restored), lifecycle = 2, authority = 3) })
+        val revokedAll = grant("old-epoch", decision = "older", incarnation = 2, authorityEpoch = 3)
+        val reopened = grant("new-epoch", decision = "newer", incarnation = 2, authorityEpoch = 4)
+        assertEquals(ToolGrantLookup.Found(reopened, 7), findToolGrant("t1", proposal) { page(listOf(revokedAll, reopened), lifecycle = 2, authority = 4) })
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", proposal) { page(listOf(revokedAll), lifecycle = 2, authority = 4) })
+        assertEquals(ToolGrantLookup.NoGrant(0), findToolGrant("t1", proposal) { AgentToolPermissions(listOf(current)) })
+        val own = grant("own", decision = "t1", incarnation = 1, authorityEpoch = 3)
+        assertEquals(ToolGrantLookup.Found(own, 7), findToolGrant("t1", proposal) { page(listOf(current, own), lifecycle = 2, authority = 3) })
+    }
+
+    @Test fun anEditCardFindsItsGrantByIdOnly() {
+        val payload = buildJsonObject {
+            (toolDecision().payload as JsonObject).forEach { (k, v) -> put(k, v) }
+            putJsonObject("edit") { put("grantId", "g-edit"); put("baseRevision", 2) }
+        }
+        val edit = assertNotNull(toolDecision().copy(payload = payload).toolGrantProposal())
+        assertEquals("g-edit", edit.editGrantId)
+        val target = grant("g-edit", decision = "older", scope = buildJsonObject { put("tab", "was") })
+        assertEquals(ToolGrantLookup.Found(target, 7), findToolGrant("t1", edit) { page(listOf(grant("same-key"), grant("decision", decision = "t1"), target)) })
+        assertEquals(ToolGrantLookup.NoGrant(7), findToolGrant("t1", edit) { page(listOf(grant("same-key"), grant("decision", decision = "t1"))) })
+    }
+
+    @Test fun theProposalCarriesItsWholeToolKey() {
+        assertEquals(key, proposal.toolKey)
+        assertNull(proposal.editGrantId)
+    }
+
+    @Test fun aStaleCursorDropsTheReadPagesAndStartsFromTheFirstPage() {
+        val pages = Pages { cursor, again ->
+            when {
+                cursor == null && again == 0 -> page(fillers(0, 50), next = "c1")
+                cursor == null -> page(listOf(grant("own", decision = "t1", revision = 4)), policy = 8)
+                else -> throw GatewayException(409, "cursor_stale")
+            }
+        }
+        assertEquals(ToolGrantLookup.Found(grant("own", decision = "t1", revision = 4), 8), findToolGrant("t1", proposal, pages::load))
+        assertEquals(listOf(null, "c1", null), pages.asked)
+    }
+
+    @Test fun pagesOfTwoPolicyRevisionsAreNeverMixed() {
+        val pages = Pages { cursor, again ->
+            when {
+                cursor == null && again == 0 -> page(listOf(grant("reused", decision = "older")), next = "c1", policy = 7)
+                cursor == null -> page(listOf(grant("own", decision = "t1", revision = 4)), policy = 8)
+                else -> page(fillers(0, 1), policy = 8)
+            }
+        }
+        assertEquals(ToolGrantLookup.Found(grant("own", decision = "t1", revision = 4), 8), findToolGrant("t1", proposal, pages::load))
+        assertEquals(listOf(null, "c1", null), pages.asked)
+    }
+
+    @Test fun aListThatStaysStaleFailsAfterTheRetries() {
+        val pages = Pages { cursor, _ -> if (cursor == null) page(fillers(0, 50), next = "c1") else throw GatewayException(409, "cursor_stale") }
+        assertEquals("cursor_stale", assertFailsWith<GatewayException> { findToolGrant("t1", proposal, pages::load) }.error)
+        assertEquals(2 * (1 + TOOL_GRANT_STALE_RETRIES), pages.asked.size)
+    }
+
+    @Test fun aFailureOnAnyPageThrowsAndIsNeverNoGrant() {
+        for (failure in listOf(GatewayException(401, "device_not_approved"), GatewayException(400, "cursor_invalid"), java.io.IOException("reset"))) {
+            val pages = Pages { cursor, _ -> if (cursor == null) page(fillers(0, 50), next = "c1") else throw failure }
+            assertEquals(failure, runCatching { findToolGrant("t1", proposal, pages::load) }.exceptionOrNull())
+            assertEquals(listOf(null, "c1"), pages.asked)
+        }
+    }
+
+    @Test fun aRepeatedCursorStopsTheRead() {
+        val pages = Pages { _, _ -> page(fillers(0, 1), next = "c1") }
+        assertEquals("cursor_repeated", assertFailsWith<GatewayException> { findToolGrant("t1", proposal, pages::load) }.error)
+        assertEquals(listOf(null, "c1"), pages.asked)
+    }
+
+    @Test fun theGatewayClientFollowsTheCursorOfThePreviousPage() {
+        val cursor = "eyJ+/a=b&c"
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            seen += chain.request()
+            val body = if (chain.request().url.queryParameter("cursor") == null) {
+                """{"items":[],"policy":{"agentId":"agent-1","policyRevision":7},"nextCursor":"$cursor"}"""
+            } else {
+                """{"items":[{"id":"g1","agentId":"agent-1","toolKey":{"sourceKind":"extension","ownerId":"aside","originalName":"aside_tab_read",
+                    "registrationDigest":"r1"},"operations":["read"],"scope":{"tab":"threads"},"originDecisionId":"t1","state":"active","revision":3}],
+                    "policy":{"agentId":"agent-1","policyRevision":7},"nextCursor":null,"mode":"managed","baseline":[]}"""
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("x")
+                .body(body.toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = GatewayApi("http://gateway.test", { "id.secret" }, "zigmini-android/test", http)
+        val found = assertIs<ToolGrantLookup.Found>(findToolGrant("t1", proposal) { api.toolPermissions("agent-1", it) })
+        assertEquals("g1", found.grant.id)
+        assertEquals(listOf(null, cursor), seen.map { it.url.queryParameter("cursor") })
+        assertEquals(setOf("/api/agents/agent-1/tool-permissions"), seen.map { it.url.encodedPath }.toSet())
     }
 
     /** Mutation watch: revoke sends the revision on screen, and an older revision comes back as a conflict. */

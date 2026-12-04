@@ -1,0 +1,64 @@
+// Scratch-only: inserts the verify probe into copy B's fixture and live test. Each anchor must occur exactly once.
+const [fixture, liveTest, testSnippet] = process.argv.slice(2);
+
+function insert(src: string, anchor: string, text: string, after: boolean): string {
+	const at = src.indexOf(anchor);
+	if (at < 0 || src.indexOf(anchor, at + 1) >= 0) throw new Error(`anchor not unique: ${anchor}`);
+	const pos = after ? at + anchor.length : at;
+	return src.slice(0, pos) + text + src.slice(pos);
+}
+
+let f = await Bun.file(fixture).text();
+f = insert(f, `import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";`, `import type { Database } from "bun:sqlite";\n`, false);
+f = insert(f, `	state(port: number) {`, `	/**
+	 * VERIFY PROBE (t28 verify attempt 1, scratch copy only): a card whose allow the gateway answered by reusing an existing grant.
+	 * advance=false: grant A (decision A), then decision C allowed with the same agent, ToolKey and scope -> gateway reuses A.
+	 * advance=true: grant A at lifecycle 1, the agent is restored (Store.advanceAgentLifecycle, the call src/agent/api.ts makes on a
+	 * trash restore), grant B (decision B) at lifecycle 2, then decision C allowed with the same key and scope -> gateway reuses B.
+	 */
+	async reuseCase(base: string, folder: string, advance: boolean) {
+		const first = await this.grant(base, AGENT, KEY, folder);
+		const epoch = advance ? this.store.advanceAgentLifecycle(AGENT, this.store.ensureAgentLifecycle(AGENT)) : null;
+		nextMillisecond(new Date().toISOString());
+		const second = advance ? await this.grant(base, AGENT, KEY, folder) : null;
+		nextMillisecond(new Date().toISOString());
+		const call = ++this.call;
+		const req = this.store.createAgentToolRequest({
+			agentId: AGENT, convId: \`\${AGENT}-conv\`, originInputSeq: 1, originKind: "user", durableSessionId: \`durable-\${AGENT}\`,
+			logicalCallId: \`call-\${call}\`, sourceToolCallId: \`tc-\${call}\`, toolKey: KEY, operation: "read",
+			args: { path: \`\${folder}/a.md\` }, scope: { paths: [\`\${folder}/\`] },
+		});
+		const res = await fetch(\`\${base}/api/decisions/\${req.decisionId}/answer\`, {
+			method: "POST",
+			headers: { ...APP_HEADERS, authorization: \`Bearer \${this.credential}\`, "content-type": "application/json" },
+			body: JSON.stringify({
+				expectedRevision: this.store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } },
+			}),
+		});
+		if (res.status !== 200) throw new Error(\`answer_failed:\${res.status}:\${await res.text()}\`);
+		const db = (this.store as unknown as { db: Database }).db;
+		const used = db.query<{ grant_id: string }, [string]>("SELECT grant_id FROM agent_tool_invocations WHERE request_id = ?").get(req.id);
+		const listed: { id: string; incarnation: number; state: string; originDecisionId: string; scope: unknown }[] = [];
+		for (let cursor: string | null = null, start = true; start || cursor; start = false) {
+			const page = this.store.toolPermissions.list(AGENT, cursor);
+			listed.push(...page.items.filter((g) => JSON.stringify(g.scope).includes(\`\${folder}/\`)));
+			cursor = page.nextCursor;
+		}
+		this.audit.length = 0;
+		return { first, second, epoch, card: { decisionId: req.decisionId, gatewayGrantId: used?.grant_id ?? null }, listed };
+	}
+
+`, false);
+f = insert(f, `		if (url.pathname === "/fixture/audit") return Response.json(w.audit);`, `		if (url.pathname === "/fixture/reuse" && req.method === "POST") {
+			return Response.json(await w.reuseCase(\`http://127.0.0.1:\${port}\`, url.searchParams.get("folder") ?? "reuse",
+				url.searchParams.get("advance") === "1"));
+		}
+`, false);
+await Bun.write(fixture, f);
+
+let t = await Bun.file(liveTest).text();
+const end = t.lastIndexOf("}");
+t = t.slice(0, end) + (await Bun.file(testSnippet).text());
+await Bun.write(liveTest, t);
+console.log("probe applied");

@@ -1,0 +1,64 @@
+{
+  "todo": 28,
+  "title": "Android 확인함 권한 관리의 전체 페이지 연결",
+  "work": "8a5b5044",
+  "attempt": 2,
+  "role": "independent adversarial verifier",
+  "model": "claude-opus-5-5",
+  "target": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t28",
+    "branch": "feat/agent-isolation-8a5b5044-w5-t28",
+    "head": "474dcca5d783db2f0fbe8f811c125d863d4eff07",
+    "committed": false,
+    "bytesMatchDoneclaim": "11/11 sha256 equal to attempt-2/doneclaim.json; git status lists exactly the 9 modified + 2 untracked claimed files plus the task-28 evidence; vs attempt 1 only Protocol.kt (product) and 4 test/fixture files changed"
+  },
+  "verdict": "confirmed",
+  "confidence": 0.92,
+  "summary": "V-t28-1 is fixed. readToolGrant's reused-grant match now also requires grant.incarnation == page.policy.lifecycleEpoch and grant.authorityEpoch == page.policy.authorityEpoch, gives no reused match for a page without policy, and leaves the own-grant rule unchanged. This mirrors the gateway reuse query (tool-permissions.ts:653-658: same agent, incarnation = current lifecycle, authority_epoch = current, ToolKey, scope, active, oldest first). On the real fixture gateway with the shipped GatewayApi and Compose, the committed restore test and the verifier's split-page and restore-during-read probes fail on the attempt-1 bytes (revoke goes to the dead older-incarnation grant) and pass on the final bytes (one revoke POST to the grant the gateway actually reused). Every gate on the final bytes is green: android test with the live fixture 847 tests, 0 failures, live 10/10 not skipped; all-mutant run with a fresh seed has 0 survivors, and both new comparisons and the policy check are killed; tsc 0; committable-set scan total 0. Remaining items are informational or pre-existing and do not block todo 28.",
+  "gates": {
+    "androidTestWithLiveFixture": { "command": "heavy-slot run android -- env -i ... bun test/fixtures/agent-tool-grant-pages-live.ts <ev>/g1-android-test -- bash android/build.sh test (copy a = 474dcca5 + 11 final files)", "exit": 0, "junit": "BUILD SUCCESSFUL, 53/53 tasks executed; core 203 (1 existing skip) + app 644, 0 failures; ToolGrantPagesLiveTest 10/10, 0 skipped; AgentToolPermissionGuardTest 13/13; core AgentToolPermissionTest 31/31", "evidence": "verify-attempt-2/g1-android-test/" },
+    "androidMutation": { "command": "heavy-slot run mutation -- env -i ... ZGW_MUTANTS=all bash android/build.sh mutation '' dev.zigmini.app.AgentToolPermissionMutationTest", "exit": 0, "seed": "1914402137120130", "result": "188 killed, 0 survived; ToolLookupMutator 63 mutants, 19 excluded by the tool's rules, 44/44 killed incl. readToolGrant@IF_ICMPNE#0, @IF_ICMPNE#1 (new comparisons) and @IFNULL#4 (policy check)", "evidence": "verify-attempt-2/m1-mutation/" },
+    "manualDropMutants": { "command": "heavy-slot run android -- env -i ... bash android/build.sh app-test dev.zigmini.app.AgentToolPermissionGuardTest (copies ma, mb)", "result": "drop incarnation comparison: exit 1, 1/13 fail = Watch 13; drop authority-epoch comparison: exit 1, 1/13 fail = Watch 13", "evidence": "verify-attempt-2/m2-manual-mutants/, m2a-drop-incarnation/, m2b-drop-authority-epoch/" },
+    "tsc": { "command": "heavy-slot run test -- env -i ... bun run typecheck", "exit": 0, "evidence": "verify-attempt-2/g3-tsc/" },
+    "sentinels": "32 new test cases (core 13, guards 7, screen 2, live 10); 7 guard sentinels run against every mutant = 21.9% >= ceil(32*0.2)=7; every attempt-1 case of the touched classes still present, exactly 4 added in attempt 2",
+    "b_t28_3_replayOnPristineBase": { "command": "heavy-slot run mutation -- env -i ... bash android/build.sh mutation 1912883953386024 dev.zigmini.app.ManualMutationTest (copy p = pristine 474dcca5)", "exit": 1, "result": "manualResultOf$default@IFEQ#0:negate SURVIVED, seed line identical to the executor's (mutants=74 excluded=11 candidates=63 chosen=20); Manual files 0 diff vs 474dcca5 -> pre-existing", "evidence": "verify-attempt-2/m3-manual-replay-pristine/" },
+    "scan": { "command": "GIT_INDEX_FILE=<tmp: read-tree HEAD + git add (no -f) of the 11 files + task-28 evidence> ~/.bun/bin/zigmini scan <copy a> --scope tracked", "result": "exit 0, didScan true, baseline revision 6, total 0 (committable set: 11 files + 252 task-28 evidence paths); a force-added variant reports only gitignored executor logs (V2-t28-4)", "evidence": "verify-attempt-2/scan/" }
+  },
+  "failFirst": [
+    { "case": "ToolGrantPagesLiveTest.afterARestoreTheCardTakesOnlyTheGrantOfTheCurrentIncarnation", "attempt1Bytes": "FAIL (revoke POST to the older-incarnation grant)", "final": "PASS", "source": "p2-probes-attempt1-bytes/summary.txt; g1-android-test/junit; p1-probes-final/summary.txt" },
+    { "case": "ToolGrantPagesLiveTest.aReusedGrantOfTheSameIncarnationIsTheCardsGrant (control)", "attempt1Bytes": "PASS", "final": "PASS", "source": "same" },
+    { "case": "probe A1 split across pages after restore (double tap)", "attempt1Bytes": "FAIL (posts [OLD])", "final": "PASS (posts [B], old untouched)", "source": "p2-probes-attempt1-bytes/, p1-probes-final/" },
+    { "case": "probe A3 restore + new grant between pages (stale cursor)", "attempt1Bytes": "FAIL (posts [OLD])", "final": "PASS (GETs null:200, c:409, null:200, c:200; posts [B])", "source": "same" },
+    { "case": "probe A4 restore only between pages", "attempt1Bytes": "posts [OLD]", "final": "posts [OLD] (pre-restore snapshot, no live grant exists; V2-t28-1)", "source": "same" },
+    { "case": "probe A2 own grant of an older incarnation", "attempt1Bytes": "posts [OWN]", "final": "posts [OWN], other card's grant untouched", "source": "same" },
+    { "case": "probe A5 authority epoch change without restore (revoke-all, owner grant reused)", "attempt1Bytes": "posts [G]", "final": "posts [G], page authorityEpoch 2", "source": "same" },
+    { "case": "core theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch / guard Watch 13", "attempt1Bytes": "FAIL (executor fail-first, source archived in attempt-2/fail-first/source, verified byte-equal)", "final": "PASS", "source": "attempt-2/fail-first/junit-*.xml; g1-android-test/junit" },
+    { "case": "drop one comparison (manual mutants)", "final": "Watch 13 fails for each", "source": "m2a-drop-incarnation/, m2b-drop-authority-epoch/" },
+    { "case": "B-t28-3 ManualMutationTest seed 1912883953386024", "pristine474dcca5": "FAIL (same survivor)", "final": "FAIL (executor, same survivor)", "source": "m3-manual-replay-pristine/; attempt-2/gates/manual-replay/" }
+  ],
+  "findings": [
+    { "id": "V-t28-1", "severity": "major", "blocking": false, "status": "resolved", "title": "Reused-grant match ignored lifecycle incarnation and authority epoch", "judgement": "fixed in Protocol.kt readToolGrant; mirrors tool-permissions.ts:653-658; fail-first on attempt-1 bytes and pass on final bytes on the real surface, incl. split pages and a stale cursor during a restore" },
+    { "id": "V2-t28-1", "severity": "info", "blocking": false, "title": "After a restore a card can still offer a dead older-incarnation grant (its own grant by the unchanged own-grant rule, or the page-1 match when the restore lands between two pages of one read)", "judgement": "no live access is left behind (restore makes those grants unusable, tool-catalog.ts:449) and revoking them is harmless; root cause is V-t28-3 (gateway lists older-incarnation grants as active), follow-up outside todo 28" },
+    { "id": "V2-t28-2", "severity": "low", "blocking": false, "title": "A page without policy concludes NoGrant when only a reused grant would match", "judgement": "unreachable: every gateway version with the list route returns policy (d029d252 through v2.x tags, origin/main, dev); a gateway without the route answers 404 = failure display. Optional hardening: treat a policy-less page as a failed read" },
+    { "id": "V2-t28-3", "severity": "info", "blocking": false, "title": "A card answered in an older incarnation shows, after a restore, the current-incarnation grant of the same tool and scope created by another card", "judgement": "the card payload carries no request incarnation and no reused grant id, so this is the closest identity available; the grant offered is the one covering this tool and scope now. Exact identity would need a gateway outcome field naming the reused grant (follow-up)" },
+    { "id": "V2-t28-4", "severity": "low", "blocking": false, "title": "Executor evidence .log files contain home paths and the account name", "judgement": "gitignored (*.log, .gitignore:71), never committed; committable-set scan is clean; a force-added scan reports them (scan/scan-preliminary.log). Redact before any force-add" },
+    { "id": "B-t28-3", "severity": "minor", "blocking": false, "title": "ManualMutationTest survivor manualResultOf$default@IFEQ#0:negate", "judgement": "reproduced on pristine 474dcca5 with the same seed; pre-existing guard gap, separate fix" },
+    { "id": "B-t28-1, B-t28-2, V-t28-3, V-t28-4", "severity": "minor/info", "blocking": false, "title": "unchanged follow-ups from verify-attempt-1.json" }
+  ],
+  "claimsChecked": {
+    "reuseMatchRequiresIncarnationAndAuthorityEpochOfThePage": "holds (code + fail-first + probes)",
+    "noReusedMatchWithoutPolicy": "holds (core, guard, probe A7); see V2-t28-2",
+    "ownGrantRuleUnchanged": "holds (byte-identical branch; probe A2)",
+    "mirrorsGatewayRuleIncludingEpochChangeWithoutRestore": "holds (probe A5 live; core/guard pairs synthetic; only revokeAll raises the epoch and it revokes every listed grant)",
+    "pagesSplitAcrossTheMatch": "holds (probe A1)",
+    "staleCursorDuringRestore": "holds (probe A3: 409, restart, current grant)",
+    "otherAgentWithMatchingEpochs": "holds (probe A6)",
+    "duplicateRevokeImpossible": "holds (double tap in every live probe: one POST)",
+    "attempt1Confirmations": "hold (unchanged product bytes except Protocol.kt reuse branch; live 10/10, screen 6/6, core 31/31, guards 13/13 on final bytes)",
+    "fixtureTestOnlyAndClean": "holds (no importer; serverStopped/tempRemoved true in every completed run)",
+    "testsNotWeakened": "holds (no attempt-1 case removed; 4 added)",
+    "sentinelRatio": "holds (7/32 = 21.9%)"
+  },
+  "cleanup": "Isolated homes and fixture temp roots: 0 left. One verifier probe run was killed by its own 1750 s perl alarm during slot wait + build (exit 142): no container left, stale Android build lock cleared by the next run, its fixture temp root removed after an absolute-path check; rerun with alarm 7000. No verifier process left. ~/.zigmini: only heavy-slots touched. Production: only the scan's read-only revision check. Scratch root ~/Developer/zigmini-gateway-wt/t28-verify2-root and temporary scan indexes removed after the final scan (absolute-path check). Nothing committed or pushed; no product or test file in the worktree edited.",
+  "evidence": "verify-attempt-2/ (notes.md, manual-qa.md, g1-android-test/, g3-tsc/, m1-mutation/, m2-manual-mutants/, m2a-drop-incarnation/, m2b-drop-authority-epoch/, m3-manual-replay-pristine/, p1-probes-final/, p1-probes-final-try1-alarm-killed/, p2-probes-attempt1-bytes/, s0-smoke/, probes/, scan/, resources.log)"
+}

@@ -1,0 +1,31 @@
+# name="dev.zigmini.app.ToolGrantPagesLiveTest" tests="10" skipped="0" failures="0" name="85944e33b11d"
+PASS aStaleCursorDropsTheMixedPagesAndReadsTheNewState
+PASS anAlreadyRevokedGrantShowsNoActiveAccess
+PASS afterARestoreTheCardTakesOnlyTheGrantOfTheCurrentIncarnation
+PASS aCursorOfAnotherAgentIsRefused
+PASS aDoubleTapSendsOneRevoke
+PASS theFiftyFirstGrantIsShownAndRevokedOnce
+PASS theLookupFollowsOnlyTheCursorOfItsOwnPreviousPage
+PASS aReusedGrantOfTheSameIncarnationIsTheCardsGrant
+PASS aNetworkFailureShowsTheFailureAndNoActiveGrant
+PASS anEndedDevicePermissionIsAFailureNotNoAccess
+# name="dev.zigmini.app.ToolGrantPagesProbeV2Test" tests="6" skipped="0" failures="0" name="85944e33b11d"
+PASS probeRestoreAndNewGrantBetweenPages
+PASS probeSplitAcrossPagesAfterRestore
+PASS probeRestoreOnlyBetweenPages
+PASS probeOwnGrantOfOlderIncarnation
+PASS probeRealPagesCarryPolicyAndEpochs
+PASS probeEpochChangeWithoutRestore
+  PROBE restore-and-grant gets=[null:200, c:409, null:200, c:200] posts=[B]
+  PROBE split gets=[null:200, c:200, null:200] posts=[B]
+  PROBE restore-only gets=[null:200, c:200] offered=true noGrant=false posts=[OLD]
+  PROBE own-old posts=[OWN] bActive=true
+  PROBE pages policy1=AgentAccessInfo(agentId=agent-a, lifecycleEpoch=1, accessState=open, authorityEpoch=1, policyRevision=51) items=50+1
+  PROBE epoch policyAuthorityEpoch=2 lifecycle=1 posts=[G]
+# name="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" tests="3" skipped="0" failures="0" name="85944e33b11d"
+PASS otherAgentWithMatchingEpochsIsNeverTheCardsGrant
+PASS policylessPage
+PASS lifecycleSplitInsideOneRevision
+  PROBE other-agent reused=NoGrant(policyRevision=7) ownDecisionOfOtherAgent=NoGrant(policyRevision=7)
+  PROBE policyless reused=NoGrant(policyRevision=0) own=Found(grant=AgentToolGrant(id=o, agentId=agent-a, incarnation=1, authorityEpoch=1, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=t1, state=active, revision=1), policyRevision=0
+  PROBE lifecycle-split page1Lc1page2Lc2=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7) page1Lc2
