@@ -11,8 +11,11 @@
  * (android 1, test 2, mutation 1, omo-check 1) and one of the shared total (2). A claim is atomic: the PID file is
  * written into a private directory made with mkdir, which is then renamed onto the slot name (the rename fails while
  * the slot exists). A slot whose owner PID is gone is reclaimed; reclaiming only removes the directory and never
- * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
- * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
+ * signals a process. Releasing or reclaiming first renames the slot to a private name and deletes it there, so a kill
+ * during the delete never leaves a slot name without its PID (bug 520). A slot folder that still has files but no
+ * readable PID is such a remnant from an older copy; it is reclaimed once it has not changed for LEFTOVER_MS.
+ * ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a slot sees
+ * ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
  *
  * A mutation run is exclusive (bug 461): it takes every total slot, so no other heavy command runs beside it. Its unmutated
  * control must finish within a tenth of the mutant limit, and another work's test run on the same Mac stretched that wall
@@ -21,7 +24,7 @@
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
-import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
 import { EXCLUSIVE_WAIT, heavySlotsDir, isAlive, isKind, SLOT_INFO_FILE, slotInfo, slotOwner as ownerOf, type Kind, type SlotInfo } from "../src/heavy-slots.ts";
@@ -30,6 +33,7 @@ export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
 export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const satisfies Record<Kind, number>;
 export const TOTAL_CAP = 2;
 export const NOTICE_MS = 10_000;
+export const LEFTOVER_MS = 10_000;
 export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 const POLL_MS = 500;
 const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
@@ -79,10 +83,40 @@ export function claim(dir: string, name: string, pid: number, info?: SlotInfo): 
 }
 
 /**
- * Removes slots whose owner is gone and returns those owners. A per-slot reap guard (itself a claimed directory)
- * makes the owner check and the removal one step, so a slot claimed again in between is never removed.
+ * Moves `name` to a private name in one rename, then deletes it there. A kill during the delete leaves only the private
+ * folder, which reap() removes once `pid` is gone; the slot name itself is never left without its PID file.
  */
-export function reap(dir: string, alive: (pid: number) => boolean = isAlive): number[] {
+function discard(dir: string, name: string, pid: number): void {
+	const gone = join(dir, `.gone-${name}-${pid}`);
+	rmSync(gone, { recursive: true, force: true });
+	try {
+		renameSync(join(dir, name), gone);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+		throw error;
+	}
+	rmSync(gone, { recursive: true });
+}
+
+/**
+ * A slot folder without a readable PID that still holds files and has not changed for LEFTOVER_MS. claim() renames in a
+ * folder that already holds the PID file and a rename cannot replace a folder with files, so such a folder is never a
+ * live claim. An empty folder is left alone: the next claim renames over it.
+ */
+function isLeftover(path: string, now: number): boolean {
+	try {
+		return readdirSync(path).length > 0 && now - statSync(path).mtimeMs >= LEFTOVER_MS;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Removes slots whose owner is gone and leftover slot folders, and returns the owners of the removed slots. A per-slot
+ * reap guard (itself a claimed directory) makes the check and the removal one step, so a slot claimed again in between
+ * is never removed.
+ */
+export function reap(dir: string, alive: (pid: number) => boolean = isAlive, now: number = Date.now()): number[] {
 	const reaped: number[] = [];
 	let names: string[];
 	try {
@@ -97,7 +131,7 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive): nu
 			if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });
 			continue;
 		}
-		const temp = /^\.claim-.+-(\d+)$/.exec(name);
+		const temp = /^\.(?:claim|gone)-.+-(\d+)$/.exec(name);
 		if (temp) {
 			if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });
 			continue;
@@ -105,18 +139,18 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive): nu
 		if (name.startsWith(".")) continue;
 		const path = join(dir, name);
 		const owner = ownerOf(path);
-		if (owner === null || alive(owner)) continue;
+		if (owner === null ? !isLeftover(path, now) : alive(owner)) continue;
 		const guard = `.reap-${name}`;
 		const guardOwner = ownerOf(join(dir, guard));
-		if (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });
+		if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);
 		if (!claim(dir, guard, process.pid)) continue;
 		try {
-			if (ownerOf(path) === owner) {
-				rmSync(path, { recursive: true, force: true });
-				reaped.push(owner);
+			if (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {
+				discard(dir, name, process.pid);
+				if (owner !== null) reaped.push(owner);
 			}
 		} finally {
-			rmSync(join(dir, guard), { recursive: true, force: true });
+			discard(dir, guard, process.pid);
 		}
 	}
 	return reaped;
@@ -154,7 +188,7 @@ export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, a
 	const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;
 	if (name === undefined) {
 		for (const total of totals) {
-			rmSync(join(dir, total), { recursive: true, force: true });
+			discard(dir, total, pid);
 		}
 		return null;
 	}
@@ -165,7 +199,7 @@ export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, a
 		release() {
 			if (!held) return;
 			held = false;
-			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
+			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) discard(dir, slot, pid);
 		},
 	};
 }
@@ -219,7 +253,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			rmSync(temp, { force: true });
 			rmSync(marker, { force: true });
 		}
-		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) rmSync(join(dir, EXCLUSIVE_WAIT), { recursive: true, force: true });
+		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) discard(dir, EXCLUSIVE_WAIT, pid);
 	}
 }
 

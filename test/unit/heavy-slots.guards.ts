@@ -59,6 +59,14 @@ export const GUARDS: readonly Guard<Module>[] = [
 		deepStrictEqual(readdirSync(dir).sort(), names);
 		deepStrictEqual(readHeavySlots(join(dir, "missing")), { holders: [], waiting: [] });
 	}) },
+	{ name: "bug 520: a slot folder left without its pid and a private folder of a release are not holders", run: ({ readHeavySlots }) => withDir((dir) => {
+		held(dir, "test-1", 12, INFO);
+		held(dir, "total-1", 12, INFO);
+		mkdirSync(join(dir, "total-2"));
+		writeFileSync(join(dir, "total-2", "info.json"), JSON.stringify({ ...INFO, kind: "mutation" }));
+		held(dir, ".gone-test-2-13", 13, INFO);
+		deepStrictEqual(readHeavySlots(dir, () => true), { holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], ...fields }], waiting: [] });
+	}) },
 	{ name: "reads wait records in time and PID order and falls back for legacy exclusive waiters", run: ({ readHeavySlots }) => withDir((dir) => {
 		const marker = (name: string, value: unknown) => writeFileSync(join(dir, `.wait-${name}`), JSON.stringify(value));
 		held(dir, "exclusive-wait", 23);
