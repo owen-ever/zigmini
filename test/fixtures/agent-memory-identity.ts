@@ -100,6 +100,51 @@ export function textBelow(dir: string, text: string): boolean {
 	return (readdirSync(dir, { recursive: true, encoding: "utf8" }) as string[]).some((name) => regularBytes(join(dir, name))?.includes(text) === true);
 }
 
+/** The OMO memory facts run's files below `dir` (queue entries and run folders), run ids masked. */
+export function factsPaths(dir: string): string[] {
+	return [...new Set(filesBelow(dir).filter((path) => /(^|\/)facts/.test(path)).map((path) => path.replace(/facts-[0-9a-f]+-\d+/g, "facts-<run>")))];
+}
+
+/** The OMO facts persona's heading, present in every facts-run model request. */
+const FACTS_PERSONA = "# Facts extractor";
+const FACTS_TURNS = 30;
+
+/**
+ * Records every facts-run model request of `engine` from now on. driveUntil runs turns (at most FACTS_TURNS) until a facts request that
+ * carries `marker` arrives, then waits for it (bounded by MEMORY_WAIT_MS) and returns the number of turns it took.
+ */
+export function factsRequests(engine: MemoryEngine) {
+	const seen: string[] = [];
+	const waiters = new Map<string, () => void>();
+	const push = engine.payloads.push.bind(engine.payloads);
+	engine.payloads.push = (...items: Record<string, unknown>[]) => {
+		for (const item of items) {
+			const text = JSON.stringify(item);
+			if (!text.includes(FACTS_PERSONA)) continue;
+			seen.push(text);
+			for (const [marker, resolve] of waiters) if (text.includes(marker)) resolve();
+		}
+		return push(...items);
+	};
+	return {
+		seen,
+		async driveUntil(marker: string, turn: (index: number) => Promise<void>): Promise<number> {
+			const arrived = Promise.withResolvers<void>();
+			let done = seen.some((text) => text.includes(marker));
+			waiters.set(marker, () => { done = true; arrived.resolve(); });
+			try {
+				let turns = 0;
+				for (; turns < FACTS_TURNS && !done; turns++) await turn(turns);
+				if (done) return turns;
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				await Promise.race([arrived.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`facts_request_timeout:${marker}`)), MEMORY_WAIT_MS); })])
+					.finally(() => clearTimeout(timer));
+				return turns;
+			} finally { waiters.delete(marker); }
+		},
+	};
+}
+
 const killPid = (pid: number) => {
 	try { process.kill(pid, "SIGKILL"); } catch (error) { if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error; }
 };

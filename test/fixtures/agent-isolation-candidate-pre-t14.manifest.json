@@ -120,7 +120,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1",
-      "patchedSha256": "65aa1ccdd3317a4751a4d8bedc1aa092847d3fb8796263ca031c503b06672091"
+      "patchedSha256": "df8e27ca35bdbe38fb106e6981e4a8f2d29e0c8dfb7506f13b4f40eb5aa852aa"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",

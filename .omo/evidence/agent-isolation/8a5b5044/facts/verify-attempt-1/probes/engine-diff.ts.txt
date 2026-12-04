@@ -1,0 +1,23 @@
+// facts verifier 1 scratch: every file that differs between the pristine (d5d3db10) and the final candidate engine clones, and for omo.js
+// the exact differing byte ranges (common prefix/suffix trimmed).
+// usage: bun engine-diff.ts <final tree> <pristine tree> <e2r3 engine root> <scratch dir>
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+const [finalTree, pristineTree, e2r3, scratch] = process.argv.slice(2) as [string, string, string, string];
+const { buildEngineClone } = await import(join(finalTree, "test/fixtures/agent-tool-engine.ts"));
+const fin = buildEngineClone(join(scratch, "ed-final"), e2r3);
+const pri = buildEngineClone(join(scratch, "ed-pristine"), e2r3, join(pristineTree, "host/omo-check/patches"), join(pristineTree, "test/fixtures/agent-isolation-candidate.manifest.json"));
+const files = (root: string) => (readdirSync(root, { recursive: true, encoding: "utf8" }) as string[]).filter((p) => statSync(join(root, p)).isFile());
+const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
+const a = new Set(files(fin)), b = new Set(files(pri));
+const differing = [...new Set([...a, ...b])].filter((p) => !a.has(p) || !b.has(p) || sha(join(fin, p)) !== sha(join(pri, p)));
+console.log("ENGINE_DIFF files compared", a.size, b.size, "differing", JSON.stringify(differing));
+for (const p of differing) {
+	const x = readFileSync(join(pri, p), "utf8"), y = readFileSync(join(fin, p), "utf8");
+	let s = 0; while (s < x.length && x[s] === y[s]) s++;
+	let e = 0; while (e < x.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]) e++;
+	console.log("ENGINE_DIFF", p, "offset", s, "pristine:", JSON.stringify(x.slice(s, x.length - e)), "final:", JSON.stringify(y.slice(s, y.length - e)));
+	console.log("ENGINE_DIFF context:", y.slice(s - 120, y.length - e + 80));
+}
+console.log("CLEAN", relative(scratch, fin), relative(scratch, pri));

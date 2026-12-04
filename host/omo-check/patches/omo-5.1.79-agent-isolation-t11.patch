@@ -24,3 +24,6 @@
 @@ replace @@
 -({scan:u,loadRuntime:zM,
 +({scan:zgwAgent?async()=>({scanId:zgwUuid(),digests:[],projectRoots:[]}):u,loadRuntime:zM,
+@@ replace @@
+-factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return t.agents[n.identity]?.facts?.enabled??t.facts.enabled}
++factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return void 0===e.env?.[zgwIdentityKey]&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
-import { agentContext, explicitIdentity, filesBelow, MARK, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine, type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
+import { agentContext, explicitIdentity, factsPaths, factsRequests, filesBelow, MARK, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine,
+	type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 11 (memory, onboarding and history bound to the registered identity). An engine
@@ -198,6 +199,17 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(textBelow(world.shared, "AFTER_LEGACY"), false);
 		strictEqual(textBelow(world.memoryRoot(id), "LEGACY_SHARED"), false);
 	} },
+	{ name: "t11 engine F: a registered agent session's settled turns start no memory facts run; a main session's still do", async run(m) {
+		const { world, host } = await m.engine();
+		const id = agent(world, "guard-facts");
+		const facts = factsRequests(host());
+		const own = await host().open({ cwd: world.knowledge(id), context: agentContext(world, id) });
+		for (let turn = 0; turn < 30; turn++) await host().prompt(own, `Please remember: GUARD_FACTS_AGENT likes teal (note ${turn}).`);
+		const main = await host().open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		await facts.driveUntil("GUARD_FACTS_MAIN", (turn) => host().prompt(main, `Please remember: GUARD_FACTS_MAIN likes green (note ${turn}).`));
+		await host().prompt(own, "Please remember: GUARD_FACTS_AGENT once more.");
+		deepStrictEqual([facts.seen.filter((text) => text.includes("GUARD_FACTS_AGENT")).length, factsPaths(world.memoryRoot(id))], [0, []]);
+	} },
 ];
 
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch";
@@ -211,6 +223,7 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+y=e=>!zgwAgent&&c0(e)", lines: 1 },
 	{ file: PATCH, anchor: "+r.registerTool({...iR({stateDir:a,", lines: 1 },
 	{ file: PATCH, anchor: "+({scan:zgwAgent?", lines: 1 },
+	{ file: PATCH, anchor: "+factsEnabled:()=>{let t=k5(", lines: 1 },
 ];
 
 /** Gateway regions killed by test/unit/agent-session.guards.ts "merged-definition-controls-native-open-and-applied-transcript": the Hub's trusted memory root. */
