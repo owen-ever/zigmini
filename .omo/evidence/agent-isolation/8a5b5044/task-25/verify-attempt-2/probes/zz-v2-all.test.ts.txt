@@ -1,0 +1,29 @@
+import { test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+// Todo-25 verifier attempt 2 probe (scratch). Every candidate of the t05 spec (not a seeded sample), one by one, against this tree's t05
+// guards, with the spec's own suite settings and its one EQUIVALENT exclusion. PROBE_SET=gateway or engine. Run on pristine d0103dc2 +
+// the anchor fix (t05p) and on the final tree (qag); the difference of the survivor sets is what todo 25 changed.
+const T05 = join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts");
+const EXCLUDED = "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;";
+const SUITES = {
+	gateway: { regions: MUTATION_REGIONS, spec: { module: T05, copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 } },
+	engine: { regions: ENGINE_MUTATION_REGIONS, spec: { module: T05, guards: ["ENGINE_GUARDS"], copy: ["src", "host/omo-bridge", "assets", "host/omo-check/patches",
+		"test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 150_000 } },
+} as const;
+test("all t05 candidates", async () => {
+	const name = (process.env.PROBE_SET ?? "gateway") as keyof typeof SUITES;
+	const suite = SUITES[name];
+	const all = enumerateMutants(suite.regions).filter((m) => m.id !== EXCLUDED);
+	console.log(`ALL_COUNT suite=${name} candidates=${all.length}`);
+	await runControl(all[0]!, suite.spec);
+	const survivors: string[] = [];
+	for (const m of all) {
+		const r = await runMutant(m, suite.spec);
+		if (r.killedBy === null) survivors.push(`${r.file}:${r.line} ${r.operator}`);
+		console.log(`ALL_RESULT ${JSON.stringify({ suite: name, file: r.file, line: r.line, operator: r.operator, id: m.id.slice(0, 160), after: r.after.trim().slice(0, 160), killedBy: r.killedBy === null ? null : r.killedBy.slice(0, 100) })}`);
+	}
+	console.log(`ALL_SUMMARY suite=${name} candidates=${all.length} survivors=${survivors.length} ${JSON.stringify(survivors)}`);
+}, 3_000_000);

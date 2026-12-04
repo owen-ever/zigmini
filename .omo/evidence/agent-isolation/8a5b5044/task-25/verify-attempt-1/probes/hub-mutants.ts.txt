@@ -1,0 +1,31 @@
+// Todo-25 verifier scratch: hand-made mutants of the Hub wiring (src/hub.ts agentToolApplication / agentRuntime), which no MUTATION_REGIONS
+// entry covers. Each mutant is one exact string replacement in a clone of qag; usage: bun hub-mutants.ts <qag> <outroot>
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+const [qag, out] = process.argv.slice(2) as [string, string];
+const MUTANTS: { id: string; before: string; after: string }[] = [
+	{ id: "M1-rotating-false", before: "rotating: rt.rotating }];", after: "rotating: false }];" },
+	{ id: "M2-runtime-ignores-rotation", before: "if (!sessionId || rt.rotating || this.omoStatus !== \"ready\") return { session: \"none\", skills: null };",
+		after: "if (!sessionId || this.omoStatus !== \"ready\") return { session: \"none\", skills: null };" },
+	{ id: "M3-isLive-dropped", before: "bindings?.isLive(conv.id, bound.sessionIncarnation) === true;", after: "true;" },
+	{ id: "M4-omo-ready-dropped", before: "const live = bound !== null && rt.sessionId !== null && this.omoStatus === \"ready\" && rt.durableId",
+		after: "const live = bound !== null && rt.sessionId !== null && rt.durableId" },
+	{ id: "M5-durable-check-dropped", before: "&& rt.durableId === bound.durableSessionId &&", after: "&&" },
+	{ id: "M6-rotating-sessions-dropped", before: "if (!rt || (!rt.sessionId && !rt.rotating)) return [];", after: "if (!rt || !rt.sessionId) return [];" },
+];
+const run = (cwd: string, files: string[]) => {
+	const r = spawnSync("bun", ["test", ...files], { cwd, encoding: "utf8", env: process.env, timeout: 300_000 });
+	const text = `${r.stdout}${r.stderr}`;
+	return { code: r.status, pass: /(\d+) pass/.exec(text)?.[1], fail: /(\d+) fail/.exec(text)?.[1], failed: [...text.matchAll(/^\(fail\) (.*?) \[/gm)].map((m) => m[1]) };
+};
+for (const m of MUTANTS) {
+	const dir = join(out, m.id);
+	spawnSync("cp", ["-c", "-R", qag, dir]);
+	const file = join(dir, "src/hub.ts");
+	const src = await Bun.file(file).text();
+	if (src.split(m.before).length !== 2) { console.log(`MUTANT ${m.id} ANCHOR_NOT_UNIQUE`); continue; }
+	await Bun.write(file, src.replace(m.before, m.after));
+	const executor = run(dir, ["test/unit/agent-tool-application.test.ts", "test/contract/agent-tool-application.contract.test.ts"]);
+	const probe = run(dir, ["test/contract/zz-t25v-probe.test.ts"]);
+	console.log(`MUTANT ${JSON.stringify({ id: m.id, before: m.before, after: m.after, executorTests: executor, verifierProbe: probe })}`);
+}

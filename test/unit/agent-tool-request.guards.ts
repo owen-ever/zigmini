@@ -17,7 +17,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-permissions.ts", anchor: "\townerGrant(agentId: string, input: { operationId: string; toolName: string; operations: readonly string[] }, principal: OwnerPrincipal):" },
-	{ file: "src/agent/tool-permissions.ts", anchor: "\tcatalog(agentId: string): { agentId: string; mode:" },
+	{ file: "src/agent/tool-permissions.ts", anchor: "\tcatalog(agentId: string): { agentId: string; mode:", lines: 7 },
 	{ file: "src/agent/tool-permissions.ts", anchor: "\tprivate bumpPolicy(agentId: string): number {" },
 	{ file: "src/agent/tool-delivery.ts", anchor: "export function withSessionBaseline(policy: EnginePolicy): EnginePolicy {" },
 	{ file: "src/agent/tool-delivery.ts", anchor: "export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[], mode:" },

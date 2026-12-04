@@ -129,7 +129,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "export function bindSkills(" },
 	{ file: CONTROL, anchor: "export function skillState(" },
 	{ file: CONTROL, anchor: "export function knowledgeDisclosureAllowed(" },
-	{ file: CONTROL, anchor: "const bindFrom = (registrations: readonly SkillRegistration[] | null) => {" },
+	{ file: CONTROL, anchor: "const bindFrom = (registrations: readonly SkillRegistration[] | null, final = false) => {" },
 	{ file: CONTROL, anchor: "const skillStatus = (name: string): SkillState => {" },
 	{ file: CONTROL, anchor: "const skillResource = (path: string): SkillResource | undefined => {" },
 	{ file: CONTROL, anchor: "if (skillManifest?.root && inside(skillManifest.root, canonicalPath))", lines: 1 },
@@ -141,6 +141,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));", lines: 1 },
 	{ file: CONTROL, anchor: "const prompt = promptParts.filter((part, index) =>", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async appliedSkills(" },
+	{ file: "src/hub.ts", anchor: "private async agentSkillsReport(" },
 ];
 
 type Registration = { readonly name: string; readonly filePath: string; readonly baseDir: string };
@@ -262,6 +263,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(commands.some((command) => command.name === "status"));
 			t.failSkills(false);
 			deepStrictEqual((await t.hub.commands(conv.id)).filter((command) => command.source === "skill").map((command) => command.name), ["skill:a"]);
+		});
+	}, { extra: "skills: [a]" }) },
+	{ name: "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report", run: m => withAgent(m.control, async f => {
+		// Given: the extension applied a; the Hub reads its report through the real OmoClient.
+		const a = pkg(f.home, "a", "A_SKILL_BODY");
+		register(f.api, [a]);
+		await restart(f.api);
+		await hubFixture(m, f.api, [a], async (t) => {
+			const id = t.files.create(agentFile("skills: [a]")), conv = t.hub.createConversation("Coach", id);
+			const none = { state: "unknown", appliedSha: null, manifest: null, items: [] };
+			// When/Then: no open session reports nothing and opens none.
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "none", skills: null });
+			await t.hub.commands(conv.id);
+			const own = report(f.api);
+			ok(typeof own.appliedSha === "string" && typeof own.manifest === "string", "the extension reports its applied SHA and manifest");
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "open",
+				skills: { state: "applied", appliedSha: own.appliedSha, manifest: own.manifest, items: [{ name: "a", state: "ready" }] } });
+			// A report that is not ready lists nothing, even with entries.
+			t.overrideSkills({ ready: false, appliedSha: "s", manifest: "m", skills: [{ name: "a", state: "ready" }] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "not_ready", appliedSha: null, manifest: null, items: [] });
+			// A ready report keeps string values only.
+			t.overrideSkills({ ready: true, appliedSha: 7, manifest: { digest: "m" }, skills: [{ name: "a", state: "missing_resource", extra: 1 }] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "applied", appliedSha: null, manifest: null, items: [{ name: "a", state: "missing_resource" }] });
+			// A malformed list or entry, or a failed request, is unknown and lists nothing.
+			for (const value of [{ ready: true, skills: [{ name: "a" }] }, { ready: true, skills: [{ state: "ready" }] }, { ready: true, skills: [null] },
+				{ ready: true, skills: "a" }, { ready: true }, null]) {
+				t.overrideSkills(value);
+				deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, none, JSON.stringify(value));
+			}
+			t.failSkills(true);
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "open", skills: none });
 		});
 	}, { extra: "skills: [a]" }) },
 	{ name: "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files", run: m => withAgent(m.control, async f => {

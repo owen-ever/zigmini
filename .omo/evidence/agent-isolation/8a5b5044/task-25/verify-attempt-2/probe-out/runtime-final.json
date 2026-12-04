@@ -1,0 +1,67 @@
+{
+ "a": {
+  "convId": "cmx8kye5h4",
+  "definitionSha": "8070171ef3b1b5b22180b62f864994c4e04019de9311aa76aa4eb02ec1e4340e",
+  "recordedSha": "8070171ef3b1b5b22180b62f864994c4e04019de9311aa76aa4eb02ec1e4340e",
+  "session": "open",
+  "skills": {
+   "state": "applied",
+   "appliedSha": null,
+   "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+   "items": [
+    {
+     "name": "alpha",
+     "state": "ready"
+    }
+   ]
+  }
+ },
+ "b": {
+  "convId": "cmx8kye5m8",
+  "definitionSha": "cacc8e47462c89f7ce563935cdb12c81e4c3b952acc6862e2c78caa8f234eb55",
+  "recordedSha": null,
+  "session": "none",
+  "skills": null
+ },
+ "opensBefore": 1,
+ "opensAfter": 1,
+ "missing": [
+  404,
+  {
+   "error": "agent_not_found"
+  }
+ ],
+ "badId": [
+  404,
+  {
+   "error": "not_found"
+  }
+ ],
+ "post": [
+  405,
+  {
+   "error": "method_not_allowed"
+  }
+ ],
+ "lan": [
+  403,
+  "{\"error\":\"forbidden\"}"
+ ],
+ "crossOrigin": [
+  200,
+  null
+ ],
+ "badHost": [
+  403,
+  "{\"error\":\"forbidden_host\"}"
+ ],
+ "bApplication": {
+  "application": {
+   "policyRevision": 0,
+   "state": "no_session",
+   "appliedRevision": null,
+   "sessions": []
+  },
+  "policyAppliedRevision": "absent"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "host/omo-bridge/agent-tool-permissions.ts": "f343f30e12c09bd87c2621c58356db832e4b30d94ef401cd093cadc5be90a259",
+ "src/agent/api.ts": "11aba73882020742fff367daf993b6c8b655289db4542494bc11ba15f86c172a",
+ "src/agent/tool-delivery.ts": "6f8722724590d4e52e90c5642c4fc1d22bd561c209dd61eeec0430977fc23a22",
+ "src/agent/tool-permission-types.ts": "d12ad22936e391ceffd93eb99311db78aba4af5d4231366f127b8270212b65d7",
+ "src/agent/tool-permissions.ts": "80c2ac96d8b2528d26afde1396725001e67ee75876851616e9bde365b2ef27d8",
+ "src/hub.ts": "ef24a46000e356b72c41e2b65a09581f107faa52c7c9f527d270ed49e5f6c173",
+ "src/main.ts": "3910cff99138f01c27c53c291661278fa3b904636af2f34ce4ae14bc9f6dd908",
+ "test/unit/agent-tool-resume.test.ts": "533a062877c04bd2458ba21386a86fb703b7f3be7a388b5b318c1ed3f8d50d92",
+ "test/unit/agent-isolation-t05.guards.ts": "a36bd0d2d1aeff57037c165b167b171f5617dd1ca3f1bcf531adea5e49db3e52",
+ "test/unit/agent-tool-request.guards.ts": "101b09cfd462c62c90e3fefa6022e542e6bd2344bb7af18fc32baba017e6ec4b",
+ "test/contract/agent-tool-application.contract.test.ts": "e64b84a279cdaffa7060051d556862a1f211590fe29e7c0e6ebc5d1d9941c8f0",
+ "test/mutation/agent-tool-application.test.ts": "e19ac1dc8636b311f969ea68a0ab64e53161dae0fbce6bcc1c6972b3532d6102",
+ "test/unit/agent-tool-application.guards.ts": "1e7960e8f3a6df6abff0e9ca13e89ae4a62da3a7f9d51be13230f6774d034251",
+ "test/unit/agent-tool-application.test.ts": "2e1d866dc1bf926ffe98fd2921b6294a537142d03229dcfdbc23e0fb20ecc1f4",
+ "test/unit/agent-tool-client-origin.test.ts": "f96180c009e9e6438ff400747942a043d65c04c62d58de762e3f5da122fb1b90",
+ "test/unit/agent-web.test.ts": "651d21f45c7e0c67f94ca5c1cd40514b012d38025632b568db352a475f2afe43"
+}

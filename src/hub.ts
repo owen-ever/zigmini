@@ -37,7 +37,8 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
-import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, policyApplication, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import type { PolicyApplication } from "./agent/tool-permission-types.ts";
 import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
@@ -397,6 +398,14 @@ export interface SlashCommand {
 	name: string;
 	description: string;
 	source: string;
+}
+
+/** An agent session's skill report (zgw.agent_skills): the definition SHA and manifest digest it bound and each skill's state. */
+export interface AgentSkillsReport {
+	readonly state: "applied" | "not_ready" | "unknown";
+	readonly appliedSha: string | null;
+	readonly manifest: string | null;
+	readonly items: readonly { readonly name: string; readonly state: string }[];
 }
 
 /** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
@@ -3323,13 +3332,36 @@ export class Hub {
 	 * (a missing list or entry throws here) lists none.
 	 */
 	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
+		const report = await this.agentSkillsReport(convId, sessionId);
+		return new Set(report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : []);
+	}
+
+	/** The session's zgw.agent_skills report: applied (its bound manifest), not_ready (no manifest bound yet) or unknown (a failed or malformed report). */
+	private async agentSkillsReport(convId: string, sessionId: string): Promise<AgentSkillsReport> {
 		try {
-			const report = await this.requireOmo().command<{ skills: { name: string; state: string }[] }>("extension_request", { sessionId, name: "zgw.agent_skills" });
-			return new Set(report.skills.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name));
+			const report = await this.requireOmo().command<{ ready?: unknown; appliedSha?: unknown; manifest?: unknown; skills?: unknown }>("extension_request",
+				{ sessionId, name: "zgw.agent_skills" });
+			if (report.ready !== true) return { state: "not_ready", appliedSha: null, manifest: null, items: [] };
+			if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === "string" && typeof entry?.state === "string")) {
+				throw new Error("malformed_skills_report");
+			}
+			return { state: "applied", appliedSha: typeof report.appliedSha === "string" ? report.appliedSha : null, manifest: typeof report.manifest === "string" ? report.manifest : null,
+				items: (report.skills as { name: string; state: string }[]).map(({ name, state }) => ({ name, state })) };
 		} catch (error) {
 			console.error(`agent skills report failed (${convId}): ${errorMessage(error)}`);
-			return new Set();
+			return { state: "unknown", appliedSha: null, manifest: null, items: [] };
 		}
+	}
+
+	/**
+	 * Todo 25: what an agent conversation's open session applied, read without opening one (GET /api/agents/:id/runtime). No open session
+	 * (or a rotation in progress) is `none` with no skills; the saved definition is the agent detail's own value.
+	 */
+	async agentRuntime(convId: string): Promise<{ session: "open" | "none"; skills: AgentSkillsReport | null }> {
+		const rt = this.runtime.get(convId);
+		const sessionId = rt?.sessionId;
+		if (!sessionId || rt.rotating || this.omoStatus !== "ready") return { session: "none", skills: null };
+		return { session: "open", skills: await this.agentSkillsReport(convId, sessionId) };
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {
@@ -4593,6 +4625,25 @@ export class Hub {
 		}
 	}
 
+	/**
+	 * BC2/BC12 (todo 25): the policy ACK of every open session of the agent. A session's binding counts only while it is this open's live bind
+	 * of its durable session (AgentToolBindings.isLive); the ledger row of that durable session is compared with it (policyApplication).
+	 */
+	agentToolApplication(agentId: string): PolicyApplication {
+		const ledger = this.store.toolPermissions;
+		const bindings = this.options.agentTools?.bindings;
+		const { view, grants, mode } = ledger.policyGrants(agentId);
+		const sessions = this.store.listConversations(true).filter((conv) => conv.agentId === agentId).flatMap((conv) => {
+			const rt = this.runtime.get(conv.id);
+			if (!rt || (!rt.sessionId && !rt.rotating)) return [];
+			const bound = rt.toolBinding ?? null;
+			const live = bound !== null && rt.sessionId !== null && this.omoStatus === "ready" && rt.durableId === bound.durableSessionId &&
+				bindings?.isLive(conv.id, bound.sessionIncarnation) === true;
+			return [{ convId: conv.id, binding: live ? bound : null, ack: rt.durableId ? ledger.sessionPolicyAck(rt.durableId, agentId) : null, rotating: rt.rotating }];
+		});
+		return policyApplication({ view, grants, mode, sessions });
+	}
+
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
 	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
 		if (conv.agentId) {
@@ -4789,7 +4840,6 @@ export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET"
 	"/internal/agent-tools/start": { method: "POST", operation: "agent_tool.start" },
 	"/internal/agent-tools/result": { method: "POST", operation: "agent_tool.result" },
 	"/internal/agent-tools/policy": { method: "GET", operation: "agent_tool.policy" },
-	"/internal/agent-tools/policy-ack": { method: "POST", operation: "agent_tool.policyAck" },
 };
 
 export const AGENT_SESSION_IDENTITY_MISMATCH = "agent_session_identity_mismatch";
@@ -4989,10 +5039,6 @@ export class AgentToolInternalApi {
 				// The engine matches by name; `operations` lets an adapter (zgw_aside) refuse an operation the grant does not name.
 				const { view, grants } = ledger.policyGrants(agentId);
 				return { ...(this.policyOf(agentId).policy as object), operations: grantedOperations(view, grants) };
-			}
-			case "/internal/agent-tools/policy-ack": {
-				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
-				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);
 			}
 		}
 		throw new AgentToolPermissionError("tool_request_invalid");

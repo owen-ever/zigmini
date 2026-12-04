@@ -9,6 +9,32 @@ export interface AgentAccessView {
 	readonly policyRevision: number;
 }
 
+/**
+ * BC2/BC12: one open session's policy ACK as the owner API shows it. applied: the activate ACK of the current revision and content under
+ * this open's binding; installed: the install ACK without the activate; pending: no ACK of the current revision yet (or the conversation
+ * is rotating); stale: an ACK of another open's binding; unknown: a row an earlier gateway wrote; unbound: no live binding for this open.
+ */
+export type SessionApplicationState = "applied" | "installed" | "pending" | "stale" | "unknown" | "unbound";
+
+/**
+ * The policy ACK of an agent's open sessions. `applied` only when at least one session is open and every one is applied; `unknown` when any
+ * open session's ACK cannot be checked (stale, unknown, unbound); `no_session` when none is open. `appliedRevision` is the revision every
+ * open session activated under its current binding (the lowest), or null. A definition or model state (348 modelOrigin) is never read.
+ */
+export interface PolicyApplication {
+	readonly policyRevision: number;
+	readonly state: "applied" | "pending" | "unknown" | "no_session";
+	readonly appliedRevision: number | null;
+	readonly sessions: readonly { readonly convId: string; readonly state: SessionApplicationState; readonly revision: number | null }[];
+}
+
+/**
+ * A catalogued tool for an agent: addable (the owner adds it, the agent asks for it), baseline (in every session without a grant),
+ * not_offered (grantable but not offered for an add or a request), blocked (role-only or never grantable) or unsupported (the engine
+ * baseline does not provide it).
+ */
+export type CatalogToolState = "addable" | "baseline" | "not_offered" | "blocked" | "unsupported";
+
 export type ToolEffect = "read" | "local_write" | "external_write" | "execution" | "control";
 export type ToolSourceKind = "builtin" | "extension" | "mcp" | "gateway";
 /**

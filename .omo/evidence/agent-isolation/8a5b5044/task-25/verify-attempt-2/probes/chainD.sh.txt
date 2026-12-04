@@ -1,0 +1,9 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: the mutation steps stopped while waiting (exclusive mutation slots starved the test chain); starts only
+# after chain A has finished (perl select wait, no slot held while waiting). One step per slot.
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+until [ -f $R/logs/chainA.done ]; do perl -e 'select(undef,undef,undef,5)'; done
+export ZGW_MUTATION_EVIDENCE_DIR=$R/logs/mutation-evidence
+PROBE_SET=engine $H $T/qag mutation 3600 m-all-engine-final 'bun test test/contract/zz-v2-all.test.ts'
+for s in 765057836 1925273775; do ZGW_MUTATION_SEED=$s $H $T/t05p mutation 2400 m-t05-pristine-seed$s 'bun scripts/mutation-run.ts agent-isolation-t05'; done
+echo CHAIN_D_DONE > $R/logs/chainD.done

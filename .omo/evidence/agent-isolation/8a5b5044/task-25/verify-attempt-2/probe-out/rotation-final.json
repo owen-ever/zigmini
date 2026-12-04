@@ -1,0 +1,66 @@
+{
+ "before": {
+  "application": {
+   "policyRevision": 0,
+   "state": "applied",
+   "appliedRevision": 0,
+   "sessions": [
+    {
+     "convId": "cmx8kyd5j4",
+     "state": "applied",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": 0
+ },
+ "runtimeBefore": {
+  "convId": "cmx8kyd5j4",
+  "definitionSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "recordedSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "session": "open",
+  "skills": {
+   "state": "applied",
+   "appliedSha": null,
+   "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+   "items": []
+  }
+ },
+ "during": {
+  "application": {
+   "policyRevision": 0,
+   "state": "pending",
+   "appliedRevision": null,
+   "sessions": [
+    {
+     "convId": "cmx8kyd5j4",
+     "state": "pending",
+     "revision": null
+    }
+   ]
+  },
+  "policyAppliedRevision": "absent"
+ },
+ "runtimeDuring": {
+  "convId": "cmx8kyd5j4",
+  "definitionSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "recordedSha": "6bb070967679529dce7efa6bf27a09b35ea97646476729755196e224dea8e848",
+  "session": "none",
+  "skills": null
+ },
+ "after": {
+  "application": {
+   "policyRevision": 0,
+   "state": "applied",
+   "appliedRevision": 0,
+   "sessions": [
+    {
+     "convId": "cmx8kyd5j4",
+     "state": "applied",
+     "revision": 0
+    }
+   ]
+  },
+  "policyAppliedRevision": 0
+ }
+}

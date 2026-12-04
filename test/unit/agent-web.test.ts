@@ -1774,7 +1774,7 @@ test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {
 	const hub = read("src/hub.ts");
 	expect(hub).toContain("const visible = conv.agentId ? allowedAgentCommands(commands, await this.appliedSkills(conv.id, sessionId)) : commands;");
-	expect(hub).toContain("report.skills.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\")");
+	expect(hub).toContain("report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\")");
 	const commands = [{ name: "skill:ulw-research", source: "skill" }, { name: "skill:browser", source: "skill" }, { name: "compact", source: "extension" }];
 	expect(allowedAgentCommands(commands, new Set(["ulw-research"])).map((c) => c.name)).toEqual(["skill:ulw-research", "compact"]);
 	expect(allowedAgentCommands(commands, new Set()).map((c) => c.name)).toEqual(["compact"]);
