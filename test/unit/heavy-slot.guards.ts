@@ -95,6 +95,37 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO), { message: "injected sleep failure" });
 		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"]);
 	}) },
+	{ name: "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile", run: ({ hs }) => withDir((dir) => {
+		for (const pid of [1061, 1062]) writeFileSync(join(dir, `.wait-${pid}.json`), "{}");
+		const gone = (pid: number) => {
+			if (pid === 1062) rmSync(join(dir, ".wait-1062.json"));
+			return false;
+		};
+		deepStrictEqual(hs.reap(dir, gone), []);
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "acquire-tolerates-its-wait-record-removed-by-someone-else", run: ({ hs }) => withDir(async (dir) => {
+		const first = hs.tryAcquire(dir, "test", 1071, ALIVE)!;
+		ok(hs.tryAcquire(dir, "test", 1072, ALIVE));
+		const slot = await hs.acquire(dir, "test", {
+			pid: 1073, alive: ALIVE, now: () => 0, notice: () => {},
+			sleep: async () => {
+				rmSync(join(dir, ".wait-1073.json"));
+				first.release();
+			},
+		}, INFO);
+		deepStrictEqual(slot.names, ["total-1", "test-1"]);
+		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "test-2", "total-1", "total-2"]);
+	}) },
+	{ name: "a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter", run: ({ hs }) => withDir(async (dir) => {
+		held(dir, hs.EXCLUSIVE_WAIT, 1051);
+		await rejects(hs.acquire(dir, "mutation", {
+			pid: 1052, alive: ALIVE, now: () => 0, notice: () => {},
+			sleep: async () => { throw new Error("injected sleep failure"); },
+		}, INFO), { message: "injected sleep failure" });
+		deepStrictEqual(readdirSync(dir), [hs.EXCLUSIVE_WAIT]);
+		strictEqual(readFileSync(join(dir, hs.EXCLUSIVE_WAIT, "pid"), "utf8"), "1051\n");
+	}) },
 	{ name: "reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders", run: ({ hs }) => withDir((dir) => {
 		for (const pid of [961, 962]) for (const ext of ["json", "tmp"]) writeFileSync(join(dir, `.wait-${pid}.${ext}`), "{}");
 		held(dir, "test-1", 962);

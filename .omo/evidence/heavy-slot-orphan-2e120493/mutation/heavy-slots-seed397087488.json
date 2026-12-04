@@ -1,0 +1,95 @@
+{
+  "seed": 397087488,
+  "ms": 712,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "after": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() === startedAt) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#0#if (pid === null || !alive(pid)) continue;",
+      "file": "src/heavy-slots.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\t\tif (pid === null || !alive(pid)) continue;",
+      "after": "\t\tif (pid === null || alive(pid)) continue;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (v !== 1 || typeof kind !== \"string\" || !isKind(kind)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\t\tif (v !== 1 || typeof kind !== \"string\" || !isKind(kind)) return null;",
+      "after": "\t\tif (v === 1 || typeof kind !== \"string\" || !isKind(kind)) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (session !== null && (typeof session !== \"string\" || !session || basename(session) !== session)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\tif (session !== null && (typeof session !== \"string\" || !session || basename(session) !== session)) return null;",
+      "after": "\t\tif (session !== null && (typeof session === \"string\" || !session || basename(session) !== session)) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (key === this.key) return;",
+      "file": "src/heavy-slots.ts",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "\t\tif (key === this.key) return;",
+      "after": "\t\tif (key !== this.key) return;",
+      "killedBy": "notifies only when the snapshot changes across watcher starts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (v !== 1 || typeof kind !== \"string\" || !isKind(kind)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\t\tif (v !== 1 || typeof kind !== \"string\" || !isKind(kind)) return null;",
+      "after": "\t\tif (v !== 1 || typeof kind === \"string\" || !isKind(kind)) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#0#if (exclusive !== null && !waiting.has(exclusive)) {",
+      "file": "src/heavy-slots.ts",
+      "line": 154,
+      "operator": "negation-removal",
+      "before": "\tif (exclusive !== null && !waiting.has(exclusive)) {",
+      "after": "\tif (exclusive !== null && waiting.has(exclusive)) {",
+      "killedBy": "reads wait records in time and PID order and falls back for legacy exclusive waiters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (flag === \"--\") break;",
+      "file": "src/heavy-slots.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (flag === \"--\") break;",
+      "after": "\t\t\tif (flag !== \"--\") break;",
+      "killedBy": "formats the display command after env options and assignments: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}
