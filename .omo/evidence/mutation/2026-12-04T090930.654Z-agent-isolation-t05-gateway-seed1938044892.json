@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 1938044892,
+  "suite": "gateway",
+  "candidates": 120,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4651,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#1#const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 978,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "after": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name !== name));",
+      "killedBy": "QA-T05/T19 a first turn without a late registration issues the workspace without rebinding, and a later registration never rebinds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 978,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "after": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state !== \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "killedBy": "QA-T05/T19 an allowed skill that registers only by the first turn is bound then, and the workspace is issued from that binding: the late registration is bound",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#if (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === \"read\" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1180,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === \"read\" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };",
+      "after": "\t\t\tif (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === \"read\" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: false } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 310
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#rmSync(into, { recursive: true, force: true });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 259,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(into, { recursive: true, force: true });",
+      "after": "\t\t\trmSync(into, { recursive: false, force: true });",
+      "killedBy": "QA-T05-F a package past the bind limits is not bound and is reported over_cap: Path is a directory: rm returned EISDIR (is a directory) /private/tmp/zgw-mutant-run-IvHGmh/zgw-agent-skills-oPl1up/0",
+      "verdict": "killed",
+      "ms": 455
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!binding) return skillManifest.unbound.get(name) ?? \"unavailable\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1021,
+      "operator": "negation-removal",
+      "before": "\t\tif (!binding) return skillManifest.unbound.get(name) ?? \"unavailable\";",
+      "after": "\t\tif (binding) return skillManifest.unbound.get(name) ?? \"unavailable\";",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#return new Set(report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : []);",
+      "file": "src/hub.ts",
+      "line": 3336,
+      "operator": "equality-flip",
+      "before": "\t\treturn new Set(report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : []);",
+      "after": "\t\treturn new Set(report.state === \"applied\" ? report.items.filter((entry) => entry.state !== \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : []);",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const found = binding.resources.find((resource) => resource.source === path || resource.snapshot === path);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1027,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst found = binding.resources.find((resource) => resource.source === path || resource.snapshot === path);",
+      "after": "\t\t\tconst found = binding.resources.find((resource) => resource.source !== path || resource.snapshot === path);",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 313
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const registration = input.registrations.find((entry) => entry.name === name);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\t\tconst registration = input.registrations.find((entry) => entry.name === name);",
+      "after": "\t\tconst registration = input.registrations.find((entry) => entry.name !== name);",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#if (!stat.isFile() || others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 214,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!stat.isFile() || others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "after": "\t\t\tif (!stat.isFile() || others.some((other) => other.file === canonical && (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }",
+      "killedBy": "QA-T05-A sibling skills in one folder and a nested package stay separate packages: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 363
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return { state: \"applied\", appliedSha: typeof report.appliedSha === \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "file": "src/hub.ts",
+      "line": 3348,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { state: \"applied\", appliedSha: typeof report.appliedSha === \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "after": "\t\t\treturn { state: \"applied\", appliedSha: typeof report.appliedSha !== \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(into, { recursive: true, force: true });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 259,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(into, { recursive: true, force: true });",
+      "after": "\t\t\trmSync(into, { recursive: true, force: false });",
+      "killedBy": "QA-T05-F each untrusted origin and each unreadable registration is reported, and the others still bind: ENOENT: no such file or directory, lstat '/private/tmp/zgw-mutant-run-IvHGmh/zgw-agent-skills-0Hgj39/3'",
+      "verdict": "killed",
+      "ms": 354
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (found) return found;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1028,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (found) return found;",
+      "after": "",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 325
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,61 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, filesBelow, hostTree, MARK, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine, type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
+
+// gfix verifier 1 probe (scratch, never in the worktree). Question part 2: does a registered agent session opened with the Hub's trusted
+// context (role agent, own memory root; todo-11 fixture, real candidate engine host, local scripted model) run the OMO memory facts
+// session, and does that run use the agent's own memory root (todo 11) and carry the agent's conversation to the model? The session is
+// also governed by the gateway's own policy (no grant), as the Hub pushes it.
+const VIEW = { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+let temp = "";
+let world: MemoryWorld;
+let engine: MemoryEngine;
+let engineRoot = "";
+beforeAll(async () => {
+	temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-gv1-facts-agent-")));
+	engineRoot = buildEngineClone(temp);
+	mkdirSync(join(temp, "world"));
+	world = memoryWorld(join(temp, "world"));
+	engine = await startMemoryEngine(world, engineRoot);
+}, 120_000);
+afterAll(async () => {
+	await engine?.stop();
+	const left = world ? hostTree(world, engineRoot).length : 0;
+	removeOwnedTemp(temp);
+	console.log("GV1_FACTS_AGENT_CLEANUP", JSON.stringify({ processesLeft: left, action: "remove" }));
+	expect(left).toBe(0);
+});
+test("a registered agent session's memory facts run", async () => {
+	// Exact signal: the scripted model server pushes every request into engine.payloads; resolve when a facts-persona request arrives.
+	const facts = Promise.withResolvers<Record<string, unknown>>();
+	const push = engine.payloads.push.bind(engine.payloads);
+	engine.payloads.push = (...items: Record<string, unknown>[]) => {
+		for (const item of items) if (JSON.stringify(item).includes("# Facts extractor")) facts.resolve(item);
+		return push(...items);
+	};
+	let seen: Record<string, unknown> | undefined;
+	void facts.promise.then((item) => { seen = item; });
+	const a = await engine.open({ cwd: world.knowledge("agent-a"), context: agentContext(world, "agent-a"), sessionPath: join(world.sessions, "agent-a.jsonl") });
+	const policy = await engine.command("zgw.agent_tool_policy", { sessionId: a, policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+	let turns = 0;
+	for (; turns < 30 && seen === undefined; turns++) await engine.prompt(a, `Please remember: ${MARK.a} likes the colour teal (note ${turns}).`);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const body = seen ?? await Promise.race([facts.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("timeout:facts_request")), 90_000); })])
+		.finally(() => clearTimeout(timer));
+	const text = JSON.stringify(body);
+	const factsPaths = (dir: string) => filesBelow(dir).filter((path) => /(^|\/)facts/.test(path)).map((path) => path.replace(/facts-[0-9a-f]+-\d+/g, "facts-<run>"));
+	const result = {
+		policyAck: Object.keys(policy).sort(), turnsBeforeFacts: turns, model: body.model,
+		carriesAgentConversation: text.includes(MARK.a), carriesOtherAgentOrOperator: [MARK.b, MARK.operatorMemory, MARK.operatorHistory].some((m) => text.includes(m)),
+		tools: Array.isArray(body.tools) ? (body.tools as Record<string, unknown>[]).map((t) => t.name ?? t.type) : null,
+		factsPathsInAgentRoot: [...new Set(factsPaths(world.memoryRoot("agent-a")))], factsPathsInSharedRoot: [...new Set(factsPaths(world.shared))],
+		agentMarkerInSharedRoot: textBelow(world.shared, MARK.a),
+	};
+	console.log("GV1_FACTS_AGENT", JSON.stringify(result));
+	expect(result.carriesOtherAgentOrOperator).toBe(false);
+}, 600_000);
