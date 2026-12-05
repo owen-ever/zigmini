@@ -26,6 +26,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
@@ -38,6 +40,7 @@ import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
@@ -46,6 +49,7 @@ import dev.zigmini.core.ToolGrantRevokeResult
 import dev.zigmini.core.ToolKeyInfo
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.asActionRequest
+import dev.zigmini.core.findToolGrant
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.toJson
 import kotlinx.serialization.json.JsonArray
@@ -177,28 +181,34 @@ class AgentToolMigrationScreenTest {
         assertEquals(DecisionResponse.ToolGrant(true, DIGEST), inbox.sent.single().second.response)
     }
 
-    @Test
-    fun aRecordedGrantAndItsManagementSheetShowTheToolWithoutOperations() {
-        val decision = grantDecision().copy(
-            status = "closed", bindingState = "closed", allowedActions = emptyList(),
-            answer = DecisionResponse.ToolGrant(true, DIGEST).toJson(),
-        )
-        val grant = AgentToolGrant(
-            id = "grant-1", agentId = "agent-1", toolKey = ToolKeyInfo(originalName = "zgw_aside"),
-            operations = listOf("read", "click", "fill", "future_operation"), originDecisionId = decision.id, revision = 1,
-        )
+    private val recordedDecision = grantDecision().copy(
+        status = "closed", bindingState = "closed", allowedActions = emptyList(), answer = DecisionResponse.ToolGrant(true, DIGEST).toJson(),
+    )
+    private val recordedGrant = AgentToolGrant(
+        id = "grant-1", agentId = "agent-1", toolKey = ToolKeyInfo(originalName = "zgw_aside"),
+        operations = listOf("read", "click", "fill", "future_operation"), originDecisionId = recordedDecision.id, revision = 1,
+    )
+
+    private fun showRecordedGrantCard(actions: AppActions) {
         val card = parseEnvelope(
-            """{"v":1,"id":"${decision.id}","ts":"2026-11-13T07:00:00.000Z","conv":"main","type":"action.request","data":${GatewayJson.encodeToJsonElement(ActionRequest.serializer(), decision.asActionRequest())}}""",
+            """{"v":1,"id":"${recordedDecision.id}","ts":"2026-11-13T07:00:00.000Z","conv":"main","type":"action.request","data":${GatewayJson.encodeToJsonElement(ActionRequest.serializer(), recordedDecision.asActionRequest())}}""",
         )!!
         val chat = ChatState(omo = "ready").withHistory(listOf(card))
-        val inbox = InboxState().applyDetail(decision).bindDisplayedCards(chat.pendingActions.map { it.request })
-        val actions = AppActions(
-            toolPermissions = { AgentToolPermissions(listOf(grant)) },
-            revokeToolGrant = { _, _, _, _ -> ToolGrantRevokeResult.Revoked(grant.copy(state = "revoked"), emptyList()) },
-        )
+        val inbox = InboxState().applyDetail(recordedDecision).bindDisplayedCards(chat.pendingActions.map { it.request })
         rule.setContent {
             ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inbox = inbox, uiLanguage = UiLanguage.EN), actions) }
         }
+    }
+
+    private fun exists(matcher: SemanticsMatcher) = rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun aRecordedGrantAndItsManagementSheetShowTheToolWithoutOperations() {
+        val grant = recordedGrant
+        showRecordedGrantCard(AppActions(
+            toolGrant = { id, proposal -> findToolGrant(id, proposal) { AgentToolPermissions(listOf(grant)) } },
+            revokeToolGrant = { _, _, _, _ -> ToolGrantRevokeResult.Revoked(grant.copy(state = "revoked"), emptyList()) },
+        ))
         chatNode(hasText("Aside browser control")).assertIsDisplayed()
         rule.onAllNodesWithTag("tool-allow").assertCountEquals(0)
         rule.onAllNodes(hasText("Operation")).assertCountEquals(0)
@@ -213,6 +223,41 @@ class AgentToolMigrationScreenTest {
             rule.onAllNodes(hasText(operation) and inSheet).assertCountEquals(0)
         }
         shoot("agent-tool-grant-management-en-tool-only")
+    }
+
+    /** Todo 28 QA-T28-F: a read that fails after the grant was shown drops it and is not "no access". */
+    @Test
+    fun aFailedReloadShowsTheFailureAndNeitherTheOldGrantNorNoAccess() {
+        var reads = 0
+        showRecordedGrantCard(AppActions(
+            toolGrant = { id, proposal ->
+                findToolGrant(id, proposal) { if (reads++ == 0) AgentToolPermissions(listOf(recordedGrant)) else throw GatewayException(401, "device_not_approved") }
+            },
+            revokeToolGrant = { _, _, _, _ -> ToolGrantRevokeResult.Conflict("grant_conflict") },
+        ))
+        chatNode(hasTestTag("tool-manage")).performClick()
+        rule.waitUntil(5_000) { exists(hasTestTag("tool-revoke")) }
+        chatNode(hasTestTag("tool-revoke")).performClick()
+        rule.waitUntil(5_000) { exists(hasTestTag("tool-load-failed")) }
+        chatNode(hasText("Could not load the access state (device_not_approved).")).assertIsDisplayed()
+        rule.onAllNodesWithTag("tool-revoke").assertCountEquals(0)
+        rule.onAllNodesWithTag("tool-no-grant").assertCountEquals(0)
+    }
+
+    /** Todo 28 QA-T28-A: two taps delivered before the button recomposes send one revoke. */
+    @Test
+    fun aDoubleTapOnRevokeSendsOneRequest() {
+        val sent = java.util.concurrent.atomic.AtomicInteger()
+        showRecordedGrantCard(AppActions(
+            toolGrant = { id, proposal -> findToolGrant(id, proposal) { AgentToolPermissions(listOf(recordedGrant)) } },
+            revokeToolGrant = { _, _, _, _ -> sent.incrementAndGet(); ToolGrantRevokeResult.Revoked(recordedGrant.copy(state = "revoked"), emptyList()) },
+        ))
+        chatNode(hasTestTag("tool-manage")).performClick()
+        rule.waitUntil(5_000) { exists(hasTestTag("tool-revoke")) }
+        chatNode(hasTestTag("tool-revoke")).performTouchInput { click(); click() }
+        rule.waitUntil(5_000) { exists(hasTestTag("tool-message")) }
+        rule.waitForIdle()
+        assertEquals(1, sent.get())
     }
 
     @Test

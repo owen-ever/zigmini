@@ -1,0 +1,41 @@
+[
+  {
+    "at": "2026-12-04T10:43:28.822Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "e5c1817b-4269-4da8-93af-3317a7ba1307"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T10:45:33.366Z",
+    "command": "bash android/build.sh test",
+    "status": 0,
+    "lastAudit": [
+      {
+        "method": "GET",
+        "path": "/api/decisions/e195a697-3ce5-4c2a-aa5e-cb7eae212fb4",
+        "cursor": null,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/agent-a/tool-permissions",
+        "cursor": null,
+        "status": 401
+      }
+    ]
+  },
+  {
+    "at": "2026-12-04T10:45:33.400Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

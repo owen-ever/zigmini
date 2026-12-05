@@ -1,0 +1,2 @@
+core tests 203 failures 0 errors 0 skipped 1
+app tests 644 failures 0 errors 0 skipped 0

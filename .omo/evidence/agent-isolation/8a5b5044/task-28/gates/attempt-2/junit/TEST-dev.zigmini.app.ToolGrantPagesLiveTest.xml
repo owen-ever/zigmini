@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesLiveTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:13:28.354Z" hostname="ef4c0756b6ca" time="3.146">
+  <properties/>
+  <testcase name="aStaleCursorDropsTheMixedPagesAndReadsTheNewState" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.663"/>
+  <testcase name="anAlreadyRevokedGrantShowsNoActiveAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.388"/>
+  <testcase name="aCursorOfAnotherAgentIsRefused" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.229"/>
+  <testcase name="aDoubleTapSendsOneRevoke" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.358"/>
+  <testcase name="theFiftyFirstGrantIsShownAndRevokedOnce" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.476"/>
+  <testcase name="theLookupFollowsOnlyTheCursorOfItsOwnPreviousPage" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.305"/>
+  <testcase name="aNetworkFailureShowsTheFailureAndNoActiveGrant" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.365"/>
+  <testcase name="anEndedDevicePermissionIsAFailureNotNoAccess" classname="dev.zigmini.app.ToolGrantPagesLiveTest" time="0.361"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

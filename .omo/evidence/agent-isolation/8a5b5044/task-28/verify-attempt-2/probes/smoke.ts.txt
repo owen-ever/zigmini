@@ -1,0 +1,17 @@
+// VERIFY-2 smoke: drives the probe routes of the scratch fixture over HTTP (127.0.0.1) and prints what the gateway did.
+const base = process.env.ZGW_TEST_CONTROL!.replace("host.docker.internal", "127.0.0.1");
+const post = async (p: string) => { const r = await fetch(base + p, { method: "POST" }); const t = await r.text(); if (!r.ok) throw new Error(`${p} ${r.status} ${t}`); return JSON.parse(t); };
+for (const kind of ["split", "own-old", "card-on-filler", "restore-only", "epoch"]) {
+	const st = await post("/fixture/reset");
+	const r = await post(`/fixture/probe?kind=${kind}`);
+	const auth = { authorization: `Bearer ${st.credential}`, "user-agent": "zigmini-android/smoke", "x-zigmini-features": "agent-tool-permissions-v1" };
+	const p1 = await (await fetch(`${base}/api/agents/agent-a/tool-permissions`, { headers: auth })).json() as any;
+	const p2 = p1.nextCursor ? await (await fetch(`${base}/api/agents/agent-a/tool-permissions?cursor=${p1.nextCursor}`, { headers: auth })).json() as any : { items: [] };
+	const where = (id: string) => (p1.items.findIndex((g: any) => g.id === id) >= 0 ? "page1" : p2.items.findIndex((g: any) => g.id === id) >= 0 ? "page2" : "absent");
+	const ids: Record<string, string> = {};
+	for (const k of ["old", "b", "g"]) if (r[k]) ids[k] = r[k];
+	if (r.card?.reused) ids.reused = r.card.reused;
+	if (r.target?.grantId) ids.target = r.target.grantId;
+	const pos = Object.fromEntries(Object.entries(ids).map(([k, id]) => { const g = [...p1.items, ...p2.items].find((x: any) => x.id === id); return [k, { where: where(id), incarnation: g?.incarnation, authorityEpoch: g?.authorityEpoch, state: g?.state }]; }));
+	console.log(`SMOKE ${kind} policy=${JSON.stringify(p1.policy)} reusedEqualsB=${r.card?.reused !== undefined && r.card.reused === (r.b ?? r.g ?? r.old)} ids=${JSON.stringify(pos)} extra=${JSON.stringify({ revoked: r.revoked, before: r.before, after: r.after })}`);
+}

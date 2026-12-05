@@ -1,0 +1,309 @@
+seed=1906292145429688
+target=ToolAnswerMutator mutants=73 excluded=18 chosen=55
+excluded toolGrantProposal@ARETURN#0:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#1:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#2:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#3:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#4:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#5:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#6:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#7:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#8:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#9:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#10:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#11:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$editGrantId$1, never read
+excluded toolGrantProposal@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$editGrantId$1, never read
+excluded toolAnswerAllowed@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolAnswerAllowed@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolAnswerAllowed@ICONST_0#3:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolAnswerAllowed$1, never read
+excluded toolAnswerAllowed@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolAnswerAllowed$1, never read
+toolGrantProposal@IFNONNULL#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#3:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#3:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#4:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#5:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#4:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#6:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#5:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#7:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ToolKeyInfo.<init>, parameter sourceKind
+toolGrantProposal@IFNONNULL#8:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ToolKeyInfo.<init>, parameter ownerId
+toolGrantProposal@IFNONNULL#9:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ToolKeyInfo.<init>, parameter registrationDigest
+toolGrantProposal@IFEQ#6:negate killed: AssertionError: expected:<g-edit> but was:<null>
+toolGrantProposal@IFNULL#0:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ProtocolKt.str, parameter <this>
+toolGrantProposal@IFNULL#1:negate killed: AssertionError: expected:<g-edit> but was:<null>
+toolGrantProposal@IFNE#1:negate killed: AssertionError: expected:<g-edit> but was:<null>
+toolGrantProposal@ICONST_1#0:1to2 SURVIVED
+toolGrantProposal@ICONST_1#0:1to0 killed: AssertionError: expected:<g-edit> but was:<null>
+toolGrantProposal@ICONST_0#1:0to1 killed: AssertionError: expected:<null> but was:<>
+toolGrantProposal@ICONST_0#1:0to-1 killed: AssertionError: expected:<null> but was:<>
+toolGrantProposal@IFEQ#7:negate killed: AssertionError: expected:<g-edit> but was:<null>
+toolGrantProposal@IFNONNULL#10:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ToolGrantProposal.<init>, parameter scope
+toolGrantProposal@IFNONNULL#11:negate killed: AssertionError: expected:<[agent_tool_grant, agent-1, aside_tab_read, read, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, agent_collaboration, agent-2]> but was:<[agent_tool_grant, agent-1, aside_tab_read, read, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, direct, agent-2]>
+toolGrantProposal@ARETURN#12:returnNull killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFNONNULL#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFNE#0:negate killed: AssertionError: grant for an ordinary decision expected:<false> but was:<true>
+toolAnswerAllowed@IFNE#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#0:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#0:0to1 killed: AssertionError: grant for an ordinary decision expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_0#0:0to-1 killed: AssertionError: grant for an ordinary decision expected:<false> but was:<true>
+toolAnswerAllowed@IFEQ#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#1:0to1 killed: AssertionError: resume mode expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_0#1:0to-1 killed: AssertionError: resume mode expected:<false> but was:<true>
+toolAnswerAllowed@IFNULL#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFEQ#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFEQ#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFEQ#3:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFEQ#4:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#1:1to2 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#1:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#4:0to1 killed: AssertionError: other digest expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_0#4:0to-1 killed: AssertionError: other digest expected:<false> but was:<true>
+toolAnswerAllowed@IFEQ#5:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFNULL#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@IFEQ#6:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#2:1to2 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_1#2:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#5:0to1 killed: AssertionError: plain confirm expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_0#5:0to-1 killed: AssertionError: plain confirm expected:<false> but was:<true>
+target=ToolRevokeMutator mutants=55 excluded=19 chosen=36
+excluded toolGrantRevokeOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded toolGrantRevokeOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+toolGrantRevokeOf@SIPUSH#0:200to201 killed: AssertionError: null
+toolGrantRevokeOf@SIPUSH#0:200to199 killed: AssertionError: expected:<Refused(status=199, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@IF_ICMPGT#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IF_ICMPGT#0:boundary killed: AssertionError: null
+toolGrantRevokeOf@SIPUSH#1:300to301 killed: AssertionError: expected:<Refused(status=300, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@SIPUSH#1:300to299 killed: ClassCastException: class dev.zigmini.core.ToolGrantRevokeResult$Refused cannot be cast to class dev.zigmini.core.ToolGrantRevokeResult$Revoked (dev.zigmini.core.ToolGrantRevokeResult$Refused and dev.zigmini.core.ToolGrantRevokeResult$Revoked are in unnamed module of loader 'app')
+toolGrantRevokeOf@IF_ICMPGE#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IF_ICMPGE#0:boundary killed: AssertionError: expected:<Refused(status=300, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@ICONST_1#0:1to0 killed: AssertionError: null
+toolGrantRevokeOf@ICONST_0#0:0to1 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@ICONST_0#0:0to-1 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@ICONST_0#1:0to1 killed: AssertionError: expected:<Refused(status=199, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@ICONST_0#1:0to-1 killed: AssertionError: expected:<Refused(status=199, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@IFEQ#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IFEQ#1:negate killed: AssertionError: null
+toolGrantRevokeOf@IFNULL#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IFEQ#2:negate killed: AssertionError: null
+toolGrantRevokeOf@IFNULL#1:negate killed: AssertionError: null
+toolGrantRevokeOf@IFEQ#3:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNULL#2:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFEQ#4:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFEQ#5:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNULL#3:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNULL#4:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNONNULL#0:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNONNULL#1:negate killed: AssertionError: expected:<Refused(status=200, error=invalid_body)> but was:<Refused(status=200, error=null)>
+toolGrantRevokeOf@SIPUSH#2:409to410 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@SIPUSH#2:409to408 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@IF_ICMPNE#0:negate killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@SIPUSH#3:404to405 killed: AssertionError: expected:<Gone(error=grant_not_found)> but was:<Refused(status=404, error=grant_not_found)>
+toolGrantRevokeOf@SIPUSH#3:404to403 killed: AssertionError: expected:<Gone(error=grant_not_found)> but was:<Refused(status=404, error=grant_not_found)>
+toolGrantRevokeOf@IF_ICMPEQ#0:negate killed: AssertionError: expected:<Gone(error=grant_not_found)> but was:<Refused(status=404, error=grant_not_found)>
+toolGrantRevokeOf@SIPUSH#4:410to411 killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>
+toolGrantRevokeOf@SIPUSH#4:410to409 killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>
+toolGrantRevokeOf@IF_ICMPNE#1:negate killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>
+toolGrantRevokeOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolGrantRevokeResult
+target=ToolMigrationMutator mutants=81 excluded=29 chosen=52
+excluded toolMigrationProposal@ARETURN#0:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#1:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#2:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#3:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#4:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#5:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#6:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#1:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1, never read
+excluded toolMigrationProposal@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1, never read
+excluded toolMigrationProposal@ARETURN#7:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#8:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#9:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#10:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#3:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1$grants$1, never read
+excluded toolMigrationProposal@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1$grants$1, never read
+excluded toolMigrationProposal@ARETURN#11:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#12:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#13:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#4:0to1: dead store to the inline marker $i$f$distinctBy, never read
+excluded toolMigrationProposal@ICONST_0#4:0to-1: dead store to the inline marker $i$f$distinctBy, never read
+excluded toolMigrationProposal@ICONST_0#5:0to1: dead store to the inline marker $i$a$-distinctBy-DecisionsKt$toolMigrationProposal$1, never read
+excluded toolMigrationProposal@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-distinctBy-DecisionsKt$toolMigrationProposal$1, never read
+excluded toolMigrationProposal@ARETURN#14:returnNull: existing literal null return remains null
+excluded resourceText@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-DecisionsKt$resourceText$1, never read
+excluded resourceText@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-DecisionsKt$resourceText$1, never read
+toolMigrationProposal@IFNE#0:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#0:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#0:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#1:negate killed: NullPointerException: null
+toolMigrationProposal@IFNE#1:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#2:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#1:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#2:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#3:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#3:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#4:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#4:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#5:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#5:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#6:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#6:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#7:negate killed: AssertionError: expected:<[ToolMigrationGrant(tool=read, operations=[read, list], resources=[path:/opt/zigmini/agents/agent-1/knowledge])]> but was:<[]>
+toolMigrationProposal@IFEQ#8:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#7:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#9:negate killed: NullPointerException: null
+toolMigrationProposal@IFNULL#0:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#8:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#10:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#9:negate killed: AssertionError: expected:<[implicit, implicit, implicit, defaults]> but was:<[implicit, implicit, implicit, implicit]>
+toolMigrationProposal@IFNE#2:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#11:negate killed: NullPointerException: null
+toolMigrationProposal@IFEQ#12:negate killed: NullPointerException: null
+toolMigrationProposal@IF_ICMPEQ#0:negate killed: NullPointerException: null
+toolMigrationProposal@ARETURN#15:returnNull killed: NullPointerException: null
+resourceText@IFNULL#0:negate killed: ComparisonFailure: expected:<[knowledge/]> but was:<[/opt/zigmini/agents/agent-1/knowledge]>
+resourceText@IFNULL#1:negate killed: ComparisonFailure: expected:<[knowledge/]> but was:<[/opt/zigmini/agents/agent-1/knowledge]>
+resourceText@ICONST_1#0:1to2 killed: IndexOutOfBoundsException: No group 2
+resourceText@ICONST_1#0:1to0 killed: ComparisonFailure: expected:<[knowledge/]notes> but was:<[]notes>
+resourceText@IFNONNULL#0:negate killed: ComparisonFailure: expected:<[knowledge/]> but was:<[/opt/zigmini/agents/agent-1/knowledge]>
+resourceText@IFNULL#2:negate killed: ComparisonFailure: expected:<[]engine/web_search> but was:<[provider:]engine/web_search>
+resourceText@IFNULL#3:negate killed: ComparisonFailure: expected:<[]engine/web_search> but was:<[provider:]engine/web_search>
+resourceText@ICONST_1#1:1to2 killed: IndexOutOfBoundsException: No group 2
+resourceText@ICONST_1#1:1to0 killed: ComparisonFailure: expected:<[]engine/web_search> but was:<[provider:]engine/web_search>
+resourceText@IFNONNULL#1:negate killed: ComparisonFailure: expected:<[]engine/web_search> but was:<[provider:]engine/web_search>
+resourceText@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+resourceText@IFEQ#0:negate killed: ComparisonFailure: expected:<knowledge[/]> but was:<knowledge[]>
+resourceText@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+resourceText@IFNULL#4:negate killed: ComparisonFailure: expected:<[knowledge/]outputs> but was:<[]outputs>
+resourceText@ICONST_1#2:1to2 killed: IndexOutOfBoundsException: No group 2
+resourceText@ICONST_1#2:1to0 killed: ComparisonFailure: expected:<[]knowledge/outputs> but was:<[/opt/zigmini/agents/agent-1/]knowledge/outputs>
+resourceText@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+resourceText@IFNULL#5:negate killed: ComparisonFailure: expected:<[reports]> but was:<[-]>
+resourceText@IFNULL#6:negate killed: ComparisonFailure: expected:<[reports]> but was:<[-]>
+resourceText@ICONST_1#3:1to2 killed: IndexOutOfBoundsException: No group 2
+resourceText@ICONST_1#3:1to0 killed: ComparisonFailure: expected:<[]reports> but was:<[/opt/data/]reports>
+resourceText@IFNONNULL#2:negate killed: ComparisonFailure: expected:<[reports]> but was:<[-]>
+resourceText@ARETURN#3:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+target=ToolDisplayMutator mutants=34 excluded=28 chosen=6
+excluded displayLines@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded displayLines@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded displayLines@BIPUSH#0:10to11: map capacity fallback is unused for the List grants and flatMap ArrayList
+excluded displayLines@BIPUSH#0:10to9: map capacity fallback is unused for the List grants and flatMap ArrayList
+excluded displayLines@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded displayLines@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded displayLines@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-DecisionsKt$displayLines$1, never read
+excluded displayLines@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-DecisionsKt$displayLines$1, never read
+excluded displayLines@ICONST_0#3:0to1: joinToString default mask always replaces the passed limit with -1
+excluded displayLines@ICONST_0#3:0to-1: joinToString default mask always replaces the passed limit with -1
+excluded displayLines@BIPUSH#1:62to63: default mask changes only the separator to the same comma-space value
+excluded displayLines@ICONST_0#4:0to1: dead store to the inline marker $i$f$flatMap, never read
+excluded displayLines@ICONST_0#4:0to-1: dead store to the inline marker $i$f$flatMap, never read
+excluded displayLines@ICONST_0#5:0to1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded displayLines@ICONST_0#5:0to-1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded displayLines@ICONST_0#6:0to1: dead store to the inline marker $i$a$-flatMap-DecisionsKt$displayLines$2, never read
+excluded displayLines@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-flatMap-DecisionsKt$displayLines$2, never read
+excluded displayLines@ICONST_0#7:0to1: dead store to the inline marker $i$f$map, never read
+excluded displayLines@ICONST_0#7:0to-1: dead store to the inline marker $i$f$map, never read
+excluded displayLines@BIPUSH#2:10to11: map capacity fallback is unused for the List grants and flatMap ArrayList
+excluded displayLines@BIPUSH#2:10to9: map capacity fallback is unused for the List grants and flatMap ArrayList
+excluded displayLines@ICONST_0#8:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded displayLines@ICONST_0#8:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded displayLines@ICONST_0#9:0to1: dead store to the inline marker $i$a$-map-DecisionsKt$displayLines$3, never read
+excluded displayLines@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-map-DecisionsKt$displayLines$3, never read
+excluded displayLines@ICONST_0#10:0to1: joinToString default mask always replaces the passed limit with -1
+excluded displayLines@ICONST_0#10:0to-1: joinToString default mask always replaces the passed limit with -1
+excluded displayLines@BIPUSH#3:62to63: default mask changes only the separator to the same comma-space value
+displayLines@IFEQ#0:negate killed: AssertionError: expected:<ToolMigrationLines(tools=Aside browser control, unknown_tool, resources=knowledge/notes, engine/web_search, knowledge/)> but was:<ToolMigrationLines(tools=, resources=knowledge/notes, engine/web_search, knowledge/)>
+displayLines@BIPUSH#1:62to61 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+displayLines@IFEQ#1:negate killed: AssertionError: expected:<ToolMigrationLines(tools=Aside browser control, unknown_tool, resources=knowledge/notes, engine/web_search, knowledge/)> but was:<ToolMigrationLines(tools=Aside browser control, unknown_tool, resources=)>
+displayLines@IFEQ#2:negate killed: AssertionError: expected:<ToolMigrationLines(tools=Aside browser control, unknown_tool, resources=knowledge/notes, engine/web_search, knowledge/)> but was:<ToolMigrationLines(tools=Aside browser control, unknown_tool, resources=)>
+displayLines@BIPUSH#3:62to61 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+displayLines@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolMigrationLines
+target=ToolLookupMutator mutants=60 excluded=19 chosen=41
+excluded readToolGrant@ICONST_0#1:0to1: dead store to the inline marker $i$f$filter, never read
+excluded readToolGrant@ICONST_0#1:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded readToolGrant@ICONST_0#2:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded readToolGrant@ICONST_0#2:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded readToolGrant@ICONST_0#3:0to1: dead store to the inline marker $i$a$-filter-ProtocolKt$readToolGrant$mine$1, never read
+excluded readToolGrant@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-filter-ProtocolKt$readToolGrant$mine$1, never read
+excluded readToolGrant@ICONST_0#4:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded readToolGrant@ICONST_0#4:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded readToolGrant@ICONST_0#5:0to1: dead store to the inline marker $i$a$-firstOrNull-ProtocolKt$readToolGrant$1, never read
+excluded readToolGrant@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-firstOrNull-ProtocolKt$readToolGrant$1, never read
+excluded readToolGrant@ICONST_0#6:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$readToolGrant$2, never read
+excluded readToolGrant@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$readToolGrant$2, never read
+excluded readToolGrant@ICONST_0#7:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded readToolGrant@ICONST_0#7:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded readToolGrant@ICONST_0#8:0to1: dead store to the inline marker $i$a$-firstOrNull-ProtocolKt$readToolGrant$3, never read
+excluded readToolGrant@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-firstOrNull-ProtocolKt$readToolGrant$3, never read
+excluded readToolGrant@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded readToolGrant@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$readToolGrant$4, never read
+excluded readToolGrant@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$readToolGrant$4, never read
+findToolGrant@ICONST_0#0:0to1 killed: AssertionError: expected:<8> but was:<6>
+findToolGrant@ICONST_0#0:0to-1 killed: AssertionError: expected:<8> but was:<10>
+findToolGrant@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolGrantLookup
+findToolGrant@IFEQ#0:negate killed: GatewayException: gateway 409: cursor_stale
+findToolGrant@ICONST_3#0:3to4 killed: AssertionError: expected:<8> but was:<10>
+findToolGrant@ICONST_3#0:3to2 killed: AssertionError: expected:<8> but was:<6>
+findToolGrant@IF_ICMPLT#0:negate killed: GatewayException: gateway 409: cursor_stale
+findToolGrant@IF_ICMPLT#0:boundary killed: AssertionError: expected:<8> but was:<10>
+readToolGrant@IFNULL#0:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=0)>
+readToolGrant@ICONST_0#0:0to1 killed: AssertionError: expected:<NoGrant(policyRevision=0)> but was:<NoGrant(policyRevision=1)>
+readToolGrant@ICONST_0#0:0to-1 killed: AssertionError: expected:<NoGrant(policyRevision=0)> but was:<NoGrant(policyRevision=-1)>
+readToolGrant@IFNULL#1:negate killed: NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "revision" is null
+readToolGrant@IF_ICMPEQ#0:negate killed: GatewayException: gateway 409: cursor_stale
+readToolGrant@SIPUSH#0:409to410 SURVIVED
+readToolGrant@SIPUSH#0:409to408 SURVIVED
+readToolGrant@IFEQ#0:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFEQ#1:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFEQ#2:negate killed: NoSuchElementException: null
+readToolGrant@IFNULL#2:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=g-edit, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"was"}, originDecisionId=older, state=active, revision=1), policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=decision, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFEQ#3:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=f0, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"f0"}, originDecisionId=d-f0, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFNULL#3:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.AgentToolGrant.getState()" because "own" is null
+readToolGrant@IFEQ#4:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolGrantLookup
+readToolGrant@IFNONNULL#0:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=reused-1, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=older, state=active, revision=1), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFNONNULL#1:negate killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=same-key, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=d-same-key, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFEQ#5:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=reused-1, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=older, state=active, revision=1), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFEQ#6:negate killed: NoSuchElementException: null
+readToolGrant@IFEQ#7:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=reused-1, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=older, state=active, revision=1), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFEQ#8:negate killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=registration, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r2), operations=[read], scope={"tab":"threads"}, originDecisionId=d-registration, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFEQ#9:negate killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=f0, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"f0"}, originDecisionId=d-f0, state=active, revision=1), policyRevision=7)>
+readToolGrant@ICONST_1#0:1to0 killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=reused-1, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=older, state=active, revision=1), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@ICONST_0#9:0to1 killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=f0, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"f0"}, originDecisionId=d-f0, state=active, revision=1), policyRevision=7)>
+readToolGrant@ICONST_0#9:0to-1 killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=f0, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"f0"}, originDecisionId=d-f0, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFEQ#10:negate killed: AssertionError: expected:<NoGrant(policyRevision=7)> but was:<Found(grant=AgentToolGrant(id=f0, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"f0"}, originDecisionId=d-f0, state=active, revision=1), policyRevision=7)>
+readToolGrant@IFNULL#4:negate killed: timeout
+readToolGrant@IFNE#0:negate killed: GatewayException: gateway 200: cursor_repeated
+readToolGrant@SIPUSH#1:200to201 SURVIVED
+readToolGrant@SIPUSH#1:200to199 SURVIVED
+readToolGrant@IFNONNULL#2:negate killed: AssertionError: expected:<Found(grant=AgentToolGrant(id=own, agentId=agent-1, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={"tab":"threads"}, originDecisionId=t1, state=active, revision=3), policyRevision=7)> but was:<NoGrant(policyRevision=7)>
+readToolGrant@IFNULL#5:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ToolGrantLookup$Found.<init>, parameter grant
+readToolGrant@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolGrantLookup

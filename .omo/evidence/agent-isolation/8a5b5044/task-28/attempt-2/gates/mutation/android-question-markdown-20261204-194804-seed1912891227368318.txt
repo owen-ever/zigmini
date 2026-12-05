@@ -1,0 +1,4 @@
+seed=1912891227368318 candidates=3 chosen=2 excluded=0 timeoutSeconds=120
+QuestionMarkdown:replace-text-with-plain killed: AssertionError
+QuestionMarkdown:delete-renderer-call killed: AssertionError
+killed=2 survived=0

@@ -1,0 +1,28 @@
+[
+  {
+    "at": "2026-12-04T10:58:23.626Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "dcbf60f8-9494-4178-998a-133aaaf74bae"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T10:58:24.501Z",
+    "command": "bun ~/Developer/zigmini-gateway-wt/t28-verify2-root/probe-src/smoke.ts",
+    "status": 1,
+    "lastAudit": []
+  },
+  {
+    "at": "2026-12-04T10:58:24.508Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]
