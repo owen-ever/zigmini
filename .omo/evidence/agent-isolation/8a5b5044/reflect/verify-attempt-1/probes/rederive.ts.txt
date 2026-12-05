@@ -1,0 +1,33 @@
+// facts verifier 1 scratch: independent re-derivation of the two candidate manifests' hashes.
+// usage: bun rederive.ts <finalTree> <pristineTree> <e2r3 engine root> <scratch dir>
+// For each manifest: APFS-clone E2r3, check every listed file's originalSha256, apply the listed candidate patches in order with the
+// repo's own src/engine/apply-patch.ts, hash every listed file, and compare with the final and the pristine (d5d3db10) manifests.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const [finalTree, pristineTree, e2r3, scratch] = process.argv.slice(2) as [string, string, string, string];
+const { applyPatch } = await import(join(finalTree, "src/engine/apply-patch.ts"));
+const sha = (path: string) => existsSync(path) ? createHash("sha256").update(readFileSync(path)).digest("hex") : "missing";
+type Manifest = { patchRoot: string; patches: string[]; files: { path: string; originalSha256: string; patchedSha256: string }[] };
+for (const name of ["agent-isolation-candidate.manifest.json", "agent-isolation-candidate-pre-t14.manifest.json"]) {
+	const final: Manifest = JSON.parse(readFileSync(join(finalTree, "test/fixtures", name), "utf8"));
+	const pristine: Manifest = JSON.parse(readFileSync(join(pristineTree, "test/fixtures", name), "utf8"));
+	const root = join(scratch, `rederive-${name}`);
+	rmSync(root, { recursive: true, force: true });
+	if (Bun.spawnSync(["cp", "-cR", e2r3, root]).exitCode !== 0) throw new Error("clone failed");
+	const originalBad = final.files.filter((file) => sha(join(root, file.path)) !== file.originalSha256).map((file) => file.path);
+	const base = join(root, final.patchRoot);
+	for (const patch of final.patches) {
+		const text = readFileSync(join(finalTree, "host/omo-check/patches", patch), "utf8");
+		for (const [path, body] of applyPatch(text, (p: string) => readFileSync(join(base, p), "utf8"))) writeFileSync(join(base, path), body);
+	}
+	const derived = Object.fromEntries(final.files.map((file) => [file.path, sha(join(root, file.path))]));
+	const mismatchFinal = final.files.filter((file) => derived[file.path] !== file.patchedSha256).map((file) => file.path);
+	const changedVsPristine = final.files.filter((file) => pristine.files.find((p) => p.path === file.path)?.patchedSha256 !== file.patchedSha256)
+		.map((file) => ({ path: file.path, pristine: pristine.files.find((p) => p.path === file.path)?.patchedSha256, final: file.patchedSha256, derived: derived[file.path] }));
+	const sameShape = JSON.stringify({ ...pristine, files: pristine.files.map((f) => ({ ...f, patchedSha256: "" })) }) ===
+		JSON.stringify({ ...final, files: final.files.map((f) => ({ ...f, patchedSha256: "" })) });
+	console.log("REDERIVE", name, JSON.stringify({ patches: final.patches.length, files: final.files.length, originalMismatch: originalBad,
+		derivedVsFinalMismatch: mismatchFinal, changedVsPristine, otherFieldsIdenticalToPristine: sameShape }));
+	rmSync(root, { recursive: true, force: true });
+}

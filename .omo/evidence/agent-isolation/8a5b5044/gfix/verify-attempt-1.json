@@ -1,0 +1,130 @@
+{
+ "task": "gateway work 8a5b5044 wave 5 guard fix (gfix: N4 t05 mutation survivors, N9 provider-process contract)",
+ "verifier": "senpi-task st_01a2408c, claude-opus-5-5 (Claude Opus 5.5)",
+ "attempt": 1,
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "The gfix change is tests only (3 files, sha256 = doneclaim) and closes both problems. N4: every t05 candidate run without any exclusion leaves exactly the spec's two EQUIVALENT ids (gateway 122/2, engine 39/0); the new line-198 EQUIVALENT id matches one mutant and its runtime JS is byte-identical; the 5 new guards assert observable binding/prompt/workspace/bus/reveal results and kill every former survivor; two fresh seeds pass (12/12+8/8 twice). N9: tracing copies confirm the extra main send is another engine session of the process (identified as the OMO memory facts session), no assertion changed, no own/unknown send is ever hidden; final 10/10 plus 18/18 traced (10 other-session sends in windows, all kept apart), pristine 474dcca5 4/10. Gates pass with only pre-existing, pristine-identical failures. Question candidate: a real product gap, not gfix's: a managed agent's facts session reaches a provider outside the todo-9 fence and the allowed-model check (todo-11 identity holds) - operator decision needed.",
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "head": "474dcca5d783db2f0fbe8f811c125d863d4eff07",
+  "sourceSha256MatchesDoneclaim": "3/3 (start and before the scan)",
+  "diff": "numstat: test/contract/agent-tool-provider-process.contract.test.ts +11/-5, test/mutation/agent-isolation-t05.test.ts +2/-0, test/unit/agent-isolation-t05.guards.ts +85/-1; untracked only gfix/ evidence and 8 .omo/evidence/mutation JSONs",
+  "noProductChange": "no product file, engine patch, deploy manifest, src/engine/compat.json, CHANGELOG or patch notes changed",
+  "myTrees": "headg = clone at 474dcca5; finalg = headg + the 3 files (diff -rq vs worktree excluding node_modules/.git/.omo: empty); probe trees qag, n9t, n9t2, n9t3, factsq",
+  "nodeModules": "APFS clone (cp -c -R) of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int/node_modules; bun.lock and package.json sha256 equal",
+  "engines": "own contract engine 5.1.79-zgw.10 (ZGW_CONTRACT_ENGINE_CACHE) and own E2 revision 3 (AGENT_TOOL_ENGINE_SOURCE), built offline from the shared read-only stock 5.1.79; digests unchanged across all runs; shared engine digest 253e8d12... start and end"
+ },
+ "perFinding": [
+  {
+   "id": "N4",
+   "result": "resolved",
+   "evidence": "exhaustive with no exclusion: gateway 122 candidates, survivors = agent-control.ts:198 boolean-flip and :1030 statement-deletion (the two EQUIVALENT ids, each matching exactly 1 mutant); engine 39/0 (logs/m-all-gateway.log, logs/m-all-engine.log); former survivors 161, 201, 231, 975, 978 x6, 980 x2, 988 x2 and patch:156 negation-removal are killed by the new QA-T05/T19 and QA-T05-A guards; fresh seeds gateway 62857057 12/12 + engine 2123330156 8/8, gateway 1517072674 12/12 + engine 1800922910 8/8 (spec: candidates=120 excluded=2)"
+  },
+  {
+   "id": "N4-equivalent-198",
+   "result": "correct",
+   "evidence": "the mutant only changes the element type script?: true -> script?: false; Bun's transpiler output of agent-control.ts is byte-identical (sha256 96fa1f5d... both, logs/equiv-198.log); the id is the full trimmed line, 1 true token, enumerateMutants dedups ids; tsc would reject the mutant but the runner runs guards, so EQUIVALENT is the right class"
+  },
+  {
+   "id": "N4-guard-quality",
+   "result": "strict, tests the real rule",
+   "evidence": "gateway guards drive the real agentControl via the t05 harness and deepStrictEqual the bound resource paths/missing/refused of a real package, the prompt text, the workspace report and the binding-event count; engine guard drives the real MCP extension of a cloned engine with a positive control; rules match plan todo 5/19 and BC7/BC8"
+  },
+  {
+   "id": "N9",
+   "result": "resolved",
+   "evidence": "18 traced runs on final bytes (assertions untouched): 10 sends from another engine session in a window, each dontAsk while this session's hook was set, sessionId != the RPC session's; v3 detector: 2/2 are facts-persona requests; 90 own sends, 0 hidden, 0 unknown; final --rerun-each 10: 10/0; pristine 474dcca5 --rerun-each 10: 4/6 (lines 250 x5, 255 x1); every expect line unchanged; waits unchanged exact signals, no sleep"
+  }
+ ],
+ "questionCandidate": {
+  "question": "Does a managed registered-agent session run OMO's memory facts background session, and does it reach a model provider or tools without the todo-9 provider fence or the todo-11 memory identity binding?",
+  "answer": {
+   "runsFactsSession": "yes - confirmed by code (omo.js 11:617623 agent_settled -> onSettled.facts.enqueue; t11 patch keeps the memory component on for an agent with a trusted root) and by a real-engine probe (registered agent context, governed: facts request after 15 turns, logs/q3-facts-agent-probe.log)",
+   "todo11IdentityBinding": "holds - confirmed by real-engine probe: facts queue/run files only under the agent's own memory root (agents/agent-a-<sha8>/runtime/facts-queue and .../runtime/facts), none in the shared root, no other agent or operator marker in the facts request",
+   "todo9ProviderFence": "NOT applied - confirmed by code and real-engine probe. Code: dispatch.js:1111-1113 returns the payload unchanged for a session without an external authority; dispatch.js:1143-1155 scopes the runtime per SDK session (sdk.js:115); a task session inherits only via dispatch.js:317-336 inheritAgentAuthority from agent-session.js:853 when spawnedBy.parentSessionId names a live governed session; the facts session's parent id is facts-<runId> (omo.js 11:559499-11:560025), so it inherits nothing: no fence, no Claude SDK control check, no allowed-model check (dispatch.js:399-405 applies to lineage children only). Probe (logs/q3-facts-probe.log): governed session's own Sonar turn refused P07 with 0 wire; with OMO config memory.facts.model = perplexity/sonar-fixture the facts session sent 1 request to Sonar carrying the session's conversation marker, on a model the session never used",
+   "modelChoice": "confirmed by code: omo.js 11:573007/11:574641 - memory.agents[id].facts.model ?? memory.facts.model, else categories.quick, else the session model; from OMO's own config (bridge HOME ~/.omo/omo.json(c) and project .omo configs walked up from the session cwd), not from the agent definition",
+   "tools": "confirmed: only record_fact and record_agreement (both probes); they write the facts run's files below the agent's root (probe B)",
+   "notProbed": "estimated only: other memory background personas (reflection, dream, kibitzer) and provider-native additions of builtin extensions inside the facts session"
+  },
+  "gap": true,
+  "severity": "medium",
+  "blockingForGfix": false,
+  "owner": "todo 9 (BC6: every provider request of a governed process), with todo 14's child inheritance as the mechanism and todo 11's memory component as the place to switch it off; decide before the wave-5 dev merge, at the latest todo 30's final gate",
+  "operatorOptions": [
+   {
+    "option": "1 govern",
+    "action": "make the memory background sessions of a governed session inherit its authority (fence, Claude SDK controls, allowed models)",
+    "result": "facts runs on a model outside the agent's allowed models or with a request the fence refuses fail (facts failure record); agents keep automatic facts in their own root; engine patch + tests"
+   },
+   {
+    "option": "2 disable for agents",
+    "action": "turn the memory background model runs off for registered agent sessions (t11 already special-cases agents)",
+    "result": "no ungoverned provider send from an agent's process; agents lose automatic fact extraction (MEMORY.md and the memory tool stay); smallest change"
+   },
+   {
+    "option": "3 accept",
+    "action": "document that facts runs use OMO config or the session model without the fence",
+    "result": "no code change; operator must keep memory.facts.model/categories.quick unset or acceptable for every agent and accepts unfenced implicit-search/native variants for facts runs"
+   }
+  ],
+  "recommendation": "option 2, unless the operator wants agents to keep automatic facts; then option 1"
+ },
+ "gates": {
+  "tsc": "exit 0 (tsc 7.0.2, logs/g-tsc.log)",
+  "wholeUnitSuite": "6394 pass / 2 fail, all split groups 0 fail; the 2 = T12 generate_image (passes when run with only its file, on final and pristine) and bug 418 lab (engine_hash_mismatch session-router-close.js, identical on final and pristine 474dcca5, 15/1 each) (logs/g-units.log, logs/c-two-fails-final.log, logs/c-two-fails-pristine.log)",
+  "t05t19": "92 pass / 0 fail (logs/g-t05-t19.log)",
+  "providerProcessX10": "final 10/0; pristine 474dcca5 4/6; traced final 18/18 (logs/g-provider-final-x10.log, g-provider-pristine-x10.log, n9-trace-*.log)",
+  "todo9Contracts": "run 1: 1 failing case = T06-F describe hook timed out under load (not todo 9, nothing gfix touches); rerun same bytes 61/0 (logs/g-todo9-engine.log, g-todo9-engine-rerun.log)",
+  "ownershipX3": "48 pass / 0 fail (logs/g-ownership-x3.log)",
+  "knownFailureGroup": "final 9 pass / 19 fail, pristine 474dcca5 9 pass / 19 fail; the 19 names identical to each other and to the executor's g-known.fails.txt (logs/g-known*.log, logs/g-known*.fails.txt)",
+  "mutation": {
+   "exhaustive": "gateway 122 / survivors = the 2 EQUIVALENT ids; engine 39 / 0",
+   "freshSeeds": "62857057/2123330156: 12/12, 8/8; 1517072674/1800922910: 12/12, 8/8",
+   "sentinelRatio": "5 new cases, 5 mutation guards (100%)"
+  },
+  "scan": "~/.bun/bin/zigmini scan <clone of finalg without node_modules> --scope tracked, temporary GIT_INDEX_FILE staging the 3 changed files, all gfix evidence (incl. verify-attempt-1 and this json) and the 8 untracked .omo/evidence/mutation JSONs: scan-1 exit 0, didScan true, total 0, baseline revision 6 verified, 87 staged (84 evidence, 48 of verify-attempt-1), worktree index hash unchanged (logs/scan-1.log); scan-2 after recording this field: logs/scan-2.log"
+ },
+ "findings": [
+  {
+   "id": "N4",
+   "severity": "medium",
+   "blocking": false,
+   "status": "resolved",
+   "owner": "gfix"
+  },
+  {
+   "id": "N9",
+   "severity": "medium",
+   "blocking": false,
+   "status": "resolved",
+   "owner": "gfix"
+  },
+  {
+   "id": "F-Q3",
+   "severity": "medium",
+   "blocking": false,
+   "status": "open, operator decision",
+   "owner": "todo 9 (+ todo 14 / todo 11)",
+   "title": "a managed agent's OMO memory facts session sends the agent's conversation outside the todo-9 provider fence and allowed-model check",
+   "detail": "see questionCandidate; not caused by gfix and not a gfix blocker; release-relevant before the wave-5 dev merge / todo 30"
+  },
+  {
+   "id": "L-T06",
+   "severity": "low",
+   "blocking": false,
+   "status": "pre-existing flake",
+   "owner": "todo 6 fixture owner / orchestrator",
+   "title": "agent-tool-engine.contract T06-F describe hook timed out once under load, passed on rerun; not in test/timing-sensitive.json"
+  },
+  {
+   "id": "I-aux",
+   "severity": "info",
+   "blocking": false,
+   "title": "other-session sends are recorded in auxiliarySdkSends but not asserted; correct for this contract, the product question is F-Q3"
+  }
+ ],
+ "manualQa": "verify-attempt-1/gfix-manual-qa.md",
+ "notes": "verify-attempt-1/notes.md",
+ "cleanup": "no process of mine left (every contract/probe reports processesLeft 0); heavy commands only through the dev slot launcher with a perl alarm and clean env, waited on exact HEAVY_DONE lines; disk free >= 56.8 GiB throughout, fseventsd RSS <= 16 MB, post-run CPU waits <= 15 s; own engines and trees only, shared engine digest 253e8d12... unchanged; ~/.zigmini written only by heavy-slots and the scan, ~/.zigmini/data never opened, production only the scan read-only revision check; no commit, worktree index untouched; scratch root ~/Developer/zigmini-gateway-wt/gfix-verify1-root removed after scan-2 with an absolute-path check"
+}

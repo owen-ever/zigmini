@@ -1,0 +1,14 @@
+#!/bin/sh
+# gfix verifier 1: sequential test-slot gates on the final bytes (finalg), pristine 474dcca5 (headg) and the N9 tracing copy (n9t).
+R=$HOME/Developer/zigmini-gateway-wt/gfix-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/finalg test 1800 g-tsc './node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p .; echo tsc_exit=$?'
+$H $T/finalg test 3600 g-t05-t19 'bun test test/unit/agent-isolation-t05.test.ts test/unit/agent-isolation-t19.test.ts test/contract/agent-skill-registry.contract.test.ts test/contract/agent-skill-workspace.contract.test.ts'
+$H $T/finalg test 3600 g-provider-final-x10 'bun test --rerun-each 10 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/headg test 3600 g-provider-pristine-x10 'bun test --rerun-each 10 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/n9t test 3600 n9-trace-x6 'bun test --rerun-each 6 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/finalg test 3600 g-todo9-engine 'bun test test/contract/agent-tool-engine.contract.test.ts'
+$H $T/finalg test 3600 g-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+$H $T/finalg test 5400 g-units 'bun scripts/test-split.ts unit'
+$H $T/finalg test 3600 g-known 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $T/headg test 3600 g-known-pristine 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+echo CHAIN_T_DONE > $R/logs/chainT.done

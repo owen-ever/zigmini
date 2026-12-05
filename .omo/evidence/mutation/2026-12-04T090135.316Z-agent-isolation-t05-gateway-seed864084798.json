@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 864084798,
+  "suite": "gateway",
+  "candidates": 120,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4641,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 279,
+      "operator": "logical-flip",
+      "before": "\tif (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "after": "\tif (current(binding.filePath) !== binding.digest && current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "killedBy": "QA-T05-F the menu lists ready and missing_resource skills and hides a changed one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const found = binding.resources.find((resource) => resource.source === path || resource.snapshot === path);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1027,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst found = binding.resources.find((resource) => resource.source === path || resource.snapshot === path);",
+      "after": "\t\t\tconst found = binding.resources.find((resource) => resource.source !== path || resource.snapshot === path);",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 345
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (!link && !directory(join(packageRoot, target.split(\"/\")[0] ?? \"\"))) continue;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 203,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!link && !directory(join(packageRoot, target.split(\"/\")[0] ?? \"\"))) continue;",
+      "after": "\t\t\tif (!link || !directory(join(packageRoot, target.split(\"/\")[0] ?? \"\"))) continue;",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 310
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#return-change#0#const current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return null; throw error; } };",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 273,
+      "operator": "return-change",
+      "before": "\tconst current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return null; throw error; } };",
+      "after": "\tconst current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return \"context_changed\"; throw error; } };",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#const bindFrom = (registrations: readonly SkillRegistration[] | null, final = false) => {",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 975,
+      "operator": "boolean-flip",
+      "before": "\tconst bindFrom = (registrations: readonly SkillRegistration[] | null, final = false) => {",
+      "after": "\tconst bindFrom = (registrations: readonly SkillRegistration[] | null, final = true) => {",
+      "killedBy": "QA-T05/T19 an allowed skill that registers only by the first turn is bound then, and the workspace is issued from that binding: the late registration is bound",
+      "verdict": "killed",
+      "ms": 318
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#mkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 223,
+      "operator": "boolean-flip",
+      "before": "\t\t\tmkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });",
+      "after": "\t\t\tmkdirSync(dirname(snapshot), { recursive: false, mode: 0o700 });",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 311
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 978,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "after": "\t\t\tconst late = final && workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "killedBy": "QA-T05/T19 an allowed skill that registers only by the first turn is bound then, and the workspace is issued from that binding: the late registration is bound",
+      "verdict": "killed",
+      "ms": 325
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return { root: input.into, bindings, unbound, digest };",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 265,
+      "operator": "statement-deletion",
+      "before": "\treturn { root: input.into, bindings, unbound, digest };",
+      "after": "",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: undefined is not an object (evaluating 'skillManifest.bindings')",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 978,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "after": "\t\t\tconst late = final && !workspaceIssued || [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "killedBy": "QA-T05/T19 a first turn without a late registration issues the workspace without rebinding, and a later registration never rebinds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 333
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (file !== binding.filePath) return \"rebound\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 277,
+      "operator": "statement-deletion",
+      "before": "\t\tif (file !== binding.filePath) return \"rebound\";",
+      "after": "",
+      "killedBy": "QA-T05-F a missing declared file and a rebound skill name report their exact state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 367
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!registration) { unbound.set(name, \"unavailable\"); return; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 252,
+      "operator": "negation-removal",
+      "before": "\t\tif (!registration) { unbound.set(name, \"unavailable\"); return; }",
+      "after": "\t\tif (registration) { unbound.set(name, \"unavailable\"); return; }",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return { state: \"applied\", appliedSha: typeof report.appliedSha === \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "file": "src/hub.ts",
+      "line": 3348,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { state: \"applied\", appliedSha: typeof report.appliedSha === \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "after": "\t\t\treturn { state: \"applied\", appliedSha: typeof report.appliedSha !== \"string\" ? report.appliedSha : null, manifest: typeof report.manifest === \"string\" ? report.manifest : null,",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 303
+    }
+  ],
+  "survivors": []
+}

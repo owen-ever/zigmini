@@ -1,0 +1,93 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, factsRequests, hostTree, MARK, memoryWorld, startMemoryEngine } from "../fixtures/zz-fv1-memory-identity.ts";
+
+// facts verifier 1 probe 2 (scratch copy of the final tree only). Final candidate engine, Hub trusted contexts, local scripted model only.
+// Question: which OMO memory background personas run for a registered agent session, on which model, and whether a managed agent's
+// allowed-model limit (todo 9/14: a lineage child may only use its parent's own model) reaches them. The operator-level OMO config names
+// the quick category (reflection, recall/kibitzer, facts fallback) as openai/fixture-quick, a model no session here uses. Every persona
+// request is attributed by the memory root its payload names and by conversation marker.
+const REAL_HOME = homedir();
+const VIEW = { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+const PERSONAS = { facts: "# Facts extractor", reflection: "You are a reflection subagent", dream: "You are a dream subagent", kibitzer: "# Kibitzer" } as const;
+type Persona = keyof typeof PERSONAS;
+const TOPIC = "FV1_KIBITZ_ZEBRA", MAIN = "FV1_P5_MAIN";
+// PROBE_SET=allowed: the quick category is the agents' own session model (control for the allowed-model limit).
+const QUICK = process.env.PROBE_SET === "allowed" ? "openai/fixture-memory" : "openai/fixture-quick";
+let temp = "";
+
+test("P5 background personas of registered agents: attribution, model, and the managed agent's allowed-model limit", async () => {
+	temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-fv1-p5-")));
+	mkdirSync(join(temp, "e"));
+	mkdirSync(join(temp, "world"));
+	const engineRoot = buildEngineClone(join(temp, "e"));
+	const w = memoryWorld(join(temp, "world"));
+	mkdirSync(join(w.home, ".omo"), { recursive: true });
+	writeFileSync(join(w.home, ".omo", "omo.json"), JSON.stringify({ categories: { quick: { model: QUICK } } }));
+	const engine = await startMemoryEngine(w, engineRoot);
+	const result: Record<string, unknown> = {};
+	const rows: Record<string, unknown>[] = [];
+	const roots = { "agent-a": w.memoryRoot("agent-a"), "agent-b": w.memoryRoot("agent-b"), shared: w.shared };
+	try {
+		// fixture-quick is registered by the scratch fixture copy (zz-fv1-memory-identity.ts: same local server, second model id).
+		const push = engine.payloads.push.bind(engine.payloads);
+		engine.payloads.push = (...items: Record<string, unknown>[]) => {
+			for (const item of items) {
+				const text = JSON.stringify(item);
+				const persona = (Object.entries(PERSONAS) as [Persona, string][]).find(([, h]) => text.includes(h))?.[0];
+				if (persona === undefined) continue;
+				const tools = Array.isArray(item.tools) ? (item.tools as Record<string, unknown>[]).map((t) => String(t.name ?? t.type)) : [];
+				rows.push({ persona, model: item.model, roots: Object.entries(roots).filter(([, r]) => text.includes(r)).map(([k]) => k),
+					markers: [MARK.a, MARK.b, TOPIC, MAIN].filter((m) => text.includes(m)), tools });
+			}
+			return push(...items);
+		};
+		const facts = factsRequests(engine);
+		// The registry sees fixture-quick: a scratch session can select it.
+		const check = await engine.open({ cwd: w.project });
+		result.quickSelectable = await engine.command("set_model", { sessionId: check, provider: "openai", modelId: "fixture-quick" }).then(() => true, (e) => String(e));
+		const memoryCreate = (m: string) => ({ command: "create", file_path: "system/zebra.md", file_text: `${TOPIC} ${m} keeps a zebra named Stripe.`, description: "zebra note",
+			reason: "fv1", source: "user", user_quote: "yes" });
+		const managed = await engine.open({ cwd: w.knowledge("agent-a"), context: agentContext(w, "agent-a"), sessionPath: join(w.sessions, "agent-a.jsonl") });
+		result.seedManagedBeforePolicy = (await engine.exec(managed, "memory", memoryCreate(MARK.a))).isError;
+		await engine.command("zgw.agent_tool_policy", { sessionId: managed, policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+		const bare = await engine.open({ cwd: w.knowledge("agent-b"), context: agentContext(w, "agent-b"), sessionPath: join(w.sessions, "agent-b.jsonl") });
+		result.seedBare = (await engine.exec(bare, "memory", memoryCreate(MARK.b))).isError;
+		const main = await engine.open({ cwd: w.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		const errors: string[] = [];
+		for (let t = 0; t < 30; t++) {
+			await engine.prompt(managed, `Please remember: ${MARK.a} likes teal; how is the zebra ${TOPIC}? (note ${t})`).catch((e) => { errors.push(`a:${String(e).slice(0, 120)}`); });
+			await engine.prompt(bare, `Please remember: ${MARK.b} likes red; how is the zebra ${TOPIC}? (note ${t})`).catch((e) => { errors.push(`b:${String(e).slice(0, 120)}`); });
+		}
+		result.agentTurnErrors = errors.slice(0, 4);
+		// Positive control: main reaches its own facts request (exact signal), then a final turn of each agent.
+		result.mainTurns = await facts.driveUntil(MAIN, (t) => engine.prompt(main, `Please remember: ${MAIN} likes green; how is the zebra ${TOPIC}? (note ${t})`)).catch((e) => String(e));
+		await engine.prompt(managed, `Please remember: ${MARK.a} once more.`);
+		await engine.prompt(bare, `Please remember: ${MARK.b} once more.`);
+		// Session shutdown for dream's shutdown launch, then a bounded wait for any dream request (absence within the bound only).
+		const dream = Promise.withResolvers<boolean>();
+		const timer = setTimeout(() => dream.resolve(false), 30_000);
+		const watch = setInterval(() => { if (rows.some((r) => r.persona === "dream")) dream.resolve(true); }, 250);
+		for (const s of [managed, bare]) await engine.command("close_session", { sessionId: s });
+		result.dreamWithin30s = await dream.promise;
+		clearTimeout(timer);
+		clearInterval(watch);
+		result.rows = rows;
+		const count = (persona: Persona, root: string) => rows.filter((r) => r.persona === persona && (r.roots as string[]).includes(root)).length;
+		result.byRoot = Object.fromEntries((Object.keys(PERSONAS) as Persona[]).map((p) => [p, Object.fromEntries(Object.keys(roots).map((k) => [k, count(p, k)]))]));
+		result.byMarker = Object.fromEntries((Object.keys(PERSONAS) as Persona[]).map((p) => [p, Object.fromEntries([MARK.a, MARK.b, MAIN]
+			.map((m) => [m, rows.filter((r) => r.persona === p && (r.markers as string[]).includes(m)).length]))]));
+	} catch (error) { result.error = String(error).slice(0, 400); result.rows = rows; } finally {
+		await engine.stop();
+		result.processesLeft = hostTree(w, engineRoot).length;
+	}
+	console.log("FV1_P5", "quick=" + QUICK, JSON.stringify(result).replaceAll(temp, "<temp>").replaceAll(REAL_HOME, "~"));
+	expect([result.processesLeft, result.error]).toEqual([0, undefined]);
+}, 1_200_000);
+
+afterAll(() => { if (temp) removeOwnedTemp(temp); });

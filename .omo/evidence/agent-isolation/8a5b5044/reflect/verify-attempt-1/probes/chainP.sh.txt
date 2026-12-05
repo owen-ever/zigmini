@@ -1,0 +1,6 @@
+#!/bin/sh
+# reflect verifier 1: dream-origin probe on the 40e4af2f product bytes (expected to show agent dreams) and on the final bytes (expected 0).
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/probe-ff test 7200 probe-dream-ff 'bun test test/contract/zz-rv1-dream-origins.test.ts'
+$H $T/probe-fin test 7200 probe-dream-fin 'bun test test/contract/zz-rv1-dream-origins.test.ts'
+echo CHAIN_P_DONE > $R/logs/chainP.done

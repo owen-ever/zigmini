@@ -1,0 +1,23 @@
+// gfix verifier 1 scratch (v2: facts detection by persona text anywhere in the system prompt or the record_fact tool): makes the N9 tracing copy of test/contract/agent-tool-provider-process.contract.test.ts in <tree>.
+// Each recorded SDK send also carries: facts = the request's system prompt is the OMO facts persona (facts-persona.md starts with
+// "# Facts extractor"), sid = the stream's sessionId, ownSid = the RPC session's id at send time. Each sdkTurn prints every send it read
+// (before the test's own filter) and how the final test classifies it. Assertions are unchanged.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const tree = process.argv[2]!;
+const file = join(tree, "test/contract/agent-tool-provider-process.contract.test.ts");
+let text = readFileSync(file, "utf8");
+const swap = (from: string, to: string) => {
+	const at = text.indexOf(from);
+	if (at < 0 || text.indexOf(from, at + 1) >= 0) throw new Error(`anchor not unique: ${from.slice(0, 80)}`);
+	text = text.replace(from, to);
+};
+swap("sdkSent.push({ session, streamKind:",
+	"sdkSent.push({ facts: JSON.stringify(request?.systemPrompt ?? null).includes(\"Facts extractor\") || (request?.tools ?? []).some((tool) => tool?.name === \"record_fact\"), toolNames: (request?.tools ?? []).map((tool) => tool?.name), sysHead: JSON.stringify(request?.systemPrompt ?? null).slice(0, 40), sid: options?.sessionId ?? null, ownSid: context?.sessionManager?.getSessionId?.() ?? null, session, streamKind:");
+swap("\t\t\tconst turnSend = (entry: Json) => entry.streamKind === \"main\" && entry.session !== \"other\";\n",
+	"\t\t\tconst turnSend = (entry: Json) => entry.streamKind === \"main\" && entry.session !== \"other\";\n" +
+	"\t\t\tconsole.log(`N9V_SENDS ${JSON.stringify({ mode: mode ?? null, sends: all.map((entry) => ({ facts: entry.facts, toolNames: entry.toolNames, sysHead: entry.sysHead, session: entry.session, streamKind: entry.streamKind, sidSet: entry.sid !== null, sidEqualsOwn: entry.sid === entry.ownSid, permissionMode: entry.permissionMode, tools: entry.tools, countedAsTurn: turnSend(entry) })) })}`);\n");
+swap("const sent = all.filter(turnSend).map(({ streamKind: _kind, session: _session, ...entry }) => entry);",
+	"const sent = all.filter(turnSend).map(({ streamKind: _kind, session: _session, facts: _facts, toolNames: _tn, sysHead: _sh, sid: _sid, ownSid: _own, ...entry }) => entry);");
+writeFileSync(file, text);
+console.log("N9_TRACE_COPY ready");
