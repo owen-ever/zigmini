@@ -408,6 +408,15 @@ export interface AgentSkillsReport {
 	readonly items: readonly { readonly name: string; readonly state: string }[];
 }
 
+/**
+ * T05/H-G02: the skills of a session's report that the agent's / menu lists and the session can run: states ready and missing_resource
+ * of an applied report (missing_resource names declared files the skill runs without). The menu (allowedAgentCommands) and the runtime
+ * answer (GET /api/agents/:id/runtime `skills.menu`, which the web editor shows) both use this one rule.
+ */
+export function menuSkillNames(report: AgentSkillsReport): string[] {
+	return report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : [];
+}
+
 /** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
 export function allowedAgentCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
 	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
@@ -3333,7 +3342,7 @@ export class Hub {
 	 */
 	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
 		const report = await this.agentSkillsReport(convId, sessionId);
-		return new Set(report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : []);
+		return new Set(menuSkillNames(report));
 	}
 
 	/** The session's zgw.agent_skills report: applied (its bound manifest), not_ready (no manifest bound yet) or unknown (a failed or malformed report). */
@@ -3357,11 +3366,12 @@ export class Hub {
 	 * Todo 25: what an agent conversation's open session applied, read without opening one (GET /api/agents/:id/runtime). No open session
 	 * (or a rotation in progress) is `none` with no skills; the saved definition is the agent detail's own value.
 	 */
-	async agentRuntime(convId: string): Promise<{ session: "open" | "none"; skills: AgentSkillsReport | null }> {
+	async agentRuntime(convId: string): Promise<{ session: "open" | "none"; skills: (AgentSkillsReport & { readonly menu: readonly string[] }) | null }> {
 		const rt = this.runtime.get(convId);
 		const sessionId = rt?.sessionId;
 		if (!sessionId || rt.rotating || this.omoStatus !== "ready") return { session: "none", skills: null };
-		return { session: "open", skills: await this.agentSkillsReport(convId, sessionId) };
+		const skills = await this.agentSkillsReport(convId, sessionId);
+		return { session: "open", skills: { ...skills, menu: menuSkillNames(skills) } };
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {

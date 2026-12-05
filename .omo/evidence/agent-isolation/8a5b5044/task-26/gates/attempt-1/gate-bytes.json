@@ -1,0 +1,22 @@
+{
+ "src/agent/tool-catalog.ts": "23333be76c8eb13341b8e98886354ed30f428902e89451b703a18546301db129",
+ "src/agent/tool-permissions.ts": "38ceebffb49e28a258b50adbb00f15b540eca0664c99baf8888edd7dfc00d4d6",
+ "src/store.ts": "18c6acd0024631bc72dfaab94256421c2100b0c33a410062d45595aa280e56df",
+ "test/unit/agent-tool-request.guards.ts": "88fef761db248b4978116b0ca52e9e540e9911b57f11369c24e7a97554bfdca0",
+ "test/unit/agent-tool-request.test.ts": "42f82d885bf9eadc3df3aa77997a49fb296881c726608457706e43b05b303911",
+ "test/unit/agent-tool-web.guards.ts": "d257002fb7c501e197cb83762eb9a7fb9d9e544b86a929d117a3bbda26530813",
+ "test/unit/agent-tool-web.test.ts": "8aa9ef6fe5e830630ac7001e1e324b1dd0df9dadf63954206d003198eb9d4c33",
+ "test/unit/agent-web.guards.ts": "ca65048ee0f10b317895a4c585a8b116a2c9ca38700a24a6e005b9822c1d7b0b",
+ "test/unit/agent-web.test.ts": "b704da6eb2aa61da2cc8045f2dd576e40aacbb84ff20cbb54b2dbedc6c2f9b73",
+ "web/agents.d.ts": "113e3b09eeb7a08d5bd8aea5ff3274646c4a37f02d0f5cf5719ecbc851477721",
+ "web/agents.js": "30973cd24e7992f0b34874db39677706384e92b409b8435c5a78b84a4a69546b",
+ "web/app.js": "7946b497b47689f5a2c8a9d8171b55895f5286931e48dffdac5caff99e0d47f9",
+ "web/i18n/agents.js": "18a08c97c4850f9755f0249523a5e83b504051a72bb0ae89b4be1a73796a89a2",
+ "web/i18n/decisions.js": "f5c730804a9b87609dd0475a728b3cf694a7c3c8da640e9ab4217be4a6ebe28f",
+ "web/style.css": "483e379efdd6799f4462a9d3f97d10d472fcd0aeb456537abd8edbbabfd54d0b",
+ "test/contract/agent-thread-owner-grant.contract.test.ts": "5f89857bf3a47cad8a14802163cf9d0a0b7e2bd12392e8f02037aec2f3906885",
+ "test/mutation/agent-isolation-t26.test.ts": "1dadb0b693eb9c0615ce5452a1f00a985d7ef6e69f9e5fb8f30dd3457137e0f9",
+ "test/unit/agent-isolation-t26-web.guards.ts": "a004923e96d4f2ec5deea23c73928d5197d99cf7047608041ea392f6bfb98261",
+ "test/unit/agent-isolation-t26.guards.ts": "958009716b676604a59cd6c8bb59d4d2d76f7c1d423f83f86bf92c841a182c77",
+ "test/unit/agent-isolation-t26.test.ts": "73b4877687d211a71d3ae9b3a0f64a5e86bbc3d2f1335212973a84987db35810"
+}

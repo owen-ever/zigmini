@@ -21,7 +21,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-permissions.ts", anchor: "\tprivate bumpPolicy(agentId: string): number {" },
 	{ file: "src/agent/tool-delivery.ts", anchor: "export function withSessionBaseline(policy: EnginePolicy): EnginePolicy {" },
 	{ file: "src/agent/tool-delivery.ts", anchor: "export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[], mode:" },
-	{ file: "src/agent/tool-catalog.ts", anchor: "export function agentToolKey(name: string):" },
+	{ file: "src/agent/tool-catalog.ts", anchor: "export function agentToolKey(name: string, tools:", lines: 9 },
 	{ file: "host/omo-bridge/agent-tool-request.ts", anchor: "export function requestOperation(tool: string, operation: unknown): string | null {" },
 	{ file: "host/omo-bridge/agent-tool-request.ts", anchor: "export function heldOperations(policy: unknown): Record<string, string[]> {" },
 	{ file: "host/omo-bridge/agent-tool-request.ts", anchor: "export function statusView(policy: unknown, tool: unknown):" },
@@ -78,7 +78,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { grant } = ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read", "click"] }, OWNER);
 		ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "read", operations: ["list"] }, OWNER);
 		const listed = ledger.catalog("agent-a");
-		deepStrictEqual(listed.tools.map((row) => row.toolName), m.catalog.AGENT_TOOLS.map((row) => row.name));
+		// Operator decision 2026-12-04 (agent isolation todo 26): the owner can also add thread_close and thread_archive.
+		deepStrictEqual(listed.tools.map((row) => row.toolName), m.catalog.OWNER_GRANT_TOOLS.map((row) => row.name));
 		deepStrictEqual(listed.tools.filter((row) => row.granted.length > 0).map((row) => [row.toolName, row.granted]), [["zgw_aside", ["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"]], ["read", ["list", "read"]]]);
 		deepStrictEqual(listed.tools.find((row) => row.toolName === "zgw_aside")!.operations, ["read", "view", "list", "open_owned", "navigate", "click", "fill", "close"]);
 		ledger.revokeGrant("agent-a", grant.id, { operationId: crypto.randomUUID(), expectedRevision: grant.revision }, OWNER);

@@ -236,7 +236,7 @@ test("QA-T25-H: zero grants, an allow waiting for the activate ACK, applied, the
 		const runtime = await w.web(`/api/agents/${agent.id}/runtime`);
 		expect(runtime.status).toBe(200);
 		expect(runtime.body).toMatchObject({ convId: agent.convId, definitionSha: agent.definitionSha, session: "open",
-			skills: { state: "applied", manifest: "m".repeat(64), items: [{ name: "alpha", state: "ready" }] } });
+			skills: { state: "applied", manifest: "m".repeat(64), items: [{ name: "alpha", state: "ready" }], menu: ["alpha"] } });
 	});
 }, 60_000);
 
@@ -296,13 +296,13 @@ test("QA-T25-H/F: /runtime reports the open session's skill report: applied with
 		await w.open(agent.convId);
 		const applied = await w.web(`/api/agents/${agent.id}/runtime`);
 		expect(applied.body).toEqual({ convId: agent.convId, definitionSha: agent.definitionSha, recordedSha: agent.definitionSha, session: "open",
-			skills: { state: "applied", appliedSha: agent.definitionSha, manifest: "m".repeat(64), items: [{ name: "alpha", state: "ready" }] } });
+			skills: { state: "applied", appliedSha: agent.definitionSha, manifest: "m".repeat(64), items: [{ name: "alpha", state: "ready" }], menu: ["alpha"] } });
 		// When the session has not bound its manifest yet, nothing is listed as applied.
 		w.engine.mode.skills = { ...w.engine.mode.skills, ready: false };
-		expect((await w.web(`/api/agents/${agent.id}/runtime`)).body.skills).toEqual({ state: "not_ready", appliedSha: null, manifest: null, items: [] });
+		expect((await w.web(`/api/agents/${agent.id}/runtime`)).body.skills).toEqual({ state: "not_ready", appliedSha: null, manifest: null, items: [], menu: [] });
 		// When the report request fails, the state is unknown, never the saved list.
 		w.engine.mode.skillsFail = true;
-		expect((await w.web(`/api/agents/${agent.id}/runtime`)).body).toMatchObject({ session: "open", skills: { state: "unknown", appliedSha: null, manifest: null, items: [] } });
+		expect((await w.web(`/api/agents/${agent.id}/runtime`)).body).toMatchObject({ session: "open", skills: { state: "unknown", appliedSha: null, manifest: null, items: [], menu: [] } });
 	});
 }, 60_000);
 

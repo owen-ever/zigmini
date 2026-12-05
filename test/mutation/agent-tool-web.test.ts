@@ -13,7 +13,7 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-web.
 
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
-const TREE = ["web/decisions.js", "web/agents.js", "web/gc.js", "web/i18n.js", "web/i18n/decisions.js", "web/i18n/agents.js", "web/i18n/gc.js", "web/i18n/main.js"];
+const TREE = ["web/decisions.js", "web/agents.js", "web/agent-model-lanes.js", "web/gc.js", "web/i18n.js", "web/i18n/decisions.js", "web/i18n/agents.js", "web/i18n/gc.js", "web/i18n/main.js"];
 
 async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-agent-tool-web-"));

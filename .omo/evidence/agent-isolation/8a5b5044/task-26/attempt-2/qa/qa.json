@@ -1,0 +1,451 @@
+[
+  {
+    "step": "gateway",
+    "port": 53228,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-AdvTVG",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate), copied from the verifier"
+  },
+  {
+    "step": "agents",
+    "fresh": "1651b7f4",
+    "session": "7b6e5371"
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "V2 fresh agent",
+    "api": {
+      "agentId": "1651b7f4",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 0,
+      "appliedRevision": null
+    },
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "",
+      "applied": "No tool permission has been saved yet.",
+      "summary": "Tool access open · policy revision 0",
+      "blocked": null,
+      "pending": [],
+      "empty": "When the agent needs a tool during its work, it asks for permission in the inbox.",
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "v2-fresh-desktop.png"
+  },
+  {
+    "step": "S session open",
+    "commands": 200,
+    "runtime": {
+      "convId": "cmx97keze6",
+      "definitionSha": "dd627e1d84dda4574606bfc9ee38fa21ea5240a27fc6e1ee815d4fe895f070f2",
+      "recordedSha": "dd627e1d84dda4574606bfc9ee38fa21ea5240a27fc6e1ee815d4fe895f070f2",
+      "session": "open",
+      "skills": {
+        "state": "applied",
+        "appliedSha": "dd627e1d84dda4574606bfc9ee38fa21ea5240a27fc6e1ee815d4fe895f070f2",
+        "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "items": [
+          {
+            "name": "alpha",
+            "state": "ready"
+          }
+        ]
+      }
+    },
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ]
+  },
+  {
+    "step": "N1 saved vs applied skills",
+    "skillLines": [
+      {
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu.",
+        "column": "can"
+      },
+      {
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens.",
+        "column": "cannot"
+      }
+    ],
+    "canNamesBeta": false,
+    "runtimeRequests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-skills-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-skills-mobile.png"
+  },
+  {
+    "step": "N2/N3 pending (activate held)",
+    "api": {
+      "policyRevision": 1,
+      "state": "pending",
+      "appliedRevision": null,
+      "sessions": [
+        {
+          "convId": "cmx97keze6",
+          "state": "installed",
+          "revision": 1
+        }
+      ]
+    },
+    "rowChips": [
+      "Applying"
+    ],
+    "note": "Read the knowledge folder was added. Its chip in the list shows when the open sessions apply it.",
+    "searchMark": {
+      "text": "Applying",
+      "cls": "inbox-chip chip-applying"
+    },
+    "read": {
+      "key": "read",
+      "text": "Read files in its knowledge folder",
+      "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do.",
+      "column": "cannot"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-pending-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n3-pending-capabilities-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-pending-mobile.png"
+  },
+  {
+    "step": "N2/N3 applied",
+    "api": {
+      "policyRevision": 1,
+      "state": "applied",
+      "appliedRevision": 1,
+      "sessions": [
+        {
+          "convId": "cmx97keze6",
+          "state": "applied",
+          "revision": 1
+        }
+      ]
+    },
+    "rowChips": [
+      "Allowed"
+    ],
+    "searchMark": {
+      "text": "Allowed",
+      "cls": "inbox-chip chip-allowed"
+    },
+    "readColumn": "can"
+  },
+  {
+    "step": "screenshot",
+    "name": "n2-applied-desktop.png"
+  },
+  {
+    "step": "N2/N3 refused activate",
+    "api": {
+      "policyRevision": 2,
+      "state": "pending",
+      "appliedRevision": null,
+      "sessions": [
+        {
+          "convId": "cmx97keze6",
+          "state": "installed",
+          "revision": 2
+        }
+      ]
+    },
+    "rowChips": [
+      "Read the knowledge folder=Applying",
+      "Conversation history search=Applying"
+    ],
+    "searchMark": {
+      "text": "Applying",
+      "cls": "inbox-chip chip-applying"
+    },
+    "history": {
+      "key": "history",
+      "text": "Search its own conversation history",
+      "tip": "Allowed, but the open sessions haven't applied it yet. It counts once they do.",
+      "column": "cannot"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "n3-refused-capabilities-desktop.png"
+  },
+  {
+    "step": "N1 other states",
+    "bothApplied": [
+      {
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "Only the checked skills appear in this agent's / menu."
+      }
+    ],
+    "notReady": [
+      {
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "The open session hasn't loaded its skills yet, so the / menu may not show them."
+      }
+    ],
+    "runtimeNotReady": {
+      "state": "not_ready",
+      "appliedSha": null,
+      "manifest": null,
+      "items": []
+    }
+  },
+  {
+    "step": "V1 disabled revoke-all",
+    "api": "blocked",
+    "style": {
+      "disabled": true,
+      "background": "rgb(56, 58, 64)",
+      "color": "rgb(148, 155, 164)",
+      "opacity": "0.5",
+      "cursor": "default"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "v1-blocked-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "v1-blocked-mobile.png"
+  },
+  {
+    "step": "requests",
+    "log": [
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/7b6e5371/tool-permissions/grant",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/7b6e5371/tool-permissions/grant",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1651b7f4/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/7b6e5371/tool-permissions/revoke-all",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7b6e5371/tool-permissions",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/.t26-root/qa-home-AdvTVG"
+  }
+]

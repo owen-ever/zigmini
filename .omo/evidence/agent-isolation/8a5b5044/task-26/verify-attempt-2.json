@@ -1,0 +1,155 @@
+{
+ "todo": 26,
+ "work": "8a5b5044",
+ "verifier": "senpi-task st_01a24369 (Claude Opus 5.5)",
+ "attempt": 2,
+ "verdict": "needs-fix",
+ "confidence": 0.9,
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t26",
+  "head": "474dcca5",
+  "doneclaimMatch": "24/24 sha256 equal to attempt-2/doneclaim.json; changed+untracked set outside .omo equal",
+  "verifierTrees": "pristine clone at 474dcca5; final = pristine + 24 files (diff -rq against the worktree empty); node_modules APFS clone of the int worktree (package.json, bun.lock equal)",
+  "attempt1Bytes": "unrecoverable: the executor removed its a1 snapshot; the 21 attempt-1 hashes match no unreachable blob (2047), no file under ~/Developer, $TMPDIR, /tmp, no APFS snapshot. Fail-first uses (a) the previous verifier's real-surface record on the hash-verified attempt-1 bytes, (b) copies carrying the exact attempt-1 regions / order assertion where the product code is byte-equal between attempts, (c) pristine 474dcca5 for the UI"
+ },
+ "summary": "The attempt-1 findings N1-N5, V1, V2 and B-t26-1 are fixed and hold on the real surface. Each fix fails first on the attempt-1 shape and passes on the final bytes, and every attempt-1 confirmation still holds. Two new defects in todo-26 code block: the new-agent create screen's can/cannot box never renders, because capabilities() throws on the access object editorToolAccess() gives a new agent (no `waiting`). And the skill line calls a missing_resource skill 'not in the open session' while the real / menu shows it (H-G02). B-t26-3 is pre-existing (identical survivors on pristine with only the tree-list fix); it fails about 45% of `bun run test:mutation` runs and belongs to todo 30, not todo 26.",
+ "findings": [
+  {
+   "id": "N1",
+   "status": "fixed (reported case)",
+   "blocking": false,
+   "failFirst": "(c) pristine: '2 allowed skills: alpha, beta' with the / menu tip, 0 /runtime reads (qa/pristine/qa.json 'N1 applied alpha'); (a) ../verify-attempt-1/qa/qa.json 'H-G02 skills in the editor'",
+   "final": "1 /runtime read per open; CAN 'In the / menu now (1): alpha', CANNOT 'Saved, not in the open session yet (1): beta', real menu [skill:alpha]; no session / not_ready / unknown / failed read each honest; newest read wins (same-agent and cross-agent race; the race scenario catches a hand mutant without the seq check: qa/racemut/qa.json)",
+   "evidence": "qa/final/qa.json N1 *, F list unavailable + failed runtime read; qa/final/n1-*.png"
+  },
+  {
+   "id": "N2",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "(c) pristine: search chip 'Allowed' (chip-allowed) while the activate is held; note 'Access to Read the knowledge folder was added and applies at once.'",
+   "final": "search chip = row state: Applying (held, refused), Saved (no session), Allowed only after the applied ACK; note '{tool} was added. Its chip in the list shows when the open sessions apply it.'",
+   "evidence": "qa/final/qa.json N2/N3 *; qa/final/n2-*.png"
+  },
+  {
+   "id": "N3",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "(c) pristine: CAN read/write/history from the definition regardless of grants or ACK",
+   "final": "read/history CANNOT with the waiting tip while pending, refused or no session; CAN after the applied ACK",
+   "evidence": "qa/final/qa.json N2/N3 *; qa/final/n3-*.png"
+  },
+  {
+   "id": "N4",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "(b) a1reg: the new region test fails listing OWNER_GRANT_TOOLS, agentToolKey( (t26), the owner catalog list, agentToolKey(name: string, tools: (request) (logs/n4-regions-a1.log)",
+   "final": "region test passes (logs/n4-regions-final.log); agentToolKey regions 9 mutants each on lines 421-426 = the pristine rule (407-412); todo-26 candidates 159, agent-tool-request 48 raw / 47 after its EQUIVALENT exclusion (logs/p-regions-*.jsonl, m2). Region removal justified: both data regions yield 0 mutants by construction; 8 of 9 hand mutants of the owner list and its use sites are killed by the exact-list and use-site guards (logs/n4-owner-hand-mutants.log); the survivor (store.ts:4107 outcome-card title) is unreachable for thread tools (I1)",
+   "evidence": "logs/n4-*.log, logs/p-regions-*.jsonl, mutation-runs/*agent-isolation-t26* *agent-tool-request*"
+  },
+  {
+   "id": "N5",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "(b) attempt-1 order assertion: 6 pass / 4 fail of 10 (logs/n5-contract-x10-a1.log)",
+   "final": "10 pass / 0 fail; every run not_owned x2, self_refused x2, own thread archived+closed, grant order varying (logs/n5-contract-x10-final.log); no engine/host file changed; ownership contract x3 48/0",
+   "evidence": "logs/n5-*.log, logs/g6-ownership-x3.log"
+  },
+  {
+   "id": "V1",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "(c) pristine disabled Revoke all: rgb(218,55,60), opacity 1, cursor pointer",
+   "final": "rgb(56,58,64), opacity 0.5, cursor default (hover too); forced click sends 0 requests, no confirmation",
+   "evidence": "qa/final/qa.json 'H-G06 empty list blocked + V1', 'V1 disabled click'; qa/final/v1-*.png"
+  },
+  {
+   "id": "V2",
+   "status": "fixed",
+   "blocking": false,
+   "final": "revision 0: 'No tool permission has been saved yet.'",
+   "evidence": "qa/final/qa.json 'V2 fresh agent B'; qa/final/v2-fresh-desktop.png"
+  },
+  {
+   "id": "B-t26-1",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "pristine: 4 control deaths 'Cannot find module ./agent-model-lanes.js' (logs/m0-pristine-webspecs-default.log)",
+   "final": "all three specs run (m1 default, m4 every candidate: names 110/110, agent-tool-web 242/242, agent-web 628/632 + model-select 114/118, the 8 survivors = the 4 B-t26-3 mutants in both samples); 0 survivors in todo-26 regions"
+  },
+  {
+   "id": "B-t26-3",
+   "status": "confirmed pre-existing",
+   "blocking": false,
+   "releaseBlocking": true,
+   "owner": "todo 30 (integration owner of the test:mutation gate and the 348 contract comparison); the guard itself belongs to improvement 348's model-lane guards if that work is still open; not todo 26",
+   "evidence": "logs/b-t26-3-survivors.txt: same 4 ids on pristine+tree-fix (agent-web 603/607, model-select 114/118; web/agents.js:742/:758) and final (628/632, 114/118; :765/:781); m1 final gate run failed on model-select 11/12 (survivor :781 equality-flip)",
+   "gateImpact": "P(bun run test:mutation fails from agent-web alone) = 1 - C(628,24)/C(632,24) x C(114,12)/C(118,12) = 1 - 0.8562 x 0.6474 = 44.6% per run; with B-t26-2 (~12%) about 51%"
+  },
+  {
+   "id": "F1",
+   "new": true,
+   "severity": "high",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "New-agent create screen: the can/cannot box never renders (stays 'Checking what this agent can do...')",
+   "evidence": "logs/p-newagent-capabilities.log (final: capabilities() throws TypeError 'list.some' on editorToolAccess()'s new-agent object {mode, blocked, granted, baseline}; pristine renders); qa/newagent-final/qa.json: data-state loading, aria-busy true 30 s after POST /api/agents/preview 200 at ~2.4 s and after a second 200; qa/newagent-pristine/qa.json: ready at once; qa/final/new-agent-*.png vs qa/pristine/new-agent-desktop.png",
+   "cause": "web/app.js:5703 returns no `waiting`; web/agents.js:685 holds(access.waiting) dereferences undefined",
+   "fix": "give the new-agent object `waiting: []` (or default it in capabilities) and add a unit/guard case for the new-agent box; re-run the create-screen QA"
+  },
+  {
+   "id": "F2",
+   "new": true,
+   "severity": "medium",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "H-G02: a missing_resource skill is in the real / menu but the box says it is not in the open session",
+   "evidence": "qa/final/qa.json 'N1 beta missing_resource': runtime items alpha ready, beta missing_resource; GET /api/commands lists skill:alpha and skill:beta; box CAN 'In the / menu now (1): alpha', CANNOT 'Saved, not in the open session yet (1): beta'; qa/final/n1-missing-resource-desktop.png",
+   "cause": "web/agents.js skillsRuntime counts state 'ready' only; src/hub.ts appliedSkills (the / menu) counts 'ready' and 'missing_resource'",
+   "fix": "count the same states as the menu (optionally mark missing_resource), add a guard, re-run QA-T26/H-G02"
+  },
+  {
+   "id": "I1",
+   "new": true,
+   "severity": "info",
+   "blocking": false,
+   "title": "store.ts:4107 outcome-unknown card label from OWNER_GRANT_TOOLS is unguarded but unreachable for thread tools (no agent_tool_requests row for them)",
+   "evidence": "logs/n4-owner-hand-mutants.log"
+  },
+  {
+   "id": "I2",
+   "new": true,
+   "severity": "info",
+   "blocking": false,
+   "owner": "pre-existing (todo 25 or earlier)",
+   "title": "agent-tool-request region 'ownerGrant(' yields 0 mutants on pristine and final (signature line balances its braces); the body's owner lookup is covered by the todo-26 region",
+   "evidence": "logs/p-regions-headg.jsonl, logs/p-regions-finalg.jsonl"
+  }
+ ],
+ "notRejudged": [
+  "N6",
+  "N7",
+  "V3",
+  "B-t26-2 (out of the attempt-2 scope set by the orchestrator)"
+ ],
+ "judge8": "holds on final (qa/final/qa.json): 9-tool API and catalog states, 4 excluded refused 404 with 0 grants, AGENT_TOOLS 7, thread ownership (contract x10 + ownership x3), 51st grant listed and revoked with 1 POST, block-all on empty (double click, 1 POST) and pending-only lists, late card 409, recovery focus with 0 requests, stale cursor restart + API 409, session expiry 403 -> client -> 200, gateway down -> Retry -> reload without POST replay, other agent cursor 400, concurrent change 409 without resend, old switch 409 after block",
+ "gates": {
+  "tsc": "exit 0 (tsc 7.0.2) logs/g1-tsc.log",
+  "units": "shared 6418 pass / 2 fail: T12 generate_image passes alone 8/0 (logs/g2b-t12-alone.log) and bug-418 lab engine fails the same on pristine 474dcca5 7/1 (logs/g2b-418-pristine.log); the 5 timing files alone all exit 0 (logs/g2-units.log). Same 2 as the executor and the previous verifier",
+  "planQaT26": "80/0 (agent-tool-web, agent-isolation-t26, owner-grant contract) logs/g3-planqa-t26.log",
+  "todo25": "63/0 (agent-tool-application unit + contract, agent-control unit) logs/g4-t25.log",
+  "todo16": "t16 unit 21/0 (E2r3) logs/g5a-t16-unit.log; policy-gate + registry 2/0 with my zgw.10 contract engine logs/g5b-t16-zgw10.log",
+  "ownershipX3": "48/0 logs/g6-ownership-x3.log",
+  "known": "12 pass / 19 fail on final and on pristine 474dcca5 (own run); the 19 names are identical to each other, to the previous verifier's lists and to the executor's attempt-2/gates/g7-known-names.txt (logs/g7-known-*.fails.txt)",
+  "mutation": "fresh seeds: todo-26 every candidate 159/159 (1566468310) and default 20/20 (831601989); agent-tool-request 47/47 (1566468310) and 20/20 (831601989); web specs default (1010018217): names 24/24, agent-tool-web 24/24, agent-web 24/24, model-select 11/12 (B-t26-3); every candidate (215403403): 110/110, 242/242, 628/632, 114/118 (only B-t26-3); 0 survivors in todo-26 regions",
+  "scan": "proposed set (24 changed/new product and test files + every non-ignored task-26 evidence file incl. verify-attempt-1 and verify-attempt-2 and this file) in a temporary GIT_INDEX_FILE over a copy of the final tree: `~/.bun/bin/zigmini scan <copy> --scope tracked` exit 0, didScan true, baseline revision checked, total 0 (verify-attempt-2/logs/scan-1.log); a second run after this line was written: verify-attempt-2/logs/scan-2.log; forced-all (gitignored logs/PNGs too) as info: verify-attempt-2/logs/scan-3-forced.log. Worktree index unchanged"
+ },
+ "manualQa": "verify-attempt-2/task-26-manual-qa.md",
+ "notes": "verify-attempt-2/notes.md",
+ "cleanup": {
+  "processes": "every QA gateway, engine double and aside repl stopped in the script finally (qa.json cleanup: gatewayStopped true, aside repl exited 0); every heavy command waited in the foreground; no process of this verifier is left",
+  "browser": "one own Aside tab per run (6 runs), each closed (OPEN 0), viewport restored to 1440x900, color-scheme emulation cleared",
+  "productionHome": "only the slot launcher wrote ~/.zigmini/heavy-slots; ~/.zigmini/data never opened; the production gateway was asked only by zigmini scan for its baseline revision",
+  "diskAndFseventsd": "free space 79548624-83120148 KiB (about 75.9-79.3 GiB, >= 28 GiB); fseventsd RSS 6384-14288 KiB, no settle wait needed, never RSS > 500 MB (per-command readings in every log)",
+  "scratch": "~/Developer/zigmini-gateway-wt/t26-verify2-root (trees with node_modules clones, own engines, QA homes, scan copies) is removed after the final scan and reported to the orchestrator; a mistargeted T12 slot wait was stopped by me (logs/failed-launch/g2b-t12-wrong-file-killed.log) and a first mutation chain launch failed on a bad seed helper before running anything (logs/failed-launch/m*.log)"
+ }
+}

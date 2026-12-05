@@ -5,6 +5,7 @@ import type * as Agents from "../../web/agents.js";
 import { mergeAgentDefinition, parseAgentDefinition } from "../../src/agent/definition.ts";
 import { AGENT_FIELDS, registryMetadata, type AgentField } from "../../src/agent/fields.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { GUARDS as T26_WEB_GUARDS, type WebModules } from "./agent-isolation-t26-web.guards.ts";
 
 // Mutation guard tests for the agent web screens (agent-sessions todo 10). They take the modules as a parameter so
 // the mutation run can execute them against a mutated copy of web/agents.js or src/hub.ts. node:assert is used so a
@@ -13,6 +14,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly agents: typeof Agents;
 	readonly hub: () => Promise<Pick<typeof import("../../src/hub.ts"), "allowedAgentCommands">>;
+	/** The i18n runtime beside the loaded web/agents.js (the same tree). */
+	readonly i18n: WebModules["i18n"];
 }
 
 const ROOT = join(import.meta.dir, "../..");
@@ -44,6 +47,12 @@ function view(current: string, running: string[] = [], busy: string[] = [], pend
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	// Agent isolation todo 26 attempt 2: capabilities() is in this suite's regions, so the todo-26 guards of its tool and skill lines run here too.
+	{ name: "todo-26-tool-and-skill-lines-of-the-box", run: async ({ agents, i18n }) => {
+		const box = T26_WEB_GUARDS.filter((guard) => /can\/cannot box|counts as usable|skills line/.test(guard.name));
+		strictEqual(box.length, 3);
+		for (const guard of box) await guard.run({ agents, i18n });
+	} },
 	// Bug 299: settle reports the last save's answer: true or undefined is saved, false or a rejection is not.
 	{ name: "settle-reports-whether-the-last-sync-or-async-save-was-saved", run: async ({ agents: m }) => {
 		const answers: unknown[] = [true, undefined, false, Promise.resolve(true), Promise.resolve(undefined), Promise.resolve(false), Promise.reject(new Error("x"))];
@@ -533,15 +542,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
 		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
-		const keys = (merged: Record<string, unknown>) => { const result = m.capabilities(merged); return [result.can.map((item) => item.key), result.cannot.map((item) => item.key)]; };
+		// Agent isolation todo 26: the tool lines come from the permission list; a legacy agent keeps its pre-294 tools, web only with the switch.
+		const legacy = { mode: "legacy", blocked: false, granted: [], waiting: [], baseline: ["read", "write", "edit", "zgw_agent_history_search", "web_search", "webfetch"] };
+		const keys = (merged: Record<string, unknown>) => { const result = m.capabilities(merged, legacy); return [result.can.map((item) => item.key), result.cannot.map((item) => item.key)]; };
 		deepStrictEqual(keys({ tools: { web: false }, notify: false, skills: [] }), [["read", "write", "history", "ask"], ["shell", "source", "outside", "works", "others", "web", "skills"]]);
 		deepStrictEqual(keys({ tools: { web: true }, notify: true, skills: ["a"] }), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
 		deepStrictEqual(keys({ tools: { web: "true" }, notify: 1, skills: "a" }), keys({}));
 		deepStrictEqual(keys({ tools: { web: true }, notify: false, skills: [" ", 7] }), [["read", "write", "history", "ask", "web"], ["shell", "source", "outside", "works", "others", "skills"]]);
 		strictEqual(m.capabilities({ skills: ["a", "b", "c"] }).can.find((item) => item.key === "skills")?.text, "허용 스킬 3개: a, b, c");
 		strictEqual(m.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text, "스킬 사용 (허용 스킬 없음)");
-		strictEqual(m.capabilities({ tools: { web: false } }).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
-		ok([...m.capabilities({}).can, ...m.capabilities({}).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
+		strictEqual(m.capabilities({ tools: { web: false } }, legacy).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
+		ok([...m.capabilities({}, legacy).can, ...m.capabilities({}, legacy).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
 		// The box's request (todo 12 fix 3) is the composed text for POST /api/agents/preview, raw YAML included; its state follows the gateway's answer, never a guess.
 		const state = m.editorState(DETAIL, "agent");
 		const typed = m.setUnknownRaw(state, "skills: [a]\n");
@@ -1199,5 +1210,5 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 	// The guards compare the Korean texts; the i18n runtime sits beside the module the guards load.
 	const i18n = await import(join(web, "../i18n.js"));
 	i18n.setLanguage("ko");
-	return { agents: await import(web) as typeof Agents, hub: () => import(hub) };
+	return { agents: await import(web) as typeof Agents, hub: () => import(hub), i18n };
 };

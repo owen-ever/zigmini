@@ -141,6 +141,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));", lines: 1 },
 	{ file: CONTROL, anchor: "const prompt = promptParts.filter((part, index) =>", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async appliedSkills(" },
+	{ file: "src/hub.ts", anchor: "export function menuSkillNames(" },
 	{ file: "src/hub.ts", anchor: "private async agentSkillsReport(" },
 ];
 
@@ -272,20 +273,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await restart(f.api);
 		await hubFixture(m, f.api, [a], async (t) => {
 			const id = t.files.create(agentFile("skills: [a]")), conv = t.hub.createConversation("Coach", id);
-			const none = { state: "unknown", appliedSha: null, manifest: null, items: [] };
+			// Attempt 3 of agent isolation todo 26: the runtime answer also names the hub's / menu list (menuSkillNames).
+			const none = { state: "unknown", appliedSha: null, manifest: null, items: [], menu: [] };
 			// When/Then: no open session reports nothing and opens none.
 			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "none", skills: null });
 			await t.hub.commands(conv.id);
 			const own = report(f.api);
 			ok(typeof own.appliedSha === "string" && typeof own.manifest === "string", "the extension reports its applied SHA and manifest");
 			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "open",
-				skills: { state: "applied", appliedSha: own.appliedSha, manifest: own.manifest, items: [{ name: "a", state: "ready" }] } });
+				skills: { state: "applied", appliedSha: own.appliedSha, manifest: own.manifest, items: [{ name: "a", state: "ready" }], menu: ["a"] } });
 			// A report that is not ready lists nothing, even with entries.
 			t.overrideSkills({ ready: false, appliedSha: "s", manifest: "m", skills: [{ name: "a", state: "ready" }] });
-			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "not_ready", appliedSha: null, manifest: null, items: [] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "not_ready", appliedSha: null, manifest: null, items: [], menu: [] });
 			// A ready report keeps string values only.
 			t.overrideSkills({ ready: true, appliedSha: 7, manifest: { digest: "m" }, skills: [{ name: "a", state: "missing_resource", extra: 1 }] });
-			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "applied", appliedSha: null, manifest: null, items: [{ name: "a", state: "missing_resource" }] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "applied", appliedSha: null, manifest: null, items: [{ name: "a", state: "missing_resource" }], menu: ["a"] });
 			// A malformed list or entry, or a failed request, is unknown and lists nothing.
 			for (const value of [{ ready: true, skills: [{ name: "a" }] }, { ready: true, skills: [{ state: "ready" }] }, { ready: true, skills: [null] },
 				{ ready: true, skills: "a" }, { ready: true }, null]) {

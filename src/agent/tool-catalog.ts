@@ -141,6 +141,18 @@ export const AGENT_TOOLS: readonly { readonly name: string; readonly label: stri
 	{ name: "zgw_agent_history_search", label: "Conversation history search", about: "Search this agent's own past conversation messages." },
 ];
 
+/**
+ * The tools the owner can add from the agent editor (POST /api/agents/:id/tool-permissions/grant): the agent tools plus thread_close and
+ * thread_archive (operator decision 2026-12-04, "(나) 두 도구만 추가"). The engine runs those two only on a thread the agent created (todo
+ * 16). js_kernel_guard (role only) and the browser tools without an enforcing adapter are not in it. The agent's own request list stays
+ * AGENT_TOOLS.
+ */
+export const OWNER_GRANT_TOOLS: readonly { readonly name: string; readonly label: string; readonly about: string }[] = [
+	...AGENT_TOOLS,
+	{ name: "thread_close", label: "Close session", about: "Close a session thread this agent created. Its own session and other sessions are refused." },
+	{ name: "thread_archive", label: "Archive session", about: "Archive a session thread this agent created. Its own session and other sessions are refused." },
+];
+
 
 
 const identity = (sourceKind: string, ownerId: string, originalName: string) => JSON.stringify([sourceKind, ownerId, originalName]);
@@ -338,6 +350,7 @@ export function toolContract() {
 		name: row.exposedName, sourceKind: row.sourceKind, ownerId: row.ownerId, originalName: row.originalName, kind: row.kind, effect: row.effect,
 		operations: row.operations, restrictionAdapter: row.restrictionAdapter, availability: row.availability, route: routeOf(row),
 		adapterReady: adapterReadyOf(row), bootstrap: row.bootstrap, requestable: AGENT_TOOLS.some((tool) => tool.name === row.exposedName),
+		ownerGrantable: OWNER_GRANT_TOOLS.some((tool) => tool.name === row.exposedName),
 	}));
 }
 
@@ -401,10 +414,11 @@ export const ASIDE_PARAMETERS = {
 /**
  * The permission key and catalog operations of an agent tool, as the gateway knows it without an engine schema. zgw_aside
  * has its exact registration (its schema is ASIDE_PARAMETERS); an engine tool gets the legacy key, which the engine policy
- * matches by name like a migrated grant. Null for a tool that is not an agent tool.
+ * matches by name like a migrated grant. Null for a tool that is not in `tools` (the agent tools unless the owner list is given).
  */
-export function agentToolKey(name: string): { readonly toolKey: ToolDescriptor["key"]; readonly operations: readonly string[] } | null {
-	if (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;
+export function agentToolKey(name: string, tools: readonly { readonly name: string }[] = AGENT_TOOLS):
+	{ readonly toolKey: ToolDescriptor["key"]; readonly operations: readonly string[] } | null {
+	if (!tools.some((tool) => tool.name === name)) return null;
 	const row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind !== "mcp")!;
 	const digest = name === "zgw_aside"
 		? registrationDigest({ name, sourceKind: row.sourceKind, ownerId: row.ownerId, originalName: name, parameters: ASIDE_PARAMETERS })

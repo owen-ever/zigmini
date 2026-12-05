@@ -1,0 +1,12 @@
+#!/bin/sh
+# todo-26 verifier attempt 2: mutation runs with fresh random seeds (mutation slot, one at a time).
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+seed() { od -An -N4 -tu4 /dev/urandom | tr -d ' ' | awk 'NF{print $1 % 2147483647; exit}'; }
+export ZGW_MUTATION_EVIDENCE_DIR=$R/mutation-runs
+ZGW_MUTATION_SEED=$(seed) $H $T/headg mutation 2400 m0-pristine-webspecs-default 'bun scripts/mutation-run.ts agent-tool-web agent-tool-web-names agent-web'
+ZGW_MUTATION_SEED=$(seed) $H $T/finalg mutation 2400 m1-final-webspecs-default 'bun scripts/mutation-run.ts agent-tool-web agent-tool-web-names agent-web'
+ZGW_MUTATION_SEED=$(seed) $H $T/finalg mutation 3000 m2-final-t26-request-all 'ZGW_MUTATION_COUNT=1000 bun scripts/mutation-run.ts agent-isolation-t26 agent-tool-request'
+ZGW_MUTATION_SEED=$(seed) $H $T/finalg mutation 2400 m3-final-t26-request-default 'bun scripts/mutation-run.ts agent-isolation-t26 agent-tool-request'
+ZGW_MUTATION_SEED=$(seed) $H $T/finalg mutation 3000 m4-final-webspecs-all 'ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_MODEL_COUNT=1000 bun scripts/mutation-run.ts agent-tool-web agent-tool-web-names agent-web'
+ZGW_MUTATION_SEED=$(seed) $H $T/headfix mutation 3000 m5-pristinefix-agentweb-all 'ZGW_MUTATION_COUNT=1000 ZGW_MUTATION_MODEL_COUNT=1000 bun scripts/mutation-run.ts agent-web'
+echo CHAINM_DONE

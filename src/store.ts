@@ -3,7 +3,7 @@ import { AttachmentStore } from "./attachments/store.ts";
 import { AgentToolPermissionError, AgentToolPermissionStore, permissionOutcome, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import type { LegacyScopeItem } from "./agent/definition.ts";
-import { AGENT_TOOLS } from "./agent/tool-catalog.ts";
+import { OWNER_GRANT_TOOLS } from "./agent/tool-catalog.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -4104,7 +4104,7 @@ export class Store {
 			const request = this.db.query<{ tool_key_json: string; operation: string }, [string]>(
 				"SELECT r.tool_key_json, r.operation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?").get(invocationId)!;
 			const toolKey = JSON.parse(request.tool_key_json) as { originalName?: unknown };
-			const tool = typeof toolKey.originalName === "string" ? AGENT_TOOLS.find((row) => row.name === toolKey.originalName)?.label ?? toolKey.originalName : "tool";
+			const tool = typeof toolKey.originalName === "string" ? OWNER_GRANT_TOOLS.find((row) => row.name === toolKey.originalName)?.label ?? toolKey.originalName : "tool";
 			return this.createDecision({
 				ownerConv: target.convId, ...source, method: "confirm", permission: false, required: true, bindingState: "unknown",
 				payload: {

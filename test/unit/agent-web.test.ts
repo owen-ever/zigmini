@@ -17,12 +17,16 @@ import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import { main as mainModel, scoped as scopedModel, wire as wireModelHeader } from "./agent-model-web.guards.ts";
 
+// Agent isolation todo 26: the tool lines of the can/cannot box come from the tool permission list (web/agents.js toolAccess). These
+// cases are about the preview mechanics, so they read the box for a legacy agent whose session keeps its pre-294 tools by name.
+const LEGACY_ACCESS = { mode: "legacy", blocked: false, granted: [] as string[], waiting: [] as string[], baseline: ["read", "write", "edit", "zgw_agent_history_search", "web_search", "webfetch"] };
+
 // The expectations below are the Korean texts; English uses the same keys.
 setLanguage("ko");
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
-const modules = { agents, hub: async () => ({ allowedAgentCommands }) };
+const modules = { agents, hub: async () => ({ allowedAgentCommands }), i18n: { setLanguage, t } };
 
 const frontmatter = (source: string) => /^---\n([\s\S]*?)\n---\n/.exec(source)?.[1] ?? "";
 /** The registry as the API sends it (the detail and defaults answers call the same function). */
@@ -432,22 +436,22 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 });
 
 test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change", () => {
-	const keys = (merged: Record<string, unknown>) => { const result = agents.capabilities(merged); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	const keys = (merged: Record<string, unknown>) => { const result = agents.capabilities(merged, LEGACY_ACCESS); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
 	expect(keys({ tools: { web: true }, notify: true, skills: ["a", "b"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
 	expect(keys({ tools: { web: true }, notify: false, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills"], cannot: ["shell", "source", "outside", "works", "others"] });
 	expect(keys({ tools: { web: false }, notify: true, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others", "web"] });
 	expect(keys({ tools: { web: false }, notify: false, skills: [] })).toEqual({ can: ["read", "write", "history", "ask"], cannot: ["shell", "source", "outside", "works", "others", "web", "skills"] });
 	expect(keys({})).toEqual(keys({ tools: { web: false }, notify: false, skills: [] }));
 	// Texts: the skill count and names, the no-skills line, and a tooltip on every item, in both languages.
-	const two = agents.capabilities({ tools: { web: true }, notify: true, skills: ["ulw-research", "browser"] });
+	const two = agents.capabilities({ tools: { web: true }, notify: true, skills: ["ulw-research", "browser"] }, LEGACY_ACCESS);
 	expect(two.can.find((item) => item.key === "skills")?.text).toBe("허용 스킬 2개: ulw-research, browser");
-	expect(agents.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text).toBe("스킬 사용 (허용 스킬 없음)");
+	expect(agents.capabilities({ skills: [] }, LEGACY_ACCESS).cannot.find((item) => item.key === "skills")?.text).toBe("스킬 사용 (허용 스킬 없음)");
 	expect(two.can.find((item) => item.key === "write")?.text).toBe("outputs/·notes/·MEMORY.md 쓰기");
 	expect(two.cannot.find((item) => item.key === "shell")?.text).toBe("셸·코드 실행");
 	for (const item of [...two.can, ...two.cannot]) { expect(item.text.trim().length).toBeGreaterThan(0); expect(item.tip.trim().length).toBeGreaterThan(0); }
 	setLanguage("en");
 	try {
-		const en = agents.capabilities({ tools: { web: false }, notify: false, skills: [] });
+		const en = agents.capabilities({ tools: { web: false }, notify: false, skills: [] }, LEGACY_ACCESS);
 		expect(en.can.map((item) => item.text)).toEqual(["Read files in its knowledge folder", "Write to outputs/, notes/ and MEMORY.md", "Search its own conversation history", "Ask you a confirmation question"]);
 		expect(en.cannot.map((item) => item.text)).toEqual(["Shell or code execution", "Change files in source/", "Files outside its knowledge folder", "Manage gateway work", "See other agents' or main's conversations", "Web research (web_search, webfetch)", "Skills (no allowed skills)"]);
 	} finally { setLanguage("ko"); }
@@ -471,7 +475,7 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(app).toContain("const capabilityPreview = createPreviewRequester(requestPreview, { delayMs: PREVIEW_DELAY_MS });");
 	expect(appFunction(app, "commitEditor")).toContain("capabilityPreview.touch(next);");
 	const box = appFunction(app, "renderCapabilities");
-	expect(box).toContain("capabilities(preview.fields)");
+	expect(box).toContain("capabilities(preview.fields, editorToolAccess(), editorSkillRuntime())");
 	expect(box).toContain('box.id = "pe-capabilities";');
 	expect(box).toContain('li.setAttribute("data-tip-keep", "");\n\t\t\tli.setAttribute("data-tip", item.tip);');
 	expect(box).toContain('t(preview.status === "loading" ? "agents.cap.loading" : preview.status === "failed" ? "agents.cap.failed" : "agents.cap.unavailable")');
@@ -557,7 +561,7 @@ test("agent-ux todo 12 fix 2 (gate review T12-B1): the shared layer is the gatew
 
 test("agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers", async () => {
 	type State = ReturnType<typeof agents.editorState>;
-	const keys = (fields: Record<string, unknown>) => { const result = agents.capabilities(fields); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	const keys = (fields: Record<string, unknown>) => { const result = agents.capabilities(fields, LEGACY_ACCESS); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
 	const m = await loadApi(join(ROOT, "src"));
 	await apiFixture(m, async ({ api, files, hub }) => {
 		const json = { "content-type": "application/json" };
@@ -636,7 +640,7 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	// The owner token of the preview requester (todo 18 fix 2): an answer is applied only while its token is the current one.
 	let owner = 1;
 	const fns = appFunctions<{ requestPreview: (state: unknown, token: number) => Promise<void>; renderCapabilities: () => Node; refreshCapabilities: () => void }>(app, ["requestPreview", "renderCapabilities", "refreshCapabilities"],
-		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview: { owns: (token: number) => token === owner } });
+		{ agentView, agentApi, document, t, capabilities: agents.capabilities, editorToolAccess: () => LEGACY_ACCESS, editorSkillRuntime: () => undefined, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview: { owns: (token: number) => token === owner } });
 	const state = (body: string) => agents.setBody(agents.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new"), body);
 	const source = (body: string) => agents.composeSource(state(body));
 	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
@@ -709,7 +713,7 @@ test("agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates t
 	const document = { createElement: (tag: string) => new Node(tag), getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: (name: string, value: string) => busy.push(`${name}=${value}`) } : null) };
 	const fns = appFunctions<{ commitEditor: (state: unknown) => void; requestPreview: (state: unknown) => Promise<void>; renderCapabilities: () => Node; resetPreview: (fields?: unknown) => void }>(
 		app, ["commitEditor", "requestPreview", "renderCapabilities", "refreshCapabilities", "resetPreview"],
-		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview, draftAutosave: { touch: () => {} } });
+		{ agentView, agentApi, document, t, capabilities: agents.capabilities, editorToolAccess: () => LEGACY_ACCESS, editorSkillRuntime: () => undefined, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview, draftAutosave: { touch: () => {} } });
 	controller = agents.createPreviewRequester(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
 	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
 	const detail = { id: "abcdef01", name: "Race", source: "---\nname: Race\ndescription: Valid\ntools:\n  web: true\n---\nRole\n", registry: REGISTRY, fields: { name: "Race", description: "Valid", tools: { web: true } }, origins: { "tools.web": "agent" } as const };
@@ -1445,8 +1449,8 @@ test("agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for dr
 	const document = { createElement: (tag: string) => new Node(tag), body: {}, contains: () => false, getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: () => {} } : null) };
 	const fns = appFunctions<{ showAgentView: (view: string, target: string | null) => Promise<void>; closeAgents: () => void; requestPreview: (state: unknown, token: number) => Promise<void>; renderCapabilities: () => Node }>(
 		app, ["showAgentView", "closeAgents", "requestPreview", "resetPreview", "refreshCapabilities", "renderCapabilities"], {
-			agentView: view, agentApi, agentEls: els, document, t, HTMLElement: class {}, capabilityPreview, draftAutosave: { flush: () => {}, touch: () => {} },
-			capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, editorState: agents.editorState, newDraftId: agents.newDraftId, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			agentView: view, agentApi, agentEls: els, document, t, HTMLElement: class {}, capabilityPreview, loadAgentRuntime: async () => {}, draftAutosave: { flush: () => {}, touch: () => {} },
+			capabilities: agents.capabilities, editorToolAccess: () => LEGACY_ACCESS, editorSkillRuntime: () => undefined, previewRequest: agents.previewRequest, previewState: agents.previewState, editorState: agents.editorState, newDraftId: agents.newDraftId, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
 			renderAgentEditor: () => { boxes.push(fns.renderCapabilities()); }, showAgentStatus: () => {}, uploadQueue: () => [],
 		});
 	controller = agents.createPreviewRequester(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
@@ -2556,7 +2560,8 @@ test("a restore owns its archive entry until the reply: the row and a notice dra
 });
 
 test("agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line", async () => {
-	const keys = (fields: Record<string, unknown>) => { const result = agents.capabilities(fields); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	// A new agent starts managed with no grant (src/agent/api.ts), so its box lists no tool until the owner adds one.
+	const keys = (fields: Record<string, unknown>) => { const result = agents.capabilities(fields, { mode: "managed", blocked: false, granted: [], waiting: [], baseline: [] }); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
 	const m = await loadApi(join(ROOT, "src"));
 	await apiFixture(m, async ({ api }) => {
 		const send = async (req: { method: string; path: string; headers?: Record<string, string>; body?: string }) => { const res = await api.handle(new Request(`http://fixture.invalid${req.path}`, { method: req.method, headers: req.headers, body: req.body }), true); return { status: res.status, body: await res.json() }; };
@@ -2571,7 +2576,7 @@ test("agent-ux int: a brand-new create screen without a name shows what the new 
 		expect(JSON.parse(req.body!)).toEqual({ source: agents.composeSource(fresh), kind: "new" });
 		const shown = agents.previewState((await send(req)).body);
 		expect(shown.status).toBe("ready");
-		expect(keys(shown.fields!)).toEqual({ can: ["read", "write", "history", "ask", "web"], cannot: ["shell", "source", "outside", "works", "others", "skills"] });
+		expect(keys(shown.fields!)).toEqual({ can: ["ask"], cannot: ["shell", "source", "outside", "works", "others", "read", "write", "history", "web", "skills"] });
 		// A permission changed before the name is written moves the box at once.
 		const off = agents.setField(fresh, "tools.web", false);
 		expect(keys(agents.previewState((await send(agents.previewRequest(off))).body).fields!).cannot).toContain("web");

@@ -14,7 +14,7 @@ import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, CatalogToolState, PolicyApplication, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
-import { AGENT_TOOLS, agentToolKey, policyExclusion, toolContract, toolOperations } from "./tool-catalog.ts";
+import { agentToolKey, OWNER_GRANT_TOOLS, policyExclusion, toolContract, toolOperations } from "./tool-catalog.ts";
 import { grantedOperations, LEGACY_SESSION_TOOLS, type DeliveryTarget } from "./tool-delivery.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
@@ -262,11 +262,11 @@ export function classifyGrantEdit(before: { readonly operations: readonly string
 }
 
 /** The state of one catalogued tool (tool-catalog.ts toolContract) for an agent: what the owner catalog shows next to its grants. */
-export function catalogState(row: Pick<ReturnType<typeof toolContract>[number], "availability" | "route" | "bootstrap" | "requestable">): CatalogToolState {
+export function catalogState(row: Pick<ReturnType<typeof toolContract>[number], "availability" | "route" | "bootstrap" | "ownerGrantable">): CatalogToolState {
 	if (row.availability === "not_provided") return "unsupported";
 	if (row.route === "role_only" || row.route === "not_grantable") return "blocked";
 	if (row.bootstrap) return "baseline";
-	return row.requestable ? "addable" : "not_offered";
+	return row.ownerGrantable ? "addable" : "not_offered";
 }
 
 const policyUpdatedData = (view: AgentAccessView): PolicyUpdatedData =>
@@ -1049,15 +1049,15 @@ export class AgentToolPermissionStore {
 	}
 
 	/**
-	 * The agent tools (src/agent/tool-catalog.ts AGENT_TOOLS) with the operations the agent holds now: the editor's search list. `all`: every
+	 * The tools the owner can add (src/agent/tool-catalog.ts OWNER_GRANT_TOOLS) with the operations the agent holds now: the editor's search list. `all`: every
 	 * catalogued tool with its state for this agent and the operations its grants of exactly that tool hold.
 	 */
 	catalog(agentId: string): { agentId: string; mode: "legacy" | "managed"; tools: { toolName: string; toolKey: ToolKey; operations: readonly string[]; granted: string[] }[];
 		all: { toolName: string; sourceKind: string; ownerId: string; originalName: string; state: CatalogToolState; adapterReady: boolean; granted: string[] }[] } {
 		const { view, grants, mode } = this.policyGrants(agentId);
 		const held = grantedOperations(view, grants);
-		return { agentId, mode, tools: AGENT_TOOLS.map(({ name }) => {
-			const known = agentToolKey(name)!;
+		return { agentId, mode, tools: OWNER_GRANT_TOOLS.map(({ name }) => {
+			const known = agentToolKey(name, OWNER_GRANT_TOOLS)!;
 			return { toolName: name, toolKey: known.toolKey, operations: known.operations, granted: held[name] ?? [] };
 		}), all: toolContract().map((row) => ({
 			toolName: row.name, sourceKind: row.sourceKind, ownerId: row.ownerId, originalName: row.originalName, state: catalogState(row), adapterReady: row.adapterReady,
@@ -1077,7 +1077,7 @@ export class AgentToolPermissionStore {
 		void principal;
 		const operations = [...new Set(input.operations)].sort();
 		return this.db.transaction(() => this.operation(input.operationId, agentId, "grant", { toolName: input.toolName, operations }, () => {
-			const known = agentToolKey(input.toolName);
+			const known = agentToolKey(input.toolName, OWNER_GRANT_TOOLS);
 			if (!known) throw new AgentToolPermissionError("tool_not_found");
 			if (operations.length === 0 || !operations.every((operation) => known.operations.includes(operation))) throw new AgentToolPermissionError("tool_request_invalid");
 			if (this.epochs(agentId).access_state === "blocked") this.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(agentId);
