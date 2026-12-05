@@ -1,0 +1,22 @@
+2026-12-05T09:06:16Z
+total 0
+drwxr-xr-x@  4 <owner>  128 Nov 30 17:07 .
+drwxr-xr-x@ 27 <owner>  864 Nov 27 12:48 ..
+drwxr-xr-x@  6 <owner>  192 Dec  3 09:44 node-compile-cache
+drwx------@  3 <owner>   96 Dec  5 14:05 security-scan
+~/.zigmini/cache/node-compile-cache:
+total 0
+drwxr-xr-x@     6 <owner>      192 Dec  3 09:44:14 2026 .
+drwxr-xr-x@     4 <owner>      128 Nov 30 17:07:19 2026 ..
+drwxr-xr-x@ 44375 <owner>  1420000 Dec  5 15:37:38 2026 v1.4.2-aarch64-744846f84-501
+drwxr-xr-x@ 40809 <owner>  1305888 Dec  5 14:04:17 2026 v1.4.4-aarch64-38afee6c8-501
+drwxr-xr-x@   439 <owner>    14048 Dec  5 13:39:02 2026 v25.5.0-arm64-392347a2-501
+drwxr-xr-x@     2 <owner>       64 Nov 27 12:56:28 2026 v26.5.0-arm64-8d7ad2ee-501
+
+~/.zigmini/cache/security-scan:
+total 272
+drwx------@ 3 <owner>      96 Dec  5 14:05:20 2026 .
+drwxr-xr-x@ 4 <owner>     128 Nov 30 17:07:19 2026 ..
+-rw-------@ 1 <owner>  135238 Dec  5 14:05:20 2026 clean-objects
+-rw-r--r--  1 <owner>  2323120 Dec  5 18:03:04 2026 ~/.zigmini/logs/bridge.log
+-rw-r--r--  1 <owner>  9530902 Dec  5 18:03:24 2026 ~/.zigmini/logs/gateway.log

@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: run-bisect.sh <rev> [extra env]
+R=$HOME/Developer/zigmini-gateway-wt/t27-verify1-root; r=$1; shift; B=$R/ev/bisect/$r
+V_EXTRA="ZGW_TEST_EVIDENCE_DIR=$B/archive $*" $R/heavy.sh $R/trees/$r test 1500 $B/run.log bun .omo/evidence/agent-collaboration-292/f3fix-56c69b17/driver/f3fix-live.ts $B/out

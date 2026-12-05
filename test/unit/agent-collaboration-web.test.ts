@@ -80,7 +80,7 @@ test("C-10 dictionaries: every collaboration key exists in English and Korean, t
 
 test("C-10 app.js: one card per request with the QA selectors, actions through the owner routes, the listing after the first page and on reconnect, and a reset per conversation", () => {
 	const app = read("web/app.js");
-	expect(app).toContain('import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";');
+	expect(app).toContain('import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";');
 	const render = appFunction(app, "renderEvent");
 	for (const type of ["message.collaboration", "agent.collaboration.status", "agent.collaboration.blocked", "agent.collaboration.waiting_owner", "agent.collaboration.delivery_unknown"]) expect(render).toContain(`case "${type}":`);
 	expect(render).toContain("renderCollaborationEvent(e, fromHistory);");
@@ -104,7 +104,8 @@ test("C-10 app.js: one card per request with the QA selectors, actions through t
 	expect(appFunction(app, "collaborationCardEl")).toContain("sink?.querySelector(selector) ?? els.messages.querySelector(selector)");
 	// The owner actions: a refusal becomes the card's status line, a receipt moves the state, a download is checked against both digests.
 	const cancel = appFunction(app, "cancelCollaboration");
-	expect(cancel).toContain("const outcome = cancelOutcome(status, body);");
+	expect(cancel).toContain("const outcome = cancelOutcome(status, body, requestId);");
+	expect(cancel).toContain("if (outcome.ok) collab.cards = applyRequestReceipt(collab.cards, requestId, body).cards;");
 	expect(cancel).toContain("setCollaborationLine(requestId, outcome.line, !outcome.ok);");
 	const download = appFunction(app, "downloadCollaborationFile");
 	expect(download).toContain('header: res.headers.get("x-zgw-artifact-sha256")');
@@ -144,9 +145,11 @@ for (const guard of GUARDS) test(`agent collaboration web guard: ${guard.name}`,
 
 test("the guards cover every exported decision of web/collaboration.js (the mutation run samples these regions)", async () => {
 	const { MUTATION_REGIONS } = await import("./agent-collaboration-web.guards.ts");
+	// Todo 27's request revision fence (applyRequestReceipt) is watched by its own spec, test/mutation/agent-isolation-t27.test.ts.
+	const { MUTATION_REGIONS: FENCE_REGIONS } = await import("./agent-isolation-t27.guards.ts");
 	const source = read("web/collaboration.js");
 	const exported = [...source.matchAll(/^export function (\w+)/gm)].map((match) => match[1]);
-	for (const name of exported) expect(MUTATION_REGIONS.some((region) => region.anchor === `export function ${name}`), name).toBe(true);
+	for (const name of exported) expect([...MUTATION_REGIONS, ...FENCE_REGIONS].some((region) => region.anchor === `export function ${name}`), name).toBe(true);
 	for (const region of MUTATION_REGIONS) expect(source, region.anchor).toContain(region.anchor);
 	expect(GUARDS.length).toBeGreaterThanOrEqual(12);
 	expect(t("collab.cancel")).toBe("요청 취소");

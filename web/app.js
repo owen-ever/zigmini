@@ -60,7 +60,7 @@ import {
 	accessSummary, applicationLine, applyRevoke, classifyEdit, collectToolPage, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllAvailable,
 	revokeAllRequest, revokeLine, revokeRequest, scopeDraft, skillsRuntime, newAgentToolAccess, toolAccess, toolGrantMark, grantStateLabel, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
-import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
+import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
@@ -1116,7 +1116,9 @@ function markResolved(card, res) {
 
 // ---- 에이전트 협업 카드 (agent-collaboration-292 task 11, C-10). web/collaboration.js decides; this block draws one card per request
 // in the open conversation's transcript (at the event that first named it), keeps it current from later events and the
-// owner listing, and sends the owner actions (cancel, recheck, download) whose refusals are shown as they are.
+// owner listing, and sends the owner actions (cancel, recheck, download) whose refusals are shown as they are. A card's state
+// moves only through the request revision fence of web/collaboration.js (live events, listing rows, cancel receipts alike);
+// `listing` is the network order of listing loads (raised per load and per reset), not a request revision.
 const collab = { conv: null, cards: emptyCards(), lines: new Map(), listing: 0 };
 
 function resetCollaboration(conv) {
@@ -1304,9 +1306,8 @@ async function cancelCollaboration(requestId, button) {
 	const conv = collab.conv;
 	const { status, body } = await collaborationFetch(request);
 	if (collab.conv !== conv) return;
-	const outcome = cancelOutcome(status, body);
-	const prior = collab.cards.get(requestId);
-	if (outcome.ok && outcome.state && prior) collab.cards = new Map(collab.cards).set(requestId, { ...prior, state: outcome.state, revision: outcome.revision ?? prior.revision });
+	const outcome = cancelOutcome(status, body, requestId);
+	if (outcome.ok) collab.cards = applyRequestReceipt(collab.cards, requestId, body).cards;
 	setCollaborationLine(requestId, outcome.line, !outcome.ok);
 }
 

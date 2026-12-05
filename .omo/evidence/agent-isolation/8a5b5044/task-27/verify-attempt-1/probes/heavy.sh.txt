@@ -1,0 +1,20 @@
+#!/bin/sh
+# usage: heavy.sh <tree> <kind> <alarm-seconds> <log> <command...>
+# Verifier copy (todo 27 attempt 1): foreground run through the shared heavy slot launcher in a clean environment, own
+# contract engine cache, disk and fseventsd readings before and after written into <log>. Extra env via V_EXTRA.
+TREE="$1"; KIND="$2"; ALARM="$3"; LOG="$4"; shift 4
+R="$HOME/Developer/zigmini-gateway-wt/t27-verify1-root"
+echo $$ > "$LOG.pid"
+probe() { printf '%s: free=%sKiB fseventsd(rss KiB, cpu)=%s at=%s\n' "$1" "$(df -k ~ | tail -1 | awk '{print $4}')" "$(ps -A -o rss=,%cpu=,comm= | grep fseventsd | grep -v grep | head -1 | awk '{print $1, $2}')" "$(date -u +%FT%TZ)"; }
+FREE=$(df -k ~ | tail -1 | awk '{print $4}')
+if [ "$FREE" -lt 29360128 ]; then echo "disk below 28 GiB: $FREE KiB" > "$LOG"; exit 90; fi
+{ echo "tree: $TREE"; echo "cmd: $*"; echo "kind: $KIND"; echo "extra: ${V_EXTRA}"; probe pre; } > "$LOG"
+cd "$TREE" || exit 91
+perl -e 'alarm shift; exec @ARGV' "$ALARM" env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+  PI_SESSION_FILE="$PI_SESSION_FILE" ZGW_CONTRACT_ENGINE_CACHE="${V_ENGINE_CACHE:-$R/engines/zgw-contract-engine}" ${V_EXTRA} \
+  bun "$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts" run "$KIND" -- "$@" >> "$LOG" 2>&1
+CODE=$?
+probe post >> "$LOG"
+echo "exit: $CODE" >> "$LOG"
+sed -i '' "s#$HOME#~#g" "$LOG"
+exit $CODE
