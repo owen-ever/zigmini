@@ -1,0 +1,86 @@
+{
+  "task": "independent adversarial verification of the reflect fix (OMO reflection and dream off for registered-agent sessions; operator decision 2026-12-05, question 1, answer (가)), gateway work 8a5b5044 wave 5",
+  "verifier": "senpi-task st_01a24474, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "baseHead": "40e4af2f",
+  "verdict": "confirmed",
+  "confidence": 0.9,
+  "summary": "Reflection and dream are off for every registered-agent session with a memory component, through the single runtime factory m(t) and the dream-session source g(e); main, work and unmanaged sessions evaluate the stock expressions. Fail-first on 40e4af2f and pass on the final bytes with the same contract (3/3), shutdown origin confirmed discriminating by probe (stock 1 agent dream -> final 0), all gates green apart from the pre-existing known failures, both manifests re-derived, deploy manifest untouched. One non-blocking gate-reliability finding (t11 engine mutation control at its ceiling).",
+  "bytes": {
+    "doneclaimSha256Match": "7/7",
+    "unchangedVs40e4af2f": ["src/", "host/omo-bridge/", "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json", "src/engine/compat.json", "CHANGELOG.md", "docs/patch-notes-next.md"],
+    "finalTreeEqualsWorktree": true
+  },
+  "manifests": {
+    "candidate": "16 patches / 83 files, 0 originalSha256 mismatches, derived = final, only omo.js changed fe6d6068... -> eda9fe59...",
+    "preT14": "10 patches / 62 files, 0 mismatches, derived = final, only omo.js changed df8e27ca... -> 4052aadd...",
+    "otherFieldsIdentical": true,
+    "engineByteDiff": "1 file (omo.js), 5 segments: zgwNoRuntime, lce zgwBg, m(t) runtime choice, g(e) gate, factsEnabled reads zgwBg; each equals stock without the identity key"
+  },
+  "failFirst": {
+    "on40e4af2f": "contract exit 1 (agentReflection 2, agentDream 2, 72 agent run paths, agent /dream reserved, agent /reflect queued); t11 guards 9/1 (new guard fails)",
+    "onFinal": "contract --rerun-each 3: 3/0 (agent 0/0/[] each run; agent /dream and /reflect refused; main dream reserved and sent; main+work reflection; managed kibitzer on fixture-memory); t11 guards 10/0",
+    "waits": "exact-signal subscriptions before triggers, bounded timeouts; no sleeps"
+  },
+  "gates": {
+    "tsc": "exit 0",
+    "backgroundContractX3": "3/0",
+    "factsContractX3": "3/0",
+    "todo11MemoryContract": "3/0",
+    "todo9Contracts": "61/0 (22+9+11+8+6+5)",
+    "providerProcessX3": "3/0",
+    "ownershipX3": "48/0",
+    "knownFailureGroup": "9 pass / 19 fail; names identical to pristine 474dcca5 (0 added, 0 missing)",
+    "wholeUnitSuite": "shared 6396 pass / 2 fail (pre-existing T12 generate_image and bug 418 lab engine, same as pristine and executor); 5 alone files exit 0",
+    "mutation": "seed 3840319322: gateway 1/1, engine 10/10 (changed lines 38, 29 killed); seed 3488015900: runs 1-2 stopped at mutation_control_slow (24012 / 24116 ms vs 24000 ms ceiling, no mutant judged), run 3 gateway 1/1, engine 10/10 (changed lines 29, 32, 38 killed); 0 survivors",
+    "scan": "zigmini scan <copy> --scope tracked with a temporary GIT_INDEX_FILE (7 product files + the whole reflect/ folder incl. verify-attempt-1 and this file): scan-1 exit 0, didScan true, total 0, baseline revision 6 verified, 132 staged (125 evidence, 63 of this verification), worktree index unchanged (logs/scan-1.log); scan-2 on the final evidence: logs/scan-2.log"
+  },
+  "probes": {
+    "dreamOriginsV1V2": "not a signal: idle_minutes 0 disables the idle timer; with 1 minute the stock control produced no idle dream for main or agents in 240 s; pressure needs a UI (RPC fixture has none)",
+    "shutdownCompactV4": "stock agentDream 1 (managed agent-a, shutdown origin, 20 run paths) -> final agentDream 0, agentRunPaths []; main manual dream sent in both; compaction outcome and the post-compaction memory write (permission_pending for a managed agent with an empty policy) identical on both"
+  },
+  "raceAnswer": {
+    "mechanism": "stock OMO uq.init(): no lock and no head re-check before the seed commit; Z7 (reflection/dream launch) and the facts extractor call it with only an existsSync(.git) check, while the memory tool (Bte) takes the memory-write lock. Two first-time unlocked starts on a fresh repo give 'nothing to commit, working tree clean' (second seed commit; launch fails, active.lock left) or 'your current branch main does not have any commits yet' (facts sees .git before the seed commit; run stays pending)",
+    "reproduced": "code flow in bytes + git-level replay (logs/race-git-replay.log) producing both exact messages; executor real-engine diagnostics show both in 1 of 5 runs each on main/work",
+    "preExisting": "yes: uq.init bytes identical in stock 5.1.79 and the final candidate (sha256 d95eee4e...), the Z7/facts/Bte init snippets identical, no patch in host/omo-check/patches touches them, so present on pristine 474dcca5 and production 5.1.79-zgw",
+    "productionEffect": "estimated low: needs an unseeded memory repo and two concurrent first-time background starts before any memory-tool write; existing operator installs already have a seeded repo; on a new install the first background run can fail once and leave a reservation or pending facts queue until a later reconcile; agents are no longer exposed after this change",
+    "owner": "OMO upstream; gateway follow-up in omo-check (take the memory-write lock in Z7/facts or seed at component start), not this change",
+    "testChangeLegitimate": "yes: puts the operator repo into its production state on the stock main path; assertions, control markers and turn budgets unchanged; no wait lengthened (MEMORY_WAIT_MS 60 s, FACTS_TURNS 30 unchanged; LAUNCH_WAIT_MS 240 s is a new constant of the new contract)"
+  },
+  "findings": [
+    { "id": "F-GATE", "severity": "info", "status": "confirmed", "blocking": false,
+      "text": "Fix matches the decision for reflection and dream: every -p launch goes through m(t) (single supervisor spawn m7 <- Z7 <- eee <- jee <- m), every dream origin through g(e); fail closed for every agent-role session with a memory component; main/work/unmanaged byte-equivalent to stock; old agent queues never relaunched; memory tool, MEMORY.md and kibitzer unaffected." },
+    { "id": "M-CTRL", "severity": "medium", "status": "confirmed", "blocking": false,
+      "text": "The t11 engine mutation control now runs at 22.4-24.1 s against the runner's 24.0 s ceiling (limit/10); 2 of my 4 seed runs stopped at mutation_control_slow under parallel load (no survivor). At 40e4af2f it was 21.4-23.3 s; the new guard adds about 1 s. bun run test:mutation (dev-merge gate, new seed) can fail on a loaded Mac. Do not raise the limit; make the t11 engine suite lighter (share one engine across guards, split the suite, or fewer turns). Owner: this change's t11 mutation spec; decide before the dev merge." },
+    { "id": "O-OMO-INIT", "severity": "low", "status": "confirmed mechanism, estimated production effect", "blocking": false,
+      "text": "Upstream first-commit race of a fresh memory repo (raceAnswer). Pre-existing on stock 5.1.79 / pristine 474dcca5; not this change; the test precondition is legitimate. Track it as an open item (docs/open-issues.md or an omo-check bug)." },
+    { "id": "I-MANUAL", "severity": "low", "status": "confirmed", "blocking": false,
+      "text": "/reflect and /dream typed in an agent conversation are refused (same ungoverned -p process, so consistent with the decision's intent; the decision text says 'automatic'). Replies are generic: 'error: reflection reservation rejected' as an extension error, and the misleading 'dreaming is not available without a bound memory session'. Tell the operator manual reflection/dream are off for agents too." },
+    { "id": "R-CHILD", "severity": "low", "status": "code-read", "blocking": false,
+      "text": "Task/team/workpool/kibitzer sessions of an agent carry no identity key (stock operator memory component); they cannot start reflection or dream because worker roles never record user activity. Pre-existing todo-11/14 boundary, not changed here." },
+    { "id": "I-OLDQ", "severity": "info", "status": "confirmed", "blocking": false,
+      "text": "Stale agent reflection locks/queues from before the change stay on disk untouched; harmless." },
+    { "id": "I-PROBE", "severity": "info", "status": "confirmed", "blocking": false,
+      "text": "Idle and pressure dream origins cannot be fired by the fixture even on stock; they are verified by code flow only (same g(e)). Shutdown and manual are runtime-confirmed." }
+  ],
+  "executorClaimsChecked": {
+    "fiveOmoJsPlaces": "confirmed",
+    "manifests": "confirmed (re-derived)",
+    "launchPointsThroughMandG": "confirmed in bytes",
+    "failFirstAndGates": "reproduced independently",
+    "mutationZeroSurvivors": "reproduced with my own seeds (with M-CTRL caveat)",
+    "raceRootCause": "confirmed; pre-existing upstream"
+  },
+  "cleanup": {
+    "heavy": "all heavy commands through heavy-slot.ts with perl alarm under env -i; one quick tsc of the probe tree ran outside a slot (type check only)",
+    "cancelled": "two queued probe runs cancelled by exact own pids while waiting for a slot",
+    "resources": "disk free >= 70 GiB throughout; fseventsd RSS peak about 28 MB, longest post-run wait 18 s",
+    "processesLeft": 0,
+    "engines": "E2 r3 unchanged; own contract engine changed only by last-used and OMO's first-launch preparation; shared engine 253e8d12... start and end",
+    "production": "only the scan's read-only revision check; ~/.zigmini/data never opened; no real network",
+    "git": "no commit, no stage in the worktree index, hooks untouched",
+    "scratchRoot": "~/Developer/zigmini-gateway-wt/reflect-verify1-root removed after the final scan"
+  },
+  "evidence": ["verify-attempt-1/notes.md", "verify-attempt-1/reflect-manual-qa.md", "verify-attempt-1/logs/", "verify-attempt-1/probes/", "verify-attempt-1/mutation/"]
+}

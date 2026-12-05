@@ -1,0 +1,7 @@
+#!/bin/sh
+# reflect verifier 1: dream-origin probe v2 (idle_minutes 1) on the 40e4af2f product bytes and on the final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+for t in probe-ff probe-fin; do cp $R/probes/zz-rv1-dream-origins.test.ts $T/$t/test/contract/; done
+$H $T/probe-ff test 7200 probe2-dream-ff 'bun test test/contract/zz-rv1-dream-origins.test.ts'
+$H $T/probe-fin test 7200 probe2-dream-fin 'bun test test/contract/zz-rv1-dream-origins.test.ts'
+echo CHAIN_P2_DONE > $R/logs/chainP2.done

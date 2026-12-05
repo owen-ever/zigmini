@@ -1,0 +1,58 @@
+{
+  "task": "gateway work 8a5b5044 wave 5: OMO reflection and dream off for registered-agent sessions (operator decision 2026-12-05, question 1, answer (가)); kibitzer unchanged",
+  "executor": "senpi-task, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "baseHead": "40e4af2f",
+  "committed": false,
+  "sourceSha256": {
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch": "76239f84afdb8cd80f14f1c854e5b25fdad89f7ca470bb7e76de797c153c4456",
+    "test/contract/agent-memory-background.contract.test.ts": "cd33ccfa0e877728f5a1d421c87476c1d91d2201e50593f0ca073d43c3a04f4d",
+    "test/contract/agent-memory-facts.contract.test.ts": "4796025e5d9856ca277bd091f063955970bf70faf3bdb631734516d0d64ed0c7",
+    "test/fixtures/agent-memory-identity.ts": "d407e6ebc792bbc030730ae7a7689b982280c276c2c07943b26d5413bcce1d20",
+    "test/fixtures/agent-isolation-candidate.manifest.json": "df96a794e134e88ffc812ce6e87d7c639907ffae43a5160890a2bbab8fe05355",
+    "test/fixtures/agent-isolation-candidate-pre-t14.manifest.json": "49ad0283dbac912567081b681bd63d53c6ebca83ef733707c7edc163e44d1703",
+    "test/unit/agent-isolation-t11.guards.ts": "ea8c661cd5c9d74c58209809ca220479ab191c528445eb624a4c12c4fda02d02"
+  },
+  "notChanged": [
+    "src/",
+    "host/omo-bridge/",
+    "deploy manifest host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+    "src/engine/compat.json",
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md",
+    "kibitzer code"
+  ],
+  "enginePatch": "test-only candidate t11 patch: lce flag zgwBg (no agent identity key); m(t) builds zgwNoRuntime for agent sessions (store.evaluate null, launch/reconcile no-op); g(e) gives no dream session; factsEnabled reads zgwBg. Candidate manifests re-derived: omo.js only (candidate eda9fe59..., pre-t14 4052aadd...)",
+  "failFirst": "40e4af2f product bytes: contract exit 1 (agent reflection 2, agent dream 2, run state under both agent roots, agent /dream reserved, /reflect queued); new guard fails on the agent replies (logs/ff-bg-final.log)",
+  "oldQueue": "probe: stale agent active.lock + pending.json from the stock engine: final engine 0 agent requests, 0 files changed (logs/probe-oldq*-final.log); stock control did not relaunch it either (not shown that stock would)",
+  "gates": {
+    "tsc": "exit 0",
+    "backgroundX3": "3/0",
+    "factsX3": "3/0 (after the test precondition fix for the upstream OMO repo-init race)",
+    "todo11MemoryContract": "3/0",
+    "todo9Contracts": "61/0",
+    "providerProcessX3": "3/0",
+    "ownershipX3": "48/0",
+    "knownFailureGroup": "9 pass / 19 fail, names identical to pristine 474dcca5",
+    "wholeUnitSuite": "6396 pass / 2 fail (pre-existing T12 generate_image and bug 418 lab, same as pristine); alone files exit 0",
+    "mutation": "seeds 281970389 (engine 10/10, gateway 1/1) and 1459395756 (engine 10/10, gateway 1/1); full coverage seed 1459395756 slices 1/2+2/2: engine 16/16; changed-line mutants 3/3 killed; 0 survivors",
+    "sentinelRatio": "2 new tests, 1 mutation guard (50%)",
+    "manifestRederive": "0 mismatches; omo.js only; other fields identical",
+    "scan": "exit 0, didScan true, total 0, baseline revision 6 verified; 69 staged (7 product, 62 evidence); worktree index unchanged (logs/scan-final.log)"
+  },
+  "findings": [
+    "O-OMO-INIT: upstream OMO first-use memory repo race (reflection/dream launch and facts run fail on a repo without its seed commit); pre-existing, not fixed here"
+  ],
+  "evidence": [
+    "progress.md",
+    "H.md",
+    "F.md",
+    "A.md",
+    "mutation.md",
+    "cleanup.md",
+    "logs/",
+    "mutation/",
+    "probes/"
+  ]
+}

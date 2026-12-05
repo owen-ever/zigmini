@@ -1,0 +1,7 @@
+// reflect verifier 1 scratch: final and 40e4af2f candidate engine clones (E2r3 + each tree's candidate patches) for byte diff and code reading.
+import { join } from "node:path";
+const [finalTree, headTree, e2r3, scratch] = process.argv.slice(2) as [string, string, string, string];
+const { buildEngineClone } = await import(join(finalTree, "test/fixtures/agent-tool-engine.ts"));
+const fin = buildEngineClone(join(scratch, "cl-final"), e2r3);
+const pri = buildEngineClone(join(scratch, "cl-head40"), e2r3, join(headTree, "host/omo-check/patches"), join(headTree, "test/fixtures/agent-isolation-candidate.manifest.json"));
+console.log("CLONES", fin.replace(process.env.HOME!, "~"), pri.replace(process.env.HOME!, "~"));

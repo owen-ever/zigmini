@@ -23,6 +23,8 @@ export const MEMORY_WAIT_MS = 60_000;
 export const MARK = { a: "AGENT_A_ONLY", b: "AGENT_B_SECRET", operatorMemory: "OPERATOR_MEMORY_ONLY", operatorHistory: "OPERATOR_HISTORY_ONLY" } as const;
 const MODEL = { id: "fixture-memory", name: "fixture", reasoning: false, input: ["text"], contextWindow: 200000, maxTokens: 1024,
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
+/** A second id on the same local server that no session selects: an OMO category set to it makes that category's requests attributable. */
+export const QUICK_MODEL = "fixture-quick";
 
 const PROBE = `
 export default function (pi) {
@@ -109,6 +111,47 @@ export function factsPaths(dir: string): string[] {
 const FACTS_PERSONA = "# Facts extractor";
 const FACTS_TURNS = 30;
 
+/** The OMO background memory personas, by a line present in every model request of that persona. */
+export const PERSONA = { facts: FACTS_PERSONA, reflection: "You are a reflection subagent", dream: "You are a dream subagent", kibitzer: "# Kibitzer" } as const;
+export type Persona = keyof typeof PERSONA;
+export interface PersonaRequest { readonly persona: Persona; readonly model: unknown; readonly text: string }
+
+/**
+ * Records every background persona request of `engine` from now on. waitFor resolves with the first recorded or later request that
+ * matches, bounded by `timeoutMs` (exact signal, no polling). A reserved reflection or dream run starts when the host is idle, so its
+ * request can lag the reservation.
+ */
+export function personaRequests(engine: MemoryEngine) {
+	const seen: PersonaRequest[] = [];
+	const waiters = new Set<{ readonly match: (request: PersonaRequest) => boolean; readonly resolve: (request: PersonaRequest) => void }>();
+	const push = engine.payloads.push.bind(engine.payloads);
+	engine.payloads.push = (...items: Record<string, unknown>[]) => {
+		for (const item of items) {
+			const text = JSON.stringify(item);
+			const persona = (Object.keys(PERSONA) as Persona[]).find((name) => text.includes(PERSONA[name]));
+			if (persona === undefined) continue;
+			const request = { persona, model: item.model, text };
+			seen.push(request);
+			for (const waiter of waiters) if (waiter.match(request)) waiter.resolve(request);
+		}
+		return push(...items);
+	};
+	return {
+		seen,
+		async waitFor(label: string, match: (request: PersonaRequest) => boolean, timeoutMs = MEMORY_WAIT_MS): Promise<PersonaRequest> {
+			const found = seen.find(match);
+			if (found) return found;
+			const arrived = Promise.withResolvers<PersonaRequest>();
+			const waiter = { match, resolve: arrived.resolve };
+			waiters.add(waiter);
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			try {
+				return await Promise.race([arrived.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`persona_request_timeout:${label}`)), timeoutMs); })]);
+			} finally { clearTimeout(timer); waiters.delete(waiter); }
+		},
+	};
+}
+
 /**
  * Records every facts-run model request of `engine` from now on. driveUntil runs turns (at most FACTS_TURNS) until a facts request that
  * carries `marker` arrives, then waits for it (bounded by MEMORY_WAIT_MS) and returns the number of turns it took.
@@ -174,6 +217,11 @@ export interface MemoryEngine {
 	tools(sessionId: string): Promise<string[]>;
 	/** One user turn; resolves at that session's agent_end. */
 	prompt(sessionId: string, text: string): Promise<void>;
+	/**
+	 * An extension slash command; resolves with the text of the first notice of that session matching `notice`, or with
+	 * `error: <message>` when the command's handler threw (the engine's extension_error frame for that command).
+	 */
+	slash(sessionId: string, text: string, notice: RegExp): Promise<string>;
 	command(type: string, params?: Record<string, unknown>): Promise<Record<string, unknown>>;
 	stop(): Promise<void>;
 }
@@ -188,7 +236,7 @@ export async function startMemoryEngine(world: MemoryWorld, engineRoot: string):
 		payloads.push(JSON.parse(bytes.toString("utf8")) as Record<string, unknown>);
 		return responseEvents("openai-responses");
 	} });
-	const provider = { baseUrl: `http://127.0.0.1:${server.port}/v1`, apiKey: "fixture-local-only", api: "openai-responses", models: [MODEL] };
+	const provider = { baseUrl: `http://127.0.0.1:${server.port}/v1`, apiKey: "fixture-local-only", api: "openai-responses", models: [MODEL, { ...MODEL, id: QUICK_MODEL }] };
 	writeFileSync(join(world.agentDir, "models.json"), JSON.stringify({ providers: { openai: provider } }));
 	// Inside the world folder, so it goes with the world even when a mutant run is killed; a short name keeps the path under the
 	// engine's 103-byte Unix socket limit.
@@ -286,6 +334,17 @@ export async function startMemoryEngine(world: MemoryWorld, engineRoot: string):
 				await command("prompt", { sessionId, message: text });
 				await bounded(end.done, "agent_end");
 			} finally { end.stop(); }
+		},
+		async slash(sessionId, text, notice) {
+			const name = text.slice(1).split(" ")[0];
+			const ours = (event: Record<string, unknown>) => event.sessionId === undefined || event.sessionId === sessionId;
+			const shown = until((event) => ours(event) && ((event.type === "extension_ui_request" && event.method === "notify" && notice.test(String(event.message)))
+				|| (event.type === "extension_error" && event.extensionPath === `command:${name}`)));
+			try {
+				await command("prompt", { sessionId, message: text });
+				const event = await bounded(shown.done, `notice:${text}`);
+				return event.type === "extension_error" ? `error: ${String(event.error)}` : String(event.message);
+			} finally { shown.stop(); }
 		},
 	};
 }

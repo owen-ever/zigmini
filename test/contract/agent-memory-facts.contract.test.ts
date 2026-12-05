@@ -50,6 +50,10 @@ test("QA-FACTS: registered agent sessions (with and without a pushed policy) sta
 	}
 	// Positive controls in the same engine, after every agent turn has settled: each waits for its own facts request (exact signal).
 	const main = await engine.open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+	// The operator's memory repo exists before main's first facts run: a run that finds it without its seed commit fails (stock OMO: "your
+	// current branch 'main' does not have any commits yet") and leaves that identity's facts queue pending, so work would get no request.
+	expect((await engine.exec(main, "memory", { command: "create", file_path: "system/operator.md", file_text: "operator memory seed", description: "operator note",
+		reason: "facts contract", source: "user", user_quote: "yes" })).isError).toBe(false);
 	const mainTurns = await facts.driveUntil(MAIN_MARK, (turn) => engine.prompt(main, `Please remember: ${MAIN_MARK} likes the colour green (note ${turn}).`));
 	const work = await engine.open({ cwd: world.project, context: { zgw_role: "work", zgw_work: "work-facts", zgw_conv: "main" } });
 	const workTurns = await facts.driveUntil(WORK_MARK, (turn) => engine.prompt(work, `Please remember: ${WORK_MARK} likes the colour blue (note ${turn}).`));
