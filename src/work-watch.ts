@@ -2,6 +2,7 @@ import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKin
 import { say, type Text } from "./server-text.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { isMergeNotice } from "./merge/notice.ts";
+import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 /**
  * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
@@ -90,6 +91,7 @@ export interface Live {
 	children: { active: number; models: readonly ChildModel[]; at: number } | null;
 	readonly compactionTerminals: Set<string>;
 	lastError: { kind: "model_error" | "retry_exhausted"; message: string; at: number } | null;
+	providerRetry?: Exclude<ProviderRetryDisplay, "started" | null>;
 	/**
 	 * Bug 383: failed blocking compactions since the last applied compaction (blocking or not), the latest kind and time; null
 	 * when none. A reply or a new run does not end it: the context is still not reduced. Reloads from work observations.
@@ -330,7 +332,16 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
 	}
 	const error = live.lastError;
+	if (typeof live.providerRetry === "number" && command.kind !== "cancel" && command.delivery === "accepted") {
+		const retryAt = iso(live.providerRetry);
+		return { state: "waiting", reason: "provider_retry_scheduled", since: stoppedAt, next: Infinity,
+			note: say({ en: "Provider limit. Retry at {time}", ko: "공급자 한도. {time}에 다시 시도" }, { time: retryAt }),
+			evidence: { retryAt } };
+	}
 	if (error && error.at >= commandAt && !(latestReport && Date.parse(latestReport.receivedAt) > error.at)) {
+		if (live.providerRetry === "settling") {
+			return { state: "unknown", reason: "provider_retry_settling", since: stoppedAt, next: Infinity };
+		}
 		return {
 			state: "broken", reason: error.kind, note: `${say(ERROR_LABELS[error.kind])}: ${shorten(error.message, 80)}`, since: error.at, next: Infinity,
 			evidence: { signal: error.kind, at: iso(error.at), message: shorten(error.message, 300) },
@@ -642,6 +653,19 @@ export class WorkWatcher {
 		if (live.streaming === false) return;
 		live.streaming = false;
 		live.stoppedAt = now;
+	}
+
+	providerRetry(workId: string, value: ProviderRetryDisplay): void {
+		if (!this.observing) return;
+		const live = this.live(workId);
+		if (value === "started") {
+			// Native admitted this exact failed run; the old error is handled, even if agent_start follows the reply.
+			live.lastError = null;
+			live.stoppedAt = this.clock();
+			delete live.providerRetry;
+		} else if (value === null) delete live.providerRetry;
+		else live.providerRetry = value;
+		this.schedule();
 	}
 
 	verdict(work: WorkItem, now = this.clock()): Verdict {
