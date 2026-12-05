@@ -1,3 +1,4 @@
+import { dlopen, FFIType } from "bun:ffi";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,6 +24,22 @@ const create = (path: string, text: string) => ({ command: "create", file_path: 
 	source: "user", user_quote: "yes" });
 
 /**
+ * A private copy-on-write copy of the engine tree at `target` (which must not exist). On macOS one clonefile(2) call clones the whole
+ * directory (about 0.3 s for the 35k-entry engine, where `cp -cR` clones file by file in about 4 s and kept the mutation control near its
+ * limit); elsewhere, or when the call fails (another volume), `cp -cR`.
+ */
+function cloneTree(source: string, target: string): void {
+	if (process.platform === "darwin") {
+		const { symbols, close } = dlopen("/usr/lib/libSystem.B.dylib", { clonefile: { args: [FFIType.cstring, FFIType.cstring, FFIType.u32], returns: FFIType.i32 } });
+		try {
+			if (symbols.clonefile(Buffer.from(`${source}\0`), Buffer.from(`${target}\0`), 0) === 0) return;
+		} finally { close(); }
+	}
+	const copy = Bun.spawnSync(["cp", "-cR", source, target]);
+	if (copy.exitCode !== 0) throw new Error(`t11_engine_clone_failed:${copy.stderr.toString()}`);
+}
+
+/**
  * The E2 engine cloned into `temp` with the candidate manifest's patches from `root` applied by `src`'s applier. The baseline patched
  * hashes and the candidate's original hashes are checked; the patched hashes are not, so a mutated t11 patch is judged by behavior
  * (the unit test checks the candidate's patched hashes through buildEngineClone).
@@ -43,8 +60,7 @@ async function buildEngine(src: string, root: string, temp: string): Promise<str
 	const baseline = manifest("baseline"), candidate = manifest("candidate");
 	verifyHashes(source, baseline, "patchedSha256");
 	const engine = join(temp, "engine");
-	const copy = Bun.spawnSync(["cp", "-cR", source, engine]);
-	if (copy.exitCode !== 0) throw new Error(`t11_engine_clone_failed:${copy.stderr.toString()}`);
+	cloneTree(source, engine);
 	verifyHashes(engine, candidate, "originalSha256");
 	const base = join(engine, candidate.patchRoot);
 	for (const patch of candidate.patches) {
@@ -88,11 +104,17 @@ function agent(world: MemoryWorld, id: string): string {
 }
 
 const ownRepo = (world: MemoryWorld, id: string) => join(world.memoryRoot(id), "agents", explicitIdentity(id), "repo");
+/**
+ * The agent whose memory repository the first guard seeds. Guards that need an agent with a repository, but not a first write, reuse it:
+ * the engine seeds each new repository with about 90 git commands (about 1 s), which kept the mutation control near its limit. Run alone,
+ * such a guard still works; the engine then seeds the repository on first use.
+ */
+const SEEDED = "guard-own";
 
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store", async run(m) {
 		const { world, host } = await m.engine();
-		const id = agent(world, "guard-own");
+		const id = agent(world, SEEDED);
 		const session = await host().open({ cwd: world.knowledge(id), context: agentContext(world, id) });
 		const wrote = await host().exec(session, "memory", create("system/own.md", MARK.a));
 		strictEqual(wrote.isError, false, wrote.text);
@@ -129,7 +151,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "t11 engine A: another agent cannot search, read or write into an agent's memory by path or query", async run(m) {
 		const { world, host } = await m.engine();
-		const a = agent(world, "guard-a"), b = agent(world, "guard-b");
+		const a = agent(world, "guard-a"), b = agent(world, SEEDED);
 		const sa = await host().open({ cwd: world.knowledge(a), context: agentContext(world, a) });
 		const sb = await host().open({ cwd: world.knowledge(b), context: agentContext(world, b) });
 		strictEqual((await host().exec(sa, "memory", create("system/secret.md", MARK.b))).isError, false);
@@ -163,7 +185,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour", async run(m) {
 		const { world, host } = await m.engine();
-		const id = agent(world, "guard-prompt");
+		const id = agent(world, SEEDED);
 		const session = await host().open({ cwd: world.knowledge(id), context: agentContext(world, id) });
 		strictEqual((await host().exec(session, "memory", create("system/prompt.md", `${MARK.a} prompt`))).isError, false);
 		const from = host().payloads.length;
@@ -179,7 +201,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "t11 engine F: after a restart an agent session keeps its own memory, and a binding recorded in the operator's store is never reused", async run(m) {
 		const engine = await m.engine();
 		const { world } = engine;
-		const id = agent(world, "guard-restart");
+		const id = agent(world, SEEDED);
 		const ownPath = join(world.sessions, "guard-restart-own.jsonl"), legacyPath = join(world.sessions, "guard-restart-legacy.jsonl");
 		const own = await engine.host().open({ cwd: world.knowledge(id), context: agentContext(world, id), sessionPath: ownPath });
 		strictEqual((await engine.host().exec(own, "memory", create("system/kept.md", "KEPT_AFTER_RESTART"))).isError, false);

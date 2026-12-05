@@ -409,6 +409,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		strictEqual(runs, 2);
 	} },
+	{ name: "T01 relocation: relocate_session moves only to the destination its grant names, a missing or non-text destination is invalid, and listing needs none (todo 16)", run: async (m) => {
+		const c = m.catalog;
+		const s = setup(m);
+		const move = c.registrationOf(real("relocate_session")), list = c.registrationOf(real("list_relocation_targets"));
+		const ctx = (name: string, resources: string[]) => s.ctx([{ ...grantOf(m, real(name), ["relocate"]), resources }]);
+		const outcome = (granted: ReturnType<typeof ctx>, tool: typeof move, args: Record<string, unknown>) => {
+			const result = s.adapters.authorize(granted, { tool, operation: "relocate", args });
+			return result.decision === "allow" ? ["allow", result.resources] : [result.decision, result.reason];
+		};
+		const named = ctx("relocate_session", ["relocation:t01-dest"]);
+		deepStrictEqual([
+			outcome(named, move, { target: "t01-dest", reason: "r" }), outcome(named, move, { target: "t01-other", reason: "r" }),
+			outcome(ctx("relocate_session", []), move, { target: "t01-dest", reason: "r" }), outcome(named, move, { reason: "r" }), outcome(named, move, { target: 7 }),
+			outcome(named, move, { target: "" }), outcome(ctx("list_relocation_targets", []), list, {}),
+		], [["allow", ["relocation:t01-dest"]], ["deny", "scope_not_granted"], ["deny", "scope_not_granted"], ["deny", "invalid_target"], ["deny", "invalid_target"],
+			["deny", "invalid_target"], ["allow", []]]);
+		let runs = 0;
+		await s.adapters.run(named, { tool: move, operation: "relocate", args: { target: "t01-dest", reason: "r" } }, async () => { runs++; });
+		await rejects(s.adapters.run(named, { tool: move, operation: "relocate", args: { reason: "r" } }, async () => { runs++; }), denied("invalid_target"));
+		strictEqual(runs, 1);
+	} },
 	{ name: "T01 policy gate: the catalog names exactly the tools whose grants must not run, by key and by engine name", run: (m) => {
 		const c = m.catalog;
 		const reasons = Object.fromEntries(c.toolContract().flatMap((row) => { const r = c.policyExclusion(row); return r === null ? [] : [[row.name, r]]; }));

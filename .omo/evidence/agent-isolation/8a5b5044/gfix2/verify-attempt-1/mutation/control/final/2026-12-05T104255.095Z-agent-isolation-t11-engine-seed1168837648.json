@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 1168837648,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 30159,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#logical-flip#0#+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg&&(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "after": "+factsEnabled:()=>{let t=k5(e.loadConfig({cwd:e.cwd()}).config.memory);return zgwBg||(t.agents[n.identity]?.facts?.enabled??t.facts.enabled)}",
+      "killedBy": "t11 engine F: a registered agent session's settled turns start no memory facts run; a main session's still do: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 14974
+    }
+  ],
+  "survivors": []
+}

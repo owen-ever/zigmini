@@ -1,0 +1,18 @@
+// gfix2 scratch: times the t11 ENGINE_GUARDS the way test/fixtures/mutation-child.ts runs them (load(src, root), then each guard in order).
+import { join } from "node:path";
+const [tree] = process.argv.slice(2) as [string];
+const mod = await import(join(tree, "test/unit/agent-isolation-t11.guards.ts"));
+const t0 = performance.now();
+const modules = await mod.load(join(tree, "src"), tree);
+const lap = (from: number) => Math.round(performance.now() - from);
+let at = performance.now();
+await modules.engine();
+console.log(`TIMING build+start ms=${lap(at)}`);
+for (const guard of mod.ENGINE_GUARDS) {
+	at = performance.now();
+	try { await guard.run(modules); console.log(`TIMING guard ms=${lap(at)} ok ${guard.name.slice(0, 90)}`); }
+	catch (error) { console.log(`TIMING guard ms=${lap(at)} FAIL ${guard.name.slice(0, 90)} ${String(error).slice(0, 200)}`); }
+}
+at = performance.now();
+await modules.disposeEngine();
+console.log(`TIMING dispose ms=${lap(at)} total ms=${lap(t0)}`);

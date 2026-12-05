@@ -226,6 +226,22 @@ export interface MemoryEngine {
 	stop(): Promise<void>;
 }
 
+/**
+ * The engine's PATH. On macOS /usr/bin/git is an xcrun trampoline that looks up the developer git on every call (about 9 ms, against 6 ms
+ * through a shell exec and 3 ms direct), and the engine seeds each memory repository with about 90 git commands. When that trampoline is
+ * the PATH's git, the world gets a `git` that execs the developer git: the same binary, so git's exec path and templates stay its own.
+ */
+function enginePath(world: MemoryWorld): string | undefined {
+	const path = process.env.PATH;
+	if (process.platform !== "darwin" || path === undefined || Bun.which("git", { PATH: path }) !== "/usr/bin/git") return path;
+	const real = Bun.spawnSync(["/usr/bin/xcrun", "--find", "git"]).stdout.toString().trim();
+	if (!real.startsWith("/")) return path;
+	const bin = join(world.temp, "bin");
+	mkdirSync(bin, { recursive: true });
+	writeFileSync(join(bin, "git"), `#!/bin/sh\nexec '${real}' "$@"\n`, { mode: 0o755 });
+	return `${bin}:${path}`;
+}
+
 /** Starts the engine of `engineRoot` (a patched clone) for `world`. stop() kills the whole host tree and waits for it. */
 export async function startMemoryEngine(world: MemoryWorld, engineRoot: string): Promise<MemoryEngine> {
 	const payloads: Record<string, unknown>[] = [];
@@ -244,7 +260,7 @@ export async function startMemoryEngine(world: MemoryWorld, engineRoot: string):
 	const proc = Bun.spawn([process.execPath, join(engineRoot, "node_modules/omo-ai/bin/omo.js"), "--mode", "rpc", "--listen", `unix://${socketPath}`,
 		"--session-dir", world.sessions, "-e", join(world.ext, "probe.mjs")], {
 		cwd: world.temp, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-		env: { PATH: process.env.PATH, HOME: world.home, TMPDIR: process.env.TMPDIR, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1",
+		env: { PATH: enginePath(world), HOME: world.home, TMPDIR: process.env.TMPDIR, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1",
 			OMO_CODING_AGENT_DIR: world.agentDir, SENPI_CODING_AGENT_DIR: world.agentDir, OMO_MEMORY_HOME: world.shared, OMO_OFFLINE: "1", SENPI_OFFLINE: "1" },
 	});
 	const failure = Promise.withResolvers<never>();

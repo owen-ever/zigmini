@@ -1,0 +1,13 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: mutation gates, one exclusive mutation slot per command, in order.
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+H=$R/probes/heavy.sh; F=$R/trees/final; mkdir -p $R/mutev
+$H $F mutation 3600 m-control-pairs "sh $R/probes/control-pairs.sh"
+$H $F mutation 900 m-t11-exhaustive "ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t11-exh ZGW_MUTATION_SEED=1111 ZGW_MUTATION_COUNT=99 bun scripts/mutation-run.ts agent-isolation-t11"
+$H $F mutation 900 m-t11-fresh-1 "ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t11-fresh bun scripts/mutation-run.ts agent-isolation-t11"
+$H $F mutation 900 m-t11-fresh-2 "ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t11-fresh bun scripts/mutation-run.ts agent-isolation-t11"
+$H $F mutation 900 m-t01-exhaustive-final "sh $R/probes/t01-exhaustive.sh final"
+$H $F mutation 900 m-t01-exhaustive-pristine "sh $R/probes/t01-exhaustive.sh pristine"
+$H $F mutation 600 m-t01-fresh-1 "ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t01-fresh bun scripts/mutation-run.ts agent-isolation-t01"
+$H $F mutation 600 m-t01-fresh-2 "ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/t01-fresh bun scripts/mutation-run.ts agent-isolation-t01"
+echo MGATES_DONE

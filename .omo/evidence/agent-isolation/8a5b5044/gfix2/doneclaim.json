@@ -1,0 +1,69 @@
+{
+  "work": "8a5b5044",
+  "task": "wave-5 gfix2: t11 mutation control time (M-CTRL) and B-t26-2 (t01 relocation survivors)",
+  "executor": "senpi-task child, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "base": "7e677267d55199666fb07bba1e0bf7a0ae0734bf",
+  "committed": false,
+  "date": "2026-12-05",
+  "sourceSha256": {
+    "test/fixtures/agent-memory-identity.ts": "e44ddb5437251e91c84ea9feebbe962110c18cd731fff11340989e77811d416c",
+    "test/unit/agent-isolation-t01.guards.ts": "cbb7e5c7e8d78900643adfc2a35b90919e84999b193170669718fbe127c59e5b",
+    "test/unit/agent-isolation-t11.guards.ts": "47fb1a65c73d8fe4d6dec6982b772f761f4ec67d279a1f5612ed370364fdfa2f"
+  },
+  "productBehaviourChanged": false,
+  "results": {
+    "t11ControlMsFinal": [
+      15392,
+      15438,
+      15206,
+      15364,
+      14978,
+      16165,
+      15948,
+      18282
+    ],
+    "t11ControlMsPristinePaired": [
+      25826,
+      22251,
+      21981,
+      22392,
+      21726
+    ],
+    "t11ControlLimitMs": 24000,
+    "t11KillMatrixIdentical": true,
+    "t11ExhaustiveFinal": "gateway 1/1, engine 16/16",
+    "t01ExhaustivePristine": "159/163 (4 relocation survivors)",
+    "t01ExhaustiveFinal": "163/163",
+    "freshSeeds": {
+      "t11": [
+        "gateway 336268098 1/1 + engine 2116652538 10/10",
+        "gateway 256549534 1/1 + engine 1330334697 10/10"
+      ],
+      "t01": [
+        "1931921401 20/20",
+        "14834453 20/20"
+      ]
+    },
+    "gates": {
+      "tsc": "exit 0",
+      "units": "shared 6397/2 (2 pre-existing), alone 5/5 exit 0",
+      "t01t11Files": "55/0",
+      "factsBackground": "2/0",
+      "ownershipX3": "48/0",
+      "known": "9/19, same 19 names as pristine"
+    },
+    "sentinels": "1 new test case, 1 mutation sentinel (100%)"
+  },
+  "evidence": [
+    "H.md",
+    "F.md",
+    "mutation.md",
+    "cleanup.md",
+    "progress.md",
+    "logs/",
+    "mutation/",
+    "probes/"
+  ]
+}

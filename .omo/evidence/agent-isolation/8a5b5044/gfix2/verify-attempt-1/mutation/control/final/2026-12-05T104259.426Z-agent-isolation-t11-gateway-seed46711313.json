@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: src/hub.ts trusted memory root of the agent open_session context",
+  "seed": 46711313,
+  "suite": "gateway",
+  "candidates": 1,
+  "excluded": {},
+  "ms": 447,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#? { zgw_conv: conv.id, zgw_role: \"agent\", zgw_agent: conv.agentId, ...(memoryRoot === null ? {} : { zgw_memory_root: memoryRoot }),",
+      "file": "src/hub.ts",
+      "line": 4348,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t? { zgw_conv: conv.id, zgw_role: \"agent\", zgw_agent: conv.agentId, ...(memoryRoot === null ? {} : { zgw_memory_root: memoryRoot }),",
+      "after": "\t\t\t\t? { zgw_conv: conv.id, zgw_role: \"agent\", zgw_agent: conv.agentId, ...(memoryRoot !== null ? {} : { zgw_memory_root: memoryRoot }),",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168
+    }
+  ],
+  "survivors": []
+}
