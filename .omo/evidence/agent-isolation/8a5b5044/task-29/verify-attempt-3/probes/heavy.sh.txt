@@ -1,0 +1,20 @@
+#!/bin/sh
+# usage: heavy.sh <name> <test|mutation> <alarm-s> <cwd> <command string>   (t29 verifier attempt 3 scratch)
+R=$HOME/Developer/zigmini-gateway-wt/t29-verify3-root
+SLOT=$HOME/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts
+name=$1; kind=$2; alarm=$3; cwd=$4; cmd=$5; log=$R/logs/$name.log
+measure() { echo "$1 at=$(date -u +%FT%TZ) free_kib=$(df -k ~ | tail -1 | awk '{print $4}') fseventsd $(ps -axo %cpu=,rss=,comm= | awk '/fseventsd$/ {print "cpu="$1" rss_kib="$2}')"; }
+measure pre > $log
+echo "kind=$kind alarm=$alarm cwd=$(echo $cwd | sed "s|$HOME|~|") cmd=$(echo "$cmd" | sed "s|$HOME|~|g")${ZGW_MUTATION_SEED:+ seed=$ZGW_MUTATION_SEED}" >> $log
+free=$(df -k ~ | tail -1 | awk '{print $4}')
+if [ "$free" -lt 29360128 ]; then echo "STOP disk below 28 GiB" >> $log; exit 3; fi
+cd "$cwd" || exit 5
+perl -e 'alarm shift; exec @ARGV' "$alarm" env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="${RUN_TMPDIR:-$TMPDIR}" LANG=en_US.UTF-8 PI_SESSION_FILE="$PI_SESSION_FILE" \
+  ${ZGW_MUTATION_EVIDENCE_DIR:+ZGW_MUTATION_EVIDENCE_DIR=$ZGW_MUTATION_EVIDENCE_DIR} ${ZGW_MUTATION_SEED:+ZGW_MUTATION_SEED=$ZGW_MUTATION_SEED} \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun "$SLOT" run "$kind" -- sh -c "$cmd" >> $log 2>&1
+code=$?
+echo "exit=$code" >> $log
+measure post >> $log
+sed -i '' "s|$HOME|~|g" $log
+echo "HEAVY_DONE exit=$code" >> $log
+exit $code

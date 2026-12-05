@@ -7155,7 +7155,7 @@ function renderToolPermissions(agentId) {
 	section.append(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)));
 	section.append(make("p", "pe-note pe-tool-applied", applicationLine(page)));
 	if (page.policy?.accessState === "blocked") {
-		// After revoke-all: the way back is the owner's own add below or an inbox allow; nothing is sent by itself.
+		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
 		const help = make("p", "pe-note pe-tool-pending pe-tool-blocked", t("agents.tool.blocked.help"));
 		help.append(peButton(t("agents.tool.blocked.search"), () => focusToolSearch(), null, "link-btn"));
 		section.append(help);
@@ -7230,11 +7230,14 @@ function renderToolGrantRow(agentId, row, page) {
 	holder.append(toggle, make("span", null, t(off ? "common.offShort" : "common.onShort")));
 	li.append(holder);
 	if (off) {
-		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8).
-		const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
-		why.id = `pe-tool-reallow-${row.id}`;
-		toggle.setAttribute("aria-describedby", why.id);
-		li.append(why);
+		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
+		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
+		if (page.policy?.accessState !== "blocked") {
+			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
+			why.id = `pe-tool-reallow-${row.id}`;
+			toggle.setAttribute("aria-describedby", why.id);
+			li.append(why);
+		}
 		return li;
 	}
 	toggle.onclick = () => void revokeGrant(agentId, grant);
@@ -7548,7 +7551,7 @@ async function revokeGrant(agentId, grant) {
 	else refreshToolPermissions();
 }
 
-/** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
+/** C10 revoke-all after the inline confirmation: every grant revoked and pending cards closed; agent requests stay refused until the owner adds a tool from the search. */
 async function revokeAllGrants(agentId) {
 	const view = agentToolView;
 	if (view.agentId !== agentId || !revokeAllAvailable(view.page) || view.busy.has("all")) return;

@@ -1,0 +1,734 @@
+{
+  "mode": "a1web",
+  "checks": [
+    {
+      "id": "S1 (observed) the list reload after a single revoke drops the revoked row: the server lists no revoked grant",
+      "ok": true,
+      "detail": {
+        "reloadSeen": true,
+        "rows": [
+          {
+            "grant": "9281f7e5-d88e-4468-aae9-6c282e81d634",
+            "name": "Write files in the knowledge folder",
+            "chip": "Saved",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "S1 access open after single revoke",
+      "ok": true,
+      "detail": {
+        "agentId": "6b2f3d0d",
+        "lifecycleEpoch": 1,
+        "accessState": "open",
+        "authorityEpoch": 1,
+        "policyRevision": 3,
+        "appliedRevision": null
+      }
+    },
+    {
+      "id": "S1 revoked row shows reallow (EN dictionary text) and the switch is described by it",
+      "ok": true,
+      "detail": [
+        {
+          "grant": "47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+          "name": "Read the knowledge folder",
+          "chip": "Revoked",
+          "switchOn": "false",
+          "describedBy": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+          "reallow": "To allow it again, add it with the search below or allow the agent's next request in the inbox.",
+          "reallowId": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d"
+        }
+      ]
+    },
+    {
+      "id": "S2 agent request while access is open creates an inbox card",
+      "ok": true,
+      "detail": {
+        "cardOpen": {
+          "created": true,
+          "state": "pending",
+          "decisionId": "98fbcc7b-fcb3-4b44-bb74-503a6938332a"
+        },
+        "listed": 1
+      }
+    },
+    {
+      "id": "S2 editor shows the waiting request line",
+      "ok": true,
+      "detail": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ]
+    },
+    {
+      "id": "S3 revoke-all confirmation = EN dictionary, search only",
+      "ok": false,
+      "detail": {
+        "confirm": "This revokes every tool permission of this agent and blocks new requests. Running operations are asked to stop. To use tools again, add a tool with the search below or allow a new request in the inbox."
+      }
+    },
+    {
+      "id": "S3 (observed) between the revoke-all answer and the reload no blocked view with revoked rows is drawn",
+      "ok": true,
+      "detail": {
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "rows": []
+      }
+    },
+    {
+      "id": "S3 access blocked, waiting card closed",
+      "ok": true,
+      "detail": {
+        "status": "closed",
+        "reason": "agent_access_revoked"
+      }
+    },
+    {
+      "id": "S3 blocked help = EN dictionary, search only",
+      "ok": false,
+      "detail": {
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "button": "Find a tool to add"
+      }
+    },
+    {
+      "id": "S3 blocked view lists no row and no reallow line (revoked grants are not listed)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "S3 the blocked help and rows carry no inbox way back (other inbox mentions listed separately)",
+      "ok": true,
+      "detail": [
+        "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+      ]
+    },
+    {
+      "id": "S4 agent request while blocked is refused agent_access_blocked and makes no card",
+      "ok": true,
+      "detail": {
+        "created": false,
+        "code": "agent_access_blocked"
+      }
+    },
+    {
+      "id": "S5 KO blocked help = KO dictionary, search only",
+      "ok": false,
+      "detail": {
+        "blocked": "새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나, 확인함에서 에이전트의 다음 요청을 허용해 주세요.",
+        "lang": "ko"
+      }
+    },
+    {
+      "id": "S5 KO no reallow line while blocked",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "S5 KO revoke-all confirmation = KO dictionary, search only",
+      "ok": false,
+      "detail": {
+        "confirm": "이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나 확인함에서 새 요청을 허용해야 합니다."
+      }
+    },
+    {
+      "id": "S5 keep leaves Q open with its grant",
+      "ok": true,
+      "detail": {
+        "access": "open"
+      }
+    },
+    {
+      "id": "S6 the blocked help button moves focus to the search",
+      "ok": true,
+      "detail": {
+        "focused": "pe-tool-search"
+      }
+    },
+    {
+      "id": "S6 owner add re-opens access",
+      "ok": true,
+      "detail": {
+        "agentId": "6b2f3d0d",
+        "lifecycleEpoch": 1,
+        "accessState": "open",
+        "authorityEpoch": 2,
+        "policyRevision": 5,
+        "appliedRevision": null
+      }
+    },
+    {
+      "id": "S6 after reopening the list shows the new active grant only (the server does not list revoked grants)",
+      "ok": true,
+      "detail": [
+        {
+          "grant": "f78882bc-d977-4ef5-b0fb-0a3626786a1c",
+          "name": "지식 폴더 읽기",
+          "chip": "저장됨",
+          "switchOn": "true",
+          "describedBy": null,
+          "reallow": null,
+          "reallowId": null
+        }
+      ]
+    },
+    {
+      "id": "S6 after the owner add the agent's request creates a card",
+      "ok": true,
+      "detail": {
+        "created": true,
+        "state": "pending",
+        "decisionId": "624266cb-2f33-459d-ba56-eda36a6b0915"
+      }
+    }
+  ],
+  "log": [
+    {
+      "step": "gateway",
+      "mode": "a1web",
+      "web": "~/Developer/zigmini-gateway-wt/t29-verify2-root/a1web",
+      "port": "free port",
+      "home": "~/Developer/zigmini-gateway-wt/t29-verify2-root/qa/qa-home-a1web-HKqVNG",
+      "engine": "wire-level double (install+activate)"
+    },
+    {
+      "step": "agents",
+      "A": "6b2f3d0d",
+      "Q": "c754c0f2"
+    },
+    {
+      "step": "browser",
+      "engine": "Aside CLI (persistent aside repl)",
+      "tab": "own",
+      "originalViewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    {
+      "step": "screenshot",
+      "name": "s1-single-revoke-before-reload-en-desktop.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "s1-single-revoke-before-reload-en-mobile.png"
+    },
+    {
+      "step": "S1 after the list reload",
+      "reloadSeen": true,
+      "view": {
+        "rows": [
+          {
+            "grant": "9281f7e5-d88e-4468-aae9-6c282e81d634",
+            "name": "Write files in the knowledge folder",
+            "chip": "Saved",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ],
+        "blocked": null,
+        "blockedButton": null,
+        "pendingLine": [],
+        "summary": "Tool access open · policy revision 3",
+        "revokeAllDisabled": false,
+        "inboxMentions": [
+          "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+        ],
+        "lang": "en"
+      }
+    },
+    {
+      "step": "CHECK PASS S1 (observed) the list reload after a single revoke drops the revoked row: the server lists no revoked grant",
+      "detail": {
+        "reloadSeen": true,
+        "rows": [
+          {
+            "grant": "9281f7e5-d88e-4468-aae9-6c282e81d634",
+            "name": "Write files in the knowledge folder",
+            "chip": "Saved",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ]
+      }
+    },
+    {
+      "step": "S1 view",
+      "view": {
+        "rows": [
+          {
+            "grant": "47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+            "name": "Read the knowledge folder",
+            "chip": "Revoked",
+            "switchOn": "false",
+            "describedBy": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+            "reallow": "To allow it again, add it with the search below or allow the agent's next request in the inbox.",
+            "reallowId": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d"
+          },
+          {
+            "grant": "9281f7e5-d88e-4468-aae9-6c282e81d634",
+            "name": "Write files in the knowledge folder",
+            "chip": "Saved",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ],
+        "blocked": null,
+        "blockedButton": null,
+        "pendingLine": [],
+        "summary": "Tool access open · policy revision 3",
+        "revokeAllDisabled": true,
+        "inboxMentions": [
+          "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox.",
+          "To allow it again, add it with the search below or allow the agent's next request in the inbox."
+        ],
+        "lang": "en"
+      },
+      "api": {
+        "access": "open",
+        "states": [
+          "write=active"
+        ],
+        "pending": 0
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/agents/6b2f3d0d/tool-permissions/47dfb7d8-7585-410c-85e2-c58d8f92cd7d/revoke",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "CHECK PASS S1 access open after single revoke",
+      "detail": {
+        "agentId": "6b2f3d0d",
+        "lifecycleEpoch": 1,
+        "accessState": "open",
+        "authorityEpoch": 1,
+        "policyRevision": 3,
+        "appliedRevision": null
+      }
+    },
+    {
+      "step": "CHECK PASS S1 revoked row shows reallow (EN dictionary text) and the switch is described by it",
+      "detail": [
+        {
+          "grant": "47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+          "name": "Read the knowledge folder",
+          "chip": "Revoked",
+          "switchOn": "false",
+          "describedBy": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d",
+          "reallow": "To allow it again, add it with the search below or allow the agent's next request in the inbox.",
+          "reallowId": "pe-tool-reallow-47dfb7d8-7585-410c-85e2-c58d8f92cd7d"
+        }
+      ]
+    },
+    {
+      "step": "S2",
+      "request": {
+        "created": true,
+        "state": "pending",
+        "decisionId": "98fbcc7b-fcb3-4b44-bb74-503a6938332a"
+      },
+      "decisionListed": [
+        {
+          "status": "pending",
+          "purpose": "agent_tool_grant"
+        }
+      ],
+      "pending": 1,
+      "access": "open"
+    },
+    {
+      "step": "CHECK PASS S2 agent request while access is open creates an inbox card",
+      "detail": {
+        "cardOpen": {
+          "created": true,
+          "state": "pending",
+          "decisionId": "98fbcc7b-fcb3-4b44-bb74-503a6938332a"
+        },
+        "listed": 1
+      }
+    },
+    {
+      "step": "S2 view",
+      "view": {
+        "rows": [
+          {
+            "grant": "9281f7e5-d88e-4468-aae9-6c282e81d634",
+            "name": "Write files in the knowledge folder",
+            "chip": "Saved",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ],
+        "blocked": null,
+        "blockedButton": null,
+        "pendingLine": [
+          "Requests waiting in the inbox: 1Open the inbox"
+        ],
+        "summary": "Tool access open · policy revision 3",
+        "revokeAllDisabled": false,
+        "inboxMentions": [
+          "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+        ],
+        "lang": "en"
+      }
+    },
+    {
+      "step": "CHECK PASS S2 editor shows the waiting request line",
+      "detail": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ]
+    },
+    {
+      "step": "screenshot",
+      "name": "s2-card-waiting-en-desktop.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "s2-card-waiting-en-mobile.png"
+    },
+    {
+      "step": "CHECK FAIL S3 revoke-all confirmation = EN dictionary, search only",
+      "detail": {
+        "confirm": "This revokes every tool permission of this agent and blocks new requests. Running operations are asked to stop. To use tools again, add a tool with the search below or allow a new request in the inbox."
+      }
+    },
+    {
+      "step": "screenshot",
+      "name": "s3-confirm-en-desktop.png"
+    },
+    {
+      "step": "S3 frame between the revoke-all answer and the list reload",
+      "reloadSeen": true,
+      "view": {
+        "rows": [],
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "blockedButton": "Find a tool to add",
+        "pendingLine": [],
+        "summary": "All tool access blocked · policy revision 4",
+        "revokeAllDisabled": true,
+        "inboxMentions": [
+          "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+        ],
+        "lang": "en"
+      }
+    },
+    {
+      "step": "CHECK PASS S3 (observed) between the revoke-all answer and the reload no blocked view with revoked rows is drawn",
+      "detail": {
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "rows": []
+      }
+    },
+    {
+      "step": "S3 view",
+      "view": {
+        "rows": [],
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "blockedButton": "Find a tool to add",
+        "pendingLine": [],
+        "summary": "All tool access blocked · policy revision 4",
+        "revokeAllDisabled": true,
+        "inboxMentions": [
+          "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+        ],
+        "lang": "en"
+      },
+      "access": "blocked",
+      "pending": 0,
+      "card": {
+        "status": "closed",
+        "reason": "agent_access_revoked"
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/agents/6b2f3d0d/tool-permissions/revoke-all",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "CHECK PASS S3 access blocked, waiting card closed",
+      "detail": {
+        "status": "closed",
+        "reason": "agent_access_revoked"
+      }
+    },
+    {
+      "step": "CHECK FAIL S3 blocked help = EN dictionary, search only",
+      "detail": {
+        "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.",
+        "button": "Find a tool to add"
+      }
+    },
+    {
+      "step": "CHECK PASS S3 blocked view lists no row and no reallow line (revoked grants are not listed)",
+      "detail": []
+    },
+    {
+      "step": "S3 inbox mentions besides the blocked help",
+      "mentions": [
+        "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+      ]
+    },
+    {
+      "step": "CHECK PASS S3 the blocked help and rows carry no inbox way back (other inbox mentions listed separately)",
+      "detail": [
+        "Tools this agent may use after you allowed them in the inbox or added them here. Turning a switch off revokes the permission at once. Narrowing a scope applies at once; widening it asks for confirmation in the inbox."
+      ]
+    },
+    {
+      "step": "screenshot",
+      "name": "s3-blocked-en-desktop.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "s3-blocked-en-mobile.png"
+    },
+    {
+      "step": "S4",
+      "request": {
+        "created": false,
+        "code": "agent_access_blocked"
+      },
+      "pendingBefore": 0,
+      "pendingAfter": 0,
+      "toolPending": 0
+    },
+    {
+      "step": "CHECK PASS S4 agent request while blocked is refused agent_access_blocked and makes no card",
+      "detail": {
+        "created": false,
+        "code": "agent_access_blocked"
+      }
+    },
+    {
+      "step": "S5 language",
+      "status": 200
+    },
+    {
+      "step": "S5 view",
+      "view": {
+        "rows": [],
+        "blocked": "새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나, 확인함에서 에이전트의 다음 요청을 허용해 주세요.",
+        "blockedButton": "추가할 도구 찾기",
+        "pendingLine": [],
+        "summary": "전체 도구 접근 차단됨 · 정책 개정 4",
+        "revokeAllDisabled": true,
+        "inboxMentions": [
+          "확인함에서 허용했거나 여기에서 추가해 이 에이전트가 쓸 수 있는 도구입니다. 스위치를 끄면 바로 회수합니다. 범위를 줄이면 바로 적용되고, 넓히면 확인함에서 확인합니다."
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "step": "CHECK FAIL S5 KO blocked help = KO dictionary, search only",
+      "detail": {
+        "blocked": "새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나, 확인함에서 에이전트의 다음 요청을 허용해 주세요.",
+        "lang": "ko"
+      }
+    },
+    {
+      "step": "CHECK PASS S5 KO no reallow line while blocked",
+      "detail": []
+    },
+    {
+      "step": "screenshot",
+      "name": "s5-blocked-ko-desktop.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "s5-blocked-ko-mobile.png"
+    },
+    {
+      "step": "CHECK FAIL S5 KO revoke-all confirmation = KO dictionary, search only",
+      "detail": {
+        "confirm": "이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나 확인함에서 새 요청을 허용해야 합니다."
+      }
+    },
+    {
+      "step": "screenshot",
+      "name": "s5-confirm-ko-desktop.png"
+    },
+    {
+      "step": "CHECK PASS S5 keep leaves Q open with its grant",
+      "detail": {
+        "access": "open"
+      }
+    },
+    {
+      "step": "S6 view",
+      "focused": "pe-tool-search",
+      "view": {
+        "rows": [
+          {
+            "grant": "f78882bc-d977-4ef5-b0fb-0a3626786a1c",
+            "name": "지식 폴더 읽기",
+            "chip": "저장됨",
+            "switchOn": "true",
+            "describedBy": null,
+            "reallow": null,
+            "reallowId": null
+          }
+        ],
+        "blocked": null,
+        "blockedButton": null,
+        "pendingLine": [],
+        "summary": "도구 접근 열림 · 정책 개정 5",
+        "revokeAllDisabled": false,
+        "inboxMentions": [
+          "확인함에서 허용했거나 여기에서 추가해 이 에이전트가 쓸 수 있는 도구입니다. 스위치를 끄면 바로 회수합니다. 범위를 줄이면 바로 적용되고, 넓히면 확인함에서 확인합니다."
+        ],
+        "lang": "ko"
+      },
+      "access": "open",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions/catalog",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/agents/6b2f3d0d/tool-permissions/grant",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions/catalog",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agents/6b2f3d0d/tool-permissions",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "CHECK PASS S6 the blocked help button moves focus to the search",
+      "detail": {
+        "focused": "pe-tool-search"
+      }
+    },
+    {
+      "step": "CHECK PASS S6 owner add re-opens access",
+      "detail": {
+        "agentId": "6b2f3d0d",
+        "lifecycleEpoch": 1,
+        "accessState": "open",
+        "authorityEpoch": 2,
+        "policyRevision": 5,
+        "appliedRevision": null
+      }
+    },
+    {
+      "step": "CHECK PASS S6 after reopening the list shows the new active grant only (the server does not list revoked grants)",
+      "detail": [
+        {
+          "grant": "f78882bc-d977-4ef5-b0fb-0a3626786a1c",
+          "name": "지식 폴더 읽기",
+          "chip": "저장됨",
+          "switchOn": "true",
+          "describedBy": null,
+          "reallow": null,
+          "reallowId": null
+        }
+      ]
+    },
+    {
+      "step": "screenshot",
+      "name": "s6-reopened-ko-desktop.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "s6-reopened-ko-mobile.png"
+    },
+    {
+      "step": "S6 request",
+      "request": {
+        "created": true,
+        "state": "pending",
+        "decisionId": "624266cb-2f33-459d-ba56-eda36a6b0915"
+      },
+      "pending": 1
+    },
+    {
+      "step": "CHECK PASS S6 after the owner add the agent's request creates a card",
+      "detail": {
+        "created": true,
+        "state": "pending",
+        "decisionId": "624266cb-2f33-459d-ba56-eda36a6b0915"
+      }
+    },
+    {
+      "step": "page errors at the end",
+      "pageErrors": []
+    },
+    {
+      "step": "browser cleanup",
+      "restored": [
+        "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+        "OPEN 0"
+      ]
+    },
+    {
+      "step": "aside repl",
+      "exited": 0
+    },
+    {
+      "step": "cleanup",
+      "gatewayStopped": true,
+      "home": "~/Developer/zigmini-gateway-wt/t29-verify2-root/qa/qa-home-a1web-HKqVNG",
+      "scenarioFailures": []
+    },
+    {
+      "step": "SUMMARY",
+      "mode": "a1web",
+      "pass": 16,
+      "fail": [
+        "S3 revoke-all confirmation = EN dictionary, search only",
+        "S3 blocked help = EN dictionary, search only",
+        "S5 KO blocked help = KO dictionary, search only",
+        "S5 KO revoke-all confirmation = KO dictionary, search only"
+      ]
+    }
+  ]
+}

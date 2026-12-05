@@ -1,0 +1,550 @@
+// Todo 29 verifier attempt 2 (scratch). Infrastructure (engine double, isolated gateway, owner API, Aside repl helpers) copied from the todo-26 attempt-3 verifier script; scenarios below are new: revoke-all recovery copy and the reallow line (F1).
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { ServerWebSocket } from "bun";
+
+// MODE final: final server + final web. a2: attempt-2 bytes (fail-first). oldserver: attempt-2 server (no skills.menu) + final web.
+// oldweb: final server + attempt-2 web (an older client of GET /runtime).
+const [WT, WEB, OUT, SCRATCH, MODE] = process.argv.slice(2) as [string, string, string, string, "final" | "a1web"| "pristine" | "racemut" | "newagent" | "a2" | "oldserver" | "oldweb"];
+const FINAL = MODE === "final";
+const H = process.env.HOME!;
+const LOOP = [127, 0, 0, 1].join(".");
+const tilde = (text: string) => text.replaceAll(H, "~").replaceAll(LOOP, "<loopback>");
+const { freePort, within } = await import(join(WT, "test/contract/question-notifications.harness.ts"));
+const { Store } = await import(join(WT, "src/store.ts"));
+const { testTrashEnv } = await import(join(WT, "test/fixtures/owned-temp.ts"));
+const { bindingDigest, enginePolicyDigest } = await import(join(WT, "src/agent/tool-delivery.ts"));
+const catalogMod = await import(join(WT, "src/agent/tool-catalog.ts"));
+
+mkdirSync(OUT, { recursive: true });
+const root = mkdtempSync(join(SCRATCH, `qa-home-${MODE}-`));
+const tsRoot = join(root, "ts-empty");
+mkdirSync(tsRoot, { recursive: true });
+const log: Record<string, unknown>[] = [];
+const failures: string[] = [];
+const note = (step: string, data: Record<string, unknown> = {}) => { log.push({ step, ...data }); console.log(`QA ${step} ${tilde(JSON.stringify(data)).slice(0, 1200)}`); };
+
+// ---- wire-level engine double ----
+type Frame = Record<string, unknown>;
+const AUTHORITY = "agent_tool_authority_binding";
+type Skills = { ready: unknown; appliedSha: string | null; manifest: string; fingerprint: string; prompt: null; skills: unknown };
+function startEngine() {
+	const frames: Frame[] = [];
+	const mode = {
+		activate: "ack" as "ack" | "hold" | "fail",
+		skills: { ready: true, appliedSha: null, manifest: "m".repeat(64), fingerprint: "f".repeat(64), prompt: null, skills: [] } as Skills,
+		commands: [] as { name: string; description: string; source: string }[],
+	};
+	let held = Promise.withResolvers<void>();
+	const durable = new Map<string, string>();
+	let opened = 0;
+	const answer = (ws: ServerWebSocket<undefined>, frame: Frame, data: unknown, error?: string): void => {
+		ws.send(JSON.stringify(error === undefined ? { type: "response", id: frame.id, command: frame.type, success: true, data }
+			: { type: "response", id: frame.id, command: frame.type, success: false, error }));
+	};
+	const server = Bun.serve<undefined>({
+		hostname: LOOP, port: 0,
+		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
+		websocket: {
+			async message(ws, raw) {
+				const frame: Frame = JSON.parse(String(raw));
+				frames.push(frame);
+				if (typeof frame.id !== "string" || typeof frame.type !== "string") return;
+				switch (frame.type) {
+					case "zgw_transport_info": return answer(ws, frame, { previousFailure: null });
+					case "get_protocol_info": return answer(ws, frame, { mode: "multi", capabilities: [AUTHORITY] });
+					case "open_session": {
+						const path = String(frame.sessionPath);
+						if (typeof frame.durableSessionId === "string") durable.set(path, frame.durableSessionId);
+						return answer(ws, frame, { sessionId: `rpc-${++opened}`, state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [], sessionId: durable.get(path) ?? `durable-${opened}` } });
+					}
+					case "zgw.agent_tool_policy": {
+						const policy = frame.policy as { revision: number };
+						return answer(ws, frame, { revision: policy.revision, digest: enginePolicyDigest(policy), binding: bindingDigest(frame.binding), phase: "installed" });
+					}
+					case "zgw.agent_tool_activate": {
+						if (mode.activate === "hold") await held.promise;
+						if (mode.activate === "fail") return answer(ws, frame, null, "fixture_activate_refused");
+						return answer(ws, frame, { phase: "active", revision: frame.revision, digest: frame.digest, binding: bindingDigest(frame.binding) });
+					}
+					case "extension_request":
+						if (frame.name === "zgw.agent_skills") return answer(ws, frame, mode.skills);
+						if (frame.name === "zgw.continuity_readiness" || frame.name === "zgw.continuity_readiness_forced") return answer(ws, frame, { version: 1, status: "not_ready", reason: "fixture" });
+						if (frame.name === "zgw.agent_warnings") return answer(ws, frame, { warnings: [] });
+						return answer(ws, frame, {});
+					case "get_commands": return answer(ws, frame, { commands: mode.commands });
+					case "get_entries": return answer(ws, frame, { entries: [], leafId: null });
+					case "list_sessions": return answer(ws, frame, { sessions: [] });
+					default: return answer(ws, frame, {});
+				}
+			},
+		},
+	});
+	return { url: `ws://${LOOP}:${server.port}`, mode, frames, release() { held.resolve(); held = Promise.withResolvers<void>(); }, stop() { held.resolve(); server.stop(true); } };
+}
+
+const port = freePort();
+const lanPort = freePort();
+const base = `http://${LOOP}:${port}`;
+const engine = startEngine();
+type Proc = ReturnType<typeof Bun.spawn>;
+let gateway: Proc | null = null;
+let tabId: string | null = null;
+let original: { w: number; h: number } | null = null;
+
+async function startGateway(): Promise<void> {
+	const tokenFile = join(root, "secrets", "omo-ws-token");
+	for (const dir of ["secrets", "data", "sessions", "work"]) mkdirSync(join(root, dir), { recursive: true });
+	writeFileSync(tokenFile, "<fixture-token>");
+	const bunDir = dirname(process.execPath);
+	const child = Bun.spawn(["bun", "src/main.ts"], {
+		cwd: WT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		env: {
+			HOME: root, ZIGMINI_HOME: root, PATH: `${bunDir}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: process.env.TMPDIR ?? "/tmp", LANG: "en_US.UTF-8",
+			USER: process.env.USER ?? "", LOGNAME: process.env.LOGNAME ?? "", ZGW_TAILSCALE_ROOT: tsRoot,
+			ZGW_HOST: LOOP, ZGW_PORT: String(port), ZGW_LAN_HOST: LOOP, ZGW_LAN_PORT: String(lanPort),
+			ZGW_DATA_DIR: join(root, "data"), ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_WEB_DIR: WEB,
+			ZGW_OMO_URL: engine.url, ZGW_OMO_TOKEN_FILE: tokenFile, ZGW_OMO_CWD: join(root, "work"), ZGW_OMO_SESSION_DIR: join(root, "sessions"),
+			ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000", ZGW_NOTION_TOKEN_FILE: join(root, "missing-notion-token"),
+			ZGW_SCHEDULE_FILE: join(root, "missing-schedule.json"), ...testTrashEnv(join(root, "test-trash")),
+		},
+	});
+	const ready = Promise.withResolvers<void>();
+	let output = "";
+	const decoder = new TextDecoder();
+	for (const stream of [child.stdout as ReadableStream<Uint8Array>, child.stderr as ReadableStream<Uint8Array>]) {
+		void (async () => { for await (const chunk of stream) { output = (output + decoder.decode(chunk)).slice(-20_000); if (output.includes("zigmini-gateway listening on")) ready.resolve(); } })();
+	}
+	void child.exited.then(() => ready.reject(new Error(`gateway exited: ${output.slice(-1500)}`)));
+	await within(ready.promise, "gateway startup", 30_000);
+	gateway = child;
+}
+async function stopGateway(): Promise<void> {
+	if (!gateway) return;
+	if (gateway.exitCode === null) gateway.kill("SIGTERM");
+	await within(gateway.exited, "gateway exit", 15_000);
+	gateway = null;
+}
+
+let client: { cookie: string; nonce: string } | null = null;
+async function issue(): Promise<void> {
+	const res = await fetch(`${base}/api/agent-tool-client`, { method: "POST", headers: { origin: base, "x-zigmini-agent-tool-client": "1" } });
+	if (res.status !== 200) throw new Error(`client issue ${res.status} ${await res.text()}`);
+	client = { cookie: res.headers.get("set-cookie")!.split(";")[0]!, nonce: ((await res.json()) as { pageNonce: string }).pageNonce };
+}
+type Json = Record<string, unknown>;
+async function owner(path: string, method = "GET", body?: unknown): Promise<{ status: number; body: Json }> {
+	if (!client) await issue();
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, cookie: client!.cookie, "x-zigmini-agent-tool-client": "1", "x-zigmini-page-nonce": client!.nonce,
+		"x-zigmini-features": "agent-tool-permissions-v1", ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+async function web(path: string, method = "GET", body?: unknown) {
+	const res = await fetch(`${base}${path}`, { method, headers: { origin: base, "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+	return { status: res.status, body: await res.json().catch(() => ({})) as Json };
+}
+type Grant = { id: string; state: string; toolKey: { originalName: string }; revision: number };
+async function allGrants(agentId: string) {
+	const items: Grant[] = [];
+	let cursor: string | null = null;
+	let first: Json | null = null;
+	let pages = 0;
+	do {
+		const page = await owner(`/api/agents/${agentId}/tool-permissions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+		if (page.status !== 200) throw new Error(`list ${page.status} ${JSON.stringify(page.body)}`);
+		first ??= page.body;
+		pages += 1;
+		items.push(...page.body.items as Grant[]);
+		cursor = (page.body.nextCursor as string | null) ?? null;
+	} while (cursor);
+	return { items, pages, policy: first!.policy as { policyRevision: number; accessState: string }, application: first!.application as { state: string; appliedRevision: number | null } | undefined, pending: (first!.pending as unknown[]).length };
+}
+async function allow(card: { decisionId: string; proposalDigest: string }) {
+	const decision = (await web(`/api/decisions/${card.decisionId}`)).body as { revision?: number; decision?: { revision: number } };
+	const revision = decision.revision ?? decision.decision?.revision ?? 1;
+	return owner(`/api/decisions/${card.decisionId}/answer`, "POST", { expectedRevision: revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { toolGrant: { choice: "allow", proposalDigest: card.proposalDigest } } });
+}
+const ownerAdd = (agentId: string, toolName: string, operations: string[]) => owner(`/api/agents/${agentId}/tool-permissions/grant`, "POST", { operationId: crypto.randomUUID(), toolName, operations });
+async function untilApi<T>(label: string, read: () => Promise<T>, ok: (value: T) => boolean): Promise<T> {
+	// Bounded wait on the gateway's own answer (the activate ACK lands asynchronously on the engine connection).
+	for (let i = 0; i < 100; i += 1) { const value = await read(); if (ok(value)) return value; await Bun.sleep(100); }
+	throw new Error(`${label}: state not reached`);
+}
+
+// ---- Aside: one persistent `aside repl` (stdin-driven) ----
+const repl = Bun.spawn(["aside", "repl"], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+const replReader = (repl.stdout as ReadableStream<Uint8Array>).getReader();
+const replDecoder = new TextDecoder();
+let replBuffer = "";
+let replSeq = 0;
+async function aside(body: string): Promise<string> {
+	const seq = ++replSeq;
+	const code = `try {\n${body}\n} catch (error) { console.log("QA_ERROR " + String(error?.message ?? error).slice(0, 500)); } finally { console.log("QA_END " + ${seq}); }`;
+	repl.stdin.write(`await (new (async function(){}.constructor)(Buffer.from(${JSON.stringify(Buffer.from(code, "utf8").toString("base64"))}, "base64").toString("utf8")))()\n`);
+	void repl.stdin.flush();
+	const out: string[] = [];
+	const deadline = Date.now() + 110_000;
+	for (;;) {
+		const newline = replBuffer.indexOf("\n");
+		if (newline >= 0) {
+			const line = replBuffer.slice(0, newline).replace(/\u001b\[[0-9;]*m/g, "");
+			replBuffer = replBuffer.slice(newline + 1);
+			if (line.endsWith(`QA_END ${seq}`)) break;
+			if (!/^(account|sessionDir):|^type 'help'/.test(line)) out.push(line);
+			continue;
+		}
+		if (Date.now() > deadline) throw new Error(`aside timeout ${seq}`);
+		const { done, value } = await replReader.read();
+		if (done) throw new Error(`aside repl ended: ${out.join("\n").slice(-1500)}`);
+		replBuffer += replDecoder.decode(value);
+	}
+	const error = out.find((line) => line.includes("QA_ERROR "));
+	if (error) throw new Error(`aside: ${error}`);
+	return out.join("\n");
+}
+const value = (out: string, tag: string) => {
+	const line = out.split("\n").map((entry) => entry.slice(Math.max(0, entry.indexOf(`${tag} `)))).find((entry) => entry.startsWith(`${tag} `));
+	if (!line) throw new Error(`aside output has no ${tag}: ${out.slice(-2000)}`);
+	return JSON.parse(line.slice(tag.length + 1));
+};
+async function shot(name: string, selector = "#pe-tools"): Promise<void> {
+	const out = await aside(`await page.locator(${JSON.stringify(selector)}).first().scrollIntoViewIfNeeded();
+const b1 = await page.screenshot();
+console.log("SHOT " + JSON.stringify(Buffer.from(b1).toString("base64")));`);
+	writeFileSync(join(OUT, `${name}.png`), Buffer.from(value(out, "SHOT") as string, "base64"));
+	note("screenshot", { name: `${name}.png` });
+}
+/** The editor's tool section and the can/cannot box (items with their key and tooltip) as the DOM shows them now. */
+async function section(): Promise<Json> {
+	const out = await aside(`const s1 = await page.evaluate(() => {
+	const box = document.getElementById("pe-tools");
+	const rows = box ? [...box.querySelectorAll(".pe-tool-row")] : [];
+	const all = box?.querySelector("#pe-tool-revoke-all");
+	const caps = document.getElementById("pe-capabilities");
+	const capList = (kind) => caps ? [...caps.querySelectorAll(".pe-cap." + kind + " li")].map((li) => ({ key: li.dataset.cap, text: li.textContent.trim(), tip: li.getAttribute("data-tip") })) : null;
+	return { rows: rows.length, lastGrant: rows.at(-1)?.dataset.grant ?? null,
+		chips: rows.map((row) => (row.querySelector(".pe-tool-name")?.firstChild?.textContent ?? "") + "=" + (row.querySelector(".inbox-chip")?.textContent ?? "")).slice(0, 6),
+		chipSet: [...new Set(rows.map((row) => row.querySelector(".inbox-chip")?.textContent ?? ""))],
+		status: box?.querySelector(".pe-tool-status")?.textContent ?? "", applied: box?.querySelector(".pe-tool-applied")?.textContent ?? null,
+		summary: box?.querySelector(".pe-tool-summary")?.textContent ?? null, blocked: box?.querySelector(".pe-tool-blocked")?.textContent ?? null,
+		notes: [...(box?.querySelectorAll(".pe-note, .pe-tool-note, [role=status]") ?? [])].map((p) => p.textContent).filter(Boolean).slice(0, 8),
+		empty: box?.querySelector(":scope > .pe-empty")?.textContent ?? null,
+		revokeAllDisabled: all ? all.disabled : null, retry: !!box?.querySelector(".pe-tool-retry"), switchesEnabled: rows.filter((row) => { const s = row.querySelector('button[role="switch"]'); return s && !s.disabled; }).length,
+		capState: caps?.dataset.state ?? null, capBusy: caps?.getAttribute("aria-busy") ?? null, can: capList("can"), cannot: capList("cannot") };
+});
+console.log("SECTION " + JSON.stringify(s1));`);
+	return value(out, "SECTION");
+}
+const skillLines = (dom: Json) => [...((dom.can as Json[] | null) ?? []).map((x) => ({ col: "can", ...x })), ...((dom.cannot as Json[] | null) ?? []).map((x) => ({ col: "cannot", ...x }))].filter((x) => String(x.key).startsWith("skills"));
+const toolLines = (dom: Json) => [...((dom.can as Json[] | null) ?? []).map((x) => ({ col: "can", ...x })), ...((dom.cannot as Json[] | null) ?? []).map((x) => ({ col: "cannot", ...x }))].filter((x) => ["read", "write", "history", "web"].includes(String(x.key)));
+async function until(label: string, ready: string, timeout = 15000): Promise<void> {
+	await aside(`await page.waitForFunction(() => { const box = document.getElementById("pe-tools"); const caps = document.getElementById("pe-capabilities"); return ${ready}; }, null, { timeout: ${timeout} });`)
+		.catch((error: Error) => { throw new Error(`${label}: ${error.message}`); });
+}
+async function openEditor(agentId: string): Promise<void> {
+	await aside(`if (await page.evaluate(() => document.getElementById("agents").hidden)) await page.locator("#toggle-agents").click();
+await page.locator("#agents-nav-list").click();
+await page.locator(${JSON.stringify(`#pe-agent-list li[data-agent="${agentId}"] .pe-list-actions button`)}).nth(1).click();
+await page.waitForSelector("#pe-tools", { timeout: 15000 });`);
+}
+async function setView(w: number, h: number, scheme: "light" | "dark"): Promise<void> {
+	await aside(`await page.setViewportSize({ width: ${w}, height: ${h} });
+await page.emulateMedia({ colorScheme: ${JSON.stringify(scheme)} });`);
+}
+/** In-page request log (observation only), holds on matching requests (before sending) or responses (after the answer arrived), and page errors. */
+const INSTRUMENT = `await page.evaluate(() => {
+	if (window.__vLog) return;
+	window.__vLog = []; window.__vHolds = []; window.__vErrors = [];
+	window.addEventListener("error", (e) => window.__vErrors.push("error: " + String(e.message)));
+	window.addEventListener("unhandledrejection", (e) => window.__vErrors.push("rejection: " + String(e.reason && (e.reason.stack || e.reason.message) || e.reason).slice(0, 400)));
+	const f = window.fetch;
+	window.fetch = async (u, i) => {
+		const url = String(u); const method = (i && i.method) || "GET";
+		const watched = url.includes("/tool-permissions") || url.includes("/api/agent-tool-client") || url.includes("/runtime") || url.includes("/api/commands") || url.includes("/agents/preview");
+		const h = watched ? window.__vHolds.find((x) => !x.used && x.match(method, url)) : null;
+		if (h) h.used = true;
+		if (h && h.phase === "request") { h.seen = true; await h.gate; }
+		try {
+			const r = await f(u, i);
+			if (h && h.phase === "response") { h.seen = true; await h.gate; }
+			if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: r.status });
+			if (window.__vForge && url.includes("/runtime")) { const body = window.__vForge(await r.clone().json()); window.__vLog.push({ method, path: "FORGED " + url.replace(location.origin, ""), status: r.status }); return new Response(JSON.stringify(body), { status: r.status, headers: { "content-type": "application/json" } }); }
+			return r;
+		} catch (e) { if (watched) window.__vLog.push({ method, path: url.replace(location.origin, ""), status: "network-error" }); throw e; }
+	};
+});`;
+async function logReset() { await aside(`await page.evaluate(() => { window.__vLog = []; });`); }
+async function logRead(): Promise<{ method: string; path: string; status: number | string }[]> { return value(await aside(`console.log("VLOG " + JSON.stringify(await page.evaluate(() => window.__vLog)));`), "VLOG"); }
+async function errorsRead(): Promise<string[]> { return value(await aside(`console.log("VERR " + JSON.stringify(await page.evaluate(() => window.__vErrors)));`), "VERR"); }
+let holdSeq = 0;
+async function hold(match: string, phase: "request" | "response" = "request"): Promise<number> {
+	const id = holdSeq++;
+	await aside(`await page.evaluate(() => { let release; const gate = new Promise((r) => { release = r; }); window.__vHolds.push({ id: ${id}, match: ${match}, phase: ${JSON.stringify(phase)}, gate, release, seen: false, used: false }); });`);
+	return id;
+}
+async function heldSeen(id: number): Promise<void> { await aside(`await page.waitForFunction(() => window.__vHolds.find((x) => x.id === ${id})?.seen, null, { timeout: 15000 });`); }
+async function releaseHold(id: number): Promise<void> { await aside(`await page.evaluate(() => { window.__vHolds.find((x) => x.id === ${id}).release(); });`); }
+const posts = (entries: { method: string; path?: string }[]) => entries.filter((entry) => entry.method === "POST" && !String(entry.path).includes("/agents/preview")).length;
+const runtimeReads = (entries: { path: string }[]) => entries.filter((entry) => entry.path.includes("/runtime"));
+async function scenario(name: string, fn: () => Promise<void>): Promise<void> {
+	try { await fn(); } catch (error) { failures.push(name); note(`SCENARIO FAILED ${name}`, { error: tilde(String((error as Error).stack ?? error)).slice(0, 2000) }); }
+}
+
+const source = (name: string, extra = "") => `---\nschema: 1\nname: ${name}\ndescription: Tool permission editor verifier QA\n${extra}---\nVerifier QA agent of todo 26.\n`;
+const mk = async (name: string, extra = "") => { const r = await web("/api/agents", "POST", { source: source(name, extra) }); if (r.status !== 201) throw new Error(`create ${r.status}`); return r.body as { id: string; convId: string; definitionSha: string }; };
+
+// ---------------- todo 29 F1 scenarios ----------------
+const EN = (await import(join(WEB, "i18n/agents.js"))).default as Record<string, Record<string, string>>;
+const dict = (lang: "en" | "ko", key: string) => (EN[lang] ?? (EN as unknown as Record<string, Record<string, string>>)[lang])?.[key] ?? null;
+const checks: { id: string; ok: boolean; detail: unknown }[] = [];
+const check = (id: string, ok: boolean, detail: unknown = {}) => { checks.push({ id, ok, detail }); note(`CHECK ${ok ? "PASS" : "FAIL"} ${id}`, { detail }); };
+const scrubSecrets = (text: string) => text.replace(/(set-cookie|cookie|x-zigmini-page-nonce):[^\r\n]*/gi, "$1: <redacted>");
+
+async function curl(name: string, path: string, auth = false): Promise<string> {
+	if (auth && !client) await issue();
+	const args = ["curl", "--max-time", "20", "-i", "-sS", "-H", `origin: ${base}`];
+	if (auth) args.push("-H", `cookie: ${client!.cookie}`, "-H", "x-zigmini-agent-tool-client: 1", "-H", `x-zigmini-page-nonce: ${client!.nonce}`, "-H", "x-zigmini-features: agent-tool-permissions-v1");
+	args.push(`${base}${path}`);
+	const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+	const text = await new Response(proc.stdout).text();
+	await proc.exited;
+	const out = `$ curl -i ${auth ? "<owner client headers> " : ""}<base>${path}\n${scrubSecrets(text).replaceAll(base, "<base>")}`;
+	writeFileSync(join(OUT, `curl-${name}.txt`), tilde(out));
+	return text;
+}
+const bodyOf = (raw: string) => JSON.parse(raw.slice(raw.indexOf("\r\n\r\n") + 4)) as Json;
+
+/** The agent's tool request: the gateway is stopped, the isolated Store records it with the same call /internal/agent-tools/request makes. */
+async function agentRequest(agent: { id: string; convId: string }, n: number): Promise<Json> {
+	await stopGateway();
+	const store = new Store(join(root, "data"));
+	let result: Json;
+	try {
+		const r = store.createAgentToolRequest({ agentId: agent.id, convId: agent.convId, originInputSeq: n, originKind: "user", durableSessionId: `durable-v29-${n}`,
+			logicalCallId: `v29-call-${n}`, sourceToolCallId: `v29-tc-${n}`, collaborationRequestId: null, activationId: null,
+			toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "edit", registrationDigest: "e".repeat(64) }, operation: "edit", args: { n }, scope: { paths: [`notes/v29-${n}.md`] } });
+		result = { created: true, state: r.state, decisionId: r.decisionId };
+	} catch (error) {
+		result = { created: false, code: (error as { code?: string }).code ?? String(error) };
+	} finally {
+		store.close();
+	}
+	await startGateway();
+	client = null;
+	return result;
+}
+async function reloadPage(): Promise<void> {
+	await aside(`await page.goto(${JSON.stringify(base + "/")}, { waitUntil: "domcontentloaded" });`);
+	await aside(INSTRUMENT);
+}
+async function editor(agentId: string, label: string): Promise<void> {
+	await openEditor(agentId);
+	await until(label, `box && box.getAttribute("aria-busy") === "false" && box.querySelector(".pe-tool-summary")`, 20000);
+	await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+}
+async function rowsView(): Promise<Json> {
+	const out = await aside(`const r29 = await page.evaluate(() => {
+	const box = document.getElementById("pe-tools");
+	const rows = box ? [...box.querySelectorAll(".pe-tool-row")] : [];
+	return {
+		rows: rows.map((row) => { const s = row.querySelector('button[role="switch"]'); const why = row.querySelector(".pe-tool-reallow");
+			return { grant: row.dataset.grant ?? null, name: row.querySelector(".pe-tool-name")?.firstChild?.textContent ?? "", chip: row.querySelector(".inbox-chip")?.textContent ?? "",
+				switchOn: s?.getAttribute("aria-checked") ?? null, describedBy: s?.getAttribute("aria-describedby") ?? null, reallow: why?.textContent ?? null, reallowId: why?.id ?? null }; }),
+		blocked: box?.querySelector(".pe-tool-blocked")?.firstChild?.textContent ?? null,
+		blockedButton: box?.querySelector(".pe-tool-blocked button")?.textContent ?? null,
+		pendingLine: [...(box?.querySelectorAll(".pe-tool-pending") ?? [])].filter((p) => !p.classList.contains("pe-tool-blocked")).map((p) => p.textContent),
+		summary: box?.querySelector(".pe-tool-summary")?.textContent ?? null,
+		revokeAllDisabled: box?.querySelector("#pe-tool-revoke-all")?.disabled ?? null,
+		inboxMentions: [...(box?.querySelectorAll("p, li, span") ?? [])].map((e) => e.childNodes.length === 1 && e.firstChild.nodeType === 3 ? e.textContent : "").filter((t) => /inbox|확인함/i.test(t)),
+		lang: document.documentElement.lang,
+	};
+});
+console.log("R29 " + JSON.stringify(r29));`);
+	return value(out, "R29");
+}
+async function shots(name: string): Promise<void> {
+	await setView(1280, 900, "light");
+	await shot(`${name}-desktop`);
+	await setView(390, 844, "light");
+	await shot(`${name}-mobile`);
+	await setView(1280, 900, "light");
+}
+const opsOf = (name: string) => (catalogMod.toolContract().find((row: { name: string; sourceKind: string }) => row.name === name && row.sourceKind !== "mcp")?.operations as string[]);
+const revokedRows = (v: Json) => (v.rows as Json[]).filter((r) => r.chip !== "" && r.switchOn === "false");
+
+let fatal: unknown = null;
+try {
+	await startGateway();
+	note("gateway", { mode: MODE, web: tilde(WEB), port: "free port", home: tilde(root), engine: "wire-level double (install+activate)" });
+	const A = await mk("V29 Recover");
+	const Q = await mk("V29 Confirm");
+	for (const tool of ["read", "write"]) { const r = await ownerAdd(A.id, tool, opsOf(tool)); if (r.status !== 200) throw new Error(`add ${tool} ${r.status} ${JSON.stringify(r.body)}`); }
+	{ const r = await ownerAdd(Q.id, "read", opsOf("read")); if (r.status !== 200) throw new Error(`add Q ${r.status}`); }
+	note("agents", { A: A.id, Q: Q.id });
+
+	const opened = await aside(`await openTab(${JSON.stringify(base + "/")});
+console.log("TAB " + JSON.stringify((await listBrowserTabs()).find((tab) => tab.url.startsWith(${JSON.stringify(base)}))?.targetId ?? null));
+console.log("SIZE " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))));`);
+	tabId = value(opened, "TAB");
+	original = value(opened, "SIZE");
+	note("browser", { engine: "Aside CLI (persistent aside repl)", tab: "own", originalViewport: original });
+	await aside(INSTRUMENT);
+	await setView(1280, 900, "light");
+
+	// S1: single revoke through the real switch; access stays open; the revoked row shows the inbox line.
+	await scenario("S1 single revoke (EN)", async () => {
+		await editor(A.id, "A open");
+		const before = await allGrants(A.id);
+		const read = before.items.find((g) => g.toolKey.originalName === "read")!;
+		await logReset();
+		// Observation hold: the list GET that follows the revoke is held before it is sent, so the frame between the revoke answer and the reload can be read.
+		const h1 = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${A.id}/tool-permissions`)}) && !u.includes("catalog")`);
+		await aside(`await page.locator(${JSON.stringify(`li[data-grant="${read.id}"] button[role="switch"]`)}).click();`);
+		await aside(`await page.waitForFunction(() => document.querySelector("#pe-tools .pe-tool-reallow"), null, { timeout: 10000 }).catch(() => console.log("S1WAIT timeout"));`);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const v = await rowsView();
+		await shots("s1-single-revoke-before-reload-en");
+		const reloadSeen = await heldSeen(h1).then(() => true, () => false);
+		await releaseHold(h1);
+		await aside(`await page.waitForFunction(() => !document.querySelector("#pe-tools .pe-tool-reallow"), null, { timeout: 10000 }).catch(() => console.log("S1WAIT2 timeout"));`);
+		const vAfter = await rowsView();
+		note("S1 after the list reload", { reloadSeen, view: vAfter });
+		check("S1 (observed) the list reload after a single revoke drops the revoked row: the server lists no revoked grant", reloadSeen && (vAfter.rows as Json[]).every((r) => r.reallow === null), { reloadSeen, rows: vAfter.rows });
+		const api = await allGrants(A.id);
+		const reqs = await logRead();
+		note("S1 view", { view: v, api: { access: api.policy.accessState, states: api.items.map((g) => `${g.toolKey.originalName}=${g.state}`), pending: api.pending }, requests: reqs });
+		const rv = (v.rows as Json[]).filter((r) => r.reallow !== null);
+		check("S1 access open after single revoke", api.policy.accessState === "open", api.policy);
+		check("S1 revoked row shows reallow (EN dictionary text) and the switch is described by it", rv.length === 1 && rv[0]!.reallow === dict("en", "agents.tool.reallow") && rv[0]!.describedBy === rv[0]!.reallowId, rv);
+
+	});
+
+	// S2: the agent asks while access is open: a card is made and listed.
+	let cardOpen: Json = {};
+	await scenario("S2 agent request after single revoke", async () => {
+		cardOpen = await agentRequest(A, 1);
+		const list = bodyOf(await curl("s2-decisions-after-open-request", "/api/decisions"));
+		const perms = bodyOf(await curl("s2-tool-permissions-after-open-request", `/api/agents/${A.id}/tool-permissions`, true));
+		const items = (list.items ?? list.decisions ?? []) as Json[];
+		const mine = items.filter((d) => d.id === cardOpen.decisionId);
+		note("S2", { request: cardOpen, decisionListed: mine.map((d) => ({ status: d.status, purpose: (d.payload as Json | undefined)?.purpose })), pending: (perms.pending as unknown[]).length, access: (perms.policy as Json).accessState });
+		check("S2 agent request while access is open creates an inbox card", cardOpen.created === true && mine.length === 1 && (perms.pending as unknown[]).length === 1, { cardOpen, listed: mine.length });
+		await reloadPage();
+		await editor(A.id, "A after request");
+		const v = await rowsView();
+		note("S2 view", { view: v });
+		check("S2 editor shows the waiting request line", (v.pendingLine as string[]).some((t) => t.startsWith(String(dict("en", "agents.tool.pending")?.replace("{count}", "1")))), v.pendingLine);
+		await shots("s2-card-waiting-en");
+	});
+
+	// S3: Revoke all through the real confirmation.
+	await scenario("S3 revoke all (EN)", async () => {
+		await logReset();
+		await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.waitForSelector("#pe-tools .pe-tool-all-confirm", { timeout: 15000 });`);
+		const confirm = value(await aside(`console.log("CF " + JSON.stringify(await page.evaluate(() => document.querySelector("#pe-tools .pe-tool-all-confirm .inbox-dismiss-text")?.textContent ?? null)));`), "CF");
+		check("S3 revoke-all confirmation = EN dictionary, search only", confirm === dict("en", "agents.tool.all.confirm") && !/inbox/i.test(String(confirm)), { confirm });
+		await shot("s3-confirm-en-desktop");
+		const h3 = await hold(`(m, u) => m === "GET" && u.includes(${JSON.stringify(`/agents/${A.id}/tool-permissions`)}) && !u.includes("catalog")`);
+		await aside(`await page.locator("#pe-tools .pe-tool-all-confirm button").nth(1).click();`);
+		const reloadSeen3 = await heldSeen(h3).then(() => true, () => false);
+		const mid = await rowsView();
+		note("S3 frame between the revoke-all answer and the list reload", { reloadSeen: reloadSeen3, view: mid });
+		check("S3 (observed) between the revoke-all answer and the reload no blocked view with revoked rows is drawn", reloadSeen3 && (mid.rows as Json[]).every((r) => r.reallow === null) && !(mid.blocked !== null && (mid.rows as Json[]).length > 0), { blocked: mid.blocked, rows: mid.rows });
+		await releaseHold(h3);
+		await until("A blocked", `box && box.querySelector(".pe-tool-blocked")`, 20000);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const v = await rowsView();
+		const perms = bodyOf(await curl("s3-tool-permissions-after-revoke-all", `/api/agents/${A.id}/tool-permissions`, true));
+		const card = bodyOf(await curl("s3-card-after-revoke-all", `/api/decisions/${cardOpen.decisionId}`));
+		const cardView = (card.decision ?? card) as Json;
+		note("S3 view", { view: v, access: (perms.policy as Json).accessState, pending: (perms.pending as unknown[]).length, card: { status: cardView.status, reason: cardView.reason }, requests: await logRead() });
+		check("S3 access blocked, waiting card closed", (perms.policy as Json).accessState === "blocked" && (perms.pending as unknown[]).length === 0 && cardView.status === "closed", { status: cardView.status, reason: cardView.reason });
+		check("S3 blocked help = EN dictionary, search only", v.blocked === dict("en", "agents.tool.blocked.help") && !/inbox/i.test(String(v.blocked)), { blocked: v.blocked, button: v.blockedButton });
+		check("S3 blocked view lists no row and no reallow line (revoked grants are not listed)", (v.rows as Json[]).every((r) => r.reallow === null && r.describedBy === null), v.rows);
+		const intro = dict("en", "agents.tool.intro") ?? "";
+		note("S3 inbox mentions besides the blocked help", { mentions: v.inboxMentions });
+		check("S3 the blocked help and rows carry no inbox way back (other inbox mentions listed separately)", (v.inboxMentions as string[]).every((t) => !/allow the agent|next request|new request/i.test(t)), v.inboxMentions);
+		await shots("s3-blocked-en");
+	});
+
+	// S4: the agent asks while blocked: refused, no card.
+	await scenario("S4 agent request while blocked", async () => {
+		const before = bodyOf(await curl("s4-decisions-before-blocked-request", "/api/decisions"));
+		const r = await agentRequest(A, 2);
+		const after = bodyOf(await curl("s4-decisions-after-blocked-request", "/api/decisions"));
+		const perms = bodyOf(await curl("s4-tool-permissions-after-blocked-request", `/api/agents/${A.id}/tool-permissions`, true));
+		const count = (b: Json) => ((b.items ?? b.decisions ?? []) as Json[]).filter((d) => d.status === "pending").length;
+		note("S4", { request: r, pendingBefore: count(before), pendingAfter: count(after), toolPending: (perms.pending as unknown[]).length });
+		check("S4 agent request while blocked is refused agent_access_blocked and makes no card", r.created === false && r.code === "agent_access_blocked" && count(after) === count(before) && (perms.pending as unknown[]).length === 0, r);
+	});
+
+	// S5: Korean copy on the real page.
+	await scenario("S5 Korean blocked view and confirm", async () => {
+		const put = await fetch(`${base}/api/settings/language`, { method: "PUT", headers: { origin: base, "content-type": "application/json" }, body: JSON.stringify({ language: "ko" }) });
+		note("S5 language", { status: put.status });
+		await reloadPage();
+		await editor(A.id, "A ko");
+		const v = await rowsView();
+		note("S5 view", { view: v });
+		check("S5 KO blocked help = KO dictionary, search only", v.blocked === dict("ko", "agents.tool.blocked.help") && !/확인함/.test(String(v.blocked)), { blocked: v.blocked, lang: v.lang });
+		check("S5 KO no reallow line while blocked", (v.rows as Json[]).every((r) => r.reallow === null), v.rows);
+		await shots("s5-blocked-ko");
+		await editor(Q.id, "Q ko");
+		await aside(`await page.locator("#pe-tool-revoke-all").click();
+await page.waitForSelector("#pe-tools .pe-tool-all-confirm", { timeout: 15000 });`);
+		const confirm = value(await aside(`console.log("CF " + JSON.stringify(await page.evaluate(() => document.querySelector("#pe-tools .pe-tool-all-confirm .inbox-dismiss-text")?.textContent ?? null)));`), "CF");
+		check("S5 KO revoke-all confirmation = KO dictionary, search only", confirm === dict("ko", "agents.tool.all.confirm") && !/확인함/.test(String(confirm)), { confirm });
+		await shot("s5-confirm-ko-desktop");
+		await aside(`await page.locator("#pe-tools .pe-tool-all-confirm button").nth(0).click();`);
+		const q = await allGrants(Q.id);
+		check("S5 keep leaves Q open with its grant", q.policy.accessState === "open" && q.items.every((g) => g.state !== "revoked"), { access: q.policy.accessState });
+	});
+
+	// S6: the documented way back: the owner's add from the search, then the agent may ask again.
+	await scenario("S6 recovery through the search (KO)", async () => {
+		await editor(A.id, "A ko again");
+		await logReset();
+		await aside(`await page.locator("#pe-tools .pe-tool-blocked button").click();`);
+		const focused = value(await aside(`console.log("FO " + JSON.stringify(await page.evaluate(() => document.activeElement?.id ?? null)));`), "FO");
+		await aside(`await page.locator("#pe-tool-search").fill("knowledge");
+await page.locator('li.pe-tool-result[data-tool="read"] .pe-tool-add').click();`);
+		await until("A reopened", `box && !box.querySelector(".pe-tool-blocked") && box.querySelector(".pe-tool-summary")`, 20000);
+		await aside(`await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));`);
+		const v = await rowsView();
+		const api = await allGrants(A.id);
+		note("S6 view", { focused, view: v, access: api.policy.accessState, requests: await logRead() });
+		check("S6 the blocked help button moves focus to the search", focused === "pe-tool-search", { focused });
+		check("S6 owner add re-opens access", api.policy.accessState === "open", api.policy);
+		check("S6 after reopening the list shows the new active grant only (the server does not list revoked grants)", (v.rows as Json[]).length === 1 && (v.rows as Json[])[0]!.switchOn === "true" && (v.rows as Json[])[0]!.reallow === null, v.rows);
+		await shots("s6-reopened-ko");
+		const r = await agentRequest(A, 3);
+		const perms = bodyOf(await curl("s6-tool-permissions-after-reopen-request", `/api/agents/${A.id}/tool-permissions`, true));
+		note("S6 request", { request: r, pending: (perms.pending as unknown[]).length });
+		check("S6 after the owner add the agent's request creates a card", r.created === true && (perms.pending as unknown[]).length === 1, r);
+	});
+	note("page errors at the end", { pageErrors: await errorsRead() });
+} catch (error) {
+	fatal = error;
+	note("FATAL", { error: tilde(String((error as Error).stack ?? error)).slice(0, 3000) });
+} finally {
+	if (tabId) {
+		const restored = await aside(`await page.evaluate(() => { for (const h of window.__vHolds ?? []) h.release(); }).catch(() => {});
+await page.emulateMedia({ colorScheme: null });
+${original ? `await page.setViewportSize({ width: ${original.w}, height: ${original.h} });` : ""}
+console.log("RESTORED " + JSON.stringify(await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight, dark: matchMedia("(prefers-color-scheme: dark)").matches }))));
+await closeTab(page);
+console.log("OPEN " + JSON.stringify((await listBrowserTabs()).filter((tab) => tab.url.startsWith(${JSON.stringify(base)})).length));`).catch((error: Error) => `RESTORED null\nOPEN null\nERR ${error.message}`);
+		note("browser cleanup", { restored: restored.split("\n").filter((line) => /(RESTORED|OPEN|ERR) /.test(line)) });
+	}
+	repl.stdin.end();
+	await within(repl.exited, "aside repl exit", 15_000).catch(() => { repl.kill(); });
+	note("aside repl", { exited: repl.exitCode });
+	await stopGateway().catch((error: Error) => note("gateway stop failed", { error: error.message }));
+	engine.stop();
+	note("cleanup", { gatewayStopped: gateway === null, home: tilde(root), scenarioFailures: failures });
+	note("SUMMARY", { mode: MODE, pass: checks.filter((c) => c.ok).length, fail: checks.filter((c) => !c.ok).map((c) => c.id) });
+	writeFileSync(join(OUT, "qa.json"), `${tilde(JSON.stringify({ mode: MODE, checks, log }, null, 2))}\n`);
+}
+process.exit(fatal ? 2 : checks.some((c) => !c.ok) || failures.length ? 1 : 0);

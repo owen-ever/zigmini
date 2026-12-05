@@ -1,0 +1,15 @@
+import { diagramParts } from "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t29/web/diagram.js";
+import { runInNewContext } from "node:vm";
+import { readFileSync as rf } from "node:fs";
+const context: Record<string, unknown> = {};
+runInNewContext(rf("~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t29/web/vendor/marked.umd.js", "utf8"), context);
+const markdown = context.marked as never;
+import { readFileSync } from "node:fs";
+for (const f of process.argv.slice(2)) {
+  const text = readFileSync(f, "utf8");
+  const fences = (text.match(/^```zigmini-diagram/gm) ?? []).length;
+  const bad = (text.match(/^```zigmini-diagram[^\n]+$/gm) ?? []).length;
+  const parts = diagramParts(text, markdown);
+  const diagrams = parts.filter((p) => p.diagram).length;
+  console.log(f.split("/").slice(-2).join("/"), "fences", fences, "malformedOpeners", bad, "renderedDiagrams", diagrams);
+}

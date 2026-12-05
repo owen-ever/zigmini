@@ -270,6 +270,35 @@
 | 505 | [무거운 명령 자리 규칙이 작업마다 자기 브랜치의 `host/heavy-slot.ts` 사본으로 돌아, 옛 브랜치 작업이 새 규칙(뮤테이션 단독 실행)을 지키지 않음](#505-무거운-명령-자리-규칙이-작업마다-자기-브랜치의-hostheavy-slotts-사본으로-돌아-옛-브랜치-작업이-새-규칙뮤테이션-단독-실행을-지키지-않음) | 미착수 | 미정 | 미배정 |
 | 518 | [Git 보안검사 카드가 파일과 줄 번호만 보이고 걸린 글자를 보이지 않음](#518-git-보안검사-카드가-파일과-줄-번호만-보이고-걸린-글자를-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 519 | [Git 보안검사 카드에서 허용한 값이 다른 파일에서 다시 걸림](#519-git-보안검사-카드에서-허용한-값이-다른-파일에서-다시-걸림) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
+| 522 | [에이전트 격리 트리가 배포 엔진(manifest 개정 10)에서는 등록 에이전트 실행 바인딩을 받지 못해 협업 전달이 실패함](#522-에이전트-격리-트리가-배포-엔진manifest-개정-10에서는-등록-에이전트-실행-바인딩을-받지-못해-협업-전달이-실패함) | 수정 중(할 일 30) | 이 작업의 dev 반영과 같은 배포 | 할 일 30(같은 작업) |
+| 523 | [게이트웨이가 재시작 전에 답이 확정된 협업 이어 가기를 재시작 뒤 배정하지 않음](#523-게이트웨이가-재시작-전에-답이-확정된-협업-이어-가기를-재시작-뒤-배정하지-않음) | 미착수(할 일 23에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
+| 524 | [전체 도구 접근 회수 뒤 요청한 쪽의 답 차례가 접근 검사에서 거절됨](#524-전체-도구-접근-회수-뒤-요청한-쪽의-답-차례가-접근-검사에서-거절됨) | 미착수(결정 필요) | 미정 | 미배정 |
+| 525 | [끝난 협업 요청에 연결된 운영자 질문이 남아 요청한 쪽의 답을 계속 막음](#525-끝난-협업-요청에-연결된-운영자-질문이-남아-요청한-쪽의-답을-계속-막음) | 미착수(끝난 요청의 질문을 닫을지 떼어 낼지 결정 필요) | 미정 | 미배정 |
+| 526 | [무중단 업데이트 중 옛 브리지가 봉인한 협업 사본이 정리 후보로 나옴](#526-무중단-업데이트-중-옛-브리지가-봉인한-협업-사본이-정리-후보로-나옴) | 미착수(이 틈을 받아들일지 운영자 판단 후보) | 미정 | 미배정 |
+| 527 | [다른 사용자 프로세스를 가리키는 옛 claim 기록에서 claim이 EPERM으로 예외를 던짐](#527-다른-사용자-프로세스를-가리키는-옛-claim-기록에서-claim이-eperm으로-예외를-던짐) | 미착수 | 미정 | 미배정 |
+| 528 | [정리 화면에서 같은 바이트로 바뀐 협업 산출물 파일은 다시 확인하지 않고 옮김](#528-정리-화면에서-같은-바이트로-바뀐-협업-산출물-파일은-다시-확인하지-않고-옮김) | 미착수 | 미정 | 미배정 |
+| 529 | [agent-control 변이 시험에서 apply_patch '..' 검사 삭제와 scan 출력 조건 2개가 살아남음](#529-agent-control-변이-시험에서-apply_patch--검사-삭제와-scan-출력-조건-2개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 530 | [agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함](#530-agent-tool-adaptersts의-조건-변이-2개를-t08t01-감시가-잡지-못함) | 미착수 | 이 작업과 같은 배포 | 할 일 30 |
+| 531 | [agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함](#531-agent-web-변이-시험의-모델-경로-코드-생존-변이-4개로-testmutation이-실행의-약-45에서-실패함) | 미착수 | 이 작업과 같은 배포 | 할 일 30 |
+| 532 | [공용 stock 엔진으로 만든 계약 엔진에서 버그 418 lab 시험과 엔진 묶음 단위 시험이 engine_hash_mismatch로 실패함](#532-공용-stock-엔진으로-만든-계약-엔진에서-버그-418-lab-시험과-엔진-묶음-단위-시험이-engine_hash_mismatch로-실패함) | 미착수 | 미정 | 미배정 |
+| 533 | [t11 엔진 변이 대조 실행이 상한 24초에 붙어 test:mutation이 부하에서 실패함](#533-t11-엔진-변이-대조-실행이-상한-24초에-붙어-testmutation이-부하에서-실패함) | 미착수(엔진 공유·묶음 나누기로 가볍게) | 이 작업과 같은 배포 | 할 일 30 |
+| 534 | [agent-tool-engine 계약 시험의 T06-F describe 훅이 부하에서 한 번 시간 초과로 실패함](#534-agent-tool-engine-계약-시험의-t06-f-describe-훅이-부하에서-한-번-시간-초과로-실패함) | 미착수(최종 test:all에서 지켜봄) | 이 작업과 같은 배포 | 할 일 30 |
+| 535 | [OMO 상류: 새 기억 저장소의 첫 커밋 경쟁으로 회고·꿈 실행이나 사실 추출이 멈춤](#535-omo-상류-새-기억-저장소의-첫-커밋-경쟁으로-회고꿈-실행이나-사실-추출이-멈춤) | 미착수 | 미정 | 미배정(OMO 상류) |
+| 536 | [무거운 명령 슬롯 실행기가 NODE_COMPILE_CACHE를 넘겨 운영 홈 캐시에 항목이 생김](#536-무거운-명령-슬롯-실행기가-node_compile_cache를-넘겨-운영-홈-캐시에-항목이-생김) | 미착수 | 미정 | 미배정 |
+| 537 | [시험 실행이 $TMPDIR에 임시 폴더를 남김 (이 작업에서 찾은 추가 경로)](#537-시험-실행이-tmpdir에-임시-폴더를-남김-이-작업에서-찾은-추가-경로) | 미착수 | 미정 | 미배정 |
+| 538 | [열린 에이전트 편집 화면이 정책 적용 ACK를 새로 고칠 때까지 모름](#538-열린-에이전트-편집-화면이-정책-적용-ack를-새로-고칠-때까지-모름) | 미착수 | 미정 | 미배정 |
+| 539 | [웹 도구 권한 행의 내부 이름 "edit"가 글자 단위로 줄바꿈됨](#539-웹-도구-권한-행의-내부-이름-edit가-글자-단위로-줄바꿈됨) | 미착수 | 미정 | 미배정 |
+| 540 | [웹 첨부 보내기 거절에 원래 코드(agent_access_blocked, authority_epoch_mismatch)가 그대로 보임](#540-웹-첨부-보내기-거절에-원래-코드agent_access_blocked-authority_epoch_mismatch가-그대로-보임) | 미착수 | 미정 | 미배정 |
+| 541 | [페이지 스크립트 클릭으로 보호 주소에 간 에이전트 작업 탭이 세션 끝까지 열려 있음](#541-페이지-스크립트-클릭으로-보호-주소에-간-에이전트-작업-탭이-세션-끝까지-열려-있음) | 미착수(할 일 20에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
+| 542 | [Aside 보호 주소 이름 캐시가 게이트웨이 Host 검사보다 늦게 바뀜](#542-aside-보호-주소-이름-캐시가-게이트웨이-host-검사보다-늦게-바뀜) | 미착수(할 일 20에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
+| 543 | [끝난 협업 카드 아래에 늦게 온 취소 영수증 문장이 붙음](#543-끝난-협업-카드-아래에-늦게-온-취소-영수증-문장이-붙음) | 미착수 | 미정 | 미배정 |
+| 544 | [Android 도구 권한 카드에 범위 넓힘 경고가 나오지 않음](#544-android-도구-권한-카드에-범위-넓힘-경고가-나오지-않음) | 미착수 | 미정 | 미배정 |
+| 545 | [Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임](#545-android-닫힌-도구-권한-카드에-원래-사유-코드가-그대로-보임) | 미착수 | 미정 | 미배정 |
+| 547 | [게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임](#547-게이트웨이-권한-목록이-옛-생애incarnation의-권한을-활성으로-보임) | 미착수 | 미정 | 미배정 |
+| 548 | [협업 요청 산출물의 peer 코드 rename 거절을 실제 엔진으로 확인하는 시험이 없음](#548-협업-요청-산출물의-peer-코드-rename-거절을-실제-엔진으로-확인하는-시험이-없음) | 미착수 | 미정 | 미배정 |
+| 549 | [computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음](#549-computeromo_browser_bridgeomo_desktop_toolkit이-강제-어댑터-없이-카탈로그에서-허가-가능으로-남음) | 미착수(점검 항목) | 이 작업과 같은 배포 | 할 일 30 |
+| 550 | [Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임](#550-android가-세션-닫기세션-보관-권한을-내부-이름으로-보임) | 수정 중(할 일 29 변경, 커밋 전) | 이 작업과 같은 배포 | 할 일 29 |
+| 554 | [agent-collaboration-f3 뮤테이션 시험이 hook-not-registered 기준 줄을 찾지 못해 변이를 하나도 돌리지 않고 실패함](#554-agent-collaboration-f3-뮤테이션-시험이-hook-not-registered-기준-줄을-찾지-못해-변이를-하나도-돌리지-않고-실패함) | 미착수 | 이 작업과 같은 배포(dev 머지 전 필수) | 에이전트 격리 작업 8a5b5044 할 일 30 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -336,7 +365,7 @@
 - **증상:** `docs/agent-sessions-design.md`의 3.1절 6단계(193행)가 "`src/gc.ts`가 오래된 `.trash` 항목을 지운다"고 적습니다. 실제 정리는 정리 수집기(`src/housekeeping/collectors/agent-trash.ts`)가 후보로 내고, 운영자가 고른 항목만 macOS 휴지통으로 옮깁니다(`src/housekeeping/trash.ts`).
 - **원인(확인됨, 문서·코드):** 개선 66(정리 수집기 이동)과 버그 286(휴지통 이동)이 dev에 들어갈 때 이 설계 문서 절을 고치지 않았습니다.
 - **영향 범위:** 설계 문서만 틀립니다. 제품 동작과 사용자 문서(매뉴얼)에는 영향이 없습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 에이전트 격리 작업 8a5b5044 할 일 29 / 이 작업과 같은 배포 / 수정 중(할 일 29가 `docs/agent-sessions-design.md` 3.1절 6단계를 정리 수집기와 휴지통 이동으로 고침, 커밋 전).
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
 ### 361. 게이트웨이에 호출별 사용량 기록이 없음
@@ -1566,6 +1595,7 @@
 - **증상:** `./android/build.sh mutation`(시드 `3263492050438319`, 2026-11-02 15:17 KST)에서 `ManualMutationTest`가 실패합니다. 20개 중 2개가 살아남았습니다: `manualResultOf$default@ARETURN#0:returnNull`, `manualResultOf$default@ICONST_4#0:4to5`.
 - **원인(추정):** 두 변이는 Kotlin이 기본 인자용으로 만든 다리 메서드 `manualResultOf$default`에 있습니다. 감시 테스트가 이 다리 메서드를 거치는 호출을 확인하지 않거나, 기본값 표시(마스크) 변이가 결과를 바꾸지 않는 동등 변이일 수 있습니다. 어느 쪽인지 확인하지 않았습니다.
 - **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
+- **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 28):** 같은 `ManualMutationTest`의 `manualResultOf$default` 변이가 시드 `1907890818400124`(`ARETURN#0:returnNull`)와 `1912883953386024`(`IFEQ#0:negate`)에서도 살아남아 `./android/build.sh mutation`이 종료 코드 1로 끝났습니다. 할 일 28 검증자는 Manual.kt와 그 시험을 바꾸지 않은 474dcca5에서 같은 시드로 재현했습니다. 원인은 위와 같이 추정으로 남깁니다(감시 누락인지 동등 변이인지 확인하지 않음). 근거: `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:54`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:69`.
 - **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 
@@ -1589,6 +1619,267 @@
 - **영향 범위:** 모든 작업의 dev 머지 전 뮤테이션 검사가 이 4개 때문에 실패합니다. 제품 동작은 바뀌지 않습니다.
 - **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
+
+### 522. 에이전트 격리 트리가 배포 엔진(manifest 개정 10)에서는 등록 에이전트 실행 바인딩을 받지 못해 협업 전달이 실패함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 배포 manifest 개정 10 엔진으로 띄운 격리 트리에서 main→에이전트 협업 요청이 대기(rev 1)에 머물고 끝나지 않습니다. 계약 시험의 알려진 실패 19건 일부도 같은 원인입니다.
+- **원인:** 확인됨(코드·재현): 이 트리의 게이트웨이는 엔진에 `agent_tool_authority_binding` 기능을 요구하는데(검증 당시 `src/main.ts:289`, `src/hub.ts:4328-4335`), 그 기능의 t02 패치는 시험 전용 후보 manifest에만 있고 배포 manifest에는 아직 없습니다. 엔진은 `agent_authority_unsupported`로 답합니다.
+- **영향 범위:** 출시 게이트입니다. 할 일 30이 패치를 배포 manifest에 넣기 전에 이 작업이 dev에 들어가면 등록 에이전트가 동작하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30(같은 작업) / 이 작업의 dev 반영과 같은 배포 / 수정 중(할 일 30).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1.json`(N1, N2), `.omo/evidence/agent-isolation/8a5b5044/task-27/CORRECTIONS.md`.
+
+### 523. 게이트웨이가 재시작 전에 답이 확정된 협업 이어 가기를 재시작 뒤 배정하지 않음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 운영자가 협업 요청의 권한 카드나 단계 질문에 답한 직후, 배정 전에 게이트웨이가 꺼지면 다시 뜬 뒤에도 그 요청이 이어지지 않습니다.
+- **원인:** 확인됨(코드 흐름): 이어 가기 배정 함수는 `hub.ts`의 협업 정산(검증 당시 845-846행), 294 답 확정 리스너(983행), `collaboration.ts:434`에서만 부릅니다. 시작·재연결 경로는 답했지만 배정하지 않은 결과를 찾지 않습니다. 배정은 CAS로 멱등이므로 시작 때 한 번 훑는 방식은 안전합니다.
+- **영향 범위:** 드뭅니다(답과 배정 사이에 재시작). 해당 요청은 다시 보내야 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(할 일 23에서 운영자 결정으로 기록만 함).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-23/attempt-2/progress.md`(F8), `.omo/evidence/agent-isolation/8a5b5044/task-23/verify-attempt-2/notes.md:52`.
+
+### 524. 전체 도구 접근 회수 뒤 요청한 쪽의 답 차례가 접근 검사에서 거절됨
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 에이전트 B의 도구 접근을 모두 회수하면, B에 요청했던 main의 마지막 답 차례도 `agent_access_blocked`로 거절됩니다. main에는 마지막 답과 끝 알림이 한 번 갑니다.
+- **원인:** 확인됨(코드 흐름, 이 작업 전부터 같음): 답 차례의 입장 검사가 대상 B의 접근 상태를 봅니다(`hub.ts` admitAgentInput → `store.ts` claimAgentActivation → checkAgentAccess → `agent_access_blocked` → rejectQueuedAgentInput).
+- **영향 범위:** 요청한 쪽이 받은 결과로 이어서 할 일이 막힙니다. 결과 자체는 전달됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(결정 필요).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-23/verify-attempt-3/notes.md:74-79`, `.omo/evidence/agent-isolation/8a5b5044/task-23/verify-attempt-3.json`(F12).
+
+### 525. 끝난 협업 요청에 연결된 운영자 질문이 남아 요청한 쪽의 답을 계속 막음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 협업 요청이 취소·중단으로 끝나도, 그 요청이 운영자에게 보낸 질문이 열려 있으면 요청한 쪽의 답이 나가지 않습니다. 질문만 걸린 요청은 중단으로도 끝나지 않습니다.
+- **원인:** 확인됨(재현, 이 작업 전부터 같음): `Store.agentRequestBlocked`가 끝난 요청의 열린 질문을 계속 막는 조건으로 셉니다. 권한 카드는 할 일 23에서 닫게 고쳤지만 질문은 같은 처리를 받지 않습니다.
+- **영향 범위:** 중간. 요청한 쪽 대화가 운영자가 질문에 답하거나 지울 때까지 기다립니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(끝난 요청의 질문을 닫을지 떼어 낼지 결정 필요).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-23/verify-attempt-3/notes.md:81-85`, `.omo/evidence/agent-isolation/8a5b5044/task-23/verify-attempt-3/task-23-manual-qa.md:37`.
+
+### 526. 무중단 업데이트 중 옛 브리지가 봉인한 협업 사본이 정리 후보로 나옴
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 무중단 업데이트로 두 세대가 겹치는 동안, 옛 브리지가 만들던 스냅샷의 봉인 파일이 설정의 정리 화면에 지울 수 있는 후보로 나옵니다.
+- **원인:** 확인됨(재현): 옛 브리지의 `claim.json`에는 `requestId`가 없어서 새 정리 규칙이 그 봉인을 진행 중인 스냅샷으로 알아보지 못합니다.
+- **영향 범위:** 낮음. 운영자가 고를 때만 제품 휴지통으로 옮기며 되돌릴 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(이 틈을 받아들일지 운영자 판단 후보).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1.json`(F2), `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1/task-24-manual-qa.md:50`.
+
+### 527. 다른 사용자 프로세스를 가리키는 옛 claim 기록에서 claim이 EPERM으로 예외를 던짐
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** PID만 적힌 옛 claim 기록이 다른 사용자의 프로세스(예: PID 1)를 가리키면 claim이 거절 대신 EPERM 예외로 끝납니다.
+- **원인:** 확인됨(재현, 이 작업 전부터 같음): 생존 확인이 `kill(pid, 0)`에서 ESRCH만 죽은 것으로 보고, EPERM을 따로 다루지 않습니다. 버그 313(heavy-slot EPERM)과 같은 모양이지만 코드는 다릅니다.
+- **영향 범위:** 낮음. 막는 쪽으로 실패합니다(잘못 넘겨받지 않음).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1/notes.md:31,64`.
+
+### 528. 정리 화면에서 같은 바이트로 바뀐 협업 산출물 파일은 다시 확인하지 않고 옮김
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 검사 뒤 같은 내용의 다른 파일로 바뀐 산출물은 정리 실행에서 그대로 휴지통으로 옮겨집니다. 내용이 다른 파일은 `artifact_digest_conflict`로 거절합니다.
+- **원인:** 확인됨(재현): 정리 후보 ID에 검사 때의 파일 신원이 없어서 다시 검사한 신원으로 비교합니다.
+- **영향 범위:** 낮음. 내용이 같아 자료 손실은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1/task-24-manual-qa.md:29,51`.
+
+### 529. agent-control 변이 시험에서 apply_patch '..' 검사 삭제와 scan 출력 조건 2개가 살아남음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `agent-control` 변이 묶음에서 apply_patch 경로의 `..` 거절 문 삭제(시드 946677185)와 scan 출력 조건 2개(`scan.skipped > 0`→`>= 0`, shown()의 `typeof value === "string"`→`!==`, 시드 1009578491)가 살아남습니다.
+- **원인:** 확인됨(재현, 이 작업 전부터 같음): 영역 기준 문자열이 두 줄에 맞고, 해당 줄을 직접 확인하는 감시가 없습니다.
+- **영향 범위:** 해당 시드가 뽑히면 `bun run test:mutation`이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-24/mutation.md:44-46`, `.omo/evidence/agent-isolation/8a5b5044/task-24/verify-attempt-1.json`(F3).
+
+### 530. agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** t08 감시는 unnamedCovers의 `owned_session || owned_thread`→`&&` 변이를 잡지 못하고(t16 감시는 잡음), t01 감시는 이동 대상 `str(a.target) === null` 비교 변이를 잡지 못합니다(시드 76068730).
+- **원인:** 확인됨(재현, 할 일 16 코드, 이 작업 전부터 같음): 두 묶음의 감시가 해당 줄을 직접 확인하지 않습니다.
+- **영향 범위:** 해당 변이가 뽑히면 그 변이 묶음이 실패합니다(B-t26-2는 실행의 약 12%).
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3.json`(unnamedCoversSurvivor), `.omo/evidence/agent-isolation/8a5b5044/task-26/progress.md:37`.
+
+### 531. agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `web/agents.js`의 모델 경로 코드(개선 348, 검증 당시 765행 1개, 781행 3개) 변이가 살아남습니다. 기본 실행에서 이 변이가 뽑힐 확률이 약 45%입니다.
+- **원인:** 확인됨(재현, 이 작업 전부터 같음): 해당 조건을 확인하는 감시가 없습니다. 할 일 26이 변이 대상 목록을 고친 뒤에 드러났습니다.
+- **영향 범위:** dev 머지 전 `bun run test:mutation`이 자주 실패합니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-26/attempt-2/progress.md:21`, `.omo/evidence/agent-isolation/8a5b5044/task-26/verify-attempt-2.json`(B-t26-3, gateImpact).
+
+### 532. 공용 stock 엔진으로 만든 계약 엔진에서 버그 418 lab 시험과 엔진 묶음 단위 시험이 engine_hash_mismatch로 실패함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `test/unit/engine-compaction-original-lab.test.ts`의 "the lab runs the patched code from a check-omo layout"이 `engine_hash_mismatch:.../session-router-close.js`로 실패합니다. 이 작업의 할 일 29에서도 `AGENT_TOOL_ENGINE_SOURCE` 없이 t05·t08·t11 단위 시험을 돌리면 같은 파일에서 35건이 실패했고, E2 개정 3 엔진을 지정하면 67건 모두 통과했습니다.
+- **원인:** 추정: 기본 계약 엔진 경로가 가리키는 엔진의 해당 파일이 manifest 원본 해시와 다릅니다(빌드 방식 차이). 제품 코드 결함은 아닌 것으로 보입니다.
+- **영향 범위:** 시험 환경. 엔진 원본을 지정하지 않은 실행이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-25/progress.md:62`, `.omo/evidence/agent-isolation/8a5b5044/task-29/step0/unit.log`, `.omo/evidence/agent-isolation/8a5b5044/task-29/step0/unit2.log`.
+
+### 533. t11 엔진 변이 대조 실행이 상한 24초에 붙어 test:mutation이 부하에서 실패함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** t11 엔진 변이 묶음의 변이 없는 대조 실행이 22.4-24.1초로, 실행기 상한 24.0초에 붙어 있습니다. 부하가 있으면 `mutation_control_slow`로 멈춥니다(검증자 4회 중 2회).
+- **원인:** 확인됨(측정): 기억 배경 끄기 감시가 약 1초를 더했습니다. 상한은 올리지 않습니다.
+- **영향 범위:** dev 머지 전 `bun run test:mutation`이 바쁜 맥에서 실패할 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수(엔진 공유·묶음 나누기로 가볍게).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/reflect/verify-attempt-1/notes.md:122-131`.
+
+### 534. agent-tool-engine 계약 시험의 T06-F describe 훅이 부하에서 한 번 시간 초과로 실패함
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `test/contract/agent-tool-engine.contract.test.ts`의 `T06-F: a bad candidate engine ...` describe 훅이 26초 복사 사례 뒤에 한 번 시간 초과로 실패했고, 바로 다시 돌리면 통과했습니다.
+- **원인:** 추정: 맥 부하에 따른 시간 한도 문제입니다. 이 파일은 `test/timing-sensitive.json`(버그 270)에 없습니다.
+- **영향 범위:** `bun run test:all`이 부하에서 실패할 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수(최종 test:all에서 지켜봄).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/gfix/verify-attempt-1/notes.md:89,101`.
+
+### 535. OMO 상류: 새 기억 저장소의 첫 커밋 경쟁으로 회고·꿈 실행이나 사실 추출이 멈춤
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 새 기억 저장소를 처음 쓰는 두 작업이 동시에 시작하면 "initialize local memory failed: nothing to commit"으로 회고·꿈 실행이 실패하고 `active.lock`이 남거나, 사실 추출이 "your current branch 'main' does not have any commits yet"으로 대기에 머뭅니다. 약 5회에 1회 봤습니다.
+- **원인:** 확인됨(git 단계 재현, stock 5.1.79부터 있음): OMO의 저장소 초기화가 잠금 없이 head를 다시 보지 않고 첫 커밋을 만듭니다. 기억 도구만 쓰기 잠금을 잡습니다.
+- **영향 범위:** 새 설치·새 기억 저장소의 첫 배경 실행. 운영 영향은 낮습니다. 시험은 저장소를 먼저 만들어 피합니다. [`open-issues.md`](open-issues.md)에도 적었습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(OMO 상류) / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/reflect/verify-attempt-1/notes.md:93-101`, `.omo/evidence/agent-isolation/8a5b5044/reflect/A.md:17`.
+
+### 536. 무거운 명령 슬롯 실행기가 NODE_COMPILE_CACHE를 넘겨 운영 홈 캐시에 항목이 생김
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 시험을 돌리는 동안 `~/.zigmini/cache/node-compile-cache`에 새 항목이 생겼습니다(할 일 21, 27, 28 실행에서 관찰).
+- **원인:** 추정: `host/heavy-slot.ts` 실행기가 부모 환경의 `NODE_COMPILE_CACHE`를 자식에게 넘깁니다. 누가 만든 항목인지는 확정하지 못했습니다.
+- **영향 범위:** 시험이 운영 홈에 쓰지 않는다는 규칙을 깹니다. 내용은 컴파일 캐시입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/doneclaim.json`, `.omo/evidence/agent-isolation/8a5b5044/task-27/doneclaim.json`, `.omo/evidence/agent-isolation/8a5b5044/task-21/doneclaim.json`.
+
+### 537. 시험 실행이 $TMPDIR에 임시 폴더를 남김 (이 작업에서 찾은 추가 경로)
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남기며, `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정).
+- **원인:** 확인됨(코드): 각 폴더는 afterAll에서만 지우거나 지우지 않습니다. 버그 411·438과 같은 종류이며 경로가 다릅니다.
+- **영향 범위:** 공용 $TMPDIR가 쌓입니다(관찰 당시 zgw-* 수십~수백 개).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1.json`(noTailscaleFolders, N4), `.omo/evidence/agent-isolation/8a5b5044/task-21/verify-attempt-1.json`(F6).
+
+### 538. 열린 에이전트 편집 화면이 정책 적용 ACK를 새로 고칠 때까지 모름
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 도구 권한을 바꾼 뒤 열린 세션이 적용해도, 열려 있는 편집 화면은 새로 고치기 전까지 **반영 중**을 계속 보입니다. 회수 답 뒤 늦게 온 정책 이벤트가 화면을 되돌릴 위험(N7)은 확인하지 않았습니다.
+- **원인:** 추정: 편집 화면이 ACK 이벤트를 구독하지 않고 목록을 다시 읽을 때만 상태를 갱신합니다.
+- **영향 범위:** 화면 표시만 늦습니다. 권한 적용 자체는 엔진 ACK를 따릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-26/attempt-2/F.md:14`, `.omo/evidence/agent-isolation/8a5b5044/task-26/verify-attempt-1.json`(N6, N7).
+
+### 539. 웹 도구 권한 행의 내부 이름 "edit"가 글자 단위로 줄바꿈됨
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 편집 화면 도구 권한 행의 내부 이름 `edit`가 1280 폭에서 23px, 390 폭에서 19px로 좁아져 "edi"/"t" 두 줄로 나뉩니다. 쓰지 않는 시험 픽스처 `agent-tool-request-web-qa.ts`는 옛 표시 이름을 기대합니다.
+- **원인:** 확인됨(화면): 행 배치가 이름 칸에 최소 폭을 주지 않습니다. 이 작업 전부터 같습니다.
+- **영향 범위:** 화면 표시만.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-26/verify-attempt-1/notes.md:69`.
+
+### 540. 웹 첨부 보내기 거절에 원래 코드(agent_access_blocked, authority_epoch_mismatch)가 그대로 보임
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 등록 에이전트에 첨부를 보낼 때 접근이 막혔거나 권한 세대가 바뀌었으면 입력창 안내에 `agent_access_blocked`나 `authority_epoch_mismatch`가 그대로 나옵니다.
+- **원인:** 확인됨(코드 읽기): `web/app.js` finishDocumentSubmission이 거절 메시지를 그대로 안내에 넣고, `web/i18n/attachments.js`에 두 코드의 문구가 없습니다. 화면에서 그려 보지는 않았습니다.
+- **영향 범위:** 사용자가 원인을 알기 어렵습니다. 보내기는 막는 쪽으로 동작합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-21/verify-attempt-1.json`(F2).
+
+### 541. 페이지 스크립트 클릭으로 보호 주소에 간 에이전트 작업 탭이 세션 끝까지 열려 있음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 에이전트의 Aside 작업 탭에서 페이지 JS가 게이트웨이 포트 같은 보호 주소로 이동하면 도구는 `origin_changed`로 답하지만 그 탭은 세션이 끝날 때까지 열려 있습니다. 에이전트는 그 탭을 읽지 못합니다.
+- **원인:** 확인됨(재현): 이동 감지 뒤 탭을 닫지 않고 멈춤 상태로만 둡니다.
+- **영향 범위:** 에이전트는 보호 페이지를 읽지 못합니다. 운영자 화면에 탭이 남습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(할 일 20에서 운영자 결정으로 기록만 함).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3/task-20-manual-qa.md:50,61`, `.omo/evidence/agent-isolation/8a5b5044/task-20/attempt-4/progress.md:23`.
+
+### 542. Aside 보호 주소 이름 캐시가 게이트웨이 Host 검사보다 늦게 바뀜
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** `access.json`을 바꾸면 agent-control의 보호 이름 목록이 최대 30초, Tailscale 이름을 바꾸면 최대 60초 늦게 바뀝니다.
+- **원인:** 확인됨(측정): agent-control이 이름을 30초 캐시하고 Tailscale 이름은 1분에 한 번 읽습니다.
+- **영향 범위:** 바꾼 직후 짧은 시간 동안 새 이름이 보호 대상에서 빠질 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(할 일 20에서 운영자 결정으로 기록만 함).
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3/task-20-manual-qa.md:45,60`, `.omo/evidence/agent-isolation/8a5b5044/task-20/attempt-4/progress.md:24`.
+
+### 543. 끝난 협업 카드 아래에 늦게 온 취소 영수증 문장이 붙음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 완료된 협업 카드에 그보다 오래된 취소 영수증이 늦게 오면, 카드 상태는 완료로 남지만 카드 아래 줄에 영수증 문장이 나옵니다.
+- **원인:** 확인됨(재현): 할 일 27의 revision 검사가 상태 변경은 막지만 영수증 문장 표시는 막지 않습니다.
+- **영향 범위:** 낮음. 화면 문장만 헷갈립니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1/task-27-manual-qa.md:48`, `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1.json`(N3).
+
+### 544. Android 도구 권한 카드에 범위 넓힘 경고가 나오지 않음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 범위를 넓히는 확인 카드에서 Android 앱은 "추가 범위" 경고 줄을 보이지 않습니다.
+- **원인:** 확인됨(코드): `Screens.kt` ToolGrantBody는 카드 내용에 `oldGrant`가 있을 때만 경고를 보이는데, 게이트웨이의 편집 카드는 이를 `edit`로 보냅니다(`src/agent/tool-permissions.ts`; `oldGrant`는 202 HTTP 응답에만 있음).
+- **영향 범위:** 웹에서는 보입니다. 앱 사용자는 넓히는 범위를 경고 없이 봅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:57`.
+
+### 545. Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 닫힌 도구 카드의 상태 줄이 "tool_grant_allowed. You can no longer answer."처럼 사유 코드를 그대로 보입니다.
+- **원인:** 확인됨(화면): 카드 상태 문구가 닫힌 사유 코드를 번역하지 않습니다. 이 작업 전부터 같습니다.
+- **영향 범위:** 화면 표시만.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:53`, `.omo/evidence/agent-isolation/8a5b5044/task-28/gates/screens/agent-tool-grant-live-51st-grant.png`.
+
+### 547. 게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 에이전트를 복원한 뒤에도 `GET /api/agents/:id/tool-permissions`가 옛 생애의 권한을 `active`로 돌려줍니다. 앱 카드는 그런 죽은 권한을 회수 대상으로 보일 수 있습니다. 카드 내용에 재사용한 권한 ID가 없어 앱은 가장 가까운 권한을 고릅니다(V2-t28-3).
+- **원인:** 확인됨(코드·재현): 목록 조회가 생애와 권한 세대를 걸러 상태를 정하지 않습니다. 실행은 막힙니다(복원은 옛 권한을 쓸 수 없게 함, `src/agent/tool-catalog.ts`).
+- **영향 범위:** 남는 실제 접근은 없습니다. 화면과 회수 대상이 헷갈립니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:65-67`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2.json`(V2-t28-1, V2-t28-3).
+
+### 548. 협업 요청 산출물의 peer 코드 rename 거절을 실제 엔진으로 확인하는 시험이 없음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** peer가 자기 요청 산출물을 코드 도구 rename으로 바꾸려 할 때의 거절은 검증자 시험으로만 확인했고, 저장소의 실제 엔진 시험은 없습니다.
+- **원인:** 확인됨(시험 목록): 할 일 22가 픽스처를 옮긴 뒤 이 경우를 직접 보는 실제 엔진 사례가 빠졌습니다. 지금 동작은 거절이 맞습니다.
+- **영향 범위:** 회귀가 생겨도 시험이 잡지 못할 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2/notes.md:44`, `.omo/evidence/agent-isolation/8a5b5044/task-22/verify-attempt-2.json`(V22A2-F1).
+
+### 549. computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 세 도구의 카탈로그 행은 `grantable: true`이지만 강제 어댑터가 없습니다(`adapterReady` false). 지금은 운영자 추가 목록과 에이전트 요청 목록 어디에도 없어서 새 권한이 생기지 않습니다.
+- **원인:** 확인됨(코드): `src/agent/tool-catalog.ts`의 ENGINE_ROWS browser 행과 `adapterReadyOf`. 운영자 결정(할 일 26, 2026-12-04 D)으로 할 일 30 점검 항목입니다.
+- **영향 범위:** 옛 권한이나 다른 경로로 권한이 생기면 강제 어댑터 없이 실행될 수 있는지 할 일 30이 확인합니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수(점검 항목).
+- **근거:** `src/agent/tool-catalog.ts:37,167-168`, 원장 기록 974(할 일 26 결정 D).
+
+### 550. Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **증상:** 운영자가 웹에서 `thread_close`나 `thread_archive` 권한을 추가하면 Android 권한 목록과 카드에 "thread_close"처럼 내부 이름이 나옵니다.
+- **원인:** 확인됨(코드): `android/core/.../strings/ScreensStrings.kt`의 `screens.tool.name.*`에 두 도구가 없고, `toolDisplayName`은 모르는 도구를 식별자로 보입니다(`Decisions.kt:245-246`). 웹 사전(`web/i18n/decisions.js`)에는 "Close session"/"세션 닫기", "Archive session"/"세션 보관"이 있습니다.
+- **영향 범위:** Android 화면 표시만.
+- **담당 / 예정 버전 / 상태:** 할 일 29 / 이 작업과 같은 배포 / 수정 중(할 일 29 변경, 커밋 전).
+- **근거:** `android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt`, `src/agent/tool-catalog.ts`(OWNER_GRANT_TOOLS).
+
+### 554. agent-collaboration-f3 뮤테이션 시험이 hook-not-registered 기준 줄을 찾지 못해 변이를 하나도 돌리지 않고 실패함
+
+- **발견:** 2026-12-05 KST, 에이전트 격리 작업 8a5b5044 할 일 29의 검증자(두 번째 검증, N5). 할 일 29가 기준 줄 해석 단계만 다시 돌려 확인했습니다.
+- **증상:** `bun run test:mutation`에서 `test/mutation/agent-collaboration-f3.test.ts`가 `f3_mutation_anchor_missing:hook-not-registered`로 멈춥니다. 변이를 하나도 실행하지 않고 실패하므로 시드와 관계없이 매번 실패하고, dev 머지 전 뮤테이션 검사가 통과하지 못합니다.
+- **원인(확인됨, 코드 흐름):** 할 일 23(d7b96066, 검증 지적 F11)이 Hub의 훅 줄을 `store.onCollaborationEvents = () => store.finalRepliesQueued() ? this.wakeCollaborationReplies() : this.publishCollaborationEvents();`로 바꿨습니다(`src/hub.ts:707`). f3 변이 목록의 `hook-not-registered` 항목은 옛 줄 전체 `store.onCollaborationEvents = () => this.publishCollaborationEvents();`를 기준과 제거 문자열로 씁니다(`test/unit/agent-collaboration-f3.guards.ts:294-295`). 변이 시험은 후보를 만들 때 기준 줄을 찾지 못하면 바로 예외를 던집니다(`test/mutation/agent-collaboration-f3.test.ts:14-19`). 할 일 29가 같은 해석 단계를 돌린 결과 15개 중 이 항목만 찾지 못했습니다(`.omo/evidence/agent-isolation/8a5b5044/task-29/attempt-3/f3-anchors.txt`).
+- **영향 범위:** 시험 전용입니다. 제품 동작은 바뀌지 않습니다. 이 작업(8a5b5044)의 dev 머지 전 `bun run test:mutation`이 실패하므로 머지를 막습니다.
+- **담당 / 예정 버전 / 상태:** 에이전트 격리 작업 8a5b5044 할 일 30 / 이 작업과 같은 배포(dev 머지 전 필수) / 미착수(기준 줄과 제거 문자열을 새 훅 줄에 맞추고 감시가 그 변이를 잡는지 확인).
+- **근거:** `src/hub.ts:707`, `test/unit/agent-collaboration-f3.guards.ts:294-295`, `test/mutation/agent-collaboration-f3.test.ts:14-19`, `git diff d7b96066~1 d7b96066 -- src/hub.ts`, `.omo/evidence/agent-isolation/8a5b5044/task-29/verify-attempt-2.json`(N5).
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
@@ -2201,6 +2492,9 @@
 | 501 | [뷰터뷰(view-interview): 설계 인터뷰 중 아키텍처·흐름도를 실시간으로 그리며 진행](#501-뷰터뷰view-interview-설계-인터뷰-중-아키텍처흐름도를-실시간으로-그리며-진행) | 미착수 | 미정 | 미배정 |
 | 504 | [기존 작업 카드의 표시 제목 수정](#504-기존-작업-카드의-표시-제목-수정) | 수정 완료·배포 대기 | 미정 | 작업 523319bd |
 | 514 | [무거운 명령 슬롯 수를 하드웨어 자원 측정으로 늘리고 줄이기 (게이트웨이 공식 기능)](#514-무거운-명령-슬롯-수를-하드웨어-자원-측정으로-늘리고-줄이기-게이트웨이-공식-기능) | 미착수 | 미정(2.2.0-beta 배포 뒤 착수 예정) | 미배정 |
+| 551 | [등록 에이전트의 자동 기억 정리를 별도 프로세스 작업자로 다시 켜기](#551-등록-에이전트의-자동-기억-정리를-별도-프로세스-작업자로-다시-켜기) | 미착수 | 미정 | 미배정(새 작업) |
+| 552 | [에이전트 대화에서 /reflect·/dream 거절 안내를 알아듣기 쉽게](#552-에이전트-대화에서-reflectdream-거절-안내를-알아듣기-쉽게) | 미착수 | 미정 | 미배정 |
+| 553 | [Android 권한 목록에서 policy 없는 페이지를 실패한 읽기로 다루기](#553-android-권한-목록에서-policy-없는-페이지를-실패한-읽기로-다루기) | 미착수 | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -3121,7 +3415,40 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(origin/dev `c317f4df`, 엔진은 설치된 `5.1.79-zgw.9`), 측정 작업 267d721c의 보고서와 원본 로그(`~/Documents/zigmini-output/contract-timing-267d721c/`, 저장소 밖), 기록 작업 c212b01b.
 
+### 551. 등록 에이전트의 자동 기억 정리를 별도 프로세스 작업자로 다시 켜기
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **내용:** 지금 등록 에이전트에서는 엔진의 자동 배경 기억(사실 추출, 회고, 꿈)이 꺼져 있습니다(운영자 결정 2026-12-04·2026-12-05). 운영자는 에이전트도 기억 정리를 하되, main과 서로 간섭하지 않게 별도 프로세스로 띄우기를 요청했습니다.
+- **방향·결정:** 정한 것(운영자, 2026-12-05): 격리 작업에서는 끔. 기억 작업 모델은 엔진의 규칙(에이전트별 기억 모델 → 전역 기억 모델 → quick 분류 → 대화 모델)을 그대로 씀. kibitzer는 지금처럼 엔진 안에서 에이전트 권한으로 돎. 새 작업으로 따로 계획·구현·검증하고 격리 작업이 dev에 들어간 뒤 시작. 열린 질문: 고른 모델이 에이전트 허가 밖이면 어떻게 할지(새 작업 계획 때 운영자에게 물음).
+- **영향 범위:** 등록 에이전트 세션, 브리지, 엔진 후보 패치.
+- **담당 / 예정 버전 / 상태:** 미배정(새 작업) / 미정 / 미착수.
+- **근거:** 계획 초안 `.omo/drafts/agent-memory-worker-20261205/plan.md`(6절 정한 것), `src/agent`·t11 엔진 패치의 `zgwBg`.
+
+### 552. 에이전트 대화에서 /reflect·/dream 거절 안내를 알아듣기 쉽게
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **내용:** 등록 에이전트 대화에서 `/reflect`와 `/dream`은 실행되지 않고 엔진이 "error: reflection reservation rejected", "dreaming is not available without a bound memory session"처럼 답합니다. 왜 안 되는지 알려 주지 않습니다.
+- **방향·결정:** 기능을 끈 것은 의도입니다(개선 551 전까지). 안내 문구만 바꿉니다.
+- **영향 범위:** 에이전트 대화의 슬래시 명령 답.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `test/contract/agent-memory-background.contract.test.ts:25-26`, `.omo/evidence/agent-isolation/8a5b5044/reflect/verify-attempt-1.json`(LOW).
+
+### 553. Android 권한 목록에서 policy 없는 페이지를 실패한 읽기로 다루기
+
+- **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
+- **내용:** Android가 `policy` 없는 권한 페이지를 받으면 재사용 권한만 맞는 경우 "권한 없음"으로 결론 냅니다. 지금 목록 경로가 있는 모든 게이트웨이 버전은 `policy`를 보내므로 실제로는 생기지 않습니다.
+- **방향·결정:** 단단하게 하는 개선입니다. policy 없는 페이지를 읽기 실패로 보이게 합니다.
+- **영향 범위:** Android 확인함 권한 카드.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:66`.
+
 ## 운영 메모 (제품 버그 아님)
+
+### 실행자 증거 로그(.log)에 홈 경로와 계정 이름이 남음 (에이전트 격리 작업 8a5b5044)
+
+- 할 일 28 실행자의 변이·재실행 `.log` 파일에 홈 경로와 계정 이름이 있습니다. `*.log`는 `.gitignore:71`로 커밋되지 않고, 커밋할 파일 묶음의 보안검사는 0건입니다. `git add -f`로 강제 추가하면 검사가 잡습니다. 강제 추가하기 전에 지웁니다.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:68`, `.../verify-attempt-2/scan/README.md:5`.
+
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
 

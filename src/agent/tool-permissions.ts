@@ -1069,7 +1069,7 @@ export class AgentToolPermissionStore {
 	/**
 	 * The owner adds a permission from the agent editor. It is the owner's own action, so it applies at once without an inbox
 	 * card: the agent's active grant of that tool for its own targets (scope null, as a held call's card) holds the whole tool,
-	 * or a new grant of the whole tool starts. Like an inbox allow it re-opens access after a revoke-all. The same operation id returns the
+	 * or a new grant of the whole tool starts. It is the only way to re-open access after a revoke-all (agent requests are refused while blocked). The same operation id returns the
 	 * stored result.
 	 */
 	ownerGrant(agentId: string, input: { operationId: string; toolName: string; operations: readonly string[] }, principal: OwnerPrincipal):

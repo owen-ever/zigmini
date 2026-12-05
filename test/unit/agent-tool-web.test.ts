@@ -486,7 +486,7 @@ test("C10: revoke all asks once inline, keeps the keep action first, and only th
 	expect(harness.revokeAllGrants.calls).toEqual([]);
 	const confirm = harness.document.body.querySelector("#pe-tools .pe-tool-all-confirm")!;
 	expect(confirm.className).toContain("inbox-dismiss mode-cancel");
-	expect(confirm.querySelector(".inbox-dismiss-text")?.textContent).toBe("이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가하거나 확인함에서 새 요청을 허용해야 합니다.");
+	expect(confirm.querySelector(".inbox-dismiss-text")?.textContent).toBe("이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가해야 합니다.");
 	const buttons = confirm.querySelectorAll("button");
 	expect(buttons.map((button) => [button.textContent, button.className])).toEqual([["그대로 두기", "text-btn"], ["전체 회수", "text-btn danger"]]);
 	expect(buttons[0]!.focused).toBe(true);
@@ -803,6 +803,18 @@ test("T26 H: blocked access explains the recovery and moves to the permission se
 	expect(harness.document.body.querySelector("#pe-tool-search")?.focused).toBe(true);
 	expect(harness.calls).toEqual([]);
 	expect(t("agents.tool.reallow")).not.toBe(t("agents.tool.blocked.help"));
+});
+
+test("T29 F1: blocked access with a revoked row offers no inbox way back, and the recovery line names only the permission search", () => {
+	const revoked = { ...numbered(1, 1)[0]!, state: "revoked" } as ToolPage["items"][number];
+	const harness = flowHarness(() => null as never, { page: listPage({ items: [revoked], policy: { ...page().policy, accessState: "blocked" } }) as ToolPage });
+	const section = harness.render();
+	// While access is blocked the gateway refuses every agent request (agent_access_blocked), so the search is the only way back.
+	expect(section.querySelector(".pe-tool-row")).not.toBeNull();
+	expect(section.querySelector(".pe-tool-reallow")).toBeNull();
+	expect(section.querySelector(".pe-tool-blocked")).not.toBeNull();
+	expect(t("agents.tool.blocked.help")).toBe("새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가해 주세요.");
+	expect(harness.calls).toEqual([]);
 });
 
 test("T26 H: thread_close and thread_archive show plain names and short descriptions in the search and add the whole tool; js_kernel_guard never shows", () => {

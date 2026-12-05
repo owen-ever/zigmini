@@ -1,0 +1,68 @@
+# Attempt-1/2 confirmations rechecked on the final bytes
+## byte delta since attempt 2: only test/unit/agent-tool-web.test.ts, web/app.js (1 comment line), src/agent/tool-permissions.ts (1 comment line), docs/patch-notes-next.md (+554), CHANGELOG.md (554 in list); all other 8 files equal attempt-2 doneclaim; app.js 8133 lines and tool-permissions.ts 1639 lines in both, so no cited line moved
+## code anchors of the 30 claims (sample of key tokens)
+OK   src/agent/tool-catalog.ts:130-145 [AGENT_TOOLS]
+OK   src/agent/tool-catalog.ts:148-156 [OWNER_GRANT_TOOLS]
+OK   src/agent/tool-catalog.ts:55-62 [NOT_PROVIDED_TOOLS]
+OK   src/agent/tool-permissions.ts:591-591 [agent_access_blocked]
+OK   src/agent/tool-permissions.ts:1080-1083 [OWNER_GRANT_TOOLS]
+OK   src/agent/tool-permissions.ts:1126-1146 [closePendingRequests]
+OK   src/agent/tool-permissions.ts:1398-1402 [revoked]
+OK   src/agent/tool-permissions.ts:872-899 [activatePolicy]
+OK   src/agent/model-lanes.ts:1-20 [AGENT_MODEL_LANE_UNSUPPORTED]
+OK   src/hub.ts:3148-3166 [stopSession]
+OK   src/hub.ts:411-418 [menu]
+OK   src/engine/compat.json:1-40 [agent_tool_authority]
+OK   src/engine/compat.json:1-40 [5.1.79]
+OK   host/omo-bridge/agent-tool-adapters.ts:447-458 [self_refused]
+OK   host/omo-bridge/agent-tool-adapters.ts:282-290 [protected_origin]
+OK   web/agents.js:1592-1592 [APPLICATION_STATES]
+## F1 copies
+While access is blocked, the agent's new requests are refused and no card appears. To use tools again, add a tool with **Search permissions**; old permissions don't come back.
+접근이 막혀 있는 동안 에이전트의 새 요청은 거절되고 카드도 생기지 않습니다. 다시 쓰려면 **권한 검색**에서 도구를 추가해야 하며, 예전 권한은 되살아나지 않습니다.
+**Revoke all tool access** revokes everything, closes the pending cards and refuses every new agent request (`agent_access_blocked`) until the owner adds a tool from the editor search again. Revocation reaches open sessions without a new session. A running operation gets a stop request; the screen doesn't claim it stopped until the engine confirms.
+**전체 도구 접근 회수**는 모두 회수하고 기다리던 카드를 닫으며, 운영자가 편집 화면의 검색에서 도구를 다시 추가할 때까지 에이전트의 새 요청을 모두 거절합니다(`agent_access_blocked`). 회수는 새 세션 없이 열린 세션에도 적용됩니다. 실행 중인 동작에는 중단을 요청하고, 엔진이 확인하기 전에는 화면에 중단 완료로 표시하지 않습니다.
+"agents.tool.blocked.help": "New tool requests are blocked. To use a tool again, add it with the search below."
+"agents.tool.all.confirm": "This revokes every tool permission of this agent and blocks new requests. Running operations are asked to stop. To use tools again, add a tool with the search below."
+"agents.tool.blocked.help": "새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가해 주세요."
+"agents.tool.all.confirm": "이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가해야 합니다."
+## F2
+546 heading or row: 0
+1598:- **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 2
+(546 is unused: that finding is the existing bug 266)
+## F3
+typos 섷니다/풀니다: 0; fixed forms: 2
+## F4
+every registered agent, with or without a tool policy. Sessions that are not registered agents (main, work and ordinary CLI sessions) keep them, and the kibitzer is unchanged.
+## F6
+bug 434 (the image switch was process-wide) is fixed
+## CHANGELOG compatibility notes
+skills.menu: 1
+adds `application`: 1
+policy-ack` route is removed: 1
+improvement 551: 1
+/reflect: 1
+Cursor lane: 1
+read as `unknown`: 1
+bug 522 is the release gate: 1
+## EN/KO paragraph pairing (manual same line, operator +21)
+manual 425: - **Skills.** The "/" menu in  | - **스킬.** 에이
+manual 426: - **Models that run their own  | - **자체 도구를
+manual 427: - **Memory.** An agent keeps i | - **기억.** 에이
+manual 440: A new agent, or a duplicate, s | 새로 만든 에이
+manual 447: - **Editing and revoking.** Th | - **편집과 회수
+manual 448: - **Adding from search.** The  | - **검색해서 추
+manual 449: - **Session tools.** With **Cl | - **세션 도구.**
+manual 450: - **Web tools.** A **Web searc | - **웹 도구.** �
+manual 454: - **Code and commands.** Shell | - **코드와 명령
+manual 456: - **Requirements.** This needs | - **필요 조건.**
+manual 485: - **Stop in an agent conversat | - **에이전트 대
+operator 231/252: - **Which tools.** An agent ca | - **어떤 도구인
+operator 232/253: - **Web targets.** A `webfetch | - **웹 대상.** �
+operator 235/256: - **Saved and applied.** Each  | - **저장과 적용
+operator 236/257: - **Runtime view.** `GET /api/ | - **런타임 조회
+operator 237/258: - **Editing and revoking.** Us | - **편집과 회수
+operator 244/265: - **Models that run their own  | - **자체 도구를
+operator 245/266: - **Background memory.** Until | - **백그라운드 
+operator 246/267: - **Stop.** Stop in an agent c | - **중단.** 에이
+operator 247/268: - **Engine requirement.** This | - **엔진 조건.**
