@@ -106,7 +106,8 @@ function spawnOmo(): Subprocess {
 		home, socket: socketPath, sessionDir,
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
 		extensions: [join(import.meta.dir, "agent-authority-guard.ts"), join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"),
-			join(import.meta.dir, "agent-control.ts"), join(import.meta.dir, "git-guard.ts"), join(import.meta.dir, "turn-stats.ts")],
+			join(import.meta.dir, "agent-control.ts"), join(import.meta.dir, "git-guard.ts"), join(import.meta.dir, "turn-stats.ts"),
+			join(import.meta.dir, "provider-retry.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,

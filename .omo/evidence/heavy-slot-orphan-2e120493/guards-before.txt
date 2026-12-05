@@ -1,0 +1,33 @@
+# guards of the fix tree against host/heavy-slot.ts of origin/dev 0c277c16, 2026-12-04T01:16:30.702Z
+PASS publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot
+PASS cleans-the-wait-record-and-exclusive-lock-when-sleep-throws
+PASS reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders
+PASS liveness-check-sends-no-signal
+PASS total-cap-makes-the-third-request-wait
+PASS mutation-runs-alone-on-every-total-slot
+PASS a-waiting-mutation-holds-back-new-commands
+PASS a-dead-mutation-waiter-blocks-nothing
+PASS each-kind-keeps-its-own-cap
+PASS reclaims-only-slots-whose-owner-is-gone
+PASS a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not
+PASS bypass-only-for-slots-off-or-ci-true
+PASS parses-run-kind-and-command
+PASS waits-with-a-notice-every-10-seconds
+PASS release-removes-only-its-own-slots-once
+PASS claim-is-exclusive-and-leaves-no-temp
+PASS holders-ignore-temp-and-bad-pid-files
+PASS slot-dir-follows-the-runtime-home
+PASS needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind
+PASS reap-tolerates-paths-removed-while-it-checks-owners
+FAIL bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid: the leftover kept the mutation waiting
+FAIL bug-520-reclaims-a-leftover-only-after-it-stayed-unchanged-for-leftover-ms: Expected values to be strictly equal:
+PASS bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it
+FAIL bug-520-a-private-folder-of-a-dead-releaser-is-reclaimed-and-a-live-one-is-kept: Expected values to be strictly deep-equal:
+FAIL bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid: Expected values to be strictly deep-equal:
+PASS bug-520-reap-keeps-a-slot-claimed-again-between-its-check-and-its-guard
+PASS exit-status-keeps-codes-and-signals
+PASS runs-the-command-inside-a-slot-and-keeps-its-exit-code
+PASS runHeavy records the invocation environment and injected start time before spawning
+PASS bypass-runs-without-touching-the-slot-dir
+PASS sigterm-and-sigint-release-the-slot
+GUARDS commit=0c277c16 total=31 failed=4

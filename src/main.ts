@@ -440,6 +440,7 @@ const work = new WorkRouter(store, omo, {
 	},
 	onWorkEvent: (workId, event) => watcher.observe(workId, event),
 	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
+	onProviderRetry: (workId, at) => watcher.providerRetry(workId, at),
 	children: (workId) => watcher.children(workId),
 	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
 	audit: housekeepingAudit,
@@ -1300,6 +1301,7 @@ function shutdown(): void {
 	messageGuard.stop();
 	heavySlots.stop();
 	watcher.stop();
+	hub.stopProviderRetries();
 	work.stop();
 	omo.stop();
 	trustedServer.stop();
