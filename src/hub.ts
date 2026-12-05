@@ -3968,6 +3968,7 @@ export class Hub {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
+			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
 			sessionPath,
 			// Native ignores creation defaults when the session file already exists.
@@ -4037,11 +4038,32 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const revision = this.modelRevision;
+		let revision = this.modelRevision;
 		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+				// Bug 412: a cold empty main has no message history from which native can restore a model.
+				// Restore the saved global choice before publishing the handle or accepting a prompt.
+				const state = data.state;
+				if (conv.id === "main" && resumed && data.attached !== true && state?.messageCount === 0 &&
+					state.isStreaming === false && state.pendingModelSwitch == null) {
+					let wanted = this.savedModel();
+					if (wanted?.provider === state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;
+					while (wanted) {
+						try {
+							await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
+						} catch (error) {
+							console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
+						}
+						if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+						// A selection saved while the RPC was in flight takes precedence over its open-time snapshot.
+						const latest = this.savedModel();
+						if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;
+						wanted = latest;
+					}
+					revision = this.modelRevision;
+				}
 				rt.sessionId = data.sessionId;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
