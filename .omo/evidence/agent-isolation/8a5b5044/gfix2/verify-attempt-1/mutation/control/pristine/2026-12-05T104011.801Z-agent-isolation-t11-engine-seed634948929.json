@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 634948929,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 28885,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r===zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 8,
+      "operator": "equality-flip",
+      "before": "+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r===zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "after": "+register(a,s,r=zgwMemoryEnv(a,e.env??process.env)){if(r!==zgwClosed)return void s.logger.warn(\"omo-senpi memory component skipped: a registered agent session has no trusted memory root\");p4",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: Unknown tool memory. Active tools: read, todo, bash_output, kill_bash, web_search, webfetch, create_goal, update_goal, eval, task, task_send, task_output, tool_search, edit, write, ask_user_question, look_at",
+      "verdict": "killed",
+      "ms": 7294
+    }
+  ],
+  "survivors": []
+}
