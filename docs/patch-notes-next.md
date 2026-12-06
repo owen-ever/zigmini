@@ -273,6 +273,7 @@
 | 518 | [Git 보안검사 카드가 파일과 줄 번호만 보이고 걸린 글자를 보이지 않음](#518-git-보안검사-카드가-파일과-줄-번호만-보이고-걸린-글자를-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 519 | [Git 보안검사 카드에서 허용한 값이 다른 파일에서 다시 걸림](#519-git-보안검사-카드에서-허용한-값이-다른-파일에서-다시-걸림) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 558 | [무거운 명령 자리 사용이 하위 작업이나 `env -i` 실행이면 작업 카드에 보이지 않음](#558-무거운-명령-자리-사용이-하위-작업이나-env--i-실행이면-작업-카드에-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b502cba5 |
+| 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1100,6 +1101,39 @@
   - `bun run heavy <종류> --clean-env -- <명령>`을 더합니다. 자리가 호출한 세션을 기록한 뒤, 명령만 버그 97 최소 환경(`host/heavy-slot.ts`의 `cleanEnv`, `ZGW_HEAVY_SLOT` 유지)으로 실행합니다. `env -i`를 heavy 앞에 두는 옛 형식은 계속 표시되지 않습니다.
 - **담당 / 예정 버전 / 상태:** 작업 `b502cba5` / 다음 배포(게이트웨이 표시는 운영 업데이트 뒤, `host/heavy-slot.ts`는 dev 머지로 적용) / 수정 완료·배포 대기(dev `a8e48404`).
 - **근거:** origin/dev `693ebcbe`의 `src/heavy-slots.ts:56`, `src/work-status.ts:174,242`; 고치기 전 실패·고친 뒤 통과와 재현 기록 `.omo/evidence/heavy-slot-session-b502cba5/`.
+
+### 563. 게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음
+
+- **발견:** 2026-12-06 KST, 작업 cd63d038(버그 555·556)이 네온 2회차 실행의 부작용으로 찾았습니다(`.omo/evidence/fix-421-defects-cd63d038/neon/side-effect-run2.md`). 운영자 답(「git-guard 기록」 카드): "원인 확인 뒤 노트에 기록". 원인 확인과 기록은 작업 d805fb6d가 했습니다. 코드는 고치지 않았습니다.
+- **증상:** 게이트웨이 main·작업 세션(또는 그 세션이 띄운 다른 에이전트)에서 `bun test …`나 `bun run test`(`package.json:60`, `bun test test/unit`)를 바로 돌리면, 시험이 임시 저장소에서 하는 `git commit`·`git push`마다 운영 Git 보안검사 훅이 돕니다.
+  - 운영 홈 `~/.zigmini/git-guard/state`의 `pass/`, `passed/`, `denials/`에 기록이 생깁니다.
+  - 일부러 개인정보 모양의 값을 커밋하는 시험은 "Git 보안검사: 커밋 거부"로 실패합니다.
+  - 2026-12-06 19:10~19:21 KST 네온 실행(`bun test test/unit`, `env -i` 없음) 때 이 폴더에서 202개 항목이 바뀌었고, 시험 5개가 커밋 거부로 실패했습니다.
+- **원인(확인됨, 코드 흐름):**
+  1. 브리지는 엔진 환경에 보안검사 변수를 넣습니다: `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`(훅 폴더 지정)과 `ZGW_GIT_GUARD_STATE`(운영 홈의 `git-guard/state`) 등(`host/omo-bridge/bridge.ts:64,93-95`, `src/security/git-guard.ts:914-923`). 엔진의 bash 도구와 그 자식은 이 변수를 그대로 받습니다.
+  2. 시험 실행기 두 곳은 시험 프로세스에 넘기기 전에 이 변수를 지웁니다. `bun run test:all`의 `scripts/test-split.ts:125-126,146`(`runEnv` → `withoutProductionInstall` → `withoutGuardEnv`, `test/fixtures/production-env.ts:16-17`)과 `bun run test:mutation`의 `scripts/mutation-run.ts:118`입니다. `bun run heavy <종류> --clean-env`도 최소 환경만 넘깁니다(`host/heavy-slot.ts:47,64-68,308`).
+  3. `bun test`를 바로 부르면 이 두 실행기를 거치지 않습니다. 모든 시험 파일 앞에 도는 `test/preload.ts:11`은 운영 설치 변수(`PRODUCTION_INSTALL_ENV`)만 지우고, 보안검사 변수는 지우지 않습니다.
+  4. 그래서 시험이 임시 저장소에서 `git commit`을 하면 운영 훅이 돌고, `runHook()`이 `ZGW_GIT_GUARD_STATE` 폴더에 통과 기록(`pass/`, `src/security/git-guard.ts:1020`), 세션별 통과 기록(`passed/`, `:1022`, `PI_SESSION_FILE`이 있을 때), 거부 기록(`denials/`, `:1003`)을 씁니다(`:995`).
+- **재현(확인됨):** 고치기 전 코드에서, 보안검사 변수를 작업이 만든 임시 폴더로 가리켜 `merge-turn.test.ts`, `secret-scan.test.ts`를 돌렸습니다(`.omo/evidence/bug563-git-guard-test-state-d805fb6d/repro.md`).
+  - 변수를 그대로 받은 `bun test`: 임시 state에 `pass/` 10, `passed/` 10, `denials/` 2개가 생기고, 시험 2개가 커밋 거부로 실패했습니다.
+  - 같은 변수를 `heavy --clean-env`의 `cleanEnv`나 `test:all`의 `runEnv`로 거른 경우: 기록 0개, 48개 모두 통과했습니다.
+  - 재현 기록의 모양(저장소 경로·mode·개수)은 같은 두 시험이 운영 폴더에 남긴 몸과 같습니다.
+  - 탐침: `test/preload.ts`가 지운 변수는 시험 프로세스와 기본 환경으로 띄운 자식(`Bun.spawnSync`, `node:child_process`)에서 모두 없고, 보안검사 변수는 셋 다 남습니다.
+- **202개 변화와의 관계:** 운영 폴더를 읽기만 해서 비교했습니다(`.omo/evidence/bug563-git-guard-test-state-d805fb6d/prod-state-compare.md`).
+  - 19:09~19:23 KST 범위의 `denials/` 5개와 `passed/` 99개는 모두 작업 cd63d038의 세션 파일과 시험 임시 저장소 경로(`zgw-secret-scan-test-*`, `zgw-merge-turn-*`, `zgw-repo-allow-*` 등)를 담고 있습니다. 확인됨.
+  - `pass/` 95개는 내용 키와 시각만 담아, 시각으로만 연결됩니다. 추정.
+  - 범위 안 개수는 199개이고, 기록의 202개와 3개 다릅니다. 이유는 모릅니다.
+- **영향 범위:**
+  - 운영 `git-guard/state`에 시험 기록이 쌓입니다. `pass/` 기록은 같은 내용 키의 다음 검사를 건너뛰게 합니다(`src/security/git-guard.ts:1013`, 키는 시험 임시 저장소의 내용이라 실제 저장소와 겹칠 가능성은 낮음, 추정).
+  - 거부 기록은 확장이 같은 세션의 Git 보안검사 카드로 띄울 수 있습니다. 이번 네온 실행에서는 카드가 생기지 않았습니다(cd63d038 기록의 main 확인).
+  - 시험 결과가 세션 환경에 따라 달라집니다(커밋 거부 실패).
+  - `bun run test:all`, `bun run test:mutation`, `bun run heavy … --clean-env`로 돌린 시험은 해당하지 않습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. `test/preload.ts`가 운영 설치 변수와 함께 보안검사 변수도 지웁니다(`withoutGuardEnv`와 같은 키). 탐침으로 보면 preload의 삭제는 기본 환경 자식에도 전해집니다. `bun test`를 어떻게 불러도 막는 유일한 후보입니다.
+  2. `package.json`의 `test`, `test:e2e` 스크립트를 `scripts/test-split.ts`처럼 변수를 지우는 실행기로 바꿉니다. 이 방법은 `bun test <파일>`을 바로 부르는 경우를 막지 못합니다.
+  3. 보안검사 훅(`host/git-guard/hook.ts`)이 시험 임시 저장소를 알아보고 기록하지 않습니다. 시험만을 위한 예외가 제품 코드에 들어가므로 권하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** origin/dev `f57dcd50`의 위 파일:줄; 운영 폴더 비교 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/prod-state-compare.md`; 재현 기록 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/`.
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
