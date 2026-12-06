@@ -1,0 +1,15 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun "$T/repro.ts" probe "~/Developer/zgw-wt/docs-git-guard-test-state-d805fb6d" "$T" "$T/probe.test.ts"
+REPRO mode=probe child_guard_keys=GIT_CONFIG_COUNT,GIT_CONFIG_KEY_0,GIT_CONFIG_VALUE_0,ZGW_GIT_GUARD_BASE_COUNT,ZGW_GIT_GUARD_MEMORY_ROOT,ZGW_GIT_GUARD_PACKAGE,ZGW_GIT_GUARD_PORT,ZGW_GIT_GUARD_STATE
+  PROBE in_process slot=unset guard_state=set config_count=1
+  PROBE Bun.spawnSync_default slot=unset guard_state=set config_count=1
+  PROBE node_spawnSync_default slot=unset guard_state=set config_count=1
+  1 pass
+  0 fail
+  Ran 1 test across 1 file. [36.00ms]
+REPRO mode=probe bun_test_exit=0 seconds=0
+REPRO mode=probe state/pass=0
+REPRO mode=probe state/passed=0
+REPRO mode=probe state/denials=0
+REPRO mode=probe state/approved=0
+REPRO mode=probe state/cards=0
+exit=0
