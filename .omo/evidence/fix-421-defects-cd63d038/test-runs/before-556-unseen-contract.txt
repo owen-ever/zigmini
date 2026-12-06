@@ -1,0 +1,66 @@
+슬롯 대기: test (사용 중: 74974, 83022)
+슬롯 대기: test (사용 중: 74974, 83022)
+슬롯 대기: test (사용 중: 74974, 83022)
+슬롯 대기: test (사용 중: 74974, 83022)
+슬롯 대기: test (사용 중: 83022, 85184)
+bun test v1.4.2 (744846f84)
+
+test/contract/provider-retry-resume-native.test.ts:
+agent rules: package=used(/private/tmp/zgw-pre556-contract/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+omo history read {"conv":"main","kind":"full","entries":14}
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":1,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+gateway profile: keeping last known values
+RETRY556_AFTER_DEADLINE {"fault":"stop_before_failure_seen","statuses":[429,200],"retryCalls":1}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+239 | 			expect(brokenAlerts).toBe(0);
+240 | 			if (fault === "stop_while_disconnected" || unseen) {
+241 | 				// Time is the behavior under test: no request may reach the provider after the deadline the Stop cancelled.
+242 | 				await Bun.sleep(Math.max(0, reset + 2_500 - Date.now()));
+243 | 				console.log("RETRY556_AFTER_DEADLINE", JSON.stringify({ fault, statuses: posts.map(post => post.status), retryCalls }));
+244 | 				expect(posts.map(post => post.status)).toEqual([429]);
+                                                 ^
+error: expect(received).toEqual(expected)
+
+  [
+    429,
++   200,
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/private/tmp/zgw-pre556-contract/test/contract/provider-retry-resume-native.test.ts:244:44)
+(fail) bug 556: a main Stop sent during an outage cancels a failure the gateway first sees after the reconnect [11254.10ms]
+agent rules: package=used(/private/tmp/zgw-pre556-contract/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+omo history read {"conv":"main","kind":"full","entries":14}
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":1,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+gateway profile: keeping last known values
+RETRY556_AFTER_DEADLINE {"fault":"stop_during_reconnect","statuses":[429,200],"retryCalls":1}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+239 | 			expect(brokenAlerts).toBe(0);
+240 | 			if (fault === "stop_while_disconnected" || unseen) {
+241 | 				// Time is the behavior under test: no request may reach the provider after the deadline the Stop cancelled.
+242 | 				await Bun.sleep(Math.max(0, reset + 2_500 - Date.now()));
+243 | 				console.log("RETRY556_AFTER_DEADLINE", JSON.stringify({ fault, statuses: posts.map(post => post.status), retryCalls }));
+244 | 				expect(posts.map(post => post.status)).toEqual([429]);
+                                                 ^
+error: expect(received).toEqual(expected)
+
+  [
+    429,
++   200,
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/private/tmp/zgw-pre556-contract/test/contract/provider-retry-resume-native.test.ts:244:44)
+(fail) bug 556: a main Stop sent while the reconnect reads the unseen failure cancels its retry [8734.13ms]
+
+ 0 pass
+ 5 filtered out
+ 2 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [20.03s]

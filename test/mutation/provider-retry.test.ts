@@ -23,6 +23,15 @@ test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, n
 	const dispatch = enumerateMutants([
 		{ file: "src/engine/provider-retry.ts", anchor: "if (!this.current(id, retry) || this.attempted", lines: 1 },
 		{ file: "src/engine/provider-retry.ts", anchor: "void deliver(retry).catch", lines: 1 },
+		// Bug 555: an unclaimed attempt keeps the run, retries by itself, and a fresh observation's deliver takes over.
+		{ file: "src/engine/provider-retry.ts", anchor: "existing.deliver = deliver;", lines: 1 },
+		{ file: "src/engine/provider-retry.ts", anchor: "queued.inFlight = false;", lines: 1 },
+		{ file: "src/engine/provider-retry.ts", anchor: "arm(Math.max(retry.retryAtMs - this.clock(), backoff));", lines: 1 },
+		// Bug 556: a main Stop that reaches no engine consumes the next observed retry; the next turn ends that Stop.
+		{ file: "src/hub.ts", anchor: 'if (convId === "main") this.mainProviderRetryStopped = true;', lines: 1 },
+		{ file: "src/hub.ts", anchor: "if (retry && this.mainProviderRetryStopped) {", lines: 1 },
+		{ file: "src/hub.ts", anchor: 'this.providerRetries.cancel("main", retry.runId);', lines: 1 },
+		{ file: "src/hub.ts", anchor: "this.mainProviderRetryStopped = false;", lines: 1 },
 	], [{ name: "consume-before-check", pattern: /void deliver\(retry\)/g,
 		replace: () => "this.attempted.set(id, retry.runId); void deliver(retry)" }])
 		.filter(mutant => ["negation-removal", "equality-flip", "logical-flip", "statement-deletion", "consume-before-check"].includes(mutant.operator));

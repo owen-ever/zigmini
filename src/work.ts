@@ -19,7 +19,7 @@ import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
-import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
+import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -1132,21 +1132,23 @@ export class WorkRouter {
 		this.notify(workId);
 	}
 
-	private workAllowsProviderRetry(workId: string): boolean {
+	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
 		const work = this.store.getWork(workId);
-		if (!work || TERMINAL_WORK.has(work.status) || work.status === "waiting_input" ||
-			this.store.unresolvedWorkDecisions(workId) !== 0) return false;
+		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
 		const latest = this.store.listWorkCommands(workId).filter(command => !isMergeNotice(command.payload)).at(-1);
-		return latest?.kind !== "cancel" && latest?.delivery === "accepted";
+		if (latest?.kind === "cancel") return "ended";
+		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
+			latest?.delivery !== "accepted") return "held";
+		return "allowed";
 	}
 
 	private observeProviderRetry(workId: string, binding: Binding, candidate: ProviderRetry | null): void {
-		this.providerRetries.observe(workId, candidate && this.workAllowsProviderRetry(workId) ? candidate : null,
+		this.providerRetries.observe(workId, candidate && this.providerRetryGate(workId) === "allowed" ? candidate : null,
 			retry => this.retryProvider(workId, binding, retry));
 	}
 
-	private mayRetryProvider(workId: string, binding: Binding): boolean {
-		return this.current(workId, binding) && !this.turning.has(workId) && !this.flights.has(workId) && this.workAllowsProviderRetry(workId);
+	private mayRetryProvider(workId: string, binding: Binding, gate = this.providerRetryGate(workId)): boolean {
+		return this.current(workId, binding) && !this.turning.has(workId) && !this.flights.has(workId) && gate === "allowed";
 	}
 
 	private async readProviderRetryAtIdle(workId: string, binding: Binding): Promise<void> {
@@ -1164,14 +1166,29 @@ export class WorkRouter {
 	}
 
 	private async retryProvider(workId: string, binding: Binding, retry: ProviderRetry): Promise<void> {
-		if (!this.mayRetryProvider(workId, binding)) return;
+		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
+		const before = this.providerRetryGate(workId);
+		if (before === "ended") return this.providerRetries.clear(workId);
+		if (!this.mayRetryProvider(workId, binding, before)) return;
 		const state = await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
 		const current = idleProviderRetry(state);
-		if (current && sameProviderRetry(current, retry) && this.mayRetryProvider(workId, binding) && this.providerRetries.claimDispatch(workId, retry)) {
-			const revision = binding.retryRevision;
-			const result = await this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: PROVIDER_RETRY_RPC, data: retry });
-			if (this.current(workId, binding) && binding.retryRevision === revision && this.providerRetries.current(workId, retry) &&
-				record(result) && result.kind === "started") this.options.onProviderRetry?.(workId, "started");
+		if (current && sameProviderRetry(current, retry)) {
+			const after = this.providerRetryGate(workId);
+			if (after === "ended") return this.providerRetries.clear(workId);
+			if (this.mayRetryProvider(workId, binding, after) && this.providerRetries.claimDispatch(workId, retry)) {
+				const revision = binding.retryRevision;
+				const result = await this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: PROVIDER_RETRY_RPC, data: retry });
+				if (this.current(workId, binding) && binding.retryRevision === revision && this.providerRetries.current(workId, retry) &&
+					record(result) && result.kind === "started") this.options.onProviderRetry?.(workId, "started");
+			}
+			return;
+		}
+		if (current) return this.observeProviderRetry(workId, binding, current);
+		// Clear only when the idle durable failure itself is gone; let agent_start handle an already-streaming turn.
+		if (state.isStreaming === false) {
+			const durable = providerRetry(state.lifecycle);
+			if (!durable || !sameProviderRetry(durable, retry)) this.providerRetries.clear(workId);
 		}
 	}
 

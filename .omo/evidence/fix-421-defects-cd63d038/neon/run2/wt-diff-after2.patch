@@ -1,0 +1,487 @@
+diff --git a/src/engine/provider-retry.ts b/src/engine/provider-retry.ts
+index f2b6f4e2..6ccc366c 100644
+--- a/src/engine/provider-retry.ts
++++ b/src/engine/provider-retry.ts
+@@ -47,9 +47,15 @@ export function idleProviderRetry(state: unknown): ProviderRetry | null {
+ }
+ 
+ const MAX_DELAY_MS = 2_147_483_647;
++const RETRY_BASE_MS = 500;
++const RETRY_MAX_MS = 30_000;
+ type Scheduled = {
+ 	readonly retry: ProviderRetry;
++	deliver: (retry: ProviderRetry) => Promise<void>;
+ 	timer?: ReturnType<typeof setTimeout>;
++	inFlight: boolean;
++	attempts: number;
++	readonly arm: (delayMs: number) => void;
+ };
+ 
+ /** One deadline per bound session. The native delivery ID also fences lost replies and host reattachment. */
+@@ -71,50 +77,68 @@ export class ProviderRetryQueue {
+ 	}
+ 
+ 	observe(id: string, retry: ProviderRetry | null, deliver: (retry: ProviderRetry) => Promise<void>): void {
+-		const existing = this.scheduled.get(id);
+ 		if (!retry) return this.clear(id);
+-		if (existing && sameProviderRetry(existing.retry, retry)) return;
++		const existing = this.scheduled.get(id);
++		if (existing && sameProviderRetry(existing.retry, retry)) {
++			existing.deliver = deliver;
++			// A fresh observation after an unclaimed attempt delivers promptly instead of waiting out backoff.
++			if (existing.attempts > 0 && !existing.inFlight && this.attempted.get(id) !== retry.runId) {
++				existing.attempts = 0;
++				existing.arm(Math.max(0, existing.retry.retryAtMs - this.clock()));
++			}
++			return;
++		}
+ 		this.clear(id);
+ 		if (this.attempted.get(id) === retry.runId) return;
+-		const queued: Scheduled = { retry };
+-		this.scheduled.set(id, queued);
+-		this.changed(id, retry.retryAtMs);
+-		const check = () => {
++		const arm = (delayMs: number) => {
+ 			if (this.scheduled.get(id) !== queued) return;
++			clearTimeout(queued.timer);
++			queued.timer = setTimeout(check, Math.min(Math.max(0, delayMs), MAX_DELAY_MS));
++			queued.timer.unref?.();
++		};
++		const queued: Scheduled = { retry, deliver, inFlight: false, attempts: 0, arm };
++		const check = () => {
++			if (this.scheduled.get(id) !== queued || queued.inFlight) return;
++			queued.timer = undefined;
++			if (this.attempted.get(id) === retry.runId) return this.clear(id);
+ 			const remaining = retry.retryAtMs - this.clock();
+-			if (remaining > 0) {
+-				queued.timer = setTimeout(check, Math.min(remaining, MAX_DELAY_MS));
+-				queued.timer.unref?.();
+-				return;
+-			}
++			if (remaining > 0) return arm(remaining);
++			queued.inFlight = true;
++			const deliver = queued.deliver;
+ 			void deliver(retry).catch((error: unknown) => {
+ 				console.error("provider_retry_delivery_failed", error instanceof Error ? error.name : "error");
+ 			}).finally(() => {
++				queued.inFlight = false;
+ 				if (this.scheduled.get(id) !== queued) return;
+-				this.attempted.set(id, retry.runId);
+-				this.clear(id);
++				if (this.attempted.get(id) === retry.runId) return this.clear(id);
++				// Only claimDispatch consumes a run; keep unclaimed attempts pending with bounded backoff.
++				queued.attempts += 1;
++				const backoff = Math.min(RETRY_BASE_MS * 2 ** Math.min(queued.attempts - 1, 6), RETRY_MAX_MS);
++				arm(Math.max(retry.retryAtMs - this.clock(), backoff));
+ 			});
+ 		};
++		this.scheduled.set(id, queued);
++		this.changed(id, retry.retryAtMs);
+ 		// A due offer is still an asynchronous wake, after the caller finished reconciling state.
+-		queued.timer = setTimeout(check, Math.min(Math.max(0, retry.retryAtMs - this.clock()), MAX_DELAY_MS));
+-		queued.timer.unref?.();
++		arm(retry.retryAtMs - this.clock());
+ 	}
+ 
+ 	clear(id: string): void {
+ 		const queued = this.scheduled.get(id);
+ 		if (!queued) return;
+ 		clearTimeout(queued.timer);
++		queued.timer = undefined;
+ 		this.scheduled.delete(id);
+ 		this.changed(id, null);
+ 	}
+ 
+ 	disconnect(): void {
+-		for (const id of this.scheduled.keys()) this.clear(id);
++		for (const id of [...this.scheduled.keys()]) this.clear(id);
+ 	}
+ 
+-	cancel(id: string): void {
+-		const pending = this.scheduled.get(id);
+-		if (pending) this.attempted.set(id, pending.retry.runId);
++	cancel(id: string, runId?: string): void {
++		const cancelled = runId ?? this.scheduled.get(id)?.retry.runId;
++		if (cancelled) this.attempted.set(id, cancelled);
+ 		this.clear(id);
+ 	}
+ }
+diff --git a/src/hub.ts b/src/hub.ts
+index 0583b491..bee71729 100644
+--- a/src/hub.ts
++++ b/src/hub.ts
+@@ -605,6 +605,7 @@ export class Hub {
+ 	private readonly collaborationIncarnations = new Map<string, string>();
+ 	private readonly runtime = new Map<string, ConvRuntime>();
+ 	private reconnectProviderRetry = false;
++	private mainProviderRetryStopped = false;
+ 	private readonly providerRetries = new ProviderRetryQueue((_conv, at) => {
+ 		if (at === null || at <= this.now()) return;
+ 		const retryAt = new Date(at).toISOString();
+@@ -2949,7 +2950,11 @@ export class Hub {
+ 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+ 		const rt = this.rt(convId);
+ 		if (convId === "main") this.providerRetries.cancel(convId);
+-		if (!rt.sessionId || !rt.running) return;
++		if (!rt.sessionId || !rt.running) {
++			// No abort reached the engine; consume the next observed main provider retry until a new turn starts.
++			if (convId === "main") this.mainProviderRetryStopped = true;
++			return;
++		}
+ 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
+ 		// so the aborted run settles once on the cancel path and the requester gets one result-less final reply.
+ 		const activationId = this.store.agentBinding(convId)?.activationId ?? null;
+@@ -3117,7 +3122,10 @@ export class Hub {
+ 				return this.options.replies ? this.syncLedger(conv) : undefined;
+ 			}
+ 			case "agent_start":
+-				if (conv === "main") this.providerRetries.clear(conv);
++				if (conv === "main") {
++					this.mainProviderRetryStopped = false;
++					this.providerRetries.clear(conv);
++				}
+ 				rt.run++;
+ 				rt.running = true;
+ 				this.publishActivity(conv);
+@@ -3323,6 +3331,11 @@ export class Hub {
+ 	}
+ 
+ 	private observeMainProviderRetry(sessionId: string, retry: ProviderRetry | null): void {
++		if (retry && this.mainProviderRetryStopped) {
++			this.mainProviderRetryStopped = false;
++			this.providerRetries.cancel("main", retry.runId);
++			return;
++		}
+ 		const generation = this.generation;
+ 		const current = () => this.omoStatus === "ready" && this.generation === generation && this.rt("main").sessionId === sessionId;
+ 		this.providerRetries.observe("main", retry, async (failed) => {
+@@ -3335,9 +3348,20 @@ export class Hub {
+ 				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
+ 			if (blocked()) return;
+ 			const rpc = this.requireOmo();
+-			const live = idleProviderRetry(await rpc.command("get_state", { sessionId }));
+-			if (live && sameProviderRetry(live, failed) && !blocked() && this.providerRetries.claimDispatch("main", failed)) {
+-				await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
++			const state = await rpc.command<unknown>("get_state", { sessionId });
++			if (!current() || !this.providerRetries.current("main", failed)) return;
++			const live = idleProviderRetry(state);
++			if (live && sameProviderRetry(live, failed)) {
++				if (!blocked() && this.providerRetries.claimDispatch("main", failed)) {
++					await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
++				}
++				return;
++			}
++			if (live) return this.observeMainProviderRetry(sessionId, live);
++			// Clear only when the idle durable failure itself is gone, not during transient compaction/streaming.
++			if (typeof state === "object" && state !== null && "isStreaming" in state && state.isStreaming === false) {
++				const durable = providerRetry("lifecycle" in state ? state.lifecycle : undefined);
++				if (!durable || !sameProviderRetry(durable, failed)) this.providerRetries.clear("main");
+ 			}
+ 		});
+ 	}
+diff --git a/src/work.ts b/src/work.ts
+index a8e38162..3a28351b 100644
+--- a/src/work.ts
++++ b/src/work.ts
+@@ -19,7 +19,7 @@ import { isMergeNotice } from "./merge/notice.ts";
+ import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
+ import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
+ import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
+-import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
++import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
+ 
+ const ACK_TIMEOUT_MS = 30_000;
+ const PREFIX = "ZGW_WORK_COMMAND ";
+@@ -1132,21 +1132,23 @@ export class WorkRouter {
+ 		this.notify(workId);
+ 	}
+ 
+-	private workAllowsProviderRetry(workId: string): boolean {
++	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
+ 		const work = this.store.getWork(workId);
+-		if (!work || TERMINAL_WORK.has(work.status) || work.status === "waiting_input" ||
+-			this.store.unresolvedWorkDecisions(workId) !== 0) return false;
++		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
+ 		const latest = this.store.listWorkCommands(workId).filter(command => !isMergeNotice(command.payload)).at(-1);
+-		return latest?.kind !== "cancel" && latest?.delivery === "accepted";
++		if (latest?.kind === "cancel") return "ended";
++		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
++			latest?.delivery !== "accepted") return "held";
++		return "allowed";
+ 	}
+ 
+ 	private observeProviderRetry(workId: string, binding: Binding, candidate: ProviderRetry | null): void {
+-		this.providerRetries.observe(workId, candidate && this.workAllowsProviderRetry(workId) ? candidate : null,
++		this.providerRetries.observe(workId, candidate && this.providerRetryGate(workId) === "allowed" ? candidate : null,
+ 			retry => this.retryProvider(workId, binding, retry));
+ 	}
+ 
+-	private mayRetryProvider(workId: string, binding: Binding): boolean {
+-		return this.current(workId, binding) && !this.turning.has(workId) && !this.flights.has(workId) && this.workAllowsProviderRetry(workId);
++	private mayRetryProvider(workId: string, binding: Binding, gate = this.providerRetryGate(workId)): boolean {
++		return this.current(workId, binding) && !this.turning.has(workId) && !this.flights.has(workId) && gate === "allowed";
+ 	}
+ 
+ 	private async readProviderRetryAtIdle(workId: string, binding: Binding): Promise<void> {
+@@ -1164,14 +1166,29 @@ export class WorkRouter {
+ 	}
+ 
+ 	private async retryProvider(workId: string, binding: Binding, retry: ProviderRetry): Promise<void> {
+-		if (!this.mayRetryProvider(workId, binding)) return;
++		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
++		const before = this.providerRetryGate(workId);
++		if (before === "ended") return this.providerRetries.clear(workId);
++		if (!this.mayRetryProvider(workId, binding, before)) return;
+ 		const state = await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
++		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
+ 		const current = idleProviderRetry(state);
+-		if (current && sameProviderRetry(current, retry) && this.mayRetryProvider(workId, binding) && this.providerRetries.claimDispatch(workId, retry)) {
+-			const revision = binding.retryRevision;
+-			const result = await this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: PROVIDER_RETRY_RPC, data: retry });
+-			if (this.current(workId, binding) && binding.retryRevision === revision && this.providerRetries.current(workId, retry) &&
+-				record(result) && result.kind === "started") this.options.onProviderRetry?.(workId, "started");
++		if (current && sameProviderRetry(current, retry)) {
++			const after = this.providerRetryGate(workId);
++			if (after === "ended") return this.providerRetries.clear(workId);
++			if (this.mayRetryProvider(workId, binding, after) && this.providerRetries.claimDispatch(workId, retry)) {
++				const revision = binding.retryRevision;
++				const result = await this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: PROVIDER_RETRY_RPC, data: retry });
++				if (this.current(workId, binding) && binding.retryRevision === revision && this.providerRetries.current(workId, retry) &&
++					record(result) && result.kind === "started") this.options.onProviderRetry?.(workId, "started");
++			}
++			return;
++		}
++		if (current) return this.observeProviderRetry(workId, binding, current);
++		// Clear only when the idle durable failure itself is gone; let agent_start handle an already-streaming turn.
++		if (state.isStreaming === false) {
++			const durable = providerRetry(state.lifecycle);
++			if (!durable || !sameProviderRetry(durable, retry)) this.providerRetries.clear(workId);
+ 		}
+ 	}
+ 
+diff --git a/test/contract/provider-retry-resume-native.test.ts b/test/contract/provider-retry-resume-native.test.ts
+index 044f2c7f..28f1dc36 100644
+--- a/test/contract/provider-retry-resume-native.test.ts
++++ b/test/contract/provider-retry-resume-native.test.ts
+@@ -16,8 +16,22 @@ import { contractEngineInputs, contractEngineRoot } from "../fixtures/contract-e
+ import { A, nativeRpc, provider } from "../fixtures/empty-session-native.ts";
+ import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+ 
+-for (const scope of ["work", "main"] as const) {
+-	test(`bug 421: ${scope} retries once after the reset without replaying a user input`, async () => {
++type Fault = "none" | "due_read_error" | "stop_while_disconnected" | "stop_before_failure_seen" | "stop_during_reconnect";
++const CASES: readonly { scope: "work" | "main"; fault: Fault; name: string }[] = [
++	{ scope: "work", fault: "none", name: "bug 421: work retries once after the reset without replaying a user input" },
++	{ scope: "main", fault: "none", name: "bug 421: main retries once after the reset without replaying a user input" },
++	// Bug 555: a state read that fails at the retry time must not use up the failed run or break the work card.
++	{ scope: "work", fault: "due_read_error", name: "bug 555: work still retries once when its state read fails at the retry time" },
++	{ scope: "main", fault: "due_read_error", name: "bug 555: main still retries once when its state read fails at the retry time" },
++	// Bug 556: a Stop sent while the engine link is down cancels the retry the reconnect would send.
++	{ scope: "main", fault: "stop_while_disconnected", name: "bug 556: a main Stop sent while the engine is disconnected cancels the reconnect retry" },
++	// The run fails during the outage, so the gateway learns of it only after the reconnect.
++	{ scope: "main", fault: "stop_before_failure_seen", name: "bug 556: a main Stop sent during an outage cancels a failure the gateway first sees after the reconnect" },
++	{ scope: "main", fault: "stop_during_reconnect", name: "bug 556: a main Stop sent while the reconnect reads the unseen failure cancels its retry" },
++];
++
++for (const { scope, fault, name } of CASES) {
++	test(name, async () => {
+ 		const repo = join(import.meta.dir, "../..");
+ 		const engine = contractEngineRoot();
+ 		const manifest = manifestOf(contractEngineInputs(repo).version, join(repo, "host/omo-check/patches"));
+@@ -30,6 +44,16 @@ for (const scope of ["work", "main"] as const) {
+ 		const retryReadHeld = Promise.withResolvers<void>();
+ 		const releaseRetryRead = Promise.withResolvers<void>();
+ 		let holdNextDueMainRead = false;
++		let failNextDueRead = false;
++		let dueReadFailures = 0;
++		const unseen = fault === "stop_before_failure_seen" || fault === "stop_during_reconnect";
++		let holdFirstPost = unseen;
++		const firstPostHeld = Promise.withResolvers<void>();
++		const releaseFirstPost = Promise.withResolvers<void>();
++		let hubDetached = false;
++		let holdReconnectRead = false;
++		const reconnectReadHeld = Promise.withResolvers<void>();
++		const releaseReconnectRead = Promise.withResolvers<void>();
+ 		let retryCalls = 0;
+ 		let reset = 0;
+ 		const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+@@ -40,6 +64,11 @@ for (const scope of ["work", "main"] as const) {
+ 			if (model !== A || !Array.isArray(messages)) return new Response(null, { status: 400 });
+ 			const users = messages.map(object).filter(entry => entry.role === "user").map(entry => entry.content);
+ 			const markerCount = JSON.stringify(users).split(userText).length - 1;
++			if (holdFirstPost) {
++				holdFirstPost = false;
++				firstPostHeld.resolve();
++				await releaseFirstPost.promise;
++			}
+ 			const at = Date.now();
+ 			if (at < reset) {
+ 				posts.push({ at, markerCount, status: 429 });
+@@ -94,13 +123,25 @@ for (const scope of ["work", "main"] as const) {
+ 				} else if (scope === "work" && ["agent_start", "agent_settled", "agent_idle", "auto_retry_end"].includes(event.type)) {
+ 					timeline.push(event.type);
+ 				}
+-				if (!router?.onEvent(event)) await gatewayHub.onEvent(event);
++				// During a simulated engine link outage the gateway sees none of the native frames.
++				if (!hubDetached && !router?.onEvent(event)) await gatewayHub.onEvent(event);
+ 				if (event.type === "message_end" && object(event.message).role === "assistant" &&
+ 					JSON.stringify(event.message).includes("RETRY421_SERVED")) finished.resolve();
+ 			};
+ 			const transport = native = await nativeRpc({ temp, engine,
+ 				extensions: ["provider-retry", "task-control"] }, port, observe);
+ 			const rpc = { ...transport.rpc, async command<T>(type: string, params: Record<string, unknown> = {}) {
++				if (type === "get_state" && failNextDueRead && Date.now() >= reset) {
++					failNextDueRead = false;
++					dueReadFailures++;
++					console.log("RETRY555_DUE_READ_FAILED", JSON.stringify({ scope, sessionId: params.sessionId === undefined ? null : "set" }));
++					throw new Error("fixture_due_state_read_failed");
++				}
++				if (type === "get_state" && holdReconnectRead) {
++					holdReconnectRead = false;
++					reconnectReadHeld.resolve();
++					await releaseReconnectRead.promise;
++				}
+ 				if (type === "extension_request" && params.name === PROVIDER_RETRY_RPC) retryCalls++;
+ 				const value = await transport.rpc.command<T>(type, params);
+ 				if (type === "extension_request" && params.name === PROVIDER_RETRY_RPC) retryReplies.push(value);
+@@ -147,6 +188,13 @@ for (const scope of ["work", "main"] as const) {
+ 			if (scope === "work") {
+ 				await work.request({ operation: "start", sourceSessionPath, requestKey: JSON.stringify([sourceSessionPath, "retry421"]),
+ 					payload: { cwd, title: "Synthetic retry", goal: "Synthetic retry", instructions: userText } });
++			} else if (unseen) {
++				await bounded(gatewayHub.sendText("main", userText, { channel: "web", adapter: "retry421" }, "owner"), "main prompt admitted", 5_000);
++				await bounded(firstPostHeld.promise, "first provider request", 5_000);
++				hubDetached = true;
++				await gatewayHub.onOmoStatus("disconnected");
++				if (fault === "stop_before_failure_seen") await gatewayHub.admitNative(() => gatewayHub.interrupt("main"));
++				releaseFirstPost.resolve();
+ 			} else {
+ 				await gatewayHub.sendText("main", userText, { channel: "web", adapter: "retry421" }, "owner");
+ 			}
+@@ -167,17 +215,39 @@ for (const scope of ["work", "main"] as const) {
+ 				if (!workId) throw new Error("fixture_work_required");
+ 				await bounded(workWaiting.promise, "work passively showed the provider retry deadline", 3_000);
+ 				waiting = feed.refresh().items.find(item => item.id === workId)?.state;
++			} else if (unseen) {
++				hubDetached = false;
++				holdReconnectRead = fault === "stop_during_reconnect";
++				const recovery = gatewayHub.onOmoStatus("ready");
++				if (fault === "stop_during_reconnect") {
++					await bounded(reconnectReadHeld.promise, "reconnect state read", 5_000);
++					await gatewayHub.admitNative(() => gatewayHub.interrupt("main"));
++					releaseReconnectRead.resolve();
++				}
++				gatewayHub.finishActivityRecovery(await recovery);
+ 			} else {
+ 				await gatewayHub.onEvent(failureEvent); // Same native frame twice, then reattach before the deadline.
+ 				await gatewayHub.onOmoStatus("disconnected");
++				// The Stop path of src/main.ts (input.interrupt) while the engine link is down.
++				if (fault === "stop_while_disconnected") await gatewayHub.admitNative(() => gatewayHub.interrupt("main"));
+ 				gatewayHub.finishActivityRecovery(await gatewayHub.onOmoStatus("ready"));
+ 			}
+ 			console.log("RETRY421_AFTER_WAIT", JSON.stringify({ scope, waiting, mainNotices: retryNotices.length,
+ 				originalPosts: posts.length, limitStillClosed: Date.now() < reset, brokenAlerts }));
+ 			if (scope === "work") expect(waiting).toBe("waiting");
+-			else expect(retryNotices.length).toBeGreaterThan(0);
++			else if (!unseen) expect(retryNotices.length).toBeGreaterThan(0);
+ 			expect(brokenAlerts).toBe(0);
+-			if (scope === "main") {
++			if (fault === "stop_while_disconnected" || unseen) {
++				// Time is the behavior under test: no request may reach the provider after the deadline the Stop cancelled.
++				await Bun.sleep(Math.max(0, reset + 2_500 - Date.now()));
++				console.log("RETRY556_AFTER_DEADLINE", JSON.stringify({ fault, statuses: posts.map(post => post.status), retryCalls }));
++				expect(posts.map(post => post.status)).toEqual([429]);
++				expect(retryCalls).toBe(0);
++				expect(await usersInLedger()).toBe(firstCount);
++				return;
++			}
++			if (fault === "due_read_error") failNextDueRead = true;
++			else if (scope === "main") {
+ 				holdNextDueMainRead = true;
+ 				await bounded(retryReadHeld.promise, "due main retry state read", Math.max(1, reset + 2_000 - Date.now()));
+ 				expect(retryCalls).toBe(0);
+@@ -190,7 +260,7 @@ for (const scope of ["work", "main"] as const) {
+ 			await bounded(finished.promise, "native assistant completed retry");
+ 			const finalCount = await usersInLedger();
+ 			console.log("RETRY421_AFTER_RESUMED", JSON.stringify({ scope, statuses: posts.map(post => post.status),
+-				delayMs: posts.slice(1).map(post => post.at - reset), markers: posts.map(post => post.markerCount),
++				fault, dueReadFailures, delayMs: posts.slice(1).map(post => post.at - reset), markers: posts.map(post => post.markerCount),
+ 				ledgerUsers: [firstCount, finalCount], retryResults: retryReplies.map(reply => object(reply).kind) }));
+ 			expect(posts.map(post => post.status)).toEqual([429, 200]);
+ 			expect(posts.map(post => post.markerCount)).toEqual([1, 1]);
+@@ -198,8 +268,11 @@ for (const scope of ["work", "main"] as const) {
+ 			expect(retryCalls).toBe(1);
+ 			expect(retryReplies.map(reply => object(reply).kind)).toEqual(["started"]);
+ 			expect(brokenAlerts).toBe(0);
++			expect(dueReadFailures).toBe(fault === "due_read_error" ? 1 : 0);
+ 		} finally {
+ 			releaseRetryRead.resolve();
++			releaseFirstPost.resolve();
++			releaseReconnectRead.resolve();
+ 			hub?.stopProviderRetries();
+ 			router?.stop();
+ 			watch?.stop();
+diff --git a/test/unit/provider-retry.guards.ts b/test/unit/provider-retry.guards.ts
+index ce0aa0dc..b784a69e 100644
+--- a/test/unit/provider-retry.guards.ts
++++ b/test/unit/provider-retry.guards.ts
+@@ -47,7 +47,59 @@ function admission(bridge: typeof Bridge) {
+ 		stop() { hold = true; } };
+ }
+ 
++/** Bug 555: only the native send (claimDispatch) uses up a run. An attempt that ends before it keeps the run pending. */
++function unsentAttempt(name: string, endFirstAttempt: () => Promise<void>): Guard<Modules> {
++	return { name, async run({ retry }) {
++		const reported: (number | null)[] = [];
++		const queue = new retry.ProviderRetryQueue((_id, at) => { reported.push(at); }, () => due);
++		const first = Promise.withResolvers<void>();
++		const claimed = Promise.withResolvers<boolean>();
++		const deadline = Promise.withResolvers<never>();
++		const timeout = setTimeout(() => deadline.reject(new Error("retry_queue_guard_deadline")), 2_000);
++		let calls = 0;
++		const deliver = async (current: Retry.ProviderRetry) => {
++			calls += 1;
++			if (calls === 1) {
++				first.resolve();
++				return endFirstAttempt();
++			}
++			claimed.resolve(queue.claimDispatch("work", current));
++		};
++		try {
++			queue.observe("work", offer, deliver);
++			await Promise.race([first.promise, deadline.promise]);
++			// One macrotask turn: the first attempt and every reaction to it have settled.
++			await new Promise<void>(resolve => setImmediate(resolve));
++			equal(queue.at("work"), due);
++			equal(reported.at(-1), due);
++			queue.observe("work", { ...offer }, deliver);
++			equal(await Promise.race([claimed.promise, deadline.promise]), true);
++			equal(calls, 2);
++		} finally {
++			clearTimeout(timeout);
++			queue.disconnect();
++		}
++	} };
++}
++
+ export const GUARDS: readonly Guard<Modules>[] = [
++	unsentAttempt("(bug 555) a due attempt blocked before the native send does not use up the failed run", async () => {}),
++	unsentAttempt("(bug 555) a due state read that fails does not use up the failed run", async () => { throw new Error("fixture_rpc_error"); }),
++	{ name: "(bug 556) a Stop while the engine is disconnected uses up the run that was pending, not a later one", run({ retry }) {
++		const queue = new retry.ProviderRetryQueue(() => {}, () => due - 100);
++		const deliver = async () => {};
++		try {
++			queue.observe("main", offer, deliver);
++			queue.disconnect();
++			queue.cancel("main");
++			queue.observe("main", { ...offer }, deliver);
++			equal(queue.at("main"), null);
++			queue.observe("main", { ...offer, runId: "next-run" }, deliver);
++			equal(queue.at("main"), due);
++		} finally {
++			queue.disconnect();
++		}
++	} },
+ 	{ name: "only a persisted unowned provider failure can be offered", run({ retry }) {
+ 		const live = lifecycle(), wait = live.waitingOn;
+ 		deepStrictEqual(retry.providerRetry(live), offer);

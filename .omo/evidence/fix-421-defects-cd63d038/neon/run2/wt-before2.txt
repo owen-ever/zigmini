@@ -1,0 +1,6 @@
+ M src/engine/provider-retry.ts
+ M src/hub.ts
+ M src/work.ts
+ M test/contract/provider-retry-resume-native.test.ts
+ M test/unit/provider-retry.guards.ts
+?? .omo/evidence/fix-421-defects-cd63d038/
