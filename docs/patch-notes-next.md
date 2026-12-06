@@ -273,6 +273,9 @@
 | 518 | [Git 보안검사 카드가 파일과 줄 번호만 보이고 걸린 글자를 보이지 않음](#518-git-보안검사-카드가-파일과-줄-번호만-보이고-걸린-글자를-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 519 | [Git 보안검사 카드에서 허용한 값이 다른 파일에서 다시 걸림](#519-git-보안검사-카드에서-허용한-값이-다른-파일에서-다시-걸림) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 558 | [무거운 명령 자리 사용이 하위 작업이나 `env -i` 실행이면 작업 카드에 보이지 않음](#558-무거운-명령-자리-사용이-하위-작업이나-env--i-실행이면-작업-카드에-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b502cba5 |
+| 559 | [private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함](#559-private-strings-변이-시험이-518519-뒤-감시-패턴-2개를-찾지-못해-변이를-만들기-전에-실패함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
+| 560 | [reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)](#560-reconcile-stall-변이-시험이-421-뒤-감시-기준-줄을-찾지-못해-실패함mutation_anchor_missing) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
+| 561 | [update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함](#561-update-handoff-health-변이-시험이-시드-1107643021에서-handoff-systemts100-세션-id-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1100,6 +1103,39 @@
   - `bun run heavy <종류> --clean-env -- <명령>`을 더합니다. 자리가 호출한 세션을 기록한 뒤, 명령만 버그 97 최소 환경(`host/heavy-slot.ts`의 `cleanEnv`, `ZGW_HEAVY_SLOT` 유지)으로 실행합니다. `env -i`를 heavy 앞에 두는 옛 형식은 계속 표시되지 않습니다.
 - **담당 / 예정 버전 / 상태:** 작업 `b502cba5` / 다음 배포(게이트웨이 표시는 운영 업데이트 뒤, `host/heavy-slot.ts`는 dev 머지로 적용) / 수정 완료·배포 대기(dev `a8e48404`).
 - **근거:** origin/dev `693ebcbe`의 `src/heavy-slots.ts:56`, `src/work-status.ts:174,242`; 고치기 전 실패·고친 뒤 통과와 재현 기록 `.omo/evidence/heavy-slot-session-b502cba5/`.
+
+### 559. private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/private-strings.test.ts`가 `expect(allow- 연산자 종류 수).toBe(6)`에서 4를 받고 변이를 만들기 전에 실패합니다(seed unknown).
+- **원인(확인됨, `git log -S`와 패턴 계수):** 7c393cac(버그 518·519)가 `applyRepoAllow`(`src/security/repo-scan.ts`)를 바꿨습니다.
+  1. `hit.occurrences.every`가 `hit.occurrences!.every`가 되어 `allow-any-occurrence` 패턴이 0건이 됐습니다.
+  2. 홈 경로·계정 이름 판정(`accounts.has(normalizeTerm(hit.value))`)이 새 함수 `repoAllowable`로 옮겨져 감시 영역 밖이 됐고, `allow-account-removal` 패턴이 0건이 됐습니다.
+  그 결과 518·519 뒤의 허용 목록 코드를 이 감시가 변이로 확인하지 못했습니다. 518·519 작업의 dev 머지 전 뮤테이션은 바뀐 파일의 감시만 돌려 이 파일을 보지 않았습니다(추정, 그 작업의 실행 기록은 다시 보지 않음).
+- **영향 범위:** 시험만. 제품 동작과 `test:all`은 영향이 없습니다.
+- **고침:** 패턴을 `hit.occurrences!.every`로 맞추고, 감시 영역에 `export function repoAllowable`을 더했습니다. 기대값(6종)은 바꾸지 않았습니다. 6종 패턴이 모두 현재 코드에서 변이를 만듭니다(`repo-scan.ts:71,77,81,81,90,149`).
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/release/2.3.0-beta/mutation-full-a8849114.txt`(배포 작업 폴더), `.omo/evidence/mutation-guards-559-561/`(고치기 전 실패·고친 뒤 통과).
+
+### 560. reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/reconcile-stall.test.ts`가 `mutation_anchor_missing:if (stallCandidate(verdict, evidence)) await this.stallCheck`로 실패합니다.
+- **원인(확인됨, `git log -S`):** 211d8b54(버그 421)가 `src/work.ts`의 그 줄을 `if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(...)`로 바꿨고, 감시 영역 기준(`test/unit/reconcile-stall.guards.ts:29`)은 옛 줄을 찾았습니다. 2.2.0-beta의 515와 같은 종류입니다.
+- **영향 범위:** 시험만. 이 감시가 버그 335 멈춤 확인과 421의 새 조건을 변이로 확인하지 못했습니다.
+- **고침:** 기준 줄을 지금 줄에 맞췄습니다. 421이 더한 조건의 변이 2개(`!== null`, `||`)도 이 감시의 후보에 들어갑니다. 첫 새 시드 실행(124043417)에서 `||` 변이가 살아남았습니다(확인됨): 감시에 "멈춤 후보가 아닌 작업" 경우가 없었습니다. 이 변이는 후보가 아닌 작업에도 세션 전체 읽기와 멈춤 타이머를 걸므로 동등 변이가 아닙니다. 그래서 "멈춤 시각이 지났어도 후보가 아닌(엔진이 돌고 있는) 작업은 세션 전체를 읽지 않고 타이머도 걸지 않는다"는 감시를 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** 위 559와 같은 증거 폴더.
+
+### 561. update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/update-handoff-health.test.ts`가 시드 1107643021에서 11/12만 잡았습니다. 살아남은 변이는 `src/update/handoff-system.ts:100` `if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);`의 문장 삭제입니다.
+- **원인(확인됨, 코드 흐름):** 감시 시험의 가짜 엔진은 `open_session`에 늘 세션 id를 돌려주거나 거절만 했습니다. 세션 id 없이 성공으로 답하는 경우가 없었습니다. 동등 변이가 아닙니다: 그 줄이 없으면 `close_session`을 세션 id 없이 보내고, 엔진이 받아 주면 확인이 `null`(통과)로 끝납니다. 이번 배포의 변경이 만든 것이 아닙니다(`git diff v2.2.0-beta`로 대상 코드와 감시 파일이 같음). 후보 18개 중 12개를 뽑는 표본이라 이 시드에서 처음 드러났습니다.
+- **영향 범위:** 시험만. 업데이트의 새 세대 확인 동작은 바뀌지 않습니다.
+- **고침:** 가짜 엔진에 `no_session`(세션 id 없는 성공 응답)을 더하고, 그때 "임시 세션을 열지 못했습니다"로 실패하고 `close_session`을 보내지 않는지 보는 감시를 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** 위 559와 같은 증거 폴더(시드 1107643021 재실행 포함).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
