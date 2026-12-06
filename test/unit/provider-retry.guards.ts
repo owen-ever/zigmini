@@ -182,8 +182,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const oldRead = Promise.withResolvers<void>();
 		const releaseRead = Promise.withResolvers<void>();
 		const freshDispatch = Promise.withResolvers<void>();
-		const deadline = Promise.withResolvers<never>();
-		const timeout = setTimeout(() => deadline.reject(new Error("retry_queue_guard_deadline")), 2_000);
+		// Bug 555: a mutant can now drop the fresh offer before it sends; that is a failed expectation, not a harness error.
+		const deadline = guardDeadline("retry_queue_guard_deadline", 2_000);
 		const sends: string[] = [];
 		try {
 			queue.observe("work", offer, async current => {
@@ -206,7 +206,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			queue.observe("work", offer, async () => { sends.push("replayed"); });
 			equal(queue.at("work"), null);
 		} finally {
-			clearTimeout(timeout);
+			deadline.stop();
 			releaseRead.resolve();
 			queue.disconnect();
 		}

@@ -7,7 +7,16 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/provider-retry.
 	copy: ["src", "host/omo-bridge/provider-retry.ts"], ...(process.platform === "darwin" ? { childProcess: "leaf" } : {}) };
 // Bug 556: the Hub guards run apart, so their Hub import stays out of the queue guards' control time.
 const HUB_SPEC: GuardSpec = { ...SPEC, guards: ["HUB_GUARDS"] };
-const DISPATCH_OPERATORS = ["negation-removal", "equality-flip", "logical-flip", "statement-deletion", "consume-before-check"];
+// Assignments and bare calls are not in the fixture's statement-deletion set, so the bug 555/556 lines get named deletions.
+const deleteStatement = (name: string, pattern: RegExp) => ({ name, pattern, replace: () => "" });
+const QUEUE_DELETIONS = [
+	deleteStatement("keep-old-deliver", /existing\.deliver = deliver;/g),
+	deleteStatement("stuck-in-flight", /queued\.inFlight = false;/g),
+	deleteStatement("no-self-retry", /arm\(Math\.max\(retry\.retryAtMs - this\.clock\(\), backoff\)\);/g),
+];
+const HUB_DELETIONS = [deleteStatement("stop-mark-dropped", /this\.mainProviderRetryStopped = (?:true|false);/g)];
+const DISPATCH_OPERATORS = ["negation-removal", "equality-flip", "logical-flip", "statement-deletion", "consume-before-check",
+	...[...QUEUE_DELETIONS, ...HUB_DELETIONS].map(operator => operator.name)];
 
 test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, native admission and waiting status", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
@@ -31,7 +40,7 @@ test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, n
 		{ file: "src/engine/provider-retry.ts", anchor: "queued.inFlight = false;", lines: 1 },
 		{ file: "src/engine/provider-retry.ts", anchor: "arm(Math.max(retry.retryAtMs - this.clock(), backoff));", lines: 1 },
 	], [{ name: "consume-before-check", pattern: /void deliver\(retry\)/g,
-		replace: () => "this.attempted.set(id, retry.runId); void deliver(retry)" }])
+		replace: () => "this.attempted.set(id, retry.runId); void deliver(retry)" }, ...QUEUE_DELETIONS])
 		.filter(mutant => DISPATCH_OPERATORS.includes(mutant.operator));
 	// Bug 556: a main Stop that reaches no engine consumes the next observed retry; the next turn ends that Stop.
 	const hub = enumerateMutants([
@@ -39,7 +48,7 @@ test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, n
 		{ file: "src/hub.ts", anchor: "if (retry && this.mainProviderRetryStopped) {", lines: 1 },
 		{ file: "src/hub.ts", anchor: 'this.providerRetries.cancel("main", retry.runId);', lines: 1 },
 		{ file: "src/hub.ts", anchor: "this.mainProviderRetryStopped = false;", lines: 1 },
-	]).filter(mutant => DISPATCH_OPERATORS.includes(mutant.operator));
+	], HUB_DELETIONS).filter(mutant => DISPATCH_OPERATORS.includes(mutant.operator));
 	const queued = [...sampleMutants(candidates, seed, 12), ...sampleMutants(dispatch, seed, dispatch.length)];
 	const hubSample = sampleMutants(hub, seed, hub.length);
 	const runs: [Mutant, GuardSpec][] = [...queued.map(m => [m, SPEC] as [Mutant, GuardSpec]), ...hubSample.map(m => [m, HUB_SPEC] as [Mutant, GuardSpec])];
