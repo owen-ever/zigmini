@@ -276,6 +276,7 @@
 | 559 | [private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함](#559-private-strings-변이-시험이-518519-뒤-감시-패턴-2개를-찾지-못해-변이를-만들기-전에-실패함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 560 | [reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)](#560-reconcile-stall-변이-시험이-421-뒤-감시-기준-줄을-찾지-못해-실패함mutation_anchor_missing) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 561 | [update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함](#561-update-handoff-health-변이-시험이-시드-1107643021에서-handoff-systemts100-세션-id-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
+| 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1136,6 +1137,17 @@
 - **고침:** 가짜 엔진에 `no_session`(세션 id 없는 성공 응답)을 더하고, 그때 "임시 세션을 열지 못했습니다"로 실패하고 `close_session`을 보내지 않는지 보는 감시를 더했습니다.
 - **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
 - **근거:** 위 559와 같은 증거 폴더(시드 1107643021 재실행 포함).
+
+### 562. 업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)
+
+- **발견:** 2026-12-07 05:28 KST. 배포 작업 `db1fa07d`의 fix 브랜치 `c06687ed`(dev `f57dcd50` + 시험·문서만) `test:all`에서 `test/contract/reopened-rotation.contract.test.ts` 하나만 실패했습니다. 같은 제품 코드·엔진의 `a8849114` `test:all`에서는 통과했습니다(16518ms).
+- **증상(확인됨, 시험 로그):** "main rotates after a stale parked record let the next slot a host reopen it once slot b released it"가 `expect(processLog).not.toContain("gave up reopening parked session")`에서 실패합니다. 새 슬롯 a 엔진이 main 세션을 `open_failed: session_held`로 7번 거절받고 "gave up reopening parked session ... after 8 attempts"를 쓴 뒤 다시 열기 기록을 지웁니다.
+- **원인(확인됨, 엔진 코드 흐름과 결정적 재현):** 엔진 `@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js:131-180`(엔진 `5.1.79-zgw.10`)의 `reopenOne`은 `session_path_in_use`만 "앞 세대가 아직 쥐고 있음"으로 보고 시도 수에서 뺍니다. `session_held`는 진짜 실패로 세고, 0.25초 간격(`HANDOVER_PARKED_REOPEN_POLL_MS`)으로 8번(`HANDOVER_PARKED_REOPEN_MAX_ATTEMPTS`)이 되면 포기합니다. 그래서 첫 거절 뒤 약 2초 안에 앞 슬롯이 세션을 놓지 않으면 새 슬롯은 main을 다시 열지 않습니다. 재현: 시험 사본에서 첫 거절 뒤 슬롯 b 드레인 요청을 0ms·1000ms 늦추면 통과하고, 3000ms 늦추면 같은 모양(거절 7번 + 포기)으로 실패했습니다(사본은 증거로만 두고 커밋한 시험에는 넣지 않음).
+- **이번 실패에서 2초를 넘긴 이유(추정):** 실패 로그에 슬롯 b의 event loop blocked 687ms가 있고, 그 무렵 다른 작업의 무거운 명령이 돌고 있었습니다. 맥 부하로 슬롯 b 드레인이 늦어진 것으로 봅니다. 같은 트리에서 이 파일만 다시 돌리면 통과했습니다(13391ms).
+- **영향 범위:** 운영 엔진도 같은 판(`5.1.79-zgw.10`)이라 운영의 업데이트 세대 교체에도 같은 흐름이 있습니다. 앞 슬롯이 2초 넘게 main을 놓지 않으면 새 슬롯은 main을 다시 열지 않습니다. 그 뒤 게이트웨이의 세션 열기(버그 131의 60초 다시 시도)가 main을 이어 받는지, 실제로 main이 끊기는지는 확인하지 않았습니다. `test:all`은 부하에 따라 이 시험이 실패할 수 있습니다(시간 한도 시험 목록 `test/timing-sensitive.json`에 이미 있음, 버그 270).
+- **고칠 방향 후보(정하지 않음):** 엔진 패치에서 `session_held`도 앞 세대 점유로 보고 시도 수에서 빼거나, 앞 세대가 살아 있는 동안은 포기하지 않게 합니다. 엔진 판이 바뀌므로 compat 개정과 운영 업데이트 때 새 엔진 사본 빌드가 따릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-reopened-rotation/`(실패한 `test:all` 부분, 단독 재실행, 지연 0·1000·3000ms 재현 로그, 재현 시험 사본).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
