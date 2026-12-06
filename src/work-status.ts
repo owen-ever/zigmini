@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import type { HeavySnapshot } from "./heavy-slots.ts";
+import { readSessionHeader, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
 import type { ChildModel, Verdict } from "./work-watch.ts";
@@ -80,20 +80,23 @@ export interface WorkStatusData {
 	readonly queued: number;
 }
 
-function heavyBySession(snapshot?: HeavySnapshot): ReadonlyMap<string, NonNullable<WorkStatusItem["heavy"]>> {
-	const bySession = new Map<string, { holding: HeavyUse[]; waiting: HeavyUse[] }>();
-	function add(session: string, list: "holding" | "waiting", use: HeavyUse): void {
-		const status = bySession.get(session) ?? { holding: [], waiting: [] };
-		status[list].push(use);
-		bySession.set(session, status);
-	}
-	for (const { session, kind, slots, command, startedAt } of snapshot?.holders ?? []) {
-		if (session && kind) add(session, "holding", { kind, slots, command, startedAt });
-	}
-	for (const { session, kind, command, startedAt } of snapshot?.waiting ?? []) {
-		if (session) add(session, "waiting", { kind, command, startedAt });
-	}
-	return bySession;
+/** The heavy use a card shows, found by the path of the card's session file. */
+type HeavyOf = (sessionPath: string) => WorkStatusItem["heavy"];
+
+/**
+ * A command belongs to the card of the session that ran it. A sub-task's command (bug 558) carries the id of its root
+ * session and belongs to the card whose session file has that id in its header; [sessionId] reads it only then.
+ */
+function heavyOf(snapshot: HeavySnapshot | undefined, sessionId: (path: string) => string | null): HeavyOf {
+	return (sessionPath) => {
+		const file = basename(sessionPath);
+		let id: string | null | undefined;
+		const owns = ({ session, root }: Pick<HeavyWait, "session" | "root">) => root ? root === (id ??= sessionId(sessionPath)) : session === file;
+		const holding = (snapshot?.holders ?? []).flatMap(({ kind, slots, command, startedAt, ...owner }) =>
+			kind && owns(owner) ? [{ kind, slots, command, startedAt }] : []);
+		const waiting = (snapshot?.waiting ?? []).filter(owns).map(({ kind, command, startedAt }) => ({ kind, command, startedAt }));
+		return holding.length > 0 || waiting.length > 0 ? { holding, waiting } : undefined;
+	};
 }
 
 /** Work cards shown beside the main card. A work keeps its slot until the user clears it after it has finished. */
@@ -151,11 +154,11 @@ interface Projection {
 	readonly now: number;
 	readonly verdicts: Map<string, Verdict>;
 	readonly models: ReturnType<Store["workModelSpans"]>;
-	readonly heavy: ReturnType<typeof heavyBySession>;
+	readonly heavy: HeavyOf;
 }
 
-function projection(store: Store, snapshot?: HeavySnapshot): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyBySession(snapshot) };
+function projection(store: Store, snapshot?: HeavySnapshot, sessionId: (path: string) => string | null = () => null): Projection {
+	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyOf(snapshot, sessionId) };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -171,7 +174,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 	const items: WorkStatusItem[] = [];
 	const finished: WorkStatusItem[] = [];
 	for (const conv of store.listConversations()) {
-		const heavy = conv.threadId ? p.heavy.get(basename(conv.threadId)) : undefined;
+		const heavy = conv.threadId ? p.heavy(conv.threadId) : undefined;
 		items.push({
 			kind: "session",
 			id: conv.id,
@@ -239,7 +242,7 @@ function readSlots(store: Store): SlotState {
 
 function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildModel[], p: Projection): WorkStatusItem {
 	const span = p.models.get(work.id);
-	const heavy = p.heavy.get(basename(work.sessionPath));
+	const heavy = p.heavy(work.sessionPath);
 	return {
 		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0,
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
@@ -267,6 +270,8 @@ export class WorkStatusFeed {
 	private last: WorkStatusData = { rev: 0, items: [], slots: Array(WORK_SLOTS).fill(null), queued: 0 };
 	private lastKey: string | null = null;
 	private scheduled = false;
+	/** Session ids by session file path; a header never changes once written, so a found id is kept. */
+	private readonly sessionIds = new Map<string, string>();
 
 	constructor(
 		private readonly store: Store,
@@ -276,9 +281,17 @@ export class WorkStatusFeed {
 		private readonly heavySource?: () => HeavySnapshot,
 	) {}
 
+	private sessionId(path: string): string | null {
+		const known = this.sessionIds.get(path);
+		if (known !== undefined) return known;
+		const { id } = readSessionHeader(path);
+		if (id !== null) this.sessionIds.set(path, id);
+		return id;
+	}
+
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
-		const p = projection(this.store, this.heavySource?.());
+		const p = projection(this.store, this.heavySource?.(), (path) => this.sessionId(path));
 		const items = projectWorkStatus(this.store, this.activity, this.judge, p);
 		const works = allWorks(this.store, this.judge, p);
 		const state = this.saveSlots(assignSlots(readSlots(this.store), works));

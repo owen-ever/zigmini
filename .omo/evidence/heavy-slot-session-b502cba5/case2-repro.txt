@@ -1,0 +1,8 @@
+# case 2 reproduction (2026-12-06T10:45:18.220Z), tree ~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5 with the fix
+## old form: env -i before heavy (caller has PI_SESSION_FILE)
+{"v":1,"kind":"test","command":"sh -c cat \"<tmp>/heavy-slots/test-1/info.json\"; echo","startedAt":"2026-12-06T10:45:17.996Z","session":null}
+## new form: bun run heavy test --clean-env (same caller)
+{"v":1,"kind":"test","command":"sh -c cat \"<tmp>/heavy-slots/test-1/info.json\"; echo; echo…","startedAt":"2026-12-06T10:45:18.025Z","session":"session.jsonl"}
+child_PI_SESSION_FILE=[] child_ZIGMINI_HOME=[]
+## detached (nohup, background, parent shell exits) with the new form
+{"v":1,"kind":"test","command":"sh -c cat \"<tmp>/heavy-slots/test-1/info.json\" > \"/tmp/zgw…","startedAt":"2026-12-06T10:45:18.052Z","session":"session.jsonl"}
