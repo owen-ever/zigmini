@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/provider-retry.guards.ts"),
 	copy: ["src", "host/omo-bridge/provider-retry.ts"], ...(process.platform === "darwin" ? { childProcess: "leaf" } : {}) };
+// Bug 556: the Hub guards run apart, so their Hub import stays out of the queue guards' control time.
+const HUB_SPEC: GuardSpec = { ...SPEC, guards: ["HUB_GUARDS"] };
+const DISPATCH_OPERATORS = ["negation-removal", "equality-flip", "logical-flip", "statement-deletion", "consume-before-check"];
 
 test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, native admission and waiting status", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
@@ -27,25 +30,30 @@ test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, n
 		{ file: "src/engine/provider-retry.ts", anchor: "existing.deliver = deliver;", lines: 1 },
 		{ file: "src/engine/provider-retry.ts", anchor: "queued.inFlight = false;", lines: 1 },
 		{ file: "src/engine/provider-retry.ts", anchor: "arm(Math.max(retry.retryAtMs - this.clock(), backoff));", lines: 1 },
-		// Bug 556: a main Stop that reaches no engine consumes the next observed retry; the next turn ends that Stop.
+	], [{ name: "consume-before-check", pattern: /void deliver\(retry\)/g,
+		replace: () => "this.attempted.set(id, retry.runId); void deliver(retry)" }])
+		.filter(mutant => DISPATCH_OPERATORS.includes(mutant.operator));
+	// Bug 556: a main Stop that reaches no engine consumes the next observed retry; the next turn ends that Stop.
+	const hub = enumerateMutants([
 		{ file: "src/hub.ts", anchor: 'if (convId === "main") this.mainProviderRetryStopped = true;', lines: 1 },
 		{ file: "src/hub.ts", anchor: "if (retry && this.mainProviderRetryStopped) {", lines: 1 },
 		{ file: "src/hub.ts", anchor: 'this.providerRetries.cancel("main", retry.runId);', lines: 1 },
 		{ file: "src/hub.ts", anchor: "this.mainProviderRetryStopped = false;", lines: 1 },
-	], [{ name: "consume-before-check", pattern: /void deliver\(retry\)/g,
-		replace: () => "this.attempted.set(id, retry.runId); void deliver(retry)" }])
-		.filter(mutant => ["negation-removal", "equality-flip", "logical-flip", "statement-deletion", "consume-before-check"].includes(mutant.operator));
-	const sample = [...sampleMutants(candidates, seed, 12), ...sampleMutants(dispatch, seed, dispatch.length)];
-	const first = sample[0];
-	if (!first) throw new Error("mutation_candidates_missing");
-	const count = candidates.length + dispatch.length;
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${count} excluded=0`);
+	]).filter(mutant => DISPATCH_OPERATORS.includes(mutant.operator));
+	const queued = [...sampleMutants(candidates, seed, 12), ...sampleMutants(dispatch, seed, dispatch.length)];
+	const hubSample = sampleMutants(hub, seed, hub.length);
+	const runs: [Mutant, GuardSpec][] = [...queued.map(m => [m, SPEC] as [Mutant, GuardSpec]), ...hubSample.map(m => [m, HUB_SPEC] as [Mutant, GuardSpec])];
+	const first = queued[0], firstHub = hubSample[0];
+	if (!first || !firstHub) throw new Error("mutation_candidates_missing");
+	const count = candidates.length + dispatch.length + hub.length;
+	console.log(`MUTATION_SEED seed=${seed} sample=${runs.length} candidates=${count} excluded=0`);
 	const started = performance.now();
 	await runControl(first, SPEC);
+	await runControl(firstHub, HUB_SPEC);
 	const results: MutantResult[] = [];
-	for (const mutant of sample) {
+	for (const [mutant, spec] of runs) {
 		if (performance.now() - started > 60_000) throw new Error("mutation_budget_exceeded");
-		const result = await runMutant(mutant, SPEC);
+		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}

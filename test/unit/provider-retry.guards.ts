@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, ok } from "node:assert/strict";
+import { AssertionError, deepStrictEqual, equal, ok } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,10 +10,15 @@ import type * as StoreModule from "../../src/store.ts";
 import type * as Watch from "../../src/work-watch.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 
-type Modules = {
-	readonly retry: typeof Retry; readonly bridge: typeof Bridge; readonly watch: typeof Watch;
-	readonly hub: typeof HubModule; readonly store: typeof StoreModule; readonly approvals: typeof Approvals;
-};
+/** `src` lets the Hub guards import the Hub only when they run: the queue guards stay fast. */
+type Modules = { readonly retry: typeof Retry; readonly bridge: typeof Bridge; readonly watch: typeof Watch; readonly src: string };
+
+/** A guard deadline is a failed expectation, so a mutant that never sends counts as killed. */
+function guardDeadline(name: string, ms: number): { readonly promise: Promise<never>; stop(): void } {
+	const deadline = Promise.withResolvers<never>();
+	const timer = setTimeout(() => deadline.reject(new AssertionError({ message: name })), ms);
+	return { promise: deadline.promise, stop: () => clearTimeout(timer) };
+}
 
 const due = 2_000;
 const offer = { runId: "failed-run", humanInputRevision: 4, retryAtMs: due };
@@ -39,8 +44,11 @@ function failedRun(runId: string, retryAtMs: number) {
 async function withHub(m: Modules, run: (rig: {
 	readonly hub: HubModule.Hub; readonly retries: () => number; readonly retried: Promise<void>; fail(life: ReturnType<typeof failedRun>): Promise<void>;
 }) => Promise<void>): Promise<void> {
+	const hubModule: typeof HubModule = await import(join(m.src, "hub.ts"));
+	const storeModule: typeof StoreModule = await import(join(m.src, "store.ts"));
+	const approvals: typeof Approvals = await import(join(m.src, "approvals.ts"));
 	const dir = mkdtempSync(join(tmpdir(), "zgw-retry556-"));
-	const store = new m.store.Store(dir);
+	const store = new storeModule.Store(dir);
 	const retried = Promise.withResolvers<void>();
 	let life: unknown;
 	let retries = 0;
@@ -61,7 +69,7 @@ async function withHub(m: Modules, run: (rig: {
 		},
 		send() {},
 	};
-	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(10_000), { name: "fixture", transcribe: async () => "" },
+	const hub = new hubModule.Hub(store, new approvals.DialogGate(10_000), { name: "fixture", transcribe: async () => "" },
 		{ cwd: dir, sessionDir: dir, permissionPreset: "read-only", sttLanguage: "en" }, () => {});
 	hub.attachOmo(omo as never);
 	try {
@@ -79,7 +87,7 @@ async function withHub(m: Modules, run: (rig: {
 }
 
 /** Time is the behavior under test: no retry may be sent after the deadline a Stop cancelled. */
-const pastRetry = (retryAtMs: number) => new Promise<void>(resolve => setTimeout(resolve, Math.max(0, retryAtMs + 400 - Date.now())));
+const pastRetry = (retryAtMs: number) => new Promise<void>(resolve => setTimeout(resolve, Math.max(0, retryAtMs + 250 - Date.now())));
 
 function admission(bridge: typeof Bridge) {
 	type Api = Parameters<typeof Bridge>[0];
@@ -117,8 +125,7 @@ function unsentAttempt(name: string, endAttempt: () => Promise<void>, reobserve:
 		const queue = new retry.ProviderRetryQueue((_id, at) => { reported.push(at); }, () => due);
 		const first = Promise.withResolvers<void>();
 		const claimed = Promise.withResolvers<boolean>();
-		const deadline = Promise.withResolvers<never>();
-		const timeout = setTimeout(() => deadline.reject(new Error("retry_queue_guard_deadline")), 2_000);
+		const deadline = guardDeadline("retry_queue_guard_deadline", 2_000);
 		let calls = 0;
 		const claim = async (current: Retry.ProviderRetry) => { claimed.resolve(queue.claimDispatch("work", current)); };
 		// When the offer is observed again, the first deliver never claims: only the fresh observation's deliver can send.
@@ -137,7 +144,7 @@ function unsentAttempt(name: string, endAttempt: () => Promise<void>, reobserve:
 			if (reobserve) queue.observe("work", { ...offer }, claim);
 			equal(await Promise.race([claimed.promise, deadline.promise]), true);
 		} finally {
-			clearTimeout(timeout);
+			deadline.stop();
 			queue.disconnect();
 		}
 	} };
@@ -147,28 +154,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	unsentAttempt("(bug 555) a due attempt blocked before the native send keeps the run for a fresh observation", async () => {}, true),
 	unsentAttempt("(bug 555) a due state read that fails keeps the run, and the queue sends it later by itself",
 		async () => { throw new Error("fixture_rpc_error"); }, false),
-	{ name: "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn", async run(m) {
-		await withHub(m, async ({ hub, retries, retried, fail }) => {
-			// Outage: the scheduled retry is dropped, the Stop finds no session, and the reconnect reads the same failure.
-			const stopped = failedRun("stopped-run", Date.now() + 100);
-			await fail(stopped);
-			await hub.onOmoStatus("disconnected");
-			await hub.admitNative(() => hub.interrupt("main"));
-			hub.finishActivityRecovery(await hub.onOmoStatus("ready"));
-			await fail(stopped);
-			await pastRetry(stopped.failure.retryAtMs);
-			equal(retries(), 0);
-			// A Stop on an idle main also reaches no engine; the next turn ends that Stop, and its own failure is retried once.
-			await hub.admitNative(() => hub.interrupt("main"));
-			await hub.onEvent({ type: "agent_start", sessionId: "rpc-1" } as never);
-			await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" } as never);
-			await fail(failedRun("next-run", Date.now() + 100));
-			const deadline = Promise.withResolvers<never>();
-			const timeout = setTimeout(() => deadline.reject(new Error("hub_retry_guard_deadline")), 2_000);
-			try { await Promise.race([retried, deadline.promise]); } finally { clearTimeout(timeout); }
-			equal(retries(), 1);
-		});
-	} },
 	{ name: "only a persisted unowned provider failure can be offered", run({ retry }) {
 		const live = lifecycle(), wait = live.waitingOn;
 		deepStrictEqual(retry.providerRetry(live), offer);
@@ -272,9 +257,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
+/** Bug 556: Hub-level guards, a separate list so their Hub import does not slow the queue guards' mutation runs. */
+export const HUB_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "(bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn", async run(m) {
+		await withHub(m, async ({ hub, retries, retried, fail }) => {
+			// Outage: the scheduled retry is dropped, the Stop finds no session, and the reconnect reads the same failure.
+			const stopped = failedRun("stopped-run", Date.now() + 50);
+			await fail(stopped);
+			await hub.onOmoStatus("disconnected");
+			await hub.admitNative(() => hub.interrupt("main"));
+			hub.finishActivityRecovery(await hub.onOmoStatus("ready"));
+			await fail(stopped);
+			await pastRetry(stopped.failure.retryAtMs);
+			equal(retries(), 0);
+			// A Stop on an idle main also reaches no engine; the next turn ends that Stop, and its own failure is retried once.
+			await hub.admitNative(() => hub.interrupt("main"));
+			await hub.onEvent({ type: "agent_start", sessionId: "rpc-1" } as never);
+			await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" } as never);
+			await fail(failedRun("next-run", Date.now() + 50));
+			const deadline = guardDeadline("hub_retry_guard_deadline", 2_000);
+			try { await Promise.race([retried, deadline.promise]); } finally { deadline.stop(); }
+			equal(retries(), 1);
+		});
+	} },
+];
+
 export async function load(src: string, root: string): Promise<Modules> {
 	return { retry: await import(join(src, "engine/provider-retry.ts")),
 		bridge: (await import(join(root, "host/omo-bridge/provider-retry.ts"))).default,
-		watch: await import(join(src, "work-watch.ts")), hub: await import(join(src, "hub.ts")),
-		store: await import(join(src, "store.ts")), approvals: await import(join(src, "approvals.ts")) };
+		watch: await import(join(src, "work-watch.ts")), src };
 }
