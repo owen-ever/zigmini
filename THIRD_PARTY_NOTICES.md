@@ -1,7 +1,8 @@
 # Third-party notices
 
-zigmini itself is licensed under the Sustainable Use License 1.0 (see `LICENSE.md`). The components below keep
-their own licenses.
+zigmini itself is licensed under the Apache License 2.0 (see `LICENSE`), except for the omo-ai engine patches
+and engine source snapshots listed in `NOTICE`, which stay under the Sustainable Use License 1.0. The components
+below keep their own licenses.
 
 ## Downloaded at setup
 
