@@ -1,0 +1,19 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/provider-retry.test.ts:
+(pass) bug 421: (bug 555) a due attempt blocked before the native send keeps the run for a fresh observation [6.54ms]
+provider_retry_delivery_failed Error
+(pass) bug 421: (bug 555) a due state read that fails keeps the run, and the queue sends it later by itself [503.28ms]
+(pass) bug 421: only a persisted unowned provider failure can be offered [0.34ms]
+(pass) bug 421: a fresh question, prompt or compaction revokes the offer [0.07ms]
+(pass) bug 421: a reconnect may replace a due read but cannot repeat a claimed native dispatch [2.77ms]
+(pass) bug 421: an old run, input revision, deadline or Stop cannot enter native admission [0.33ms]
+(pass) bug 421: a scheduled retry keeps the work waiting rather than broken [0.46ms]
+(pass) bug 421: (bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn [393.45ms]
+(pass) bug 421: reconnect waits for the deadline and offers the same failed run only once [0.15ms]
+(pass) bug 421: a Stop cancels a scheduled run even if its failure frame is repeated [0.03ms]
+
+ 10 pass
+ 0 fail
+ 6 expect() calls
+Ran 10 tests across 1 file. [929.00ms]

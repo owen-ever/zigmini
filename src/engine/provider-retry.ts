@@ -47,9 +47,15 @@ export function idleProviderRetry(state: unknown): ProviderRetry | null {
 }
 
 const MAX_DELAY_MS = 2_147_483_647;
+const RETRY_BASE_MS = 500;
+const RETRY_MAX_MS = 30_000;
 type Scheduled = {
 	readonly retry: ProviderRetry;
+	deliver: (retry: ProviderRetry) => Promise<void>;
 	timer?: ReturnType<typeof setTimeout>;
+	inFlight: boolean;
+	attempts: number;
+	readonly arm: (delayMs: number) => void;
 };
 
 /** One deadline per bound session. The native delivery ID also fences lost replies and host reattachment. */
@@ -71,50 +77,68 @@ export class ProviderRetryQueue {
 	}
 
 	observe(id: string, retry: ProviderRetry | null, deliver: (retry: ProviderRetry) => Promise<void>): void {
-		const existing = this.scheduled.get(id);
 		if (!retry) return this.clear(id);
-		if (existing && sameProviderRetry(existing.retry, retry)) return;
+		const existing = this.scheduled.get(id);
+		if (existing && sameProviderRetry(existing.retry, retry)) {
+			existing.deliver = deliver;
+			// A fresh observation after an unclaimed attempt delivers promptly instead of waiting out backoff.
+			if (existing.attempts > 0 && !existing.inFlight && this.attempted.get(id) !== retry.runId) {
+				existing.attempts = 0;
+				existing.arm(Math.max(0, existing.retry.retryAtMs - this.clock()));
+			}
+			return;
+		}
 		this.clear(id);
 		if (this.attempted.get(id) === retry.runId) return;
-		const queued: Scheduled = { retry };
-		this.scheduled.set(id, queued);
-		this.changed(id, retry.retryAtMs);
-		const check = () => {
+		const arm = (delayMs: number) => {
 			if (this.scheduled.get(id) !== queued) return;
+			clearTimeout(queued.timer);
+			queued.timer = setTimeout(check, Math.min(Math.max(0, delayMs), MAX_DELAY_MS));
+			queued.timer.unref?.();
+		};
+		const queued: Scheduled = { retry, deliver, inFlight: false, attempts: 0, arm };
+		const check = () => {
+			if (this.scheduled.get(id) !== queued || queued.inFlight) return;
+			queued.timer = undefined;
+			if (this.attempted.get(id) === retry.runId) return this.clear(id);
 			const remaining = retry.retryAtMs - this.clock();
-			if (remaining > 0) {
-				queued.timer = setTimeout(check, Math.min(remaining, MAX_DELAY_MS));
-				queued.timer.unref?.();
-				return;
-			}
+			if (remaining > 0) return arm(remaining);
+			queued.inFlight = true;
+			const deliver = queued.deliver;
 			void deliver(retry).catch((error: unknown) => {
 				console.error("provider_retry_delivery_failed", error instanceof Error ? error.name : "error");
 			}).finally(() => {
+				queued.inFlight = false;
 				if (this.scheduled.get(id) !== queued) return;
-				this.attempted.set(id, retry.runId);
-				this.clear(id);
+				if (this.attempted.get(id) === retry.runId) return this.clear(id);
+				// Only claimDispatch consumes a run; keep unclaimed attempts pending with bounded backoff.
+				queued.attempts += 1;
+				const backoff = Math.min(RETRY_BASE_MS * 2 ** Math.min(queued.attempts - 1, 6), RETRY_MAX_MS);
+				arm(Math.max(retry.retryAtMs - this.clock(), backoff));
 			});
 		};
+		this.scheduled.set(id, queued);
+		this.changed(id, retry.retryAtMs);
 		// A due offer is still an asynchronous wake, after the caller finished reconciling state.
-		queued.timer = setTimeout(check, Math.min(Math.max(0, retry.retryAtMs - this.clock()), MAX_DELAY_MS));
-		queued.timer.unref?.();
+		arm(retry.retryAtMs - this.clock());
 	}
 
 	clear(id: string): void {
 		const queued = this.scheduled.get(id);
 		if (!queued) return;
 		clearTimeout(queued.timer);
+		queued.timer = undefined;
 		this.scheduled.delete(id);
 		this.changed(id, null);
 	}
 
 	disconnect(): void {
-		for (const id of this.scheduled.keys()) this.clear(id);
+		for (const id of [...this.scheduled.keys()]) this.clear(id);
 	}
 
-	cancel(id: string): void {
-		const pending = this.scheduled.get(id);
-		if (pending) this.attempted.set(id, pending.retry.runId);
+	cancel(id: string, runId?: string): void {
+		const cancelled = runId ?? this.scheduled.get(id)?.retry.runId;
+		if (cancelled) this.attempted.set(id, cancelled);
 		this.clear(id);
 	}
 }

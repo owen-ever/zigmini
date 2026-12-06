@@ -1,0 +1,297 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/provider-retry-resume-native.test.ts
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+슬롯 대기: test (사용 중: 47263)
+bun test v1.4.2 (744846f84)
+
+test/contract/provider-retry-resume-native.test.ts:
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+work routing: 116 | 					for (const line of chunk.split("\n").filter(Boolean)) {
+117 | 						const event = object(JSON.parse(line));
+118 | 						if (event.type === "response" && typeof event.id === "string") {
+119 | 							const reply = replies.get(event.id);
+120 | 							if (event.success === true) reply?.resolve(event.data);
+121 | 							else reply?.reject(new Error(`native_rpc:${String(event.command)}:${String(event.error)}`));
+                                    ^
+error: native_rpc:extension_request:Unknown extension RPC request: omo.task.list
+      at writeRaw (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:121:31)
+      at writeImmediate (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/event-output-buffer.js:22:13)
+      at output (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:260:26)
+      at <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2140:13)
+      at async handleInputLine (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2188:19)
+      at async forward (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:93:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:146:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/contract/provider-retry-resume-native.test.ts:146:39)
+
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"work","waiting":"waiting","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"work","statuses":[429,200],"fault":"none","dueReadFailures":0,"delayMs":[32],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 421: work retries once after the reset without replaying a user input [9427.33ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":2,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY421_DUE_REATTACHED {"scope":"main","posts":[429],"retryCalls":0}
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"main","statuses":[429,200],"fault":"none","dueReadFailures":0,"delayMs":[24],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 421: main retries once after the reset without replaying a user input [6149.71ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+work routing: 116 | 					for (const line of chunk.split("\n").filter(Boolean)) {
+117 | 						const event = object(JSON.parse(line));
+118 | 						if (event.type === "response" && typeof event.id === "string") {
+119 | 							const reply = replies.get(event.id);
+120 | 							if (event.success === true) reply?.resolve(event.data);
+121 | 							else reply?.reject(new Error(`native_rpc:${String(event.command)}:${String(event.error)}`));
+                                    ^
+error: native_rpc:extension_request:Unknown extension RPC request: omo.task.list
+      at writeRaw (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:121:31)
+      at writeImmediate (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/event-output-buffer.js:22:13)
+      at output (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:260:26)
+      at <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2140:13)
+      at async handleInputLine (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2188:19)
+      at async forward (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:93:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:146:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/contract/provider-retry-resume-native.test.ts:146:39)
+
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"work","waiting":"waiting","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY555_DUE_READ_FAILED {"scope":"work","sessionId":"set"}
+provider_retry_delivery_failed Error
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"work","statuses":[429,200],"fault":"due_read_error","dueReadFailures":1,"delayMs":[517],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 555: work still retries once when its state read fails at the retry time [6656.46ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":2,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY555_DUE_READ_FAILED {"scope":"main","sessionId":"set"}
+provider_retry_delivery_failed Error
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"main","statuses":[429,200],"fault":"due_read_error","dueReadFailures":1,"delayMs":[533],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 555: main still retries once when its state read fails at the retry time [6689.19ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":1,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY556_AFTER_DEADLINE {"fault":"stop_while_disconnected","statuses":[429],"retryCalls":0}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 556: a main Stop sent while the engine is disconnected cancels the reconnect retry [8645.89ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+omo history read {"conv":"main","kind":"full","entries":14}
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY556_AFTER_DEADLINE {"fault":"stop_before_failure_seen","statuses":[429],"retryCalls":0}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 556: a main Stop sent during an outage cancels a failure the gateway first sees after the reconnect [8635.17ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+omo history read {"conv":"main","kind":"full","entries":14}
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY556_AFTER_DEADLINE {"fault":"stop_during_reconnect","statuses":[429],"retryCalls":0}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 556: a main Stop sent while the reconnect reads the unseen failure cancels its retry [8629.69ms]
+
+ 7 pass
+ 0 fail
+ 64 expect() calls
+Ran 7 tests across 1 file. [54.87s]
