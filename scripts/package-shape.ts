@@ -8,7 +8,8 @@ import { join } from "node:path";
 
 export const MAX_PACKED_BYTES = 60 * 1024 * 1024;
 export const REQUIRED_FILES: readonly string[] = [
-	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
+	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+	"host/omo-check/patches/LICENSE.md",
 	"docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
 	"src/security/repo-scan.ts",
@@ -242,7 +243,7 @@ export function findManifestViolations(pkg: Record<string, unknown>): string[] {
 	if (pkg.private === true) problems.push("private must not be true");
 	const bin = pkg.bin as Record<string, string> | undefined;
 	if (bin?.zigmini !== "bin/zigmini") problems.push("bin.zigmini must be bin/zigmini");
-	if (pkg.license !== "SEE LICENSE IN LICENSE.md") problems.push("license must point to LICENSE.md");
+	if (pkg.license !== "Apache-2.0") problems.push("license must be Apache-2.0");
 	if (JSON.stringify(pkg.os) !== '["darwin"]') problems.push("os must be [darwin]");
 	if (JSON.stringify(pkg.cpu) !== '["arm64"]') problems.push("cpu must be [arm64]");
 	if ((pkg.engines as Record<string, string> | undefined)?.bun !== ">=1.4.0") problems.push("engines.bun must be >=1.4.0");

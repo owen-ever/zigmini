@@ -24,7 +24,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 const VERSION = "1.2.3-beta.4";
 const ROOT_PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Record<string, unknown>;
 const NOTICE = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8")) as { version: number; text: string };
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md",
+const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+	"host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts"];
 const APK_BYTES = makeZip([{ name: "classes.dex", data: makeDex({ strings: ["zgw-qa"] }) }]);
 const NOT_LOGGED_IN = { code: 1, stdout: "", stderr: "npm error code ENEEDAUTH\n" };
@@ -56,8 +57,8 @@ export function makeRepo(options: RepoOptions = {}): string {
 		writeFileSync(join(dir, path), text);
 	};
 	write("package.json", `${JSON.stringify({
-		name: "zigmini", version, bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/", "web/", "host/", "assets/", "docs/manual.md", "docs/manual.ko.md", "LICENSE.md", "THIRD_PARTY_NOTICES.md"],
-		license: "SEE LICENSE IN LICENSE.md", zigmini: { permissionNotice: options.notice ?? (ROOT_PKG.zigmini as Record<string, unknown>).permissionNotice },
+		name: "zigmini", version, bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/", "web/", "host/", "assets/", "docs/manual.md", "docs/manual.ko.md", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"],
+		license: "Apache-2.0", zigmini: { permissionNotice: options.notice ?? (ROOT_PKG.zigmini as Record<string, unknown>).permissionNotice },
 	}, null, 2)}\n`);
 	for (const path of REQUIRED) write(path, "export {};\n");
 	write("assets/permission-notice.json", `${JSON.stringify(NOTICE, null, 2)}\n`);

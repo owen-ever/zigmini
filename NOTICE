@@ -1,0 +1,31 @@
+zigmini
+Copyright 2026 owen-ever
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE), except for the parts listed
+below.
+
+Parts that are NOT under the Apache License 2.0
+===============================================
+
+The agent engine omo-ai (oh-my-openagent, https://github.com/code-yeongyu/oh-my-openagent) is a separate
+product under the Sustainable Use License 1.0. zigmini does not bundle the engine: `zigmini setup` downloads a
+pinned version, checks its hash, patches it and asks for consent to the engine license.
+
+The files below contain omo-ai source code, or modifications of it, and stay under the Sustainable Use
+License 1.0. The full license text is in src/engine/omo-ai-LICENSE.md.
+
+- host/omo-check/patches/ (all files): the patches zigmini applies to the engine, with their manifests and
+  source snippets. Patch parts that change the Senpi components bundled with the engine also keep those
+  components' MIT License notice.
+- test/fixtures/engine/ (all files): snapshots of engine source files that the engine patch tests use.
+- test/fixtures/engine-*-pristine.json: snapshots of unmodified engine source files.
+- .omo/evidence/attachments-293/**/patches/: copies of engine patches kept as test evidence.
+- src/engine/omo-ai-LICENSE.md: the license text of omo-ai itself.
+
+Any other part of a file that reproduces omo-ai source code or a modification of it (for example, a short
+engine code fragment that a test uses as a search anchor) also stays under the Sustainable Use License 1.0.
+
+Third-party components
+======================
+
+The licenses of other third-party components are listed in THIRD_PARTY_NOTICES.md.

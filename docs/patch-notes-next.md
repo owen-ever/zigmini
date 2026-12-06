@@ -2167,6 +2167,7 @@
 | 504 | [기존 작업 카드의 표시 제목 수정](#504-기존-작업-카드의-표시-제목-수정) | 수정 완료·배포 대기 | 미정 | 작업 523319bd |
 | 514 | [무거운 명령 슬롯 수를 하드웨어 자원 측정으로 늘리고 줄이기 (게이트웨이 공식 기능)](#514-무거운-명령-슬롯-수를-하드웨어-자원-측정으로-늘리고-줄이기-게이트웨이-공식-기능) | 미착수 | 미정(2.2.0-beta 배포 뒤 착수 예정) | 미배정 |
 | 521 | [게이트웨이 설치와 사용된 세션 통계를 커맨드센터에 보내기](#521-게이트웨이-설치와-사용된-세션-통계를-커맨드센터에-보내기) | 미착수 | 미정 | 미배정 |
+| 557 | [게이트웨이 라이선스를 Apache-2.0으로 바꾸고 엔진은 별도 라이선스로 구분](#557-게이트웨이-라이선스를-apache-20으로-바꾸고-엔진은-별도-라이선스로-구분) | 수정 완료·배포 대기 | 다음 배포 | 작업 cf4fefeb |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -3100,6 +3101,17 @@
 - **추정·미확인:** 기존 설치 성공·입력 접수 경로를 연결 지점으로 쓸 수 있을 것으로 봅니다(추정). 구체 수신 주소, 전송 시점, 통계 전용 동의 절차는 미정입니다. 이 기록으로 송신을 켜거나 실제 데이터를 보내지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 게이트웨이 `origin/dev` `003e7549`의 위 파일과 `~/Developer/zigmini-command-center/.omo/plans/zigmini-command-center.md:46-72`의 집계·송신 범위.
+
+### 557. 게이트웨이 라이선스를 Apache-2.0으로 바꾸고 엔진은 별도 라이선스로 구분
+
+- **요청:** 운영자가 Claude for Open Source 신청을 위해 게이트웨이 라이선스를 OSI 승인 라이선스인 Apache-2.0으로 바꾸라고 지시했습니다(2026-12-06). 엔진 omo-ai는 별도 라이선스(Sustainable Use License 1.0)로 구분합니다.
+- **전 상태(확인됨):** 루트 `LICENSE.md`가 Sustainable Use License 1.0이었고 `package.json`의 `license`는 `SEE LICENSE IN LICENSE.md`, `repository` 칸은 없었습니다. GitHub는 라이선스를 "Other"로 표시했습니다.
+- **바꾼 것:** 루트 `LICENSE`(apache.org 원문 그대로), `NOTICE`(저작권과 Apache-2.0이 아닌 부분 목록), `host/omo-check/patches/LICENSE.md`와 `test/fixtures/engine/LICENSE.md`(이 폴더는 SUL 1.0), `package.json`의 `license: Apache-2.0`과 `repository`, 패키지 모양 검사(`scripts/package-shape.ts`)의 필수 파일과 라이선스 값, README·`THIRD_PARTY_NOTICES.md`의 라이선스 설명.
+- **SUL로 남긴 부분(판정 근거):** `host/omo-check/patches/` 전체(엔진 파일을 고치는 패치, 엔진 코드 문맥 줄 포함), `test/fixtures/engine/` 전체(엔진 소스 파일 사본과 그 도우미), `test/fixtures/engine-*-pristine.json`(수정 전 엔진 소스 사본), `.omo/evidence/attachments-293/**/patches/`(패치 사본 81개), `src/engine/omo-ai-LICENSE.md`(엔진 라이선스 원문). 시험이 검색 기준으로 쓰는 짧은 엔진 코드 조각도 SUL로 둡니다. 애매한 항목(패치 안의 Senpi(MIT) 부분, 엔진 사본 폴더의 도우미 코드)은 SUL 유지 쪽으로 두었습니다.
+- **바꾸지 않은 것(확인됨):** `zigmini setup`과 `zigmini migrate`의 엔진 라이선스 동의(`src/engine/install.ts` `acceptEngineLicense`, `src/cli/setup.ts`, `src/cli/migrate.ts`)는 엔진이 계속 SUL이라 그대로 둡니다. 게이트웨이 자체 라이선스를 보여 주거나 동의를 받는 화면은 웹·앱·CLI에 없습니다.
+- **영향:** 다음 배포 버전부터 게이트웨이는 Apache-2.0입니다. 이미 배포한 버전은 SUL 1.0으로 남습니다. 설치·업데이트 절차와 엔진 동의는 바뀌지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 cf4fefeb / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `NOTICE`, `LICENSE`, `host/omo-check/patches/LICENSE.md`, `scripts/package-shape.ts`(`REQUIRED_FILES`, `findManifestViolations`).
 
 ## 운영 메모 (제품 버그 아님)
 

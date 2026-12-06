@@ -373,6 +373,8 @@ Do not delete the shared agent folder `~/.omo/agent`, because other OMO installa
 
 ## License
 
-This software is distributed under the [Sustainable Use License 1.0](LICENSE.md). You can use it for personal or non-commercial purposes and for internal business purposes of a company. You cannot sell it or offer it as a paid service. For the exact terms, see `LICENSE.md`.
+This software is distributed under the [Apache License 2.0](LICENSE). You can use, change and share it, also for commercial purposes, under the terms of that license.
 
-The licenses of the engine omo-ai that the installation downloads and of the libraries included with it are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This software uses a patched omo-ai. The patched copy is a modified version.
+The agent engine omo-ai (oh-my-openagent) has its own license, the Sustainable Use License 1.0. The engine is not part of this package: `zigmini setup` downloads it, patches it and asks you to accept the engine license. The engine patches in this repository (`host/omo-check/patches/`) and the engine source snapshots that the tests use stay under the engine license. [NOTICE](NOTICE) lists every such part.
+
+The licenses of the engine and of the bundled libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The patched engine copy is a modified version of omo-ai.
