@@ -3,8 +3,13 @@
  * Host slots for heavy commands (improvement 40). Several agents share one Mac, so Android builds, full test runs,
  * mutation runs and OMO checks take a slot before they start:
  *
- *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <command...>
+ *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> [--clean-env] -- <command...>
  *   bun run heavy test -- bun run test:all
+ *
+ * --clean-env (bug 558) runs the command in the minimal environment of bug 97 (cleanEnv), after the slot has recorded
+ * the caller's session. Wrapping the whole call in `env -i` instead removes PI_SESSION_FILE before the slot can read it,
+ * so the slot shows on no card; putting `env -i` after `--` removes ZGW_HEAVY_SLOT, so a nested caller waits for its own
+ * slot (bug 273).
  *
  * A slot under <runtime home>/heavy-slots holds the owner's PID and optional display info. Waiting commands publish
  * dot-prefixed markers so older copies of this tool ignore them. A command needs one slot of its kind
@@ -36,7 +41,10 @@ export const NOTICE_MS = 10_000;
 export const LEFTOVER_MS = 10_000;
 export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 const POLL_MS = 500;
-const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
+const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> [--clean-env] -- <명령...>";
+const CLEAN_OPTION = "--clean-env";
+/** Bug 97: the only variables a test run keeps from the agent session; ZGW_*, ZIGMINI_* and the rest are left out. */
+const CLEAN_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"] as const;
 
 export type Env = Record<string, string | undefined>;
 
@@ -50,6 +58,13 @@ export function isExclusive(kind: string): boolean {
 
 export function needsSlot(env: Env, kind: Kind): boolean {
 	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? "");
+}
+
+/** The minimal environment of bug 97: CLEAN_KEYS as the caller has them, and LANG=en_US.UTF-8. */
+export function cleanEnv(env: Env): Env {
+	const clean: Env = {};
+	for (const key of CLEAN_KEYS) if (env[key] !== undefined) clean[key] = env[key];
+	return { ...clean, LANG: "en_US.UTF-8" };
 }
 
 export function slotDir(env: Env): string {
@@ -257,16 +272,18 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	}
 }
 
-export type Parsed = { readonly kind: Kind; readonly command: readonly string[] } | { readonly error: string };
+export type Parsed = { readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean } | { readonly error: string };
 
-/** `run <kind> [--] <command...>`; `bun run heavy` may drop the `--`. */
+/** `run <kind> [--clean-env] [--] <command...>`; `bun run heavy` may drop the `--`. */
 export function parseArgs(args: readonly string[]): Parsed {
 	if (args[0] !== "run") return { error: USAGE };
 	const kind = args[1] ?? "";
 	if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || "(없음)"}\n${USAGE}` };
-	const command = args[2] === "--" ? args.slice(3) : args.slice(2);
+	const clean = args[2] === CLEAN_OPTION;
+	const rest = args.slice(clean ? 3 : 2);
+	const command = rest[0] === "--" ? rest.slice(1) : rest;
 	if (command.length === 0) return { error: `실행할 명령이 없습니다\n${USAGE}` };
-	return { kind, command };
+	return { kind, command, clean };
 }
 
 export function exitStatus(code: number | null, signal: string | null): number {
@@ -278,12 +295,17 @@ export function exitStatus(code: number | null, signal: string | null): number {
 export interface RunOptions extends WaitOptions {
 	readonly env?: Env;
 	readonly dir?: string;
+	/** Run the command in cleanEnv(env) instead of the whole caller environment. */
+	readonly clean?: boolean;
 }
 
-/** Runs `command` inside a slot of `kind` and returns its exit status. The child sees ZGW_HEAVY_SLOT=<kind>. */
+/**
+ * Runs `command` inside a slot of `kind` and returns its exit status. The slot reads the caller's env; the child sees it
+ * (or its clean subset) with ZGW_HEAVY_SLOT=<kind>.
+ */
 export async function runHeavy(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
-	const childEnv = { ...env, ZGW_HEAVY_SLOT: kind };
+	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
 	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
 	const info = slotInfo(kind, command, env, new Date((options.now ?? Date.now)()));
 	const slot = await acquire(options.dir ?? slotDir(env), kind, options, info);
@@ -317,7 +339,7 @@ export async function main(args: readonly string[]): Promise<number> {
 		console.error(parsed.error);
 		return 2;
 	}
-	return runHeavy(parsed.kind, parsed.command);
+	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean });
 }
 
 if (import.meta.main) process.exit(await main(Bun.argv.slice(2)));

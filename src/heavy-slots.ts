@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runtimeHome, type Env } from "./runtime/paths.ts";
 
@@ -14,6 +14,12 @@ export interface SlotInfo {
 	readonly command: string;
 	readonly startedAt: string;
 	readonly session: string | null;
+	/**
+	 * Bug 558: the id of the top session of a spawned (sub-task) session, from `spawnedBy.rootSessionId` in the first line
+	 * of its session file. Written only for a spawned session, so a top-level session keeps the five-key record that
+	 * older gateways read (a spawned session's own file name never matched a card there anyway).
+	 */
+	readonly root?: string;
 }
 
 export function heavySlotsDir(env: Env): string {
@@ -47,13 +53,49 @@ function commandStart(argv: readonly string[]): number {
 	return i;
 }
 
+/** A session file name or session id as a record keeps it: a non-empty single path segment. */
+function sessionName(value: unknown): string | null {
+	return typeof value === "string" && value !== "" && basename(value) === value ? value : null;
+}
+
+/** The header line of a session file is small; a first line longer than this is not a header. */
+const HEADER_BYTES = 16_384;
+
+/**
+ * The session id and, for a spawned session, its root session id, from the header (first line) of a session file. An
+ * unreadable or unexpected file gives nulls: the caller then shows no owner and never fails because of it.
+ */
+export function readSessionHeader(file: string): { id: string | null; root: string | null } {
+	try {
+		const buffer = Buffer.alloc(HEADER_BYTES);
+		const fd = openSync(file, "r");
+		let length: number;
+		try {
+			length = readSync(fd, buffer, 0, HEADER_BYTES, 0);
+		} finally {
+			closeSync(fd);
+		}
+		const value: unknown = JSON.parse(buffer.toString("utf8", 0, length).split("\n", 1)[0] ?? "");
+		if (!value || typeof value !== "object" || !("type" in value) || value.type !== "session") return { id: null, root: null };
+		const spawnedBy = "spawnedBy" in value && value.spawnedBy && typeof value.spawnedBy === "object" ? value.spawnedBy : {};
+		return {
+			id: sessionName("id" in value ? value.id : null),
+			root: sessionName("rootSessionId" in spawnedBy ? spawnedBy.rootSessionId : null),
+		};
+	} catch {
+		return { id: null, root: null };
+	}
+}
+
 export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
 	const text = command.slice(commandStart(command)).join(" ");
 	const display = env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
 	const chars = [...display];
+	const root = env.PI_SESSION_FILE ? readSessionHeader(env.PI_SESSION_FILE).root : null;
 	return {
 		v: 1, kind, command: chars.length > 80 ? `${chars.slice(0, 79).join("")}…` : display,
 		startedAt: now.toISOString(), session: (env.PI_SESSION_FILE && basename(env.PI_SESSION_FILE)) || null,
+		...(root ? { root } : {}),
 	};
 }
 
@@ -69,15 +111,19 @@ export function slotOwner(path: string): number | null {
 function readInfo(path: string): SlotInfo | null {
 	try {
 		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-		if (!value || typeof value !== "object" || Object.keys(value).length !== 5) return null;
+		if (!value || typeof value !== "object") return null;
+		const keys = Object.keys(value).length;
+		if (keys !== 5 && !(keys === 6 && "root" in value)) return null;
 		if (!("v" in value && "kind" in value && "command" in value && "startedAt" in value && "session" in value)) return null;
 		const { v, kind, command, startedAt, session } = value;
+		const root = "root" in value ? sessionName(value.root) : null;
+		if (keys === 6 && root === null) return null;
 		if (v !== 1 || typeof kind !== "string" || !isKind(kind)) return null;
 		if (typeof command !== "string" || [...command].length > 80 || typeof startedAt !== "string") return null;
 		const time = new Date(startedAt);
 		if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;
-		if (session !== null && (typeof session !== "string" || !session || basename(session) !== session)) return null;
-		return { v, kind, command, startedAt, session };
+		if (session !== null && sessionName(session) === null) return null;
+		return { v, kind, command, startedAt, session: session as string | null, ...(root ? { root } : {}) };
 	} catch {
 		return null;
 	}
@@ -89,6 +135,8 @@ export interface HeavyWait {
 	readonly command: string | null;
 	readonly startedAt: string | null;
 	readonly session: string | null;
+	/** Bug 558: the root session id when a spawned (sub-task) session ran the command; its owner card is the root's. */
+	readonly root: string | null;
 }
 
 export interface HeavyHolder extends Omit<HeavyWait, "kind"> {
@@ -104,8 +152,8 @@ export interface HeavySnapshot {
 
 const EMPTY: HeavySnapshot = { holders: [], waiting: [] };
 
-function infoFields(info: SlotInfo | null): Pick<HeavyWait, "command" | "startedAt" | "session"> {
-	return { command: info?.command ?? null, startedAt: info?.startedAt ?? null, session: info?.session ?? null };
+function infoFields(info: SlotInfo | null): Pick<HeavyWait, "command" | "startedAt" | "session" | "root"> {
+	return { command: info?.command ?? null, startedAt: info?.startedAt ?? null, session: info?.session ?? null, root: info?.root ?? null };
 }
 
 function byStart(a: Omit<HeavyWait, "kind">, b: Omit<HeavyWait, "kind">): number {

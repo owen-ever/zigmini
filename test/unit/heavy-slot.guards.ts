@@ -19,7 +19,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
 		"function slotNames", "function totalNames", "export function claim", "function discard", "function isLeftover", "export function reap",
 		"export function holders",
-		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs",
+		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
@@ -80,7 +80,7 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
 		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
-			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session }]);
+			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },
@@ -254,9 +254,13 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
 	} },
 	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
-		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"] });
-		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"] });
-		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], []]) {
+		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false });
+		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false });
+		// Bug 558: the clean environment option comes before the command, with or without `--`.
+		deepStrictEqual(hs.parseArgs(["run", "test", "--clean-env", "--", "bun", "--clean-env"]), { kind: "test", command: ["bun", "--clean-env"], clean: true });
+		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true });
+		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], [], ["run", "test", "--clean-env"],
+			["run", "test", "--clean-env", "--"]]) {
 			ok("error" in hs.parseArgs(args), JSON.stringify(args));
 		}
 		const unknown = hs.parseArgs(["run", "gpu", "--", "x"]);
@@ -426,6 +430,30 @@ const PROCESS: readonly Guard<Modules>[] = [
 		deepStrictEqual(JSON.parse(readFileSync(out, "utf8")), {
 			v: 1, kind: "test", command: 'sh -c cat "$INFO" > "$OUT"', startedAt: "1970-01-01T00:00:00.000Z", session: "test.jsonl",
 		});
+	}) },
+	{ name: "bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const out = join(dir, "out");
+		const session = join(dir, "work.jsonl");
+		writeFileSync(session, `${JSON.stringify({ type: "session", id: "w1" })}\n`);
+		const caller = {
+			HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "C", PI_SESSION_FILE: session,
+			ZGW_HOME: join(dir, "leak"), ZIGMINI_HOME: join(dir, "leak"), ZGW_PORT: "1", OUT: out,
+		};
+		deepStrictEqual(hs.cleanEnv(caller), { HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "en_US.UTF-8" });
+		deepStrictEqual(hs.cleanEnv({}), { LANG: "en_US.UTF-8" });
+		const info = join(slots, "test-1", "info.json");
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `{ env | sort; cat "${info}"; } > "${out}"`], { env: caller, dir: slots, clean: true }),
+			10_000, "clean runHeavy did not finish"), 0);
+		const [envText = "", infoText = ""] = readFileSync(out, "utf8").split(/\n(?=\{)/);
+		const lines = envText.trim().split("\n");
+		const seen = lines.map((line) => line.slice(0, line.indexOf("="))).filter((key) => !["PWD", "SHLVL", "_", "OLDPWD"].includes(key));
+		deepStrictEqual(seen, ["HOME", "LANG", "LOGNAME", "PATH", "SHELL", "TMPDIR", "USER", "ZGW_HEAVY_SLOT"]);
+		ok(lines.includes("ZGW_HEAVY_SLOT=test") && lines.includes("LANG=en_US.UTF-8") && lines.includes("USER=qa"), envText);
+		strictEqual(JSON.parse(infoText).session, "work.jsonl");
+		const plain = join(dir, "plain");
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `env > "${plain}"`], { env: caller, dir: slots }), 10_000, "plain runHeavy did not finish"), 0);
+		ok(readFileSync(plain, "utf8").includes("ZGW_PORT=1\n"), "without the option the caller environment passes through");
 	}) },
 	{ name: "bypass-runs-without-touching-the-slot-dir", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
