@@ -372,6 +372,8 @@ zigmini update <버전>     # 지정한 버전으로 업데이트
 
 ## 라이선스
 
-zigmini는 [Sustainable Use License 1.0](LICENSE.md)으로 배포합니다. 개인적이거나 비상업적인 용도, 회사 내부 업무 용도로 쓸 수 있습니다. 판매하거나 유료 서비스로 제공할 수 없습니다. 정확한 조건은 `LICENSE.md`를 보세요.
+zigmini는 [Apache License 2.0](LICENSE)으로 배포합니다. 이 라이선스의 조건에 따라 상업적 용도를 포함해 쓰고, 고치고, 나눌 수 있습니다.
 
-설치 때 받는 엔진 omo-ai와 함께 들어 있는 라이브러리의 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. zigmini는 omo-ai를 패치해 씁니다. 패치한 사본은 수정본입니다.
+에이전트 엔진 omo-ai(oh-my-openagent)는 별도 라이선스인 Sustainable Use License 1.0을 따릅니다. zigmini에는 엔진이 들어 있지 않습니다. `zigmini setup`이 엔진을 내려받아 패치하고, 엔진 라이선스 동의를 묻습니다. 이 저장소의 엔진 패치(`host/omo-check/patches/`)와 시험이 쓰는 엔진 원본 사본은 엔진 라이선스를 따릅니다. 해당 부분 전체 목록은 [NOTICE](NOTICE)에 있습니다.
+
+엔진과 zigmini에 들어 있는 라이브러리의 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. 패치한 엔진 사본은 omo-ai의 수정본입니다.

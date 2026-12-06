@@ -660,6 +660,7 @@ export class Hub {
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
 	private reconnectProviderRetry = false;
+	private mainProviderRetryStopped = false;
 	private readonly providerRetries = new ProviderRetryQueue((_conv, at) => {
 		if (at === null || at <= this.now()) return;
 		const retryAt = new Date(at).toISOString();
@@ -3181,6 +3182,8 @@ export class Hub {
 		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
 			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
 			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+			// Bug 556: no abort reached the engine; consume the next observed main provider retry until a new turn starts.
+			if (convId === "main") this.mainProviderRetryStopped = true;
 			return;
 		}
 		for (const admission of inFlight) rt.stopAdmissions.add(admission);
@@ -3461,7 +3464,10 @@ export class Hub {
 				return this.options.replies ? this.syncLedger(conv) : undefined;
 			}
 			case "agent_start":
-				if (conv === "main") this.providerRetries.clear(conv);
+				if (conv === "main") {
+					this.mainProviderRetryStopped = false;
+					this.providerRetries.clear(conv);
+				}
 				rt.run++;
 				rt.running = true;
 				this.publishActivity(conv);
@@ -3672,6 +3678,11 @@ export class Hub {
 	}
 
 	private observeMainProviderRetry(sessionId: string, retry: ProviderRetry | null): void {
+		if (retry && this.mainProviderRetryStopped) {
+			this.mainProviderRetryStopped = false;
+			this.providerRetries.cancel("main", retry.runId);
+			return;
+		}
 		const generation = this.generation;
 		const current = () => this.omoStatus === "ready" && this.generation === generation && this.rt("main").sessionId === sessionId;
 		this.providerRetries.observe("main", retry, async (failed) => {
@@ -3684,9 +3695,20 @@ export class Hub {
 				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
 			if (blocked()) return;
 			const rpc = this.requireOmo();
-			const live = idleProviderRetry(await rpc.command("get_state", { sessionId }));
-			if (live && sameProviderRetry(live, failed) && !blocked() && this.providerRetries.claimDispatch("main", failed)) {
-				await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
+			const state = await rpc.command<unknown>("get_state", { sessionId });
+			if (!current() || !this.providerRetries.current("main", failed)) return;
+			const live = idleProviderRetry(state);
+			if (live && sameProviderRetry(live, failed)) {
+				if (!blocked() && this.providerRetries.claimDispatch("main", failed)) {
+					await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
+				}
+				return;
+			}
+			if (live) return this.observeMainProviderRetry(sessionId, live);
+			// Clear only when the idle durable failure itself is gone, not during transient compaction/streaming.
+			if (typeof state === "object" && state !== null && "isStreaming" in state && state.isStreaming === false) {
+				const durable = providerRetry("lifecycle" in state ? state.lifecycle : undefined);
+				if (!durable || !sameProviderRetry(durable, failed)) this.providerRetries.clear("main");
 			}
 		});
 	}

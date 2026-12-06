@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { HeavySnapshot } from "../../src/heavy-slots.ts";
@@ -186,13 +186,13 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const startedAt = "2026-12-03T00:00:00.000Z";
 	let snapshot: HeavySnapshot = {
 		holders: [
-			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session },
-			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl" },
+			{ pid: 49787, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt, session, root: null },
+			{ pid: 49788, kind: "android", slots: ["android-1"], command: "unowned command", startedAt, session: "unknown.jsonl", root: null },
 		],
 		waiting: [
-			{ pid: 49789, kind: "mutation", command: "bun run mutation", startedAt, session },
-			{ pid: 49790, kind: "omo-check", command: "bun run check", startedAt, session: "main.jsonl" },
-			{ pid: 49791, kind: "test", command: "missing session command", startedAt, session: null },
+			{ pid: 49789, kind: "mutation", command: "bun run mutation", startedAt, session, root: null },
+			{ pid: 49790, kind: "omo-check", command: "bun run check", startedAt, session: "main.jsonl", root: null },
+			{ pid: 49791, kind: "test", command: "missing session command", startedAt, session: null, root: null },
 		],
 	};
 	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot);
@@ -214,6 +214,46 @@ test("heavy use reaches both work projections and the main card but not unowned 
 	const cleared = feed.refresh();
 	expect(cleared.rev).toBe(frame.rev + 1);
 	expect(cleared.items.every((item) => !Object.hasOwn(item, "heavy"))).toBe(true);
+});
+
+test("bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session", () => {
+	const store = open();
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-status-sessions-"));
+	dirs.push(dir);
+	const file = (name: string, id: string) => {
+		const path = join(dir, name);
+		writeFileSync(path, `${JSON.stringify({ type: "session", version: 3, id, timestamp: "2026-12-06T00:00:00.000Z" })}\n`);
+		return path;
+	};
+	store.setThread("main", file("main.jsonl", "main-id"));
+	tick();
+	const { work: owner } = store.createWork({
+		ownerConv: "main", title: "parent work", goal: "g", cwd: "/secret/cwd", sessionPath: file("zgw-work-a.jsonl", "work-id"),
+		requestKey: "status-root", sourceSessionPath: "/secret/sessions/main.jsonl", payload: { instructions: "i" },
+	});
+	const { work: unreadable } = work(store, "work whose session file is missing");
+	const startedAt = "2026-12-06T09:30:00.000Z";
+	const child = "2026-12-05T12-42-24.752Z_f1739909.jsonl";
+	const snapshot: HeavySnapshot = {
+		holders: [
+			{ pid: 1, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt, session: child, root: "work-id" },
+		],
+		waiting: [
+			{ pid: 2, kind: "test", command: "main child test", startedAt, session: "main-child.jsonl", root: "main-id" },
+			{ pid: 3, kind: "test", command: "own test", startedAt, session: "zgw-work-a.jsonl", root: null },
+			{ pid: 4, kind: "android", command: "stranger", startedAt, session: "zgw-work-a.jsonl", root: "someone-else" },
+		],
+	};
+	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot).refresh();
+	const owned = {
+		holding: [{ kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt }],
+		waiting: [{ kind: "test", command: "own test", startedAt }],
+	};
+	expect(frame.items.find(({ id }) => id === owner.id)?.heavy).toEqual(owned);
+	expect(frame.slots.find((item) => item?.id === owner.id)?.heavy).toEqual(owned);
+	expect(frame.items.find(({ kind }) => kind === "session")?.heavy).toEqual({ holding: [], waiting: [{ kind: "test", command: "main child test", startedAt }] });
+	expect(frame.items.find(({ id }) => id === unreadable.id)).not.toHaveProperty("heavy");
+	for (const hidden of ["work-id", "main-id", "someone-else", child, "stranger"]) expect(JSON.stringify(frame)).not.toContain(hidden);
 });
 
 test("started works fill six slots in start order, the rest wait as a count, and finished works keep their slots", () => {

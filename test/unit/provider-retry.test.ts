@@ -1,9 +1,9 @@
 import { expect, jest, test } from "bun:test";
 import { join } from "node:path";
 import { ProviderRetryQueue } from "../../src/engine/provider-retry.ts";
-import { GUARDS, load } from "./provider-retry.guards.ts";
+import { GUARDS, HUB_GUARDS, load } from "./provider-retry.guards.ts";
 
-for (const guard of GUARDS) {
+for (const guard of [...GUARDS, ...HUB_GUARDS]) {
 	test(`bug 421: ${guard.name}`, async () =>
 		guard.run(await load(join(import.meta.dir, "../../src"), join(import.meta.dir, "../.."))));
 }
