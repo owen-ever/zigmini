@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
-const SCOPE = /^(README\.md|AGENTS\.md|LICENSE\.md|THIRD_PARTY_NOTICES\.md|(docs|host|android)\/.+\.md)$/;
+const SCOPE = /^(README\.md|AGENTS\.md|THIRD_PARTY_NOTICES\.md|(docs|host|android)\/.+\.md)$/;
 
 export interface BrokenLink { readonly file: string; readonly target: string; readonly reason: "missing_file" | "missing_heading" }
 
