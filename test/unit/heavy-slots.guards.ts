@@ -132,9 +132,11 @@ export const GUARDS: readonly Guard<Module>[] = [
 			holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" }],
 			waiting: [{ pid: 13, kind: "android", command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" }],
 		});
-		for (const [i, root] of (["", "a/b", 7, null] as const).entries()) held(slots, `omo-check-${i}`, 20 + i, { ...spawned, kind: "omo-check", root });
+		// An invalid root, and a valid root beside a seventh key, make the whole record unreadable.
+		const invalid = [...(["", "a/b", 7, null] as const).map((root) => ({ ...spawned, kind: "omo-check", root })), { ...spawned, kind: "omo-check", extra: true }];
+		for (const [i, info] of invalid.entries()) held(slots, `omo-check-${i}`, 20 + i, info);
 		deepStrictEqual(readHeavySlots(slots, () => true).holders.filter(({ kind }) => kind === "omo-check").map(({ command, root }) => ({ command, root })),
-			[0, 1, 2, 3].map(() => ({ command: null, root: null })));
+			invalid.map(() => ({ command: null, root: null })));
 	}) },
 	{ name: "notifies only when the snapshot changes across watcher starts", run: ({ HeavySlotWatch }) => {
 		let changes = 0;

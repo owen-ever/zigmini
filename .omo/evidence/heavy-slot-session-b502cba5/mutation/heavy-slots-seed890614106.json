@@ -1,0 +1,95 @@
+{
+  "seed": 890614106,
+  "ms": 753,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#logical-flip#1#if (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "after": "\t\tif (keys !== 5 && !(keys === 6 || \"root\" in value)) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "after": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() === startedAt) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (key === this.key) return;",
+      "file": "src/heavy-slots.ts",
+      "line": 240,
+      "operator": "equality-flip",
+      "before": "\t\tif (key === this.key) return;",
+      "after": "\t\tif (key !== this.key) return;",
+      "killedBy": "notifies only when the snapshot changes across watcher starts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/heavy-slots.ts#logical-flip#0#if (keys === 6 && root === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\t\tif (keys === 6 && root === null) return null;",
+      "after": "\t\tif (keys === 6 || root === null) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\t\tif (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "after": "\t\tif (keys !== 5 && !(keys !== 6 && \"root\" in value)) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#group.info = info?.kind === kind ? info : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\t\t\tgroup.info = info?.kind === kind ? info : null;",
+      "after": "\t\t\tgroup.info = info?.kind !== kind ? info : null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (session !== null && sessionName(session) === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\t\tif (session !== null && sessionName(session) === null) return null;",
+      "after": "\t\tif (session === null && sessionName(session) === null) return null;",
+      "killedBy": "ignores malformed info as a whole and never uses total-slot metadata as a fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (flag === \"--\") break;",
+      "file": "src/heavy-slots.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (flag === \"--\") break;",
+      "after": "\t\t\tif (flag !== \"--\") break;",
+      "killedBy": "formats the display command after env options and assignments: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}
