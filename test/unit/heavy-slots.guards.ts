@@ -8,17 +8,24 @@ type Module = typeof import("../../src/heavy-slots.ts");
 const FILE = "src/heavy-slots.ts";
 const START = "2026-12-03T00:00:00.000Z";
 const INFO = { v: 1, kind: "test", command: "bun test", startedAt: START, session: "work.jsonl" };
-const fields = { command: INFO.command, startedAt: START, session: INFO.session };
-const legacy = { command: null, startedAt: null, session: null };
+const fields = { command: INFO.command, startedAt: START, session: INFO.session, root: null };
+const legacy = { command: null, startedAt: null, session: null, root: null };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"function commandStart", "export function slotInfo", "function readInfo", "export function slotOwner",
-	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch",
+	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch", "export function readSessionHeader",
+	"function sessionName",
 ].map((anchor) => ({ file: FILE, anchor }));
 
 function withDir(run: (dir: string) => void): void {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-reader-"));
 	try { run(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+function header(dir: string, name: string, line: string): string {
+	const path = join(dir, name);
+	writeFileSync(path, `${line}\n{"type":"model_change","id":"m1"}\n`);
+	return path;
 }
 
 function held(dir: string, name: string, pid: number, info?: unknown): void {
@@ -93,8 +100,41 @@ export const GUARDS: readonly Guard<Module>[] = [
 		}
 		writeFileSync(join(dir, ".wait-101.json"), "{");
 		const snapshot = readHeavySlots(dir, () => true);
-		deepStrictEqual(snapshot.holders.map(({ command, startedAt, session }) => ({ command, startedAt, session })), variants.map(() => legacy));
+		deepStrictEqual(snapshot.holders.map(({ command, startedAt, session, root }) => ({ command, startedAt, session, root })), variants.map(() => legacy));
 		deepStrictEqual(snapshot.waiting, []);
+	}) },
+	{ name: "bug 558: reads the session id and the root of a spawned session from the first line only", run: ({ readSessionHeader }) => withDir((dir) => {
+		const spawned = { type: "session", id: "child-id", spawnedBy: { parentSessionId: "parent-id", rootSessionId: "root-id", taskId: "st_1" } };
+		deepStrictEqual(readSessionHeader(header(dir, "child.jsonl", JSON.stringify(spawned))), { id: "child-id", root: "root-id" });
+		deepStrictEqual(readSessionHeader(header(dir, "top.jsonl", JSON.stringify({ type: "session", id: "top-id" }))), { id: "top-id", root: null });
+		const none = { id: null, root: null };
+		deepStrictEqual(readSessionHeader(header(dir, "other.jsonl", JSON.stringify({ ...spawned, type: "model_change" }))), none);
+		deepStrictEqual(readSessionHeader(header(dir, "bad-root.jsonl", JSON.stringify({ ...spawned, spawnedBy: { rootSessionId: "a/b" } }))), { id: "child-id", root: null });
+		deepStrictEqual(readSessionHeader(header(dir, "bad-id.jsonl", JSON.stringify({ ...spawned, id: "" }))), { id: null, root: "root-id" });
+		deepStrictEqual(readSessionHeader(header(dir, "broken.jsonl", "{\"type\":\"session\"")), none);
+		deepStrictEqual(readSessionHeader(join(dir, "missing.jsonl")), none);
+	}) },
+	{ name: "bug 558: records the root only for a spawned session and reads it back as the sixth key", run: ({ slotInfo, readHeavySlots }) => withDir((dir) => {
+		const now = new Date(START);
+		const child = header(dir, "child.jsonl", JSON.stringify({ type: "session", id: "child-id", spawnedBy: { rootSessionId: "root-id" } }));
+		const top = header(dir, "top.jsonl", JSON.stringify({ type: "session", id: "top-id" }));
+		const spawned = slotInfo("test", ["bun", "test"], { PI_SESSION_FILE: child }, now);
+		deepStrictEqual(spawned, { v: 1, kind: "test", command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" });
+		// A top-level session keeps the five-key record that older gateways read.
+		deepStrictEqual(Object.keys(slotInfo("test", ["bun"], { PI_SESSION_FILE: top }, now)), ["v", "kind", "command", "startedAt", "session"]);
+		strictEqual("root" in slotInfo("test", ["bun"], { PI_SESSION_FILE: join(dir, "gone.jsonl") }, now), false);
+		const slots = join(dir, "slots");
+		mkdirSync(slots);
+		held(slots, "test-1", 12, spawned);
+		held(slots, "total-1", 12, spawned);
+		writeFileSync(join(slots, ".wait-13.json"), JSON.stringify({ ...spawned, kind: "android" }));
+		deepStrictEqual(readHeavySlots(slots, () => true), {
+			holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" }],
+			waiting: [{ pid: 13, kind: "android", command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" }],
+		});
+		for (const [i, root] of (["", "a/b", 7, null] as const).entries()) held(slots, `omo-check-${i}`, 20 + i, { ...spawned, kind: "omo-check", root });
+		deepStrictEqual(readHeavySlots(slots, () => true).holders.filter(({ kind }) => kind === "omo-check").map(({ command, root }) => ({ command, root })),
+			[0, 1, 2, 3].map(() => ({ command: null, root: null })));
 	}) },
 	{ name: "notifies only when the snapshot changes across watcher starts", run: ({ HeavySlotWatch }) => {
 		let changes = 0;

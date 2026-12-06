@@ -1,0 +1,396 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-slot.test.ts:
+(pass) heavy slot: publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot [6.00ms]
+(pass) heavy slot: cleans-the-wait-record-and-exclusive-lock-when-sleep-throws [2.71ms]
+(pass) heavy slot: reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile [0.43ms]
+(pass) heavy slot: acquire-tolerates-its-wait-record-removed-by-someone-else [4.51ms]
+(pass) heavy slot: a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter [1.14ms]
+(pass) heavy slot: reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders [1.20ms]
+(pass) heavy slot: liveness-check-sends-no-signal [5.20ms]
+(pass) heavy slot: total-cap-makes-the-third-request-wait [5.02ms]
+(pass) heavy slot: mutation-runs-alone-on-every-total-slot [5.09ms]
+(pass) heavy slot: a-waiting-mutation-holds-back-new-commands [5.70ms]
+(pass) heavy slot: a-dead-mutation-waiter-blocks-nothing [1.64ms]
+(pass) heavy slot: each-kind-keeps-its-own-cap [4.03ms]
+(pass) heavy slot: reclaims-only-slots-whose-owner-is-gone [5.29ms]
+(pass) heavy slot: a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not [1.76ms]
+(pass) heavy slot: bypass-only-for-slots-off-or-ci-true [0.06ms]
+252 | 		strictEqual(hs.isBypassed({ CI: "true" }), true);
+253 | 		strictEqual(hs.isBypassed({}), false);
+254 | 		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
+255 | 	} },
+256 | 	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
+257 | 		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+-   clean: false,
+    command: [
+      'bun',
+      '--',
+      'x'
+    ],
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slot.guards.ts:257:3)
+(fail) heavy slot: parses-run-kind-and-command [3.27ms]
+(pass) heavy slot: waits-with-a-notice-every-10-seconds [19.11ms]
+(pass) heavy slot: release-removes-only-its-own-slots-once [2.43ms]
+(pass) heavy slot: claim-is-exclusive-and-leaves-no-temp [1.02ms]
+(pass) heavy slot: holders-ignore-temp-and-bad-pid-files [1.98ms]
+(pass) heavy slot: slot-dir-follows-the-runtime-home [0.07ms]
+(pass) heavy slot: needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind [0.04ms]
+(pass) heavy slot: reap-tolerates-paths-removed-while-it-checks-owners [1.39ms]
+(pass) heavy slot: bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid [2.59ms]
+(pass) heavy slot: bug-520-reclaims-a-leftover-only-after-it-stayed-unchanged-for-leftover-ms [1.09ms]
+(pass) heavy slot: bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it [1.27ms]
+(pass) heavy slot: bug-520-a-private-folder-of-a-dead-releaser-is-reclaimed-and-a-live-one-is-kept [2.51ms]
+(pass) heavy slot: bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid [1.42ms]
+(pass) heavy slot: bug-520-reap-keeps-a-slot-claimed-again-between-its-check-and-its-guard [1.03ms]
+(pass) heavy slot: exit-status-keeps-codes-and-signals [0.03ms]
+(pass) heavy slot: runs-the-command-inside-a-slot-and-keeps-its-exit-code [8.77ms]
+(pass) heavy slot: runHeavy records the invocation environment and injected start time before spawning [8.85ms]
+438 | 		writeFileSync(session, `${JSON.stringify({ type: "session", id: "w1" })}\n`);
+439 | 		const caller = {
+440 | 			HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "C", PI_SESSION_FILE: session,
+441 | 			ZGW_HOME: join(dir, "leak"), ZIGMINI_HOME: join(dir, "leak"), ZGW_PORT: "1", OUT: out,
+442 | 		};
+443 | 		deepStrictEqual(hs.cleanEnv(caller), { HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "en_US.UTF-8" });
+                           ^
+TypeError: hs.cleanEnv is not a function. (In 'hs.cleanEnv(caller)', 'hs.cleanEnv' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slot.guards.ts:443:22)
+(fail) heavy slot: bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment [0.61ms]
+(pass) heavy slot: bypass-runs-without-touching-the-slot-dir [13.78ms]
+(pass) heavy slot: sigterm-and-sigint-release-the-slot [36.09ms]
+(pass) CLI: with two test slots held, a third run waits, names the holders, and starts after one ends [553.45ms]
+(pass) CLI: an unknown kind or a missing command exits 2 without running anything [18.23ms]
+(pass) android/build.sh test runs Gradle inside the android slot and releases it [299.64ms]
+(pass) check.ts and android/build.sh take their slots in the same folder for the same environment [297.23ms]
+(pass) check.ts takes no omo-check slot inside one (bun run heavy omo-check -- ./check-omo.sh does not deadlock) [31.24ms]
+(pass) android/build.sh with ZGW_HEAVY_SLOTS=off or CI=true takes no slot [751.11ms]
+
+test/unit/work-status.test.ts:
+(pass) sessions and works map to display states, running first and finished last, with no private fields [20.70ms]
+(pass) finished works keep only the most recent ones while unfinished works are never dropped [13.40ms]
+(pass) the feed publishes one frame per actual change with an increasing revision and coalesces triggers [12.57ms]
+(pass) empty heavy source does not change the serialized board [12.73ms]
+(pass) heavy use reaches both work projections and the main card but not unowned commands [12.03ms]
+247 | 	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot).refresh();
+248 | 	const owned = {
+249 | 		holding: [{ kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation", startedAt }],
+250 | 		waiting: [{ kind: "test", command: "own test", startedAt }],
+251 | 	};
+252 | 	expect(frame.items.find(({ id }) => id === owner.id)?.heavy).toEqual(owned);
+                                                                    ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "holding": [
+-     {
+-       "command": "bun run test:mutation",
+-       "kind": "mutation",
+-       "slots": [
+-         "mutation-1",
+-         "total-1",
+-         "total-2",
+-       ],
+-       "startedAt": "2026-12-06T09:30:00.000Z",
+-     },
+-   ],
++   "holding": [],
+    "waiting": [
+      {
+        "command": "own test",
+        "kind": "test",
++       "startedAt": "2026-12-06T09:30:00.000Z",
++     },
++     {
++       "command": "stranger",
++       "kind": "android",
+        "startedAt": "2026-12-06T09:30:00.000Z",
+      },
+    ],
+  }
+
+- Expected  - 12
++ Received  + 6
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/work-status.test.ts:252:63)
+(fail) bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session [12.03ms]
+(pass) started works fill six slots in start order, the rest wait as a count, and finished works keep their slots [13.60ms]
+(pass) clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared [12.18ms]
+(pass) a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart [13.39ms]
+(pass) a work's reported rises when main publishes its report to the user, never for received or observation updates [11.67ms]
+(pass) the board shows the watcher's verdicts: unresponsive and broken carry their reason, only broken can be cleared, and a run brings it back [13.67ms]
+(pass) a work waiting on running sub-tasks is one quiet 하위 작업 대기 on the board, short wakes included [10.26ms]
+(pass) a real Hub reports its main session as unknown until activity recovery completes, then idle [11.53ms]
+
+test/unit/heavy-slots.test.ts:
+(pass) heavy slots: formats the display command after env options and assignments [0.11ms]
+56 | 		held(dir, "unknown-1", 13);
+57 | 		held(dir, ".claim-test-1-14", 14);
+58 | 		held(dir, ".reap-total-2", 15);
+59 | 		held(dir, "test-0", 0);
+60 | 		const names = readdirSync(dir).sort();
+61 | 		deepStrictEqual(readHeavySlots(dir, (pid) => pid !== 7), { holders: [
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    holders: [
+      {
+        command: null,
+        kind: 'android',
+        pid: 11,
+-       root: null,
+        session: null,
+        slots: [
+          'android-1',
+          'total-1'
+        ],
+...
+        pid: 12,
+-       root: null,
+        session: 'work.jsonl',
+        slots: [
+          'test-1',
+          'total-2'
+        ],
+...
+        pid: 9,
+-       root: null,
+        session: 'work.jsonl',
+        slots: [
+          'omo-check-2'
+        ],
+        startedAt: '2026-12-04T00:00:00.000Z'
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:61:3)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: groups only live recognized slots without changing the directory [3.42ms]
+70 | 		held(dir, "test-1", 12, INFO);
+71 | 		held(dir, "total-1", 12, INFO);
+72 | 		mkdirSync(join(dir, "total-2"));
+73 | 		writeFileSync(join(dir, "total-2", "info.json"), JSON.stringify({ ...INFO, kind: "mutation" }));
+74 | 		held(dir, ".gone-test-2-13", 13, INFO);
+75 | 		deepStrictEqual(readHeavySlots(dir, () => true), { holders: [{ pid: 12, kind: "test", slots: ["test-1", "total-1"], ...fields }], waiting: [] });
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    holders: [
+      {
+        command: 'bun test',
+        kind: 'test',
+        pid: 12,
+-       root: null,
+        session: 'work.jsonl',
+        slots: [
+          'test-1',
+          'total-1'
+        ],
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:75:3)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: bug 520: a slot folder left without its pid and a private folder of a release are not holders [1.98ms]
+81 | 		marker("9.json", INFO);
+82 | 		marker("22.json", INFO);
+83 | 		marker("26.tmp", INFO);
+84 | 		const names = readdirSync(dir).sort();
+85 | 		const alive = (pid: number) => pid !== 22;
+86 | 		deepStrictEqual(readHeavySlots(dir, alive).waiting, [
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    {
+      command: null,
+      kind: 'mutation',
+      pid: 23,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: 'bun test',
+      kind: 'test',
+      pid: 9,
+-     root: null,
+      session: 'work.jsonl',
+      startedAt: '2026-12-03T00:00:00.000Z'
+    },
+    {
+      command: 'bun test',
+      kind: 'test',
+      pid: 25,
+-     root: null,
+      session: 'work.jsonl',
+      startedAt: '2026-12-03T00:00:00.000Z'
+    }
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:86:3)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: reads wait records in time and PID order and falls back for legacy exclusive waiters [1.33ms]
+ 98 | 			held(dir, `test-${i}`, i + 30, variant);
+ 99 | 			held(dir, `total-${i}`, i + 30, INFO);
+100 | 		}
+101 | 		writeFileSync(join(dir, ".wait-101.json"), "{");
+102 | 		const snapshot = readHeavySlots(dir, () => true);
+103 | 		deepStrictEqual(snapshot.holders.map(({ command, startedAt, session }) => ({ command, startedAt, session })), variants.map(() => legacy));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    },
+    {
+      command: null,
+-     root: null,
+      session: null,
+      startedAt: null
+    }
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:103:3)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: ignores malformed info as a whole and never uses total-slot metadata as a fallback [9.05ms]
+103 | 		deepStrictEqual(snapshot.holders.map(({ command, startedAt, session }) => ({ command, startedAt, session })), variants.map(() => legacy));
+104 | 		deepStrictEqual(snapshot.waiting, []);
+105 | 	}) },
+106 | 	{ name: "bug 558: reads the session id and the root of a spawned session from the first line only", run: ({ readSessionHeader }) => withDir((dir) => {
+107 | 		const spawned = { type: "session", id: "child-id", spawnedBy: { parentSessionId: "parent-id", rootSessionId: "root-id", taskId: "st_1" } };
+108 | 		deepStrictEqual(readSessionHeader(header(dir, "child.jsonl", JSON.stringify(spawned))), { id: "child-id", root: "root-id" });
+                        ^
+TypeError: readSessionHeader is not a function. (In 'readSessionHeader(header(dir, "child.jsonl", JSON.stringify(spawned)))', 'readSessionHeader' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:108:19)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: bug 558: reads the session id and the root of a spawned session from the first line only [0.64ms]
+117 | 	{ name: "bug 558: records the root only for a spawned session and reads it back as the sixth key", run: ({ slotInfo, readHeavySlots }) => withDir((dir) => {
+118 | 		const now = new Date(START);
+119 | 		const child = header(dir, "child.jsonl", JSON.stringify({ type: "session", id: "child-id", spawnedBy: { rootSessionId: "root-id" } }));
+120 | 		const top = header(dir, "top.jsonl", JSON.stringify({ type: "session", id: "top-id" }));
+121 | 		const spawned = slotInfo("test", ["bun", "test"], { PI_SESSION_FILE: child }, now);
+122 | 		deepStrictEqual(spawned, { v: 1, kind: "test", command: "bun test", startedAt: START, session: "child.jsonl", root: "root-id" });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    command: 'bun test',
+    kind: 'test',
+-   root: 'root-id',
+    session: 'child.jsonl',
+    startedAt: '2026-12-03T00:00:00.000Z',
+    v: 1
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:122:3)
+      at withDir (~/Developer/zigmini-gateway-wt/heavy-slot-session-b502cba5/test/unit/heavy-slots.guards.ts:22:8)
+(fail) heavy slots: bug 558: records the root only for a spawned session and reads it back as the sixth key [0.65ms]
+(pass) heavy slots: notifies only when the snapshot changes across watcher starts [0.12ms]
+
+9 tests failed:
+(fail) heavy slot: parses-run-kind-and-command [3.27ms]
+(fail) heavy slot: bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment [0.61ms]
+(fail) bug 558: a sub-task's heavy use shows on the card of the work or main session at the root of its session [12.03ms]
+(fail) heavy slots: groups only live recognized slots without changing the directory [3.42ms]
+(fail) heavy slots: bug 520: a slot folder left without its pid and a private folder of a release are not holders [1.98ms]
+(fail) heavy slots: reads wait records in time and PID order and falls back for legacy exclusive waiters [1.33ms]
+(fail) heavy slots: ignores malformed info as a whole and never uses total-slot metadata as a fallback [9.05ms]
+(fail) heavy slots: bug 558: reads the session id and the root of a spawned session from the first line only [0.64ms]
+(fail) heavy slots: bug 558: records the root only for a spawned session and reads it back as the sixth key [0.65ms]
+
+ 53 pass
+ 9 fail
+ 147 expect() calls
+Ran 62 tests across 3 files. [2.34s]

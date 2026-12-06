@@ -11,9 +11,13 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 	// Sample boundary decisions, rather than generated type-invalid mutations of nullable return values.
 	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP]).filter(({ operator, before }) =>
 		(operator === "relational-flip" && before.includes("chars.length > 80")) ||
-		(operator === "equality-flip" && /flag === "--"|v !== 1|time\.toISOString\(\) !== startedAt|basename\(session\) !== session|info\?\.kind === kind|key === this\.key/.test(before)) ||
+		(operator === "equality-flip" && /flag === "--"|v !== 1|time\.toISOString\(\) !== startedAt|info\?\.kind === kind|key === this\.key/.test(before)) ||
 		(operator === "negation-removal" && /!alive\(pid\)|!waiting\.has\(exclusive\)/.test(before)) ||
-		(operator === "logical-flip" && before.includes("|| a.pid - b.pid")));
+		(operator === "logical-flip" && before.includes("|| a.pid - b.pid")) ||
+		// Bug 558: the root session in the header and in the sixth key of a record.
+		(operator === "equality-flip" && /keys !== 5|keys === 6|root === null|value\.type !== "session"|value !== ""|basename\(value\) === value|session !== null/.test(before)) ||
+		(operator === "negation-removal" && before.includes("!(keys === 6")) ||
+		(operator === "logical-flip" && /keys === 6 &&|typeof value === "string" &&/.test(before)));
 	const sample = sampleMutants(candidates, seed, 8);
 	const first = sample[0];
 	if (!first) throw new Error("heavy_slots_mutation_candidates_missing");
