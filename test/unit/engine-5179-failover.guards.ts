@@ -625,7 +625,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 		originals.set(path, readFileSync(join(stock, "node_modules", path), "utf8"));
 	}
 	// Todo 30: every other target of the manifest's patches outside this fixture (the plugin bundle, the agent isolation
-	// patches of revision 15) comes from the same pinned stock tree, so the replay below covers every listed patch.
+	// patches since revision 15) comes from the same pinned stock tree, so the replay below covers every listed patch.
 	for (const patch of manifest.patches) {
 		for (const line of readFileSync(join(root, "host/omo-check/patches", patch), "utf8").split("\n")) {
 			const path = line.startsWith("+++ b/") ? line.slice(6) : null;

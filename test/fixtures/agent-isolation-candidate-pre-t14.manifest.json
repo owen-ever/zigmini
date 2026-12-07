@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-15 hash: the shipped manifest is the base patches followed by these. This subset stops before todo 14 (the patches up to t12), for contracts that show the state before todo 14.",
+  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-16 hash: the shipped manifest is the base patches followed by these. This subset stops before todo 14 (the patches up to t12), for contracts that show the state before todo 14.",
   "schema": 1,
-  "revision": 15,
+  "revision": 16,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -25,7 +25,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
       "originalSha256": "7dc2455df0af34259049419e7f2840926341699ab6575552f5fb609bbc8b6c07",
-      "patchedSha256": "7b0951f72db31407cff216659d85ef6c9c6ad11391b1a02f30a2af937a9b464e"
+      "patchedSha256": "bf92191bda5d8d204f3b43f79541919e3d0117b40ae53e43f18cb3cb12292cdc"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",

@@ -1,5 +1,30 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 16: /loop ticks of a registered agent go through the todo 17 wake admission (work 8a5b5044, F1-r4)
+
+Revision 16 builds `5.1.79-zgw.16` from the same pins and the same 39 patches in the same order. Only
+`omo-5.1.79-agent-isolation-t17.patch` and `omo-5.1.79-agent-isolation-t08.patch` change. The manifest lists 172 files (two new:
+`loop/index.js` and `loop/scheduler.js`); every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all
+39 patches, re-derived from stock with the repository's own `applyPatch` (the same replay reproduces revision 15 byte for byte).
+Only the patched hash of `permission-system/dispatch.js` and the two new entries differ from revision 15.
+
+- Cause (CONFIRMED by code flow and a real-engine run, F1-r2 R2-B1): the t17 patch admitted only goal continuations and
+  scheduled prompts through `agentWakeAdmission`. The loop extension's ticks (`fireDue`, the session-start recovery tick and a
+  drained coalesced tick, all through `dispatchTick`) started a model turn with no admission. So a wake the agent set with
+  `schedule_wakeup` still started a turn after the owner revoked that tool, and after a restart an overdue wake started a turn
+  before the Hub bound the reopened session.
+- Fix: `dispatchTick` asks the same `agentWakeAdmission` for every tick of a registered agent. The scheduler names who set the
+  wake a tick answers (`wakeupSource`: `model` for `schedule_wakeup`, `keepalive`, or none). Source `loop_wakeup` (set with
+  `schedule_wakeup`) needs that tool's current grant; source `loop` (any other tick of the owner's own `/loop`: fixed, first,
+  keepalive, crash remnant) needs no grant. Both need no owner Stop since the owner last spoke, no pending deadline stop, and the
+  Hub's bind (an applied policy). Behaviour matches scheduled prompts: before the bind the tick is held and tried again at the next
+  authority change (no turn, no entry); a refused tick records `agent-wake-refused` and runs nothing, and its occurrence is used up
+  (settled like a held tick: a fixed loop keeps its next occurrence, the agent's one-shot wake is gone). Main, work and CLI
+  sessions (no external authority) are unchanged.
+- t08: two comments named gateway functions removed in F2 (`agent-tool-adapters.ts argsDigest` and `covers`); comment text only.
+- Fixtures: both candidate fixtures and `test/unit/engine-compaction-original-package.guards.ts` take the derived values;
+  `test/fixtures/engine-5179-memory-receipts-pristine.json` keeps its `omo.js` hash (neither patch touches `omo.js`).
+
 ## OMO 5.1.79 revision 15: the agent isolation patches ship (bug 522, work 8a5b5044)
 
 Revision 15 builds `5.1.79-zgw.15` from the same upstream and thread-schema pins. The 23 revision 14 patches are unchanged

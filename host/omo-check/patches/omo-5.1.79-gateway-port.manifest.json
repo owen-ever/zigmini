@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 15,
+  "revision": 16,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.15",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.16",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -419,7 +419,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
       "originalSha256": "5a6f7e58b86d42b5bd9150a86185c5f1fbb57c018114baa179aed06205f3e110",
-      "patchedSha256": "a180b9387ee0d2cca88eb068e98f583ac8e0028216ebe7fd5238fa93c261cda5"
+      "patchedSha256": "2d6bc80fae805106b56768c37967bb8985ea753d3b5ed65cb82a595f9274cec2"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -900,6 +900,16 @@
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
       "originalSha256": "4f60fb76a5b355e3f99f32c1d97fa7a88d6b1a5257354743ba09512b643fc035",
       "patchedSha256": "ddba372f8de78ecf3d0db78a84a74c3a1e500528abab5a21053bcfa958a205bd"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+      "originalSha256": "0ebf67495d5df92ef6fe6c0500657dd92727ea19246fa9a375b90a072c0cc243",
+      "patchedSha256": "bccc9afe1b9f619c93a17c369b74e11ab18ae46c27694de93a0f67ec490ac13b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+      "originalSha256": "374bf204ce69d5ccc0c34952d0e525327311bc53bc530ffdddec6f16f4621bde",
+      "patchedSha256": "3afcce26451e4c69207ebb6b195873a67854b177ff92ce98b37bbaa122ce8c71"
     }
   ]
 }

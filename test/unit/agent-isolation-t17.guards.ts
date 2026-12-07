@@ -13,6 +13,7 @@ export { GUARD_TEMPS, load };
 
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch";
 const GOAL = "@code-yeongyu/senpi/dist/core/extensions/builtin/goal";
+const LOOP = "@code-yeongyu/senpi/dist/core/extensions/builtin/loop";
 const LIFECYCLE = `${GOAL}/direct-input-lifecycle.js`;
 const ORIGIN_LINE = "+                        ...(originalOrigin === undefined ? {} : { originalOrigin }),";
 const COMMAND_LINE = "+                    await this._extensionRunner.emit({ type: \"command_input\", command: commandName, source: options?.source ?? \"interactive\",";
@@ -36,6 +37,8 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	// Todo 18 attempt 2 (verifier F-RESTORE): an authority change re-plans a deferred scheduled wake at once.
 	{ file: PATCH, anchor: "+export function onAgentAuthorityChange(listener) {" },
 	{ file: PATCH, anchor: "+    for (const listener of [...authorityListeners])", lines: 2 },
+	// F1-r4: a loop tick names who set its wake (scheduler.js), which picks its admission source.
+	{ file: PATCH, anchor: "+function wakeupSourceOf(entry) {" },
 ];
 
 type Entry = { type: string; customType?: string; data?: unknown; message?: { role: string } };
@@ -56,6 +59,37 @@ interface EngineT17 {
 }
 type Lifecycle = { onInput(event: Record<string, unknown>, ctx: unknown): Promise<void>; onDisposition(event: Record<string, unknown>, ctx: unknown): Promise<void>;
 	onCommandInput(event: Record<string, unknown>, ctx: unknown): void };
+type Tick = { loopId: string; deliveryId: string; wakeupSource?: string | null };
+interface Scheduler {
+	getState(): { entries: Record<string, unknown> };
+	createFixed(request: Record<string, unknown>): { ok: boolean; loopId: string };
+	createDynamic(request: Record<string, unknown>): { ok: boolean; loopId: string };
+	onDue(loopId: string, nowMs: number, busy: boolean): { action: string; tick?: Tick };
+	onTickSettled(input: { loopId: string; deliveryId: string; outcome: string }): { action: string };
+	onScheduleWakeup(request: Record<string, unknown>): { ok: boolean };
+	onTurnEndedWithoutSchedule(loopId: string): { action: string };
+	restore(nowMs: number): { recoveryTicks: Tick[] };
+}
+type SchedulerModule = { createLoopScheduler(deps: Record<string, unknown>): Scheduler };
+let schedulerModule: Promise<SchedulerModule> | undefined;
+/** loop/scheduler.js with every candidate patch applied (t17 included), next to the E2 types.js it imports. */
+const scheduler = (m: Modules) => schedulerModule ??= (async () => {
+	const applier = await import(join(m.root, "src/engine/apply-patch.ts")) as typeof ApplyPatch;
+	const tree = buildEngineTree(m.root, applier, [`${LOOP}/scheduler.js`], [`${LOOP}/types.js`], "node_modules");
+	return await import(join(tree, LOOP, "scheduler.js")) as SchedulerModule;
+})();
+/** A scheduler on a fake clock and timers; `initialState` restores a stored one. */
+function loopScheduler(module: SchedulerModule, clock: { now: number }, initialState?: unknown): Scheduler {
+	let next = 0;
+	const id = (prefix: string) => () => `${prefix}-${++next}`;
+	return module.createLoopScheduler({ sessionId: "t17", clock: { now: () => clock.now }, env: {}, timers: { arm() {}, cancel() {}, cancelAll() {} },
+		ids: { loopId: id("loop"), wakeupId: id("wakeup"), deliveryId: id("delivery") }, onFire() {}, ...(initialState === undefined ? {} : { initialState }) });
+}
+const dueTick = (s: Scheduler, loopId: string, now: number): Tick => {
+	const decision = s.onDue(loopId, now, false);
+	strictEqual(decision.action, "dispatch");
+	return decision.tick!;
+};
 let lifecycleModule: Promise<{ GoalDirectInputLifecycle: new (deps: unknown) => Lifecycle }> | undefined;
 /** direct-input-lifecycle.js with every candidate patch applied (t17 included), next to the candidate dispatch.js and the E2 files it imports. */
 const lifecycle = (m: Modules) => lifecycleModule ??= (async () => {
@@ -116,12 +150,70 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		const granted = session(e, () => [], [{ toolName: "create_goal" }]);
 		deepStrictEqual(e.agentWakeAdmission(granted.value, "goal", "g1"), { action: "allow" });
 		deepStrictEqual(e.agentWakeAdmission(granted.value, "schedule", "s1"), { action: "deny", reason: "agent_wake_not_granted:no_grant" });
-		deepStrictEqual(e.agentWakeAdmission(granted.value, "loop", "l1"), { action: "deny", reason: "agent_wake_source_unknown" });
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "wakeup", "l1"), { action: "deny", reason: "agent_wake_source_unknown" });
 		deepStrictEqual(e.agentWakeAdmission(granted.value, "toString", "l1"), { action: "deny", reason: "agent_wake_source_unknown" });
 		const scheduled = session(e, () => [], [{ toolName: "schedule_prompt" }]);
 		deepStrictEqual(e.agentWakeAdmission(scheduled.value, "schedule", "s1"), { action: "allow" });
 		scheduled.retire();
 		deepStrictEqual(e.agentWakeAdmission(scheduled.value, "schedule", "s1"), { action: "deny", reason: "agent_wake_not_granted:agent_authority_retired" });
+	} },
+	{ name: "T17 engine (F1-r4): a loop tick the agent's schedule_wakeup set needs that grant; a tick of the owner's own loop needs only the bind", run: async (m) => {
+		const e = await engine(m);
+		const pending = session(e, () => []);
+		deepStrictEqual(e.agentWakeAdmission(pending.value, "loop", "l1:d1"), { action: "defer", reason: "agent_authority_pending" });
+		deepStrictEqual(e.agentWakeAdmission(pending.value, "loop_wakeup", "l1:d1"), { action: "defer", reason: "agent_authority_pending" });
+		const granted = session(e, () => [], [{ toolName: "schedule_wakeup" }]);
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "loop_wakeup", "l1:d1"), { action: "allow" });
+		deepStrictEqual(e.agentWakeAdmission(granted.value, "loop", "l1:d1"), { action: "allow" });
+		const other = session(e, () => [], [{ toolName: "create_goal" }]);
+		deepStrictEqual(e.agentWakeAdmission(other.value, "loop_wakeup", "l1:d1"), { action: "deny", reason: "agent_wake_not_granted:no_grant" });
+		deepStrictEqual(e.agentWakeAdmission(other.value, "loop", "l1:d1"), { action: "allow" });
+		const none = session(e, () => [], []);
+		deepStrictEqual(e.agentWakeAdmission(none.value, "loop", "l1:d1"), { action: "allow" });
+		let branch: Entry[] = [stop];
+		const stopped = session(e, () => branch, [{ toolName: "schedule_wakeup" }]);
+		deepStrictEqual(e.agentWakeAdmission(stopped.value, "loop", "l1:d1"), { action: "deny", reason: "agent_wake_stopped_by_user" });
+		deepStrictEqual(e.agentWakeAdmission(stopped.value, "loop_wakeup", "l1:d1"), { action: "deny", reason: "agent_wake_stopped_by_user" });
+		branch = [user, deadline];
+		deepStrictEqual(e.agentWakeAdmission(stopped.value, "loop", "l1:d1"), { action: "deny", reason: "agent_wake_deadline_stop" });
+		branch = [stop, release];
+		deepStrictEqual(e.agentWakeAdmission(stopped.value, "loop", "l1:d1"), { action: "allow" });
+		none.retire();
+		deepStrictEqual(e.agentWakeAdmission(none.value, "loop", "l1:d1"), { action: "deny", reason: "agent_wake_not_granted:agent_authority_retired" });
+		const plain = { getBranch: () => [stop] };
+		strictEqual(e.agentWakeAdmission(plain, "loop", "l1:d1"), undefined);
+		strictEqual(e.agentWakeAdmission(plain, "loop_wakeup", "l1:d1"), undefined);
+	} },
+	{ name: "T17 engine (F1-r4): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, or nobody (fixed, first, crash remnant)", run: async (m) => {
+		const module = await scheduler(m);
+		const clock = { now: 1_000_000 };
+		const s = loopScheduler(module, clock);
+		const fixed = s.createFixed({ originalArgs: "1m x", reentryPrompt: "/loop 1m x", payload: { type: "prompt", prompt: "x" }, requestedInterval: { value: 1, unit: "m", raw: "1m" },
+			effectiveInterval: { value: 1, unit: "m" }, cronExpression: "*/1 * * * *", intervalMs: 60_000 });
+		strictEqual(dueTick(s, fixed.loopId, clock.now).wakeupSource, null);
+		const dynamic = s.createDynamic({ originalArgs: "y", reentryPrompt: "/loop y", payload: { type: "prompt", prompt: "y" } });
+		const first = dueTick(s, dynamic.loopId, clock.now);
+		strictEqual(first.wakeupSource, null);
+		strictEqual(s.onTickSettled({ loopId: dynamic.loopId, deliveryId: first.deliveryId, outcome: "completed" }).action, "idle");
+		strictEqual(s.onScheduleWakeup({ loopId: dynamic.loopId, delaySeconds: 60, requestedDelaySeconds: 60, reason: "r", prompt: "p", noop: false }).ok, true);
+		clock.now += 60_000;
+		const woken = dueTick(s, dynamic.loopId, clock.now);
+		strictEqual(woken.wakeupSource, "model");
+		s.onTickSettled({ loopId: dynamic.loopId, deliveryId: woken.deliveryId, outcome: "completed" });
+		strictEqual(s.onTurnEndedWithoutSchedule(dynamic.loopId).action, "keepalive_armed");
+		clock.now += 1_200_000;
+		strictEqual(dueTick(s, dynamic.loopId, clock.now).wakeupSource, "keepalive");
+		const stored = loopScheduler(module, clock);
+		const later = stored.createDynamic({ originalArgs: "z", reentryPrompt: "/loop z", payload: { type: "prompt", prompt: "z" } });
+		const start = dueTick(stored, later.loopId, clock.now);
+		stored.onTickSettled({ loopId: later.loopId, deliveryId: start.deliveryId, outcome: "completed" });
+		stored.onScheduleWakeup({ loopId: later.loopId, delaySeconds: 60, requestedDelaySeconds: 60, reason: "r", prompt: "p", noop: false });
+		const saved = structuredClone(stored.getState());
+		clock.now += 120_000;
+		deepStrictEqual(loopScheduler(module, clock, saved).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), ["model"]);
+		const remnant = structuredClone(stored.getState()) as { entries: Record<string, Record<string, unknown>> };
+		remnant.entries[later.loopId] = { ...remnant.entries[later.loopId], phase: "running", pendingWakeup: null };
+		deepStrictEqual(loopScheduler(module, clock, remnant).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), [null]);
 	} },
 	{ name: "T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses", run: async (m) => {
 		const e = await engine(m);

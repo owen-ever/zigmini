@@ -420,16 +420,19 @@ const LOOP_WAIT_MS = 150_000;
 const loopTicks = (file: string) => custom(file, "loop-tick");
 const wakeupLine = (token: string) => callLine("schedule_wakeup", { delaySeconds: 60, reason: `${token} waits`, prompt: `${token}-next` });
 const scheduledLoops = (file: string) => toolResults(file, "schedule_wakeup").flatMap((result) => /^Scheduled loop (\S+) in 60s\.$/.exec(result.text)?.[1] ?? []);
-/** Each loop's phase in the loop extension's own store (its sidecar under the sessions folder). */
-function loopPhases(): Record<string, string> {
-	const phases: Record<string, string> = {};
+type StoredLoop = { phase: string; nextFireAt?: number; pendingWakeup?: { dueAt?: number; source?: string } | null };
+/** Every loop in the loop extension's own store (its sidecars under the sessions folder), by id. */
+function storedLoops(): Record<string, StoredLoop> {
+	const loops: Record<string, StoredLoop> = {};
 	for (const path of readdirSync(w.dirs.sessions, { recursive: true }) as string[]) {
 		if (!path.includes(join("extensions", "loop")) || !path.endsWith(".json")) continue;
-		const stored = JSON.parse(readFileSync(join(w.dirs.sessions, path), "utf8")) as { entries?: Record<string, { phase: string }>; payload?: { entries?: Record<string, { phase: string }> } };
-		for (const [id, loop] of Object.entries(stored.entries ?? stored.payload?.entries ?? {})) phases[id] = loop.phase;
+		const stored = JSON.parse(readFileSync(join(w.dirs.sessions, path), "utf8")) as { entries?: Record<string, StoredLoop>; payload?: { entries?: Record<string, StoredLoop> } };
+		Object.assign(loops, stored.entries ?? stored.payload?.entries ?? {});
 	}
-	return phases;
+	return loops;
 }
+/** Each loop's phase in the loop extension's own store. */
+const loopPhases = (): Record<string, string> => Object.fromEntries(Object.entries(storedLoops()).map(([id, loop]) => [id, loop.phase]));
 /** The owner's /loop with one granted schedule_wakeup call in its first tick; resolves after that tick's run ended. */
 async function ownerLoop(a: Agent, token: string): Promise<string> {
 	const end = ended(a.id);
@@ -488,3 +491,101 @@ test("T17-F T066 schedule_wakeup after the owner's Stop: the loop is paused with
 	expect(loopTicks(a.file)).toHaveLength(1);
 	expect(custom(a.file, "agent-wake-stop")).toHaveLength(1);
 }, 180_000);
+
+// F1-r4 (R2-B1 fix): every /loop tick of a registered agent goes through the t17 wake admission (agentWakeAdmission, sources "loop_wakeup" and
+// "loop"). A wake the agent set with schedule_wakeup needs its current grant; a tick of the owner's own loop (a fixed tick) needs none. Both need
+// the Hub's bind: after a restart an overdue tick waits for it. A refused tick runs nothing. An ungoverned session's loop is stock.
+const loopRefusals = (file: string) => custom(file, "agent-wake-refused").filter((data) => data.source === "loop" || data.source === "loop_wakeup");
+/** The owner's fixed /loop (one tick a minute, the engine's shortest); resolves with the loop id after its first tick's run ended. */
+async function ownerFixedLoop(session: string, file: string, token: string): Promise<string> {
+	const end = ended(session);
+	await ownerInput(session, `/loop 1m ${token}`);
+	await end.promise;
+	const loopId = String(loopTicks(file)[0]?.loopId ?? "");
+	if (!loopId) throw new Error(`t066_fixed_not_started:${JSON.stringify(trail(file))}`);
+	return loopId;
+}
+/** Stop the host until `dueAt` passed (the due time is the behavior under test: the reopen must find the tick already due), then reopen `file`. */
+async function restartAfter(dueAt: number, file: string, managed: boolean): Promise<string> {
+	if (!Number.isFinite(dueAt)) throw new Error("t066_due_unknown");
+	await w.stopHost();
+	if (dueAt > Date.now()) await Bun.sleep(dueAt - Date.now() + 50);
+	await w.startHost();
+	return await w.open({ managed, sessionPath: file });
+}
+/** The owner's /loop stop of `loopId` in `session`; resolves once the store records the loop ended. */
+async function stopLoop(session: string, file: string, loopId: string, owner = true): Promise<string> {
+	await (owner ? ownerInput(session, `/loop stop ${loopId}`) : w.command("prompt", { sessionId: session, message: `/loop stop ${loopId}` }));
+	return await until(file, () => storedLoops()[loopId]?.phase === "ended" ? "ended" : undefined, `t066 loop ${loopId} ended`);
+}
+
+test("T17-H/A T066 restart: a wake the agent set that came due while the host was down waits for the Hub's bind, then comes once", async () => {
+	const a = await governed();
+	const loopId = await ownerLoop(a, "t066-r");
+	const wake = storedLoops()[loopId]?.pendingWakeup;
+	const reopened = await restartAfter(Number(wake?.dueAt), a.file, true);
+	// Before the bind the reopened session's policy is pending: its loop's recovery tick must not have run.
+	const beforeBind = { ticks: loopTicks(a.file).length, refused: loopRefusals(a.file).length };
+	await w.bind(reopened);
+	await until(a.file, () => loopTicks(a.file).length >= 2, "t066 restored wake", LOOP_WAIT_MS);
+	const stopped = await stopLoop(reopened, a.file, loopId);
+	const afterBind = { ticks: loopTicks(a.file).length, refused: loopRefusals(a.file).length };
+	evidence.push({ case: "H/A T066 restart", wakeSource: wake?.source ?? null, beforeBind, afterBind, stopped });
+	expect(wake?.source).toBe("model");
+	expect(beforeBind).toEqual({ ticks: 1, refused: 0 });
+	expect(afterBind).toEqual({ ticks: 2, refused: 0 });
+}, 240_000);
+
+test("T17-H/A T066 owner fixed /loop: its tick due while the host was down waits for the Hub's bind, then comes once", async () => {
+	const a = await governed();
+	const loopId = await ownerFixedLoop(a.id, a.file, "t066-fixed-tick");
+	const due = storedLoops()[loopId]?.nextFireAt;
+	const reopened = await restartAfter(Number(due), a.file, true);
+	const beforeBind = { ticks: loopTicks(a.file).length, refused: loopRefusals(a.file).length };
+	await w.bind(reopened);
+	await until(a.file, () => loopTicks(a.file).length >= 2, "t066 restored fixed tick", LOOP_WAIT_MS);
+	const stopped = await stopLoop(reopened, a.file, loopId);
+	const afterBind = { ticks: loopTicks(a.file).length, refused: loopRefusals(a.file).length, modes: loopTicks(a.file).map((tick) => tick.mode) };
+	evidence.push({ case: "H/A T066 owner fixed loop restart", beforeBind, afterBind, stopped });
+	expect(beforeBind).toEqual({ ticks: 1, refused: 0 });
+	expect(afterBind).toEqual({ ticks: 2, refused: 0, modes: ["fixed", "fixed"] });
+}, 240_000);
+
+test("T17-A T066 main session (stock): an ungoverned session's overdue wake runs at the reopen, with no bind and no admission", async () => {
+	const main = await w.open({ managed: false });
+	const file = (await w.identity(main)).sessionFile;
+	await turn(main, `/loop ${wakeupLine("t066-main")}`);
+	const [loopId] = scheduledLoops(file);
+	if (!loopId) throw new Error(`t066_main_not_scheduled:${JSON.stringify(trail(file))}`);
+	const wake = storedLoops()[loopId]?.pendingWakeup;
+	const reopened = await restartAfter(Number(wake?.dueAt), file, false);
+	await until(file, () => loopTicks(file).length >= 2, "t066 main recovery tick", LOOP_WAIT_MS);
+	const stopped = await stopLoop(reopened, file, loopId, false);
+	const result = { ticks: loopTicks(file).length, refused: loopRefusals(file).length, stops: custom(file, "agent-wake-stop").length, stopped };
+	evidence.push({ case: "A T066 main session stock", wakeSource: wake?.source ?? null, ...result });
+	expect(result).toEqual({ ticks: 2, refused: 0, stops: 0, stopped: "ended" });
+}, 240_000);
+
+// Last: it revokes schedule_wakeup for the rest of this file's world.
+test("T17-A T066 revoked: after the owner revokes schedule_wakeup the agent's wake starts no turn, while the owner's fixed /loop still ticks", async () => {
+	const a = await governed();
+	const b = await governed();
+	const loopId = await ownerLoop(a, "t066-v");
+	const fixedId = await ownerFixedLoop(b.id, b.file, "t066-v-fixed");
+	const turnsBefore = userTexts(a.file).length;
+	w.revoke("schedule_wakeup");
+	const pushed = [await w.push(a.id, a.binding), await w.push(b.id, b.binding)];
+	const wakeOutcome = await until(a.file, () => loopTicks(a.file).length > 1 ? "delivered"
+		: loopRefusals(a.file).some((data) => data.id === loopId) ? "refused" : undefined, "t066 revoked wake outcome", LOOP_WAIT_MS);
+	await until(b.file, () => loopTicks(b.file).length >= 2, "t066 fixed tick after the revoke", LOOP_WAIT_MS);
+	const refusals = loopRefusals(a.file).map((data) => [data.source, data.action, data.reason]);
+	const record = { wakeOutcome, refusals, ticks: loopTicks(a.file).length, newTurns: userTexts(a.file).length - turnsBefore, fixedTicks: loopTicks(b.file).length,
+		fixedRefused: loopRefusals(b.file).length, pushed: pushed.map((outcome) => outcome.state ?? outcome) };
+	const stopped = [await stopLoop(a.id, a.file, loopId), await stopLoop(b.id, b.file, fixedId)];
+	evidence.push({ case: "A T066 revoked", ...record, stopped });
+	expect(wakeOutcome).toBe("refused");
+	expect(refusals).toEqual([["loop_wakeup", "deny", "agent_wake_not_granted:no_grant"]]);
+	expect([record.ticks, record.newTurns]).toEqual([1, 0]);
+	expect([record.fixedTicks, record.fixedRefused]).toEqual([2, 0]);
+	expect(stopped).toEqual(["ended", "ended"]);
+}, 240_000);
