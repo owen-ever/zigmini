@@ -1,0 +1,6623 @@
+{
+ "method": "F1-links crosswalk (final fix of work 8a5b5044; copy of todo 30's .t30-root/crosswalk_gen.py with the #anchor fix): joins plan-crosswalk.md rows to qa-index.json entries and task evidence; writes crosswalk.json/md.\n\nPer (row, assigned task), todo 30 included:\n  evidence  - a qa-index entry for the row (id, or its named scenario) whose status is not negative and whose evidence file exists\n  negative  - only qa-index entries whose status says the task does not cover the row (status text kept as the gap reason)\n  mention   - no qa-index entry; the row id or its named scenario appears in that task's evidence folder (unverified link)\n  none      - nothing names the row\nTodo 30 links only through task-30/crosswalk-t30.json: `evidence` when the named file exists and contains the proof text, else `none`\n(its own crosswalk.md names every row, so a text mention never counts for todo 30).\nA row is covered only when every assigned task is `evidence`; every other row goes to the gap table.",
+ "totals": {
+  "auditPlusAdded": 148,
+  "audit": 136,
+  "added": 12,
+  "toolRows": 96,
+  "declared93": 93,
+  "original83": 83,
+  "new5179": [
+   "T094",
+   "T095",
+   "T096"
+  ],
+  "skills": 31
+ },
+ "summary": {
+  "audit": {
+   "rows": 136,
+   "covered": 135,
+   "not covered": 1
+  },
+  "added": {
+   "rows": 12,
+   "covered": 10,
+   "partial": 2
+  },
+  "tools": {
+   "rows": 96,
+   "covered": 86,
+   "partial": 9,
+   "not covered": 1
+  },
+  "skills": {
+   "rows": 31,
+   "partial": 12,
+   "covered": 19
+  }
+ },
+ "audit": [
+  {
+   "id": "roles-runtime:RR-01",
+   "tasks": [
+    3
+   ],
+   "scenario": "QA-T03/roles-runtime:RR-01/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#new-durable-session",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#rr-01"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-02",
+   "tasks": [
+    14,
+    18
+   ],
+   "scenario": "QA-T14/roles-runtime:RR-02/{H,F,A}; QA-T18/roles-runtime:RR-02/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#rr-02-t18"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-03",
+   "tasks": [
+    1,
+    25
+   ],
+   "scenario": "QA-T01/roles-runtime:RR-03/{H,F,A}; QA-T25/roles-runtime:RR-03/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-04",
+   "tasks": [
+    2,
+    5,
+    11
+   ],
+   "scenario": "QA-T02/roles-runtime:RR-04/{H,F,A}; QA-T05/roles-runtime:RR-04/{H,F,A}; QA-T11/roles-runtime:RR-04/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-05",
+   "tasks": [
+    22,
+    23
+   ],
+   "scenario": "QA-T22/roles-runtime:RR-05/{H,F,A}; QA-T23/roles-runtime:RR-05/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#rr-05-t22"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#rr-05-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-06",
+   "tasks": [
+    2,
+    3
+   ],
+   "scenario": "QA-T02/roles-runtime:RR-06/{H,F,A}; QA-T03/roles-runtime:RR-06/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#route"
+     ],
+     "deferred": [
+      "Byte/route/nonce tampering and foreign manager refusals are todo 2 (QA-T02/RR-06)."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-07",
+   "tasks": [
+    3,
+    18
+   ],
+   "scenario": "QA-T03/roles-runtime:RR-07/{H,F,A}; QA-T18/roles-runtime:RR-07/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+     ],
+     "deferred": [
+      "Command-level late ACK for work commands: todo 18."
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L21"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-08",
+   "tasks": [
+    2,
+    14,
+    18
+   ],
+   "scenario": "QA-T02/roles-runtime:RR-08/{H,F,A}; QA-T14/roles-runtime:RR-08/{H,F,A}; QA-T18/roles-runtime:RR-08/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L20"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-09",
+   "tasks": [
+    25,
+    30
+   ],
+   "scenario": "QA-T25/roles-runtime:RR-09/{H,F,A}; QA-T30/roles-runtime:RR-09/{H,F,A}",
+   "links": {
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L27"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md"
+     ],
+     "part": "on the rev-11 deploy engine and the real API: saved SHA (with defaults), SHA recorded at open, engine-applied SHA and persisted grants stay distinct after a save with the session open; the reopen applies the saved SHA (chain step 7). The pending model display is todo 25's part."
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-10",
+   "tasks": [
+    18
+   ],
+   "scenario": "QA-T18/roles-runtime:RR-10/{H,F,A}",
+   "links": {
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L19"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-11",
+   "tasks": [
+    17,
+    18
+   ],
+   "scenario": "QA-T17/roles-runtime:RR-11/{H,F,A}; QA-T18/roles-runtime:RR-11/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L21"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-12",
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/roles-runtime:RR-12/{H,F,A}; QA-T15/roles-runtime:RR-12/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-13",
+   "tasks": [
+    2,
+    8
+   ],
+   "scenario": "QA-T02/roles-runtime:RR-13/{H,F,A}; QA-T08/roles-runtime:RR-13/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-14",
+   "tasks": [
+    3
+   ],
+   "scenario": "QA-T03/roles-runtime:RR-14/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "roles-runtime:RR-15",
+   "tasks": [
+    2,
+    6,
+    30
+   ],
+   "scenario": "QA-T02/roles-runtime:RR-15/{H,F,A}; QA-T06/roles-runtime:RR-15/{H,F,A}; QA-T30/roles-runtime:RR-15/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md"
+     ]
+    },
+    "6": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md"
+     ],
+     "part": "the execution engine is pinned: deploy manifest revision 11 with recomputed hashes and the compat.json capabilities the probe requires. Requester UI reconnect and redelivery after ownership recovery are todos 2 and 6."
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A01",
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tools-permissions:B-A01/{H,F,A}; QA-T10/tools-permissions:B-A01/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A02",
+   "tasks": [
+    7
+   ],
+   "scenario": "QA-T07/tools-permissions:B-A02/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A03",
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/tools-permissions:B-A03/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A04",
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tools-permissions:B-A04/{H,F,A}; QA-T09/tools-permissions:B-A04/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A05",
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tools-permissions:B-A05/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A06",
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tools-permissions:B-A06/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A07",
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/tools-permissions:B-A07/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A08",
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tools-permissions:B-A08/{H,F,A}; QA-T15/tools-permissions:B-A08/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A09",
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tools-permissions:B-A09/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A10",
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tools-permissions:B-A10/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A11",
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tools-permissions:B-A11/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A12",
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tools-permissions:B-A12/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A13",
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tools-permissions:B-A13/{H,F,A}; QA-T03/tools-permissions:B-A13/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+     ],
+     "deferred": [
+      "Bootstrap registration itself: todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A14",
+   "tasks": [
+    1,
+    2
+   ],
+   "scenario": "QA-T01/tools-permissions:B-A14/{H,F,A}; QA-T02/tools-permissions:B-A14/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md"
+     ]
+    },
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A15",
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tools-permissions:B-A15/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A16",
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/tools-permissions:B-A16/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/F.md#L5"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A17",
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/tools-permissions:B-A17/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A18",
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/tools-permissions:B-A18/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A19",
+   "tasks": [
+    1,
+    9
+   ],
+   "scenario": "QA-T01/tools-permissions:B-A19/{H,F,A}; QA-T09/tools-permissions:B-A19/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-A20",
+   "tasks": [
+    1,
+    7,
+    8
+   ],
+   "scenario": "QA-T01/tools-permissions:B-A20/{H,F,A}; QA-T07/tools-permissions:B-A20/{H,F,A}; QA-T08/tools-permissions:B-A20/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F01",
+   "tasks": [
+    1,
+    25
+   ],
+   "scenario": "QA-T01/tools-permissions:B-F01/{H,F,A}; QA-T25/tools-permissions:B-F01/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L28"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F02",
+   "tasks": [
+    2,
+    3
+   ],
+   "scenario": "QA-T02/tools-permissions:B-F02/{H,F,A}; QA-T03/tools-permissions:B-F02/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F03",
+   "tasks": [
+    3
+   ],
+   "scenario": "QA-T03/tools-permissions:B-F03/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#same-call-other-args"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F04",
+   "tasks": [
+    2,
+    25
+   ],
+   "scenario": "QA-T02/tools-permissions:B-F04/{H,F,A}; QA-T25/tools-permissions:B-F04/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L25"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F05",
+   "tasks": [
+    3,
+    23
+   ],
+   "scenario": "QA-T03/tools-permissions:B-F05/{H,F,A}; QA-T23/tools-permissions:B-F05/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+     ],
+     "deferred": [
+      "Collaboration outcome semantics: todo 23."
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#b-f05-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F06",
+   "tasks": [
+    2,
+    18,
+    21
+   ],
+   "scenario": "QA-T02/tools-permissions:B-F06/{H,F,A}; QA-T18/tools-permissions:B-F06/{H,F,A}; QA-T21/tools-permissions:B-F06/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L19"
+     ]
+    },
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/F.md#L39"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F07",
+   "tasks": [
+    3
+   ],
+   "scenario": "QA-T03/tools-permissions:B-F07/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F08",
+   "tasks": [
+    3,
+    18
+   ],
+   "scenario": "QA-T03/tools-permissions:B-F08/{H,F,A}; QA-T18/tools-permissions:B-F08/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+     ],
+     "deferred": [
+      "Review UI: todo 18."
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F09",
+   "tasks": [
+    23
+   ],
+   "scenario": "QA-T23/tools-permissions:B-F09/{H,F,A}",
+   "links": {
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#b-f09-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F10",
+   "tasks": [
+    2,
+    25,
+    29
+   ],
+   "scenario": "QA-T02/tools-permissions:B-F10/{H,F,A}; QA-T25/tools-permissions:B-F10/{H,F,A}; QA-T29/tools-permissions:B-F10/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L29"
+     ]
+    },
+    "29": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#b-f10-t29"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "tools-permissions:B-F11",
+   "tasks": [
+    5,
+    19
+   ],
+   "scenario": "QA-T05/tools-permissions:B-F11/{H,F,A}; QA-T19/tools-permissions:B-F11/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C01",
+   "tasks": [
+    5,
+    19
+   ],
+   "scenario": "QA-T05/skills-engine:C01/{H,F,A}; QA-T19/skills-engine:C01/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/H.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C02",
+   "tasks": [
+    5
+   ],
+   "scenario": "QA-T05/skills-engine:C02/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C03",
+   "tasks": [
+    5,
+    19
+   ],
+   "scenario": "QA-T05/skills-engine:C03/{H,F,A}; QA-T19/skills-engine:C03/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C04",
+   "tasks": [
+    5,
+    25
+   ],
+   "scenario": "QA-T05/skills-engine:C04/{H,F,A}; QA-T25/skills-engine:C04/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L27"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C05",
+   "tasks": [
+    19
+   ],
+   "scenario": "QA-T19/skills-engine:C05/{H,F,A}",
+   "links": {
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C06",
+   "tasks": [
+    7,
+    19
+   ],
+   "scenario": "QA-T07/skills-engine:C06/{H,F,A}; QA-T19/skills-engine:C06/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C07",
+   "tasks": [
+    14,
+    15,
+    19
+   ],
+   "scenario": "QA-T14/skills-engine:C07/{H,F,A}; QA-T15/skills-engine:C07/{H,F,A}; QA-T19/skills-engine:C07/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F1.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:C08",
+   "tasks": [
+    5,
+    8,
+    19
+   ],
+   "scenario": "QA-T05/skills-engine:C08/{H,F,A}; QA-T08/skills-engine:C08/{H,F,A}; QA-T19/skills-engine:C08/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F4.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F01",
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/skills-engine:F01/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F02",
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/skills-engine:F02/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F03",
+   "tasks": [
+    17,
+    18
+   ],
+   "scenario": "QA-T17/skills-engine:F03/{H,F,A}; QA-T18/skills-engine:F03/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#f03-t18"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F04",
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/skills-engine:F04/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L17"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F05",
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/skills-engine:F05/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "skills-engine:F06",
+   "tasks": [
+    2,
+    7,
+    17
+   ],
+   "scenario": "QA-T02/skills-engine:F06/{H,F,A}; QA-T07/skills-engine:F06/{H,F,A}; QA-T17/skills-engine:F06/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#f06-t17"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D01",
+   "tasks": [
+    4
+   ],
+   "scenario": "QA-T04/files-data:D01/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D02",
+   "tasks": [
+    4
+   ],
+   "scenario": "QA-T04/files-data:D02/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D03",
+   "tasks": [
+    4,
+    11
+   ],
+   "scenario": "QA-T04/files-data:D03/{H,F,A}; QA-T11/files-data:D03/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/F.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D04",
+   "tasks": [
+    4,
+    11
+   ],
+   "scenario": "QA-T04/files-data:D04/{H,F,A}; QA-T11/files-data:D04/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D05",
+   "tasks": [
+    4,
+    24
+   ],
+   "scenario": "QA-T04/files-data:D05/{H,F,A}; QA-T24/files-data:D05/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md"
+     ]
+    },
+    "24": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-24/H.md#L1"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D06",
+   "tasks": [
+    4
+   ],
+   "scenario": "QA-T04/files-data:D06/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D07",
+   "tasks": [
+    4,
+    25
+   ],
+   "scenario": "QA-T04/files-data:D07/{H,F,A}; QA-T25/files-data:D07/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D08",
+   "tasks": [
+    4
+   ],
+   "scenario": "QA-T04/files-data:D08/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D09",
+   "tasks": [
+    4
+   ],
+   "scenario": "QA-T04/files-data:D09/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D10",
+   "tasks": [
+    19,
+    22,
+    23
+   ],
+   "scenario": "QA-T19/files-data:D10/{H,F,A}; QA-T22/files-data:D10/{H,F,A}; QA-T23/files-data:D10/{H,F,A}",
+   "links": {
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-3/F6.md"
+     ]
+    },
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-22/A.md#L15"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d10-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D11",
+   "tasks": [
+    22
+   ],
+   "scenario": "QA-T22/files-data:D11/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d11-t22"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D12",
+   "tasks": [
+    21,
+    22
+   ],
+   "scenario": "QA-T21/files-data:D12/{H,F,A}; QA-T22/files-data:D12/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/F.md#L37"
+     ]
+    },
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d12-t22"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D13",
+   "tasks": [
+    22,
+    23
+   ],
+   "scenario": "QA-T22/files-data:D13/{H,F,A}; QA-T23/files-data:D13/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d13-t22"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d13-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D14",
+   "tasks": [
+    23
+   ],
+   "scenario": "QA-T23/files-data:D14/{H,F,A}",
+   "links": {
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#d14-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D15",
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/files-data:D15/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/A.md#L14"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D16",
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/files-data:D16/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/A.md#L14"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D17",
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/files-data:D17/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/A.md#L14"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D18",
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/files-data:D18/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/F.md#L5"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D19",
+   "tasks": [
+    7,
+    10,
+    11,
+    12
+   ],
+   "scenario": "QA-T07/files-data:D19/{H,F,A}; QA-T10/files-data:D19/{H,F,A}; QA-T11/files-data:D19/{H,F,A}; QA-T12/files-data:D19/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/F.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/A.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/F.md"
+     ]
+    },
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D20",
+   "tasks": [
+    5,
+    11,
+    19
+   ],
+   "scenario": "QA-T05/files-data:D20/{H,F,A}; QA-T11/files-data:D20/{H,F,A}; QA-T19/files-data:D20/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "files-data:D21",
+   "tasks": [
+    24
+   ],
+   "scenario": "QA-T24/files-data:D21/{H,F,A}",
+   "links": {
+    "24": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-24/H.md#L1"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E01",
+   "tasks": [
+    2,
+    7
+   ],
+   "scenario": "QA-T02/runtime-browser:E01/{H,F,A}; QA-T07/runtime-browser:E01/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E02",
+   "tasks": [
+    2,
+    6,
+    7
+   ],
+   "scenario": "QA-T02/runtime-browser:E02/{H,F,A}; QA-T06/runtime-browser:E02/{H,F,A}; QA-T07/runtime-browser:E02/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/cleanup.md"
+     ]
+    },
+    "6": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E03",
+   "tasks": [
+    7
+   ],
+   "scenario": "QA-T07/runtime-browser:E03/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E04",
+   "tasks": [
+    7
+   ],
+   "scenario": "QA-T07/runtime-browser:E04/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E05",
+   "tasks": [
+    7
+   ],
+   "scenario": "QA-T07/runtime-browser:E05/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E06",
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/runtime-browser:E06/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E07",
+   "tasks": [
+    7,
+    18
+   ],
+   "scenario": "QA-T07/runtime-browser:E07/{H,F,A}; QA-T18/runtime-browser:E07/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/F.md"
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#e07-t18"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E08",
+   "tasks": [
+    7,
+    11,
+    13
+   ],
+   "scenario": "QA-T07/runtime-browser:E08/{H,F,A}; QA-T11/runtime-browser:E08/{H,F,A}; QA-T13/runtime-browser:E08/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E09",
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/runtime-browser:E09/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E10",
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/runtime-browser:E10/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E11",
+   "tasks": [
+    3,
+    18
+   ],
+   "scenario": "QA-T03/runtime-browser:E11/{H,F,A}; QA-T18/runtime-browser:E11/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+     ],
+     "deferred": [
+      "Browser-specific teardown: todo 18."
+     ]
+    },
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L19"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:E12",
+   "tasks": [
+    2,
+    6,
+    14
+   ],
+   "scenario": "QA-T02/runtime-browser:E12/{H,F,A}; QA-T06/runtime-browser:E12/{H,F,A}; QA-T14/runtime-browser:E12/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "6": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B01",
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/runtime-browser:B01/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B02",
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/runtime-browser:B02/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B03",
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/runtime-browser:B03/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3/task-20-manual-qa.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B04",
+   "tasks": [
+    8,
+    20
+   ],
+   "scenario": "QA-T08/runtime-browser:B04/{H,F,A}; QA-T20/runtime-browser:B04/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3/task-20-manual-qa.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B05",
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/runtime-browser:B05/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3/task-20-manual-qa.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B06",
+   "tasks": [
+    18,
+    20
+   ],
+   "scenario": "QA-T18/runtime-browser:B06/{H,F,A}; QA-T20/runtime-browser:B06/{H,F,A}",
+   "links": {
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/A.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "runtime-browser:B07",
+   "tasks": [
+    20,
+    30
+   ],
+   "scenario": "QA-T20/runtime-browser:B07/{H,F,A}; QA-T30/runtime-browser:B07/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-1/task-20-manual-qa.md#L75"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/A.md"
+     ],
+     "part": "the engine's native browser/desktop tools (computer, omo_browser_bridge, omo_desktop_toolkit) are never grantable to a registered agent (no card, no engine policy entry); main/work keep their native tools. The agent's narrow zgw_aside is todo 20's part; browser data isolation is not claimed."
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G01",
+   "tasks": [
+    1,
+    25
+   ],
+   "scenario": "QA-T01/collaboration:G01/{H,F,A}; QA-T25/collaboration:G01/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G02",
+   "tasks": [
+    22,
+    23
+   ],
+   "scenario": "QA-T22/collaboration:G02/{H,F,A}; QA-T23/collaboration:G02/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g02-t22"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g02-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G03",
+   "tasks": [
+    22,
+    23
+   ],
+   "scenario": "QA-T22/collaboration:G03/{H,F,A}; QA-T23/collaboration:G03/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g03-t22"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g03-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G04",
+   "tasks": [
+    2,
+    22
+   ],
+   "scenario": "QA-T02/collaboration:G04/{H,F,A}; QA-T22/collaboration:G04/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    },
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g04-t22"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G05",
+   "tasks": [
+    3,
+    23
+   ],
+   "scenario": "QA-T03/collaboration:G05/{H,F,A}; QA-T23/collaboration:G05/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md#g05"
+     ],
+     "deferred": [
+      "Owner-first priority and peer FIFO claim (idle, native pending 0, ownedInFlight 0) are todo 23 (QA-T23/G05)."
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-23/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G06",
+   "tasks": [
+    3,
+    23
+   ],
+   "scenario": "QA-T03/collaboration:G06/{H,F,A}; QA-T23/collaboration:G06/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#g06"
+     ],
+     "deferred": [
+      "Holding only the asking execution while independent work runs is todo 23 (QA-T23/G06)."
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-23/fail-first.md#L7"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G07",
+   "tasks": [
+    3,
+    23
+   ],
+   "scenario": "QA-T03/collaboration:G07/{H,F,A}; QA-T23/collaboration:G07/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#g07"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g07-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G08",
+   "tasks": [
+    5,
+    14,
+    23
+   ],
+   "scenario": "QA-T05/collaboration:G08/{H,F,A}; QA-T14/collaboration:G08/{H,F,A}; QA-T23/collaboration:G08/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g08-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G09",
+   "tasks": [
+    22
+   ],
+   "scenario": "QA-T22/collaboration:G09/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g09-t22"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G10",
+   "tasks": [
+    22
+   ],
+   "scenario": "QA-T22/collaboration:G10/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-22/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-22/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G11",
+   "tasks": [
+    19,
+    22,
+    23
+   ],
+   "scenario": "QA-T19/collaboration:G11/{H,F,A}; QA-T22/collaboration:G11/{H,F,A}; QA-T23/collaboration:G11/{H,F,A}",
+   "links": {
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-3/F6.md"
+     ]
+    },
+    "22": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g11-t22"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g11-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G12",
+   "tasks": [
+    21,
+    23
+   ],
+   "scenario": "QA-T21/collaboration:G12/{H,F,A}; QA-T23/collaboration:G12/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/A.md#L14"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g12-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G13",
+   "tasks": [
+    3,
+    23
+   ],
+   "scenario": "QA-T03/collaboration:G13/{H,F,A}; QA-T23/collaboration:G13/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md#g13"
+     ],
+     "deferred": [
+      "Flagged text/page review before release is todo 23 (QA-T23/G13)."
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g13-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G14",
+   "tasks": [
+    23
+   ],
+   "scenario": "QA-T23/collaboration:G14/{H,F,A}",
+   "links": {
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g14-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G15",
+   "tasks": [
+    18,
+    23
+   ],
+   "scenario": "QA-T18/collaboration:G15/{H,F,A}; QA-T23/collaboration:G15/{H,F,A}",
+   "links": {
+    "18": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md#L19"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g15-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G16",
+   "tasks": [
+    4,
+    23
+   ],
+   "scenario": "QA-T04/collaboration:G16/{H,F,A}; QA-T23/collaboration:G16/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "23": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g16-t23"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G17",
+   "tasks": [
+    27
+   ],
+   "scenario": "QA-T27/collaboration:G17/{H,F,A}",
+   "links": {
+    "27": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-27/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-27/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G18",
+   "tasks": [
+    24
+   ],
+   "scenario": "QA-T24/collaboration:G18/{H,F,A}",
+   "links": {
+    "24": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-24/H.md#L1"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G19",
+   "tasks": [
+    22,
+    23,
+    29
+   ],
+   "scenario": "QA-T22/collaboration:G19/{H,F,A}; QA-T23/collaboration:G19/{H,F,A}; QA-T29/collaboration:G19/{H,F,A}",
+   "links": {
+    "22": {
+     "state": "negative",
+     "reason": [
+      "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)"
+     ]
+    },
+    "23": {
+     "state": "negative",
+     "reason": [
+      "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)"
+     ]
+    },
+    "29": {
+     "state": "negative",
+     "reason": [
+      "not covered: the docs describe a Collaboration copy that no product path creates"
+     ]
+    }
+   },
+   "verdict": "not covered"
+  },
+  {
+   "id": "collaboration:G20",
+   "tasks": [
+    5,
+    25,
+    30
+   ],
+   "scenario": "QA-T05/collaboration:G20/{H,F,A}; QA-T25/collaboration:G20/{H,F,A}; QA-T30/collaboration:G20/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L27"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/F.md"
+     ],
+     "part": "a continuation under a changed definition is refused (version_conflict) on the final product bytes with the rev-11 engine: gate 8 passes of the two real-engine Q-13 tests. Immutable model/skill/body provenance is outside the row's claim."
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "collaboration:G21",
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/collaboration:G21/{H,F,A}; QA-T15/collaboration:G21/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G01",
+   "tasks": [
+    25,
+    26
+   ],
+   "scenario": "QA-T25/operator-contracts:H-G01/{H,F,A}; QA-T26/operator-contracts:H-G01/{H,F,A}",
+   "links": {
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L37"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G02",
+   "tasks": [
+    5,
+    25,
+    26
+   ],
+   "scenario": "QA-T05/operator-contracts:H-G02/{H,F,A}; QA-T25/operator-contracts:H-G02/{H,F,A}; QA-T26/operator-contracts:H-G02/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L27"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L38"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G03",
+   "tasks": [
+    26,
+    29
+   ],
+   "scenario": "QA-T26/operator-contracts:H-G03/{H,F,A}; QA-T29/operator-contracts:H-G03/{H,F,A}",
+   "links": {
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L39"
+     ]
+    },
+    "29": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-29/verify-attempt-2/task-29-manual-qa.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-29/verify-attempt-3/task-29-manual-qa.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G04",
+   "tasks": [
+    2,
+    25,
+    26
+   ],
+   "scenario": "QA-T02/operator-contracts:H-G04/{H,F,A}; QA-T25/operator-contracts:H-G04/{H,F,A}; QA-T26/operator-contracts:H-G04/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L26"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L40"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G05",
+   "tasks": [
+    26
+   ],
+   "scenario": "QA-T26/operator-contracts:H-G05/{H,F,A}",
+   "links": {
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L41"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G06",
+   "tasks": [
+    26
+   ],
+   "scenario": "QA-T26/operator-contracts:H-G06/{H,F,A}",
+   "links": {
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L42"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-G07",
+   "tasks": [
+    29
+   ],
+   "scenario": "QA-T29/operator-contracts:H-G07/{H,F,A}",
+   "links": {
+    "29": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-29/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R01",
+   "tasks": [
+    4,
+    25
+   ],
+   "scenario": "QA-T04/operator-contracts:H-R01/{H,F,A}; QA-T25/operator-contracts:H-R01/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R02",
+   "tasks": [
+    3,
+    25
+   ],
+   "scenario": "QA-T03/operator-contracts:H-R02/{H,F,A}; QA-T25/operator-contracts:H-R02/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+     ],
+     "deferred": [
+      "WS action surfaces: todo 25."
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R03",
+   "tasks": [
+    25,
+    30
+   ],
+   "scenario": "QA-T25/operator-contracts:H-R03/{H,F,A}; QA-T30/operator-contracts:H-R03/{H,F,A}",
+   "links": {
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L27"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md"
+     ],
+     "part": "a save alone does not mark the open session current: /runtime keeps the started SHA and the agent shows stale until the reopen applies the saved SHA (chain step 7)."
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R04",
+   "tasks": [
+    3,
+    26
+   ],
+   "scenario": "QA-T03/operator-contracts:H-R04/{H,F,A}; QA-T26/operator-contracts:H-R04/{H,F,A}",
+   "links": {
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+     ],
+     "deferred": [
+      "Operator revoke UI: todo 26."
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L43"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R05",
+   "tasks": [
+    2,
+    25,
+    26
+   ],
+   "scenario": "QA-T02/operator-contracts:H-R05/{H,F,A}; QA-T25/operator-contracts:H-R05/{H,F,A}; QA-T26/operator-contracts:H-R05/{H,F,A}",
+   "links": {
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L29"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/H.md#L44"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R06",
+   "tasks": [
+    1,
+    4,
+    25
+   ],
+   "scenario": "QA-T01/operator-contracts:H-R06/{H,F,A}; QA-T04/operator-contracts:H-R06/{H,F,A}; QA-T25/operator-contracts:H-R06/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "25": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-25/H.md#L30"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R07",
+   "tasks": [
+    5,
+    19
+   ],
+   "scenario": "QA-T05/operator-contracts:H-R07/{H,F,A}; QA-T19/operator-contracts:H-R07/{H,F,A}",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "operator-contracts:H-R08",
+   "tasks": [
+    6,
+    30
+   ],
+   "scenario": "QA-T06/operator-contracts:H-R08/{H,F,A}; QA-T30/operator-contracts:H-R08/{H,F,A}",
+   "links": {
+    "6": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md"
+     ]
+    },
+    "30": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-30/F.md"
+     ],
+     "part": "an engine without the required capability is refused by the install probe (rev 10: engine_capability_missing; rev 11: SMOKE_OK). Pending-question refusal at update time is todo 6's part."
+    }
+   },
+   "verdict": "covered"
+  }
+ ],
+ "added": [
+  {
+   "id": "P01",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P01-H: 허가된 openai-codex-responses payload의 search 1개. P01-F: grant 없음+강제 native payload에서 transport 0. P01-A: revoke/늦은 hook 재추가도 0. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P02",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P02-H: 허가된 web_search_20250305 1개와 범위 유지. P02-F: grant 없음에서 강제 native 요청 0. P02-A: 비지원 proxy·replay·다른 epoch로 재활성화 0. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P03",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P03-H: fixture gemini-2 계열+opt-in+grant에서 googleSearch 1개. P03-F: grant/opt-in 중 하나 없음이면 native 사용 0. P03-A: config.tools에 늦게 숨긴 선언과 model switch를 거부. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P04",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P04-H: 허가된 openrouter completions/responses에 고유 type 1개. P04-F: no-grant native payload의 transport 0. P04-A: 다른 provider 표시·fallback에서 기존 grant 전용 표면을 혼용하지 않음. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P05",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P05-H: $web_search 허가에서 builtin_function 1개와 동일 결과 echo. P05-F: 그 key 허가 없으면 transport 0. P05-A: web_search grant만으로 key 혼용·echo 재전달의 새 효과 0. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P06",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P06-H: opt-in zai completions+grant에서 enable/search_result 유지. P06-F: no-grant 요청 0. P06-A: coding endpoint·다른 API 형식·stale epoch에서 native enable을 되살리지 않음. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P07",
+   "tasks": [
+    9
+   ],
+   "scenario": "Q1/P07-H: fixture Sonar intrinsic capability+grant에서 해당 모델 그대로 요청. P07-F: no-grant에서 요청 0. P07-A: 검색 오류를 다른 model/function fallback으로 바꾸지 않음. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P08",
+   "tasks": [
+    9,
+    12
+   ],
+   "scenario": "Q1/P08-H: 허가된 fixture 이미지 응답을 정확한 outputs에 한 번 저장. P08-F: no-grant 요청·금지 출력 write 0. P08-A: model switch·replay·stem 충돌·결과 직전 revoke에서 비허용 공개 0. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 9/12번.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    },
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#p08-t12"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "P09",
+   "tasks": [
+    7,
+    9
+   ],
+   "scenario": "Q1/P09-H: enable+grant에서 schema 1개, tool call은 제한 실행기로 전달. P09-F: no-grant·off에서 실행 0. P09-A: native schema로 raw RPC/host shell·환경 상속을 우회하지 못함. 명령: bun test test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts; 계획 7/9번.",
+   "links": {
+    "7": {
+     "state": "negative",
+     "reason": [
+      "not covered: a native bash call does not reach the restricted executor in a codemode session (nothing runs)"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "P10",
+   "tasks": [
+    1,
+    8,
+    9
+   ],
+   "scenario": "Q2/P10-H: native search가 비활성 schema를 찾은 뒤 허가된 exact tool만 실행. P10-F: 발견됐지만 no-grant면 효과 0. P10-A: 재등록·schema 교체·같은 alias·credential metadata로 권한 상승/비밀 공개 0. 명령: bun test test/contract/agent-tool-engine.contract.test.ts; 계획 1/8/9번.",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md#L27"
+     ]
+    },
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#p10-t8"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "X01",
+   "tasks": [
+    1,
+    5,
+    8
+   ],
+   "scenario": "Q2/X01-H: 합성 credential provider에서 등록·발견·query=\"fixture\" 호출을 허가 뒤 fixture transport 1회로 확인. X01-F: credential 없음이면 unavailable, grant 없음이면 송신 0. X01-A: lazy reveal·다른 key·credential 반환으로 우회 0. 명령: bun test test/unit/agent-tool-catalog.test.ts test/contract/agent-tool-engine.contract.test.ts; 계획 1/5/8번.",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md#L27"
+     ]
+    },
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+     ]
+    },
+    "8": {
+     "state": "negative",
+     "reason": [
+      "not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "H-P01",
+   "tasks": [
+    28
+   ],
+   "scenario": "Q9/H-P01-H: 실제 API로 유효 grant 51개를 준비하고 51번째 카드 관리·회수 성공. H-P01-F: cursor_stale이면 이전 page 혼합 없이 재조회. H-P01-A: 다른 agent/decision cursor·중복 회수에서 잘못된 grant 변경 0. 명령: ./android/build.sh test; 계획 28번의 Compose/Gateway fixture.",
+   "links": {
+    "28": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/manual-qa.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  }
+ ],
+ "tools": [
+  {
+   "id": "T001",
+   "tool": "read",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-read/{H,F,A}; QA-T10/tool-read/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T002",
+   "tool": "grep",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-grep/{H,F,A}; QA-T10/tool-grep/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/F.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T003",
+   "tool": "find",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-find/{H,F,A}; QA-T10/tool-find/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/A.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T004",
+   "tool": "glob",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-glob/{H,F,A}; QA-T10/tool-glob/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/A.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T005",
+   "tool": "ls",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-ls/{H,F,A}; QA-T10/tool-ls/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/A.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T006",
+   "tool": "edit",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-edit/{H,F,A}; QA-T10/tool-edit/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T007",
+   "tool": "write",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-write/{H,F,A}; QA-T10/tool-write/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/H.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T008",
+   "tool": "apply_patch",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-apply_patch/{H,F,A}; QA-T10/tool-apply_patch/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/callpath.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T009",
+   "tool": "bash",
+   "original83": true,
+   "tasks": [
+    7,
+    13
+   ],
+   "scenario": "QA-T07/tool-bash/{H,F,A}; QA-T13/tool-bash/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T010",
+   "tool": "powershell",
+   "original83": true,
+   "tasks": [
+    7,
+    13
+   ],
+   "scenario": "QA-T07/tool-powershell/{H,F,A}; QA-T13/tool-powershell/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/F.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T011",
+   "tool": "eval",
+   "original83": true,
+   "tasks": [
+    7,
+    13
+   ],
+   "scenario": "QA-T07/tool-eval/{H,F,A}; QA-T13/tool-eval/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T012",
+   "tool": "monitor",
+   "original83": true,
+   "tasks": [
+    7,
+    13
+   ],
+   "scenario": "QA-T07/tool-monitor/{H,F,A}; QA-T13/tool-monitor/{H,F,A}",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T013",
+   "tool": "bash_output",
+   "original83": true,
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/tool-bash_output/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T014",
+   "tool": "bash_input",
+   "original83": true,
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/tool-bash_input/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T015",
+   "tool": "bash_resize",
+   "original83": true,
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/tool-bash_resize/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T016",
+   "tool": "kill_bash",
+   "original83": true,
+   "tasks": [
+    13
+   ],
+   "scenario": "QA-T13/tool-kill_bash/{H,F,A}",
+   "links": {
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T017",
+   "tool": "web_search",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-web_search/{H,F,A}; QA-T09/tool-web_search/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T018",
+   "tool": "$web_search",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-$web_search/{H,F,A}; QA-T09/tool-$web_search/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T019",
+   "tool": "webfetch",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-webfetch/{H,F,A}; QA-T09/tool-webfetch/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T020",
+   "tool": "generate_image",
+   "original83": true,
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tool-generate_image/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T021",
+   "tool": "read_video",
+   "original83": true,
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tool-read_video/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T022",
+   "tool": "look_at",
+   "original83": true,
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tool-look_at/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T023",
+   "tool": "show_html_page",
+   "original83": true,
+   "tasks": [
+    12
+   ],
+   "scenario": "QA-T12/tool-show_html_page/{H,F,A}",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T024",
+   "tool": "lsp_diagnostics",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_diagnostics/{H,F,A}; QA-T10/tool-lsp_diagnostics/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T025",
+   "tool": "lsp_goto_definition",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_goto_definition/{H,F,A}; QA-T10/tool-lsp_goto_definition/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T026",
+   "tool": "lsp_find_references",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_find_references/{H,F,A}; QA-T10/tool-lsp_find_references/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T027",
+   "tool": "lsp_symbols",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_symbols/{H,F,A}; QA-T10/tool-lsp_symbols/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T028",
+   "tool": "lsp_prepare_rename",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_prepare_rename/{H,F,A}; QA-T10/tool-lsp_prepare_rename/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T029",
+   "tool": "lsp_rename",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-lsp_rename/{H,F,A}; QA-T10/tool-lsp_rename/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T030",
+   "tool": "computer",
+   "original83": true,
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/tool-computer/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-1/task-20-manual-qa.md#L75"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T031",
+   "tool": "omo_browser_bridge",
+   "original83": true,
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/tool-omo_browser_bridge/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-1/task-20-manual-qa.md#L75"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T032",
+   "tool": "omo_desktop_toolkit",
+   "original83": true,
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/tool-omo_desktop_toolkit/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-1/task-20-manual-qa.md#L75"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T033",
+   "tool": "task",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task/{H,F,A}; QA-T15/tool-task/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T034",
+   "tool": "task_send",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_send/{H,F,A}; QA-T15/tool-task_send/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T035",
+   "tool": "task_cancel",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_cancel/{H,F,A}; QA-T15/tool-task_cancel/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T036",
+   "tool": "task_output",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_output/{H,F,A}; QA-T15/tool-task_output/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T037",
+   "tool": "workflow",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-workflow/{H,F,A}; QA-T15/tool-workflow/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T038",
+   "tool": "workpool",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-workpool/{H,F,A}; QA-T15/tool-workpool/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T039",
+   "tool": "team_create",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-team_create/{H,F,A}; QA-T15/tool-team_create/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T040",
+   "tool": "team_delete",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-team_delete/{H,F,A}; QA-T15/tool-team_delete/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T041",
+   "tool": "task_create",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_create/{H,F,A}; QA-T15/tool-task_create/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T042",
+   "tool": "task_get",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_get/{H,F,A}; QA-T15/tool-task_get/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T043",
+   "tool": "task_list",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_list/{H,F,A}; QA-T15/tool-task_list/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T044",
+   "tool": "task_update",
+   "original83": true,
+   "tasks": [
+    14,
+    15
+   ],
+   "scenario": "QA-T14/tool-task_update/{H,F,A}; QA-T15/tool-task_update/{H,F,A}",
+   "links": {
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T045",
+   "tool": "thread_create",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_create/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T046",
+   "tool": "thread_list",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_list/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T047",
+   "tool": "thread_read",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_read/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T048",
+   "tool": "thread_send",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_send/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T049",
+   "tool": "thread_interrupt",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_interrupt/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T050",
+   "tool": "thread_handoff",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_handoff/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T051",
+   "tool": "thread_rename",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_rename/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T052",
+   "tool": "thread_set_model",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_set_model/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T053",
+   "tool": "thread_set_reasoning",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_set_reasoning/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T054",
+   "tool": "thread_bind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_bind/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T055",
+   "tool": "thread_unbind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_unbind/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T056",
+   "tool": "thread_rebind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_rebind/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T057",
+   "tool": "thread_bindings (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_bindings/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T058",
+   "tool": "thread_report",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_report/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T059",
+   "tool": "thread_outbox",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_outbox/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T060",
+   "tool": "thread_outbox_ack",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_outbox_ack/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T061",
+   "tool": "thread_answer",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-thread_answer/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T062",
+   "tool": "todo",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-todo/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T063",
+   "tool": "create_goal",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-create_goal/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T064",
+   "tool": "update_goal",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-update_goal/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T065",
+   "tool": "get_goal",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-get_goal/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T066",
+   "tool": "schedule_wakeup",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-schedule_wakeup/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "none"
+    }
+   },
+   "verdict": "not covered"
+  },
+  {
+   "id": "T067",
+   "tool": "schedule_prompt",
+   "original83": true,
+   "tasks": [
+    17
+   ],
+   "scenario": "QA-T17/tool-schedule_prompt/{H,F,A}",
+   "links": {
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-17/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T068",
+   "tool": "onboarding_session_history",
+   "original83": true,
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tool-onboarding_session_history/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T069",
+   "tool": "onboarding_understand",
+   "original83": true,
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tool-onboarding_understand/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T070",
+   "tool": "onboarding_memory_apply",
+   "original83": true,
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tool-onboarding_memory_apply/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T071",
+   "tool": "memory",
+   "original83": true,
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tool-memory/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T072",
+   "tool": "list_relocation_targets",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-list_relocation_targets/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T073",
+   "tool": "relocate_session",
+   "original83": true,
+   "tasks": [
+    16
+   ],
+   "scenario": "QA-T16/tool-relocate_session/{H,F,A}",
+   "links": {
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T074",
+   "tool": "request_user_input",
+   "original83": true,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-request_user_input/{H,F,A}; QA-T03/tool-request_user_input/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+     ],
+     "deferred": [
+      "Unit level (production deliverer + real Store + t03-shaped inspection). The real builtin adapter is not loaded in the --no-extensions engine fixture; registration is todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T075",
+   "tool": "tool_search",
+   "original83": true,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-tool_search/{H,F,A}; QA-T03/tool-tool_search/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+     ],
+     "deferred": [
+      "Unit level; real adapter not loaded in the engine fixture; registration is todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T076",
+   "tool": "mcp_list_resources",
+   "original83": false,
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/tool-mcp_list_resources/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T077",
+   "tool": "mcp_read_resource",
+   "original83": false,
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/tool-mcp_read_resource/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T078",
+   "tool": "ask_user_question",
+   "original83": true,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-ask_user_question/{H,F,A}; QA-T03/tool-ask_user_question/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+     ],
+     "deferred": [
+      "Registration and its own answer flow: todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T079",
+   "tool": "web_search_exa",
+   "original83": false,
+   "tasks": [
+    1,
+    9
+   ],
+   "scenario": "QA-T01/tool-web_search_exa/{H,F,A}; QA-T09/tool-web_search_exa/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T080",
+   "tool": "mcp",
+   "original83": false,
+   "tasks": [
+    8
+   ],
+   "scenario": "QA-T08/tool-mcp/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T081",
+   "tool": "mcp_context7_query-docs",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-mcp_context7_query-docs/{H,F,A}; QA-T09/tool-mcp_context7_query-docs/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T082",
+   "tool": "mcp_context7_resolve-library-id",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-mcp_context7_resolve-library-id/{H,F,A}; QA-T09/tool-mcp_context7_resolve-library-id/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T083",
+   "tool": "mcp_grep_app_searchGitHub",
+   "original83": true,
+   "tasks": [
+    8,
+    9
+   ],
+   "scenario": "QA-T08/tool-mcp_grep_app_searchGitHub/{H,F,A}; QA-T09/tool-mcp_grep_app_searchGitHub/{H,F,A}",
+   "links": {
+    "8": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+     ]
+    },
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T084",
+   "tool": "mcp__ast_grep_scan",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-mcp__ast_grep_scan/{H,F,A}; QA-T10/tool-mcp__ast_grep_scan/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T085",
+   "tool": "mcp__ast_grep_search",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-mcp__ast_grep_search/{H,F,A}; QA-T10/tool-mcp__ast_grep_search/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T086",
+   "tool": "mcp__ast_grep_rewrite",
+   "original83": true,
+   "tasks": [
+    4,
+    10
+   ],
+   "scenario": "QA-T04/tool-mcp__ast_grep_rewrite/{H,F,A}; QA-T10/tool-mcp__ast_grep_rewrite/{H,F,A}",
+   "links": {
+    "4": {
+     "state": "negative",
+     "reason": [
+      "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-3/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-10/attempt-4/H.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "T087",
+   "tool": "zgw_work_report",
+   "original83": true,
+   "tasks": [
+    1,
+    2
+   ],
+   "scenario": "QA-T01/tool-zgw_work_report/{H,F,A}; QA-T02/tool-zgw_work_report/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md"
+     ]
+    },
+    "2": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T088",
+   "tool": "zgw_agent_history_search",
+   "original83": false,
+   "tasks": [
+    11
+   ],
+   "scenario": "QA-T11/tool-zgw_agent_history_search/{H,F,A}",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T089",
+   "tool": "zgw_attachment_read",
+   "original83": false,
+   "tasks": [
+    21
+   ],
+   "scenario": "QA-T21/tool-zgw_attachment_read/{H,F,A}",
+   "links": {
+    "21": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-21/A.md#L7"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T090",
+   "tool": "zgw_aside",
+   "original83": false,
+   "tasks": [
+    20
+   ],
+   "scenario": "QA-T20/tool-zgw_aside/{H,F,A}",
+   "links": {
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-20/H.md#L14"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T091",
+   "tool": "zgw_tool_catalog",
+   "original83": false,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-zgw_tool_catalog/{H,F,A}; QA-T03/tool-zgw_tool_catalog/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge"
+     ],
+     "deferred": [
+      "Catalog content: todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T092",
+   "tool": "zgw_tool_request",
+   "original83": false,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-zgw_tool_request/{H,F,A}; QA-T03/tool-zgw_tool_request/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T093",
+   "tool": "zgw_tool_status",
+   "original83": false,
+   "tasks": [
+    1,
+    3
+   ],
+   "scenario": "QA-T01/tool-zgw_tool_status/{H,F,A}; QA-T03/tool-zgw_tool_status/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
+     ]
+    },
+    "3": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md"
+     ],
+     "deferred": [
+      "Status content: todo 1."
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T094",
+   "tool": "thread_close",
+   "original83": false,
+   "tasks": [
+    1,
+    16,
+    26,
+    29
+   ],
+   "scenario": "QA-T01/tool-thread_close/{H,F,A}; QA-T16/tool-thread_close/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md"
+     ]
+    },
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/A.md#L16"
+     ]
+    },
+    "29": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-29/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T095",
+   "tool": "thread_archive",
+   "original83": false,
+   "tasks": [
+    1,
+    16,
+    26,
+    29
+   ],
+   "scenario": "QA-T01/tool-thread_archive/{H,F,A}; QA-T16/tool-thread_archive/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md"
+     ]
+    },
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
+     ]
+    },
+    "26": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-26/A.md#L16"
+     ]
+    },
+    "29": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-29/H.md#L16"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "T096",
+   "tool": "js_kernel_guard",
+   "original83": false,
+   "tasks": [
+    1
+   ],
+   "scenario": "QA-T01/tool-js_kernel_guard/{H,F,A}",
+   "links": {
+    "1": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/A.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  }
+ ],
+ "skills": [
+  {
+   "id": "S01",
+   "skill": "ulw-research",
+   "tasks": [
+    5,
+    8,
+    12,
+    14,
+    15,
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ulw-research-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "8": {
+     "state": "negative",
+     "reason": [
+      "not covered: webfetch needs a real network origin (unmet need, owner todo 8)"
+     ]
+    },
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S02",
+   "skill": "ast-grep",
+   "tasks": [
+    4,
+    10,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ast-grep-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "10": {
+     "state": "none"
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S03",
+   "skill": "frontend",
+   "tasks": [
+    4,
+    12,
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-frontend-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "12": {
+     "state": "negative",
+     "reason": [
+      "not covered: generate_image needs an image provider (unmet need, owner todos 9 and 12, P08)"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S04",
+   "skill": "dag-library",
+   "tasks": [
+    5,
+    15,
+    17,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-dag-library-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S05",
+   "skill": "init-deep",
+   "tasks": [
+    4,
+    5,
+    14,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-init-deep-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "none"
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S06",
+   "skill": "mass-ulw",
+   "tasks": [
+    5,
+    14,
+    15,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-mass-ulw-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S07",
+   "skill": "coding-agent-sessions",
+   "tasks": [
+    11,
+    16,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-coding-agent-sessions-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "11": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "16": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S08",
+   "skill": "ultrawork",
+   "tasks": [
+    5,
+    7,
+    14,
+    15,
+    17,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ultrawork-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S09",
+   "skill": "ulw-loop",
+   "tasks": [
+    5,
+    13,
+    17,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ulw-loop-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "17": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S10",
+   "skill": "debugging",
+   "tasks": [
+    4,
+    7,
+    13,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-debugging-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "13": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S11",
+   "skill": "ultimate-browsing",
+   "tasks": [
+    8,
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ultimate-browsing-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "8": {
+     "state": "negative",
+     "reason": [
+      "not covered: web_search_exa is not grantable (unmet need, owner todo 8)"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "mention",
+     "file": ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-4/out/cb1.json"
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S12",
+   "skill": "visualize",
+   "tasks": [
+    12,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-visualize-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S13",
+   "skill": "data-scientist",
+   "tasks": [
+    7,
+    12,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-data-scientist-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S14",
+   "skill": "browser",
+   "tasks": [
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-browser-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "mention",
+     "file": ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-4/out/cb1.json"
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S15",
+   "skill": "visual-qa",
+   "tasks": [
+    12,
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-visual-qa-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "mention",
+     "file": ".omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-4/out/cb1.json"
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S16",
+   "skill": "git-master",
+   "tasks": [
+    4,
+    7,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-git-master-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S17",
+   "skill": "lsp-setup",
+   "tasks": [
+    7,
+    10,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-lsp-setup-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S18",
+   "skill": "programming",
+   "tasks": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-programming-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S19",
+   "skill": "remove-ai-slops",
+   "tasks": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-remove-ai-slops-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S20",
+   "skill": "ulw-execute",
+   "tasks": [
+    5,
+    7,
+    14,
+    15,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ulw-execute-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S21",
+   "skill": "hyperplan",
+   "tasks": [
+    5,
+    14,
+    15,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-hyperplan-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S22",
+   "skill": "give-me-tips",
+   "tasks": [
+    5,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-give-me-tips-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S23",
+   "skill": "ulw-plan",
+   "tasks": [
+    5,
+    14,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-ulw-plan-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S24",
+   "skill": "onboarding",
+   "tasks": [
+    5,
+    11,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-onboarding-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "11": {
+     "state": "none"
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S25",
+   "skill": "review-work",
+   "tasks": [
+    5,
+    14,
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-review-work-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "14": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S26",
+   "skill": "refactor",
+   "tasks": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-refactor-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "4": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "10": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S27",
+   "skill": "x-search",
+   "tasks": [
+    1,
+    5,
+    8
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-x-search-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "1": {
+     "state": "none"
+    },
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "8": {
+     "state": "none"
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S28",
+   "skill": "gpt-image-gen",
+   "tasks": [
+    9,
+    12,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-gpt-image-gen-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "9": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ]
+    },
+    "12": {
+     "state": "negative",
+     "reason": [
+      "not covered: generate_image needs an image provider (unmet need, owner todos 9 and 12, P08)"
+     ]
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S29",
+   "skill": "bun-1-4",
+   "tasks": [
+    7,
+    12,
+    15,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-bun-1-4-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "7": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "12": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    },
+    "15": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-15/A.md"
+     ]
+    },
+    "19": {
+     "state": "mention",
+     "file": ".omo/evidence/agent-isolation/8a5b5044/task-19/verify-attempt-2/out/f2-compare.json"
+    }
+   },
+   "verdict": "partial"
+  },
+  {
+   "id": "S30",
+   "skill": "computer-use",
+   "tasks": [
+    19,
+    20
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-computer-use-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ]
+    },
+    "20": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
+    }
+   },
+   "verdict": "covered"
+  },
+  {
+   "id": "S31",
+   "skill": "memory-discipline",
+   "tasks": [
+    5,
+    11,
+    19
+   ],
+   "scenario": "BC7 실제 workspace; BC8 패키지/SDK; BC9 child ceiling. QA-S-memory-discipline-H: 필요한 자원·도구·출력 흐름 성공; -F: 누락/변경 digest/복원 실패; -A: manifest 밖·다른 run·역할 상승 거부. 역할 금지와 실제 외부 dependency 부재를 각각 명시하고 비허가 효과 0을 확인.",
+   "links": {
+    "5": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md"
+     ]
+    },
+    "11": {
+     "state": "none"
+    },
+    "19": {
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-3/QA-S.md"
+     ]
+    }
+   },
+   "verdict": "partial"
+  }
+ ]
+}
