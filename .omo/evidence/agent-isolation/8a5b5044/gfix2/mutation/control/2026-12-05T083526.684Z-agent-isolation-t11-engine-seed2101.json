@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 2101,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 21474,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#logical-flip#0#+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 5,
+      "operator": "logical-flip",
+      "before": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()&&eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "after": "+var tN=\"OMO_MEMORY_HOME\",nN=\"agents\",rN=\"repo\",iN=\"runtime\";import{randomUUID as zgwUuid}from\"node:crypto\";var zgwIdentityKey=\"ZGW_AGENT_MEMORY_IDENTITY\",zgwClosed=Object.freeze({});function zgwAgentMemory(e){let t=e?.sessionContext;if(\"agent\"!==t?.zgw_role)return;let n=t.zgw_agent,r=t.zgw_memory_root;return\"\"!==String(n??\"\").trim()||eN(String(r))===r?{agent:n,root:r}:null}function zgwMemoryEnv(e,t){let n=zgwAgentMemory(e);return void 0===n?t:null===n?zgwClosed:{...t,[tN]:n?.root,[zgwIdentityKey]:n?.agent}}function zgwRecorded(e,t,n){return void 0===t?e:e?.identity===n?e:void 0}function zgwNoRuntime(e){return{identity:e,store:{evaluate:async()=>null},launch(){},async reconcile(){},async settled(){}}}",
+      "killedBy": "t11 engine F: an agent session without a trusted memory root (missing, relative, not normalized, or no agent id) has no memory tool and writes nothing: missing",
+      "verdict": "killed",
+      "ms": 5964
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "at": "2026-12-04T09:38:33.105Z",
+    "self": {
+      "agentAFirstPage": 50,
+      "agentASecondPage": [
+        "cd32621d-bd1c-4879-93d7-15e1650dad03"
+      ],
+      "targetIsFiftyFirst": true,
+      "otherOnFirstPage": true,
+      "allActive": true,
+      "agentBTotal": 51
+    }
+  },
+  {
+    "at": "2026-12-04T09:38:33.111Z",
+    "cleanup": {
+      "serverStopped": true,
+      "tempRemoved": true
+    }
+  }
+]

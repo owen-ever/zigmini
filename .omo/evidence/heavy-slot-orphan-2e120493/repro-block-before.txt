@@ -1,0 +1,2 @@
+# origin/dev 0c277c16 (before fix), 2026-12-04T01:12:32.437Z, 4 s bound per run
+total-1 has info.json only (incident state): mutation=still-waiting test=still-waiting slots-during-wait=[.wait-50442.json .wait-50475.json exclusive-wait total-1] mutation-out=슬롯 대기: mutation (사용 중: 50442) test-out=슬롯 대기: test (사용 중: 50442)

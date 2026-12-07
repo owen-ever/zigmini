@@ -1,0 +1,42 @@
+// Hand mutants of the owner list OWNER_GRANT_TOOLS and its use sites (the regions attempt 2 removed from the todo-26 spec as data-only).
+// Each mutant is one exact replacement in the handmut tree (a copy of the final bytes); the unit tests that should guard it run against
+// it, then the file is restored. argv: tree.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const [tree] = process.argv.slice(2) as [string];
+type Mutant = { file: string; from: string; to: string };
+const mutants: Record<string, Mutant> = {
+	"owner list without thread_close": { file: "src/agent/tool-catalog.ts", from: "\t{ name: \"thread_close\", label: \"Close session\",", to: "\t// { name: \"thread_close\", label: \"Close session\"," },
+	"owner list without thread_archive": { file: "src/agent/tool-catalog.ts", from: "\t{ name: \"thread_archive\", label: \"Archive session\",", to: "\t// { name: \"thread_archive\", label: \"Archive session\"," },
+	"owner list = agent tools": { file: "src/agent/tool-catalog.ts", from: "= [\n\t...AGENT_TOOLS,\n\t{ name: \"thread_close\"", to: "= [\n\t...AGENT_TOOLS,\n].concat([] as never[]); const _unused = [\n\t{ name: \"thread_close\"" },
+	"owner list + js_kernel_guard": { file: "src/agent/tool-catalog.ts", from: "= [\n\t...AGENT_TOOLS,\n", to: "= [\n\t...AGENT_TOOLS,\n\t{ name: \"js_kernel_guard\", label: \"x\", about: \"x\" },\n" },
+	"ownerGrantable uses the agent list": { file: "src/agent/tool-catalog.ts", from: "ownerGrantable: OWNER_GRANT_TOOLS.some(", to: "ownerGrantable: AGENT_TOOLS.some(" },
+	"catalog tools: agent list only": { file: "src/agent/tool-permissions.ts", from: "tools: OWNER_GRANT_TOOLS.map(({ name }) => {", to: "tools: OWNER_GRANT_TOOLS.slice(0, 7).map(({ name }) => {" },
+	"catalog key without owner list": { file: "src/agent/tool-permissions.ts", from: "const known = agentToolKey(name, OWNER_GRANT_TOOLS)!;", to: "const known = agentToolKey(name)!;" },
+	"ownerGrant key without owner list": { file: "src/agent/tool-permissions.ts", from: "const known = agentToolKey(input.toolName, OWNER_GRANT_TOOLS);", to: "const known = agentToolKey(input.toolName);" },
+	"store label from the agent list": { file: "src/store.ts", from: "OWNER_GRANT_TOOLS.find((row) => row.name === toolKey.originalName)?.label", to: "OWNER_GRANT_TOOLS.slice(0, 7).find((row) => row.name === toolKey.originalName)?.label" },
+};
+const tests = ["test/unit/agent-isolation-t26.test.ts", "test/unit/agent-tool-request.test.ts", "test/unit/agent-tool-web.test.ts", "test/unit/agent-tool-names.test.ts"];
+const run = () => {
+	const proc = Bun.spawnSync(["bun", "test", ...tests], { cwd: tree, stdout: "pipe", stderr: "pipe", env: process.env });
+	const text = `${proc.stdout.toString()}\n${proc.stderr.toString()}`;
+	const pass = /(\d+) pass/.exec(text)?.[1], fail = /(\d+) fail/.exec(text)?.[1];
+	const failed = [...text.matchAll(/^\(fail\) (.+)$/gm)].map((m) => m[1]!.slice(0, 160)).slice(0, 6);
+	return { exit: proc.exitCode, pass, fail, failed };
+};
+const originals = new Map<string, string>();
+for (const m of Object.values(mutants)) if (!originals.has(m.file)) originals.set(m.file, readFileSync(join(tree, m.file), "utf8"));
+try {
+	console.log("CONTROL", JSON.stringify(run()));
+	for (const [name, m] of Object.entries(mutants)) {
+		const text = originals.get(m.file)!;
+		if (text.split(m.from).length !== 2) { console.log("MUTANT", name, JSON.stringify({ error: "anchor not unique or missing" })); continue; }
+		writeFileSync(join(tree, m.file), text.replace(m.from, m.to));
+		const r = run();
+		console.log("MUTANT", name, r.exit === 0 ? "SURVIVED" : "KILLED", JSON.stringify(r));
+		writeFileSync(join(tree, m.file), text);
+	}
+} finally {
+	for (const [file, text] of originals) writeFileSync(join(tree, file), text);
+	console.log("RESTORED", [...originals].every(([file, text]) => readFileSync(join(tree, file), "utf8") === text));
+}

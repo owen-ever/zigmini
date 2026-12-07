@@ -1,0 +1,2 @@
+seed=1907889239126457 group=transport-outcomes mutants=1 excluded=0 chosen=1
+gatewayTransportFailure@ARETURN#0:returnNull killed: GatewayException, online=false expected:<Http(status=502)> but was:<null>

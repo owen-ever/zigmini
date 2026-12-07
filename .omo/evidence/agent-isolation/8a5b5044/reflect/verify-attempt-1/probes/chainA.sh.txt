@@ -1,0 +1,8 @@
+#!/bin/sh
+# reflect verifier 1: fail-first on 40e4af2f product bytes (ffirst = 40e4af2f + the new tests only), then the final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/ffirst test 7200 ff-bg 'bun test test/contract/agent-memory-background.contract.test.ts; echo CONTRACT_EXIT=$?; bun test test/unit/agent-isolation-t11.test.ts; echo GUARDS_EXIT=$?'
+$H $T/finalr test 7200 fin-guards 'bun test test/unit/agent-isolation-t11.test.ts'
+$H $T/finalr test 7200 g-background-x3 'bun test --rerun-each 3 test/contract/agent-memory-background.contract.test.ts'
+$H $T/finalr test 7200 g-facts-x3 'bun test --rerun-each 3 test/contract/agent-memory-facts.contract.test.ts'
+echo CHAIN_A_DONE > $R/logs/chainA.done

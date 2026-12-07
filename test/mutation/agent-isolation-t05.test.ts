@@ -22,6 +22,8 @@ const SUITES: readonly { readonly name: string; readonly regions: readonly Mutat
 const EQUIVALENT: Record<string, string> = {
 	"host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;":
 		"The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+	"host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];":
+		"Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged.",
 };
 
 for (const suite of SUITES) {

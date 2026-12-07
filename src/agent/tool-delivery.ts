@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import type { ManagedCallIdentity } from "./managed-call.ts";
 import { policyExclusion, toolExposure } from "./tool-catalog.ts";
-import type { AgentAccessView } from "./tool-permission-types.ts";
+import type { AgentAccessView, PolicyApplication, SessionApplicationState } from "./tool-permission-types.ts";
 
 export interface GrantView {
 	readonly id: string;
@@ -494,6 +494,44 @@ export async function pushSessionPolicy(
 	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
 	await ports.engine.expose?.(policy.revision, grantedToolNames(view, grants));
 	return { state: "applied", revision: policy.revision };
+}
+
+/** One open session of an agent: its live binding (null when this open has none) and the ledger's ACK row of its durable session. */
+export interface ApplicationSession {
+	readonly convId: string;
+	readonly binding: EngineBinding | null;
+	readonly ack: { readonly state: "unknown" | "installed" | "applied"; readonly revision: number | null; readonly digest: string | null; readonly binding: string | null } | null;
+	readonly rotating: boolean;
+}
+
+function sessionApplication(session: ApplicationSession, revision: number, digest: string): { state: SessionApplicationState; revision: number | null; applied: number | null } {
+	const { ack } = session;
+	if (session.rotating) return { state: "pending", revision: null, applied: null };
+	if (session.binding === null) return { state: "unbound", revision: null, applied: null };
+	if (ack === null) return { state: "pending", revision: null, applied: null };
+	if (ack.state === "unknown") return { state: "unknown", revision: null, applied: null };
+	if (ack.binding !== bindingDigest(session.binding)) return { state: "stale", revision: ack.revision, applied: null };
+	if (ack.state === "installed") return { state: "installed", revision: ack.revision, applied: null };
+	if (ack.revision === revision && ack.digest === digest) return { state: "applied", revision, applied: revision };
+	return { state: "pending", revision: ack.revision, applied: ack.revision === revision ? null : ack.revision };
+}
+
+/**
+ * BC2/BC12: what the agent's open sessions applied of its current policy. A session counts only with the activate ACK of exactly the
+ * policy pushSessionPolicy pushes now (this revision, this content digest) under the binding of its live open; an install, another open's
+ * ACK, a row without a digest, a missing binding and a rotation never count.
+ */
+export function policyApplication(input: { readonly view: AgentAccessView; readonly grants: readonly GrantView[]; readonly mode: "legacy" | "managed";
+	readonly sessions: readonly ApplicationSession[] }): PolicyApplication {
+	const revision = input.view.policyRevision;
+	const digest = enginePolicyDigest(withSessionBaseline(enginePolicy(input.view, input.grants, input.mode)));
+	const rows = input.sessions.map((session) => ({ convId: session.convId, ...sessionApplication(session, revision, digest) }));
+	const sessions = rows.map(({ convId, state, revision: acked }) => ({ convId, state, revision: acked }));
+	if (rows.length === 0) return { policyRevision: revision, state: "no_session", appliedRevision: null, sessions };
+	const appliedRevision = rows.every((row) => row.applied !== null) ? Math.min(...rows.map((row) => row.applied!)) : null;
+	const state = rows.every((row) => row.state === "applied") ? "applied"
+		: rows.some((row) => row.state === "stale" || row.state === "unknown" || row.state === "unbound") ? "unknown" : "pending";
+	return { policyRevision: revision, state, appliedRevision, sessions };
 }
 
 /** The ledger calls the production deliverer uses (src/agent/tool-permissions.ts AgentToolPermissionStore). */

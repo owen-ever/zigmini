@@ -1,0 +1,7 @@
+#!/bin/sh
+# usage: status.sh <log-name-to-wait-for> - waits up to 55 s for its HEAVY_DONE, then prints every gate's state (verifier scratch)
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify1-root; n=0
+until grep -q HEAVY_DONE $R/logs/$1.log 2>/dev/null || [ $n -ge 11 ]; do perl -e 'select(undef,undef,undef,5)'; n=$((n+1)); done
+date -u +%T
+for f in g-known b3-pre-pristine g-known-pristine c418-pristine c418-final g-t12-alone hub-mutants; do [ -f $R/logs/$f.log ] && echo "$f: $(grep -h 'HEAVY_DONE' $R/logs/$f.log || echo running)"; done
+true

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
@@ -421,6 +421,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			finally { proto.open = open; }
 			ok(swapped);
 			strictEqual(readFileSync(join(root, "a/x-original"), "utf8"), "X");
+		});
+	} },
+	// Todo 30 (fresh-seed survivor): an `unlocked` move takes the source's kernel lock; a free file moves, one a live holder locks is file_busy.
+	{ name: "T04 D09: an unlocked move moves a free file and refuses one another descriptor holds locked", async run(m) {
+		await files(m, (store) => {
+			const root = store.root;
+			mkdirSync(join(root, "a"));
+			mkdirSync(join(root, "b"));
+			writeFileSync(join(root, "a/free"), "F");
+			writeFileSync(join(root, "a/held"), "H");
+			using core = new m.core.AgentContentFiles(root);
+			const code = (run: () => void) => { try { run(); return "moved"; } catch (error) { return error instanceof m.core.AgentContentError ? `${error.code}:${error.status}` : String(error); } };
+			strictEqual(code(() => core.move({ from: ["a", "free"], to: ["b", "free"], kind: "file", unlocked: true })), "moved");
+			strictEqual(readFileSync(join(root, "b/free"), "utf8"), "F");
+			const holder = m.core.lockFile(join(root, "a/held"));
+			ok(holder !== null);
+			try { strictEqual(code(() => core.move({ from: ["a", "held"], to: ["b", "held"], kind: "file", unlocked: true })), "file_busy:409"); }
+			finally { closeSync(holder!); }
+			deepStrictEqual([existsSync(join(root, "a/held")), existsSync(join(root, "b/held"))], [true, false]);
 		});
 	} },
 	{ name: "T04 D06: a definition read refuses a hardlinked agent.md and returns none of its bytes", async run(m) {

@@ -8,8 +8,7 @@ import { startInboxServer } from "./inbox-server.ts";
  * Browser QA of the first-run tour (plan agent-ux todo 23) against an isolated gateway with the fake model, driven
  * through the Aside CLI REPL (first in the browser order): each step is one `aside repl` call that opens its own tab,
  * acts, prints `CHECK <json>` and `SHOT <name> <base64 png>` lines and closes the tab. Run it inside the heavy test slot:
- *   env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
- *     bun run heavy test -- bun test/fixtures/tour-web-qa.ts [evidence-dir] [keyboard]
+ *   env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test/fixtures/tour-web-qa.ts [evidence-dir] [keyboard]
  * `keyboard` runs only the keyboard-only desktop walk (gate review T23-B1/T23-B2) and appends its section to task-23-qa.txt.
  */
 const evidenceDir = resolve(process.argv[2] ?? ".omo/evidence/agent-ux-ae654616");
@@ -356,7 +355,7 @@ if (keyboardOnly) {
 			"",
 			"## fix pass (gate review T23-B1, T23-B2): keyboard-only walk, desktop 1440x900, page.keyboard only (no click)",
 			`# engine: Aside CLI repl (browser order 1); isolated gateway ${server.webUrl} (temp home, fake model); language ko`,
-			"# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616 keyboard",
+			"# command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616 keyboard",
 			`# result: pass=${pass} at ${new Date().toISOString()}`,
 			...results.flatMap((step) => [`### ${step.name}: ok=${step.ok} ms=${step.ms}${step.error ? ` error=${step.error}` : ""}`,
 				...step.shots.map((shot) => `- capture ${shot}`),
@@ -388,7 +387,7 @@ try {
 	const lines = [
 		`# task 23 screen QA: ${report.task}`,
 		`# engine: ${report.engine}; isolated gateway ${server.webUrl} (temp home, fake model) started by test/fixtures/tour-web-qa.ts`,
-		`# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616`,
+		`# command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test --clean-env -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616`,
 		`# result: pass=${pass} at ${report.at}`,
 		"",
 		"## captures (png files beside this file; .omo/**/*.png is git-ignored, so they stay on disk only)",

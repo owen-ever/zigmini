@@ -12,10 +12,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { hostAllowed, originHosts } from "../gateway-hosts.ts";
 import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
-import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
+import type { AgentAccessView, CatalogToolState, PolicyApplication, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
-import { AGENT_TOOLS, agentToolKey, policyExclusion, toolOperations } from "./tool-catalog.ts";
-import { grantedOperations, type DeliveryTarget } from "./tool-delivery.ts";
+import { agentToolKey, OWNER_GRANT_TOOLS, policyExclusion, toolContract, toolOperations } from "./tool-catalog.ts";
+import { grantedOperations, LEGACY_SESSION_TOOLS, type DeliveryTarget } from "./tool-delivery.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
 
@@ -259,6 +259,14 @@ export function classifyGrantEdit(before: { readonly operations: readonly string
 	}
 	if (Object.keys(now).some((key) => !Object.hasOwn(was, key))) narrowed = true;
 	return narrowed ? "narrow" : "same";
+}
+
+/** The state of one catalogued tool (tool-catalog.ts toolContract) for an agent: what the owner catalog shows next to its grants. */
+export function catalogState(row: Pick<ReturnType<typeof toolContract>[number], "availability" | "route" | "bootstrap" | "ownerGrantable">): CatalogToolState {
+	if (row.availability === "not_provided") return "unsupported";
+	if (row.route === "role_only" || row.route === "not_grantable") return "blocked";
+	if (row.bootstrap) return "baseline";
+	return row.ownerGrantable ? "addable" : "not_offered";
 }
 
 const policyUpdatedData = (view: AgentAccessView): PolicyUpdatedData =>
@@ -1040,20 +1048,28 @@ export class AgentToolPermissionStore {
 		return { cancelled, running: rows.filter((row) => row.state === "started").map((row) => row.id) };
 	}
 
-	/** The agent tools (src/agent/tool-catalog.ts AGENT_TOOLS) with the operations the agent holds now: the editor's search list. */
-	catalog(agentId: string): { agentId: string; mode: "legacy" | "managed"; tools: { toolName: string; toolKey: ToolKey; operations: readonly string[]; granted: string[] }[] } {
+	/**
+	 * The tools the owner can add (src/agent/tool-catalog.ts OWNER_GRANT_TOOLS) with the operations the agent holds now: the editor's search list. `all`: every
+	 * catalogued tool with its state for this agent and the operations its grants of exactly that tool hold.
+	 */
+	catalog(agentId: string): { agentId: string; mode: "legacy" | "managed"; tools: { toolName: string; toolKey: ToolKey; operations: readonly string[]; granted: string[] }[];
+		all: { toolName: string; sourceKind: string; ownerId: string; originalName: string; state: CatalogToolState; adapterReady: boolean; granted: string[] }[] } {
 		const { view, grants, mode } = this.policyGrants(agentId);
 		const held = grantedOperations(view, grants);
-		return { agentId, mode, tools: AGENT_TOOLS.map(({ name }) => {
-			const known = agentToolKey(name)!;
+		return { agentId, mode, tools: OWNER_GRANT_TOOLS.map(({ name }) => {
+			const known = agentToolKey(name, OWNER_GRANT_TOOLS)!;
 			return { toolName: name, toolKey: known.toolKey, operations: known.operations, granted: held[name] ?? [] };
-		}) };
+		}), all: toolContract().map((row) => ({
+			toolName: row.name, sourceKind: row.sourceKind, ownerId: row.ownerId, originalName: row.originalName, state: catalogState(row), adapterReady: row.adapterReady,
+			granted: grantedOperations(view, grants.filter(({ toolKey }) => toolKey.sourceKind === row.sourceKind && toolKey.ownerId === row.ownerId &&
+				toolKey.originalName === row.originalName))[row.originalName] ?? [],
+		})) };
 	}
 
 	/**
 	 * The owner adds a permission from the agent editor. It is the owner's own action, so it applies at once without an inbox
 	 * card: the agent's active grant of that tool for its own targets (scope null, as a held call's card) holds the whole tool,
-	 * or a new grant of the whole tool starts. Like an inbox allow it re-opens access after a revoke-all. The same operation id returns the
+	 * or a new grant of the whole tool starts. It is the only way to re-open access after a revoke-all (agent requests are refused while blocked). The same operation id returns the
 	 * stored result.
 	 */
 	ownerGrant(agentId: string, input: { operationId: string; toolName: string; operations: readonly string[] }, principal: OwnerPrincipal):
@@ -1061,7 +1077,7 @@ export class AgentToolPermissionStore {
 		void principal;
 		const operations = [...new Set(input.operations)].sort();
 		return this.db.transaction(() => this.operation(input.operationId, agentId, "grant", { toolName: input.toolName, operations }, () => {
-			const known = agentToolKey(input.toolName);
+			const known = agentToolKey(input.toolName, OWNER_GRANT_TOOLS);
 			if (!known) throw new AgentToolPermissionError("tool_not_found");
 			if (operations.length === 0 || !operations.every((operation) => known.operations.includes(operation))) throw new AgentToolPermissionError("tool_request_invalid");
 			if (this.epochs(agentId).access_state === "blocked") this.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(agentId);
@@ -1358,8 +1374,12 @@ export class AgentToolPermissionStore {
 		}).immediate();
 	}
 
-	/** GET /api/agents/:id/tool-permissions page: 50 grants per page, cursor bound to agent and policy revision. */
-	list(agentId: string, cursor: string | null): { items: AgentToolGrantRow[]; pending: AgentToolRequestRecord[]; policy: AgentAccessView; nextCursor: string | null } {
+	/**
+	 * GET /api/agents/:id/tool-permissions page: 50 grants per page, cursor bound to agent and policy revision. `mode` and `baseline` (the
+	 * tools a legacy agent keeps by name, LEGACY_SESSION_TOOLS) are separate from the grants: the baseline is never a grant.
+	 */
+	list(agentId: string, cursor: string | null): { items: AgentToolGrantRow[]; pending: AgentToolRequestRecord[]; policy: AgentAccessView; nextCursor: string | null;
+		mode: "legacy" | "managed"; baseline: readonly string[] } {
 		return this.db.transaction(() => {
 			const policy = access(this.db, agentId);
 			let offset = 0;
@@ -1384,7 +1404,8 @@ export class AgentToolPermissionStore {
 				? Buffer.from(JSON.stringify({ agentId, policyRevision: policy.policyRevision, offset: offset + PAGE })).toString("base64url") : null;
 			const pending = this.db.query<RequestRow, [string]>("SELECT * FROM agent_tool_requests WHERE agent_id = ? AND state = 'pending' ORDER BY id")
 				.all(agentId).map(requestRecord);
-			return { items, pending, policy, nextCursor };
+			const mode = this.mode(agentId);
+			return { items, pending, policy, nextCursor, mode, baseline: mode === "legacy" ? [...LEGACY_SESSION_TOOLS] : [] };
 		})();
 	}
 }
@@ -1517,6 +1538,8 @@ export interface AgentToolHttpDeps {
 	readonly editGrant?: (agentId: string, grantId: string, input: GrantEditInput, principal: OwnerPrincipal) => GrantEditResult;
 	/** Publishes agent.tool_permissions.updated (C10). */
 	readonly policyChanged?: (data: PolicyUpdatedData) => void;
+	/** BC12: the policy ACK of the agent's open sessions (Hub.agentToolApplication). Without it the list names no application. */
+	readonly application?: (agentId: string) => PolicyApplication;
 }
 
 export function agentToolRoute(pathname: string): boolean {
@@ -1581,7 +1604,11 @@ export async function agentToolHttp(req: Request, ctx: AgentToolRequestContext, 
 		const agentId = decodeURIComponent(route[1]!);
 		if (!route[2] && !route[4]) {
 			if (req.method !== "GET") return refuse("method_not_allowed", 405);
-			return Response.json(deps.ledger.list(agentId, url.searchParams.get("cursor")), { headers: { "Cache-Control": "no-store" } });
+			const page = deps.ledger.list(agentId, url.searchParams.get("cursor"));
+			const application = deps.application?.(agentId);
+			// policy.appliedRevision: the same value for clients that read it there (web/agents.js grantState).
+			return Response.json({ ...page, policy: { ...page.policy, appliedRevision: application?.appliedRevision ?? null }, ...(application ? { application } : {}) },
+				{ headers: { "Cache-Control": "no-store" } });
 		}
 		if (req.method !== "POST") return refuse("method_not_allowed", 405);
 		const input = await body(req);

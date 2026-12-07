@@ -1,0 +1,11 @@
+seed=1907900326520878 mutants=14 excluded=0 chosen=10
+statusSwitchTarget@ARETURN#0:returnNull killed: AssertionError: another gateway expected:<b> but was:<null>
+statusGatewaysShown@ICONST_0#0:0to-1 killed: AssertionError: no gateway
+statusGatewayLine@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1
+statusGatewaysShown@ICONST_1#0:1to0 killed: AssertionError: one gateway stays hidden
+statusGatewaysShown@ICONST_1#0:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@IF_ICMPLE#0:boundary killed: AssertionError: one gateway stays hidden
+statusGatewaysShown@ICONST_1#1:1to0 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_0#0:0to1 killed: AssertionError: no gateway
+statusGatewayLine@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+statusGatewayLine@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair

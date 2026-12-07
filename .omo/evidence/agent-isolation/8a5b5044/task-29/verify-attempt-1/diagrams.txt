@@ -1,0 +1,4 @@
+docs/manual.md HEAD: openers=6 malformedOpeners=1 rendered=3 titles=["Git security guard","Default agent, agents and work sessions","From a new agent to its outputs"]
+docs/manual.md working: openers=6 malformedOpeners=0 rendered=5 titles=["Git security guard","Default agent, agents and work sessions","From a new agent to its outputs","Tool access from request to result","A collaboration request"]
+docs/manual.ko.md HEAD: openers=6 malformedOpeners=1 rendered=4 titles=["Git 보안검사 가드","기본 에이전트, 에이전트, 작업 세션","새 에이전트에서 결과물까지","도구 권한 요청부터 결과까지"]
+docs/manual.ko.md working: openers=6 malformedOpeners=0 rendered=5 titles=["Git 보안검사 가드","기본 에이전트, 에이전트, 작업 세션","새 에이전트에서 결과물까지","도구 권한 요청부터 결과까지","협업 요청 한 건"]

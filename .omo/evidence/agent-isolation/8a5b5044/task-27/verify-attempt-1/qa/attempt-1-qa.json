@@ -1,0 +1,975 @@
+{
+  "pass": false,
+  "checks": [
+    {
+      "name": "instrumentation installed (first load)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "V-H live: a real agent completed the request; the card went to completed with the result text through live frames while the first listing was held",
+      "pass": true,
+      "detail": {
+        "beforeRelease": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": null,
+          "cancel": "none",
+          "line": "",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "server": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "4b3f314d",
+          "state": "completed",
+          "revision": 4,
+          "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "V-F1 setup: the held listing is a real gateway answer older than the live completed revision, and it was the only listing started (so the network stamp cannot be what drops it)",
+      "pass": true,
+      "detail": {
+        "heldRow": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "4b3f314d",
+          "state": "queued",
+          "revision": 1,
+          "resultId": null,
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        },
+        "completed": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "4b3f314d",
+          "state": "completed",
+          "revision": 4,
+          "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        },
+        "listingCallsHeld": 1
+      }
+    },
+    {
+      "name": "V-F1: after the older listing lands the card stays completed, keeps its result, has no cancel, and its state history never goes back",
+      "pass": true,
+      "detail": {
+        "afterRelease": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-H recheck: a fresh real listing keeps the completed card with its result",
+      "pass": true,
+      "detail": {
+        "state": "completed",
+        "stateText": "완료",
+        "kind": "작업",
+        "cancel": "none",
+        "line": "상태를 다시 읽었습니다.",
+        "lineError": false,
+        "result": "요약: 세 문장 요약을 마쳤습니다.",
+        "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+        "copies": 1,
+        "history": [
+          "unconfirmed",
+          "running",
+          "result_preparing",
+          "completed"
+        ]
+      }
+    },
+    {
+      "name": "V-A newer setup: every state and result frame of the request was held back (live stale) while the gateway already had completed",
+      "pass": true,
+      "detail": {
+        "atBuffer": {
+          "state": "queued",
+          "stateText": "대기 중",
+          "kind": "질문",
+          "cancel": "enabled",
+          "line": "",
+          "lineError": false,
+          "result": null,
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued"
+          ]
+        },
+        "stale3": {
+          "state": "queued",
+          "stateText": "대기 중",
+          "kind": "질문",
+          "cancel": "enabled",
+          "line": "",
+          "lineError": false,
+          "result": null,
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued"
+          ]
+        },
+        "server": {
+          "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+          "rootId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+          "parentId": null,
+          "kind": "question",
+          "targetAgent": "4b3f314d",
+          "state": "completed",
+          "revision": 4,
+          "resultId": "ba0374cb-29b4-4b7c-a617-a0ba929db6fb",
+          "text": "결론을 한 줄로 알려 주세요.",
+          "files": []
+        },
+        "bufferedCount": 8
+      }
+    },
+    {
+      "name": "V-A newer: only the listing can have moved the card: it is completed with no cancel and still without the result (which only a live reply frame carries)",
+      "pass": true,
+      "detail": {
+        "state": "completed",
+        "stateText": "완료",
+        "kind": "질문",
+        "cancel": "none",
+        "line": "상태를 다시 읽었습니다.",
+        "lineError": false,
+        "result": null,
+        "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+        "copies": 1,
+        "history": [
+          "unconfirmed",
+          "queued",
+          "completed"
+        ]
+      }
+    },
+    {
+      "name": "V-A newer: the stale live frames landing afterwards never take the card back; the result arrives; history ends at completed",
+      "pass": true,
+      "detail": {
+        "after3": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "질문",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "completed"
+          ]
+        },
+        "flushed": 8
+      }
+    },
+    {
+      "name": "V-A reconnect replay: after the app's own reconnect both completed cards stay completed with their result, one card each, no cancel",
+      "pass": true,
+      "detail": {
+        "r1": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "r3": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "질문",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A injected live frame (revision-less running) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "injected": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "running"
+        },
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A injected live frame (same revision failed) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "injected": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "failed",
+          "revision": 4
+        },
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A injected live frame (newer revision running) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "injected": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "running",
+          "revision": 5
+        },
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A injected live frame (older revision queued) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "injected": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "queued",
+          "revision": 3
+        },
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A listing row (same revision, running) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "4b3f314d",
+              "state": "running",
+              "revision": 4,
+              "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A listing row (same revision, completed with another result) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "4b3f314d",
+              "state": "completed",
+              "revision": 4,
+              "resultId": "qa-other-result",
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A listing row (older revision, queued) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "4b3f314d",
+              "state": "queued",
+              "revision": 3,
+              "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-A listing row (newer revision, failed) does not move the completed card",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "4b3f314d",
+              "state": "failed",
+              "revision": 5,
+              "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-F2c: a cancel receipt older than the completed revision leaves the card completed with its result and no cancel",
+      "pass": true,
+      "detail": {
+        "staleOnCompleted": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "cancel_requested",
+          "revision": 3,
+          "children": []
+        },
+        "lateCompleted": {
+          "state": "completed",
+          "stateText": "완료",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.",
+          "lineError": false,
+          "result": "요약: 세 문장 요약을 마쳤습니다.",
+          "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "running",
+            "result_preparing",
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "V-F2 setup: both answers are real gateway answers; the held receipt's revision is older than the live terminal revision",
+      "pass": true,
+      "detail": {
+        "running": {
+          "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+          "rootId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "7506cfdb",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "긴 검토를 시작해 주세요.",
+          "files": []
+        },
+        "receipt": {
+          "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+          "state": "cancel_requested",
+          "revision": 3,
+          "children": []
+        },
+        "terminal": {
+          "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+          "rootId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "7506cfdb",
+          "state": "cancelled",
+          "revision": 4,
+          "resultId": null,
+          "text": "긴 검토를 시작해 주세요.",
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "V-F2: after the older real receipt lands the card keeps the live terminal state, no cancel, history ends at it",
+      "pass": true,
+      "detail": {
+        "beforeReceipt": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "",
+          "lineError": false,
+          "result": null,
+          "parties": "보낸 쪽 Zig→받는 쪽 검토가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        },
+        "afterReceipt": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "kind": "작업",
+          "cancel": "none",
+          "line": "취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.",
+          "lineError": false,
+          "result": null,
+          "parties": "보낸 쪽 Zig→받는 쪽 검토가",
+          "copies": 1,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        }
+      }
+    }
+  ],
+  "log": [
+    {
+      "step": "gateway",
+      "gatewayPid": 65807,
+      "engine": "~/Developer/zigmini-gateway-wt/t27-verify1-root/engines/cand-final/engine/node_modules/.bin/omo",
+      "engineVersion": "omo 5.1.79 (engine: senpi 2026.11.18-3)",
+      "agents": {
+        "D": "4b3f314d",
+        "E": "7506cfdb",
+        "F": "75164d40"
+      }
+    },
+    {
+      "step": "browser",
+      "engine": "Aside CLI (aside repl, persistent stdin session)",
+      "tab": "own, opened by this run",
+      "originalViewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "host": "localhost:<isolated port>"
+    },
+    {
+      "step": "screenshot",
+      "name": "vh-completed-desktop-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "vh-completed-desktop-light.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "vh-completed-mobile-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "vh-completed-mobile-light.png"
+    },
+    {
+      "step": "captured real status frame",
+      "frame": {
+        "v": 1,
+        "id": "emxa7dgss1f",
+        "ts": "2026-12-05T09:21:14.572Z",
+        "conv": "cmxa7del54",
+        "type": "agent.collaboration.status",
+        "data": {
+          "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+          "state": "completed",
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "observation: the line under the completed card after the stale receipt",
+      "line": "취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.",
+      "lineError": false
+    },
+    {
+      "step": "screenshot",
+      "name": "vf2-terminal-desktop-dark.png"
+    },
+    {
+      "step": "FAILED",
+      "error": "Error: aside repl ended: \n    at aside (~/Developer/zigmini-gateway-wt/t27-verify1-root/probes/t27-qa.ts:47:23)\n    at unknown\n    at unknown\n    at unknown"
+    },
+    {
+      "step": "DIAG",
+      "cards": "unavailable: Error: EPIPE: broken pipe, write",
+      "listing": {
+        "requests": [
+          {
+            "requestId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+            "rootId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+            "parentId": null,
+            "kind": "question",
+            "targetAgent": "75164d40",
+            "state": "interrupted",
+            "revision": 3,
+            "resultId": null,
+            "text": "정리를 시작해 주세요.",
+            "files": []
+          },
+          {
+            "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+            "rootId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+            "parentId": null,
+            "kind": "task",
+            "targetAgent": "7506cfdb",
+            "state": "cancelled",
+            "revision": 4,
+            "resultId": null,
+            "text": "긴 검토를 시작해 주세요.",
+            "files": []
+          },
+          {
+            "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+            "rootId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+            "parentId": null,
+            "kind": "question",
+            "targetAgent": "4b3f314d",
+            "state": "completed",
+            "revision": 4,
+            "resultId": "ba0374cb-29b4-4b7c-a617-a0ba929db6fb",
+            "text": "결론을 한 줄로 알려 주세요.",
+            "files": []
+          },
+          {
+            "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+            "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+            "parentId": null,
+            "kind": "task",
+            "targetAgent": "4b3f314d",
+            "state": "completed",
+            "revision": 4,
+            "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+            "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+            "files": []
+          }
+        ],
+        "nextCursor": null
+      },
+      "observations": {
+        "observations": [
+          {
+            "actor": "main",
+            "phase": "Q1T27V",
+            "ordinal": 0,
+            "requestId": null,
+            "toolResults": [],
+            "roles": "developer,user"
+          },
+          {
+            "actor": "main",
+            "phase": "Q1T27V",
+            "ordinal": 1,
+            "requestId": null,
+            "toolResults": [
+              "{\"requestId\":\"b976b6ed-040b-4115-b009-625dbc0c8a50\",\"state\":\"queued\",\"revision\":1}"
+            ],
+            "roles": "developer,user,assistant,tool"
+          },
+          {
+            "actor": "D",
+            "phase": "request",
+            "ordinal": 0,
+            "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+            "toolResults": [],
+            "roles": "developer,user"
+          },
+          {
+            "actor": "D",
+            "phase": "request",
+            "ordinal": 1,
+            "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+            "toolResults": [
+              "{\"requestId\":\"b976b6ed-040b-4115-b009-625dbc0c8a50\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+            ],
+            "roles": "developer,user,assistant,tool"
+          },
+          {
+            "actor": "main",
+            "phase": "reply",
+            "ordinal": 0,
+            "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user",
+            "reply": {
+              "requestId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "rootId": "b976b6ed-040b-4115-b009-625dbc0c8a50",
+              "resultId": "5ec3b2b6-1d99-4532-9fc9-b4269d9c8d4a",
+              "direction": "reply",
+              "trust": "delegated",
+              "text": "요약: 세 문장 요약을 마쳤습니다.",
+              "manifest": []
+            }
+          },
+          {
+            "actor": "main",
+            "phase": "Q3T27V",
+            "ordinal": 0,
+            "requestId": null,
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user"
+          },
+          {
+            "actor": "main",
+            "phase": "Q3T27V",
+            "ordinal": 1,
+            "requestId": null,
+            "toolResults": [
+              "{\"requestId\":\"fc88a4a4-799d-42c2-8155-d2aa207d4524\",\"state\":\"queued\",\"revision\":1}"
+            ],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool"
+          },
+          {
+            "actor": "D",
+            "phase": "request",
+            "ordinal": 0,
+            "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user"
+          },
+          {
+            "actor": "D",
+            "phase": "request",
+            "ordinal": 1,
+            "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+            "toolResults": [
+              "{\"requestId\":\"fc88a4a4-799d-42c2-8155-d2aa207d4524\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+            ],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,tool"
+          },
+          {
+            "actor": "main",
+            "phase": "reply",
+            "ordinal": 0,
+            "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user",
+            "reply": {
+              "requestId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+              "rootId": "fc88a4a4-799d-42c2-8155-d2aa207d4524",
+              "resultId": "ba0374cb-29b4-4b7c-a617-a0ba929db6fb",
+              "direction": "reply",
+              "trust": "delegated",
+              "text": "요약: 세 문장 요약을 마쳤습니다.",
+              "manifest": []
+            }
+          },
+          {
+            "actor": "main",
+            "phase": "Q2T27V",
+            "ordinal": 0,
+            "requestId": null,
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user"
+          },
+          {
+            "actor": "main",
+            "phase": "Q2T27V",
+            "ordinal": 1,
+            "requestId": null,
+            "toolResults": [
+              "{\"requestId\":\"e9a55259-6657-4a6a-aec2-e856913d16e7\",\"state\":\"queued\",\"revision\":1}"
+            ],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool"
+          },
+          {
+            "actor": "E",
+            "phase": "request",
+            "ordinal": 0,
+            "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+            "toolResults": [],
+            "roles": "developer,user"
+          },
+          {
+            "actor": "main",
+            "phase": "reply",
+            "ordinal": 0,
+            "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user",
+            "reply": {
+              "requestId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+              "rootId": "e9a55259-6657-4a6a-aec2-e856913d16e7",
+              "direction": "reply",
+              "trust": "delegated",
+              "state": "cancelled",
+              "reason": "owner_cancelled",
+              "resultId": null,
+              "manifest": []
+            }
+          },
+          {
+            "actor": "main",
+            "phase": "Q4T27V",
+            "ordinal": 0,
+            "requestId": null,
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user"
+          },
+          {
+            "actor": "main",
+            "phase": "Q4T27V",
+            "ordinal": 1,
+            "requestId": null,
+            "toolResults": [
+              "{\"requestId\":\"fcaaa616-2a47-4c1d-b663-4dcca80730ea\",\"state\":\"queued\",\"revision\":1}"
+            ],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool"
+          },
+          {
+            "actor": "F",
+            "phase": "request",
+            "ordinal": 0,
+            "requestId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+            "toolResults": [],
+            "roles": "developer,user"
+          },
+          {
+            "actor": "F",
+            "phase": "request",
+            "ordinal": 1,
+            "requestId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+            "toolResults": [],
+            "roles": "developer,user"
+          },
+          {
+            "actor": "main",
+            "phase": "reply",
+            "ordinal": 0,
+            "requestId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+            "toolResults": [],
+            "roles": "developer,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user,assistant,user,assistant,tool,assistant,user",
+            "reply": {
+              "requestId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+              "rootId": "fcaaa616-2a47-4c1d-b663-4dcca80730ea",
+              "direction": "reply",
+              "trust": "delegated",
+              "state": "interrupted",
+              "reason": "result_missing",
+              "resultId": null,
+              "manifest": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": "browser cleanup",
+      "restored": [
+        "ERR aside repl ended: [ok | 4ms]"
+      ]
+    },
+    {
+      "step": "aside repl",
+      "exited": null
+    },
+    {
+      "step": "cleanup",
+      "gatewayPid": 65807,
+      "gatewayStopped": true,
+      "stopError": null
+    }
+  ]
+}

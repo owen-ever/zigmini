@@ -479,7 +479,7 @@ export class AgentApi {
 				if (this.deleting.has(fileRoute[1])) throw new AgentApiError(409, "agent_busy");
 				return await this.fileAction(req, fileRoute[1], fileRoute[2], fileRoute[3]);
 			}
-			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source))?$/.exec(path);
+			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source|runtime))?$/.exec(path);
 			const id = match?.[1];
 			if (!id) throw new AgentApiError(404, "not_found");
 			this.conversation(id);
@@ -495,6 +495,11 @@ export class AgentApi {
 				return this.changed(id);
 			}
 			if (action === "files" && req.method === "GET") return Response.json(this.tree(id));
+			if (action === "runtime" && req.method === "GET") {
+				// Todo 25: the saved definition SHA, the SHA recorded at the session's open and what that open session applied; never opens one.
+				const { convId, definitionSha, appliedSha } = this.summary(id, this.files.read(id));
+				return Response.json({ convId, definitionSha, recordedSha: appliedSha, ...(await this.hub.agentRuntime(convId)) });
+			}
 			if (action === "clone" && req.method === "POST") {
 				const cloned = this.files.clone(id);
 				// A clone never copies the source agent's grants or legacy scope (C9, Q09).

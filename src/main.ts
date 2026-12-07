@@ -440,6 +440,7 @@ const work = new WorkRouter(store, omo, {
 	},
 	onWorkEvent: (workId, event) => watcher.observe(workId, event),
 	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
+	onProviderRetry: (workId, at) => watcher.providerRetry(workId, at),
 	children: (workId) => watcher.children(workId),
 	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
 	audit: housekeepingAudit,
@@ -508,7 +509,8 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 	}
 	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh(),
 		migration: (agentId) => hub.ensureToolMigration(agentId),
-		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy });
+		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy,
+		application: (agentId) => hub.agentToolApplication(agentId) });
 }
 // C10 agent.tool_permissions.updated: after a 200 grant edit, revoke or revoke-all, and after the inbox card of a widening edit is answered.
 // The agent's live sessions apply the new policy at once (an added tool runs, a revoked one is held again).
@@ -1299,6 +1301,7 @@ function shutdown(): void {
 	messageGuard.stop();
 	heavySlots.stop();
 	watcher.stop();
+	hub.stopProviderRetries();
 	work.stop();
 	omo.stop();
 	trustedServer.stop();

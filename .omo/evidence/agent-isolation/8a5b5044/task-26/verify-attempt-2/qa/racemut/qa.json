@@ -1,0 +1,203 @@
+[
+  {
+    "step": "gateway",
+    "mode": "racemut",
+    "port": "free port",
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-racemut-Ctzvcv",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate, skills report, commands)"
+  },
+  {
+    "step": "agents",
+    "S": "40f296df",
+    "B": "d92ad46e",
+    "N": "25f0300a",
+    "A": null,
+    "C": null
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "N1 no session",
+    "runtimeApi": {
+      "convId": "cmx9n20on2",
+      "definitionSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "recordedSha": null,
+      "session": "none",
+      "skills": null
+    },
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "No session is open. These skills appear in the / menu when the next session opens."
+      }
+    ],
+    "pageRuntimeReads": [
+      {
+        "method": "GET",
+        "path": "/api/agents/40f296df/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-nosession-desktop.png"
+  },
+  {
+    "step": "S session open",
+    "commands": 200,
+    "menu": [
+      "skill:alpha",
+      "help",
+      "version",
+      "usage",
+      "compact"
+    ]
+  },
+  {
+    "step": "N1 applied alpha (saved alpha+beta)",
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ],
+    "runtimeApi": {
+      "convId": "cmx9n20on2",
+      "definitionSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "recordedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+      "session": "open",
+      "skills": {
+        "state": "applied",
+        "appliedSha": "23d7dd4019af4402af9ca31b95b20fccc8711e1eb75075454fbad5ff62177ffd",
+        "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "items": [
+          {
+            "name": "alpha",
+            "state": "ready"
+          }
+        ]
+      }
+    },
+    "menuApi": [
+      "skill:alpha",
+      "help",
+      "version",
+      "usage",
+      "compact"
+    ],
+    "skillLines": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "pageRuntimeReads": [
+      {
+        "method": "GET",
+        "path": "/api/agents/40f296df/runtime",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-desktop-dark.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-mobile-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-applied-mobile-dark.png"
+  },
+  {
+    "step": "N1 race same agent (old not_ready answer released after the newer applied read)",
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/40f296df/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/40f296df/runtime",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/40f296df/runtime",
+        "status": 200
+      }
+    ],
+    "newer": [
+      {
+        "col": "can",
+        "key": "skills",
+        "text": "In the / menu now (1): alpha",
+        "tip": "The open session applied these skills, so only these appear in this agent's / menu."
+      },
+      {
+        "col": "cannot",
+        "key": "skills.waiting",
+        "text": "Saved, not in the open session yet (1): beta",
+        "tip": "The open session started before these were saved or couldn't load them. They apply when a new session opens."
+      }
+    ],
+    "afterOldAnswer": [
+      {
+        "col": "cannot",
+        "key": "skills",
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "The open session hasn't loaded its skills yet, so the / menu may not show them."
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "n1-race-after-old-racemut.png"
+  },
+  {
+    "step": "page errors at the end",
+    "pageErrors": []
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-racemut-Ctzvcv",
+    "scenarioFailures": []
+  }
+]

@@ -1,0 +1,6 @@
+#!/bin/sh
+# usage: status.sh <max-seconds> <log-name>... - foreground wait (perl select, 5 s steps) until every named log has HEAVY_DONE, then prints all step states
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; max=$1; shift; n=0
+done_all() { for f in "$@"; do grep -q HEAVY_DONE $R/logs/$f.log 2>/dev/null || return 1; done; return 0; }
+until done_all "$@" || [ $n -ge $max ]; do perl -e 'select(undef,undef,undef,5)'; n=$((n+5)); done
+date -u +%T; for f in $R/logs/*.log; do b=$(basename $f .log); case $b in build-*|shared-*) continue;; esac; echo "$b: $(grep -h HEAVY_DONE $f || echo "running $(tail -c 300 $f | tr '\n' ' ' | cut -c1-200)")"; done

@@ -1,0 +1,116 @@
+{
+  "seed": 850765488,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#core-summary-rotation-disabled#0#+        if (this._modelRuntime.couldRotateCredentials?.(model, { signal }))",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 46,
+      "operator": "core-summary-rotation-disabled",
+      "before": "+        if (this._modelRuntime.couldRotateCredentials?.(model, { signal }))",
+      "after": "+        if (false)",
+      "killedBy": "summary pool skips spent slot through real runtime rotation: {\"kind\":\"quota\",\"provider\":\"chatgpt-subscription\",\"model\":\"claude-sonnet-4-6\",\"error\":\"You have hit your ChatGPT usage limit.\",\"inputTokens\":24823,\"inputTokensSource\":\"estimate\"}",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#summary-rotation-disabled#0#+        if (runtime?.couldRotateCredentials?.(selectedModel, { signal })) {",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 713,
+      "operator": "summary-rotation-disabled",
+      "before": "+        if (runtime?.couldRotateCredentials?.(selectedModel, { signal })) {",
+      "after": "+        if (false) {",
+      "killedBy": "summary pool skips spent slot through real runtime rotation: {\"kind\":\"quota\",\"provider\":\"chatgpt-subscription\",\"model\":\"claude-sonnet-4-6\",\"error\":\"You have hit your ChatGPT usage limit.\",\"inputTokens\":25232,\"inputTokensSource\":\"estimate\"}",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#1#+        if (state.compactionRequired && !automatic && options.reduceContext) {",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 895,
+      "operator": "logical-flip",
+      "before": "+        if (state.compactionRequired && !automatic && options.reduceContext) {",
+      "after": "+        if (state.compactionRequired && !automatic || options.reduceContext) {",
+      "killedBy": "automatic off threshold admits turn without summary or abort: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#negation-removal#0#+        const automatic = settings.enabled !== false && !options.isSummaryUnavailable?.(ctx);",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 861,
+      "operator": "negation-removal",
+      "before": "+        const automatic = settings.enabled !== false && !options.isSummaryUnavailable?.(ctx);",
+      "after": "+        const automatic = settings.enabled !== false && options.isSummaryUnavailable?.(ctx);",
+      "killedBy": "automatic on parked provider admits fitting context without summary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#boolean-flip#0#+        if (ctx.getCompactionSettings().enabled === false)",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 367,
+      "operator": "boolean-flip",
+      "before": "+        if (ctx.getCompactionSettings().enabled === false)",
+      "after": "+        if (ctx.getCompactionSettings().enabled === true)",
+      "killedBy": "automatic off common start allocates no speculative generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#0#+            if (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)) {",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 422,
+      "operator": "logical-flip",
+      "before": "+            if (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)) {",
+      "after": "+            if (ctx.getCompactionSettings().enabled === false && summaryIsUnavailable(ctx)) {",
+      "killedBy": "automatic off hard limit uses checkpoint without blocked summary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#0#+    if (failure.kind !== \"quota\" && failure.kind !== \"account_blocked\") return;",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 580,
+      "operator": "logical-flip",
+      "before": "+    if (failure.kind !== \"quota\" && failure.kind !== \"account_blocked\") return;",
+      "after": "+    if (failure.kind !== \"quota\" || failure.kind !== \"account_blocked\") return;",
+      "killedBy": "automatic off hard limit uses checkpoint without blocked summary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#0#+        if (!projection.usable && !this._summaryUnavailableForSwitch()) {",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 90,
+      "operator": "logical-flip",
+      "before": "+        if (!projection.usable && !this._summaryUnavailableForSwitch()) {",
+      "after": "+        if (!projection.usable || !this._summaryUnavailableForSwitch()) {",
+      "killedBy": "blocked pending switch appends slice before durable model changed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#unsafe-diagnostic#0#+    const diagnostic = sanitizeSummaryDiagnostic(details.error ?? error?.message ?? WITHHELD);",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 643,
+      "operator": "unsafe-diagnostic",
+      "before": "+    const diagnostic = sanitizeSummaryDiagnostic(details.error ?? error?.message ?? WITHHELD);",
+      "after": "+    const diagnostic = details.error;",
+      "killedBy": "terminal projection sanitizes every failed emitter shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#negation-removal#1#+        if (!snapshot || !canStartSummary(ctx, snapshot))",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 382,
+      "operator": "negation-removal",
+      "before": "+        if (!snapshot || !canStartSummary(ctx, snapshot))",
+      "after": "+        if (!snapshot || canStartSummary(ctx, snapshot))",
+      "killedBy": "automatic on usable common start allocates one speculative generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

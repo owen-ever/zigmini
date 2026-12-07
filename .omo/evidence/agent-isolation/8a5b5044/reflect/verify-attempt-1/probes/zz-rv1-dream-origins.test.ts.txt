@@ -1,0 +1,80 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, filesBelow, hostTree, MARK, memoryWorld, personaRequests, QUICK_MODEL, startMemoryEngine, type MemoryEngine, type MemoryWorld,
+	type PersonaRequest } from "../fixtures/agent-memory-identity.ts";
+
+// reflect verifier 1 probe (scratch, not committed): the automatic dream origins. dream.idle_minutes 1 (0 disables the idle timer) fires
+// the idle origin 60 s after the last settle of an idle session (time is the trigger under test); compile_warn_tokens 1 makes every memory-block compile request a pressure
+// dream (pressure origin); close_session runs the shutdown drain (shutdown origin). Reflection's step trigger is pushed out of reach so
+// only dream runs reserve. Agent compaction (RPC compact) and a memory write afterwards check that the stub runtime keeps what an agent
+// still needs. Same world on the 40e4af2f product bytes (expected: agent dream > 0) and on the final bytes (expected: 0).
+const VIEW = { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+const WAIT_MS = 240_000;
+let temp = "", engineRoot = "";
+let world: MemoryWorld;
+let engine: MemoryEngine;
+
+beforeAll(async () => {
+	temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-rv1-dream-")));
+	engineRoot = buildEngineClone(temp);
+	mkdirSync(join(temp, "world"));
+	world = memoryWorld(join(temp, "world"));
+	mkdirSync(join(world.home, ".omo"), { recursive: true });
+	writeFileSync(join(world.home, ".omo", "omo.json"), JSON.stringify({
+		categories: { quick: { model: `openai/${QUICK_MODEL}` } },
+		memory: { compile_warn_tokens: 1, reflection: { trigger: { step_count: 1000, on_compaction: false } }, dream: { idle_minutes: 1, min_hours_between: 1 } },
+	}));
+	engine = await startMemoryEngine(world, engineRoot);
+}, 120_000);
+
+afterAll(async () => {
+	await engine?.stop();
+	const left = world ? hostTree(world, engineRoot).length : 0;
+	removeOwnedTemp(temp);
+	console.log("RV1_DREAM_CLEANUP", JSON.stringify({ processesLeft: left }));
+	expect(left).toBe(0);
+});
+
+const note = (text: string, file = "system/zebra.md") => ({ command: "create", file_path: file, file_text: `${text} keeps a zebra named Stripe.`, description: "zebra note",
+	reason: "rv1 probe", source: "user", user_quote: "yes" });
+
+test("RV1-DREAM: idle, pressure and shutdown dream origins and agent compaction", async () => {
+	const requests = personaRequests(engine);
+	const roots = [world.memoryRoot("agent-a"), world.memoryRoot("agent-b")];
+	const ofAgent = (r: PersonaRequest) => roots.some((root) => r.text.includes(root)) || r.text.includes(MARK.a) || r.text.includes(MARK.b);
+	const managed = await engine.open({ cwd: world.knowledge("agent-a"), context: agentContext(world, "agent-a"), sessionPath: join(world.sessions, "agent-a.jsonl") });
+	expect((await engine.exec(managed, "memory", note(MARK.a))).isError).toBe(false);
+	await engine.command("zgw.agent_tool_policy", { sessionId: managed, policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+	const bare = await engine.open({ cwd: world.knowledge("agent-b"), context: agentContext(world, "agent-b"), sessionPath: join(world.sessions, "agent-b.jsonl") });
+	expect((await engine.exec(bare, "memory", note(MARK.b))).isError).toBe(false);
+	for (let turn = 0; turn < 4; turn++) await Promise.all([
+		engine.prompt(managed, `Please remember: ${MARK.a} likes teal (note ${turn}).`), engine.prompt(bare, `Please remember: ${MARK.b} likes red (note ${turn}).`)]);
+	// Compaction of an agent session, then a memory write and a turn: what an agent still needs with the stub runtime.
+	const compacted = await engine.command("compact", { sessionId: managed }).then((r) => ({ ok: true, keys: Object.keys(r).sort() }), (e) => ({ ok: false, error: String(e) }));
+	const writeAfter = (await engine.exec(managed, "memory", note(`${MARK.a} after compaction`, "system/after.md"))).isError;
+	await engine.prompt(managed, `Please remember: ${MARK.a} after compaction.`);
+	// Main control on the same triggers: its idle/pressure dream request arrives (exact signal).
+	const main = await engine.open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+	expect((await engine.exec(main, "memory", note("MAIN_DREAM_ONLY"))).isError).toBe(false);
+	await engine.prompt(main, "Please remember: MAIN_DREAM_ONLY likes green.");
+	console.log("RV1_SEEN_BEFORE_MAIN", JSON.stringify(requests.seen.map((r) => [r.persona, r.model, ofAgent(r)])));
+	await requests.waitFor("main-dream", (r) => r.persona === "dream" && r.text.includes(world.shared), WAIT_MS);
+	// Shutdown origin for both agents, then one more main turn as the end of the window.
+	const closed = [];
+	for (const id of [managed, bare]) closed.push(await engine.command("close_session", { sessionId: id }).then(() => "closed", (e) => `error: ${String(e)}`));
+	await engine.prompt(main, "Please remember: MAIN_DREAM_ONLY once more.");
+	const of = (p: string) => requests.seen.filter((r) => r.persona === p);
+	const result = { engine: engineDescription().slice(0, 60), compacted, writeAfterIsError: writeAfter, closed,
+		agentDream: of("dream").filter(ofAgent).length, agentReflection: of("reflection").filter(ofAgent).length, mainDream: of("dream").filter((r) => !ofAgent(r)).length,
+		agentRunPaths: roots.flatMap((root) => filesBelow(root).filter((p) => /(^|\/)(reflection|dream|worktrees|reflection-sessions)(\/|$)/.test(p))) };
+	console.log("RV1_DREAM", JSON.stringify(result).replaceAll(world.temp, "<world>"));
+	expect(result.mainDream).toBeGreaterThan(0);
+	expect(compacted.ok).toBe(true);
+	expect(writeAfter).toBe(false);
+	expect([result.agentDream, result.agentReflection, result.agentRunPaths]).toEqual([0, 0, []]);
+}, 900_000);

@@ -1,0 +1,19 @@
+import { enumerateMutants, RELATIONAL_FLIP, NUMBER_SHIFT } from "../repo/test/fixtures/mutation.ts";
+import { readdirSync } from "node:fs";
+const dir = new URL("../repo/test/unit/", import.meta.url).pathname;
+const lo = Number(process.argv[2]), hi = Number(process.argv[3]);
+for (const f of readdirSync(dir).filter((n) => n.endsWith(".guards.ts"))) {
+  const src = await Bun.file(dir + f).text();
+  if (!src.includes("web/app.js")) continue;
+  const mod = await import(dir + f);
+  for (const [name, value] of Object.entries(mod)) {
+    if (!Array.isArray(value) || !value.every((r: any) => r && typeof r.file === "string" && typeof r.anchor === "string")) continue;
+    const app = (value as any[]).filter((r) => r.file === "web/app.js");
+    if (!app.length) continue;
+    let ms: any[] = [];
+    try { ms = enumerateMutants(app, [RELATIONAL_FLIP, NUMBER_SHIFT]); } catch (e) { console.log(f, name, "enumerate error", String(e)); continue; }
+    const lines = ms.map((m) => m.line);
+    const inside = ms.filter((m) => m.line >= lo && m.line <= hi);
+    console.log(`${f} ${name} regions=${app.length} mutants=${ms.length} lines=${Math.min(...lines)}..${Math.max(...lines)} inRange=${inside.length}`);
+  }
+}

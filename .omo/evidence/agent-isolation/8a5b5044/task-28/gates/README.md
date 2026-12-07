@@ -1,0 +1,1 @@
+Copied JUnit XML files have the JDK module version in stack frames (java.base@<four numbers>/) replaced by `@<jdk-version>/`: the four-part version matches the scan's ipv4 rule. Nothing else in them was changed.

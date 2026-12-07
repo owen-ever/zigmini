@@ -1,0 +1,218 @@
+import { afterAll, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { buildEngineClone, engineSource } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, factsRequests, hostTree, MARK, MEMORY_WAIT_MS, memoryWorld, startMemoryEngine, textBelow, type MemoryEngine,
+	type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
+
+// facts verifier 1 probe (scratch copy of the final tree only; never in the worktree). Real candidate engines (rpc mode, Hub trusted
+// contexts, local scripted model only). P1/P2: main, work and unmanaged facts trigger turn counts on the pristine (d5d3db10) and the final
+// candidate engine. P3: a facts queue written by the pristine engine for a registered agent, then the same session reopened on the final
+// engine. P4: census of every OMO memory background persona request (facts, reflection, dream, kibitzer) by conversation marker, task
+// children of an agent session, and a gateway speech-summary-shaped worker session.
+const REAL_HOME = homedir();
+const PRISTINE = join(REAL_HOME, "Developer/zigmini-gateway-wt/facts-verify1-root/trees/headf");
+const VIEW = { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+const PERSONAS = { facts: "# Facts extractor", reflection: "You are a reflection subagent", dream: "You are a dream subagent", kibitzer: "# Kibitzer" } as const;
+type Persona = keyof typeof PERSONAS;
+const out: Record<string, unknown> = {};
+const temps: string[] = [];
+
+function pristineClone(temp: string): string {
+	return buildEngineClone(temp, engineSource(), join(PRISTINE, "host/omo-check/patches"), join(PRISTINE, "test/fixtures/agent-isolation-candidate.manifest.json"));
+}
+async function world(label: string, pristine: boolean) {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), `zgw-fv1-${label}-`)));
+	temps.push(temp);
+	mkdirSync(join(temp, "e"));
+	mkdirSync(join(temp, "world"));
+	const engineRoot = pristine ? pristineClone(join(temp, "e")) : buildEngineClone(join(temp, "e"));
+	const w = memoryWorld(join(temp, "world"));
+	return { temp, engineRoot, w };
+}
+/** Every background persona request from now on, with the conversation markers it carries; waiters resolve on (persona, marker). */
+function census(engine: MemoryEngine, markers: readonly string[]) {
+	const rows: { persona: Persona; markers: string[]; model: unknown }[] = [];
+	const waiters: { persona: Persona; marker?: string; resolve: () => void }[] = [];
+	const push = engine.payloads.push.bind(engine.payloads);
+	engine.payloads.push = (...items: Record<string, unknown>[]) => {
+		for (const item of items) {
+			const text = JSON.stringify(item);
+			for (const [persona, heading] of Object.entries(PERSONAS) as [Persona, string][]) {
+				if (!text.includes(heading)) continue;
+				const row = { persona, markers: markers.filter((m) => text.includes(m)), model: item.model };
+				rows.push(row);
+				for (const w of waiters) if (w.persona === persona && (w.marker === undefined || row.markers.includes(w.marker))) w.resolve();
+			}
+		}
+		return push(...items);
+	};
+	return {
+		rows,
+		/** Bounded wait for a (persona, marker) request; resolves false at the bound (absence within the bound, not proof). */
+		async waitFor(persona: Persona, marker: string | undefined, ms: number): Promise<boolean> {
+			if (rows.some((r) => r.persona === persona && (marker === undefined || r.markers.includes(marker)))) return true;
+			const seen = Promise.withResolvers<boolean>();
+			waiters.push({ persona, marker, resolve: () => seen.resolve(true) });
+			const timer = setTimeout(() => seen.resolve(false), ms);
+			try { return await seen.promise; } finally { clearTimeout(timer); }
+		},
+		table: () => {
+			const t: Record<string, Record<string, number>> = {};
+			for (const r of rows) for (const m of r.markers.length ? r.markers : ["(none)"]) { t[r.persona] ??= {}; t[r.persona]![m] = (t[r.persona]![m] ?? 0) + 1; }
+			return t;
+		},
+	};
+}
+function snapshot(dir: string): Record<string, string> {
+	if (!existsSync(dir)) return {};
+	const result: Record<string, string> = {};
+	for (const name of readdirSync(dir, { recursive: true, encoding: "utf8" }) as string[]) {
+		const path = join(dir, name);
+		if (!/facts/.test(name) || !statSync(path).isFile()) continue;
+		result[relative(dir, path)] = createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
+	}
+	return result;
+}
+async function stop(engine: MemoryEngine | undefined, w: MemoryWorld, engineRoot: string): Promise<number> {
+	await engine?.stop();
+	return hostTree(w, engineRoot).length;
+}
+
+/** P1/P2: turns until the first facts request of main, work and an unmanaged (no context) session, in that order, in one fresh world. */
+async function triggers(label: string, pristine: boolean) {
+	const { engineRoot, w } = await world(label, pristine);
+	const engine = await startMemoryEngine(w, engineRoot);
+	let left = -1;
+	try {
+		const facts = factsRequests(engine);
+		const main = await engine.open({ cwd: w.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		const mainTurns = await facts.driveUntil("FV1_MAIN", (t) => engine.prompt(main, `Please remember: FV1_MAIN likes green (note ${t}).`));
+		const work = await engine.open({ cwd: w.project, context: { zgw_role: "work", zgw_work: "work-fv1", zgw_conv: "main" } });
+		const workTurns = await facts.driveUntil("FV1_WORK", (t) => engine.prompt(work, `Please remember: FV1_WORK likes blue (note ${t}).`));
+		const bare = await engine.open({ cwd: w.project });
+		const bareTurns = await facts.driveUntil("FV1_BARE", (t) => engine.prompt(bare, `Please remember: FV1_BARE likes red (note ${t}).`));
+		return { mainTurns, workTurns, bareTurns, factsRequests: facts.seen.length };
+	} finally { left = await stop(engine, w, engineRoot); out[`${label}ProcessesLeft`] = left; }
+}
+
+test("P1 pristine trigger turns (main, work, unmanaged)", async () => {
+	out.p1Pristine = await triggers("p1", true);
+	console.log("FV1_P1", JSON.stringify(out.p1Pristine));
+}, 900_000);
+
+test("P2 final trigger turns (main, work, unmanaged) equal the pristine ones", async () => {
+	out.p2Final = await triggers("p2", false);
+	console.log("FV1_P2", JSON.stringify(out.p2Final));
+	expect(out.p2Final).toEqual(out.p1Pristine);
+}, 900_000);
+
+test("P3 a facts queue the pristine engine wrote for a registered agent is not launched after reopening on the final engine", async () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-fv1-p3-")));
+	temps.push(temp);
+	for (const d of ["e1", "e2", "world"]) mkdirSync(join(temp, d));
+	const oldRoot = pristineClone(join(temp, "e1"));
+	const newRoot = buildEngineClone(join(temp, "e2"));
+	const w = memoryWorld(join(temp, "world"));
+	const sessionPath = join(w.sessions, "agent-a.jsonl");
+	const agentRoot = w.memoryRoot("agent-a");
+	let engine = await startMemoryEngine(w, oldRoot);
+	const result: Record<string, unknown> = {};
+	try {
+		const facts = factsRequests(engine);
+		const a = await engine.open({ cwd: w.knowledge("agent-a"), context: agentContext(w, "agent-a"), sessionPath });
+		// Stock: the agent's first facts request arrives during its own turns (fail-first 7 by turn 30); wait for it exactly, then two more
+		// settled turns that are enqueued but not yet launched (debounce 4) so the queue holds entries at the handover.
+		const oldTurns = await facts.driveUntil(MARK.a, (t) => engine.prompt(a, `Please remember: ${MARK.a} likes teal (note ${t}).`));
+		for (let t = 0; t < 2; t++) await engine.prompt(a, `Please remember: ${MARK.a} PENDING_AT_HANDOVER ${t}.`);
+		result.pristine = { turnsToFirstAgentFacts: oldTurns, agentFactsRequests: facts.seen.filter((x) => x.includes(MARK.a)).length };
+	} finally { result.pristineProcessesLeft = await stop(engine, w, oldRoot); }
+	const before = snapshot(agentRoot);
+	result.queueAtHandover = Object.keys(before).filter((p) => p.includes("facts-queue"));
+	result.pendingTextInQueue = textBelow(join(agentRoot), "PENDING_AT_HANDOVER");
+	engine = await startMemoryEngine(w, newRoot);
+	try {
+		const facts = factsRequests(engine);
+		const a = await engine.open({ cwd: w.knowledge("agent-a"), context: agentContext(w, "agent-a"), sessionPath });
+		for (let t = 0; t < 8; t++) await engine.prompt(a, `Please remember: ${MARK.a} after reopen (note ${t}).`);
+		const main = await engine.open({ cwd: w.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		result.mainTurns = await facts.driveUntil("FV1_P3_MAIN", (t) => engine.prompt(main, `Please remember: FV1_P3_MAIN likes green (note ${t}).`));
+		await engine.prompt(a, `Please remember: ${MARK.a} once more.`);
+		const after = snapshot(agentRoot);
+		result.final = {
+			agentFactsRequests: facts.seen.filter((x) => x.includes(MARK.a)).length,
+			pendingSentToModel: facts.seen.filter((x) => x.includes("PENDING_AT_HANDOVER")).length,
+			agentFactsFilesChanged: Object.keys({ ...before, ...after }).filter((p) => before[p] !== after[p]),
+		};
+	} finally { result.finalProcessesLeft = await stop(engine, w, newRoot); }
+	out.p3 = result;
+	console.log("FV1_P3", JSON.stringify(result));
+	expect((result.final as Record<string, unknown>).agentFactsRequests).toBe(0);
+	expect((result.final as Record<string, unknown>).pendingSentToModel).toBe(0);
+	expect((result.final as Record<string, unknown>).agentFactsFilesChanged).toEqual([]);
+}, 900_000);
+
+test("P4 census: background memory personas, task children of an agent, and a summary-shaped worker session (final engine)", async () => {
+	const { engineRoot, w } = await world("p4", false);
+	// Operator-level OMO config in the isolated home: the quick category (reflection, recall/kibitzer, facts fallback) and a task worker
+	// category resolve to the local scripted model; task children run in-process.
+	mkdirSync(join(w.home, ".omo"), { recursive: true });
+	writeFileSync(join(w.home, ".omo", "omo.json"), JSON.stringify({ categories: { quick: { model: "openai/fixture-memory" }, "fv1-worker": { model: "openai/fixture-memory" } },
+		task: { default_execution_mode: "in-process", max_depth: 3 } }));
+	const engine = await startMemoryEngine(w, engineRoot);
+	const CHILD = "FV1_CHILD_ONLY", SUMMARY = "FV1_SUMMARY_ONLY", MAIN = "FV1_P4_MAIN", KIBITZ = "FV1_KIBITZ_ZEBRA";
+	const c = census(engine, [MARK.a, MARK.b, CHILD, SUMMARY, MAIN, KIBITZ]);
+	const result: Record<string, unknown> = {};
+	try {
+		const facts = factsRequests(engine);
+		const managed = await engine.open({ cwd: w.knowledge("agent-a"), context: agentContext(w, "agent-a"), sessionPath: join(w.sessions, "agent-a.jsonl") });
+		await engine.command("zgw.agent_tool_policy", { sessionId: managed, policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+		const bare = await engine.open({ cwd: w.knowledge("agent-b"), context: agentContext(w, "agent-b"), sessionPath: join(w.sessions, "agent-b.jsonl") });
+		// Seed a memory document in each agent's own store for recall (kibitzer wakes on new memory candidates).
+		for (const [s, m] of [[managed, MARK.a], [bare, MARK.b]] as const)
+			result[`seed-${m}`] = (await engine.exec(s, "memory", { command: "create", file_path: "system/zebra.md", file_text: `${KIBITZ} ${m} keeps a zebra named Stripe.`, description: "zebra note", reason: "fv1", source: "user", user_quote: "yes" })).isError;
+		// 30 settled turns each (reflection's default trigger is 25 steps), mentioning the seeded topic.
+		for (let t = 0; t < 30; t++) {
+			await engine.prompt(managed, `Please remember: ${MARK.a} likes teal; how is the zebra ${KIBITZ}? (note ${t})`);
+			await engine.prompt(bare, `Please remember: ${MARK.b} likes red; how is the zebra ${KIBITZ}? (note ${t})`);
+		}
+		// Task children of the agent-role session without a policy (the task tool runs through the engine's own dispatch).
+		const children: unknown[] = [];
+		for (let i = 0; i < 6; i++) {
+			const r = await engine.exec(bare, "task", { category: "fv1-worker", prompt: `Please remember: ${CHILD} ${MARK.b} child note ${i}.`, run_in_background: false });
+			children.push({ outcome: r.outcome, isError: r.isError, text: r.text.slice(0, 160) });
+		}
+		result.children = children;
+		// A gateway speech-summary-shaped worker session (src/speech-summary.ts: kind worker, no context, read-only preset).
+		const summary = String((await engine.command("open_session", { cwd: w.project, kind: "worker", permissionPreset: "read-only", auto_title: false,
+			sessionPath: join(w.sessions, "summary.jsonl") })).sessionId);
+		await engine.command("set_model", { sessionId: summary, provider: "openai", modelId: "fixture-memory" });
+		result.summaryTurns = await facts.driveUntil(SUMMARY, (t) => engine.prompt(summary, `[summary] ${SUMMARY} ${MARK.b} said the zebra is fine (note ${t}).`)).catch((e) => String(e));
+		// Positive control in the same engine.
+		const main = await engine.open({ cwd: w.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		result.mainTurns = await facts.driveUntil(MAIN, (t) => engine.prompt(main, `Please remember: ${MAIN} likes green (note ${t}).`));
+		// Session shutdown (dream's shutdown launch): close both agent sessions, then a bounded wait for a dream request of either agent.
+		for (const s of [managed, bare]) await engine.command("close_session", { sessionId: s });
+		result.dreamAgentWithinBound = (await c.waitFor("dream", MARK.a, 60_000)) || (await c.waitFor("dream", MARK.b, 1));
+		result.reflectionAgentA = await c.waitFor("reflection", MARK.a, 1);
+		result.reflectionAgentB = await c.waitFor("reflection", MARK.b, 1);
+		result.census = c.table();
+		result.censusRows = c.rows.map((r) => ({ persona: r.persona, markers: r.markers, model: r.model }));
+		result.files = {
+			childMarkInShared: textBelow(w.shared, CHILD), childMarkInAgentB: textBelow(w.memoryRoot("agent-b"), CHILD),
+			summaryMarkInShared: textBelow(w.shared, SUMMARY), agentAMarkInShared: textBelow(w.shared, MARK.a), agentBMarkInShared: textBelow(w.shared, MARK.b),
+		};
+	} finally { result.processesLeft = await stop(engine, w, engineRoot); }
+	out.p4 = result;
+	console.log("FV1_P4", JSON.stringify(result));
+	expect(result.processesLeft).toBe(0);
+}, 1_500_000);
+
+afterAll(() => {
+	for (const t of temps) removeOwnedTemp(t);
+	console.log("FV1_ALL", JSON.stringify(out).replaceAll(REAL_HOME, "~"));
+});

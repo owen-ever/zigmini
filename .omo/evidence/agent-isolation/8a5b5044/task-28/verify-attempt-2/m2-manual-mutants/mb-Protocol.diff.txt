@@ -1,0 +1,4 @@
+105c105
+<                     it.incarnation == policy.lifecycleEpoch && it.authorityEpoch == policy.authorityEpoch
+---
+>                     it.incarnation == policy.lifecycleEpoch

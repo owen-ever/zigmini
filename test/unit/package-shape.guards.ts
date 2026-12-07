@@ -20,10 +20,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const MAX = 60 * 1024 * 1024;
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md",
+const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+	"host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts"];
 const GOOD_PKG: Record<string, unknown> = {
-	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "SEE LICENSE IN LICENSE.md",
+	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "Apache-2.0",
 	os: ["darwin"], cpu: ["arm64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },
 };
 
@@ -70,7 +71,7 @@ export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
 				[{ private: true }, "private must not be true"],
 				[{ bin: {} }, "bin.zigmini must be bin/zigmini"],
 				[{ bin: undefined }, "bin.zigmini must be bin/zigmini"],
-				[{ license: "MIT" }, "license must point to LICENSE.md"],
+				[{ license: "MIT" }, "license must be Apache-2.0"],
 				[{ os: ["darwin", "linux"] }, "os must be [darwin]"],
 				[{ cpu: ["x64"] }, "cpu must be [arm64]"],
 				[{ engines: { bun: ">=1.0.0" } }, "engines.bun must be >=1.4.0"],
@@ -80,6 +81,15 @@ export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
 			];
 			for (const [change, message] of broken) deepStrictEqual(shape.findManifestViolations({ ...GOOD_PKG, ...change }), [message]);
 			deepStrictEqual(shape.findManifestViolations({ ...GOOD_PKG, scripts: undefined }), []);
+		},
+	},
+	{
+		name: "the license must be exactly the SPDX id Apache-2.0, so npm and GitHub show an OSI license",
+		run: (shape) => {
+			for (const license of ["apache-2.0", "Apache 2.0", "Apache-2.0 OR MIT", "(Apache-2.0)", " Apache-2.0", "SEE LICENSE IN LICENSE.md", "", undefined]) {
+				deepStrictEqual(shape.findManifestViolations({ ...GOOD_PKG, license }), ["license must be Apache-2.0"], String(license));
+			}
+			deepStrictEqual(shape.findManifestViolations({ ...GOOD_PKG, license: "Apache-2.0" }), []);
 		},
 	},
 	{

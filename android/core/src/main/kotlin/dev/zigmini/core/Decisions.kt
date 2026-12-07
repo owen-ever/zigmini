@@ -39,6 +39,10 @@ data class ToolGrantProposal(
     val proposalDigest: String,
     val originKind: String,
     val originAgentId: String?,
+    /** The proposal's full tool identity (gateway ToolKey); the card's grant has exactly this key. */
+    val toolKey: ToolKeyInfo = ToolKeyInfo(originalName = tool),
+    /** An edit card's grant (payload `edit.grantId`, gateway tool-permissions.ts editGrant); null for a new request. */
+    val editGrantId: String? = null,
 )
 
 /** One tool a migration item covers (gateway definition.ts LegacyScopeGrant); [tool] is the tool key's original name. */
@@ -175,11 +179,16 @@ fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
     if (!PROPOSAL_DIGEST.matches(digest)) return null
     val agentId = p.str("agentId") ?: return null
     if (agentId.isBlank()) return null
-    val tool = (p["toolKey"] as? JsonObject)?.str("originalName") ?: return null
+    val key = p["toolKey"] as? JsonObject ?: return null
+    val tool = key.str("originalName") ?: return null
     if (tool.isBlank()) return null
     val operation = p.str("operation") ?: return null
     if (operation.isBlank()) return null
-    return ToolGrantProposal(purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"))
+    val toolKey = ToolKeyInfo(key.str("sourceKind") ?: "", key.str("ownerId") ?: "", tool, key.str("registrationDigest") ?: "")
+    val editGrantId = (p["edit"] as? JsonObject)?.str("grantId")?.ifBlank { null }
+    return ToolGrantProposal(
+        purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"), toolKey, editGrantId,
+    )
 }
 
 private fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()

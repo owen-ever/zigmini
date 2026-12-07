@@ -1,0 +1,13 @@
+seed=1912882415085356 mutants=35 excluded=0 chosen=12
+noticeHttpText@ICONST_0#2:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+noticeHttpText@ICONST_0#0:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+noticeHttpText@ICONST_0#1:0to1 killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local4>" is null
+noticeRepeatCount@ICONST_1#1:1to0 killed: AssertionError: expected:<1> but was:<0>
+noticeHttpText@IF_ICMPLT#0:boundary killed: ComparisonFailure: expected:<[중간 프록시 오류 500 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 500: http_500]>
+noticeRepeatCount@ICONST_1#0:1to2 killed: AssertionError: expected:<2> but was:<3>
+noticeClearsOnRecovery@ICONST_1#0:1to0 killed: AssertionError: null
+noticeHttpText@ICONST_1#1:1to2 killed: ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+noticeClearsOnRecovery@ICONST_1#0:1to2 killed: AssertionError: null
+noticeHttpText@ICONST_0#1:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+noticeHttpText@SIPUSH#0:500to499 killed: ComparisonFailure: expected:<[게이트웨이 오류 499: http_499]> but was:<[중간 프록시 오류 499 (게이트웨이 응답 아님)]>
+noticeHttpText@SIPUSH#0:500to501 killed: ComparisonFailure: expected:<[중간 프록시 오류 500 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 500: http_500]>

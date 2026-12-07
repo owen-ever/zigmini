@@ -1,0 +1,27 @@
+gap table rows 144 non-covered rows in json 144
+evidence links whose every counted entry has a soft-negative status word: 1
+   ('tools', 'T008', '4', ["admission of every target covered; the engine's own path I/O for apply_patch is not descriptor-based (risk)"], False)
+scenario keys matched as a prefix of a longer name: 9
+   ('QA-T04/tool-ls', 'T024 lsp_diagnostics', 'QA-T04/tool-lsp_diagnostics/{H,F,A}')
+   ('QA-T08/tool-mcp', 'tool-mcp_list_resources', 'QA-T08/tool-mcp_list_resources/{H,F,A}')
+   ('QA-T09/tool-web_search', 'T079 web_search_exa', 'QA-T09/tool-web_search_exa/{H,F,A} (no provider-native variant maps to the internal provid')
+   ('QA-T10/tool-ls', 'T024', 'QA-T10/tool-lsp_diagnostics/{H,F,A}')
+   ('QA-T13/tool-bash', 'T013', "QA-T13/tool-bash_output/{H,F,A}: own handle read; earlier binding's handle refused")
+   ('QA-T14/tool-task', 'T034', 'QA-T14/tool-task_send/{H,F,A}: park/resume of the same task under the current ceiling; ano')
+   ('QA-T15/tool-task', 'T034', 'QA-T15/tool-task_send/{H,F,A}')
+   ('QA-T16/tool-thread_bind', 'T057:thread_bindings', 'QA-T16/tool-thread_bindings/{H,F,A}: not provided by 5.1.79')
+   ('QA-T16/tool-thread_outbox', 'T060:thread_outbox_ack', 'QA-T16/tool-thread_outbox_ack/{H,F,A}: a binding the agent does not own refused')
+evidence links with a deferred part (still counted): 4
+   ('audit', 'roles-runtime:RR-07', '3', 'Command-level late ACK for work commands: todo 18.')
+   ('audit', 'tools-permissions:B-F08', '3', 'Review UI: todo 18.')
+   ('audit', 'runtime-browser:E11', '3', 'Browser-specific teardown: todo 18.')
+   ('tools', 'T093', '3', 'Status content: todo 1.')
+T024 lsp_diagnostics partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T025 lsp_goto_definition partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T026 lsp_find_references partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T027 lsp_symbols partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T028 lsp_prepare_rename partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T029 lsp_rename partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T084 mcp__ast_grep_scan partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T085 mcp__ast_grep_search partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}
+T086 mcp__ast_grep_rewrite partial {'4': ('negative', 'not covered by todo 4: still on the native canonical policy only; per-'), '10': ('evidence', '.omo/evidence/agent-isolation/8a5b5044/task-10/attempt-2/H.md')}

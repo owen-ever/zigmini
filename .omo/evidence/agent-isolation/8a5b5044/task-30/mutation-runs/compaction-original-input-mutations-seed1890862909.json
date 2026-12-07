@@ -1,0 +1,99 @@
+{
+  "seed": 1890862909,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 2729,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#2#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 2996,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity || rt.originalInputProtection ? originalText : null;",
+      "killedBy": "composed history and watcher messages are not new instructions: an engine without the capability gets no receipt: {}",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2560,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin !== \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "file": "src/work.ts",
+      "line": 235,
+      "operator": "statement-deletion",
+      "before": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "after": "",
+      "killedBy": "composed history and watcher messages are not new instructions: watcher status requests and cancels carry no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: null is not an object (evaluating 'v.version')",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 2548,
+      "operator": "equality-flip",
+      "before": "\t\tconst fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "after": "\t\tconst fields = typeof fallback !== \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2551,
+      "operator": "equality-flip",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason !== \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 275
+    },
+    {
+      "id": "src/work.ts#return-change#0#if (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "file": "src/work.ts",
+      "line": 236,
+      "operator": "return-change",
+      "before": "\tif (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "after": "\tif (record(command.payload) && \"watcher\" in command.payload) return \"context_changed\";",
+      "killedBy": "composed history and watcher messages are not new instructions: watcher status requests and cancels carry no receipt: false == true",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "file": "src/work.ts",
+      "line": 235,
+      "operator": "equality-flip",
+      "before": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "after": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind === \"instruct\")) return null;",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 237
+    }
+  ],
+  "survivors": []
+}

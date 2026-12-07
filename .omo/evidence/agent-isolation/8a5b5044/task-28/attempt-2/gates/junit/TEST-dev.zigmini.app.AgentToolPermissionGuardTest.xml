@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AgentToolPermissionGuardTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-04T10:44:11.596Z" hostname="13c7c3b583e1" time="0.052">
+  <properties/>
+  <testcase name="revokeRepliesMapToOneResult" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.019"/>
+  <testcase name="aTargetShowsFromTheKnowledgeFolderOn" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.003"/>
+  <testcase name="theReusedGrantCountsOnlyAfterTheWholeList" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.003"/>
+  <testcase name="theCardNamesItsExactToolKeyAndEditedGrant" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.002"/>
+  <testcase name="theReusedGrantIsOnlyOfTheCurrentIncarnationAndEpoch" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.001"/>
+  <testcase name="migrationDisplayShowsOnlyDistinctToolsAndTargets" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.002"/>
+  <testcase name="aMigrationCardIsReadExactlyAndAnsweredOnlyWhole" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.005"/>
+  <testcase name="anAnswerForAnotherProposalIsNeverSent" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.0"/>
+  <testcase name="aFailedReadThrowsAndIsNeverNoGrant" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.004"/>
+  <testcase name="theLookupTakesOnlyTheCardsExactGrant" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.0"/>
+  <testcase name="onlyALiveStructuredAnswerForTheShownProposalGoesOut" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.001"/>
+  <testcase name="aStaleListIsReadAgainAndNeverMixed" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.008"/>
+  <testcase name="theLookupReadsEveryPageWithItsOwnCursor" classname="dev.zigmini.app.AgentToolPermissionGuardTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

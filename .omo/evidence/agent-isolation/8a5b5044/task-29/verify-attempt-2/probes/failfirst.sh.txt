@@ -1,0 +1,23 @@
+#!/bin/sh
+# t29 verifier attempt 2: fail-first and hand mutants of the changed web lines against test/unit/agent-tool-web.test.ts (final test bytes).
+# Runs in the scratch git clone; restores the final bytes at the end and prints their hashes.
+export GIT_MASTER=1; R=$HOME/Developer/zigmini-gateway-wt/t29-verify2-root; cd $R/repo || exit 5
+cp web/app.js $R/final-app.js; cp web/i18n/agents.js $R/final-agents.js
+run() { echo "=== VARIANT $1"; bun test test/unit/agent-tool-web.test.ts 2>&1 | grep -E "^\(fail\)|^ [0-9]+ (pass|fail)|error: expect|Expected|Received" | head -20; }
+# V1 attempt-1 bytes of web (HEAD app.js + HEAD dictionary), final test
+git -C $R/repo show HEAD:web/app.js > web/app.js; git -C $R/repo show HEAD:web/i18n/agents.js > web/i18n/agents.js; run "V1 attempt-1 web (HEAD app.js + HEAD agents.js)"
+# V2 final dictionary, HEAD app.js
+cp $R/final-agents.js web/i18n/agents.js; run "V2 final dictionary + HEAD app.js"
+# M1 inverted guard
+cp $R/final-app.js web/app.js; perl -pi -e 's/if \(page\.policy\?\.accessState !== "blocked"\) \{/if (page.policy?.accessState === "blocked") {/' web/app.js; grep -c 'accessState === "blocked") {' web/app.js; run "M1 guard inverted (=== blocked)"
+# M2 guard always false
+cp $R/final-app.js web/app.js; perl -pi -e 's/if \(page\.policy\?\.accessState !== "blocked"\) \{/if (false) {/' web/app.js; run "M2 guard false (line never shown)"
+# M3 guard always true (= no guard)
+cp $R/final-app.js web/app.js; perl -pi -e 's/if \(page\.policy\?\.accessState !== "blocked"\) \{/if (true) {/' web/app.js; run "M3 guard true (line always shown)"
+# M4 aria link dropped
+cp $R/final-app.js web/app.js; perl -pi -e 's/^\t\t\ttoggle\.setAttribute\("aria-describedby", why\.id\);\n//' web/app.js; run "M4 aria-describedby dropped"
+# M5 blocked help reverted in EN only (KO pinned): expect surviving? record
+cp $R/final-app.js web/app.js; perl -pi -e 's/"New tool requests are blocked\. To use a tool again, add it with the search below\."/"New tool requests are blocked. To use a tool again, add it with the search below or allow the agent\x27s next request in the inbox."/' web/i18n/agents.js; run "M5 EN blocked.help reverted (KO untouched)"
+cp $R/final-app.js web/app.js; cp $R/final-agents.js web/i18n/agents.js
+run "FINAL restored"
+shasum -a 256 web/app.js web/i18n/agents.js test/unit/agent-tool-web.test.ts

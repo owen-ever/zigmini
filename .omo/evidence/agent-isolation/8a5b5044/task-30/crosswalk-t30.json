@@ -1,0 +1,35 @@
+{
+ "note": "Todo 30's own crosswalk rows. A row counts as evidence only when its file exists and contains the proof text. `part` is the part of the row that is todo 30's (the integrated candidate engine and path); the other parts belong to the row's other assigned tasks.",
+ "rows": {
+  "roles-runtime:RR-09": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md",
+   "proof": "7 definition applied by confirmed SHA",
+   "part": "on the rev-11 deploy engine and the real API: saved SHA (with defaults), SHA recorded at open, engine-applied SHA and persisted grants stay distinct after a save with the session open; the reopen applies the saved SHA (chain step 7). The pending model display is todo 25's part."
+  },
+  "operator-contracts:H-R03": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md",
+   "proof": "7 definition applied by confirmed SHA",
+   "part": "a save alone does not mark the open session current: /runtime keeps the started SHA and the agent shows stale until the reopen applies the saved SHA (chain step 7)."
+  },
+  "collaboration:G20": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/F.md",
+   "proof": "### G20 on the integrated path",
+   "part": "a continuation under a changed definition is refused (version_conflict) on the final product bytes with the rev-11 engine: gate 8 passes of the two real-engine Q-13 tests. Immutable model/skill/body provenance is outside the row's claim."
+  },
+  "runtime-browser:B07": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/A.md",
+   "proof": "NO_ADAPTER_TOOLS",
+   "part": "the engine's native browser/desktop tools (computer, omo_browser_bridge, omo_desktop_toolkit) are never grantable to a registered agent (no card, no engine policy entry); main/work keep their native tools. The agent's narrow zgw_aside is todo 20's part; browser data isolation is not claimed."
+  },
+  "operator-contracts:H-R08": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/F.md",
+   "proof": "engine_capability_missing:agent_tool_authority_binding",
+   "part": "an engine without the required capability is refused by the install probe (rev 10: engine_capability_missing; rev 11: SMOKE_OK). Pending-question refusal at update time is todo 6's part."
+  },
+  "roles-runtime:RR-15": {
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/H.md",
+   "proof": "revision 11",
+   "part": "the execution engine is pinned: deploy manifest revision 11 with recomputed hashes and the compat.json capabilities the probe requires. Requester UI reconnect and redelivery after ownership recovery are todos 2 and 6."
+  }
+ }
+}

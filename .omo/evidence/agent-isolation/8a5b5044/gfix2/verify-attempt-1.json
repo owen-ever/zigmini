@@ -1,0 +1,60 @@
+{
+  "work": "8a5b5044",
+  "task": "gfix2 independent verification, attempt 1 (t11 mutation control time M-CTRL, B-t26-2 t01 relocation survivors)",
+  "verifier": "senpi-task st_01a24588, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "head": "7e677267d55199666fb07bba1e0bf7a0ae0734bf",
+  "date": "2026-12-05",
+  "verdict": "confirmed",
+  "confidence": "high",
+  "bytes": {
+    "matchDoneclaim": "3/3",
+    "changedFiles": ["test/fixtures/agent-memory-identity.ts", "test/unit/agent-isolation-t01.guards.ts", "test/unit/agent-isolation-t11.guards.ts"],
+    "productOrEngineOrManifestOrCompatOrChangelogOrPatchNotesChanged": false
+  },
+  "t11": {
+    "limitsTimeoutsAssertionsChanged": false,
+    "clonefileUsed": "final builds with a failing cp on PATH; pristine fails t11_engine_clone_failed",
+    "cloneEqual": "35147 entries, 31675 file hashes identical (clonefile 297 ms vs cp -cR 4951 ms)",
+    "gitWrapper": "same version/exec-path/html-path/man-path/templates/commit id; env lacks CPATH, LIBRARY_PATH, MANPATH, SDKROOT injected by xcrun (no consumer)",
+    "aloneAndShuffled": "9/9 alone pass on both trees; 6 shuffled orders: identical outcome on both trees (guard 5 fails after guard 7 or 8 on both = pre-existing)",
+    "killMatrix": "suite order 17/17 rows identical final vs pristine; alone guards 0/3/5/6: 68/68 rows identical; alone == in-suite; matches executor jsonl",
+    "controlMsFinal": [15477, 15763, 15609, 15170, 15088, 15249, 15183, 16469, 16240],
+    "controlMsPristinePaired": [21516, 22182, 21496, 21709, 22429, 22949],
+    "controlLimitMs": 24000,
+    "controlMaxShareOfLimit": 0.686,
+    "exhaustive": "seed 1111: gateway 1/1, engine 16/16, 237 s",
+    "freshSeeds": ["gateway 1480696065 1/1 + engine 1165662827 10/10", "gateway 961270898 1/1 + engine 1129118587 10/10"]
+  },
+  "t01": {
+    "regionMutants": ["440 equality-flip", "440 statement-deletion", "441 equality-flip", "441 statement-deletion"],
+    "handMutantsFinal": "6/6 fail only `T01 relocation: ...` (4 runner mutants + 2 extra)",
+    "handMutantsPristine": "6/6 survive (39/0)",
+    "exhaustiveFinal": "163/163, 0 survivors",
+    "exhaustivePristine": "159/163, survivors = the 4 adapters 440/441 mutants",
+    "freshSeeds": ["131106730 20/20", "387726288 20/20"]
+  },
+  "gates": {
+    "tsc": "exit 0",
+    "t01t11Files": "55/0",
+    "factsBackground": "2/0",
+    "ownershipX3": "48/0",
+    "known": "9/19, the 19 names equal pristine 474dcca5",
+    "units": "git tree: shared 6397/2 (T12 generate_image, bug 418 lab engine: pre-existing, checked on pristine), 5 alone files exit 0",
+    "scan": "scan-1 exit 0, didScan true, total 0, revision 6, 225 staged (3 product, 222 evidence); scan-2 on the final evidence in logs/scan-2.log"
+  },
+  "findings": [
+    { "id": "F-T11", "severity": "info", "blocking": false, "status": "confirmed",
+      "text": "M-CTRL fixed: t11 control 15088-16469 ms on final (max 68.6% of 24000) vs 21496-22949 on pristine; no limit, timeout or assertion change; per-guard kills identical to pristine in suite order and alone." },
+    { "id": "F-T01", "severity": "info", "blocking": false, "status": "confirmed",
+      "text": "B-t26-2 fixed: the new strict guard kills all 4 former survivors and 2 extra hand mutants of the real rule; exhaustive t01 163/163 (pristine 159/163)." },
+    { "id": "I-GITENV", "severity": "low", "blocking": false, "status": "confirmed",
+      "text": "The fixture git wrapper drops the 4 variables the xcrun trampoline injects into git's own environment (CPATH, LIBRARY_PATH, MANPATH, SDKROOT). No effect on the engine's git use (no hooks configured; identical commit ids, templates, exec path); the claim 'cannot change behaviour' holds for git itself, not for git children." },
+    { "id": "I-ORDER", "severity": "info", "blocking": false, "status": "confirmed, pre-existing",
+      "text": "The t11 turn guard's main-tour assertion fails when the facts or background guard ran earlier (main tour no longer offered after main turns); identical on pristine 7e677267, so not caused by SEEDED. Follow-up: give that guard its own fresh main context." },
+    { "id": "I-EVID", "severity": "low", "blocking": false, "status": "confirmed",
+      "text": "Executor probes/README.txt lists heavy.sh, build-*.ts, engine-digest.sh, list-mutants.ts, time-calls.ts, time-build.ts, gates.sh, mgates.sh, but only clone-time, matrix and time-guards copies are in probes/; gate commands remain recoverable from each log's cmd= line." }
+  ],
+  "evidence": ["verify-attempt-1/notes.md", "verify-attempt-1/gfix2-manual-qa.md", "verify-attempt-1/logs/", "verify-attempt-1/probes/", "verify-attempt-1/mutation/"]
+}

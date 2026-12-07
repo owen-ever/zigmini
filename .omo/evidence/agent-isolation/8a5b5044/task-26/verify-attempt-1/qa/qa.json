@@ -1,0 +1,1307 @@
+[
+  {
+    "step": "gateway",
+    "port": 51961,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify1-root/qa-home-4jwd4k",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate)"
+  },
+  {
+    "step": "agents",
+    "A": "a07cabe7",
+    "B": "904b2b08",
+    "C": "d6f186b1",
+    "S": "7dab7192"
+  },
+  {
+    "step": "seeded A",
+    "listed": 51,
+    "pages": 2,
+    "policy": {
+      "agentId": "a07cabe7",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 51,
+      "appliedRevision": 2
+    },
+    "application": {
+      "policyRevision": 51,
+      "state": "pending",
+      "appliedRevision": 2,
+      "sessions": [
+        {
+          "convId": "cmx9280d72",
+          "state": "pending",
+          "revision": 2
+        }
+      ]
+    },
+    "pending": 1,
+    "lastGrant": "ba74fd7a-b3c0-4bf6-aeec-02c218ae1661"
+  },
+  {
+    "step": "API catalog",
+    "status": 200,
+    "tools": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search",
+      "thread_close",
+      "thread_archive"
+    ],
+    "states": {
+      "thread_close": [
+        "addable"
+      ],
+      "thread_archive": [
+        "addable"
+      ],
+      "js_kernel_guard": [
+        "blocked"
+      ],
+      "computer": [
+        "not_offered"
+      ],
+      "omo_browser_bridge": [
+        "not_offered"
+      ],
+      "omo_desktop_toolkit": [
+        "not_offered"
+      ],
+      "read": [
+        "addable"
+      ]
+    }
+  },
+  {
+    "step": "API excluded tools refused",
+    "refused": {
+      "js_kernel_guard": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "computer": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "omo_browser_bridge": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "omo_desktop_toolkit": {
+        "status": 404,
+        "error": "tool_not_found"
+      }
+    },
+    "grantsAfter": 0,
+    "revisionAfter": 0
+  },
+  {
+    "step": "request side list",
+    "AGENT_TOOLS": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search"
+    ],
+    "OWNER_GRANT_TOOLS": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search",
+      "thread_close",
+      "thread_archive"
+    ],
+    "agentToolKeyThreadClose": null,
+    "ownerKeyThreadClose": true
+  },
+  {
+    "step": "A foreign cursor (API)",
+    "status": 400,
+    "error": "cursor_invalid",
+    "pageOneItems": 50
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "H 51 listed",
+    "dom": {
+      "rows": 51,
+      "lastGrant": "ba74fd7a-b3c0-4bf6-aeec-02c218ae1661",
+      "chips": [
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying"
+      ],
+      "chipSet": [
+        "Applying"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 51. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 51",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 51,
+      "can": [
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    },
+    "expectedLast": "ba74fd7a-b3c0-4bf6-aeec-02c218ae1661",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agent-tool-client",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTEsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "visual internal name desktop",
+    "wrap": [
+      {
+        "text": "edit",
+        "width": 23,
+        "height": 26,
+        "lines": 2
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-dark.png"
+  },
+  {
+    "step": "visual internal name mobile",
+    "wrap": [
+      {
+        "width": 19,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-dark.png"
+  },
+  {
+    "step": "F stale cursor (DOM)",
+    "concurrentRevoke": 200,
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTEsIm9mZnNldCI6NTB9",
+        "status": 409
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTIsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ],
+    "apiRevision": 52,
+    "apiActive": 52,
+    "dom": {
+      "rows": 52,
+      "lastGrant": "ff5500fe-011c-4d09-8bab-f412ba3ce06f",
+      "chips": [
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed"
+      ],
+      "chipSet": [
+        "Allowed"
+      ],
+      "status": "",
+      "applied": "Every open session applied policy revision 52.",
+      "summary": "Tool access open · policy revision 52",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 52,
+      "can": [
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "H 51st revoked",
+    "apiActive": 51,
+    "stillListed": false,
+    "apiRevision": 53,
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agents/a07cabe7/tool-permissions/ba74fd7a-b3c0-4bf6-aeec-02c218ae1661/revoke",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTMsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ],
+    "dom": {
+      "rows": 51,
+      "lastGrant": "ff5500fe-011c-4d09-8bab-f412ba3ce06f",
+      "chips": [
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed"
+      ],
+      "chipSet": [
+        "Allowed"
+      ],
+      "status": "Access revoked. This agent can no longer use this tool.",
+      "applied": "Every open session applied policy revision 53.",
+      "summary": "Tool access open · policy revision 53",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 51,
+      "can": [
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "F stale cursor (API)",
+    "status": 409,
+    "error": "cursor_stale"
+  },
+  {
+    "step": "H search session",
+    "found": [
+      {
+        "tool": "thread_close",
+        "name": "Close session",
+        "about": "Closes a session this agent created; its own session and other sessions are refused"
+      },
+      {
+        "tool": "thread_archive",
+        "name": "Archive session",
+        "about": "Archives a session this agent created; its own session and other sessions are refused"
+      }
+    ]
+  },
+  {
+    "step": "H-G04 search chip vs row chip (no_session)",
+    "searchChip": "Allowed",
+    "searchClass": "inbox-chip chip-allowed",
+    "rowChip": "Allowed",
+    "rowClass": "inbox-chip chip-allowed",
+    "searchBg": "rgba(35, 165, 90, 0.18)",
+    "rowBg": "rgba(35, 165, 90, 0.18)",
+    "application": {
+      "policyRevision": 54,
+      "state": "applied",
+      "appliedRevision": 54,
+      "sessions": [
+        {
+          "convId": "cmx9280d72",
+          "state": "applied",
+          "revision": 54
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/a07cabe7/tool-permissions/grant",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions/catalog",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTQsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-search-thread-saved-desktop.png"
+  },
+  {
+    "step": "A excluded tools not offered in the search",
+    "results": {
+      "js_kernel": [],
+      "kernel": [],
+      "computer": [],
+      "browser": [
+        "zgw_aside"
+      ],
+      "desktop": [],
+      "bridge": []
+    }
+  },
+  {
+    "step": "H-G06 empty list before",
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "",
+      "applied": "Saved as policy revision 0. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 0",
+      "blocked": null,
+      "pending": [],
+      "empty": "When the agent needs a tool during its work, it asks for permission in the inbox.",
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    },
+    "revokeAllStyle": {
+      "disabled": false,
+      "bg": "rgb(218, 55, 60)",
+      "color": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "cursor": "pointer"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "h-empty-before-desktop.png"
+  },
+  {
+    "step": "H-G06 empty list blocked",
+    "api": {
+      "accessState": "blocked",
+      "revision": 1
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agents/904b2b08/tool-permissions/revoke-all",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/904b2b08/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/904b2b08/tool-permissions",
+        "status": 200
+      }
+    ],
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "All tool access was revoked.",
+      "applied": "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+      "summary": "All tool access blocked · policy revision 1",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": true,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    },
+    "disabledRevokeAllStyle": {
+      "disabled": true,
+      "bg": "rgb(218, 55, 60)",
+      "color": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "cursor": "pointer"
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "h-empty-blocked-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-empty-blocked-mobile.png"
+  },
+  {
+    "step": "H-G03 recovery focus, nothing sent",
+    "focus": "pe-tool-search",
+    "requests": []
+  },
+  {
+    "step": "H-G06 pending-only before",
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "",
+      "applied": "Saved as policy revision 0. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 0",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": "When the agent needs a tool during its work, it asks for permission in the inbox.",
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "H-G06 pending-only blocked + late card",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agents/d6f186b1/tool-permissions/revoke-all",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/d6f186b1/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/d6f186b1/tool-permissions",
+        "status": 200
+      }
+    ],
+    "blocked": {
+      "access": "blocked",
+      "pending": 0
+    },
+    "lateAllow": {
+      "status": 409,
+      "error": "decision_conflict"
+    },
+    "after": {
+      "access": "blocked",
+      "grants": 0
+    },
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "All tool access was revoked.",
+      "applied": "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+      "summary": "All tool access blocked · policy revision 1",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": true,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "h-pendingonly-blocked-desktop.png"
+  },
+  {
+    "step": "A concurrent change vs revoke-all",
+    "concurrentAdd": [
+      200,
+      null
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTUsIm9mZnNldCI6NTB9",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/a07cabe7/tool-permissions/revoke-all",
+        "status": 409
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions?cursor=eyJhZ2VudElkIjoiYTA3Y2FiZTciLCJwb2xpY3lSZXZpc2lvbiI6NTUsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ],
+    "api": {
+      "access": "open",
+      "revision": 55
+    },
+    "dom": {
+      "rows": 53,
+      "lastGrant": "ae62215f-57b2-4311-affb-3d38df45f034",
+      "chips": [
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed",
+        "Edit files in the knowledge folder=Allowed"
+      ],
+      "chipSet": [
+        "Allowed"
+      ],
+      "status": "The permission policy changed in the meantime. The latest content was reloaded.",
+      "applied": "Every open session applied policy revision 55.",
+      "summary": "Tool access open · policy revision 55",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 53,
+      "can": [
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Ask you a confirmation question",
+        "Web research (web_search, webfetch)"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Search its own conversation history",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "A old switch + late old card after block",
+    "apiRevokeAll": 200,
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/a07cabe7/tool-permissions/da6523a4-2069-445f-ba7e-6aababeb0b4c/revoke",
+        "status": 409
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/a07cabe7/tool-permissions",
+        "status": 200
+      }
+    ],
+    "late52": {
+      "status": 409,
+      "error": "decision_conflict"
+    },
+    "api": {
+      "access": "blocked",
+      "grants": 0
+    },
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "This permission changed in the meantime. The latest content was reloaded.",
+      "applied": "Every open session applied policy revision 56.",
+      "summary": "All tool access blocked · policy revision 56",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": true,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "a-blocked-after-race-desktop.png"
+  },
+  {
+    "step": "S session open",
+    "commands": 200,
+    "application": {
+      "policyRevision": 0,
+      "state": "applied",
+      "appliedRevision": 0,
+      "sessions": [
+        {
+          "convId": "cmx9280doe",
+          "state": "applied",
+          "revision": 0
+        }
+      ]
+    },
+    "runtime": {
+      "convId": "cmx9280doe",
+      "definitionSha": "cfa5911dd32ec67dfc274865e0c7ef800b3bcaf86da867dab0422d344422a85f",
+      "recordedSha": "cfa5911dd32ec67dfc274865e0c7ef800b3bcaf86da867dab0422d344422a85f",
+      "session": "open",
+      "skills": {
+        "state": "applied",
+        "appliedSha": "cfa5911dd32ec67dfc274865e0c7ef800b3bcaf86da867dab0422d344422a85f",
+        "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "items": [
+          {
+            "name": "alpha",
+            "state": "ready"
+          }
+        ]
+      }
+    },
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ]
+  },
+  {
+    "step": "H-G04 pending (activate held)",
+    "add": 200,
+    "api": {
+      "policyRevision": 1,
+      "state": "pending",
+      "appliedRevision": null,
+      "sessions": [
+        {
+          "convId": "cmx9280doe",
+          "state": "installed",
+          "revision": 1
+        }
+      ]
+    },
+    "dom": {
+      "rows": 1,
+      "lastGrant": "ef7f76c8-f37b-4a39-87c2-7e45318da9b2",
+      "chips": [
+        "Read the knowledge folder=Applying"
+      ],
+      "chipSet": [
+        "Applying"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 1. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 1",
+      "blocked": null,
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 1,
+      "can": [
+        "Read files in its knowledge folder",
+        "Ask you a confirmation question",
+        "2 allowed skills: alpha, beta"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)"
+      ]
+    },
+    "searchChip": {
+      "search": "Allowed",
+      "searchClass": "inbox-chip chip-allowed"
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "s-pending-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "s-pending-capabilities-desktop.png"
+  },
+  {
+    "step": "H-G04 applied",
+    "api": {
+      "policyRevision": 1,
+      "state": "applied",
+      "appliedRevision": 1,
+      "sessions": [
+        {
+          "convId": "cmx9280doe",
+          "state": "applied",
+          "revision": 1
+        }
+      ]
+    },
+    "domBeforeReload": {
+      "chipSet": [
+        "Applying"
+      ],
+      "applied": "Saved as policy revision 1. Waiting for the open sessions to apply it."
+    },
+    "domAfterReload": {
+      "rows": 1,
+      "lastGrant": "ef7f76c8-f37b-4a39-87c2-7e45318da9b2",
+      "chips": [
+        "Read the knowledge folder=Allowed"
+      ],
+      "chipSet": [
+        "Allowed"
+      ],
+      "status": "",
+      "applied": "Every open session applied policy revision 1.",
+      "summary": "Tool access open · policy revision 1",
+      "blocked": null,
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 1,
+      "can": [
+        "Read files in its knowledge folder",
+        "Ask you a confirmation question",
+        "2 allowed skills: alpha, beta"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "s-applied-desktop.png"
+  },
+  {
+    "step": "D1 single revoke while the next activate is held",
+    "add2": 200,
+    "before": {
+      "applied": "Every open session applied policy revision 2.",
+      "chips": [
+        "Read the knowledge folder=Allowed",
+        "Web search=Allowed"
+      ]
+    },
+    "api": {
+      "policyRevision": 3,
+      "state": "pending",
+      "appliedRevision": null,
+      "sessions": [
+        {
+          "convId": "cmx9280doe",
+          "state": "installed",
+          "revision": 3
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agents/7dab7192/tool-permissions/ef7f76c8-f37b-4a39-87c2-7e45318da9b2/revoke",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions",
+        "status": 200
+      }
+    ],
+    "domImmediate": {
+      "applied": "Saved as policy revision 3. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 3",
+      "chips": [
+        "Web search=Applying"
+      ],
+      "can": [
+        "Ask you a confirmation question",
+        "Web research (web_search, webfetch)",
+        "2 allowed skills: alpha, beta"
+      ]
+    },
+    "domAfter1500ms": {
+      "applied": "Saved as policy revision 3. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 3",
+      "chips": [
+        "Web search=Applying"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "s-revoke-held-desktop.png"
+  },
+  {
+    "step": "F ACK refused",
+    "add": 200,
+    "api": {
+      "policyRevision": 4,
+      "state": "pending",
+      "appliedRevision": null,
+      "sessions": [
+        {
+          "convId": "cmx9280doe",
+          "state": "installed",
+          "revision": 4
+        }
+      ]
+    },
+    "dom": {
+      "rows": 2,
+      "lastGrant": "74213782-ed81-479e-a96e-ad0be8b5ad27",
+      "chips": [
+        "Web search=Applying",
+        "Conversation history search=Applying"
+      ],
+      "chipSet": [
+        "Applying"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 4. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 4",
+      "blocked": null,
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 2,
+      "can": [
+        "Search its own conversation history",
+        "Ask you a confirmation question",
+        "Web research (web_search, webfetch)",
+        "2 allowed skills: alpha, beta"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "s-ack-failed-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "s-ack-failed-capabilities-desktop.png"
+  },
+  {
+    "step": "H-G02 skills in the editor",
+    "savedSkills": [
+      "alpha",
+      "beta"
+    ],
+    "runtimeSkills": {
+      "state": "applied",
+      "appliedSha": "cfa5911dd32ec67dfc274865e0c7ef800b3bcaf86da867dab0422d344422a85f",
+      "manifest": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "items": [
+        {
+          "name": "alpha",
+          "state": "ready"
+        }
+      ]
+    },
+    "editorSkillLines": [
+      {
+        "text": "2 allowed skills: alpha, beta",
+        "tip": "Only the checked skills appear in this agent's / menu."
+      }
+    ],
+    "pageRuntimeRequests": []
+  },
+  {
+    "step": "F session expiry (new gateway process)",
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/904b2b08/tool-permissions",
+        "status": 403
+      },
+      {
+        "method": "POST",
+        "path": "/api/agent-tool-client",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/904b2b08/tool-permissions",
+        "status": 200
+      }
+    ],
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "",
+      "applied": "Saved as policy revision 1. No session is open, so it applies when the next one opens.",
+      "summary": "All tool access blocked · policy revision 1",
+      "blocked": "New tool requests are blocked. To use a tool again, add it with the search below or allow the agent's next request in the inbox.Find a tool to add",
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": true,
+      "retry": false,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    }
+  },
+  {
+    "step": "F list unavailable (gateway down mid-load)",
+    "previous": {
+      "rows": 0
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions",
+        "status": "network-error"
+      }
+    ],
+    "dom": {
+      "rows": 0,
+      "lastGrant": null,
+      "chips": [],
+      "chipSet": [],
+      "status": "Could not reach the gateway. Nothing changed.",
+      "applied": null,
+      "summary": null,
+      "blocked": null,
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": null,
+      "retry": true,
+      "switchesEnabled": 0,
+      "can": [
+        "Ask you a confirmation question",
+        "2 allowed skills: alpha, beta"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations"
+      ]
+    }
+  },
+  {
+    "step": "screenshot",
+    "name": "f-unavailable-desktop.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "f-unavailable-mobile.png"
+  },
+  {
+    "step": "F retry after gateway back",
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions",
+        "status": 403
+      },
+      {
+        "method": "POST",
+        "path": "/api/agent-tool-client",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/7dab7192/tool-permissions",
+        "status": 200
+      }
+    ],
+    "dom": {
+      "rows": 2,
+      "lastGrant": "74213782-ed81-479e-a96e-ad0be8b5ad27",
+      "chips": [
+        "Web search=Saved",
+        "Conversation history search=Saved"
+      ],
+      "chipSet": [
+        "Saved"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 4. No session is open, so it applies when the next one opens.",
+      "summary": "Tool access open · policy revision 4",
+      "blocked": null,
+      "pending": [],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 2,
+      "can": [
+        "Search its own conversation history",
+        "Ask you a confirmation question",
+        "Web research (web_search, webfetch)",
+        "2 allowed skills: alpha, beta"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Write to outputs/, notes/ and MEMORY.md"
+      ]
+    }
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify1-root/qa-home-4jwd4k"
+  }
+]

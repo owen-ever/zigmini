@@ -1,0 +1,91 @@
+{
+ "todo": 25,
+ "attempt": 2,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t25",
+ "branch": "feat/agent-isolation-8a5b5044-w5-t25",
+ "base": "d0103dc2a663b3be49ef8ba167724336647a9717",
+ "committed": false,
+ "model": "anthropic-subscription / claude-opus-5-5 (read from PI_PROVIDER / PI_MODEL)",
+ "input": "verify-attempt-1.json (needs-fix, high): N1 blocking, N2; N4/B-t25-2 not in scope; N5 count",
+ "productCodeChanged": false,
+ "sourceSha256": {
+  "host/omo-bridge/agent-tool-permissions.ts": "f343f30e12c09bd87c2621c58356db832e4b30d94ef401cd093cadc5be90a259",
+  "src/agent/api.ts": "11aba73882020742fff367daf993b6c8b655289db4542494bc11ba15f86c172a",
+  "src/agent/tool-delivery.ts": "6f8722724590d4e52e90c5642c4fc1d22bd561c209dd61eeec0430977fc23a22",
+  "src/agent/tool-permission-types.ts": "d12ad22936e391ceffd93eb99311db78aba4af5d4231366f127b8270212b65d7",
+  "src/agent/tool-permissions.ts": "80c2ac96d8b2528d26afde1396725001e67ee75876851616e9bde365b2ef27d8",
+  "src/hub.ts": "ef24a46000e356b72c41e2b65a09581f107faa52c7c9f527d270ed49e5f6c173",
+  "src/main.ts": "3910cff99138f01c27c53c291661278fa3b904636af2f34ce4ae14bc9f6dd908",
+  "test/unit/agent-isolation-t05.guards.ts": "fbce1574cc04575112e99619b2c73cfc8e2157c2eeb2917887e23ba22a3e119f",
+  "test/unit/agent-tool-client-origin.test.ts": "f96180c009e9e6438ff400747942a043d65c04c62d58de762e3f5da122fb1b90",
+  "test/unit/agent-tool-request.guards.ts": "101b09cfd462c62c90e3fefa6022e542e6bd2344bb7af18fc32baba017e6ec4b",
+  "test/unit/agent-tool-resume.test.ts": "533a062877c04bd2458ba21386a86fb703b7f3be7a388b5b318c1ed3f8d50d92",
+  "test/unit/agent-web.test.ts": "651d21f45c7e0c67f94ca5c1cd40514b012d38025632b568db352a475f2afe43",
+  "test/contract/agent-tool-application.contract.test.ts": "563e610d443cd80fc99a4a1fbab2c4367cbcae4582f7b1b96e5bc9e3563680a3",
+  "test/mutation/agent-tool-application.test.ts": "e19ac1dc8636b311f969ea68a0ab64e53161dae0fbce6bcc1c6972b3532d6102",
+  "test/unit/agent-tool-application.guards.ts": "1e7960e8f3a6df6abff0e9ca13e89ae4a62da3a7f9d51be13230f6774d034251",
+  "test/unit/agent-tool-application.test.ts": "2e1d866dc1bf926ffe98fd2921b6294a537142d03229dcfdbc23e0fb20ecc1f4"
+ },
+ "attempt2Changes": [
+  "test/unit/agent-isolation-t05.guards.ts: guard 'QA-T25 the runtime view reports the session's own skill report ...'",
+  "test/contract/agent-tool-application.contract.test.ts: engine fixture readiness hold and skills failure; cases 'QA-T25-H/F: /runtime ...' and 'QA-T25-F: during a wire-level rotation ...'"
+ ],
+ "gateBytes": "every gate step ran on the bytes in gates/gate-bytes.json; no file changed after the gate",
+ "engines": {
+  "contract": "own .t25-root contract engine 5.1.79-zgw.10 (key 5.1.79-3be88f96dda4a94a), offline from the shared stock 5.1.79 + this tree's patches",
+  "agentToolEngineSource": "own E2 revision 3 (5.1.79-zgw.3) from the shared stock + 5a774c7f revision-3 patches",
+  "currentEngineContracts": "policy-gate and registry with AGENT_TOOL_ENGINE_SOURCE = the zgw.10 contract engine"
+ },
+ "newTests": {
+  "attempt1": {
+   "cases": 20,
+   "guards": 16,
+   "note": "corrects the attempt-1 doneclaim (21/17)"
+  },
+  "attempt2Added": {
+   "cases": 3,
+   "guards": 1
+  },
+  "total": {
+   "cases": 23,
+   "mutationGuards": 17,
+   "ratio": "74%"
+  }
+ },
+ "proofs": {
+  "hubExhaustive": "18/18 t05-spec hub.ts mutants killed (13 agentSkillsReport incl. the verifier's 6 survivors, 5 appliedSkills) (dev/proof-hub-exhaustive.log)",
+  "handMutants": "M1, M2 fail the rotation contract; P1 (ready check deleted), P2 (appliedSha flip), P3 (unknown literal) fail the t05 runtime guard and the /runtime contract (dev/proof-hand-mutants.log)",
+  "pristineN4": "agent-control.ts:231 boolean-flip, :978 logical-flip x2, :988 logical-flip survive on pristine d0103dc2 + anchor fix (dev/proof-pristine-231.log)"
+ },
+ "gates": {
+  "tsc": "exit 0 (gates/g-tsc.log)",
+  "unit suite (bun scripts/test-split.ts unit)": "6490 pass / 2 fail: T12 generate_image (8/0 alone, gates/g-t12-alone.log) and bug-418 lab (same failure on pristine, gates/g-c418-pristine.log) (gates/g-units.log)",
+  "plan QA + todo-25 tests (incl. t05 unit file)": "144 pass / 8 fail; the 8 are agent-api.contract cases of the known group; all 23 todo-25 cases pass (gates/g-planqa.log)",
+  "agent-tool-* contracts incl. agent-tool-application": "0 fail (gates/g-tool-contracts.log); policy-gate + registry with the current engine 2/0 (gates/g-current-engine.log)",
+  "agent-tool-engine (todo 2)": "0 fail (gates/g-tool-engine.log)",
+  "affected paths (todos 5, 18, 23, gateway-host)": "188/0 (gates/g-affected.log)",
+  "ownership x3": "48/0 (gates/g-ownership-x3.log)",
+  "known group": "9/19 on final and pristine d0103dc2; the same 19 names, also equal to attempt 1 (gates/g-known*.fails.txt)",
+  "mutation agent-tool-application x2": "seed 1653046361 16/16; seed 1969762357 16/16",
+  "mutation agent-isolation-t05 x2 + verifier seed": "run 1 gateway 582908817 10/12, engine 45755672 8/8; run 2 gateway 765057836 11/12, engine 1403808438 8/8; seed 1925273775 gateway 10/12, engine 8/8. All survivors are N4 lines in agent-control.ts (231, 978, 980, 988), none in a todo-25 region; hub.ts:3348 from seed 1925273775 is killed (mutation.md)",
+  "scan": "~/.bun/bin/zigmini scan <copy> --scope tracked with a temporary GIT_INDEX_FILE (all changed and new files + task-25 evidence forced): exit 0, didScan true, total 0, baseline revision 6 verified; 176 staged (150 evidence); real index hash unchanged (scan.log). Re-run after this field and the cleanup: scan-2.log."
+ },
+ "notFixed": [
+  "N4 / B-t25-2 (t05 guard gaps in todo-19 / todo-5 engine patch code, list in progress.md) per scope point 3",
+  "N3 owner-add widening: operator decision",
+  "N6 wording for todo 26"
+ ],
+ "evidence": [
+  "progress.md",
+  "H.md",
+  "F.md",
+  "A.md",
+  "mutation.md",
+  "cleanup.md",
+  "gates/",
+  "dev/",
+  "probes/",
+  "scan.log"
+ ]
+}

@@ -1,0 +1,29 @@
+// reflect verifier 1 scratch: call-graph facts of the reflection/dream launch in a candidate omo.js (minified; offsets of that file).
+// usage: bun callgraph.ts <omo.js>
+import { readFileSync } from "node:fs";
+const s = readFileSync(process.argv[2]!, "utf8");
+const fn = /(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(|class\s+([A-Za-z0-9_$]+)/g;
+const enclosing = (at: number) => { let m, last; fn.lastIndex = 0; while ((m = fn.exec(s)) && m.index < at) last = m; return last ? (last[1] ?? `class ${last[2]}`) : "?"; };
+const all = (needle: string) => { const out: number[] = []; let i = -1; while ((i = s.indexOf(needle, i + 1)) >= 0) out.push(i); return out; };
+const calls = (name: string) => [...s.matchAll(new RegExp(`[^A-Za-z0-9_$.]${name.replace(/\$/g, "\\$")}\\(`, "g"))].map((m) => m.index! + 1)
+	.filter((i) => !/function\s*$/.test(s.slice(i - 10, i)));
+const show = (label: string, sites: number[]) => console.log(label, JSON.stringify(sites.map((i) => `${i}:${enclosing(i)}`)));
+show("supervisor spawn (r7(process.execPath,[supervisorPath...]) sites", all("r7(process.execPath,[e.supervisorPath??s9(),e.runDir]"));
+show("callers of m7", calls("m7"));
+show("callers of Z7", calls("Z7"));
+show("new eee( sites", all("new eee("));
+show("jee references", [...s.matchAll(/[^A-Za-z0-9_$.]jee[^A-Za-z0-9_$]/g)].map((m) => m.index! + 1));
+show(".launch( sites", all(".launch("));
+show("_ee( call sites", calls("_ee"));
+show("lce( call sites", calls("lce"));
+show("Yue( call sites", calls("Yue"));
+show("Vue( call sites", calls("Vue"));
+show("Une( call sites", calls("Une"));
+show(".store.tryReserve sites", all(".store.tryReserve"));
+show(".store.evaluate sites", all(".store.evaluate"));
+show("reservationPort/runner readers", [...all(".reservationPort"), ...all(".runner.")]);
+console.log("m(t) runtime choice:", JSON.stringify(s.slice(s.indexOf("let a=(zgwBg?"), s.indexOf("let a=(zgwBg?") + 60)));
+console.log("g gate:", JSON.stringify(s.slice(s.indexOf("function g(e){let t=zgwBg?"), s.indexOf("function g(e){let t=zgwBg?") + 140)));
+console.log("zgwNoRuntime:", JSON.stringify(s.slice(s.indexOf("function zgwNoRuntime"), s.indexOf("function zgwNoRuntime") + 130)));
+console.log("activity gate on input:", JSON.stringify(s.slice(s.indexOf("register(n){n.on(\"input\",(t,r)=>{if(void 0!==Jk(n,e)"), s.indexOf("register(n){n.on(\"input\",(t,r)=>{if(void 0!==Jk(n,e)") + 90)));
+console.log("Vue sessions map:", JSON.stringify(s.slice(s.indexOf("function Vue(e={})"), s.indexOf("function Vue(e={})") + 130)));

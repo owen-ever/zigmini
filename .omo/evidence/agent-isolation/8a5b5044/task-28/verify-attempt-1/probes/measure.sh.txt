@@ -1,0 +1,5 @@
+#!/bin/bash
+# Scratch: disk free on the home volume and fseventsd RSS/CPU, one line appended to $1 with a label $2.
+avail_kb=$(df -k ~ | tail -1 | awk '{print $4}')
+fse=$(ps -axo rss=,%cpu=,comm= | awk '/fseventsd$/ {printf "rssKB=%s cpu=%s", $1, $2}')
+printf '%s %s availGiB=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$2" "$(awk -v k="$avail_kb" 'BEGIN{printf "%.1f", k/1048576}')" "$fse" | tee -a "$1"

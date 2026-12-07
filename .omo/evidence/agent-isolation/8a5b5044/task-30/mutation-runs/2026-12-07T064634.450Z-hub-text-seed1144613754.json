@@ -1,0 +1,99 @@
+{
+  "target": "hub chat text language selection (src/hub.ts, src/transcript.ts, src/approvals.ts)",
+  "seed": 1144613754,
+  "count": 8,
+  "candidates": 16,
+  "excluded": {},
+  "ms": 2026,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#return count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });",
+      "file": "src/hub.ts",
+      "line": 4934,
+      "operator": "equality-flip",
+      "before": "\treturn count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });",
+      "after": "\treturn count !== 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });",
+      "killedBy": "the-missed-answer-note-counts-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return reason === \"manual\" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });",
+      "file": "src/hub.ts",
+      "line": 2918,
+      "operator": "statement-deletion",
+      "before": "\t\treturn reason === \"manual\" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });",
+      "after": "",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "file": "src/hub.ts",
+      "line": 2917,
+      "operator": "statement-deletion",
+      "before": "\t\tif (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "after": "",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: false == true",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "file": "src/hub.ts",
+      "line": 2916,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "after": "\t\tif (reason !== \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"size\") return textIn(lang, ROTATION_REASON.size, { mb: Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024) });",
+      "file": "src/hub.ts",
+      "line": 2915,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"size\") return textIn(lang, ROTATION_REASON.size, { mb: Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024) });",
+      "after": "\t\tif (reason !== \"size\") return textIn(lang, ROTATION_REASON.size, { mb: Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024) });",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return reason === \"manual\" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });",
+      "file": "src/hub.ts",
+      "line": 2918,
+      "operator": "equality-flip",
+      "before": "\t\treturn reason === \"manual\" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });",
+      "after": "\t\treturn reason !== \"manual\" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (protectedPayload) throw new SecurityRuntimeError(\"dispatch_failed\");",
+      "file": "src/hub.ts",
+      "line": 3346,
+      "operator": "statement-deletion",
+      "before": "\t\tif (protectedPayload) throw new SecurityRuntimeError(\"dispatch_failed\");",
+      "after": "",
+      "killedBy": "a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/transcript.ts#equality-flip#0#if (type === \"session.rotated\") {",
+      "file": "src/transcript.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (type === \"session.rotated\") {",
+      "after": "\tif (type !== \"session.rotated\") {",
+      "killedBy": "the-transcript-names-a-session-change-in-the-ui-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    }
+  ],
+  "survivors": []
+}

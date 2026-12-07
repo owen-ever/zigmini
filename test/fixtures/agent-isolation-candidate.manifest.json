@@ -1,7 +1,7 @@
 {
-  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.79-agent-isolation-tNN.patch) applied on top of the E2 baseline (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 3). originalSha256 is the E2 file (revision-3 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
+  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 10). originalSha256 is the base (revision-10 patched) file hash, patchedSha256 the shipped revision-11 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 3,
+  "revision": 11,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -25,8 +25,8 @@
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
-      "originalSha256": "49848b4b0857ba5e9f602ac659981620c0589a3cc84c0052f52e5baf4645258d",
-      "patchedSha256": "ad18f99c278701fd222202ffde56d46a6b34614a48b60b787537dc4690885ba4"
+      "originalSha256": "25c4e13579278fd42df1f29ac544672612f1df63750a91dfbd34057a86e1cb73",
+      "patchedSha256": "255edd8d36f9906c92ec3169e514b01056c733e9f9c4598ba3e546c5bb9aabaf"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
@@ -126,7 +126,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1",
-      "patchedSha256": "fa6dd9841d1daa71a8f28eb1061e9ded8954486dfb7a8864d8c72933e7d09e26"
+      "patchedSha256": "eda9fe59bea5e81764433d4ea3362329ce7b913b99292abda1bca4bc4a81f9d6"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -340,8 +340,8 @@
     },
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
-      "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "8be494849b240e09463230bbaa5cc25b54ace4792b5484aba571aaf4bfc8a64c"
+      "originalSha256": "882ddc623d22d31dfff913772cfbf86f7d9c55308d66ab21263d228f079bfd28",
+      "patchedSha256": "df47da0b246ea0c1ff6125c226c82d8fbb853d66cac2dfb2a130b220724e904d"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",

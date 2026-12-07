@@ -1,0 +1,194 @@
+{
+  "target": "improvement 357 engine patch: Claude SDK final prompt blocks and resident lineage digest",
+  "seed": 2028356603,
+  "guards": [
+    "GUARDS"
+  ],
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal !== undefined)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#1#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#0#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    return digest === protectedOriginal.digest;",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+            if (sentHashesForEntry(entry) !== before)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#1#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#2#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#1#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#2#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#negation-removal#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, flattenResult === undefined);",
+    "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    return protectedOriginal === undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);"
+  ],
+  "excluded": {},
+  "ms": 6293,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#0#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "after": "+    const digest = delivered !== undefined || delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: undefined is not an object (evaluating 'delivered.sdkSessionId')",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#1#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" || decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 322
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#2#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind === \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "final SDK block loss or stale lineage prevents dispatch: stale lineage",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    return protectedOriginal === undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "+    return protectedOriginal === undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);",
+      "after": "+    return protectedOriginal !== undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 321
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "+    if (protectedOriginal !== undefined)",
+      "after": "+    if (protectedOriginal === undefined)",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: undefined is not an object (evaluating 'expectation.region')",
+      "verdict": "killed",
+      "ms": 322
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "after": "+    const digest = delivered === undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 321
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal === undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "final SDK block loss or stale lineage prevents dispatch: stale lineage",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+    return digest === protectedOriginal.digest;",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "+    return digest === protectedOriginal.digest;",
+      "after": "+    return digest !== protectedOriginal.digest;",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#1#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined && decision.kind === \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "final SDK block loss or stale lineage prevents dispatch: stale lineage",
+      "verdict": "killed",
+      "ms": 335
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+            if (sentHashesForEntry(entry) !== before)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "+            if (sentHashesForEntry(entry) !== before)",
+      "after": "+            if (sentHashesForEntry(entry) === before)",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#1#+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "+    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : \"\";",
+      "after": "+    const digest = delivered !== undefined && delivered.sdkSessionId !== entry.sdkSessionId ? delivered.digest : \"\";",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined || decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 330
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#logical-flip#2#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" || !continuesProtection(existing, protectedOriginal))",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 328
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#equality-flip#0#+        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, flattenResult === undefined);",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "+        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, flattenResult === undefined);",
+      "after": "+        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, flattenResult !== undefined);",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: resident cold seed: protected_original_payload_mismatch: 1 regions, expected 0 (revision 2)",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch#negation-removal#0#+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original-payload.patch",
+      "line": 87,
+      "operator": "negation-removal",
+      "before": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && !continuesProtection(existing, protectedOriginal))",
+      "after": "+    if (protectedOriginal !== undefined && decision.kind !== \"flatten\" && decision.kind !== \"bootstrap\" && continuesProtection(existing, protectedOriginal))",
+      "killedBy": "new revision cold seeds originals and stable revision preserves continuity: same resident lineage",
+      "verdict": "killed",
+      "ms": 331
+    }
+  ],
+  "survivors": []
+}

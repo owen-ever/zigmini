@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 2105,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 19805,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+zgwI=r[zgwIdentityKey],v=void 0!==zgwI?ZN(zgwI,m,r):GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "+zgwI=r[zgwIdentityKey],v=void 0!==zgwI?ZN(zgwI,m,r):GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),",
+      "after": "+zgwI=r[zgwIdentityKey],v=void 0===zgwI?ZN(zgwI,m,r):GN(p.agent)?VN(m,r,p.auto_identity):ZN(p.agent,m,r),",
+      "killedBy": "t11 engine H: a registered agent's memory write lands in its trusted root under its own identity, never in the operator's memory store: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-9IRvFI/zgw-t11-engine-1TPQla/world/runtime/agents/guard-own/memory/agents/guard-own-3f87a7c7/repo/system/own.md'",
+      "verdict": "killed",
+      "ms": 4733
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,121 @@
+{
+  "target": "bug 453 dialog reopen (src/hub.ts uncardedRequests, cancelScopedDialogs; src/work-watch.ts humanRequests, judge)",
+  "seed": 276773242,
+  "count": 10,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 2460,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (uncarded !== null) {",
+      "file": "src/work-watch.ts",
+      "line": 332,
+      "operator": "equality-flip",
+      "before": "\tif (uncarded !== null) {",
+      "after": "\tif (uncarded === null) {",
+      "killedBy": "a waiting request without a card makes the work broken with its request ids: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return carded ? [] : [frame.id];",
+      "file": "src/hub.ts",
+      "line": 3962,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn carded ? [] : [frame.id];",
+      "after": "",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 3961,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound || (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!this.observing) return;",
+      "file": "src/work-watch.ts",
+      "line": 709,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.observing) return;",
+      "after": "\t\tif (this.observing) return;",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const since = previous !== null && still.length > 0 ? previous.since : this.clock();",
+      "file": "src/work-watch.ts",
+      "line": 713,
+      "operator": "equality-flip",
+      "before": "\t\tconst since = previous !== null && still.length > 0 ? previous.since : this.clock();",
+      "after": "\t\tconst since = previous === null && still.length > 0 ? previous.since : this.clock();",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#live.uncardedHuman = still.length === 0 ? null : { ids: still, since };",
+      "file": "src/work-watch.ts",
+      "line": 715,
+      "operator": "equality-flip",
+      "before": "\t\tlive.uncardedHuman = still.length === 0 ? null : { ids: still, since };",
+      "after": "\t\tlive.uncardedHuman = still.length !== 0 ? null : { ids: still, since };",
+      "killedBy": "one state read without a card is no alert; the same request in the next read is, since the first read: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 3961,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) && this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 3961,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null && this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.schedule();",
+      "file": "src/work-watch.ts",
+      "line": 716,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule();",
+      "after": "",
+      "killedBy": "each state read makes the watcher judge the works again, also when nothing is waiting: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "file": "src/hub.ts",
+      "line": 3961,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) !== null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "after": "\t\t\tconst carded = bound && (this.dialogs.getExact(actionId) === null || this.questions.has(actionId) || this.releasedQuestions.has(actionId));",
+      "killedBy": "waiting requests of a bound session without a card are named, and carded ones are not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    }
+  ],
+  "survivors": []
+}

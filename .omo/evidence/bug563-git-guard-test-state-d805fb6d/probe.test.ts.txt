@@ -1,0 +1,15 @@
+// Bug 563 probe (evidence copy kept as probe.test.ts.txt; not a committed test): which variables test/preload.ts leaves
+// in the test process and in a child spawned with the default environment.
+import { test } from "bun:test";
+import { spawnSync } from "node:child_process";
+
+const show = "echo slot=${ZGW_RUNTIME_SLOT:-unset} guard_state=${ZGW_GIT_GUARD_STATE:+set} config_count=${GIT_CONFIG_COUNT:-unset}";
+
+test("probe", () => {
+	const inProcess = `slot=${process.env.ZGW_RUNTIME_SLOT ?? "unset"} guard_state=${process.env.ZGW_GIT_GUARD_STATE ? "set" : ""} config_count=${process.env.GIT_CONFIG_COUNT ?? "unset"}`;
+	const bunChild = Bun.spawnSync(["sh", "-c", show]).stdout.toString().trim();
+	const nodeChild = spawnSync("sh", ["-c", show], { encoding: "utf8" }).stdout.trim();
+	console.log(`PROBE in_process ${inProcess}`);
+	console.log(`PROBE Bun.spawnSync_default ${bunChild}`);
+	console.log(`PROBE node_spawnSync_default ${nodeChild}`);
+});

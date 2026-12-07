@@ -1,0 +1,14 @@
+scan 1 (before the final JSON edit):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":145.6,"connectMs":2.6,"responseMs":3.3,"elapsedMs":3.8},"allowedRepo":0,"hashes":16}
+exit=0
+
+scan 2 (final bytes, incl. scan.txt and the final verify-attempt-1.json):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":117.5,"connectMs":2.6,"responseMs":3.5,"elapsedMs":4.1},"allowedRepo":0,"hashes":16}
+exit=0
+
+scan 3 (final bytes incl. cleanup.md; only this appended block came after it):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"answered","status":200,"code":null,"startMs":88.8,"connectMs":2.6,"responseMs":3.2,"elapsedMs":3.8},"allowedRepo":0,"hashes":16}
+exit=0

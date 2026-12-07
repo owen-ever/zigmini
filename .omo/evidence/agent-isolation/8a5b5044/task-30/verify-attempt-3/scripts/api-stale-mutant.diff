@@ -1,0 +1,4 @@
+109c109
+< 		const stale = opened && appliedSha !== merged.sha;
+---
+> 		const stale = false;

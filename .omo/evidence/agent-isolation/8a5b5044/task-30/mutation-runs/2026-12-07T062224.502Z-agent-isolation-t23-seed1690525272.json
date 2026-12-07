@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 1690525272,
+  "candidates": 232,
+  "excluded": {},
+  "ms": 11376,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#if (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2626,
+      "operator": "logical-flip",
+      "before": "\t\tif (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "\t\tif (!request || agentRequestTerminal(request.state) && request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "killedBy": "T23-Q2 an execution's stage of a request that has ended has no continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 865
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!stage) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "file": "src/store.ts",
+      "line": 2632,
+      "operator": "negation-removal",
+      "before": "\t\tif (!stage) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "after": "\t\tif (stage) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "killedBy": "T23-Q2 an owner turn's sealed stage is queued once for its source; a second dispatch returns the same continuation: stage_not_found",
+      "verdict": "killed",
+      "ms": 677
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (this.lastSeq(fresh.convId, \"message.user\") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||",
+      "file": "src/store.ts",
+      "line": 2674,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.lastSeq(fresh.convId, \"message.user\") !== fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||",
+      "after": "\t\t\tif (this.lastSeq(fresh.convId, \"message.user\") === fresh.ownerInputRevision || fresh.ownerInputRevision !== next.stage.sourceBinding.ownerInputRevision ||",
+      "killedBy": "T23-Q2 the continuation is admitted once under its own binding, keeps the stage, sends the sealed file and is never queued again: conversation_busy",
+      "verdict": "killed",
+      "ms": 685
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (stage.originRequestId === null) {",
+      "file": "src/store.ts",
+      "line": 2621,
+      "operator": "equality-flip",
+      "before": "\t\tif (stage.originRequestId === null) {",
+      "after": "\t\tif (stage.originRequestId !== null) {",
+      "killedBy": "T23-A2 F2 a definite refusal ends an owner turn's stage continuation so it never holds the queue; an execution's stage is not affected: transfer_scope_changed",
+      "verdict": "killed",
+      "ms": 637
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (this.getConversation(binding.convId)?.threadId !== binding.sessionPath) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "file": "src/store.ts",
+      "line": 2689,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (this.getConversation(binding.convId)?.threadId !== binding.sessionPath) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "after": "",
+      "killedBy": "T23-D1 an answer for an execution whose native session was replaced is refused, queues nothing and ends that request only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) return;",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 254,
+      "operator": "logical-flip",
+      "before": "\t\t\trecord(entry) && entry.type === \"message\" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) return;",
+      "after": "\t\t\trecord(entry) || entry.type === \"message\" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) return;",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 509
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const artifact = stage.state === \"staged\" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "file": "src/store.ts",
+      "line": 2633,
+      "operator": "equality-flip",
+      "before": "\t\tconst artifact = stage.state === \"staged\" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "after": "\t\tconst artifact = stage.state !== \"staged\" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "killedBy": "T23-Q2 an owner turn's sealed stage is queued once for its source; a second dispatch returns the same continuation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 678
+    },
+    {
+      "id": "src/agent/collaboration-session.ts#logical-flip#1#if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "file": "src/agent/collaboration-session.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "after": "\t\tif (conv !== undefined && inputs !== undefined || !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "killedBy": "T23-D1 an independent request that ran on the same agent before the owner's allow does not stop the held request: one continuation, no refusal: undefined is not an object (evaluating 'inputs.has')",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (activation.direction === \"owner_answer\" && activation.state === \"queued\") {",
+      "file": "src/store.ts",
+      "line": 2543,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (activation.direction === \"owner_answer\" && activation.state === \"queued\") {",
+      "after": "\t\t\t\t\tif (activation.direction !== \"owner_answer\" && activation.state === \"queued\") {",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 531
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (outcome.outcome === \"allowed\" || !this.agentInputOvertaken(binding)) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "file": "src/store.ts",
+      "line": 2513,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (outcome.outcome === \"allowed\" || !this.agentInputOvertaken(binding)) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "after": "\t\t\tif (outcome.outcome === \"allowed\" && !this.agentInputOvertaken(binding)) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "killedBy": "T23-Q1 ending a held request that already ended changes nothing; ending a parked one needs a real overtaken deny of its stored outcome: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 438
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#this.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);",
+      "file": "src/store.ts",
+      "line": 2560,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);",
+      "after": "\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: false, revision: activation.revision + 1 }, activation.revision);",
+      "killedBy": "T23-A2 F3 a deny answered before the owner's input ends the request when the owner writes; the queued deny never runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 474
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||",
+      "file": "src/store.ts",
+      "line": 2670,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) ||",
+      "after": "\t\t\tif (!next || next.stage.transferId !== input.transferId || !isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding) &&",
+      "killedBy": "T23-Q2 the owner-turn continuation's admission refuses every binding that is not its own fresh input, and waits while the owner's turn is open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 892
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (gate.mode === \"authority\" && source.agentId !== null) {",
+      "file": "src/store.ts",
+      "line": 2615,
+      "operator": "equality-flip",
+      "before": "\t\tif (gate.mode === \"authority\" && source.agentId !== null) {",
+      "after": "\t\tif (gate.mode === \"authority\" && source.agentId === null) {",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 800
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (access.accessState !== \"open\") throw new CollaborationStoreError(\"agent_access_blocked\", 403);",
+      "file": "src/store.ts",
+      "line": 2617,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (access.accessState !== \"open\") throw new CollaborationStoreError(\"agent_access_blocked\", 403);",
+      "after": "\t\t\tif (access.accessState === \"open\") throw new CollaborationStoreError(\"agent_access_blocked\", 403);",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 798
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#wire_message: input.wireMessage, native_identity: true, authored_binding: fresh });",
+      "file": "src/store.ts",
+      "line": 2680,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\twire_message: input.wireMessage, native_identity: true, authored_binding: fresh });",
+      "after": "\t\t\t\twire_message: input.wireMessage, native_identity: false, authored_binding: fresh });",
+      "killedBy": "T23-Q2 the owner-turn continuation is consumed only with matching native evidence: session, durable session, role and its own input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 896
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.refuseHeldAgentRequest(request.id, `permission_${intent.outcome.outcome}`);",
+      "file": "src/store.ts",
+      "line": 2561,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.refuseHeldAgentRequest(request.id, `permission_${intent.outcome.outcome}`);",
+      "after": "",
+      "killedBy": "T23-A2 F3 a deny answered before the owner's input ends the request when the owner writes; the queued deny never runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 471
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# todo-26 verifier attempt 2: N4 region test and N5 contract x10, attempt-1 regions/assertion (a1reg) vs final bytes; one slot per step.
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/a1reg test 1200 n4-regions-a1 'bun test test/unit/agent-isolation-t26.test.ts -t "every region yields"'
+$H $T/finalg test 1200 n4-regions-final 'bun test test/unit/agent-isolation-t26.test.ts -t "every region yields"'
+$H $T/a1reg test 3600 n5-contract-x10-a1 'bun test --rerun-each 10 test/contract/agent-thread-owner-grant.contract.test.ts'
+$H $T/finalg test 3600 n5-contract-x10-final 'bun test --rerun-each 10 test/contract/agent-thread-owner-grant.contract.test.ts'
+echo CHAIN1_DONE

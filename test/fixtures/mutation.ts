@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
-import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
+import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLeafChild, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -52,6 +52,8 @@ export interface GuardSpec {
 	readonly copy?: readonly string[];
 	readonly timeoutMs?: number;
 	readonly root?: string;
+	/** A Darwin guard that needs no subprocesses can use an OS-enforced single child. */
+	readonly childProcess?: "leaf";
 }
 
 export interface Guard<M> {
@@ -175,8 +177,6 @@ export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number
 
 export const MUTANT_TIMEOUT_MS = 10_000;
 const CHILD = join(import.meta.dir, "mutation-child.ts");
-export const VERDICT_PREFIX = "ZGW_MUTANT_VERDICT ";
-export const ERROR_PREFIX = "ZGW_MUTANT_ERROR ";
 
 /** The per-mutant limit: ZGW_MUTATION_MUTANT_MS, else the suite's timeoutMs, else MUTANT_TIMEOUT_MS. */
 export function mutantLimitMs(spec: GuardSpec): number {
@@ -209,11 +209,29 @@ export function childTemp(): string | null {
 
 async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, owned: readonly string[] = []): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	return spec.childProcess === "leaf" ? verdictInLeaf(input, limitMs, owned) : legacyVerdictInChild(input, limitMs, owned);
+}
+
+async function legacyVerdictInChild(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const temp = childTemp();
 	try {
 		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
 	} finally {
 		if (temp !== null) removeTemp(temp);
+	}
+}
+
+async function verdictInLeaf(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
+	const started = performance.now();
+	try {
+		const result = await runLeafChild([bunPath(), CHILD, input], { cwd: ROOT, temp, cleanup: [...owned, temp], limitMs });
+		const ms = Math.round(performance.now() - started);
+		if (result.kind === "timeout") return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
+		return result.killedBy === null ? { killedBy: null, verdict: "survived", ms } :
+			{ killedBy: tildeHome(result.killedBy), verdict: "killed", ms };
+	} finally {
+		removeTemp(temp);
 	}
 }
 
@@ -261,6 +279,8 @@ export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pi
  */
 const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
 const SOURCE_FILE = /\.(?:ts|js|mjs)$/;
+/** A file a module reads next to itself: `join(import.meta.dir, "x")` or `new URL("./x", import.meta.url)` with one literal path. */
+const MODULE_ASSET = /\bjoin\(\s*import\.meta\.dir\s*,\s*["']([^"']+)["']\s*\)|\bnew URL\(\s*["'](\.{1,2}\/[^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
 
 function sourceFiles(root: string, path: string): string[] {
 	const full = join(root, path);
@@ -273,6 +293,8 @@ function sourceFiles(root: string, path: string): string[] {
  * Bug 308: the repository files a mutant copy needs besides `copy`: every file reached by a relative static import
  * from the copied sources, followed transitively. A hand-written copy list missed new imports (web/i18n.js,
  * src/security/repo-scan.ts) and the unmutated control then failed in the copy instead of testing the guards.
+ * Todo 30: also the files a module reads next to itself (MODULE_ASSET), such as the sandbox profile agent-execution.ts
+ * reads when it loads; without it every copy that imports that module failed its control with ENOENT.
  */
 export function importClosure(root: string, copy: readonly string[]): string[] {
 	const covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));
@@ -281,9 +303,11 @@ export function importClosure(root: string, copy: readonly string[]): string[] {
 	const seen = new Set(queue);
 	while (queue.length > 0) {
 		const file = queue.shift() as string;
-		for (const match of readFileSync(join(root, file), "utf8").matchAll(RELATIVE_IMPORT)) {
-			const target = normalize(join(dirname(file), match[1] as string));
-			if (target.startsWith("..") || seen.has(target) || !existsSync(join(root, target))) continue;
+		const text = readFileSync(join(root, file), "utf8");
+		for (const match of [...text.matchAll(RELATIVE_IMPORT), ...text.matchAll(MODULE_ASSET)]) {
+			const target = normalize(join(dirname(file), (match[1] ?? match[2]) as string));
+			// Only a file: a module that names its own folder or a parent (join(import.meta.dir, "..")) would copy the whole tree.
+			if (target.startsWith("..") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;
 			seen.add(target);
 			if (covered(target)) continue;
 			added.push(target);
@@ -311,9 +335,13 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		writeFileSync(target, lines.join("\n"));
 		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
-		await reapTree(dir);
-		removeTemp(dir);
+		await removeMutantTree(spec, dir);
 	}
+}
+
+async function removeMutantTree(spec: GuardSpec, dir: string): Promise<void> {
+	if (spec.childProcess !== "leaf") await reapTree(dir);
+	removeTemp(dir);
 }
 
 /**

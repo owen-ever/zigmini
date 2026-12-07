@@ -96,7 +96,7 @@ test("owner routes: catalog GET and grant POST check the principal, method and b
 	const call = (path: string, method = "GET", body?: unknown) => tools.agentToolHttp(new Request(`http://gateway/api/agents/agent-a/tool-permissions/${path}`,
 		{ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), { trusted: true, device: null }, deps);
 	const listed = await (await call("catalog")).json() as { mode: string; tools: { toolName: string }[] };
-	expect([listed.mode, listed.tools.length]).toEqual(["legacy", catalog.AGENT_TOOLS.length]);
+	expect([listed.mode, listed.tools.length]).toEqual(["legacy", catalog.OWNER_GRANT_TOOLS.length]);
 	expect((await call("catalog", "POST", {})).status).toBe(405);
 	expect((await call("grant")).status).toBe(405);
 	expect((await call("grant", "POST", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"], extra: 1 })).status).toBe(400);

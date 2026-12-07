@@ -7,9 +7,9 @@ import * as decisionsModule from "../../web/decisions.js";
 import * as agentsModule from "../../web/agents.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
-import { appFunctions } from "./settings-i18n-web.guards.ts";
+import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import {
-	ASIDE_KEY, DIGEST, FakeDocument, FakeNode, GUARDS, agentName, grant, page, plainDecision, switchState, toolDecision,
+	ASIDE_KEY, DIGEST, FakeDocument, FakeNode, GUARDS, READ_KEY, agentName, grant, page, plainDecision, switchState, toolDecision,
 	type CatalogBody, type GrantRecord, type Modules, type ToolEditorModule, type ToolGrantModule, type ToolPage,
 } from "./agent-tool-web.guards.ts";
 
@@ -403,7 +403,7 @@ test("Q17: a revoked row keeps its switch off and disabled with the re-allow exp
 	const toggle = row.querySelector("[role=\"switch\"]")!;
 	expect(switchState(toggle)).toEqual({ checked: "false", on: false, disabled: true });
 	expect(row.querySelector(".inbox-chip")?.textContent).toBe("회수됨");
-	expect(row.querySelector(".pe-tool-reallow")?.textContent).toBe("다시 허용하려면 에이전트가 요청할 때 확인함에서 허용해 주세요.");
+	expect(row.querySelector(".pe-tool-reallow")?.textContent).toBe("다시 허용하려면 아래 검색에서 추가하거나, 에이전트가 요청할 때 확인함에서 허용해 주세요.");
 	expect(toggle.getAttribute("aria-describedby")).toBe(row.querySelector(".pe-tool-reallow")!.id);
 	expect(row.querySelectorAll(".pe-tool-actions .text-btn")).toEqual([]);
 	toggle.click();
@@ -486,7 +486,7 @@ test("C10: revoke all asks once inline, keeps the keep action first, and only th
 	expect(harness.revokeAllGrants.calls).toEqual([]);
 	const confirm = harness.document.body.querySelector("#pe-tools .pe-tool-all-confirm")!;
 	expect(confirm.className).toContain("inbox-dismiss mode-cancel");
-	expect(confirm.querySelector(".inbox-dismiss-text")?.textContent).toBe("이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 확인함에서 새로 허용해야 합니다.");
+	expect(confirm.querySelector(".inbox-dismiss-text")?.textContent).toBe("이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 아래 검색에서 도구를 추가해야 합니다.");
 	const buttons = confirm.querySelectorAll("button");
 	expect(buttons.map((button) => [button.textContent, button.className])).toEqual([["그대로 두기", "text-btn"], ["전체 회수", "text-btn danger"]]);
 	expect(buttons[0]!.focused).toBe(true);
@@ -513,7 +513,8 @@ test("the editor section explains loading, an older gateway, a failure with retr
 	expect(failed.loadToolPermissions.calls).toEqual([["abcdef01", { force: true }]]);
 	const empty = editorHarness({ page: page({ items: [] }) }).render();
 	expect(empty.querySelector(".pe-empty")?.textContent).toBe("에이전트가 작업 중 도구가 필요하면 확인함으로 권한을 요청합니다.");
-	expect(empty.querySelector("#pe-tool-revoke-all")?.disabled).toBe(true);
+	// Agent isolation todo 26: an agent with no grant can still be blocked.
+	expect(empty.querySelector("#pe-tool-revoke-all")?.disabled).toBe(false);
 	const other = editorHarness({ agentId: "zzzz0001" });
 	other.render();
 	expect(other.loadToolPermissions.calls).toEqual([["abcdef01", { force: false }]]);
@@ -633,4 +634,271 @@ test("every new key exists in both languages with natural polite Korean and natu
 			expect(en, key).toMatch(/^[A-Z0-9'"{(]/);
 		}
 	}
+});
+
+// Todo 26 (agent isolation): the editor's list, block and recovery flows run through the real app.js functions with a fake owner fetch.
+// focusToolSearch is the recovery button's target; on a tree without it the other flows still run, and the recovery case fails on its own check.
+const FLOW_FUNCTIONS = [...EDITOR_FUNCTIONS, "loadToolPermissions", "revokeAllGrants", "revokeGrant", "toolPermissionFailure",
+	...(/^function focusToolSearch\(/m.test(app) ? ["focusToolSearch"] : [])] as const;
+type Reply = { status: number; body: unknown } | "network";
+interface FlowCall { url: string; method: string; body: unknown }
+
+function flowHarness(responder: (url: string, method: string, body: unknown) => Reply | Promise<Reply>, view: Partial<EditorView> = {}) {
+	const document = new FakeDocument();
+	const calls: FlowCall[] = [];
+	const agentToolView = { agentId: "abcdef01", status: "ready", page: null, note: null, busy: new Set<string>(), editing: new Map(), confirmAll: false, seq: 0, ...view } as EditorView & { seq: number };
+	const refreshCapabilities = spy();
+	const context = {
+		document, t, agentToolView, agentToolClientRefused: false, RELOAD_AFTER: new Set(["conflict", "stale", "gone"]), crypto,
+		agentToolFetch: async (url: string, init: { method: string; body?: string }) => {
+			const body = init.body === undefined ? undefined : JSON.parse(init.body) as unknown;
+			calls.push({ url, method: init.method, body });
+			const answer = await responder(url, init.method, body);
+			return answer === "network" ? { client: false } : { client: true, status: answer.status, body: answer.body };
+		},
+		refreshCapabilities: refreshCapabilities.fn, openInbox: () => {}, loadToolCatalog: async () => {}, addToolGrant: async () => {}, submitScopeEdit: async () => {},
+		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
+		...agentsModule, ...decisionsModule,
+	};
+	const fns = appFunctions<Record<(typeof EDITOR_FUNCTIONS)[number] | "loadToolPermissions" | "revokeAllGrants" | "revokeGrant" | "toolPermissionFailure", (...args: unknown[]) => unknown>>(
+		app, FLOW_FUNCTIONS, context);
+	const render = () => {
+		const section = fns.renderToolPermissions("abcdef01") as FakeNode;
+		document.body.replaceChildren(section);
+		return section;
+	};
+	render();
+	const load = () => fns.loadToolPermissions("abcdef01") as Promise<void>;
+	return { document, calls, view: agentToolView, fns, render, load, refreshCapabilities, section: () => document.body.querySelector("#pe-tools")! };
+}
+
+const LIST = "/api/agents/abcdef01/tool-permissions";
+const applied = { policyRevision: 4, state: "applied", appliedRevision: 4, sessions: [] };
+const numbered = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => grant({ id: `g${from + index}`, toolKey: READ_KEY_FOR(from + index), scope: null, revision: 1 }));
+function READ_KEY_FOR(n: number) { return { sourceKind: "builtin", ownerId: "engine", originalName: n % 2 ? "read" : "webfetch", registrationDigest: "legacy:unbound" }; }
+const listPage = (patch: Partial<ToolPage> & { application?: unknown } = {}) => ({ ...page({ items: [], ...patch }), mode: "managed", baseline: [], application: applied, ...patch });
+const gets = (calls: FlowCall[]) => calls.filter((call) => call.method === "GET").map((call) => call.url);
+const posts = (calls: FlowCall[]) => calls.filter((call) => call.method === "POST");
+
+test("T26 H: 51 grants load page by page with the cursor; the 51st grant is listed, switchable and revoked by its own request", async () => {
+	const harness = flowHarness((url, method) => {
+		if (method === "GET" && url === LIST) return { status: 200, body: listPage({ items: numbered(1, 50), nextCursor: "cursor-2" }) };
+		if (method === "GET" && url === `${LIST}?cursor=cursor-2`) return { status: 200, body: listPage({ items: numbered(51, 51), nextCursor: null }) };
+		if (method === "POST" && url === `${LIST}/g51/revoke`) return { status: 200, body: { grant: { ...numbered(51, 51)[0], state: "revoked", revision: 2 }, policyRevision: 5, running: [] } };
+		return null as never;
+	}, { status: "loading" });
+	await harness.load();
+	expect(gets(harness.calls)).toEqual([LIST, `${LIST}?cursor=cursor-2`]);
+	expect([harness.view.status, harness.view.page?.items.length, harness.view.page?.nextCursor]).toEqual(["ready", 51, null]);
+	const rows = harness.section().querySelectorAll(".pe-tool-row");
+	expect(rows).toHaveLength(51);
+	const last = rows[50]!;
+	expect(last.dataset.grant).toBe("g51");
+	expect(last.querySelector(".inbox-chip")?.textContent).toBe(t("agents.tool.state.allowed"));
+	expect(harness.refreshCapabilities.calls.length).toBeGreaterThan(0);
+	await harness.fns.revokeGrant("abcdef01", harness.view.page!.items[50]);
+	expect(posts(harness.calls).map((call) => [call.url, (call.body as { expectedRevision: number }).expectedRevision])).toEqual([[`${LIST}/g51/revoke`, 1]]);
+	expect(harness.view.page!.items[50]!.state).toBe("revoked");
+	expect(harness.section().querySelectorAll(".pe-tool-row")[50]!.querySelector("button.switch")?.disabled).toBe(true);
+});
+
+test("T26 H: an empty list and a pending-only list can still block all; a double click on the confirmation sends one POST", async () => {
+	let release: (reply: Reply) => void = () => {};
+	const harness = flowHarness((_url, method) => method === "POST" ? new Promise<Reply>((resolve) => { release = resolve; })
+		: { status: 200, body: listPage({ policy: { ...page().policy, accessState: "blocked", policyRevision: 5 } }) }, { page: listPage() as ToolPage });
+	harness.render();
+	const all = harness.section().querySelector("#pe-tool-revoke-all")!;
+	expect(all.disabled).toBe(false);
+	all.click();
+	const go = harness.section().querySelectorAll(".pe-tool-all-confirm button")[1]!;
+	go.click();
+	go.click();
+	expect(posts(harness.calls).map((call) => [call.url, call.body && (call.body as { expectedPolicyRevision: number }).expectedPolicyRevision])).toEqual([[`${LIST}/revoke-all`, 4]]);
+	expect(harness.section().querySelector("#pe-tool-revoke-all")?.disabled).toBe(true);
+	release({ status: 200, body: { view: {}, revokedGrants: [], cancelled: [], running: [], closedDecisions: [] } });
+	const pendingOnly = flowHarness(() => null as never, { page: listPage({ pending: [{ id: "r1", decisionId: "d-1", state: "pending" }] }) as ToolPage });
+	expect(pendingOnly.render().querySelector("#pe-tool-revoke-all")?.disabled).toBe(false);
+	const loading = flowHarness(() => null as never, { status: "loading", page: listPage() as ToolPage });
+	expect(loading.render().querySelector("#pe-tool-revoke-all")?.disabled).toBe(true);
+});
+
+test("T26 H: a saved grant shows applying, saved or unknown until the sessions acknowledge it; the summary names the ACK state", () => {
+	const states = [["applied", "allowed"], ["pending", "applying"], ["no_session", "saved"], ["unknown", "unknown"]] as const;
+	const rendered = states.map(([state]) => {
+		const application = { policyRevision: 4, state, appliedRevision: state === "applied" ? 4 : null, sessions: [] };
+		return { application, section: editorHarness({ page: { ...listPage({ items: [grant()] }), application } as ToolPage }).render() };
+	});
+	expect(rendered.map(({ section }) => section.querySelector(".pe-tool-row .inbox-chip")?.textContent)).toEqual(states.map(([, chip]) => t(`agents.tool.state.${chip}`)));
+	for (const { application, section } of rendered) {
+		expect(section.querySelector(".pe-tool-applied")?.textContent).toBe(agentsModule.applicationLine({ ...listPage(), application }));
+	}
+	const old = editorHarness({ page: page({ application: undefined }) }).render();
+	expect(old.querySelector(".pe-tool-row .inbox-chip")?.textContent).toBe(t("agents.tool.state.unknown"));
+});
+
+test("T26 F: a stale cursor restarts from the first page; a cursor that stays stale drops the list and offers a retry", async () => {
+	let stale = 1;
+	const once = flowHarness((url) => {
+		if (url === LIST) return { status: 200, body: listPage({ items: numbered(1, 50), nextCursor: "c2", policy: { ...page().policy, policyRevision: stale ? 4 : 5 } }) };
+		if (stale-- > 0) return { status: 409, body: { error: "cursor_stale" } };
+		return { status: 200, body: listPage({ items: numbered(51, 52), nextCursor: null, policy: { ...page().policy, policyRevision: 5 } }) };
+	}, { status: "loading" });
+	await once.load();
+	expect(gets(once.calls)).toEqual([LIST, `${LIST}?cursor=c2`, LIST, `${LIST}?cursor=c2`]);
+	expect([once.view.status, once.view.page?.items.length, once.view.page?.policy.policyRevision]).toEqual(["ready", 52, 5]);
+	const always = flowHarness((url) => url === LIST ? { status: 200, body: listPage({ items: numbered(1, 50), nextCursor: "c2" }) } : { status: 409, body: { error: "cursor_stale" } },
+		{ page: listPage({ items: numbered(1, 2) }) as ToolPage });
+	await always.load();
+	expect(gets(always.calls)).toHaveLength(6);
+	expect([always.view.status, always.view.page]).toEqual(["failed", null]);
+	expect(always.section().querySelector(".pe-tool-status")?.textContent).toBe(t("agents.tool.error.policy"));
+	expect(always.section().querySelectorAll(".pe-tool-row")).toHaveLength(0);
+	expect(always.section().querySelector(".pe-tool-retry")).not.toBeNull();
+	expect(posts(always.calls)).toEqual([]);
+});
+
+test("T26 F: an expired session, an unavailable list, a network failure and an agent mismatch drop the old list; nothing is posted", async () => {
+	const cases: [string, Reply, string][] = [
+		["expired", { status: 403, body: { error: "page_nonce_invalid" } }, t("agents.tool.error.expired")],
+		["unavailable", { status: 503, body: { error: "gateway_unavailable" } }, t("agents.tool.error.generic")],
+		["network", "network", t("agents.tool.error.network")],
+		["foreign", { status: 200, body: listPage({ policy: { ...page().policy, agentId: "zzzz0001" } }) }, t("agents.tool.error.generic")],
+	];
+	for (const [name, reply, note] of cases) {
+		const harness = flowHarness(() => reply, { page: listPage({ items: numbered(1, 3) }) as ToolPage });
+		await harness.load();
+		expect([name, harness.view.status, harness.view.page, harness.section().querySelectorAll(".pe-tool-row").length]).toEqual([name, "failed", null, 0]);
+		expect([name, harness.section().querySelector(".pe-tool-status")?.textContent]).toEqual([name, note]);
+		expect([name, harness.section().querySelector("#pe-tool-revoke-all")]).toEqual([name, null]);
+		expect([name, posts(harness.calls).length, gets(harness.calls).length]).toEqual([name, 0, name === "expired" ? 2 : 1]);
+	}
+});
+
+test("T26 A: a late answer of an earlier load and a revoke-all refused by a concurrent change never restore an old list or post again", async () => {
+	let first: (reply: Reply) => void = () => {};
+	let count = 0;
+	const harness = flowHarness(() => count++ === 0 ? new Promise<Reply>((resolve) => { first = resolve; })
+		: { status: 200, body: listPage({ items: [], policy: { ...page().policy, accessState: "blocked", policyRevision: 6 } }) }, { status: "loading" });
+	const earlier = harness.load();
+	await harness.load();
+	first({ status: 200, body: listPage({ items: numbered(1, 2), policy: { ...page().policy, policyRevision: 4 } }) });
+	await earlier;
+	expect([harness.view.page?.policy.policyRevision, harness.view.page?.policy.accessState, harness.view.page?.items.length]).toEqual([6, "blocked", 0]);
+	const conflict = flowHarness((_url, method) => method === "POST" ? { status: 409, body: { error: "policy_conflict" } }
+		: { status: 200, body: listPage({ items: [], policy: { ...page().policy, policyRevision: 7, accessState: "blocked" } }) }, { page: listPage({ items: numbered(1, 1) }) as ToolPage });
+	await conflict.fns.revokeAllGrants("abcdef01");
+	await conflict.load();
+	expect(posts(conflict.calls)).toHaveLength(1);
+	expect(conflict.view.page?.policy.accessState).toBe("blocked");
+});
+
+test("T26 H: blocked access explains the recovery and moves to the permission search; no request is sent by itself", () => {
+	const harness = flowHarness(() => null as never, { page: listPage({ items: [], policy: { ...page().policy, accessState: "blocked" } }) as ToolPage });
+	const section = harness.render();
+	const help = section.querySelector(".pe-tool-blocked")!;
+	expect(help.querySelector("p")?.textContent ?? help.textContent).toContain(t("agents.tool.blocked.help"));
+	expect(section.querySelector("#pe-tool-revoke-all")?.disabled).toBe(true);
+	expect(section.querySelector(".pe-empty")).toBeNull();
+	help.querySelector("button")!.click();
+	expect(harness.document.body.querySelector("#pe-tool-search")?.focused).toBe(true);
+	expect(harness.calls).toEqual([]);
+	expect(t("agents.tool.reallow")).not.toBe(t("agents.tool.blocked.help"));
+});
+
+test("T29 F1: blocked access with a revoked row offers no inbox way back, and the recovery line names only the permission search", () => {
+	const revoked = { ...numbered(1, 1)[0]!, state: "revoked" } as ToolPage["items"][number];
+	const harness = flowHarness(() => null as never, { page: listPage({ items: [revoked], policy: { ...page().policy, accessState: "blocked" } }) as ToolPage });
+	const section = harness.render();
+	// While access is blocked the gateway refuses every agent request (agent_access_blocked), so the search is the only way back.
+	expect(section.querySelector(".pe-tool-row")).not.toBeNull();
+	expect(section.querySelector(".pe-tool-reallow")).toBeNull();
+	expect(section.querySelector(".pe-tool-blocked")).not.toBeNull();
+	expect(t("agents.tool.blocked.help")).toBe("새 도구 요청을 막아 두었습니다. 다시 쓰려면 아래 검색에서 도구를 추가해 주세요.");
+	expect(harness.calls).toEqual([]);
+});
+
+test("T26 H: thread_close and thread_archive show plain names and short descriptions in the search and add the whole tool; js_kernel_guard never shows", () => {
+	const catalog = { agentId: "abcdef01", mode: "managed", tools: [
+		{ toolName: "read", toolKey: READ_KEY, operations: ["read", "list"], granted: [] },
+		{ toolName: "thread_close", toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "thread_close", registrationDigest: "legacy:unbound" }, operations: ["control_owned"], granted: [] },
+		{ toolName: "thread_archive", toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "thread_archive", registrationDigest: "legacy:unbound" }, operations: ["control_owned"], granted: ["control_owned"] },
+	] } as CatalogBody;
+	const harness = editorHarness({ search: { query: "세션", status: "ready", catalog, note: null, adding: new Set() } });
+	const section = harness.render();
+	const rows = section.querySelectorAll(".pe-tool-result");
+	expect(rows.map((row) => [row.dataset.tool, mainText(row.querySelector(".pe-tool-name")!), row.querySelector(".pe-tool-sub")?.textContent])).toEqual([
+		["thread_close", "세션 닫기", t("decisions.tool.about.thread_close")], ["thread_archive", "세션 보관", t("decisions.tool.about.thread_archive")]]);
+	// The loaded list holds no thread_archive grant, so its mark is unconfirmed, never allowed (attempt 2, N2).
+	expect([rows[1]!.querySelector(".inbox-chip")?.className, rows[1]!.querySelector(".inbox-chip")?.textContent]).toEqual(["inbox-chip chip-unknown", t("agents.tool.state.unknown")]);
+	rows[0]!.querySelector(".pe-tool-add")!.click();
+	expect((harness.addToolGrant.calls[0]![1] as { toolName: string; operations: string[] })).toMatchObject({ toolName: "thread_close", operations: ["control_owned"] });
+	harness.view.search!.query = "js_kernel";
+	expect(harness.render().querySelectorAll(".pe-tool-result")).toHaveLength(0);
+	i18n.setLanguage("en");
+	try {
+		expect([decisionsModule.toolDisplayName("thread_close"), decisionsModule.toolDisplayName("thread_archive")]).toEqual(["Close session", "Archive session"]);
+		expect(decisionsModule.toolAbout("thread_close")).not.toBe("");
+	} finally {
+		i18n.setLanguage("ko");
+	}
+});
+
+test("T26 attempt 2 (N2): the search mark of a granted tool is its grant row's state; a grant the sessions have not applied is not shown as allowed", () => {
+	const catalog = { agentId: "abcdef01", mode: "managed", tools: [{ toolName: "read", toolKey: READ_KEY, operations: ["read", "list"], granted: ["list", "read"] }] } as CatalogBody;
+	for (const [state, chip] of [["pending", "applying"], ["no_session", "saved"], ["unknown", "unknown"], ["applied", "allowed"]] as const) {
+		const application = { policyRevision: 4, state, appliedRevision: state === "applied" ? 4 : null, sessions: [] };
+		const harness = editorHarness({ page: { ...listPage({ items: [grant({ id: "g-read", toolKey: READ_KEY, operations: ["list", "read"], scope: null })] }), application } as ToolPage,
+			search: { query: "지식", status: "ready", catalog, note: null, adding: new Set() } });
+		const mark = harness.render().querySelector("li.pe-tool-result .inbox-chip")!;
+		expect([state, mark.className, mark.textContent]).toEqual([state, `inbox-chip chip-${chip}`, t(`agents.tool.state.${chip}`)]);
+	}
+});
+
+test("T26 attempt 2 (N1): the editor reads GET /api/agents/:id/runtime for the skill line; a failed or late read never shows applied skills", async () => {
+	const answers: (unknown | Error)[] = [];
+	const calls: string[] = [];
+	const pending: ((value: unknown) => void)[] = [];
+	const agentView = { editor: { kind: "agent", id: "abcdef01" }, runtime: { agentId: null, status: "idle", body: null, seq: 0 } } as { editor: { kind: string; id?: string }; runtime: { agentId: string | null; status: string; body: unknown; seq: number } };
+	const refresh = spy();
+	const fns = appFunctions<{ loadAgentRuntime(id: string): Promise<void>; editorSkillRuntime(): unknown }>(app, ["loadAgentRuntime", "editorSkillRuntime"], {
+		agentView, AGENTS_PATH: "/api/agents", refreshCapabilities: refresh.fn, devLog: () => {}, skillsRuntime: agentsModule.skillsRuntime,
+		agentApi: (req: { path: string }) => { calls.push(req.path); const next = answers.shift(); return next instanceof Error ? Promise.reject(next) : new Promise((resolve) => pending.push(resolve)).then(() => next); },
+	});
+	const body = { convId: "c1", definitionSha: "d", recordedSha: "d", session: "open", skills: { state: "applied", appliedSha: "d", manifest: null, items: [{ name: "alpha", state: "ready" }], menu: ["alpha"] } };
+	answers.push(body);
+	const first = fns.loadAgentRuntime("abcdef01");
+	expect(fns.editorSkillRuntime()).toBeUndefined();
+	pending.shift()!(null);
+	await first;
+	expect(calls).toEqual(["/api/agents/abcdef01/runtime"]);
+	expect(fns.editorSkillRuntime()).toEqual({ session: "open", state: "applied", applied: ["alpha"] });
+	expect(refresh.calls.length).toBe(1);
+	answers.push(Object.assign(new Error("down"), { network: true }));
+	await fns.loadAgentRuntime("abcdef01");
+	expect(fns.editorSkillRuntime()).toEqual({ session: "unknown", state: "unknown", applied: [] });
+	// An older read that lands after a newer one is dropped.
+	answers.push(body, { ...body, skills: { ...body.skills, state: "not_ready", items: [] } });
+	const older = fns.loadAgentRuntime("abcdef01");
+	const newer = fns.loadAgentRuntime("abcdef01");
+	pending[1]!(null);
+	await newer;
+	pending[0]!(null);
+	await older;
+	expect(fns.editorSkillRuntime()).toEqual({ session: "open", state: "not_ready", applied: [] });
+	agentView.editor = { kind: "new" };
+	expect(fns.editorSkillRuntime()).toBeUndefined();
+	expect(appFunction(app, "renderCapabilities")).toContain("capabilities(preview.fields, editorToolAccess(), editorSkillRuntime())");
+	expect(appFunction(app, "showAgentView")).toContain("void loadAgentRuntime(target);");
+});
+
+test("T26 attempt 2 (V1): a disabled revoke-all looks disabled: no danger fill and no pointer", () => {
+	expect(css).toMatch(/^\.pe-tool-all \.text-btn\.danger:disabled \{[^\n]*background: var\(--bg-input\);[^\n]*color: var\(--muted\);[^\n]*cursor: default;/m);
+});
+
+test("T26 attempt 3 (F1): the create screen's box draws: a new agent's tool access has a saved agent's shape", () => {
+	const fns = appFunctions<{ editorToolAccess(): unknown }>(app, ["editorToolAccess"], { agentView: { editor: { kind: "new" } }, agentToolView: { agentId: null, status: "idle", page: null }, ...agentsModule });
+	const access = fns.editorToolAccess();
+	expect(access).toEqual(agentsModule.newAgentToolAccess());
+	const result = agentsModule.capabilities({}, access);
+	expect([result.can.map((item) => item.key), result.cannot.map((item) => item.key).filter((key) => ["read", "write", "history"].includes(key))]).toEqual([["ask"], ["read", "write", "history"]]);
 });

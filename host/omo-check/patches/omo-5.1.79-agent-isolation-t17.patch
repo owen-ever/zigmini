@@ -440,7 +440,7 @@
      });
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -4777,12 +4777,12 @@
+@@ -4786,12 +4786,12 @@
       *
       * @returns the (possibly transformed) input, or `undefined` when a handler consumed it.
       */
@@ -455,7 +455,7 @@
          if (inputResult.action === "handled") {
              await this._emitInputDisposition(inputId, "handled");
              return undefined;
-@@ -5059,6 +5059,10 @@
+@@ -5068,6 +5068,10 @@
                  const spaceIndex = text.indexOf(" ");
                  const commandName = spaceIndex === -1 ? text.slice(1) : text.slice(1, spaceIndex);
                  if (this._extensionRunner.getCommand(commandName)) {
@@ -466,7 +466,7 @@
                      const handled = await this._tryExecuteExtensionCommand(text);
                      throwIfCancelled();
                      if (handled) {
-@@ -5310,7 +5314,7 @@
+@@ -5319,7 +5323,7 @@
              let currentImages = options?.images;
              if (this._extensionRunner.hasHandlers("input")) {
                  inputId = `${this.sessionManager.getSessionId()}:${++this._nextInputId}`;
@@ -475,7 +475,7 @@
                  throwIfCancelled();
                  if (inputResult.action === "handled") {
                      await emitInputDisposition("handled");
-@@ -5815,7 +5819,7 @@
+@@ -5824,7 +5828,7 @@
          if (text.startsWith("/")) {
              this._throwIfExtensionCommand(text);
          }

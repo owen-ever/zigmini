@@ -1,0 +1,298 @@
+{
+ "task": 30,
+ "attempt": 1,
+ "verifier": "independent adversarial verifier (omo-native-qa-executor, st_01a24f89)",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30",
+  "branch": "feat/agent-isolation-8a5b5044-w5-t30",
+  "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+  "tree": "4eabcaf7c12a35fa76aaf41cb63a1d848c7df002",
+  "uncommittedSourceFiles": 78,
+  "bytesMatchDoneclaim": "confirmed: 78/78 sha256 equal; no source file modified after gate 8 started (newest src/hub.ts 15:31:47 < 15:35:29)"
+ },
+ "verdict": "needs-fix",
+ "confidence": "high for items 1-6 (engine, guards, merges, test-side fixes); medium for the blocking classification of items 7-8, which are plan deliverables the orchestrator may also accept as recorded gaps",
+ "summary": "Code, engine and guards hold up: the revision-11 hashes re-derive from stock, the binding probe refuses rev 10 and passes rev 11, and all 8 hand mutants were killed. Phase 3, the test-side fixes and both merges are sound. Two todo-30 deliverables are not met: QA-T30-H was never run as one chained scenario on the real registration path, and the crosswalk counts 9 tool rows as linked to task 4 through evidence that says 'not covered by todo 4'. The 4 gate-8 contract failures do not come from this branch (they fail the same way on clean dev in the same environment), but dev's own test:all at 057e94a7 passed those files, so they are environment-dependent, not plain dev regressions.",
+ "items": [
+  {
+   "item": 1,
+   "topic": "bug 522 manifest rev 11, capability probe, smoke, F3",
+   "result": "confirmed",
+   "evidence": [
+    "verify-attempt-1/rederive-rev11.log (170/170 original+patched, independent applier from stock ~/.zigmini/omo/5.1.79)",
+    "verify-attempt-1/rederive-rev10.log (99/99)",
+    "verify-attempt-1/smoke-rev10-rev11.log (rev 10 engine_capability_missing:agent_tool_authority_binding; rev 11 SMOKE_OK)",
+    "f3-live/failfirst-9a446aed-rev10/checks.json pass:false; f3-live/rev11-deploy/checks.json pass:true"
+   ],
+   "notes": [
+    "Patch prefix = dev e1f115e9's 21 patches byte-identical, in order; +16 isolation patches. Rebased isolation patches change hunk headers (30 headers, 60 diff lines) plus 4 context lines only; no +/- engine line changed (executor wrote '34 hunk header lines only': cosmetic miscount).",
+    "Installer smoke had no saved log in the executor's records, so it was rerun here (not a rule-B reuse).",
+    "F3 rev-11 pass ran 2026-12-06 09:19 on bytes before merges 3/4 and the bug-556 hub.ts fix; it is not on the final bytes (low)."
+   ]
+  },
+  {
+   "item": 2,
+   "topic": "mutation-gate blockers and later survivors",
+   "result": "confirmed",
+   "evidence": [
+    "verify-attempt-1/mut-M1.log work.ts:1480 && -> || killed by router-a-non-candidate-without-a-provider-retry-runs-no-stall-check",
+    "mut-M2.log file-core.ts:473 negation dropped, killed by T04 D09",
+    "mut-M3.log / mut-M3b.log adapters.ts:325 two forms, killed",
+    "mut-M4.log owned-temp atExit.size flip, killed",
+    "mut-M5.log / mut-M5b.log app.js 7235 / 7172 (V3-1), killed",
+    "mut-M6.log hub.ts f3 hook (bug 554 anchor, unique in hub.ts), killed by 2 D1 guards"
+   ],
+   "notes": [
+    "t11 order: executor fail-first records runs/t11-order-reverted.log failed=1, runs/t11-order-new.log failed=0 (reused).",
+    "Final mutation runs: inv14 62/62 started after the last hub.ts write; inv13/11b/10 started after their files' last writes (mtime check)."
+   ]
+  },
+  {
+   "item": 3,
+   "topic": "Phase 3 not-grantable tools, owner pre-grant list",
+   "result": "confirmed with a recorded limit",
+   "evidence": [
+    "verify-attempt-1/phase3-catalog.log",
+    "runs/testall-gate8.log:9863 AGENT_TOOL_POLICY_GATE (pushed excludes the three, executions 0)",
+    "runs/testall-gate8.log:9902 AGENT_TOOL_REGISTRY routes not_grantable 3"
+   ],
+   "notes": [
+    "OWNER_GRANT_TOOLS = 7 AGENT_TOOLS + thread_close + thread_archive.",
+    "Variants: builtin/extension/gateway/other-owner keys -> not_grantable. An MCP key named 'computer' is not excluded, but its grant carries owner+operation and the engine's grant match requires grant.owner === call.identity.owner, so it does not cover the builtin tool.",
+    "Limit (executor's own): on the real engine the three calls end as invalid_params before the policy check, so the real-engine proof is 'never in the pushed policy', not a policy refusal of a valid call."
+   ]
+  },
+  {
+   "item": 4,
+   "topic": "test-side fixes judged for weakening",
+   "result": "confirmed, no weakening found",
+   "evidence": [
+    "T12: removeOwnedTempAtExit used by t05/t08/t09/t12 disposeEngine; assertion only gained a failure message (mut-M4.log kills its exit guard)",
+    "T06-A: restore clears env then reapplies the snapshot; runs/t06-after.log 22/0",
+    "engine-capabilities.ts reads src/engine/compat.json; negative guards kept: t02 guards line 550, t16 guards line 602",
+    "attachment scenarios: 160 assert/expect lines identical before and after (sorted diff empty); only the world builder changed to withAgentWorld",
+    "code-tools: tsc 7.0.2, typescript-tsserver 6.0.3 with lib/tsserver.js, ast-grep 0.45.0; bad override fails with 'T10_AST_GREP_SG missing' (runs/chk-inputs-pkg.log); gate 8 ran T10 x3, T19-A, T22-A: all pass"
+   ]
+  },
+  {
+   "item": 5,
+   "topic": "merges 3/4: hub.ts interrupt, ensureSession, work.ts, bug-558 guard",
+   "result": "confirmed",
+   "evidence": [
+    "line survival from merge base 0c277c16: dev's added lines in hub.ts/work.ts/main.ts/work-watch.ts all present except one reworded comment; ours all present except the intentionally restructured idle condition",
+    "interrupt(): dev's `if (convId === \"main\") this.mainProviderRetryStopped = true;` kept verbatim under dev's exact condition `!rt.sessionId || !rt.running`; runs/alone-final.log + runs/fix556-after2.log 6/1 -> 7/0",
+    "heavy-slot guard: runs/ff-heavyslot-before.log 40/1 -> runs/fix-heavyslot-after.log 41/0"
+   ],
+   "notes": [
+    "Info: the heavy-slot guard compares with `ZGW_TAILSCALE_ROOT=${process.env.ZGW_TAILSCALE_ROOT}`; with no value in the test process a child carrying the literal string 'undefined' would pass. Not reachable in practice."
+   ]
+  },
+  {
+   "item": 6,
+   "topic": "gate 8 failures and the gate-5b preload afterAll timeout",
+   "result": "confirmed (not branch-caused) with one correction",
+   "evidence": [
+    "runs/testall-gate8.log: unit 393+5 pass; contract 512 pass / 1 skip / 4 fail; same three init-deep error strings as runs/devF-contracts.log on clean f57dcd50 (hold read / ZGW_INIT_DEEP_IDLE_READY / explicit read); main-question passes alone on both trees",
+    "git diff --name-only f57dcd50 e1f115e9 outside .omo = CHANGELOG.md, docs/patch-notes-next.md only",
+    "verify-attempt-1/hook-probe-unit.log and hook-probe-t11.log: Tailscale folder 0 files / 0 ms; compile cache 68 files / ~1 MB per engine child"
+   ],
+   "notes": [
+    "Correction: dev's own test:all at 057e94a7 (part of f57dcd50; evidence commit 59c35bd9) passed all 114 shared contract files, init-deep included. So the init-deep trio is environment-dependent (it fails on clean dev bytes in this environment); 'pre-existing on origin/dev' is too strong. Not caused by this branch either way.",
+    "Skip in gate 8: schema-update-handoff 'packaged beta7 live-old/schema10' is test.if(inputs) on an unchanged dev file (input-gated, same on dev).",
+    "Preload afterAll timeout: estimated = bug 451 compile-cache rmSync (dev code, no hook limit; size grows with engine children, and this branch adds engine-clone contracts), not todo 20: the Tailscale folder is created empty, the product only reads it, and its removal measured 0 files / 0 ms. Not confirmed at gate scale (gate 5b's cache is gone)."
+   ]
+  },
+  {
+   "item": 7,
+   "topic": "crosswalk 148/96(93+3)/31 spot-check",
+   "result": "needs-fix",
+   "evidence": [
+    "verify-attempt-1/crosswalk-spotcheck.txt: 22 random rows (seed 20261207), 18 supported, 4 with an unsupported link",
+    "verify-attempt-1/crosswalk-status-check.txt: 9 tool rows (T024-T029, T084-T086) count task 4 as linked via qa-index entries whose status is 'not covered by todo 4 ... left to todo 10 (risk)'"
+   ],
+   "notes": [
+    "Executor reports gaps openly: audit 75/136, added 4/12, tools 16/96, skills 27/31 rows with an unlinked assigned task. Nothing is hidden, but the method counts any qa-index entry as a link whatever its status, so 'fully linked' over-counts.",
+    "The '83 kinds' count is not shown anywhere in crosswalk.md/json.",
+    "T019/T083 links rely on task-8/verify-attempt-2.partial.json (a partial verify record)."
+   ]
+  },
+  {
+   "item": 8,
+   "topic": "QA-T30-H end-to-end on the real registration path",
+   "result": "gap",
+   "evidence": [
+    "H.md 'QA-T30-H': no single driver chains skill -> restricted script/SDK -> native child -> attachment/collaboration -> stop/resume -> artifact completion; reported as a composition of per-link contracts plus the F3 live driver"
+   ],
+   "notes": [
+    "The plan asks for one chained run. The records do not prove it."
+   ]
+  }
+ ],
+ "reusedUnderRuleB": [
+  {
+   "gate": "test:all gate 8",
+   "record": "~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.json",
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.log",
+   "exit": 1,
+   "why": "same HEAD/tree; all 78 source files unchanged since before its start; contract engine = rev-11 cache 5.1.79-3818f32753508e48; TREE_CHECK lists only 3 evidence files"
+  },
+  {
+   "gate": "Android gate 4",
+   "record": "~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.json",
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.log",
+   "exit": 0,
+   "why": "ran 16:33-16:45 on the same source bytes (last source write 15:31:47)"
+  },
+  {
+   "gate": "mutation inv14 + inv11b (+ earlier invocations by closure)",
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/mutation-inv14.log, mutation-inv11b.log",
+   "exit": 0,
+   "why": "started after the last write of the files they load"
+  },
+  {
+   "gate": "scan",
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-final.log",
+   "result": "17:04 didScan true total 0 revision 6",
+   "note": "scan.json still shows the older b4bf99dc runs (stale file, low)"
+  }
+ ],
+ "rerunHere": [
+  "installer smoke rev 10/11 (no saved log)",
+  "8 hand mutants on a clone",
+  "hash re-derivation",
+  "two light unit runs with an instrumented preload"
+ ],
+ "findings": [
+  {
+   "id": "V1",
+   "severity": "high",
+   "blocking": true,
+   "text": "QA-T30-H not executed as one chained scenario on the real registration path (plan todo 30). Fix: run a chained driver, or the orchestrator records an explicit acceptance of the composition."
+  },
+  {
+   "id": "V2",
+   "severity": "medium",
+   "blocking": true,
+   "text": "Crosswalk over-claims: qa-index entries whose status says 'not covered' count as links (9 tool rows, task 4). Fix: exclude negative-status entries, regenerate crosswalk.md/json, and show the 83-kinds total."
+  },
+  {
+   "id": "V3",
+   "severity": "low",
+   "blocking": false,
+   "text": "F.md/progress label the init-deep trio 'pre-existing on origin/dev', but dev's own test:all at 057e94a7 passed them; they are environment-dependent (fail on clean dev bytes here). Wording fix plus a bug candidate for the environment cause."
+  },
+  {
+   "id": "V4",
+   "severity": "low",
+   "blocking": false,
+   "text": "Preload global afterAll timeout (gate 5b): estimated bug 451 compile-cache removal, not todo 20. Bug candidate: give the global hook an explicit limit or make the removal async."
+  },
+  {
+   "id": "V5",
+   "severity": "low",
+   "blocking": false,
+   "text": "Untracked mutation evidence written into the worktree by this lane's runs outside task-30: .omo/evidence/bug304-a96ee2a1/mutation-seed3832502568.json, .omo/evidence/bug324-cd96dec9/mutation-seed2024981659.json, .omo/evidence/mutation/2026-12-06T111936.508Z-device-list-refresh-seed1095672683.json. Decide at landing (drop or scan and commit)."
+  },
+  {
+   "id": "V6",
+   "severity": "low",
+   "blocking": false,
+   "text": "cleanup.md attributes the new ~/.zigmini/git-guard/state/pass file to 'another session'; dev's bug 563 (recorded after) shows a plain bun test in a gateway session writes there. Likely this lane's tests."
+  },
+  {
+   "id": "V7",
+   "severity": "info",
+   "blocking": false,
+   "text": "Real-engine Phase 3 proof is 'never pushed' only (engine answered invalid_params). The F3 live pass predates the final bytes. scan.json is stale relative to scan-final.log."
+  },
+  {
+   "id": "V8",
+   "severity": "low",
+   "blocking": false,
+   "text": "heavy-slot launcher (.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts) left its .wait-<pid>.json record behind when stopped by SIGTERM while queued; removed by hand. Bug candidate for the slot tool, not this lane."
+  }
+ ],
+ "revision13Rebase": {
+  "note": "This lane stays at revision 11 by design. Simulation (verify-attempt-1/rederive-rev13-sim.log, manifest-rev13-simulated.json): dev rev 12's 22 patches + the 16 isolation patches apply on stock 5.1.79; 170 files; only the two session-held-reopen targets change.",
+  "files": [
+   {
+    "path": "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+    "change": "revision 13; candidate <zigmini home>/omo/5.1.79-zgw.13; patches = dev's 22 (omo-5.1.79-session-held-reopen.patch at index 21) + the 16 isolation patches; patchedSha256 of node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js and .../host-handover-reopen.js = rev 12's values; all other 168 entries unchanged. Trial 3-way merge: 3 conflict regions."
+   },
+   {
+    "path": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+    "change": "comes from dev unchanged (sha256 pinned in dev's engine-compaction guard: 07879f99...)"
+   },
+   {
+    "path": "host/omo-check/patches/README.md",
+    "change": "revision 13 section; trial merge 1 conflict"
+   },
+   {
+    "path": "test/fixtures/agent-isolation-baseline.manifest.json",
+    "change": "= dev's revision-12 manifest (22 patches, two file hashes, revision 12, candidate zgw.12)"
+   },
+   {
+    "path": "test/fixtures/agent-isolation-candidate.manifest.json",
+    "change": "revision field 11 -> 13; files unchanged (no entry for the two reopen files)"
+   },
+   {
+    "path": "test/fixtures/agent-isolation-candidate-pre-t14.manifest.json",
+    "change": "revision field 11 -> 13; files unchanged"
+   },
+   {
+    "path": "test/unit/engine-compaction-original-package.guards.ts",
+    "change": "PINNED revision 13, dev's session-held-reopen hash plus the 16 isolation hashes; trial merge 2 conflicts"
+   },
+   {
+    "path": "test/fixtures/contract-engine.ts and test/unit/contract-engine.guards.ts",
+    "change": "base derived from the baseline manifest (becomes zgw.12); guard literals name 5.1.79-zgw.11 (path examples) - update to keep them meaningful"
+   },
+   {
+    "path": "test/unit/engine-5179-failover.guards.ts",
+    "change": "pristine replay reads non-fixture targets from the stock tree; check it with the extra patch"
+   },
+   {
+    "path": "test/fixtures/engine-5179-memory-receipts-pristine.json",
+    "change": "pins the final omo.js hash; session-held-reopen does not touch omo.js, so expected unchanged - verify"
+   },
+   {
+    "path": "src/engine/compat.json",
+    "change": "no change expected (capabilities already list the binding); verifiedAt date"
+   },
+   {
+    "path": "test/unit/update-handoff-health.guards.ts",
+    "change": "conflict: dev's bug-561 guard 'bug-512-an-open-session-answer-without-a-session-id-fails-and-closes-nothing' duplicates this lane's 'an-open-session-answer-without-a-session-id-fails-the-check-and-closes-nothing'; keep one"
+   },
+   {
+    "path": "test/unit/reconcile-stall.guards.ts",
+    "change": "auto-merges; dev's anchor fix equals ours; dev adds 'router-a-non-candidate-past-the-stall-time-...' next to our '...-without-a-provider-retry-runs-no-stall-check' (different cases, both may stay)"
+   },
+   {
+    "path": "test/mutation/private-strings.test.ts",
+    "change": "auto-merges; dev made the same operator fix (bug 559/560)"
+   },
+   {
+    "path": "package.json",
+    "change": "auto-merges: version 2.3.0-beta from dev + this lane's two devDependencies; bun.lock re-check with --frozen-lockfile"
+   },
+   {
+    "path": "dev's new tests (test/unit/engine-5179-session-held-reopen.*, test/mutation/engine-5179-session-held-reopen.test.ts, omo-check-version guards)",
+    "change": "run against the rev-13 manifest; the integrity guard binds every target to the shipped manifest, which still lists both files"
+   },
+   {
+    "path": "contract engine caches",
+    "change": "the rev-11 caches (.t30-root/zgw-contract-engine 5.1.79-3818f327...) are void after the rebase; gates 8 and Android 4 must be rerun on the rev-13 tree"
+   }
+  ]
+ },
+ "artifacts": ".omo/evidence/agent-isolation/8a5b5044/task-30/verify-attempt-1/ (manual-QA matrix task-30-manual-qa.md)",
+ "pending": null,
+ "notRun": [
+  {
+   "what": "init-deep-work + work-stop-evidence on the clone in this environment with an instrumented preload (would show whether the init-deep trio also fails here and the compile-cache size of a contract file)",
+   "why": "queued 17:16-17:29 for the test slot behind another work's mutation run (pid 65274, 3 h limit); stopped by exact pid 12822 while still queued (no test started). Its stale wait record ~/.zigmini/heavy-slots/.wait-12822.json was mine and was removed.",
+   "effect": "item 6 classification rests on the executor's records and dev's own gate evidence; the afterAll attribution stays 'estimated'",
+   "log": "verify-attempt-1/probe-contracts.log"
+  }
+ ]
+}

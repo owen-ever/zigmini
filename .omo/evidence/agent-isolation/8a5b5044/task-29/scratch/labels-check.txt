@@ -1,0 +1,60 @@
+FOUND	Allowed	web/i18n/decisions.js web/i18n/agents.js
+FOUND	Applying	web/i18n/agents.js
+FOUND	Saved	web/i18n/agents.js
+FOUND	Not confirmed	web/i18n/agents.js
+FOUND	Revoked	web/i18n/agents.js
+FOUND	Target needs confirmation	web/i18n/agents.js
+FOUND	No access	web/i18n/agents.js
+FOUND	Search permissions	web/i18n/agents.js
+FOUND	Add	web/i18n/agents.js web/i18n/main.js
+FOUND	Close session	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Archive session	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Aside browser control	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Web search	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Web page fetch	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Read the knowledge folder	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Write files in the knowledge folder	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Edit files in the knowledge folder	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Conversation history search	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	{model} (unavailable for agents)	web/i18n/agents.js
+FOUND	Model	web/i18n/agents.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	In the / menu now ({count}): {names}	web/i18n/agents.js
+FOUND	Saved, not in the open session yet ({count}): {names}	web/i18n/agents.js
+FOUND	Can	web/i18n/main.js
+FOUND	Revoke all tool access	web/i18n/agents.js
+FOUND	Stop	web/i18n/main.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Queued	web/i18n/agents.js
+FOUND	Tool access request	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Cancel request	web/i18n/agents.js
+FOUND	Deleted files ({count})	web/i18n/agents.js
+FOUND	Restore	web/i18n/agents.js web/i18n/main.js
+FOUND	허가됨	web/i18n/agents.js
+FOUND	반영 중	web/i18n/agents.js
+FOUND	저장됨	web/i18n/agents.js
+FOUND	적용 확인 안 됨	web/i18n/agents.js
+FOUND	회수됨	web/i18n/agents.js
+FOUND	대상 확인 필요	web/i18n/agents.js
+FOUND	권한 없음	web/i18n/agents.js
+FOUND	권한 검색	web/i18n/agents.js
+FOUND	추가	web/i18n/agents.js web/i18n/main.js
+FOUND	세션 닫기	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	세션 보관	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	Aside 브라우저 제어	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	웹 검색	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	웹 페이지 가져오기	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	지식 폴더 읽기	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	지식 폴더에 파일 쓰기	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	지식 폴더 파일 고치기	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	대화 기록 검색	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	{model} (에이전트에서 사용 불가)	web/i18n/agents.js
+FOUND	모델	web/i18n/agents.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	지금 / 메뉴에 있는 스킬 {count}개: {names}	web/i18n/agents.js
+FOUND	저장했지만 열린 세션에는 아직 없는 스킬 {count}개: {names}	web/i18n/agents.js
+FOUND	전체 도구 접근 회수	web/i18n/agents.js
+FOUND	중단	web/i18n/main.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	대기 중	web/i18n/decisions.js web/i18n/agents.js web/i18n/workstatus.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt android/core/src/main/kotlin/dev/zigmini/core/strings/WorkStatusUiStrings.kt
+FOUND	도구 사용 허가	web/i18n/decisions.js android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt
+FOUND	요청 취소	web/i18n/agents.js
+FOUND	할 수 있는 일	web/i18n/main.js
+FOUND	삭제한 파일 ({count})	web/i18n/agents.js
+FOUND	되살리기	web/i18n/agents.js web/i18n/main.js

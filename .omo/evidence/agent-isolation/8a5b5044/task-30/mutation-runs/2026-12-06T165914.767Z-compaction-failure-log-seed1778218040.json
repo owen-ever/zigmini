@@ -1,0 +1,186 @@
+{
+  "target": "bug 223 compaction failure log",
+  "seed": 1778218040,
+  "candidates": 32,
+  "excluded": {},
+  "ms": 32964,
+  "results": [
+    {
+      "id": "src/hub.ts#private-key-block-bypass#0#const withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\\s\\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, \"[redacted]\");",
+      "file": "src/hub.ts",
+      "line": 164,
+      "operator": "private-key-block-bypass",
+      "before": "\tconst withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\\s\\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, \"[redacted]\");",
+      "after": "\tconst withoutPrivateKeys = text;",
+      "killedBy": "private key blocks lose their entire bodies before flattening and truncation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 199,
+      "operator": "logical-flip",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" && fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#requestSent: typeof fields.requestSent === \"boolean\" ? fields.requestSent : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\t\trequestSent: typeof fields.requestSent === \"boolean\" ? fields.requestSent : \"unknown\",",
+      "after": "\t\trequestSent: typeof fields.requestSent !== \"boolean\" ? fields.requestSent : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "file": "src/hub.ts",
+      "line": 2538,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "after": "\t\tif (this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10033
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#const fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 187,
+      "operator": "equality-flip",
+      "before": "\tconst fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "after": "\tconst fields = typeof failure === \"object\" && failure === null ? failure as Record<string, unknown> : {};",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#inputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "after": "\t\tinputTokens: typeof tokens !== \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#...(typeof retryAt === \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "file": "src/hub.ts",
+      "line": 201,
+      "operator": "equality-flip",
+      "before": "\t\t...(typeof retryAt === \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "after": "\t\t...(typeof retryAt !== \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#requestSent: typeof fields.requestSent === \"boolean\" ? fields.requestSent : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 200,
+      "operator": "literal-swap",
+      "before": "\t\trequestSent: typeof fields.requestSent === \"boolean\" ? fields.requestSent : \"unknown\",",
+      "after": "\t\trequestSent: typeof fields.requestSent === \"boolean\" ? fields.requestSent : \"live\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#...(typeof retryAt === \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "file": "src/hub.ts",
+      "line": 201,
+      "operator": "logical-flip",
+      "before": "\t\t...(typeof retryAt === \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "after": "\t\t...(typeof retryAt === \"number\" || Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10032
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#error: sanitize(fields.error) ?? \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 197,
+      "operator": "literal-swap",
+      "before": "\t\terror: sanitize(fields.error) ?? \"unknown\",",
+      "after": "\t\terror: sanitize(fields.error) ?? \"live\",",
+      "killedBy": "account_blocked is a public failure kind with a neutral account action: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (typeof text !== \"string\") return null;",
+      "file": "src/hub.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof text !== \"string\") return null;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10031
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const model = typeof fields.model === \"string\" ? fields.model : \"\";",
+      "file": "src/hub.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\tconst model = typeof fields.model === \"string\" ? fields.model : \"\";",
+      "after": "\tconst model = typeof fields.model !== \"string\" ? fields.model : \"\";",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/hub.ts#return-change#0#if (!flat) return null;",
+      "file": "src/hub.ts",
+      "line": 166,
+      "operator": "return-change",
+      "before": "\tif (!flat) return null;",
+      "after": "\tif (!flat) return \"context_changed\";",
+      "killedBy": "the provider text is cut to the limit only after its sensitive values are removed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!flat) return null;",
+      "file": "src/hub.ts",
+      "line": 166,
+      "operator": "negation-removal",
+      "before": "\tif (!flat) return null;",
+      "after": "\tif (flat) return null;",
+      "killedBy": "private key blocks lose their entire bodies before flattening and truncation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 199,
+      "operator": "equality-flip",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource !== \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/hub.ts#diagnostic-change#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 199,
+      "operator": "diagnostic-change",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource !== \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    }
+  ],
+  "survivors": []
+}

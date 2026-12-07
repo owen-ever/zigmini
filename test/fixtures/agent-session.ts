@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from "bun";
 import { within } from "../contract/question-notifications.harness.ts";
+import { ENGINE_CAPABILITIES } from "./engine-capabilities.ts";
 
 export const MODEL_FIXTURES = [
 	{ provider: "provider-a", id: "model-x", name: "Model X A" },
@@ -53,7 +54,7 @@ export function startSessionRpc() {
 				const session = sessions.get(String(frame.sessionId));
 				switch (frame.type) {
 					// The managed agent session boundary (agent isolation todo 2): without it the Hub opens no agent session.
-					case "get_protocol_info": data = { mode: "multi", capabilities: ["agent_tool_authority_binding"] }; break;
+					case "get_protocol_info": data = { mode: "multi", capabilities: [...ENGINE_CAPABILITIES] }; break;
 					case "zgw_transport_info": data = { previousFailure: null }; break;
 					case "open_session": {
 						if (failOpen) {

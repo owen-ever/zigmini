@@ -227,6 +227,8 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.tool.name.write" to ("Write files in the knowledge folder" to "지식 폴더에 파일 쓰기"),
     "screens.tool.name.edit" to ("Edit files in the knowledge folder" to "지식 폴더 파일 고치기"),
     "screens.tool.name.zgw_agent_history_search" to ("Conversation history search" to "대화 기록 검색"),
+    "screens.tool.name.thread_close" to ("Close session" to "세션 닫기"),
+    "screens.tool.name.thread_archive" to ("Archive session" to "세션 보관"),
     // The migration card (purpose agent_tool_migration): one choice per existing scope.
     "screens.tool.migration.title" to ("Confirm existing tool access" to "기존 도구 권한 확인"),
     "screens.tool.migration.intro" to (

@@ -1,0 +1,43 @@
+{
+  "task": "gateway work 8a5b5044 wave 5 guard fix (N4 t05 mutation survivors, N9 provider-process contract)",
+  "executor": "senpi-task child, Claude Opus 5.5 (claude-opus-5-5)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-gfix",
+  "branch": "feat/agent-isolation-8a5b5044-w5-gfix",
+  "base": "474dcca5d783db2f0fbe8f811c125d863d4eff07",
+  "committed": false,
+  "productFilesChanged": [],
+  "sourceSha256": {
+    "test/unit/agent-isolation-t05.guards.ts": "643ad8589d8f49297c4f7351bbd14145cc1cdda909c633899aa2075b5052a99b",
+    "test/mutation/agent-isolation-t05.test.ts": "1902e323615c683c89301fd95eb0f48d35b858295ae728d690dfcf9157058ed8",
+    "test/contract/agent-tool-provider-process.contract.test.ts": "dbc8f6a3d458f2a246e283f0e0cd4dfc169aee05c2caafe4f983986cb846782e"
+  },
+  "n4": {
+    "cause": "confirmed: todo 19 code inside whole-function regions of the t05 spec, guarded only by the t19 guard module the t05 spec never runs; engine patch:156 had no managed empty-registry turn guard",
+    "newGuards": 5,
+    "mutationGuards": 5,
+    "equivalentAdded": "host/omo-bridge/agent-control.ts:198 boolean-flip (type annotation only, erased by Bun)",
+    "exhaustive": { "gateway": { "candidates": 121, "survivors": ["agent-control.ts:198 boolean-flip (EQUIVALENT)"] }, "engine": { "candidates": 39, "survivors": [] } },
+    "seeds": [
+      { "gateway": 864084798, "engine": 983995814, "gatewayKilled": "12/12", "engineKilled": "8/8" },
+      { "gateway": 1938044892, "engine": 1922713929, "gatewayKilled": "12/12", "engineKilled": "8/8" }
+    ]
+  },
+  "n9": {
+    "cause": "confirmed by reproduction: the extra main send is a turn of another engine session (OMO memory facts session) with a different sessionId; the test classified sends by streamKind only",
+    "productBug": false,
+    "assertionsChanged": false,
+    "before": "fail 2/3 (verifier final), 2/3 (verifier pristine), 2/3 and 2/3 (tracing copy)",
+    "after": "10/10 pass in one --rerun-each 10 run; other-session send observed in 4 of 10 runs and kept apart"
+  },
+  "gates": {
+    "tsc": "exit 0",
+    "units": "6394 pass / 2 fail (pre-existing T12 generate_image, bug 418 lab)",
+    "t05t19": "92 / 0",
+    "providerProcessX10": "10 / 0",
+    "todo9Engine": "61 / 0",
+    "ownershipX3": "48 / 0",
+    "knownGroup": "9 pass / 19 fail, names identical to pristine d0103dc2",
+    "scan": "see final report"
+  },
+  "openQuestionForMain": "Should managed agent sessions' OMO memory background sessions (facts/reflection) fall under the todo 9 provider fence or be disabled for agents? (estimated concern, not verified)"
+}

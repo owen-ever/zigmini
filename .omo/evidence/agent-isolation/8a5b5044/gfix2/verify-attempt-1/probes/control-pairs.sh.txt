@@ -1,0 +1,13 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: t11 mutation control time, 6 interleaved pairs in one exclusive mutation slot.
+# Each pair: one fresh random seed, pristine then final (odd pairs) or final then pristine (even pairs), count 1 (control + 1 mutant per suite).
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+mkdir -p $R/mutev/control
+for pair in 1 2 3 4 5 6; do
+  seed=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ' ); seed=$((seed % 2147483647))
+  if [ $((pair % 2)) -eq 1 ]; then trees="pristine final"; else trees="final pristine"; fi
+  for t in $trees; do
+    echo "PAIR $pair tree=$t seed=$seed start=$(date -u +%T)"
+    (cd $R/trees/$t && ZGW_MUTATION_EVIDENCE_DIR=$R/mutev/control/$t ZGW_MUTATION_SEED=$seed ZGW_MUTATION_COUNT=1 bun scripts/mutation-run.ts agent-isolation-t11 2>&1 | grep -E 'MUTATION_SEED|MUTATION_CONTROL|MUTATION_RESULT|mutation_control|MUTATION_RUN files|MUTATION_FILE|^\(fail\)')
+  done
+done

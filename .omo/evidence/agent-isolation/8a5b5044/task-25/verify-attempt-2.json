@@ -1,0 +1,73 @@
+{
+ "todo": 25,
+ "work": "8a5b5044",
+ "verifier": "senpi-task st_01a23fa3, claude-opus-5-5 (Claude Opus 5.5)",
+ "attempt": 2,
+ "verdict": "confirmed",
+ "confidence": "high",
+ "summary": "Attempt 2 closes both attempt-1 findings with tests only; the product bytes are byte-identical to attempt 1. The new t05 guard and the /runtime contract kill all 13 agentSkillsReport mutants (incl. the 6 previous survivors and the hub.ts:3348 flips of seed 1925273775) and fail on P1/P2/P3; the rotation contract fails on M1/M2, waits only on exact frames/events and passed 10/10 on repetition. Attempt-1 real-gateway behavior is unchanged. Todo-25 regions have 0 survivors. The t05 spec still fails on fresh seeds, but only on pre-existing agent-control.ts / t05-patch lines (same 15 survivors on pristine d0103dc2 + anchor fix, exhaustive), which are not todo 25's and need their own guard fix before the wave-5 dev merge.",
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t25",
+  "head": "d0103dc2a663b3be49ef8ba167724336647a9717",
+  "sourceSha256MatchesAttempt2Doneclaim": "16/16 (start and end)",
+  "productEqualsAttempt1": "7/7 product files identical to task-25/doneclaim.json; only test/unit/agent-isolation-t05.guards.ts and test/contract/agent-tool-application.contract.test.ts differ",
+  "myFinalTreeDiffAgainstWorktree": "empty (excluding node_modules, .git, .omo)",
+  "nodeModules": "APFS clone (cp -c -R) of ~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int/node_modules in each of my trees; bun.lock and package.json sha256 equal",
+  "engines": "own contract engine 5.1.79-zgw.10 (key 5.1.79-3be88f96dda4a94a) and own E2 revision 3 (5.1.79-zgw.3), built offline from the shared read-only stock 5.1.79; shared engine digest 253e8d12... unchanged; E2r3 digest unchanged across all runs"
+ },
+ "perFinding": [
+  { "id": "N1", "question": "agentSkillsReport and /runtime not_ready/unknown/appliedSha guarded", "result": "resolved",
+    "evidence": "18/18 t05-spec hub.ts mutants killed (exhaustive, logs/m-hub-exhaustive.log); the 6 attempt-1 survivors and both 3348 flips killed by the new QA-T25 guard; P1, P2, P3a, P3b fail the guard and the /runtime contract; X1-X4 also killed (logs/a-hand-mutants.log); exhaustive final-tree run: 0 survivors in src/hub.ts (logs/m-all-gateway-final.log)" },
+  { "id": "N1-strictness", "question": "no loose matchers that let wrong states pass", "result": "strict",
+    "evidence": "guard: deepStrictEqual on whole values at every step (incl. extra-field stripping and 6 malformed shapes); contract: toEqual for the applied body (appliedSha, recordedSha, definitionSha exact) and not_ready; none/unknown via toMatchObject, but unknown is pinned exactly by the guard (L1 style only)" },
+  { "id": "N2", "question": "rotation contract fails on M1/M2, exact signals, >= 3 runs", "result": "resolved",
+    "evidence": "M1 and M2 each fail only the rotation contract; frame waiter registered before the action, socket waits by event index, within() 10 s bounds, no sleeps; hub.ts sets rotating before each session.transition emit; rerun-each 5: 10/10 pass, plus 12 further green runs (plan QA, tool-contract gate, hand-mutant control, P1-P3b and X1-X5) and V-ROT (logs/a-rot-rerun5.log, a-planqa.log, a-hand-mutants.log, g-tool-contracts.log)" },
+  { "id": "attempt1-regression", "question": "attempt-1 real-gateway confirmations still hold", "result": "holds",
+    "evidence": "compat, V-ROT, V-INC, V-RT, V-ACK, V-YAML 6/6 on final; normalized outputs equal attempt 1's; no pristine list/catalog key missing on final (probe-out/compat-compare.txt)" },
+  { "id": "t05-survivors-outside", "question": "executor's survivors (231, 978, 980, 988, patch:156) outside todo-25 regions and pre-existing", "result": "confirmed, and wider",
+    "evidence": "exhaustive: same 14 gateway survivors on pristine+anchor (108 candidates) and final (121), same 1 engine survivor (39) on both; adds 161, 198 (type-only, equivalent), 201, 975, 978 negation-removal to the executor's list; same seeds on pristine fail too (582908817, 765057836, 1925273775); 0 survivors in todo-25 regions" },
+  { "id": "count", "question": "23 cases, 17 guards, 74%", "result": "confirmed", "evidence": "16 application guards + 1 unit + 5 contracts + 1 t05 guard = 23; guards 16 + 1 = 17; 17/23 = 73.9%" }
+ ],
+ "gates": {
+  "tsc": "exit 0 (logs/g-tsc.log)",
+  "wholeUnitSuite": "6490 pass / 2 fail: T12 generate_image (8/0 alone, logs/g-t12-alone.log) and bug-418 lab (7/1 with the same engine_hash_mismatch session-router-close.js on pristine and final, logs/c418-*.log) (logs/g-units.log)",
+  "planQaPlusTodo25": "144 pass / 8 fail; the 8 are agent-api.contract known-group names; 23/23 todo-25 cases pass (logs/a-planqa.log)",
+  "agentToolContracts": "7 files with E2r3: 24 pass / 1 fail = agent-tool-provider-process, pre-existing flake N9 (logs/g-tool-contracts.log); policy-gate + registry with my zgw.10 engine 2/0 (logs/g-current-engine.log)",
+  "agentToolEngine_todo2": "5/0 (logs/g-tool-engine.log)",
+  "affectedPaths_todos5_18_23_gatewayHost": "188/0 (logs/g-affected.log)",
+  "ownershipX3": "48/0 (logs/g-ownership-x3.log)",
+  "knownFailureGroup": "9 pass / 19 fail on final and on pristine d0103dc2; the 19 names identical to each other and to the executor's (logs/g-known*.fails.txt)",
+  "providerProcessX3": "final 1/2, pristine 1/2, same failure shape (logs/g-provider-*-x3.log)",
+  "mutation": {
+   "agent-tool-application": "fresh seed 429762156 16/16; fresh seed 30749900 16/16 (logs/m-app-*.log)",
+   "agent-isolation-t05_final_fresh": "FAIL on pre-existing lines only: gateway 2101469674 8/12 (agent-control.ts 198, 231, 978, 980), engine 1868450737 8/8; gateway 1078886903 11/12 (agent-control.ts 201), engine 1115060293 8/8; every sampled hub.ts mutant killed (logs/m-t05-1.log, m-t05-2.log)",
+   "agent-isolation-t05_pristine_sameSeeds": "582908817 gateway 11/12 (988), engine 7/8 (patch:156); 765057836 gateway 11/12 (978), engine 8/8; 1925273775 gateway 10/12 (988, 231), engine 8/8 (logs/m-t05-pristine-seed*.log)",
+   "todo25RegionSurvivors": 0,
+   "sentinelRatio": "17 of 23 = 74%"
+  },
+  "scan": "~/.bun/bin/zigmini scan <copy of finalg without node_modules> --scope tracked, temporary GIT_INDEX_FILE with every changed and untracked file, all task-25 evidence (incl. verify-attempt-2) and the worktree's untracked mutation JSONs: scan-1 exit 0, didScan true, total 0, baseline revision 6 verified, 256 staged (240 evidence, 78 of verify-attempt-2), worktree index hash unchanged (logs/scan-1.log); scan-2 after recording this field: logs/scan-2.log"
+ },
+ "findings": [
+  { "id": "N1", "severity": "medium", "blocking": false, "status": "resolved", "owner": "todo 25" },
+  { "id": "N2", "severity": "medium", "blocking": false, "status": "resolved", "owner": "todo 25" },
+  { "id": "N5", "severity": "low", "blocking": false, "status": "resolved", "owner": "todo 25 evidence", "detail": "23/17/74% confirmed" },
+  { "id": "N4-prime", "severity": "medium", "blocking": false, "owner": "todo 19 (agent-control.ts guards) and todo 5 (t05 engine patch guard); must land before the wave-5 dev merge, at the latest todo 30",
+    "title": "pre-existing t05 guard gaps make bun run test:mutation fail about 79% of runs",
+    "detail": "Exhaustive on pristine d0103dc2 + anchor fix and on final alike: host/omo-bridge/agent-control.ts 161 boolean-flip, 198 boolean-flip (type annotation script?: true, equivalent: add to EQUIVALENT), 201 boolean-flip, 231 boolean-flip, 975 boolean-flip, 978 equality-flip x2, 978 logical-flip x2, 978 negation-removal, 980 logical-flip, 980 negation-removal, 988 equality-flip, 988 logical-flip (blame 3d7344f8, todo 19); omo-5.1.79-agent-isolation-t05.patch:156 negation-removal (todo 5). A 12-mutant gateway sample hits one with probability 0.79. Not a todo-25 region; todo 25 does not change agent-control.ts. Recommended: a separate guard-fix task on the wave-5 landing branch before its dev merge (AGENTS.md requires bun run test:mutation there), not another todo-25 attempt.",
+    "evidence": ["verify-attempt-2/logs/m-all-gateway-pristine.log", "verify-attempt-2/logs/m-all-gateway-final.log", "verify-attempt-2/logs/m-all-engine-pristine.log", "verify-attempt-2/logs/m-all-engine-final.log", "verify-attempt-2/logs/m-t05-pristine-seed582908817.log"] },
+  { "id": "N9", "severity": "medium", "blocking": false, "owner": "owner of test/contract/agent-tool-provider-process.contract.test.ts (todo 9 provider lane) or the orchestrator before the wave-5 dev merge",
+    "title": "agent-tool-provider-process real-engine case is nondeterministic, pre-existing on d0103dc2",
+    "detail": "1 pass / 2 fail on pristine d0103dc2 and on final (plus 1 failure in my gate run): an extra main-stream Claude SDK request with an empty tool list lands in a turn's window (assertions at lines 250 and 255). Todo 25 changes nothing it imports (enginePolicy and withSessionBaseline unchanged). Not in test/timing-sensitive.json, so bun run test:all can fail on it. The executor's and verifier 1's single runs passed.",
+    "evidence": ["verify-attempt-2/logs/g-provider-final-x3.log", "verify-attempt-2/logs/g-provider-pristine-x3.log", "verify-attempt-2/logs/g-tool-contracts.log"] },
+  { "id": "I1", "severity": "info", "blocking": false, "owner": "none",
+    "title": "agentRuntime omo-ready check is redundant on the driven paths",
+    "detail": "Hand mutant X5 survives every test; the Hub clears rt.sessionId on disconnect, so /runtime already answers none (V-INC)." },
+  { "id": "L1", "severity": "low", "blocking": false, "owner": "todo 25 (optional)",
+    "title": "/runtime contract uses toMatchObject for none and unknown", "detail": "The t05 guard pins the unknown value exactly; no wrong state can pass the pair." },
+  { "id": "N3", "severity": "medium", "blocking": false, "owner": "operator decision before todo 26", "status": "unchanged from attempt 1" },
+  { "id": "N6", "severity": "low", "blocking": false, "owner": "todo 26 wording", "status": "unchanged from attempt 1" }
+ ],
+ "manualQa": "verify-attempt-2/task-25-manual-qa.md",
+ "notes": "verify-attempt-2/notes.md",
+ "cleanup": "no process of mine left; slot launcher foreground with perl alarm for every heavy step (two waiting mutation launchers stopped before starting and re-run in chain D, logs *.aborted-1.log); disk free >= 70 GiB throughout, fseventsd RSS <= 20 MB; shared engine read-only (digest unchanged); ~/.zigmini written only by heavy-slots and the scan; ~/.zigmini/data never opened; production only the scan's read-only revision check; scratch root ~/Developer/zigmini-gateway-wt/t25-verify2-root removed after scan-2"
+}

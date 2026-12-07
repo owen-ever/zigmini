@@ -2,7 +2,8 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 12 (media input, outbound bytes, outputs and HTML display). ENGINE_GUARDS apply the
@@ -64,7 +65,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 				if (value === undefined) delete process.env[key];
 				else process.env[key] = value;
 			}
-			rmSync(built.temp, { recursive: true, force: true });
+			// The engine's modules stay loaded for the process and later files' imports may get them, so the clone outlives this file.
+			removeOwnedTempAtExit(built.temp);
 			built = undefined;
 		},
 	};
@@ -85,7 +87,7 @@ function engineEnv(temp: string) {
 async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	const source = isolationBaseRoot();
 	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {
 		const dir = join(temp, `manifest-${name}`);
@@ -316,7 +318,8 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 			const tool = s.engine.imageTool.generateImageTool;
 			const run = (params: Json) => tool.execute("call-t12", { prompt: "a dot", ...params }, undefined, undefined, s.ctx());
 			const made = await run({ reference_image_paths: ["notes/a.png"] });
-			deepStrictEqual([made.details.paths, images.received], [["outputs/generated-images/call-t12.png"], [[PNG.toString("base64")]]]);
+			deepStrictEqual([made.details.paths, images.received], [["outputs/generated-images/call-t12.png"], [[PNG.toString("base64")]]],
+				JSON.stringify([made.content, made.details]));
 			deepStrictEqual(readFileSync(join(s.knowledge, "outputs/generated-images/call-t12.png")), images.generated);
 			strictEqual(existsSync(join(s.knowledge, "generated-images")), false);
 			const text = async (params: Json) => (await run(params)).content[0].text;

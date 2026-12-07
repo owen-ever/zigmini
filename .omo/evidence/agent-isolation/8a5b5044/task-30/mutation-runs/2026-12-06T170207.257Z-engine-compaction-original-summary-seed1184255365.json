@@ -1,0 +1,170 @@
+{
+  "target": "improvement 357 engine patch: work 3 summary prompt, protected summary and R-2(a) storage checks",
+  "seed": 1184255365,
+  "guards": [
+    "GUARDS"
+  ],
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    const trimmedSummary = previousSummary === undefined ? undefined : neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#negation-removal#0#+    if (!resolved.ok)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#1#+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (stored === undefined)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    const keptFrom = branchEntries.findIndex((entry) => entry?.id === compaction.firstKeptEntryId);",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#negation-removal#0#+    if (expected.slice(stored.records.length).some((record) => !kept.has(record.entryId)))",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (persisted !== null && persisted?.id !== memory?.id)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#1#+    if (persisted !== null && persisted?.id !== memory?.id)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (persisted !== null && persisted?.id !== memory?.id)",
+    "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    for (const [where, entry] of persisted === null ? [[\"memory\", memory]] : [[\"memory\", memory], [\"file\", persisted]]) {"
+  ],
+  "excluded": {},
+  "ms": 4959,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1640,
+      "operator": "logical-flip",
+      "before": "+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+      "after": "+    if (stored.records.length > expected.length && stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#1#+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1606,
+      "operator": "logical-flip",
+      "before": "+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+      "after": "+    if (region && Number.isFinite(budgetTokens) || Math.ceil(region.length / 4) > budgetTokens)",
+      "killedBy": "bug 385: a normal summary whose model <task-intent> differs from the stored one is accepted and the region is the code's: Compaction protected original check failed: protected_original_budget",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    const keptFrom = branchEntries.findIndex((entry) => entry?.id === compaction.firstKeptEntryId);",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1642,
+      "operator": "equality-flip",
+      "before": "+    const keptFrom = branchEntries.findIndex((entry) => entry?.id === compaction.firstKeptEntryId);",
+      "after": "+    const keptFrom = branchEntries.findIndex((entry) => entry?.id !== compaction.firstKeptEntryId);",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1640,
+      "operator": "equality-flip",
+      "before": "+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))",
+      "after": "+    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) === JSON.stringify(copyRecord(expected[index]))))",
+      "killedBy": "bug 385: a normal summary whose model <task-intent> differs from the stored one is accepted and the region is the code's: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (stored === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1621,
+      "operator": "equality-flip",
+      "before": "+    if (stored === undefined)",
+      "after": "+    if (stored !== undefined)",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#negation-removal#0#+    if (!resolved.ok)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1603,
+      "operator": "negation-removal",
+      "before": "+    if (!resolved.ok)",
+      "after": "+    if (resolved.ok)",
+      "killedBy": "bug 385: a normal summary whose model <task-intent> differs from the stored one is accepted and the region is the code's: Compaction protected original check failed: undefined",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    for (const [where, entry] of persisted === null ? [[\"memory\", memory]] : [[\"memory\", memory], [\"file\", persisted]]) {",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1653,
+      "operator": "equality-flip",
+      "before": "+    for (const [where, entry] of persisted === null ? [[\"memory\", memory]] : [[\"memory\", memory], [\"file\", persisted]]) {",
+      "after": "+    for (const [where, entry] of persisted !== null ? [[\"memory\", memory]] : [[\"memory\", memory], [\"file\", persisted]]) {",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#1#+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1651,
+      "operator": "equality-flip",
+      "before": "+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "after": "+    if (persisted !== null && persisted?.id === memory?.id)",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1651,
+      "operator": "logical-flip",
+      "before": "+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "after": "+    if (persisted !== null || persisted?.id !== memory?.id)",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    const trimmedSummary = previousSummary === undefined ? undefined : neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1005,
+      "operator": "equality-flip",
+      "before": "+    const trimmedSummary = previousSummary === undefined ? undefined : neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();",
+      "after": "+    const trimmedSummary = previousSummary !== undefined ? undefined : neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();",
+      "killedBy": "legacy session copy: the previous summary loses the code region, old tags become text and the 868-character interpretation stays byte for byte: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#logical-flip#0#+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1606,
+      "operator": "logical-flip",
+      "before": "+    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+      "after": "+    if (region || Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)",
+      "killedBy": "bug 385: a normal summary whose model <task-intent> differs from the stored one is accepted and the region is the code's: Compaction protected original check failed: protected_original_budget",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#negation-removal#0#+    if (expected.slice(stored.records.length).some((record) => !kept.has(record.entryId)))",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1644,
+      "operator": "negation-removal",
+      "before": "+    if (expected.slice(stored.records.length).some((record) => !kept.has(record.entryId)))",
+      "after": "+    if (expected.slice(stored.records.length).some((record) => kept.has(record.entryId)))",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-compaction-original.patch#equality-flip#0#+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "file": "host/omo-check/patches/omo-5.1.79-compaction-original.patch",
+      "line": 1651,
+      "operator": "equality-flip",
+      "before": "+    if (persisted !== null && persisted?.id !== memory?.id)",
+      "after": "+    if (persisted === null && persisted?.id !== memory?.id)",
+      "killedBy": "storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 287
+    }
+  ],
+  "survivors": []
+}

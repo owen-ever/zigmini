@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
             setFormal = model::setFormal,
             installFormal = model::installFormal,
             reloadSecuritySettings = model::loadSecuritySettings,
-            toolPermissions = model::toolPermissions,
+            toolGrant = model::toolGrant,
             revokeToolGrant = model::revokeToolGrant,
         )
         setContent {

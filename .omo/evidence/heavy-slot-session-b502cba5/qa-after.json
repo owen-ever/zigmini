@@ -1,0 +1,92 @@
+{
+  "tree": "fix/heavy-slot-session-b502cba5 2425a20f (after the fix)",
+  "at": "2026-12-06T11:42:18.764Z",
+  "mode": "after",
+  "webUrl": "http://127.0.0.1:55874",
+  "works": {
+    "p": "6aa1b821-d729-453d-adf2-d59fb8a548e9",
+    "q": "cb175042-9955-4a0d-ae97-b4442bf64857",
+    "r": "dd549164-4c43-4385-a0c2-b46651985f36"
+  },
+  "counts": {
+    "p": {
+      "holding": 1,
+      "waiting": 0
+    },
+    "q": {
+      "holding": 1,
+      "waiting": 0
+    },
+    "r": {
+      "holding": 0,
+      "waiting": 0
+    },
+    "main": {
+      "holding": 0,
+      "waiting": 1
+    }
+  },
+  "marks": {
+    "p": {
+      "holding": [
+        {
+          "kind": "test",
+          "slots": [
+            "test-1",
+            "total-1"
+          ],
+          "command": "sleep 1800",
+          "startedAt": "2026-12-06T11:42:06.439Z"
+        }
+      ],
+      "waiting": []
+    },
+    "q": {
+      "holding": [
+        {
+          "kind": "test",
+          "slots": [
+            "test-2",
+            "total-2"
+          ],
+          "command": "sleep 1800",
+          "startedAt": "2026-12-06T11:42:06.638Z"
+        }
+      ],
+      "waiting": []
+    },
+    "r": null,
+    "main": {
+      "holding": [],
+      "waiting": [
+        {
+          "kind": "test",
+          "command": "sleep 1800",
+          "startedAt": "2026-12-06T11:42:07.117Z"
+        }
+      ]
+    }
+  },
+  "records": [
+    {
+      "kind": "test",
+      "session": "2026-12-06T00-00-00.000Z_rqa-child.jsonl",
+      "root": "rqa-p-id"
+    },
+    {
+      "kind": "test",
+      "session": "rqa-q.jsonl",
+      "root": null
+    },
+    {
+      "kind": "test",
+      "session": null,
+      "root": null
+    },
+    {
+      "kind": "test",
+      "session": "zgw-main.jsonl",
+      "root": null
+    }
+  ]
+}

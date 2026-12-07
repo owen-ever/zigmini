@@ -7,7 +7,8 @@ import type { ServerWebSocket } from "bun";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { definition, FakeExtension, fakeSdk, isBlocked, promptOf, withAgent } from "../fixtures/agent-control.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 5 (the allowed-skill manifest bound to the applied snapshot).
@@ -50,7 +51,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 				if (value === undefined) delete process.env[key];
 				else process.env[key] = value;
 			}
-			rmSync(built.temp, { recursive: true, force: true });
+			// The engine's modules stay loaded for the process and later files' imports may get them, so the clone outlives this file.
+			removeOwnedTempAtExit(built.temp);
 			built = undefined;
 		},
 	};
@@ -90,7 +92,7 @@ const DIST = "node_modules/@code-yeongyu/senpi/dist";
 async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	const source = isolationBaseRoot();
 	// The baseline's engine version names the manifest the gateway's manifest reader checks.
 	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {
@@ -129,7 +131,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "export function bindSkills(" },
 	{ file: CONTROL, anchor: "export function skillState(" },
 	{ file: CONTROL, anchor: "export function knowledgeDisclosureAllowed(" },
-	{ file: CONTROL, anchor: "const bindFrom = (registrations: readonly SkillRegistration[] | null) => {" },
+	{ file: CONTROL, anchor: "const bindFrom = (registrations: readonly SkillRegistration[] | null, final = false) => {" },
 	{ file: CONTROL, anchor: "const skillStatus = (name: string): SkillState => {" },
 	{ file: CONTROL, anchor: "const skillResource = (path: string): SkillResource | undefined => {" },
 	{ file: CONTROL, anchor: "if (skillManifest?.root && inside(skillManifest.root, canonicalPath))", lines: 1 },
@@ -141,11 +143,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));", lines: 1 },
 	{ file: CONTROL, anchor: "const prompt = promptParts.filter((part, index) =>", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async appliedSkills(" },
+	{ file: "src/hub.ts", anchor: "export function menuSkillNames(" },
+	{ file: "src/hub.ts", anchor: "private async agentSkillsReport(" },
 ];
 
 type Registration = { readonly name: string; readonly filePath: string; readonly baseDir: string };
 type SkillReport = { readonly name: string; readonly state: string; readonly digest: string | null; readonly resources: number; readonly missing: readonly string[]; readonly refused: readonly string[] };
-type Report = { readonly ready: boolean; readonly appliedSha: string | null; readonly manifest: string | null; readonly fingerprint: string | null; readonly prompt: string | null; readonly skills: readonly SkillReport[] };
+type Report = { readonly ready: boolean; readonly appliedSha: string | null; readonly manifest: string | null; readonly fingerprint: string | null; readonly prompt: string | null; readonly skills: readonly SkillReport[];
+	readonly workspace?: { readonly state: string; readonly runId?: string } };
 
 /** A skill package as the engine installs one: <home>/pkg/<name>/SKILL.md plus the given files (relative path -> text). */
 function pkg(home: string, name: string, body: string, files: Record<string, string> = {}): Registration {
@@ -264,6 +269,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual((await t.hub.commands(conv.id)).filter((command) => command.source === "skill").map((command) => command.name), ["skill:a"]);
 		});
 	}, { extra: "skills: [a]" }) },
+	{ name: "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report", run: m => withAgent(m.control, async f => {
+		// Given: the extension applied a; the Hub reads its report through the real OmoClient.
+		const a = pkg(f.home, "a", "A_SKILL_BODY");
+		register(f.api, [a]);
+		await restart(f.api);
+		await hubFixture(m, f.api, [a], async (t) => {
+			const id = t.files.create(agentFile("skills: [a]")), conv = t.hub.createConversation("Coach", id);
+			// Attempt 3 of agent isolation todo 26: the runtime answer also names the hub's / menu list (menuSkillNames).
+			const none = { state: "unknown", appliedSha: null, manifest: null, items: [], menu: [] };
+			// When/Then: no open session reports nothing and opens none.
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "none", skills: null });
+			await t.hub.commands(conv.id);
+			const own = report(f.api);
+			ok(typeof own.appliedSha === "string" && typeof own.manifest === "string", "the extension reports its applied SHA and manifest");
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "open",
+				skills: { state: "applied", appliedSha: own.appliedSha, manifest: own.manifest, items: [{ name: "a", state: "ready" }], menu: ["a"] } });
+			// A report that is not ready lists nothing, even with entries.
+			t.overrideSkills({ ready: false, appliedSha: "s", manifest: "m", skills: [{ name: "a", state: "ready" }] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "not_ready", appliedSha: null, manifest: null, items: [], menu: [] });
+			// A ready report keeps string values only.
+			t.overrideSkills({ ready: true, appliedSha: 7, manifest: { digest: "m" }, skills: [{ name: "a", state: "missing_resource", extra: 1 }] });
+			deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, { state: "applied", appliedSha: null, manifest: null, items: [{ name: "a", state: "missing_resource" }], menu: ["a"] });
+			// A malformed list or entry, or a failed request, is unknown and lists nothing.
+			for (const value of [{ ready: true, skills: [{ name: "a" }] }, { ready: true, skills: [{ state: "ready" }] }, { ready: true, skills: [null] },
+				{ ready: true, skills: "a" }, { ready: true }, null]) {
+				t.overrideSkills(value);
+				deepStrictEqual((await t.hub.agentRuntime(conv.id)).skills, none, JSON.stringify(value));
+			}
+			t.failSkills(true);
+			deepStrictEqual(await t.hub.agentRuntime(conv.id), { session: "open", skills: none });
+		});
+	}, { extra: "skills: [a]" }) },
 	{ name: "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files", run: m => withAgent(m.control, async f => {
 		// Given: a skill whose body links a reference, names a script in a code span, and whose reference links a second file and names
 		// another script (code spans are package-root paths); URLs, anchors and code spans outside the package's folders are no files.
@@ -287,6 +324,68 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!prompt.includes("references/undeclared.md"));
 		// And the session's fingerprint names the applied manifest.
 		ok(typeof report(f.api).manifest === "string" && typeof report(f.api).fingerprint === "string");
+	}, { extra: "skills: [a]" }) },
+	// Todo 19 code inside this spec's regions (skillReferences, bindSkill, bindFrom): the package script graph and the late first-turn binding.
+	{ name: "QA-T05/T19 a skill-root path in a nested file is bound from the package root, and a bound script's relative import from the script's own folder", run: m => withAgent(m.control, async f => {
+		// Given: the body links a guide; the guide names a script by its skill root; the script imports a sibling module.
+		const a = pkg(f.home, "a", "See [the guide](references/guide.md).", {
+			"references/guide.md": "Then run \"$SKILL_DIR/scripts/run.mjs\".", "scripts/run.mjs": "import { make } from \"./lib.mjs\";\nmake();\n",
+			"scripts/lib.mjs": "export function make() {}\n",
+		});
+		// When: the skill is bound.
+		const binding = m.control.bindSkills({ allowed: ["a"], registrations: [a], untrusted: [], into: join(f.home, "into"), limits: m.control.SKILL_LIMITS }).bindings.get("a");
+		// Then: the script (not references/scripts/run.mjs) and its sibling import (not <root>/lib.mjs) are bound; nothing is missing.
+		deepStrictEqual([binding?.resources.map((resource) => resource.path).sort(), binding?.missing, binding?.refused],
+			[["references/guide.md", "scripts/lib.mjs", "scripts/run.mjs"], [], []]);
+	}) },
+	{ name: "QA-T05/T19 an allowed skill that registers only by the first turn is bound then, and the workspace is issued from that binding", run: m => withAgent(m.control, async f => {
+		// Given: allowed a is not in session_start's registry; c (installed, not allowed) is.
+		const a = pkg(f.home, "a", "A_SKILL_BODY"), c = pkg(f.home, "c", "C_SKILL_BODY");
+		register(f.api, [c]);
+		await restart(f.api);
+		// Then: before the first turn a is unavailable and no workspace is issued (reading the report changes neither).
+		strictEqual(skill(f.api, "a")?.state, "unavailable");
+		deepStrictEqual(report(f.api).workspace, { state: "unbound" });
+		// When: the first turn's registry names a.
+		const prompt = promptOf(await f.api.emit("before_agent_start", startEvent([a, c])));
+		// Then: a is bound once at that turn and the workspace is issued from the binding that names it.
+		ok(prompt.includes("A_SKILL_BODY") && !prompt.includes("C_SKILL_BODY"), "the late registration is bound");
+		register(f.api, [a, c]);
+		strictEqual(skill(f.api, "a")?.state, "ready");
+		const workspace = report(f.api).workspace;
+		strictEqual(workspace?.state, "bound");
+		ok(prompt.includes(`outputs/.skill-workspaces/${workspace?.runId}`), "the prompt names the issued workspace");
+	}, { extra: "skills: [a]" }) },
+	{ name: "QA-T05/T19 a first turn without a late registration issues the workspace without rebinding, and a later registration never rebinds", run: m => withAgent(m.control, async f => {
+		// Given: allowed a and b; only b is registered at session_start.
+		const a = pkg(f.home, "a", "A_SKILL_BODY"), b = pkg(f.home, "b", "B_SKILL_BODY");
+		register(f.api, [b]);
+		await restart(f.api);
+		const events = () => f.api.busEvents.filter((event) => event.channel === BINDING).length;
+		const bound = events();
+		// When: the first turn's registry still lacks a.
+		const first = promptOf(await f.api.emit("before_agent_start", startEvent([b])));
+		// Then: nothing is rebound (no new manifest on the bus), and the workspace is issued from b's binding.
+		ok(first.includes("B_SKILL_BODY") && !first.includes("A_SKILL_BODY"));
+		strictEqual(events(), bound);
+		const workspace = report(f.api).workspace;
+		strictEqual(workspace?.state, "bound");
+		// When: a registers at a later turn.
+		const later = promptOf(await f.api.emit("before_agent_start", startEvent([a, b])));
+		// Then: the applied manifest and its workspace stay as issued; a stays unavailable.
+		ok(!later.includes("A_SKILL_BODY"), "a later registration is not bound");
+		strictEqual(events(), bound);
+		deepStrictEqual(report(f.api).workspace, workspace);
+		strictEqual(skill(f.api, "a")?.state, "unavailable");
+	}, { extra: "skills: [a, b]" }) },
+	{ name: "QA-T05/T19 a session_start registry that names every allowed skill issues the workspace before the first turn", run: m => withAgent(m.control, async f => {
+		const a = pkg(f.home, "a", "A_SKILL_BODY");
+		register(f.api, [a]);
+		await restart(f.api);
+		const workspace = report(f.api).workspace;
+		strictEqual(workspace?.state, "bound");
+		const prompt = promptOf(await f.api.emit("before_agent_start", startEvent([a])));
+		ok(prompt.includes(`outputs/.skill-workspaces/${workspace?.runId}`), "the first turn keeps the issued workspace");
 	}, { extra: "skills: [a]" }) },
 	{ name: "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it", run: m => withAgent(m.control, async f => {
 		// Given: a managed session that holds read, and a skill with one declared reference.
@@ -710,6 +809,27 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(mcp.revealed, [["mcp_alpha_t"], ["mcp_beta_t"]]);
 		}
 	}, { extra: "skills: [a, d]" }) },
+	{ name: "QA-T05-A a managed session's turn with no bound skill leaves none of an earlier turn's skills revealable", run: m => withAgent(m.control, async f => {
+		const e = await m.engine();
+		const bus = e.bus.createEventBus();
+		f.api.bus = bus;
+		const mcp = mcpExtension(e, bus);
+		// Given: allowed a with a server; a turn registers it (its server is attached), nothing is loaded yet.
+		const a = pkg(f.home, "a", "A_BODY", { "mcp.json": server("alpha") });
+		register(f.api, [a]);
+		await restart(f.api);
+		await mcp.turn("session-a", engineSkills([a]));
+		deepStrictEqual(mcp.attached, [["alpha"]]);
+		// When: the next turn's registry lists no skill, and a is then loaded.
+		await mcp.turn("session-a", []);
+		await mcp.input("session-a", "/skill:a");
+		// Then: a is no longer revealable for the managed session (unlike an unmanaged one, which keeps its last skills).
+		deepStrictEqual(mcp.revealed, []);
+		// And a later turn that registers a again makes it revealable (the reveal path itself works).
+		await mcp.turn("session-a", engineSkills([a]));
+		await mcp.input("session-a", "/skill:a");
+		deepStrictEqual(mcp.revealed, [["mcp_alpha_t"]]);
+	}, { extra: "skills: [a]" }) },
 	{ name: "QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws", run: async m => {
 		const { skillBindingOf } = (await m.engine()).access;
 		const hex = "a".repeat(64);

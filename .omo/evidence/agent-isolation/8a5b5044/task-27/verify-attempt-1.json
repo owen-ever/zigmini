@@ -1,0 +1,219 @@
+{
+ "todo": 27,
+ "work": "8a5b5044",
+ "attempt": 1,
+ "verifier": "independent adversarial verifier (Claude Opus 5.5, claude-opus-5-5); verifies, does not fix",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t27",
+  "branch": "feat/agent-isolation-8a5b5044-w5-t27",
+  "head": "d9c36fbc495d16c6dc2a356064031a07650c3e47",
+  "committed": false,
+  "bytesMatchDoneclaim": "8/8 sha256 equal to doneclaim.json sourceSha256 (re-hashed in the worktree and in my copy)",
+  "snapshotMatchesHead": "fail-first/bytes/sha256.json: 5/5 equal to git show d9c36fbc:<file>"
+ },
+ "verdict": "confirmed",
+ "confidence": "high for the todo-27 code and its acceptance (unit, mutation, real-surface QA with a real completed state, real-surface fail-first); medium-high for the bisection cause wording on the 10 known failures I did not trace one by one",
+ "verdictNote": "Todo 27's change is correct and complete for its acceptance. The executor's evidence has three wrong statements (F-9, F-10, F-11) that should be corrected in progress.md/H.md/cleanup.md before todo 29 copies them, but none of them changes the code verdict. The reported delivery 'regression' is not a product regression of this tree and not caused by todo 27: it is the plan's interim engine state (the agent-isolation engine patches live in a test-only candidate manifest until todo 30) plus drivers that start a real gateway on the plain contract engine.",
+ "findings": [
+  {
+   "id": "F-1",
+   "claim": "One fence advanceRequestState for live events, listing rows and cancel receipts",
+   "verdict": "confirmed",
+   "evidence": "web/collaboration.js: the status case, mergeRequestListing and applyRequestReceipt all call advanceRequestState; no other path writes state/revision/resultId of a card (message.collaboration only writes text/result/replied; blocked/delivery_unknown write their own flags). app.js cancelCollaboration now goes through applyRequestReceipt (the old direct Map write is gone)."
+  },
+  {
+   "id": "F-2",
+   "claim": "Older revision: no change; same revision with other content: no change",
+   "verdict": "confirmed",
+   "evidence": "Code (revision <= prior.revision returns null); unit guards; mutation 67/67 exhaustive; real surface: V-F1 (real listing rev 1 released after live completed rev 4), listing rows rewritten to the same revision (running, other resultId), injected same-revision failed frame (qa/qa.json)."
+  },
+  {
+   "id": "F-3",
+   "claim": "Terminal never moves",
+   "verdict": "confirmed",
+   "evidence": "isTerminal(prior.state) && state !== prior.state returns null even for a higher revision; real surface: injected newer-revision running frame and listing row newer-revision failed leave completed; on pristine d9c36fbc the same row moved the card to failed (qa-pristine/qa.json). TERMINAL_STATES equals the gateway's AGENT_REQUEST_FINAL_STATES (src/agent/collaboration-types.ts:244)."
+  },
+  {
+   "id": "F-4",
+   "claim": "A revision-less answer moves only a non-terminal state and never the result",
+   "verdict": "confirmed",
+   "evidence": "resultId changes only when revision !== null; injected revision-less running frame did not move completed (with a positive injection control). Note: a revision-less answer may still move a non-terminal card backwards (running -> queued); every gateway status event, listing row and receipt carries a revision (store.ts:1229, hub.ts:3241, store.ts:1742/1754/1886), so this is unreachable from this gateway."
+  },
+  {
+   "id": "F-5",
+   "claim": "collab.listing stays a network-order stamp",
+   "verdict": "confirmed",
+   "evidence": "app.js: collab.listing raised per load and per reset, compared after the fetch; unchanged code. V-F1 started exactly one listing call (listingCallsHeld 1), so it was the revision fence, not the stamp, that kept completed."
+  },
+  {
+   "id": "F-6",
+   "claim": "cancelOutcome(status, body, requestId) refuses another request's receipt as request_mismatch",
+   "verdict": "confirmed",
+   "evidence": "Real surface V-A another request: line '취소하지 못했습니다: request_mismatch' (error), card stays running with cancel, server never moved it, the named completed request kept state and line. Pristine: the same answer cancelled the card (qa-pristine)."
+  },
+  {
+   "id": "F-7",
+   "claim": "Two listing assertions moved from revision 3 to 4 pinned the bug",
+   "verdict": "confirmed (correction, not weakening)",
+   "evidence": "stateOnly/resultOnly asserted that a row with the card's SAME revision and another state/resultId replaces the card. The gateway raises the revision on every request write (CAS in writeAgentRequest), so that input is a conflict and the old assertion encoded the unfenced overwrite. At revision 4 the assertions still prove the listing draws a state-only and a result-only change; the same-revision case moved to the t27 guard 't27-the-same-revision-with-other-content-is-a-conflict...' which asserts the opposite. kindOnly stays at revision 3 (kind is not fenced). The other edits only add assertions."
+  },
+  {
+   "id": "F-8",
+   "claim": "Fail-first 14/36 on d9c36fbc",
+   "verdict": "partly confirmed (number off by one)",
+   "evidence": "Final tests on a clone with the pristine sources: 15/36 fail (failfirst/ff-final-tests-on-d9c36fbc.log). The extra failure is the web guard 'a-cancel-answer-is-a-receipt-or-a-refusal-sentence...', whose cancelOutcome(…, requestId) assertions were added at 17:35, after the executor's fail-first-final.log (16:02). The 14 executor names are a subset of my 15."
+  },
+  {
+   "id": "F-9",
+   "claim": "Aside QA 14/14; completed through an agent cannot be reached on the real surface (B-t27-1)",
+   "verdict": "14/14 artifacts confirmed; the 'cannot be reached' statement is wrong",
+   "evidence": "qa/qa.json pass true 14/14 and 10 PNGs exist. A real completed state is reachable on these bytes with the agent-isolation candidate engine (S7, S8: 26/26)."
+  },
+  {
+   "id": "F-10",
+   "claim": "B-t27-1: dispatchCollaboration returns before its flight without any log; cause not proven; owner todo 30 (server dispatch)",
+   "verdict": "refuted",
+   "evidence": "The isolated gateway logs 'collaboration dispatch failed (<agent conv>): agent_authority_unsupported' on every failing tree (bisect/*/gateway.log; it is console.error, so a stdout-only gatewayLog misses it). Cause and fix are in deliveryBisection."
+  },
+  {
+   "id": "F-11",
+   "claim": "cleanup.md: the two node-compile-cache entries at 15:35/15:37 were written by commands of this session",
+   "verdict": "refuted",
+   "evidence": "Read-only inspection of the six v1.4.2 entries created 15:25-15:37 (strings): 15:35:25 = ~/Developer/zigmini-gateway-wt/.gfix2-root/probes/clone-time.ts, 15:37:38 = .gfix2-root/probes/list-mutants.ts (another lane), the others a [eval] in ~/Developer/zigmini-gateway, a [eval] in the w5-t26 worktree reading task-26 doneclaim, and .gfix2-root/probes/build-e2r3.ts / build-engine.ts. None is a todo-27 path. No entry was written by a test."
+  }
+ ],
+ "deliveryBisection": {
+  "driver": ".omo/evidence/agent-collaboration-292/f3fix-56c69b17/driver/f3fix-live.ts (same blob d0f0bde3 in every tree), unchanged, run from each tree's own git archive with its own contract engine (zgw.10 for revision-10 trees, zgw.7 built offline for 2371e164), ZGW_TEST_EVIDENCE_DIR for the gateway log",
+  "results": {
+   "d9c36fbc": "FAIL - card stays unconfirmed/queued; gateway: collaboration dispatch failed: agent_authority_unsupported",
+   "474dcca5": "FAIL - same log line",
+   "d0103dc2 (integration after wave 4 + origin/dev 0c277c16)": "FAIL - same log line",
+   "2371e164 (wave-4 lane tip before the origin/dev merge)": "FAIL - same log line",
+   "0c277c16 (pristine origin/dev)": "PASS - completed with the result through live frames",
+   "693ebcbe (current origin/dev)": "PASS",
+   "control: d9c36fbc + agent-isolation candidate engine (ZGW_OMO_BIN)": "PASS - completed with the result"
+  },
+  "firstBrokenTree": "Every agent-isolation tree tested (2371e164 is the earliest named one); not the origin/dev merge (d0103dc2 fails exactly like 2371e164, both origin/dev trees pass). By code the check exists since cf3f5ded 'pending-deny managed sessions and fence policy delivery (todo 2)' (git log -S agent_authority_unsupported).",
+  "cause": {
+   "status": "confirmed (log line on every failing tree + the control run passes with the only change being the engine)",
+   "codeFlow": "src/main.ts:289 always passes agentTools, so Hub.managedAgent (src/hub.ts:2481-2483) is true for every registered agent. Opening its session (src/hub.ts:4326-4335 on d9c36fbc) requires the engine's protocol capabilities to include agent_tool_authority_binding (AGENT_AUTHORITY_CAPABILITY, hub.ts:277); otherwise it emits error {kind: agent-authority, message: agent_authority_unsupported} and throws. dispatchCollaboration (hub.ts:897-992) catches it at hub.ts:976-983, logs 'collaboration dispatch failed' and emits agent.collaboration.blocked; the request stays queued revision 1. The capability comes only from host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch, which is in the test-only test/fixtures/agent-isolation-candidate.manifest.json, not in the shipped gateway-port manifest (revision 10, same on origin/dev); the plan gives the shipping manifest to todo 30 (plan line 620-621, agent-tool-engine.ts CANDIDATE_MANIFEST comment). omoUnderTest() returns the plain contract engine built from the shipped manifest.",
+   "classification": "driver/fixture setup issue for todo 27 (and for the earlier F3 live driver on agent-isolation trees): a live driver must pass ZGW_OMO_BIN of the candidate engine (buildEngineClone). Not a product defect of this tree relative to the plan; it becomes a product defect only if an agent-isolation tree reaches dev/production before todo 30 ships the patches in the canonical manifest (N1)."
+  },
+  "completedReached": "yes - S8 on the final bytes, real agent D's zgw_agent_result -> completed revision 4 with the result text, fixture setup only (no product change)"
+ },
+ "newFindings": [
+  {
+   "id": "N1",
+   "severity": "high (release gate), not blocking todo 27",
+   "blocking": false,
+   "text": "With the shipped manifest (revision 10) no registered agent can open a session on an agent-isolation tree: every managed open fails agent_authority_unsupported. The plan assigns the canonical manifest to todo 30; the integration branch must not reach dev before that, and todo 30's QA should include the unchanged F3 live driver on the plain contract engine of the final manifest."
+  },
+  {
+   "id": "N2",
+   "severity": "medium (test debt), not blocking todo 27",
+   "blocking": false,
+   "text": "The 19-name 'known failure group' shares this cause at least in part. Confirmed in my g7 log: the four Q-10 restart cases and the J01/Q06 real-gateway cases fail with error agent-authority agent_authority_unsupported (13 log lines). Estimated (code read only): the four 'agent session opens when startup warnings ...' cases fail 503 because test/contract/agent-api.harness.ts answers get_protocol_info with {mode: multi} and no capabilities, unlike test/fixtures/agent-session.ts:56. The remaining names were not traced. Owner: integration / todo 30 (fixtures that open a registered agent need the candidate engine or a capability-reporting fake)."
+  },
+  {
+   "id": "N3",
+   "severity": "low (UX), not blocking",
+   "blocking": false,
+   "text": "A stale cancel receipt that the fence ignores still writes its sentence under the card: a completed card reads '취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.' (V-F2c) and a cancelled card the same after the late real receipt (V-F2). State is right; the line describes an older moment. cancelCollaboration could show the line only when applyRequestReceipt changed the card (or a neutral line otherwise). Not in todo 27's acceptance (it is one request, not mixing between requests)."
+  },
+  {
+   "id": "N4",
+   "severity": "low (test hygiene), not blocking",
+   "blocking": false,
+   "text": "test/preload.ts creates $TMPDIR/zgw-test-no-tailscale-* and removes it only in afterAll; a bun test process ended by a signal or alarm leaves it (the compile-cache folder next to it has signal handlers). The seven folders dated 2026-12-02..04 are empty leftovers of that kind from earlier lanes, not todo 27's."
+  },
+  {
+   "id": "N5",
+   "severity": "info",
+   "blocking": false,
+   "text": "The candidate engine retries a model call the fake model holds (park) after a while and the retried call gets no script step, so a parked agent ends interrupted (result_missing, store.ts:1790) rather than staying running. Drivers that park an agent must act right after it is running."
+  }
+ ],
+ "gates": [
+  {
+   "name": "g1 tsc (bun x tsc --noEmit)",
+   "result": "exit 0",
+   "log": "verify-attempt-1/gates/g1-tsc.log"
+  },
+  {
+   "name": "g2 whole unit suite (bun scripts/test-split.ts unit) in a git checkout of the final bytes",
+   "result": "shared 389 files 6438 pass / 2 fail, alone 5 files all pass. The 2: 'T12 generate_image sends references ...' (passes alone on the final bytes 8/0 and on pristine; fails only in the shared run) and 'bug 418 lab engine ...' (fails on pristine d9c36fbc too: engine_hash_mismatch). Same two names and counts as the executor's g2. Pre-existing, unrelated to web/.",
+   "log": "verify-attempt-1/gates/g2-units-gitcheckout.log, g2-t12-alone-final.log, g2-known-two-on-pristine.log",
+   "note": "A first run in the git-archive tree (no .git) also failed 4 tests that read git ls-files (doc links, three tracked-code checks) and 2 private-strings cases; all pass in the git checkout (g2-units-archive-tree-nogit.log kept)."
+  },
+  {
+   "name": "g3 plan QA + todo 27 (agent-collaboration-web.test.ts, agent-isolation-t27.test.ts)",
+   "result": "36 pass / 0 fail",
+   "log": "verify-attempt-1/gates/g3-planqa-t27.log"
+  },
+  {
+   "name": "g4a collaboration contract batch 1",
+   "result": "20 pass / 4 fail = the 4 known Q-10 restart cases (each fails on agent_authority_unsupported, see N2)",
+   "log": "verify-attempt-1/gates/g4a-collab-1.log"
+  },
+  {
+   "name": "g4b collaboration contract batch 2",
+   "result": "20 pass / 0 fail in a git checkout of the final bytes; the git-archive run failed the 3 T1 cases of agent-collaboration-fixture.contract with fixture_source_sha_unavailable (the rig needs git rev-parse), not a product failure",
+   "log": "verify-attempt-1/gates/g4b-collab-2-gitcheckout.log, g4b-collab-2.log"
+  },
+  {
+   "name": "g4c todo-23 tests",
+   "result": "54 pass / 0 fail",
+   "log": "verify-attempt-1/gates/g4c-t23.log"
+  },
+  {
+   "name": "g5 todo-26 tests (t26 unit, agent-tool-web, owner-grant contract)",
+   "result": "83 pass / 0 fail",
+   "log": "verify-attempt-1/gates/g5-t26.log"
+  },
+  {
+   "name": "g6 ownership x3 (--rerun-each 3)",
+   "result": "48 pass / 0 fail",
+   "log": "verify-attempt-1/gates/g6-ownership-x3.log"
+  },
+  {
+   "name": "g7 known-failure group",
+   "result": "final 12 pass / 19 fail; pristine d9c36fbc 12 pass / 19 fail; the 19 names are identical between final and pristine and identical to the executor's g7-known-names.txt",
+   "log": "verify-attempt-1/gates/g7-known-final.log, g7-known-pristine.log, g7-known-final-names.txt, g7-known-pristine-names.txt"
+  },
+  {
+   "name": "g8 mutation, own fresh seeds",
+   "result": "agent-isolation-t27: seed 1814180134 30/30, seed 314924715 30/30, exhaustive slice 1/1 (seed 1763632349) 67/67 - 0 survivors, every one of the 5 regions has candidates (22, 10, 8, 21, 6) and is sampled; agent-collaboration-web: seed 1944564830 24/24, seed 992519029 24/24",
+   "log": "verify-attempt-1/gates/g8*.log, verify-attempt-1/mutation-runs/"
+  },
+  {
+   "name": "fail-first (final tests, pristine sources)",
+   "result": "15/36 fail (executor: 14/36, see F-8)",
+   "log": "verify-attempt-1/failfirst/"
+  },
+  {
+   "name": "real-surface QA on final bytes",
+   "result": "26/26 (qa/qa.json); same driver on pristine d9c36fbc: 12 failures",
+   "log": "verify-attempt-1/qa/, verify-attempt-1/qa-pristine/"
+  },
+  {
+   "name": "g9 scan: ~/.bun/bin/zigmini scan <git clone --shared of the final bytes + all task-27 evidence incl. this file> --scope tracked, temporary GIT_INDEX_FILE (HEAD + modified + untracked)",
+   "result": "run after this file was written (it is part of the scanned set); result in the log and in the verifier's report",
+   "log": "verify-attempt-1/gates/scan-final.log"
+  }
+ ],
+ "manualQa": "task-27/verify-attempt-1/task-27-manual-qa.md",
+ "questions": {
+  "nodeCompileCache": "No test of this work can write there, and none did. ~/.zigmini/cache/node-compile-cache is the production bridge's compile cache (src/runtime/compile-cache.ts:25; bridge.ts:94 hands it to the engine), and every shell of an agent session under the production engine inherits NODE_COMPILE_CACHE pointing at it. Any bare `bun` run in such a shell (not under env -i) adds an entry per new source path. bun test children get their own folder (test/preload.ts + test/fixtures/test-compile-cache.ts), and the heavy wrapper's env -i removes the variable. The two entries in the executor's window (15:35:25, 15:37:38) hold the source URLs ~/Developer/zigmini-gateway-wt/.gfix2-root/probes/clone-time.ts and list-mutants.ts: another lane's bare bun probes. During my own run 10 more entries appeared, all from ~/Developer/zigmini-gateway-wt/gfix2-verify1-root and the w5-gfix evidence folder, none from my scratch root. gateway.log/bridge.log are written by the running production gateway/bridge (they also serve these sessions); test gateways write to their own pipes/temp roots, and the isolated ports/paths of the executor's and my runs do not occur in the production logs. Evidence: verify-attempt-1/env/compile-cache-entries.txt.",
+  "noTailscaleFolders": "Created by test/preload.ts:22 (every bun test process of a tree with todo 20) and removed only in afterAll, so a bun test process ended by a signal or alarm leaves one. The seven are empty and dated 2026-12-02 19:30 .. 2026-12-04 19:28, before todo 27 started (2026-12-05 15:31): leftovers of earlier lanes' interrupted bun test runs; which lane cannot be told from the empty folders. Not deleted. None of my runs left one (count back to 7 after my runs). See N4."
+ },
+ "cleanup": {
+  "gateways": "every isolated gateway I started was stopped by the inbox server's stop (bisect run logs F3FIX_LIVE_STOPPED gatewayStopped true; QA logs 'cleanup gatewayStopped true'); no process of my scratch root remains (ps check before removal)",
+  "browser": "Aside CLI repl only. Final QA run and every bisection run closed their own tabs (OPEN 0, viewport restored 1440x900, colour scheme emulation cleared). Two QA attempts hung their REPL (my driver bug: concurrent REPL calls); I stopped those REPLs, and the two tabs they had opened could not be closed from a new session (attach only detaches), so I navigated both to about:blank; two about:blank tabs remain in the Aside browser (target ids 84922ED9..., ABA902EA...) for the operator to close.",
+  "scratch": "~/Developer/zigmini-gateway-wt/t27-verify1-root removed after an absolute-path check (trees, git clone --shared, engine clones/builds, logs)",
+  "worktree": "only task-27/verify-attempt-1.json and task-27/verify-attempt-1/ were added; no product/test file changed (sha256 rechecked at the end)",
+  "sharedEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine read only (cp -c)",
+  "zigminiHome": "no writes by me: node-compile-cache entries during my run are all another lane's; security-scan/clean-objects unchanged (14:05:20); production touched only by the scan's revision GET",
+  "resources": "disk free never under 67,375,672 KiB; fseventsd RSS max 51,712 KiB",
+  "tmpdir": "no zgw-* entry created by my runs remains"
+ }
+}

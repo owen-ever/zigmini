@@ -77,7 +77,7 @@
  import { RunHolds } from "./run-holds.js";
  import { startRunResumeTurn } from "./run-resume-turn.js";
  import { SecurityNoticeSnapshot } from "./security-notices.js";
-@@ -4155,6 +4155,35 @@
+@@ -4164,6 +4164,35 @@
      stopRunBackgroundJobs(turnId) {
          return this._runBackgroundJobs.stop(turnId);
      }

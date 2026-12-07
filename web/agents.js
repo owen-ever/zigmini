@@ -654,23 +654,22 @@ function applyLayer(fields, input, registry, prefix = []) {
 
 /**
  * What the agent can and cannot do with the merged fields the gateway answered (agent-ux todo 12), as the extension
- * enforces it: the file tools confined to knowledge/ with writes only under outputs/, notes/ and MEMORY.md
- * (host/omo-bridge/agent-control.ts BASE_TOOLS and the write scope), its own history search, confirmation questions, web
- * research only with tools.web, the checked skills, and the end-of-reply notification with notify. Each item carries a
- * tooltip with the detail.
+ * enforces it: confirmation questions, the checked skills, the end-of-reply notification with notify, and the fixed limits.
+ * The tool lines (knowledge folder read and write, its own history search, web research) come from `access`, the agent's
+ * tool permission list (toolAccess; agent isolation todo 26), never from the definition: a managed agent holds a tool only by
+ * an active grant, all of them stop while access is blocked, and a legacy agent keeps its pre-294 tools by name - its web
+ * tools only while tools.web exposes them (host/omo-bridge/agent-control.ts). A grant counts only once the open sessions applied it
+ * (agent isolation todo 26 attempt 2); without `access` the tool lines are left out. The skill line compares the saved skills with
+ * `runtime`, what the open session applied (skillsRuntime of GET /api/agents/:id/runtime); `undefined` means no read applies here
+ * (a new agent) and the line only says the skills are saved. Each item carries a tooltip with the detail.
  */
-export function capabilities(merged) {
+export function capabilities(merged, access = null, runtime) {
 	const item = (key, text, tip) => ({ key, text, tip });
 	const web = fieldAt(merged, "tools.web") === true;
 	const notify = fieldAt(merged, "notify") === true;
 	const skills = fieldAt(merged, "skills");
 	const names = Array.isArray(skills) ? skills.filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()) : [];
-	const can = [
-		item("read", t("agents.cap.read"), t("agents.cap.read.tip")),
-		item("write", t("agents.cap.write"), t("agents.cap.write.tip")),
-		item("history", t("agents.cap.history"), t("agents.cap.history.tip")),
-		item("ask", t("agents.cap.ask"), t("agents.cap.ask.tip")),
-	];
+	const can = [];
 	const cannot = [
 		item("shell", t("agents.cap.shell"), t("agents.cap.shell.tip")),
 		item("source", t("agents.cap.source"), t("agents.cap.source.tip")),
@@ -678,10 +677,34 @@ export function capabilities(merged) {
 		item("works", t("agents.cap.works"), t("agents.cap.works.tip")),
 		item("others", t("agents.cap.others"), t("agents.cap.others.tip")),
 	];
-	if (web) can.push(item("web", t("agents.cap.web"), t("agents.cap.web.on.tip")));
-	else cannot.push(item("web", t("agents.cap.web"), t("agents.cap.web.off.tip")));
-	if (names.length > 0) can.push(item("skills", t("agents.cap.skills", { count: names.length, names: names.join(", ") }), t("agents.cap.skills.tip")));
-	else cannot.push(item("skills", t("agents.cap.skills.none"), t("agents.cap.skills.tip")));
+	const toolItem = (key, tools) => {
+		const holds = (list) => list.some((name) => tools.includes(name));
+		if (holds(access.baseline) && (key !== "web" || web)) return can.push(item(key, t(`agents.cap.${key}`), `${t(`agents.cap.${key}.tip`)} ${t("agents.cap.tool.legacy.tip")}`));
+		if (access.blocked) return cannot.push(item(key, t(`agents.cap.${key}`), t("agents.cap.tool.blocked.tip")));
+		if (holds(access.granted)) return can.push(item(key, t(`agents.cap.${key}`), `${t(`agents.cap.${key}.tip`)} ${t("agents.cap.tool.granted.tip")}`));
+		if (holds(access.waiting)) return cannot.push(item(key, t(`agents.cap.${key}`), t("agents.cap.tool.waiting.tip")));
+		return cannot.push(item(key, t(`agents.cap.${key}`), t(key === "web" && access.mode === "legacy" ? "agents.cap.web.off.tip" : "agents.cap.tool.missing.tip")));
+	};
+	if (access) {
+		toolItem("read", ["read"]);
+		toolItem("write", ["write", "edit"]);
+		toolItem("history", ["zgw_agent_history_search"]);
+	}
+	can.push(item("ask", t("agents.cap.ask"), t("agents.cap.ask.tip")));
+	if (access) toolItem("web", ["web_search", "webfetch"]);
+	// H-G02: the / menu holds the skills the open session applied, not the saved list; a saved skill the session lacks is said so.
+	const skillItems = () => {
+		const named = (key, list) => t(key, { count: list.length, names: list.join(", ") });
+		if (names.length === 0) return cannot.push(item("skills", t("agents.cap.skills.none"), t("agents.cap.skills.tip")));
+		if (runtime === undefined) return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.saved.tip")));
+		if (runtime.session === "none") return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.next.tip")));
+		if (runtime.state !== "applied") return cannot.push(item("skills", named("agents.cap.skills", names), t(runtime.state === "not_ready" ? "agents.cap.skills.notready.tip" : "agents.cap.skills.unknown.tip")));
+		const waiting = names.filter((name) => !runtime.applied.includes(name));
+		if (waiting.length === 0 && runtime.applied.length === names.length) return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.tip")));
+		if (runtime.applied.length > 0) can.push(item("skills", named("agents.cap.skills.menu", runtime.applied), t("agents.cap.skills.menu.tip")));
+		if (waiting.length > 0) cannot.push(item("skills.waiting", named("agents.cap.skills.waiting", waiting), t("agents.cap.skills.waiting.tip")));
+	};
+	skillItems();
 	if (notify) can.push(item("notify", t("agents.cap.notify"), t("agents.cap.notify.tip")));
 	return { can, cannot };
 }
@@ -1564,7 +1587,9 @@ export function lastDailyLine(lastDaily) {
 // (GET /api/agents/:id/tool-permissions), their state, the revoke / revoke-all / edit requests and the scope draft an
 // edit works on. The tool, operation and target words come from web/decisions.js through the `describe` parameter;
 // this module imports no other web module, so the agent-web mutation tree stays self-contained.
-const TOOL_STATES = ["allowed", "applying", "revoked", "suspended", "blocked"];
+const TOOL_STATES = ["allowed", "applying", "saved", "unknown", "revoked", "suspended", "blocked"];
+/** The chip of a saved grant by the policy ACK state the gateway answered (`application.state`, agent isolation todo 25). */
+const APPLICATION_STATES = { applied: "allowed", pending: "applying", no_session: "saved", unknown: "unknown" };
 const TOOL_PERMISSION_ERROR_KEYS = {
 	grant_conflict: "grant", policy_conflict: "policy", cursor_stale: "policy", cursor_invalid: "policy", grant_not_found: "gone", not_found: "unsupported",
 	page_nonce_invalid: "expired", agent_tool_client_required: "expired", forbidden: "forbidden", forbidden_origin: "forbidden", forbidden_host: "forbidden",
@@ -1599,14 +1624,97 @@ export function toolGrantRequest(agentId, toolName, operations, operationId) {
 	return { method: "POST", path: `${toolPermissionsPath(agentId)}/grant`, body: { operationId, toolName, operations: [...operations] } };
 }
 
-/** The design states (C8): a revoked grant stays revoked; blocked access hides every other state; applying means the sessions have not acknowledged the policy yet. */
-export function grantState(grant, policy) {
+/**
+ * The design states (C8): a revoked grant stays revoked; blocked access hides every other state. A saved grant is "allowed" only when the
+ * gateway answered that every open session applied the policy (`application.state` applied); pending is "applying", no open session
+ * "saved" (it applies when one opens) and an ACK it cannot check "unknown". An older answer without `application` decides by a numeric
+ * `policy.appliedRevision` only; without one the state is unknown, never applied.
+ */
+export function grantState(grant, policy, application = null) {
 	const state = isObject(grant) ? grant.state : null;
 	if (state === "revoked") return "revoked";
 	if (isObject(policy) && policy.accessState === "blocked") return "blocked";
 	if (state === "suspended") return "suspended";
-	if (isObject(policy) && typeof policy.appliedRevision === "number" && typeof policy.policyRevision === "number" && policy.appliedRevision < policy.policyRevision) return "applying";
-	return "allowed";
+	if (isObject(application)) return Object.hasOwn(APPLICATION_STATES, application.state) ? APPLICATION_STATES[application.state] : "unknown";
+	if (isObject(policy) && typeof policy.appliedRevision === "number" && typeof policy.policyRevision === "number") return policy.appliedRevision < policy.policyRevision ? "applying" : "allowed";
+	return "unknown";
+}
+
+/** One line on whether the open sessions applied the saved policy (GET .../tool-permissions `application`); empty without a policy. */
+export function applicationLine(page) {
+	if (!isObject(page) || !isObject(page.policy) || typeof page.policy.policyRevision !== "number") return "";
+	if (page.policy.policyRevision === 0) return t("agents.tool.applied.none");
+	const application = isObject(page.application) ? page.application : null;
+	const state = application && Object.hasOwn(APPLICATION_STATES, application.state) ? application.state : "unknown";
+	return t(`agents.tool.applied.${state}`, { revision: page.policy.policyRevision, applied: typeof application?.appliedRevision === "number" ? application.appliedRevision : "" });
+}
+
+/**
+ * One answered page of GET .../tool-permissions added to the pages read so far. Every page must name the agent asked for and the same
+ * policy revision and authority epoch as the first: "foreign" and "stale" otherwise, "invalid" for an answer that is not a page. "more"
+ * carries the next cursor; "done" the whole list (the last page's pending requests, application and policy).
+ */
+export function collectToolPage(collected, body, agentId) {
+	if (!isObject(body) || !Array.isArray(body.items) || !isObject(body.policy) || typeof body.policy.policyRevision !== "number") return { kind: "invalid" };
+	if (body.policy.agentId !== agentId) return { kind: "foreign" };
+	if (collected && (collected.policy.policyRevision !== body.policy.policyRevision || collected.policy.authorityEpoch !== body.policy.authorityEpoch)) return { kind: "stale" };
+	const page = { ...body, items: [...(collected ? collected.items : []), ...body.items] };
+	const cursor = typeof body.nextCursor === "string" && body.nextCursor !== "" ? body.nextCursor : null;
+	return cursor ? { kind: "more", page, cursor } : { kind: "done", page: { ...page, nextCursor: null } };
+}
+
+/** Revoke-all (C10) needs a loaded policy with open access only: an agent with no grant, or with pending requests only, can be blocked too. */
+export function revokeAllAvailable(page) {
+	return isObject(page) && isObject(page.policy) && typeof page.policy.policyRevision === "number" && page.policy.accessState === "open";
+}
+
+/**
+ * What the tool lines of the can/cannot box read from a loaded list (capabilities): the mode, blocked access, the tools of active grants
+ * the open sessions applied (`granted`, grantState allowed), the tools of active grants not applied yet (`waiting`: applying, saved with no
+ * session, unconfirmed or refused by the engine), and the legacy baseline.
+ */
+export function toolAccess(page) {
+	if (!isObject(page) || !isObject(page.policy) || !Array.isArray(page.items)) return null;
+	const application = isObject(page.application) ? page.application : null;
+	const granted = [];
+	const waiting = [];
+	for (const grant of page.items) {
+		if (!isObject(grant) || grant.state !== "active" || !isObject(grant.toolKey) || typeof grant.toolKey.originalName !== "string") continue;
+		const list = grantState(grant, page.policy, application) === "allowed" ? granted : waiting;
+		if (!list.includes(grant.toolKey.originalName)) list.push(grant.toolKey.originalName);
+	}
+	const legacy = page.mode === "legacy";
+	return { mode: legacy ? "legacy" : "managed", blocked: page.policy.accessState === "blocked", granted, waiting, baseline: legacy ? stringList(page.baseline) ?? [] : [] };
+}
+
+/** The tool access of an agent that is not created yet: managed with no grant (src/agent/api.ts), in toolAccess's own shape. */
+export function newAgentToolAccess() {
+	return toolAccess({ policy: { accessState: "open" }, items: [], mode: "managed", baseline: [] });
+}
+
+/** The mark of a granted tool in the permission search: the state and label of its grant row in the loaded list; null when the list holds none. */
+export function toolGrantMark(page, toolName) {
+	if (!isObject(page) || !Array.isArray(page.items)) return null;
+	const grant = page.items.find((entry) => isObject(entry) && entry.state !== "revoked" && isObject(entry.toolKey) && entry.toolKey.originalName === toolName);
+	if (!grant) return null;
+	const state = grantState(grant, isObject(page.policy) ? page.policy : null, isObject(page.application) ? page.application : null);
+	return { state, label: grantStateLabel(state) };
+}
+
+const SKILL_REPORT_STATES = ["applied", "not_ready", "unknown"];
+/**
+ * The skills the agent's open session applied, from GET /api/agents/:id/runtime (agent isolation todo 25): no session, or the session's
+ * report state with the hub's / menu list (`skills.menu`). An answer that cannot be read is unknown, never applied.
+ */
+export function skillsRuntime(body) {
+	if (!isObject(body) || (body.session !== "open" && body.session !== "none")) return { session: "unknown", state: "unknown", applied: [] };
+	if (body.session === "none") return { session: "none", state: "none", applied: [] };
+	const skills = isObject(body.skills) ? body.skills : null;
+	if (!skills || !SKILL_REPORT_STATES.includes(skills.state) || !Array.isArray(skills.items)) return { session: "unknown", state: "unknown", applied: [] };
+	if (skills.state !== "applied") return { session: "open", state: skills.state, applied: [] };
+	// `menu` is the hub's own / menu list (src/hub.ts menuSkillNames); the editor never derives it from the items again.
+	const menu = stringList(skills.menu);
+	return menu ? { session: "open", state: "applied", applied: menu } : { session: "unknown", state: "unknown", applied: [] };
 }
 
 export function grantStateLabel(state) {
@@ -1623,11 +1731,12 @@ const stringList = (value) => (Array.isArray(value) && value.every((entry) => ty
 export function toolGrantRows(page, describe = IDENTITY_DESCRIBE) {
 	if (!isObject(page) || !Array.isArray(page.items)) return [];
 	const policy = isObject(page.policy) ? page.policy : null;
+	const application = isObject(page.application) ? page.application : null;
 	const rows = [];
 	for (const grant of page.items) {
 		if (!isObject(grant) || typeof grant.id !== "string") continue;
 		const operations = stringList(grant.operations) ?? [];
-		const state = grantState(grant, policy);
+		const state = grantState(grant, policy, application);
 		const internalName = IDENTITY_DESCRIBE.toolName(grant.toolKey);
 		const tool = describe.toolName(grant.toolKey) || internalName;
 		rows.push({

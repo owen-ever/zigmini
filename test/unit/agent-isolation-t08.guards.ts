@@ -5,7 +5,8 @@ import { join } from "node:path";
 import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
 import type * as Delivery from "../../src/agent/tool-delivery.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { meta, setup } from "./agent-tool-adapters.guards.ts";
 
@@ -67,7 +68,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 				if (value === undefined) delete process.env[key];
 				else process.env[key] = value;
 			}
-			rmSync(built.temp, { recursive: true, force: true });
+			// The engine's modules stay loaded for the process and later files' imports may get them, so the clone outlives this file.
+			removeOwnedTempAtExit(built.temp);
 			built = undefined;
 		},
 	};
@@ -91,7 +93,7 @@ function engineEnv(temp: string) {
 async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	const source = isolationBaseRoot();
 	// The gateway's manifest reader checks the manifest name and version: the baseline's upstream omo.
 	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {
@@ -266,6 +268,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const narrow = s.ctx(ctx.grants, { ceiling: [s.grant(list, ["read"], ["mcp:docs"])] });
 		const limited = s.adapters.authorize(narrow, { tool: list, operation: "read", args: {} });
 		deepStrictEqual(limited.decision === "allow" ? limited.resources : [], ["mcp:docs"]);
+	} },
+	// Todo 30: a thread control's grant names no session; its `session:` resource is covered (ownedSession already checked it).
+	{ name: "QA-T08-H/F adapter: a thread control grant naming no resource covers its session resource", run: (m) => {
+		const s = setup(m);
+		const list = meta("thread_list");
+		const outcome = s.adapters.authorize(s.ctx([s.grant(list, ["control_owned"], [])]), { tool: list, operation: "control_owned", args: {} });
+		deepStrictEqual(outcome.decision === "allow" ? outcome.resources : outcome, ["session:thread_list"]);
 	} },
 	{ name: "QA-T08-H/F adapter: an MCP resource grant naming no server reaches exactly the servers of the agent's active MCP tool grants", run: (m) => {
 		const s = setup(m);

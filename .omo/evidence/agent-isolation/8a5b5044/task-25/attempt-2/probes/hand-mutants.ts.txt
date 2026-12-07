@@ -1,0 +1,30 @@
+// Todo-25 attempt-2 scratch (adapted from the verifier's hub-mutants.ts): one exact hand replacement in src/hub.ts per clone of <tree>, then the
+// new attempt-2 tests run on it. usage: bun hand-mutants.ts <tree> <outroot>
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+const [tree, out] = process.argv.slice(2) as [string, string];
+const MUTANTS: { id: string; before: string; after: string }[] = [
+	{ id: "M1-rotating-false", before: "rotating: rt.rotating }];", after: "rotating: false }];" },
+	{ id: "M2-runtime-ignores-rotation", before: "if (!sessionId || rt.rotating || this.omoStatus !== \"ready\") return { session: \"none\", skills: null };",
+		after: "if (!sessionId || this.omoStatus !== \"ready\") return { session: \"none\", skills: null };" },
+	{ id: "P1-ready-check-deleted", before: "\t\t\tif (report.ready !== true) return { state: \"not_ready\", appliedSha: null, manifest: null, items: [] };\n", after: "" },
+	{ id: "P2-applied-sha-flip", before: "appliedSha: typeof report.appliedSha === \"string\" ? report.appliedSha : null", after: "appliedSha: typeof report.appliedSha !== \"string\" ? report.appliedSha : null" },
+	{ id: "P3-unknown-literal", before: "return { state: \"unknown\", appliedSha: null, manifest: null, items: [] };", after: "return { state: \"live\", appliedSha: null, manifest: null, items: [] };" },
+];
+const run = (cwd: string, files: string[]) => {
+	const r = spawnSync("bun", ["test", ...files], { cwd, encoding: "utf8", env: process.env, timeout: 600_000 });
+	const text = `${r.stdout}${r.stderr}`;
+	return { code: r.status, pass: /(\d+) pass/.exec(text)?.[1], fail: /(\d+) fail/.exec(text)?.[1], failed: [...text.matchAll(/^\(fail\) (.*?) \[/gm)].map((m) => m[1]) };
+};
+for (const m of MUTANTS) {
+	const dir = join(out, m.id);
+	spawnSync("cp", ["-c", "-R", tree, dir]);
+	const file = join(dir, "src/hub.ts");
+	const src = await Bun.file(file).text();
+	if (src.split(m.before).length !== 2) { console.log(`HAND_MUTANT ${m.id} ANCHOR_NOT_UNIQUE`); continue; }
+	await Bun.write(file, src.replace(m.before, m.after));
+	const result = run(dir, ["test/contract/agent-tool-application.contract.test.ts", "test/unit/agent-isolation-t05.test.ts"]);
+	console.log(`HAND_MUTANT ${JSON.stringify({ id: m.id, after: m.after.trim().slice(0, 160), result })}`);
+	spawnSync("rm", ["-rf", dir]);
+}
+console.log("HAND_MUTANTS_DONE");

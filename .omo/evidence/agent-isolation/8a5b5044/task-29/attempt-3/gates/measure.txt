@@ -1,0 +1,3 @@
+pre-mutants at=2026-12-05T12:27:08Z free_kib=71635676 fseventsd cpu=33.2 rss_kib=8768
+pre-gates at=2026-12-05T12:28:48Z free_kib=71638376 fseventsd cpu=0.4 rss_kib=8928
+post-gates at=2026-12-05T12:28:55Z free_kib=71638308 fseventsd cpu=0.2 rss_kib=8080

@@ -253,8 +253,9 @@ test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an in
 	expect(Object.keys(outcome).length).toBe(96);
 	const by = (value: string) => Object.entries(outcome).filter(([, kind]) => kind === value).map(([name]) => name);
 	expect(by("not_provided")).toEqual(NOT_PROVIDED_5179);
-	expect(by("prohibited")).toEqual(["web_search_exa", "zgw_work_report", "js_kernel_guard"]);
-	expect(by("route").length).toBe(89);
+	// Todo 30 (bug 549): the engine browser and desktop tools have no enforcing adapter and are prohibited until one exists.
+	expect(by("prohibited")).toEqual(["computer", "omo_browser_bridge", "omo_desktop_toolkit", "web_search_exa", "zgw_work_report", "js_kernel_guard"]);
+	expect(by("route").length).toBe(86);
 	// The new session tools are grantable through their adapter route, ready since todo 16 (owned threads only); the role tool is never requestable.
 	expect(contract.filter((row) => ["thread_close", "thread_archive", "js_kernel_guard"].includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.requestable]))
 		.toEqual([["thread_close", "adapter", true, false], ["thread_archive", "adapter", true, false], ["js_kernel_guard", "role_only", true, false]]);

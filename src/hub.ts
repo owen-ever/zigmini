@@ -37,10 +37,12 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
-import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, policyApplication, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
+import type { PolicyApplication } from "./agent/tool-permission-types.ts";
 import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
+import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
 import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
@@ -399,6 +401,23 @@ export interface SlashCommand {
 	source: string;
 }
 
+/** An agent session's skill report (zgw.agent_skills): the definition SHA and manifest digest it bound and each skill's state. */
+export interface AgentSkillsReport {
+	readonly state: "applied" | "not_ready" | "unknown";
+	readonly appliedSha: string | null;
+	readonly manifest: string | null;
+	readonly items: readonly { readonly name: string; readonly state: string }[];
+}
+
+/**
+ * T05/H-G02: the skills of a session's report that the agent's / menu lists and the session can run: states ready and missing_resource
+ * of an applied report (missing_resource names declared files the skill runs without). The menu (allowedAgentCommands) and the runtime
+ * answer (GET /api/agents/:id/runtime `skills.menu`, which the web editor shows) both use this one rule.
+ */
+export function menuSkillNames(report: AgentSkillsReport): string[] {
+	return report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : [];
+}
+
 /** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
 export function allowedAgentCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
 	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
@@ -640,6 +659,14 @@ export class Hub {
 	private readonly collaborationGeneration = crypto.randomUUID();
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
+	private reconnectProviderRetry = false;
+	private mainProviderRetryStopped = false;
+	private readonly providerRetries = new ProviderRetryQueue((_conv, at) => {
+		if (at === null || at <= this.now()) return;
+		const retryAt = new Date(at).toISOString();
+		this.emit("main", "notice", { kind: "provider-retry", level: "info", retryAt,
+			message: say({ en: "Provider limit. Retry at {time}", ko: "공급자 한도. {time}에 다시 시도" }, { time: retryAt }) });
+	});
 	private readonly deletingAgents = new Set<string>();
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
@@ -1646,6 +1673,8 @@ export class Hub {
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
 		this.eventCount += 1;
 		if (status !== "ready") {
+			this.reconnectProviderRetry ||= this.providerRetries.at("main") !== null;
+			this.providerRetries.disconnect();
 			this.collaboration?.retire();
 			this.collaborationIncarnations.clear();
 			this.generation += 1;
@@ -1717,6 +1746,13 @@ export class Hub {
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
+				if (conv.id === "main" && this.reconnectProviderRetry && current.threadId) {
+					const { sessionId } = await this.ensureSession(current);
+					const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
+					if (generation !== this.generation || this.rt("main").sessionId !== sessionId) return;
+					this.reconnectProviderRetry = false;
+					this.observeMainProviderRetry(sessionId, idleProviderRetry(state));
+				}
 				if (this.options.replies?.settings().mode === "all-replies" && current.threadId) {
 					if (this.rt(conv.id).sessionId) await this.syncLedger(conv.id);
 					else {
@@ -3130,6 +3166,7 @@ export class Hub {
 	async interrupt(convId: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
+		if (convId === "main") this.providerRetries.cancel(convId);
 		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
 		// prompt still on its way starts one; both are stopped, never skipped as idle.
 		const inFlight = [...rt.promptAdmissions];
@@ -3142,10 +3179,15 @@ export class Hub {
 			this.store.endHeldOnOwnerStop(convId);
 			this.wakeCollaborationReplies();
 		}
-		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
-			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
-			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
-			return;
+		if (!rt.sessionId || !rt.running) {
+			// Bug 556: no abort reaches the engine's turn; consume the next observed main provider retry until a new turn starts (also
+			// when a durable main turn or an admission in flight is stopped below).
+			if (convId === "main") this.mainProviderRetryStopped = true;
+			if (!rt.sessionId || (this.store.mainTurn(convId) === null && inFlight.length === 0)) {
+				// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
+				if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+				return;
+			}
 		}
 		for (const admission of inFlight) rt.stopAdmissions.add(admission);
 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
@@ -3323,13 +3365,37 @@ export class Hub {
 	 * (a missing list or entry throws here) lists none.
 	 */
 	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
+		const report = await this.agentSkillsReport(convId, sessionId);
+		return new Set(menuSkillNames(report));
+	}
+
+	/** The session's zgw.agent_skills report: applied (its bound manifest), not_ready (no manifest bound yet) or unknown (a failed or malformed report). */
+	private async agentSkillsReport(convId: string, sessionId: string): Promise<AgentSkillsReport> {
 		try {
-			const report = await this.requireOmo().command<{ skills: { name: string; state: string }[] }>("extension_request", { sessionId, name: "zgw.agent_skills" });
-			return new Set(report.skills.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name));
+			const report = await this.requireOmo().command<{ ready?: unknown; appliedSha?: unknown; manifest?: unknown; skills?: unknown }>("extension_request",
+				{ sessionId, name: "zgw.agent_skills" });
+			if (report.ready !== true) return { state: "not_ready", appliedSha: null, manifest: null, items: [] };
+			if (!Array.isArray(report.skills) || !report.skills.every((entry) => typeof entry?.name === "string" && typeof entry?.state === "string")) {
+				throw new Error("malformed_skills_report");
+			}
+			return { state: "applied", appliedSha: typeof report.appliedSha === "string" ? report.appliedSha : null, manifest: typeof report.manifest === "string" ? report.manifest : null,
+				items: (report.skills as { name: string; state: string }[]).map(({ name, state }) => ({ name, state })) };
 		} catch (error) {
 			console.error(`agent skills report failed (${convId}): ${errorMessage(error)}`);
-			return new Set();
+			return { state: "unknown", appliedSha: null, manifest: null, items: [] };
 		}
+	}
+
+	/**
+	 * Todo 25: what an agent conversation's open session applied, read without opening one (GET /api/agents/:id/runtime). No open session
+	 * (or a rotation in progress) is `none` with no skills; the saved definition is the agent detail's own value.
+	 */
+	async agentRuntime(convId: string): Promise<{ session: "open" | "none"; skills: (AgentSkillsReport & { readonly menu: readonly string[] }) | null }> {
+		const rt = this.runtime.get(convId);
+		const sessionId = rt?.sessionId;
+		if (!sessionId || rt.rotating || this.omoStatus !== "ready") return { session: "none", skills: null };
+		const skills = await this.agentSkillsReport(convId, sessionId);
+		return { session: "open", skills: { ...skills, menu: menuSkillNames(skills) } };
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {
@@ -3375,6 +3441,9 @@ export class Hub {
 		}
 		const rt = this.rt(conv);
 		switch (event.type) {
+			case "session_lifecycle":
+				if (conv === "main") this.observeMainProviderRetry(sessionId, providerRetry(event.lifecycle));
+				return;
 			case "extension_event": {
 				if (event.name === TURN_STARTED_EVENT) {
 					rt.statsTurnId = nativeTurnStarted(event.data);
@@ -3398,6 +3467,10 @@ export class Hub {
 				return this.options.replies ? this.syncLedger(conv) : undefined;
 			}
 			case "agent_start":
+				if (conv === "main") {
+					this.mainProviderRetryStopped = false;
+					this.providerRetries.clear(conv);
+				}
 				rt.run++;
 				rt.running = true;
 				this.publishActivity(conv);
@@ -3585,6 +3658,7 @@ export class Hub {
 				return;
 			case "session_closed":
 			case "session_parked":
+				if (conv === "main") this.providerRetries.clear(conv);
 				this.collaboration?.retire(conv);
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
@@ -3605,6 +3679,44 @@ export class Hub {
 				return;
 		}
 	}
+
+	private observeMainProviderRetry(sessionId: string, retry: ProviderRetry | null): void {
+		if (retry && this.mainProviderRetryStopped) {
+			this.mainProviderRetryStopped = false;
+			this.providerRetries.cancel("main", retry.runId);
+			return;
+		}
+		const generation = this.generation;
+		const current = () => this.omoStatus === "ready" && this.generation === generation && this.rt("main").sessionId === sessionId;
+		this.providerRetries.observe("main", retry, async (failed) => {
+			const blocked = () => !current() || !this.providerRetries.current("main", failed) ||
+				this.maintenanceId !== null || this.rt("main").running || this.rt("main").rotating ||
+				this.rt("main").admitting > 0 || this.rt("main").promptAdmissions.size > 0 || this.rt("main").wake !== null ||
+				this.store.pendingMainUsers("main").length > 0 ||
+				this.openQuestionCards("main", this.conversationScope("main")).size > 0 ||
+				this.dialogs.listScope(this.conversationScope("main")).length > 0 ||
+				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
+			if (blocked()) return;
+			const rpc = this.requireOmo();
+			const state = await rpc.command<unknown>("get_state", { sessionId });
+			if (!current() || !this.providerRetries.current("main", failed)) return;
+			const live = idleProviderRetry(state);
+			if (live && sameProviderRetry(live, failed)) {
+				if (!blocked() && this.providerRetries.claimDispatch("main", failed)) {
+					await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
+				}
+				return;
+			}
+			if (live) return this.observeMainProviderRetry(sessionId, live);
+			// Clear only when the idle durable failure itself is gone, not during transient compaction/streaming.
+			if (typeof state === "object" && state !== null && "isStreaming" in state && state.isStreaming === false) {
+				const durable = providerRetry("lifecycle" in state ? state.lifecycle : undefined);
+				if (!durable || !sameProviderRetry(durable, failed)) this.providerRetries.clear("main");
+			}
+		});
+	}
+
+	stopProviderRetries(): void { this.providerRetries.disconnect(); }
 
 	/** Bug 419: close the git guard cards a pass of their session settled, and end any dialog of them still open. */
 	guardCardsCleared(owner: DecisionOwner, value: unknown): void {
@@ -3944,6 +4056,17 @@ export class Hub {
 		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 		if (!ledger) throw new Error("session_history_unavailable");
+		if (conv.id === "main" && !streaming) {
+			const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
+			if (generation !== this.generation || rt.sessionId !== sessionId) return;
+			const retry = idleProviderRetry(state);
+			if (retry) {
+				// This was a settled provider failure, not a turn interrupted by the disconnect.
+				this.observeMainProviderRetry(sessionId, retry);
+				await this.settleMainTurn(conv.id, sessionId);
+				return;
+			}
+		}
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
 		switch (turn.source.origin) {
@@ -4299,6 +4422,7 @@ export class Hub {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
+			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
 			sessionPath,
 			// Native ignores creation defaults when the session file already exists.
@@ -4373,7 +4497,7 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const revision = this.modelRevision;
+		let revision = this.modelRevision;
 		const { sessionPath, opened, agent, resumed, managed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
@@ -4391,6 +4515,27 @@ export class Hub {
 				}
 				// An admitted open clears an earlier refusal of this conversation's file (it was restored).
 				delete rt.identityRefused;
+				// Bug 412: a cold empty main has no message history from which native can restore a model.
+				// Restore the saved global choice before publishing the handle or accepting a prompt.
+				const state = data.state;
+				if (conv.id === "main" && resumed && data.attached !== true && state?.messageCount === 0 &&
+					state.isStreaming === false && state.pendingModelSwitch == null) {
+					let wanted = this.savedModel();
+					if (wanted?.provider === state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;
+					while (wanted) {
+						try {
+							await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
+						} catch (error) {
+							console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
+						}
+						if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+						// A selection saved while the RPC was in flight takes precedence over its open-time snapshot.
+						const latest = this.savedModel();
+						if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;
+						wanted = latest;
+					}
+					revision = this.modelRevision;
+				}
 				rt.sessionId = data.sessionId;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = reported;
@@ -4593,6 +4738,25 @@ export class Hub {
 		}
 	}
 
+	/**
+	 * BC2/BC12 (todo 25): the policy ACK of every open session of the agent. A session's binding counts only while it is this open's live bind
+	 * of its durable session (AgentToolBindings.isLive); the ledger row of that durable session is compared with it (policyApplication).
+	 */
+	agentToolApplication(agentId: string): PolicyApplication {
+		const ledger = this.store.toolPermissions;
+		const bindings = this.options.agentTools?.bindings;
+		const { view, grants, mode } = ledger.policyGrants(agentId);
+		const sessions = this.store.listConversations(true).filter((conv) => conv.agentId === agentId).flatMap((conv) => {
+			const rt = this.runtime.get(conv.id);
+			if (!rt || (!rt.sessionId && !rt.rotating)) return [];
+			const bound = rt.toolBinding ?? null;
+			const live = bound !== null && rt.sessionId !== null && this.omoStatus === "ready" && rt.durableId === bound.durableSessionId &&
+				bindings?.isLive(conv.id, bound.sessionIncarnation) === true;
+			return [{ convId: conv.id, binding: live ? bound : null, ack: rt.durableId ? ledger.sessionPolicyAck(rt.durableId, agentId) : null, rotating: rt.rotating }];
+		});
+		return policyApplication({ view, grants, mode, sessions });
+	}
+
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
 	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
 		if (conv.agentId) {
@@ -4789,7 +4953,6 @@ export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET"
 	"/internal/agent-tools/start": { method: "POST", operation: "agent_tool.start" },
 	"/internal/agent-tools/result": { method: "POST", operation: "agent_tool.result" },
 	"/internal/agent-tools/policy": { method: "GET", operation: "agent_tool.policy" },
-	"/internal/agent-tools/policy-ack": { method: "POST", operation: "agent_tool.policyAck" },
 };
 
 export const AGENT_SESSION_IDENTITY_MISMATCH = "agent_session_identity_mismatch";
@@ -4989,10 +5152,6 @@ export class AgentToolInternalApi {
 				// The engine matches by name; `operations` lets an adapter (zgw_aside) refuse an operation the grant does not name.
 				const { view, grants } = ledger.policyGrants(agentId);
 				return { ...(this.policyOf(agentId).policy as object), operations: grantedOperations(view, grants) };
-			}
-			case "/internal/agent-tools/policy-ack": {
-				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
-				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);
 			}
 		}
 		throw new AgentToolPermissionError("tool_request_invalid");

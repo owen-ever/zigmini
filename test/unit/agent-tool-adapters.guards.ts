@@ -196,6 +196,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(child.map((g) => g.id), [read.id]);
 		deepStrictEqual(m.adapters.intersectGrants([read], [{ ...read, operations: ["list"] }]), []);
 		deepStrictEqual(m.adapters.intersectGrants([read], [{ ...read, resources: [`path:${join(s.root, "other")}`] }]), []);
+		// Todo 30: two grants naming no resource intersect to one naming none; an unnamed grant under a ceiling that names resources (or
+		// the reverse) is an empty intersection, never an unnamed (wider) grant.
+		const unnamed = { ...read, resources: [] as string[] };
+		deepStrictEqual(m.adapters.intersectGrants([unnamed], [unnamed]), [unnamed]);
+		deepStrictEqual(m.adapters.intersectGrants([unnamed], [read]), []);
+		deepStrictEqual(m.adapters.intersectGrants([read], [unnamed]), []);
 		const wide = s.grant(meta("read"), ["read"], [`path:${s.root}`]);
 		const childCtx = s.ctx([wide], { ceiling: child });
 		await s.read(childCtx, "notes/a.md");

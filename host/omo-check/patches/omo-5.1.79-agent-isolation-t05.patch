@@ -185,7 +185,7 @@
  import { formatSkillInvocationPrompt, formatSkillReferenceBody, parseSkillInvocationTokens, removeSkillInvocationTokens, SKILL_INLINE_BUDGET_CHARS, } from "./skill-invocation.js";
  import { BUILTIN_SLASH_COMMANDS } from "./slash-commands.js";
  import { bootstrapRuntime, buildToolRegistry, isBuiltinExtensionPath, } from "./runtime/bootstrap.js";
-@@ -5653,6 +5653,8 @@
+@@ -5662,6 +5662,8 @@
          const skillBlocks = [];
          const invocationMetadata = [];
          const removedTokens = [];
@@ -194,7 +194,7 @@
          for (const token of invocationTokens) {
              const skill = skills.find((candidate) => candidate.name === token.name);
              if (!skill) {
-@@ -5660,6 +5662,9 @@
+@@ -5669,6 +5671,9 @@
                      break;
                  continue;
              }
@@ -204,7 +204,7 @@
              // A repeat of an already expanded skill adds no context and keeps its positional marker; it is
              // handled, not an error, so it goes to the session debug log rather than the user.
              if (expandedSkillNames.has(skill.name)) {
-@@ -5670,6 +5675,8 @@
+@@ -5679,6 +5684,8 @@
              removedTokens.push(token);
              try {
                  const content = await readSkillFileChecked(skill.filePath, skill.provenance, skill.allowedSet);
@@ -213,7 +213,7 @@
                  const body = stripFrontmatter(content).trim();
                  // Every invoked skill loads; past the inline budget it loads as a reference to its file.
                  const inline = inlinedChars === 0 || inlinedChars + body.length <= SKILL_INLINE_BUDGET_CHARS;
-@@ -5689,6 +5696,8 @@
+@@ -5698,6 +5705,8 @@
                  });
              }
              catch (err) {
@@ -222,7 +222,7 @@
                  if (err instanceof BlockedSkillLinkError) {
                      this.securityNotices.add({ category: "skill-link-blocked", message: err.message, path: skill.filePath });
                  }
-@@ -11011,6 +11020,12 @@
+@@ -11025,6 +11034,12 @@
          this._filesystemPolicy = runtime.filesystemPolicy;
          this._baseToolDefinitions = runtime.baseToolDefinitions;
          this._extensionRunner = runtime.extensionRunner;

@@ -123,6 +123,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const invocation = t.store.toolPermissions.invocation(out.result!.invocationId!)!;
 		deepStrictEqual([invocation.state, invocation.grantId, invocation.policyRevision], ["ready", grant.id, 1]);
 		deepStrictEqual(m.tools.access(t.db(), "agent-a"), { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open", authorityEpoch: 1, policyRevision: 1 });
+		// Todo 30: a later allow of the same tool reuses the grant that already covers it, unchanged (same operations, same revision).
+		const again = t.request();
+		const second = t.store.answerAgentToolDecision(again.decisionId, t.allow(again.decisionId, again.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER);
+		const reused = t.store.toolPermissions.grant(second.result!.grantId!)!;
+		deepStrictEqual([second.result!.grantId, reused.operations, reused.revision], [grant.id, grant.operations, grant.revision]);
 	}) },
 	{ name: "a failure inside the answer transaction leaves no answer, grant or outcome", run: (m) => withWorld(m, (t) => {
 		const req = t.request();

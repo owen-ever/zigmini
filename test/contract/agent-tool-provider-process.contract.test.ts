@@ -63,7 +63,10 @@ async function installSdk(runtime) {
 				// Read the way the Claude Agent SDK reads query() options: by name (sdk.mjs destructuring), so hidden keys count too.
 				const { permissionMode, canUseTool, hooks, mcpServers, tools, extraArgs, plugins, allowDangerouslySkipPermissions, additionalDirectories, allowedTools } = sent;
 				const pre = hooks?.PreToolUse;
-				sdkSent.push({ streamKind: options?.streamKind ?? null, permissionMode: permissionMode ?? null, hostCanUseTool: canUseTool === sdkTools.canUseTool,
+				// The session that sent it: this RPC session (own), another engine session of this process (other, e.g. the memory facts
+				// session, whose agent loop also marks its turns main), or unknown when the stream names none.
+				const session = options?.sessionId === undefined ? "unknown" : options.sessionId === context?.sessionManager?.getSessionId?.() ? "own" : "other";
+				sdkSent.push({ session, streamKind: options?.streamKind ?? null, permissionMode: permissionMode ?? null, hostCanUseTool: canUseTool === sdkTools.canUseTool,
 					hostDenyHooks: pre?.length === 1 && pre[0].matcher === deny.matcher && pre[0].hooks?.length === 1 && pre[0].hooks[0] === deny.hook,
 					mcpServers: Object.keys(mcpServers ?? {}), tools: tools ?? null, extraArgs: Object.keys(extraArgs ?? {}), plugins: plugins?.length ?? 0,
 					skipPermissions: allowDangerouslySkipPermissions === true, additionalDirectories: additionalDirectories ?? [], ...(allowedTools ? { allowedTools } : {}) });
@@ -224,11 +227,14 @@ test("a real engine process sends provider-native variants only under the curren
 			await command("extension_request", { name: "t09.sdk_hook", data: mode === undefined ? {} : { mode } });
 			const { reply } = await turn("fixture-sdk", "fixture-sdk");
 			await command("extension_request", { name: "t09.sdk_hook", data: {} });
-			// The turn's own request is its main stream; a background request of the session (an auxiliary stream) can land in the same
-			// window and is checked the same way, so it is kept apart rather than counted as the turn's send.
+			// The turn's own request is this session's main stream. A background request can land in the same window and is kept apart
+			// rather than counted as the turn's send: an auxiliary stream of this session, or a turn of another engine session of this
+			// process (the engine's memory facts session sends its own main stream on the same model after some turns, at no fixed time).
+			// A send that names no session still counts as the turn's.
 			const all = (await command("extension_request", { name: "t09.sdk_sent", data: {} })).sent as Json[];
-			auxiliarySdkSends.push(...all.filter((entry) => entry.streamKind !== "main"));
-			const sent = all.filter((entry) => entry.streamKind === "main").map(({ streamKind: _kind, ...entry }) => entry);
+			const turnSend = (entry: Json) => entry.streamKind === "main" && entry.session !== "other";
+			auxiliarySdkSends.push(...all.filter((entry) => !turnSend(entry)));
+			const sent = all.filter(turnSend).map(({ streamKind: _kind, session: _session, ...entry }) => entry);
 			return { sent, error: reply.stopReason === "error" ? String(reply.errorMessage) : null };
 		};
 		// This process's turns carry no host tool, so the engine builds an empty SDK tool list; it must stay a list (absent: Claude Code's defaults).

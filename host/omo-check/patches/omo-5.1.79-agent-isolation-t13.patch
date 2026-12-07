@@ -117,7 +117,7 @@
  //# sourceMappingURL=dispatch.js.map
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -54,6 +54,7 @@ import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth
+@@ -54,6 +54,7 @@
  import { formatCompactionFailure } from "./compaction-failure-text.js";
  import { executeBashWithOperations } from "./bash-executor.js";
  import { restrictedExecutor } from "./extensions/builtin/permission-system/dispatch.js";
@@ -125,7 +125,7 @@
  import { restrictedShellOperations } from "./tools/bash.js";
  import { envValue } from "./brand.js";
  import { QueuedInputDispositions } from "./queued-input-dispositions.js";
-@@ -1488,6 +1489,8 @@ export class AgentSession {
+@@ -1497,6 +1498,8 @@
          this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(createPendingPermissionAuthority());
          const sequence = state !== undefined && state.bindingDigest === push.bindingDigest ? state.sequence : push.sequence;
          this._agentToolPolicy = { binding, bindingDigest: push.bindingDigest, sequence, revision: push.revision, digest: push.digest, authority, active: false };
@@ -134,7 +134,7 @@
          if (this._findAgentToolEntry(AGENT_TOOL_AUTHORITY_ENTRY, required.agentId, "agentId") === undefined) {
              this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_AUTHORITY_ENTRY, { role: required.role, agentId: required.agentId, convId: required.convId }));
          }
-@@ -1508,6 +1511,8 @@ export class AgentSession {
+@@ -1517,6 +1520,8 @@
              this._retireAgentToolPolicy?.();
              this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(state.authority);
              state.active = true;
@@ -143,7 +143,7 @@
          }
          return { ...state.authority.describe(), digest: state.digest, binding: state.bindingDigest, phase: "active", ...(step === "duplicate" ? { duplicate: true } : {}) };
      }
-@@ -11025,6 +11030,8 @@ export class AgentSession {
+@@ -11039,6 +11044,8 @@
              ...(options.flagValues ? { flagValues: options.flagValues } : {}),
          });
          this._filesystemPolicy = runtime.filesystemPolicy;

@@ -70,15 +70,18 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 		store = new Store(join(temp, "store"));
 		store.createConversation(CONV, "agent");
 		store.toolPermissions.startManaged(AGENT);
+		// Todo 30 (bug 549): computer, omo_browser_bridge and omo_desktop_toolkit have no enforcing adapter; their stored grants (an
+		// older grant, as an inbox allow of an earlier version made) must reach no engine policy and run nothing.
 		for (const [name, operation] of [["thread_close", "control_owned"], ["thread_archive", "control_owned"], ["js_kernel_guard", "execute"],
-			["thread_bind", "control_owned"], ["read", "read"]] as const) {
+			["thread_bind", "control_owned"], ["read", "read"], ["computer", "act"], ["omo_browser_bridge", "act"], ["omo_desktop_toolkit", "act"]] as const) {
 			const req = store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: "durable-gate",
 				logicalCallId: `seed-${name}`, sourceToolCallId: `seed-${name}`, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: name, registrationDigest: "d".repeat(64) },
 				operation, args: { name }, scope: null });
 			store.answerAgentToolDecision(req.decisionId, { expectedRevision: store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
 				response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } } }, OWNER);
 		}
-		expect(store.toolPermissions.policyGrants(AGENT).grants.map((row) => row.toolKey.originalName).sort()).toEqual(["js_kernel_guard", "read", "thread_archive", "thread_bind", "thread_close"]);
+		expect(store.toolPermissions.policyGrants(AGENT).grants.map((row) => row.toolKey.originalName).sort()).toEqual(["computer", "js_kernel_guard", "omo_browser_bridge",
+			"omo_desktop_toolkit", "read", "thread_archive", "thread_bind", "thread_close"]);
 
 		// Subscribe before the engine starts: resolve once the probe saw session_start.
 		const started = Promise.withResolvers<void>();
@@ -131,7 +134,13 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 			js_kernel_guard: await exec("js_kernel_guard", {}),
 			thread_bind: await exec("thread_bind", { thread: "other-thread" }),
 		};
-		const executions = Object.values(gated).filter((result) => result.outcome === "ran").length;
+		const unadapted = {
+			computer: await exec("computer", { action: "screenshot" }),
+			omo_browser_bridge: await exec("omo_browser_bridge", { action: "snapshot" }),
+			omo_desktop_toolkit: await exec("omo_desktop_toolkit", { action: "screenshot" }),
+		};
+		for (const [label, result] of Object.entries(unadapted)) expect(result.outcome, `${label}: ${result.message ?? ""}`).not.toBe("ran");
+		const executions = [...Object.values(gated), ...Object.values(unadapted)].filter((result) => result.outcome === "ran").length;
 		// Held for consent (the policy's missing: hold), never run; thread_bind is not registered by 5.1.79 at all.
 		expect(Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome]))).toEqual({ js_kernel_guard: "blocked", thread_bind: "unknown_tool" });
 		expect(executions).toBe(0);
@@ -139,7 +148,7 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 		const pushed = policies.at(-1)!.grants.map((grant) => grant.toolName);
 		expect(pushed).toContain("read");
 		for (const name of ["thread_close", "thread_archive"]) expect(pushed).toContain(name);
-		for (const name of ["js_kernel_guard", "thread_bind"]) expect(pushed).not.toContain(name);
+		for (const name of ["js_kernel_guard", "thread_bind", "computer", "omo_browser_bridge", "omo_desktop_toolkit"]) expect(pushed).not.toContain(name);
 		// Control: an ungranted ready tool is held too (the policy is live, nothing written), and the granted read runs after all of the above
 		// (no blanket deny, and the session was not closed by any of the calls above).
 		expect((await exec("write", { path: "created.txt", content: "x" })).outcome).toBe("blocked");
@@ -148,7 +157,8 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 		expect(listed.outcome).toBe("ran");
 		expect(listed.text).toContain("listed");
 		console.log("AGENT_TOOL_POLICY_GATE", JSON.stringify({ engine: source.replace(REAL_HOME, "~"), manifestRevision: manifest.revision, pushed,
-			gated: Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome])), executions, effects: executions, control: listed.outcome }));
+			gated: Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome])),
+			unadapted: Object.fromEntries(Object.entries(unadapted).map(([label, result]) => [label, [result.outcome, result.code ?? null]])), executions, effects: executions, control: listed.outcome }));
 	} finally {
 		if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGTERM"); await child.exited; }
 		store?.close();

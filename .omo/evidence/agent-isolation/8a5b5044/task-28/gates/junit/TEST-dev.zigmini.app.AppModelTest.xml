@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AppModelTest" tests="41" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:28:55.227Z" hostname="719d3cef77f0" time="2.166">
+  <properties/>
+  <testcase name="detailFailureConflictAndDiscardedGenerationNeverReopenTerminalDecision" classname="dev.zigmini.app.AppModelTest" time="0.111"/>
+  <testcase name="slashCommandsLoadOncePerSessionAndAgainAfterAFailureOrAFreshOmo" classname="dev.zigmini.app.AppModelTest" time="0.048"/>
+  <testcase name="boundAliasUsesHttpAndRequiresReviewAfterConflictOrChangedContents" classname="dev.zigmini.app.AppModelTest" time="0.067"/>
+  <testcase name="voiceOffSkipsReplySpeechAndKeepsTheUsersVoiceReplyChoice" classname="dev.zigmini.app.AppModelTest" time="0.058"/>
+  <testcase name="dismissFailureKeepsTheSlotAndShowsTheNotice" classname="dev.zigmini.app.AppModelTest" time="0.032"/>
+  <testcase name="mountedDecisionDetailSubmitsAndRetriesTheExactOriginalRequest" classname="dev.zigmini.app.AppModelTest" time="0.045"/>
+  <testcase name="memoPhotosGoUpThenOntoTheMemoAndAFailureKeepsTheTextAndTheOldPhotos" classname="dev.zigmini.app.AppModelTest" time="0.065"/>
+  <testcase name="activityFollowsTheConnectionsSnapshotThenOnlyNewerRevisionsOfThisConversation" classname="dev.zigmini.app.AppModelTest" time="0.056"/>
+  <testcase name="imageUpload413KeepsCompositionStopsSequentialUploadsAndResetsBusy" classname="dev.zigmini.app.AppModelTest" time="0.058"/>
+  <testcase name="toolAccessIsListedAndRevokedThroughTheGatewayAtTheShownRevision" classname="dev.zigmini.app.AppModelTest" time="0.061"/>
+  <testcase name="sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel" classname="dev.zigmini.app.AppModelTest" time="0.038"/>
+  <testcase name="anUnknownOrFailedVoiceSettingReadKeepsVoiceOn" classname="dev.zigmini.app.AppModelTest" time="0.039"/>
+  <testcase name="pendingNamedReportIsRequestedAgainAfterReconnectAndSpokenOnce" classname="dev.zigmini.app.AppModelTest" time="0.04"/>
+  <testcase name="referenceImageLimitRejectsBeforeEnqueueOrUploadAndRetainsDraftState" classname="dev.zigmini.app.AppModelTest" time="0.039"/>
+  <testcase name="dismissAppliesOnlyNewerRepliesAndIgnoresInvalidOrInFlightIds" classname="dev.zigmini.app.AppModelTest" time="0.053"/>
+  <testcase name="uncertainRequestCannotBeReplacedThroughTheInboxCallerBeforeExplicitReview" classname="dev.zigmini.app.AppModelTest" time="0.033"/>
+  <testcase name="deletingAnInboxItemHoldsItsSlotAndTheClosedDecisionLeavesTheInbox" classname="dev.zigmini.app.AppModelTest" time="0.028"/>
+  <testcase name="genuinelyUnboundLegacyStillSendsItsOriginalSocketBody" classname="dev.zigmini.app.AppModelTest" time="0.036"/>
+  <testcase name="brokenSlotsCanBeDismissedButUnresponsiveAndUnknownSlotsCannot" classname="dev.zigmini.app.AppModelTest" time="0.041"/>
+  <testcase name="offlineReferenceOnlySendRetainsReferencesAndServerErrorRemainsVisible" classname="dev.zigmini.app.AppModelTest" time="0.032"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterAMalformedActivityEntry" classname="dev.zigmini.app.AppModelTest" time="0.029"/>
+  <testcase name="voiceOffDiscardsARecordingAndBlocksPushToTalkUntilVoiceIsBack" classname="dev.zigmini.app.AppModelTest" time="0.025"/>
+  <testcase name="imageUploadSnapshotsReferencesLocksMutationsAndClearsOnlyAfterEnqueue" classname="dev.zigmini.app.AppModelTest" time="0.036"/>
+  <testcase name="malformedSnapshotDataDoesNotAllowAnUpdateToEstablishTheBaseline" classname="dev.zigmini.app.AppModelTest" time="0.044"/>
+  <testcase name="onlyLiveMainUserMessagesIncrementTheSignalNotHistoryOrOtherConversations" classname="dev.zigmini.app.AppModelTest" time="0.026"/>
+  <testcase name="improvement183StatsReachTheirAnswerOnceThroughLiveFramesReplayAndReconnect" classname="dev.zigmini.app.AppModelTest" time="0.042"/>
+  <testcase name="referencesFromAnotherConversationNeverAppearOrSendAndSendingLocksChanges" classname="dev.zigmini.app.AppModelTest" time="0.046"/>
+  <testcase name="theConnectReadsTheUpdateStatusAndASlowerReadNeverOverwritesANewerFrame" classname="dev.zigmini.app.AppModelTest" time="0.046"/>
+  <testcase name="bug82ReconnectRaceShowsTheMissedQuestionAboveTheAnswerOnceAndInSeqOrder" classname="dev.zigmini.app.AppModelTest" time="0.168"/>
+  <testcase name="submissionIdentitySurvivesPagingInBothChatAndInboxDirections" classname="dev.zigmini.app.AppModelTest" time="0.095"/>
+  <testcase name="permissionControlCannotCarryAResponseThroughTheInboxCaller" classname="dev.zigmini.app.AppModelTest" time="0.028"/>
+  <testcase name="reconnectRefreshesAMountedDecisionAnsweredElsewhereWhileDisconnected" classname="dev.zigmini.app.AppModelTest" time="0.034"/>
+  <testcase name="updateProgressAndResultFramesShowTheUpdateLine" classname="dev.zigmini.app.AppModelTest" time="0.045"/>
+  <testcase name="referencesResolveEligibleIdentityDedupeCapRemoveAndPreserveBody" classname="dev.zigmini.app.AppModelTest" time="0.2"/>
+  <testcase name="aSlowerVoiceSettingReadNeverOverwritesANewerVoiceUpdatedFrame" classname="dev.zigmini.app.AppModelTest" time="0.074"/>
+  <testcase name="turningTtsOffBeforeNamedReportHistoryArrivesSuppressesSpeech" classname="dev.zigmini.app.AppModelTest" time="0.073"/>
+  <testcase name="imageUploadOfflineUploadAndEnqueueFailuresKeepReferencesAndPhotos" classname="dev.zigmini.app.AppModelTest" time="0.036"/>
+  <testcase name="freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway" classname="dev.zigmini.app.AppModelTest" time="0.025"/>
+  <testcase name="missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack" classname="dev.zigmini.app.AppModelTest" time="0.047"/>
+  <testcase name="aVersionAvailableFrameShowsTheNoticeAndTheCloseButtonHidesIt" classname="dev.zigmini.app.AppModelTest" time="0.025"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterMalformedSnapshotData" classname="dev.zigmini.app.AppModelTest" time="0.032"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

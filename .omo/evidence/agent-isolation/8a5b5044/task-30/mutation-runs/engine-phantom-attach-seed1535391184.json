@@ -1,0 +1,118 @@
+{
+  "seed": 1535391184,
+  "count": 10,
+  "candidates": 14,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#0#+            if (owner === undefined && options?.releaseUnowned === true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "+            if (owner === undefined && options?.releaseUnowned === true)",
+      "after": "+            if (owner !== undefined && options?.releaseUnowned === true)",
+      "killedBy": "only an owner-less open that asks for it releases; a connection's open keeps its attachment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 19,
+      "operator": "boolean-flip",
+      "before": "+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;",
+      "after": "+        return this.tryClaimClose(sessionId, { drainAttachments: true, detach: true }) !== undefined;",
+      "killedBy": "the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#logical-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "after": "+        if (this.draining && this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "killedBy": "a draining host or a non-retained entry keeps the attachment: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#2#+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 9,
+      "operator": "boolean-flip",
+      "before": "+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });",
+      "after": "+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: false });",
+      "killedBy": "a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#0#+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;",
+      "after": "+        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) === undefined;",
+      "killedBy": "the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+            if (owner === undefined && options?.releaseUnowned === true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "+            if (owner === undefined && options?.releaseUnowned === true)",
+      "after": "+            if (owner === undefined && options?.releaseUnowned === false)",
+      "killedBy": "only an owner-less open that asks for it releases; a connection's open keeps its attachment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 17,
+      "operator": "equality-flip",
+      "before": "+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "after": "+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect === true)",
+      "killedBy": "the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 9,
+      "operator": "boolean-flip",
+      "before": "+        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });",
+      "after": "+        return this.open(parkedOpenCommand(entry), undefined, { reply: true, defaults: false, releaseUnowned: true });",
+      "killedBy": "a successor's parked reopen opens with no owner and no reply, and asks to release its unowned attachment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#equality-flip#1#+            if (owner === undefined && options?.releaseUnowned === true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "+            if (owner === undefined && options?.releaseUnowned === true)",
+      "after": "+            if (owner === undefined && options?.releaseUnowned !== true)",
+      "killedBy": "only an owner-less open that asks for it releases; a connection's open keeps its attachment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch#boolean-flip#0#+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "file": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "line": 17,
+      "operator": "boolean-flip",
+      "before": "+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)",
+      "after": "+        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== false)",
+      "killedBy": "the reopen's attachment is released as a detach: the retained entry stays open at zero attachments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

@@ -3,16 +3,24 @@
  * Host slots for heavy commands (improvement 40). Several agents share one Mac, so Android builds, full test runs,
  * mutation runs and OMO checks take a slot before they start:
  *
- *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <command...>
+ *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> [--clean-env] -- <command...>
  *   bun run heavy test -- bun run test:all
+ *
+ * --clean-env (bug 558) runs the command in the minimal environment of bug 97 (cleanEnv), after the slot has recorded
+ * the caller's session. Wrapping the whole call in `env -i` instead removes PI_SESSION_FILE before the slot can read it,
+ * so the slot shows on no card; putting `env -i` after `--` removes ZGW_HEAVY_SLOT, so a nested caller waits for its own
+ * slot (bug 273).
  *
  * A slot under <runtime home>/heavy-slots holds the owner's PID and optional display info. Waiting commands publish
  * dot-prefixed markers so older copies of this tool ignore them. A command needs one slot of its kind
  * (android 1, test 2, mutation 1, omo-check 1) and one of the shared total (2). A claim is atomic: the PID file is
  * written into a private directory made with mkdir, which is then renamed onto the slot name (the rename fails while
  * the slot exists). A slot whose owner PID is gone is reclaimed; reclaiming only removes the directory and never
- * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
- * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
+ * signals a process. Releasing or reclaiming first renames the slot to a private name and deletes it there, so a kill
+ * during the delete never leaves a slot name without its PID (bug 520). A slot folder that still has files but no
+ * readable PID is such a remnant from an older copy; it is reclaimed once it has not changed for LEFTOVER_MS.
+ * ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a slot sees
+ * ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
  *
  * A mutation run is exclusive (bug 461): it takes every total slot, so no other heavy command runs beside it. Its unmutated
  * control must finish within a tenth of the mutant limit, and another work's test run on the same Mac stretched that wall
@@ -21,7 +29,7 @@
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
-import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
 import { EXCLUSIVE_WAIT, heavySlotsDir, isAlive, isKind, SLOT_INFO_FILE, slotInfo, slotOwner as ownerOf, type Kind, type SlotInfo } from "../src/heavy-slots.ts";
@@ -30,9 +38,13 @@ export { EXCLUSIVE_WAIT, isAlive, isKind, type Kind };
 export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const satisfies Record<Kind, number>;
 export const TOTAL_CAP = 2;
 export const NOTICE_MS = 10_000;
+export const LEFTOVER_MS = 10_000;
 export const EXCLUSIVE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["mutation"]);
 const POLL_MS = 500;
-const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
+const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> [--clean-env] -- <명령...>";
+const CLEAN_OPTION = "--clean-env";
+/** Bug 97: the only variables a test run keeps from the agent session; ZGW_*, ZIGMINI_* and the rest are left out. */
+const CLEAN_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"] as const;
 
 export type Env = Record<string, string | undefined>;
 
@@ -46,6 +58,13 @@ export function isExclusive(kind: string): boolean {
 
 export function needsSlot(env: Env, kind: Kind): boolean {
 	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind && !isExclusive(env.ZGW_HEAVY_SLOT ?? "");
+}
+
+/** The minimal environment of bug 97: CLEAN_KEYS as the caller has them, and LANG=en_US.UTF-8. */
+export function cleanEnv(env: Env): Env {
+	const clean: Env = {};
+	for (const key of CLEAN_KEYS) if (env[key] !== undefined) clean[key] = env[key];
+	return { ...clean, LANG: "en_US.UTF-8" };
 }
 
 export function slotDir(env: Env): string {
@@ -79,10 +98,40 @@ export function claim(dir: string, name: string, pid: number, info?: SlotInfo): 
 }
 
 /**
- * Removes slots whose owner is gone and returns those owners. A per-slot reap guard (itself a claimed directory)
- * makes the owner check and the removal one step, so a slot claimed again in between is never removed.
+ * Moves `name` to a private name in one rename, then deletes it there. A kill during the delete leaves only the private
+ * folder, which reap() removes once `pid` is gone; the slot name itself is never left without its PID file.
  */
-export function reap(dir: string, alive: (pid: number) => boolean = isAlive): number[] {
+function discard(dir: string, name: string, pid: number): void {
+	const gone = join(dir, `.gone-${name}-${pid}`);
+	rmSync(gone, { recursive: true, force: true });
+	try {
+		renameSync(join(dir, name), gone);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+		throw error;
+	}
+	rmSync(gone, { recursive: true });
+}
+
+/**
+ * A slot folder without a readable PID that still holds files and has not changed for LEFTOVER_MS. claim() renames in a
+ * folder that already holds the PID file and a rename cannot replace a folder with files, so such a folder is never a
+ * live claim. An empty folder is left alone: the next claim renames over it.
+ */
+function isLeftover(path: string, now: number): boolean {
+	try {
+		return readdirSync(path).length > 0 && now - statSync(path).mtimeMs >= LEFTOVER_MS;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Removes slots whose owner is gone and leftover slot folders, and returns the owners of the removed slots. A per-slot
+ * reap guard (itself a claimed directory) makes the check and the removal one step, so a slot claimed again in between
+ * is never removed.
+ */
+export function reap(dir: string, alive: (pid: number) => boolean = isAlive, now: number = Date.now()): number[] {
 	const reaped: number[] = [];
 	let names: string[];
 	try {
@@ -97,7 +146,7 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive): nu
 			if (Number.isSafeInteger(pid) && !alive(pid)) rmSync(join(dir, name), { force: true });
 			continue;
 		}
-		const temp = /^\.claim-.+-(\d+)$/.exec(name);
+		const temp = /^\.(?:claim|gone)-.+-(\d+)$/.exec(name);
 		if (temp) {
 			if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });
 			continue;
@@ -105,18 +154,18 @@ export function reap(dir: string, alive: (pid: number) => boolean = isAlive): nu
 		if (name.startsWith(".")) continue;
 		const path = join(dir, name);
 		const owner = ownerOf(path);
-		if (owner === null || alive(owner)) continue;
+		if (owner === null ? !isLeftover(path, now) : alive(owner)) continue;
 		const guard = `.reap-${name}`;
 		const guardOwner = ownerOf(join(dir, guard));
-		if (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });
+		if (guardOwner !== null && !alive(guardOwner)) discard(dir, guard, process.pid);
 		if (!claim(dir, guard, process.pid)) continue;
 		try {
-			if (ownerOf(path) === owner) {
-				rmSync(path, { recursive: true, force: true });
-				reaped.push(owner);
+			if (ownerOf(path) === owner && (owner !== null || isLeftover(path, now))) {
+				discard(dir, name, process.pid);
+				if (owner !== null) reaped.push(owner);
 			}
 		} finally {
-			rmSync(join(dir, guard), { recursive: true, force: true });
+			discard(dir, guard, process.pid);
 		}
 	}
 	return reaped;
@@ -154,7 +203,7 @@ export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, a
 	const name = totals.length === (exclusive ? TOTAL_CAP : 1) ? slotNames(kind).find((slot) => claim(dir, slot, pid, info)) : undefined;
 	if (name === undefined) {
 		for (const total of totals) {
-			rmSync(join(dir, total), { recursive: true, force: true });
+			discard(dir, total, pid);
 		}
 		return null;
 	}
@@ -165,7 +214,7 @@ export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, a
 		release() {
 			if (!held) return;
 			held = false;
-			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
+			for (const slot of names) if (ownerOf(join(dir, slot)) === pid) discard(dir, slot, pid);
 		},
 	};
 }
@@ -219,20 +268,22 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			rmSync(temp, { force: true });
 			rmSync(marker, { force: true });
 		}
-		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) rmSync(join(dir, EXCLUSIVE_WAIT), { recursive: true, force: true });
+		if (exclusive && ownerOf(join(dir, EXCLUSIVE_WAIT)) === pid) discard(dir, EXCLUSIVE_WAIT, pid);
 	}
 }
 
-export type Parsed = { readonly kind: Kind; readonly command: readonly string[] } | { readonly error: string };
+export type Parsed = { readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean } | { readonly error: string };
 
-/** `run <kind> [--] <command...>`; `bun run heavy` may drop the `--`. */
+/** `run <kind> [--clean-env] [--] <command...>`; `bun run heavy` may drop the `--`. */
 export function parseArgs(args: readonly string[]): Parsed {
 	if (args[0] !== "run") return { error: USAGE };
 	const kind = args[1] ?? "";
 	if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || "(없음)"}\n${USAGE}` };
-	const command = args[2] === "--" ? args.slice(3) : args.slice(2);
+	const clean = args[2] === CLEAN_OPTION;
+	const rest = args.slice(clean ? 3 : 2);
+	const command = rest[0] === "--" ? rest.slice(1) : rest;
 	if (command.length === 0) return { error: `실행할 명령이 없습니다\n${USAGE}` };
-	return { kind, command };
+	return { kind, command, clean };
 }
 
 export function exitStatus(code: number | null, signal: string | null): number {
@@ -244,12 +295,17 @@ export function exitStatus(code: number | null, signal: string | null): number {
 export interface RunOptions extends WaitOptions {
 	readonly env?: Env;
 	readonly dir?: string;
+	/** Run the command in cleanEnv(env) instead of the whole caller environment. */
+	readonly clean?: boolean;
 }
 
-/** Runs `command` inside a slot of `kind` and returns its exit status. The child sees ZGW_HEAVY_SLOT=<kind>. */
+/**
+ * Runs `command` inside a slot of `kind` and returns its exit status. The slot reads the caller's env; the child sees it
+ * (or its clean subset) with ZGW_HEAVY_SLOT=<kind>.
+ */
 export async function runHeavy(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
-	const childEnv = { ...env, ZGW_HEAVY_SLOT: kind };
+	const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
 	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
 	const info = slotInfo(kind, command, env, new Date((options.now ?? Date.now)()));
 	const slot = await acquire(options.dir ?? slotDir(env), kind, options, info);
@@ -283,7 +339,7 @@ export async function main(args: readonly string[]): Promise<number> {
 		console.error(parsed.error);
 		return 2;
 	}
-	return runHeavy(parsed.kind, parsed.command);
+	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean });
 }
 
 if (import.meta.main) process.exit(await main(Bun.argv.slice(2)));

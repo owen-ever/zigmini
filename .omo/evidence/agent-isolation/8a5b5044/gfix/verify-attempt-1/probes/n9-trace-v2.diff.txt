@@ -1,0 +1,10 @@
+69c69
+< 				sdkSent.push({ session, streamKind: options?.streamKind ?? null, permissionMode: permissionMode ?? null, hostCanUseTool: canUseTool === sdkTools.canUseTool,
+---
+> 				sdkSent.push({ facts: JSON.stringify(request?.systemPrompt ?? null).includes("Facts extractor") || (request?.tools ?? []).some((tool) => tool?.name === "record_fact"), toolNames: (request?.tools ?? []).map((tool) => tool?.name), sysHead: JSON.stringify(request?.systemPrompt ?? null).slice(0, 40), sid: options?.sessionId ?? null, ownSid: context?.sessionManager?.getSessionId?.() ?? null, session, streamKind: options?.streamKind ?? null, permissionMode: permissionMode ?? null, hostCanUseTool: canUseTool === sdkTools.canUseTool,
+235a236
+> 			console.log(`N9V_SENDS ${JSON.stringify({ mode: mode ?? null, sends: all.map((entry) => ({ facts: entry.facts, toolNames: entry.toolNames, sysHead: entry.sysHead, session: entry.session, streamKind: entry.streamKind, sidSet: entry.sid !== null, sidEqualsOwn: entry.sid === entry.ownSid, permissionMode: entry.permissionMode, tools: entry.tools, countedAsTurn: turnSend(entry) })) })}`);
+237c238
+< 			const sent = all.filter(turnSend).map(({ streamKind: _kind, session: _session, ...entry }) => entry);
+---
+> 			const sent = all.filter(turnSend).map(({ streamKind: _kind, session: _session, facts: _facts, toolNames: _tn, sysHead: _sh, sid: _sid, ownSid: _own, ...entry }) => entry);

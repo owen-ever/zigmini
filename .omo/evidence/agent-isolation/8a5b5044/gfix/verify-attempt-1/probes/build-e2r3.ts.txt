@@ -1,0 +1,9 @@
+// todo-25 verifier attempt 2 scratch (copied from verify-attempt-1): the E2 revision-3 base engine (AGENT_TOOL_ENGINE_SOURCE) from the shared stock 5.1.79 and the revision-3 patches of commit 5a774c7f; no download.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+const [repo, patchDir, omoDir, stock] = process.argv.slice(2) as [string, string, string, string];
+const { buildPatched } = await import(join(repo, "src/engine/install.ts"));
+mkdirSync(omoDir, { recursive: true });
+const cp = Bun.spawnSync(["cp", "-cR", stock, join(omoDir, "5.1.79")], { stdout: "inherit", stderr: "inherit" });
+if (cp.exitCode !== 0) throw new Error("copy failed");
+console.log("built", buildPatched("5.1.79", omoDir, patchDir));

@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type * as Execution from "../../host/omo-bridge/agent-execution.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
-import { testTrashEnv } from "../fixtures/owned-temp.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 7 (real eval, shell and raw RPC run in the restricted executor). The modules
@@ -49,7 +49,7 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** The E2 engine source (the 5.1.79 revision-1 build, read only). */
-export const engineSource = () => process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+export const engineSource = () => isolationBaseRoot();
 
 export interface EngineRestricted {
 	restrictedExecutor(session: unknown): { prepare(request: unknown): Promise<unknown> } | undefined;
@@ -188,6 +188,25 @@ const realStop = (m: Modules, parent: string) => m.execution.createRestrictedExe
 	trash: async (root) => { renameSync(root, join(parent, `trashed-${basename(root)}`)); } });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	// Todo 30: a bound session's shell launch starts in its skill workspace; an image or media launch never does, also when bound.
+	{ name: "T07 prepare: only a shell launch of a bound session starts in its skill workspace; image and media launches stay at the root", async run(m) {
+		const parent = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t07-skill-")));
+		const snapshot = join(parent, "run.mjs");
+		writeFileSync(snapshot, "x\n");
+		const skill = { cwd: ["outputs", ".skill-workspaces", "run-1"], packages: [{ name: "ulw-plan", files: [{ path: "scripts/run.mjs", snapshot,
+			digest: createHash("sha256").update("x\n").digest("hex") }] }] };
+		const executor = m.execution.createRestrictedExecutor({ parent, copyIn: (root) => { mkdirSync(join(root, "outputs")); }, publish: (parts) => parts.join("/"),
+			stopProcesses: async () => 0, trash: async (root) => removeOwnedTemp(root), workspace: () => skill });
+		const launches: [string, string, string][] = [];
+		try {
+			for (const kind of ["bash", "image", "media"] as const) {
+				const launch = await executor.prepare({ kind });
+				launches.push([kind, launch.cwd === launch.env.HOME ? "root" : launch.cwd === join(launch.env.HOME!, ...skill.cwd) ? "skill" : launch.cwd, launch.env.ZGW_SKILL_RUNTIME ?? ""]);
+				await launch.release({ exitCode: 0 });
+			}
+		} finally { removeOwnedTemp(parent); }
+		deepStrictEqual(launches, [["bash", "skill", m.execution.SCRIPT_RUNTIME], ["image", "root", ""], ["media", "root", ""]]);
+	} },
 	{ name: "T07 launch: env -i with only the four constants, then sandbox-exec with the profile, the root and the interpreter; the command comes last", run: (m) => {
 		const root = "/private/tmp/zgw-agent-exec-a";
 		deepStrictEqual(m.execution.launchArgs({ root, shell: "bash" }), ["/usr/bin/env", "-i", `HOME=${root}`, `TMPDIR=${root}`, "PATH=/usr/bin:/bin", "LANG=en_US.UTF-8",

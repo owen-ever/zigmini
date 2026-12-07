@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesProbeV2Test" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T11:47:45.100Z" hostname="85944e33b11d" time="3.165">
+  <properties/>
+  <testcase name="probeRestoreAndNewGrantBetweenPages" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.53"/>
+  <testcase name="probeSplitAcrossPagesAfterRestore" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.537"/>
+  <testcase name="probeRestoreOnlyBetweenPages" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.473"/>
+  <testcase name="probeOwnGrantOfOlderIncarnation" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.569"/>
+  <testcase name="probeRealPagesCarryPolicyAndEpochs" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.441"/>
+  <testcase name="probeEpochChangeWithoutRestore" classname="dev.zigmini.app.ToolGrantPagesProbeV2Test" time="0.613"/>
+  <system-out><![CDATA[PROBE restore-and-grant gets=[null:200, c:409, null:200, c:200] posts=[B]
+PROBE split gets=[null:200, c:200, null:200] posts=[B]
+PROBE restore-only gets=[null:200, c:200] offered=true noGrant=false posts=[OLD]
+PROBE own-old posts=[OWN] bActive=true
+PROBE pages policy1=AgentAccessInfo(agentId=agent-a, lifecycleEpoch=1, accessState=open, authorityEpoch=1, policyRevision=51) items=50+1
+PROBE epoch policyAuthorityEpoch=2 lifecycle=1 posts=[G]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

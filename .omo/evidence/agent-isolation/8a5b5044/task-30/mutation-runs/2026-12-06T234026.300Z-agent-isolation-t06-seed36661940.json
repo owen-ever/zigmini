@@ -1,0 +1,143 @@
+{
+  "target": "agent isolation todo 6: test/fixtures/agent-tool-engine.ts (buildEngineClone missing-patch and copy refusals, requireEngineCapabilities, guardedFetch, assertReleased, applySandbox, releaseRoute) and test/fixtures/agent-tool-engine-reaper.ts (reapable, readOrders, the reap loop)",
+  "seed": 36661940,
+  "candidates": 26,
+  "sample": 12,
+  "excluded": {},
+  "ms": 9320,
+  "results": [
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 216,
+      "operator": "statement-deletion",
+      "before": "\tif (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "after": "",
+      "killedBy": "t06 cleanup: a teardown receipt with any owned resource left fails and names each: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1281
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#logical-flip#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 192,
+      "operator": "logical-flip",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname !== \"127.0.0.1\" && !ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#logical-flip#1#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") && name.startsWith(\"attachment-api-\"));",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 915
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 177,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "after": "",
+      "killedBy": "t06 capability: an engine without the managed binding capability is refused by name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#statement-deletion#0#if (lines.includes(\"released\")) return null;",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\tif (lines.includes(\"released\")) return null;",
+      "after": "",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1195
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#return response;",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 203,
+      "operator": "statement-deletion",
+      "before": "\t\treturn response;",
+      "after": "",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: undefined is not an object (evaluating '(await guarded(`${base}/v1/responses`, { method: \"POST\", body: \"{}\" })).text')",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#const left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 215,
+      "operator": "equality-flip",
+      "before": "\tconst left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "after": "\tconst left = Object.entries(receipt).filter(([, count]) => count === 0);",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 540
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) !== 0) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\tif (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) !== 0) {",
+      "after": "\tif (libSystem().sandbox_init(ptr(Buffer.from(`${profile}\\0`)), 0n, ptr(error)) === 0) {",
+      "killedBy": "t06 home guard: the kernel kills a process at a read or write of the home's files, the Trash and every other home folder included, and keeps only the worktree, the Bun folders, the read-only engine source, the ancestor listings and ps: 262 | /** Applies a profile to this process (and every child it starts later). macOS cannot remove it again. */",
+      "verdict": "killed",
+      "ms": 598
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#negation-removal#0#if (!existsSync(root)) continue;",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!existsSync(root)) continue;",
+      "after": "\t\t\tif (existsSync(root)) continue;",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 830
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (error instanceof FixtureCrash) return Response.json({ error: \"fixture_gateway_crash\" }, { status: 500 });",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 357,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof FixtureCrash) return Response.json({ error: \"fixture_gateway_crash\" }, { status: 500 });",
+      "after": "",
+      "killedBy": "t06 publication route: the fixture gateway hands the real route its bridge token, answers a crash at the release as a 500 with no content, and passes other failures on: fixture_crash:publication_release",
+      "verdict": "killed",
+      "ms": 1200
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "after": "",
+      "killedBy": "t06 clone: a candidate patch missing from the patch folder is refused before any copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    }
+  ],
+  "survivors": []
+}

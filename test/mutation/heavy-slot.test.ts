@@ -9,16 +9,10 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.t
 // The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and its dependencies to a temp
 // tree, changes one line, and runs the guards against the import and the subprocess of that copy.
 
-const RACE_ONLY = "force only matters when another process removes the path between the check just before and this rmSync; the path was "
-	+ "just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = Object.fromEntries([
-	"rmSync(path, { recursive: true, force: true });",
-	"rmSync(join(dir, guard), { recursive: true, force: true });",
-	"for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });",
-	"rmSync(join(dir, total), { recursive: true, force: true });",
-].map((code) => [`host/heavy-slot.ts#boolean-flip#1#${code}`, RACE_ONLY]));
+// Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
+const EQUIVALENT: Record<string, string> = {};
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));

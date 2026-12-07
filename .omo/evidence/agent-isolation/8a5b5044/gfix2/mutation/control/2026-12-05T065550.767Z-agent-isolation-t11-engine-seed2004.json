@@ -1,0 +1,22 @@
+{
+  "target": "agent isolation todo 11: omo-5.1.79-agent-isolation-t11.patch memory root and identity binding, onboarding scope (omo.js)",
+  "seed": 2004,
+  "suite": "engine",
+  "candidates": 16,
+  "excluded": {},
+  "ms": 37884,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch#equality-flip#0#+function g(e){let t=zgwBg?s(e):void 0;if(void 0===t)return;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "+function g(e){let t=zgwBg?s(e):void 0;if(void 0===t)return;",
+      "after": "+function g(e){let t=zgwBg?s(e):void 0;if(void 0!==t)return;",
+      "killedBy": "t11 engine F: a registered agent session starts no memory dream or reflection run, also on request; a main session's dream still runs: false == true",
+      "verdict": "killed",
+      "ms": 18636
+    }
+  ],
+  "survivors": []
+}

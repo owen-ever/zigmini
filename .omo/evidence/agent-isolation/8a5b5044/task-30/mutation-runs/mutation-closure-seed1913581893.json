@@ -1,0 +1,165 @@
+{
+  "target": "test/fixtures/mutation.ts importClosure",
+  "seed": 1913581893,
+  "count": 24,
+  "candidates": 14,
+  "excluded": {},
+  "ms": 1192,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return readdirSync(full).filter((name) => name !== \"node_modules\").flatMap((name) => sourceFiles(root, join(path, name)));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 289,
+      "operator": "statement-deletion",
+      "before": "\treturn readdirSync(full).filter((name) => name !== \"node_modules\").flatMap((name) => sourceFiles(root, join(path, name)));",
+      "after": "",
+      "killedBy": "a file imported by two copied files is added once: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#2#if (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "after": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) && !statSync(join(root, target)).isFile()) continue;",
+      "killedBy": "skips node_modules, files already copied, missing targets and paths outside the root: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-boRemx/zgw-closure-W7OQdh/src/missing.ts'",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (!existsSync(full)) return [];",
+      "file": "test/fixtures/mutation.ts",
+      "line": 287,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(full)) return [];",
+      "after": "",
+      "killedBy": "returns nothing for a copy list without sources: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-boRemx/zgw-closure-4I8YQp/missing'",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#1#if (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "after": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || statSync(join(root, target)).isFile()) continue;",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#const covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 300,
+      "operator": "logical-flip",
+      "before": "\tconst covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));",
+      "after": "\tconst covered = (path: string) => copy.some((entry) => path === entry && path.startsWith(`${entry}/`));",
+      "killedBy": "walks copied folders, reaches outside them and keeps json without reading it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return readdirSync(full).filter((name) => name !== \"node_modules\").flatMap((name) => sourceFiles(root, join(path, name)));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\treturn readdirSync(full).filter((name) => name !== \"node_modules\").flatMap((name) => sourceFiles(root, join(path, name)));",
+      "after": "\treturn readdirSync(full).filter((name) => name === \"node_modules\").flatMap((name) => sourceFiles(root, join(path, name)));",
+      "killedBy": "a file imported by two copied files is added once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#const covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 300,
+      "operator": "equality-flip",
+      "before": "\tconst covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));",
+      "after": "\tconst covered = (path: string) => copy.some((entry) => path !== entry || path.startsWith(`${entry}/`));",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];",
+      "file": "test/fixtures/mutation.ts",
+      "line": 288,
+      "operator": "negation-removal",
+      "before": "\tif (!statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];",
+      "after": "\tif (statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: ENOTDIR: not a directory, scandir '/tmp/zgw-mutant-run-boRemx/zgw-closure-U0UDh2/web/page.js'",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#0#if (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "after": "\t\t\tif (target.startsWith(\"..\") && seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "killedBy": "a file imported by two copied files is added once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return added.sort();",
+      "file": "test/fixtures/mutation.ts",
+      "line": 317,
+      "operator": "statement-deletion",
+      "before": "\treturn added.sort();",
+      "after": "",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "after": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (!statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];",
+      "file": "test/fixtures/mutation.ts",
+      "line": 288,
+      "operator": "statement-deletion",
+      "before": "\tif (!statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];",
+      "after": "",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: ENOTDIR: not a directory, scandir '/tmp/zgw-mutant-run-boRemx/zgw-closure-4UkQC7/web/page.js'",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation.ts#logical-flip#1#if (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "after": "\t\t\tif (target.startsWith(\"..\") || seen.has(target) && !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;",
+      "killedBy": "a file imported by two copied files is added once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!existsSync(full)) return [];",
+      "file": "test/fixtures/mutation.ts",
+      "line": 287,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(full)) return [];",
+      "after": "\tif (existsSync(full)) return [];",
+      "killedBy": "follows relative imports of a copied file transitively, sorted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}
