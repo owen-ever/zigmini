@@ -23,7 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function toolGrantMark(" },
 	{ file: "web/agents.js", anchor: "export function skillsRuntime(" },
 	{ file: "web/agents.js", anchor: "export function newAgentToolAccess(" },
-	{ file: "web/agents.js", anchor: "const skillItems = () => {", lines: 11 },
+	{ file: "web/agents.js", anchor: "const skillItems = () => {", lines: 12 },
 ];
 
 const AGENT = "agent-t26";
@@ -155,18 +155,38 @@ export const GUARDS: readonly Guard<WebModules>[] = [
 		const applied = (names: string[]) => m.skillsRuntime(open("applied", names.map((name) => ({ name, state: "ready" }))));
 		deepStrictEqual(lines(applied(["alpha"])), [[["skills", i18n.t("agents.cap.skills.menu", { count: 1, names: "alpha" }), i18n.t("agents.cap.skills.menu.tip")]],
 			[["skills.waiting", i18n.t("agents.cap.skills.waiting", { count: 1, names: "beta" }), i18n.t("agents.cap.skills.waiting.tip")]]]);
-		deepStrictEqual(lines(applied(["alpha", "beta"])), [[["skills", i18n.t("agents.cap.skills", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.tip")]], []]);
+		deepStrictEqual(lines(applied(["alpha", "beta"])), [[["skills", i18n.t("agents.cap.skills.menu", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.menu.tip")]], []]);
 		// The session applied one more skill than is saved: the menu line names what the session uses, and nothing waits.
 		deepStrictEqual(lines(applied(["alpha", "beta", "gamma"])), [[["skills", i18n.t("agents.cap.skills.menu", { count: 3, names: "alpha, beta, gamma" }), i18n.t("agents.cap.skills.menu.tip")]], []]);
 		deepStrictEqual(lines(applied([])), [[], [["skills.waiting", i18n.t("agents.cap.skills.waiting", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.waiting.tip")]]]);
-		deepStrictEqual(lines(m.skillsRuntime({ session: "none", skills: null })), [[["skills", i18n.t("agents.cap.skills", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.next.tip")]], []]);
-		for (const [state, tip] of [["not_ready", "agents.cap.skills.notready.tip"], ["unknown", "agents.cap.skills.unknown.tip"]] as const) {
-			deepStrictEqual(lines(m.skillsRuntime(open(state))), [[], [["skills", i18n.t("agents.cap.skills", { count: 2, names: "alpha, beta" }), i18n.t(tip)]]]);
+		deepStrictEqual(lines(m.skillsRuntime({ session: "none", skills: null })), [[["skills", i18n.t("agents.cap.skills.next", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.next.tip")]], []]);
+		for (const [state, key] of [["not_ready", "agents.cap.skills.notready"], ["unknown", "agents.cap.skills.unknown"]] as const) {
+			deepStrictEqual(lines(m.skillsRuntime(open(state))), [[], [["skills", i18n.t(key, { count: 2, names: "alpha, beta" }), i18n.t(`${key}.tip`)]]]);
 		}
-		deepStrictEqual(lines(undefined), [[["skills", i18n.t("agents.cap.skills", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.saved.tip")]], []]);
+		deepStrictEqual(lines(undefined), [[["skills", i18n.t("agents.cap.skills.saved", { count: 2, names: "alpha, beta" }), i18n.t("agents.cap.skills.saved.tip")]], []]);
 		deepStrictEqual(lines(applied(["alpha"]), []), [[], [["skills", i18n.t("agents.cap.skills.none"), i18n.t("agents.cap.skills.tip")]]]);
 		// The menu line never names a saved skill the session did not apply.
 		ok(!lines(applied(["alpha"]))[0]!.flat().join(" ").includes("beta"));
+	} },
+	{ name: "the visible skills line itself says whether the skills are saved, waiting for a session, loading, unconfirmed or in the / menu; the tooltip is not needed (F3-N8)", run: ({ agents: m, i18n }) => {
+		// A touch screen shows no tooltip, so each runtime state needs its own words on the line (final review F3-N8, todo 26).
+		const open = (state: string, names: string[] = []) => m.skillsRuntime({ convId: "c", definitionSha: "d", recordedSha: "d", session: "open",
+			skills: { state, appliedSha: "d", manifest: null, items: names.map((name) => ({ name, state: "ready" })), menu: names } });
+		const runtimes = { saved: undefined, next: m.skillsRuntime({ session: "none", skills: null }), notready: open("not_ready"), unknown: open("unknown"), menu: open("applied", ["ulw-plan"]) };
+		try {
+			for (const language of ["en", "ko"]) {
+				i18n.setLanguage(language);
+				const text = Object.fromEntries(Object.entries(runtimes).map(([state, runtime]) => {
+					const result = m.capabilities({ skills: ["ulw-plan"] }, null, runtime);
+					return [state, [...result.can, ...result.cannot].filter((item) => item.key.startsWith("skills")).map((item) => item.text)];
+				}));
+				deepStrictEqual(Object.values(text).map((lines) => lines.length), [1, 1, 1, 1, 1], language);
+				strictEqual(new Set(Object.values(text).map((lines) => lines[0])).size, 5, `${language}: ${JSON.stringify(text)}`);
+				for (const [state, lines] of Object.entries(text)) strictEqual(lines[0], i18n.t(`agents.cap.skills.${state}`, { count: 1, names: "ulw-plan" }), `${language} ${state}`);
+			}
+		} finally {
+			i18n.setLanguage("ko");
+		}
 	} },
 	{ name: "a new agent's tool access has a saved agent's shape and the box draws for it (attempt 3, F1)", run: ({ agents: m, i18n }) => {
 		const fresh = m.newAgentToolAccess();

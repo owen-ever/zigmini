@@ -22,7 +22,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 - Audit rows 136 + added rows 12 = 148.
 - Tool rows 96: declared (T001-T093) 93, original 83 kinds (`원래83` = YES) 83, new in 5.1.79 3 (T094, T095, T096).
 - Skills 31.
-- Evidence read from other lanes' branches (--also-ref feat/agent-isolation-8a5b5044-ffix-skills, feat/agent-isolation-8a5b5044-ffix-adapters): 2 files (feat/agent-isolation-8a5b5044-ffix-adapters:.omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md, feat/agent-isolation-8a5b5044-ffix-skills:.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md); these links hold only once those branches are integrated.
+- Evidence read from other lanes' branches (--also-ref none): 0 files (none); these links hold only once those branches are integrated.
 
 | Section | Rows | Covered | Partial | Not covered |
 | --- | --- | --- | --- | --- |

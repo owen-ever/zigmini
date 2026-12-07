@@ -274,7 +274,7 @@
 | 527 | [다른 사용자 프로세스를 가리키는 옛 claim 기록에서 claim이 EPERM으로 예외를 던짐](#527-다른-사용자-프로세스를-가리키는-옛-claim-기록에서-claim이-eperm으로-예외를-던짐) | 미착수 | 미정 | 미배정 |
 | 528 | [정리 화면에서 같은 바이트로 바뀐 협업 산출물 파일은 다시 확인하지 않고 옮김](#528-정리-화면에서-같은-바이트로-바뀐-협업-산출물-파일은-다시-확인하지-않고-옮김) | 미착수 | 미정 | 미배정 |
 | 529 | [agent-control 변이 시험에서 apply_patch '..' 검사 삭제와 scan 출력 조건 2개가 살아남음](#529-agent-control-변이-시험에서-apply_patch--검사-삭제와-scan-출력-조건-2개가-살아남음) | 미착수 | 미정 | 미배정 |
-| 530 | [agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함](#530-agent-tool-adaptersts의-조건-변이-2개를-t08t01-감시가-잡지-못함) | 미착수 | 이 작업과 같은 배포 | 할 일 30 |
+| 530 | [agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함](#530-agent-tool-adaptersts의-조건-변이-2개를-t08t01-감시가-잡지-못함) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 할 일 30 (e34f5ccc) |
 | 531 | [agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함](#531-agent-web-변이-시험의-모델-경로-코드-생존-변이-4개로-testmutation이-실행의-약-45에서-실패함) | 미착수 | 이 작업과 같은 배포 | 할 일 30 |
 | 532 | [공용 stock 엔진으로 만든 계약 엔진에서 버그 418 lab 시험과 엔진 묶음 단위 시험이 engine_hash_mismatch로 실패함](#532-공용-stock-엔진으로-만든-계약-엔진에서-버그-418-lab-시험과-엔진-묶음-단위-시험이-engine_hash_mismatch로-실패함) | 미착수 | 미정 | 미배정 |
 | 533 | [t11 엔진 변이 대조 실행이 상한 24초에 붙어 test:mutation이 부하에서 실패함](#533-t11-엔진-변이-대조-실행이-상한-24초에-붙어-testmutation이-부하에서-실패함) | 미착수(엔진 공유·묶음 나누기로 가볍게) | 이 작업과 같은 배포 | 할 일 30 |
@@ -289,7 +289,7 @@
 | 542 | [Aside 보호 주소 이름 캐시가 게이트웨이 Host 검사보다 늦게 바뀜](#542-aside-보호-주소-이름-캐시가-게이트웨이-host-검사보다-늦게-바뀜) | 미착수(할 일 20에서 운영자 결정으로 기록만 함) | 미정 | 미배정 |
 | 543 | [끝난 협업 카드 아래에 늦게 온 취소 영수증 문장이 붙음](#543-끝난-협업-카드-아래에-늦게-온-취소-영수증-문장이-붙음) | 미착수 | 미정 | 미배정 |
 | 544 | [Android 도구 권한 카드에 범위 넓힘 경고가 나오지 않음](#544-android-도구-권한-카드에-범위-넓힘-경고가-나오지-않음) | 미착수 | 미정 | 미배정 |
-| 545 | [Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임](#545-android-닫힌-도구-권한-카드에-원래-사유-코드가-그대로-보임) | 미착수 | 미정 | 미배정 |
+| 545 | [Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임](#545-android-닫힌-도구-권한-카드에-원래-사유-코드가-그대로-보임) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (4a50113d) |
 | 547 | [게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임](#547-게이트웨이-권한-목록이-옛-생애incarnation의-권한을-활성으로-보임) | 미착수 | 미정 | 미배정 |
 | 548 | [협업 요청 산출물의 peer 코드 rename 거절을 실제 엔진으로 확인하는 시험이 없음](#548-협업-요청-산출물의-peer-코드-rename-거절을-실제-엔진으로-확인하는-시험이-없음) | 미착수 | 미정 | 미배정 |
 | 549 | [computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음](#549-computeromo_browser_bridgeomo_desktop_toolkit이-강제-어댑터-없이-카탈로그에서-허가-가능으로-남음) | 미착수(점검 항목) | 이 작업과 같은 배포 | 할 일 30 |
@@ -303,6 +303,8 @@
 | 570 | [init-deep 계약 시험이 그냥 `bun test`에서 실패하면 가짜 모델·브리지·엔진 프로세스를 남김](#570-init-deep-계약-시험이-그냥-bun-test에서-실패하면-가짜-모델브리지엔진-프로세스를-남김) | 미착수 | 미정 | 미배정 |
 | 571 | [무거운 명령 자리를 기다리던 명령을 멈추면 `.wait-<pid>.json` 대기 기록이 남음](#571-무거운-명령-자리를-기다리던-명령을-멈추면-wait-pidjson-대기-기록이-남음) | 미착수 | 미정 | 미배정 |
 | 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 미착수 | 미정 | 미배정 |
+| 573 | [오래 돈 작업에서 `zgw_work_report`가 세션 기록 크기 한도(50331648바이트)로 503 거절돼 보고·완료를 못 함](#573-오래-돈-작업에서-zgw_work_report가-세션-기록-크기-한도50331648바이트로-503-거절돼-보고완료를-못-함) | 미착수 | 미정 | 미배정 |
+| 574 | [agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름](#574-agent-tool-registry-계약-시험이-정책-게이트-시험을-깨뜨린-것과-같은-방법으로-엔진을-고름) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1148,6 +1150,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-30/F.md`("Open: `(unnamed)` hook timeout"), `.omo/evidence/agent-isolation/8a5b5044/task-30/progress.md`(gate 5b), `runs/testall-gate5b.json`(작업 루트 `.t30-root`, 저장소 밖).
 
+### 573. 오래 돈 작업에서 `zgw_work_report`가 세션 기록 크기 한도(50331648바이트)로 503 거절돼 보고·완료를 못 함
+
+- **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044의 오케스트레이터 세션(운영 게이트웨이에서 오래 돈 작업). 운영자는 아직 모릅니다.
+- **증상(확인됨, 재현 2/2):** 한 줄짜리 보고도 `zgw_work_report`가 `work_http_503` `work_unavailable`과 "The session history is larger than one answer can carry (50331648 bytes)"로 거절됩니다. 그 작업은 진행·질문·완료 보고를 모두 할 수 없습니다.
+- **원인(추정, 코드 경로만 확인):** 이 문구는 엔진 RPC `get_entries`가 한 응답 상한(48 MiB)을 넘는 세션 기록을 거절할 때 냅니다(엔진 5.1.79 `@code-yeongyu/senpi/dist/modes/rpc/get-entries-command.js:45`). 게이트웨이 작업 라우터의 `wholeSession`이 `since`나 쪽 나누기 없이 세션 전체를 읽고(`src/work.ts:997`, 커서가 없거나 엔진이 커서를 모를 때 `entriesAfter`가 부름, `:1006`), 그 오류를 `handleHttp`가 503 `work_unavailable`로 바꿉니다(`src/work.ts:434`). 보고 요청이 어느 단계에서 전체 읽기에 들어가는지는 재현으로 확인하지 않았습니다.
+- **영향 범위:** 기록이 상한을 넘은 긴 작업은 더 보고하거나 끝낼 수 없습니다. 운영 게이트웨이에서 생겼고, 조사 중 운영 게이트웨이는 건드리지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 오케스트레이터 관찰(2026-12-07, 두 번 모두 같은 응답), 코드 위치는 위 원인 줄.
+
+### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
+
+- **발견:** 2026-12-07 KST, 작업 8a5b5044 최종 수정 ffix-f3의 F3-N5 수정 중. 운영자는 아직 모릅니다.
+- **증상(확인됨, 코드):** `test/contract/agent-tool-registry.contract.test.ts:23-27`이 `AGENT_TOOL_ENGINE_SOURCE`를 먼저 시험 엔진으로 씁니다. 할 일 30부터 이 변수는 격리 기준 엔진(zgw.14)을 가리킵니다(`test/fixtures/contract-engine.ts` isolationBaseRoot). 정책 게이트 시험은 같은 방법 때문에 두 변수를 모두 내보낸 실행에서 `engine_hash_mismatch`로 실패했고, 4a50113d에서 `contractEngineRoot()`로 바꿨습니다(`test/contract/agent-tool-policy-gate.contract.test.ts:29`).
+- **원인(추정):** 이 시험이 배포 엔진의 해시나 동작을 기대하면, 기준 엔진을 내보낸 실행에서 같은 식으로 실패하거나 배포 엔진이 아닌 엔진을 시험합니다. 실제로 실패하는지는 돌려 보지 않았습니다.
+- **영향 범위:** 시험만입니다. 낮음.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `test/contract/agent-tool-registry.contract.test.ts:23-27`, `test/contract/agent-tool-policy-gate.contract.test.ts:29`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F3/F3-fix.md`(4절).
+
 ### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
 
 - **발견:** 2026-12-07 15시대 KST, 2.3.0-beta 배포 작업 db1fa07d가 태그 작업 폴더에서 `scripts/release-pack.ts`를 돌렸을 때입니다. 종료 코드 1, `release-pack: apk_build_failed`, 바로 앞 줄은 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."입니다. main이 실제 원인(Docker 꺼짐)을 찾았습니다.
@@ -1736,11 +1756,12 @@
 ### 530. agent-tool-adapters.ts의 조건 변이 2개를 t08·t01 감시가 잡지 못함
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** t08 감시는 unnamedCovers의 `owned_session || owned_thread`→`&&` 변이를 잡지 못하고(t16 감시는 잡음), t01 감시는 이동 대상 `str(a.target) === null` 비교 변이를 잡지 못합니다(시드 76068730).
-- **원인:** 확인됨(재현, 할 일 16 코드, 이 작업 전부터 같음): 두 묶음의 감시가 해당 줄을 직접 확인하지 않습니다.
-- **영향 범위:** 해당 변이가 뽑히면 그 변이 묶음이 실패합니다(B-t26-2는 실행의 약 12%).
-- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3.json`(unnamedCoversSurvivor), `.omo/evidence/agent-isolation/8a5b5044/task-26/progress.md:37`.
+- **증상:** t08 감시는 unnamedCovers의 `owned_session || owned_thread`→`&&` 변이를 잡지 못하고(t16 감시는 잡음), t01 감시는 이동 대상 `str(a.target) === null` 비교 변이를 잡지 못했습니다(시드 76068730). 두 줄은 게이트웨이 쪽 엔진 울타리 사본(`AgentToolAdapters`)에 있었고, 이 클래스에는 운영 호출자가 없었습니다.
+- **원인:** 확인됨(재현, 할 일 16 코드, 이 작업 전부터 같음): 두 묶음의 감시가 해당 줄을 직접 확인하지 않았습니다.
+- **수정:** 작업 8a5b5044 최종 수정 ffix-adapters(커밋 e34f5ccc)가 쓰이지 않는 `AgentToolAdapters`와 그 시험·변이 묶음을 지웠습니다. 같은 규칙은 엔진 패치의 감시가 확인합니다: t08 `UNNAMED_COVERS`(ENGINE 감시 "policy resources"), t16 `agentRelocationAllowed`(대상 없음·빈 대상 사례 추가).
+- **영향 범위:** 해당 변이가 뽑히면 그 변이 묶음이 실패했습니다(B-t26-2는 실행의 약 12%). 코드를 지워 더는 생기지 않습니다.
+- **담당 / 예정 버전 / 상태:** 할 일 30(ffix-adapters) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-3.json`(unnamedCoversSurvivor), `.omo/evidence/agent-isolation/8a5b5044/task-26/progress.md:37`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md`(2·3절).
 
 ### 531. agent-web 변이 시험의 모델 경로 코드 생존 변이 4개로 test:mutation이 실행의 약 45%에서 실패함
 
@@ -1799,7 +1820,7 @@
 ### 537. 시험 실행이 $TMPDIR에 임시 폴더를 남김 (이 작업에서 찾은 추가 경로)
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남기며, `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정).
+- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남겼고(이 파일은 작업 8a5b5044 최종 수정 e34f5ccc에서 지워 이 경로는 없어짐), `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정).
 - **원인:** 확인됨(코드): 각 폴더는 afterAll에서만 지우거나 지우지 않습니다. 버그 411·438과 같은 종류이며 경로가 다릅니다.
 - **영향 범위:** 공용 $TMPDIR가 쌓입니다(관찰 당시 zgw-* 수십~수백 개).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
@@ -1874,8 +1895,9 @@
 - **증상:** 닫힌 도구 카드의 상태 줄이 "tool_grant_allowed. You can no longer answer."처럼 사유 코드를 그대로 보입니다.
 - **원인:** 확인됨(화면): 카드 상태 문구가 닫힌 사유 코드를 번역하지 않습니다. 이 작업 전부터 같습니다.
 - **영향 범위:** 화면 표시만.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:53`, `.omo/evidence/agent-isolation/8a5b5044/task-28/gates/screens/agent-tool-grant-live-51st-grant.png`.
+- **수정:** 작업 8a5b5044 최종 수정 ffix-f3(커밋 4a50113d): 닫힌 카드는 사유 코드 대신 사전 문구를 보입니다(`Decisions.kt` closedReasonText, `screens.reason.tool_grant_*`, 알 수 없는 코드는 "요청이 끝났습니다"). 거절된 도구 답과 접근 상태 불러오기 실패도 코드 대신 문구로 보입니다(toolErrorText).
+- **담당 / 예정 버전 / 상태:** 작업 8a5b5044(4a50113d) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:53`, `.omo/evidence/agent-isolation/8a5b5044/task-28/gates/screens/agent-tool-grant-live-51st-grant.png`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F3/F3-fix.md`(2절).
 
 ### 547. 게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임
 
@@ -3205,7 +3227,7 @@
   | 개선 443 정기 버그 수정 | 7일 사용량 초기화 다음날 10:00~23:00에 끝나지 않은 작업이 없으면, 고정 지시문을 main 대화에 owner 입력으로 한 번 넣습니다. 상태와 주기 표시는 설정 값에 두어, 다시 시작·main 교체·업데이트 뒤에도 같은 주기를 다시 넣지 않습니다. | 아니요. 지시·계정·시각이 고정입니다(버그 476). 지시를 main에 넣는 경로와 한 번만 넣기(`Store.writeOnce`)는 참고할 수 있습니다. 패키지에서 빼는 중입니다. | `src/bug-fix-schedule.ts:7-19`, `:22`, `:144`, `:257-264`, `src/main.ts:468-472`, `:1281` | 확인됨(코드) |
   | 엔진 `schedule_prompt` | 세션이 예약 지시를 `<엔진 에이전트 폴더>/schedule/`(pending, firing, failed)에 저장합니다. 예약마다 만든 세션(`sessionId`, `sessionFile`, `cwd`)이 묶입니다. 그 세션이 RPC로 열려 있으면 그 세션이 직접 받습니다. 닫힌 세션의 예약은 `senpi schedule run [--watch]`가 `senpi -p --session <세션 파일>`로 그 세션을 다시 열어 넣습니다. | 일부만. 게이트웨이는 `senpi schedule run`을 띄우지 않습니다. | 엔진 `@code-yeongyu/senpi/CHANGELOG.md:1413`, `:2982`, `dist/bundle/chunks/chunk-TFP5UXEU.js`(`scheduleDir`, `STATE_DIRS`, `parseScheduledJob`, `sessionResumeDelivery`), 게이트웨이 `git grep 'schedule run' origin/dev -- src host assets` 0건 | 확인됨(엔진 코드·문서, 게이트웨이 검색) |
   | 엔진 loop `schedule_wakeup` | 실행 중인 세션의 `/loop`가 다음 깨우기 시각을 정합니다. 그 세션 안의 반복입니다. | 아니요. 세션 안에서만 돕니다. | 엔진 `CHANGELOG.md:1414` | 확인됨(문서). 세션이 끝난 뒤의 동작은 확인하지 않음 |
-  | 등록 에이전트의 예약 도구 | 등록 에이전트는 `schedule_wakeup`·`schedule_prompt`를 자기 세션 대상으로만 씁니다. 다른 세션 대상은 `not_owned`로 거부합니다. | 실행 대상을 등록 에이전트로 고르면 이 권한 구조와 겹칩니다. | `src/agent/tool-catalog.ts:42`, `host/omo-bridge/agent-tool-adapters.ts:95`, `:271-273` | 확인됨(코드) |
+  | 등록 에이전트의 예약 도구 | 등록 에이전트의 `schedule_wakeup`·`schedule_prompt`는 대상이 자기(`self`)인 자기 상태 도구입니다. 예약 지시는 실행할 때 지금의 `schedule_prompt` 권한을 다시 확인합니다(작업 17 엔진 패치). 예전 근거였던 게이트웨이 `agent-tool-adapters.ts`의 `not_owned` 거부는 운영 호출자가 없는 사본이어서 e34f5ccc에서 지웠습니다. | 실행 대상을 등록 에이전트로 고르면 이 권한 구조와 겹칩니다. | `src/agent/tool-catalog.ts:45`, `host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch:356` | 확인됨(코드) |
 
 - **main 세션이 바뀌면 엔진 예약이 남는지:**
   - 확인됨: 엔진 예약은 만든 세션의 `sessionId`·`sessionFile`에 묶여 저장됩니다(위 엔진 코드). 게이트웨이에는 `senpi schedule run`을 띄우는 경로가 없습니다(위 검색 0건). 작업 세션 기록이 있는 엔진 에이전트 폴더(`~/.zigmini-gateway/omo-agent`)에는 `schedule` 폴더가 없습니다(2026-11-28 00시대 KST 확인). 지금 이 설치에 엔진 예약은 없습니다.
@@ -3213,7 +3235,7 @@
   - 모름: 엔진이 세션 교체 때 예약을 새 세션으로 옮기는 장치가 있는지는 시험하지 않았습니다.
 - **격리 작업 8a5b5044의 작업 17과 겹치는 점(브랜치와 계획 읽기만):**
   - 작업 17 "goal·todo·예약과 실제 wake를 소유 상태로 연결"은 엔진 schedule·continuation을 자기 thread/run의 소유 상태에 묶고, schedule 실행 때 지금 권한을 다시 검사합니다. QA-T17-F에 "취소 후 예약 거부"가 있습니다(커밋되지 않은 계획 파일 `.omo/plans/agent-isolation-review-20261114.md:421-431`). 브랜치 `feat/agent-isolation-8a5b5044-w3-t17`에는 아직 작업 17 커밋이 없습니다. 마지막 커밋 `e475e13d`는 작업 17 전의 origin/dev 머지입니다(확인됨).
-  - 겹치는 점(추정): 이 기능이 실행 대상으로 등록 에이전트를 고르면, 실행 때 권한을 다시 검사하는 규칙(작업 17)과 도구 권한(개선 294)을 따라야 합니다. 이 기능은 엔진 세션 안의 예약이 아니라 게이트웨이의 예약이므로, 작업 17이 고치는 파일(엔진 패치, `agent-tool-adapters.ts`)과 직접 겹치는지는 설계 때 확인합니다.
+  - 겹치는 점(추정): 이 기능이 실행 대상으로 등록 에이전트를 고르면, 실행 때 권한을 다시 검사하는 규칙(작업 17)과 도구 권한(개선 294)을 따라야 합니다. 이 기능은 엔진 세션 안의 예약이 아니라 게이트웨이의 예약이므로, 작업 17이 고치는 파일(엔진 패치. 게이트웨이의 `agent-tool-adapters.ts` 사본은 e34f5ccc에서 지움)과 직접 겹치는지는 설계 때 확인합니다.
 - **정할 것(미정, 후보만 적음):**
 
   | 항목 | 후보 |

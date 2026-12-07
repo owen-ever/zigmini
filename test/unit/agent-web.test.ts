@@ -444,7 +444,7 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(keys({})).toEqual(keys({ tools: { web: false }, notify: false, skills: [] }));
 	// Texts: the skill count and names, the no-skills line, and a tooltip on every item, in both languages.
 	const two = agents.capabilities({ tools: { web: true }, notify: true, skills: ["ulw-research", "browser"] }, LEGACY_ACCESS);
-	expect(two.can.find((item) => item.key === "skills")?.text).toBe("허용 스킬 2개: ulw-research, browser");
+	expect(two.can.find((item) => item.key === "skills")?.text).toBe("저장했고 아직 세션이 적용하지 않은 스킬 2개: ulw-research, browser");
 	expect(agents.capabilities({ skills: [] }, LEGACY_ACCESS).cannot.find((item) => item.key === "skills")?.text).toBe("스킬 사용 (허용 스킬 없음)");
 	expect(two.can.find((item) => item.key === "write")?.text).toBe("outputs/·notes/·MEMORY.md 쓰기");
 	expect(two.cannot.find((item) => item.key === "shell")?.text).toBe("셸·코드 실행");

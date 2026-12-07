@@ -50,7 +50,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	// Agent isolation todo 26 attempt 2: capabilities() is in this suite's regions, so the todo-26 guards of its tool and skill lines run here too.
 	{ name: "todo-26-tool-and-skill-lines-of-the-box", run: async ({ agents, i18n }) => {
 		const box = T26_WEB_GUARDS.filter((guard) => /can\/cannot box|counts as usable|skills line/.test(guard.name));
-		strictEqual(box.length, 3);
+		strictEqual(box.length, 4);
 		for (const guard of box) await guard.run({ agents, i18n });
 	} },
 	// Bug 299: settle reports the last save's answer: true or undefined is saved, false or a rejection is not.
@@ -549,7 +549,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(keys({ tools: { web: true }, notify: true, skills: ["a"] }), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
 		deepStrictEqual(keys({ tools: { web: "true" }, notify: 1, skills: "a" }), keys({}));
 		deepStrictEqual(keys({ tools: { web: true }, notify: false, skills: [" ", 7] }), [["read", "write", "history", "ask", "web"], ["shell", "source", "outside", "works", "others", "skills"]]);
-		strictEqual(m.capabilities({ skills: ["a", "b", "c"] }).can.find((item) => item.key === "skills")?.text, "허용 스킬 3개: a, b, c");
+		strictEqual(m.capabilities({ skills: ["a", "b", "c"] }).can.find((item) => item.key === "skills")?.text, "저장했고 아직 세션이 적용하지 않은 스킬 3개: a, b, c");
 		strictEqual(m.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text, "스킬 사용 (허용 스킬 없음)");
 		strictEqual(m.capabilities({ tools: { web: false } }, legacy).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
 		ok([...m.capabilities({}, legacy).can, ...m.capabilities({}, legacy).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));

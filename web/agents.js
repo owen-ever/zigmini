@@ -696,11 +696,12 @@ export function capabilities(merged, access = null, runtime) {
 	const skillItems = () => {
 		const named = (key, list) => t(key, { count: list.length, names: list.join(", ") });
 		if (names.length === 0) return cannot.push(item("skills", t("agents.cap.skills.none"), t("agents.cap.skills.tip")));
-		if (runtime === undefined) return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.saved.tip")));
-		if (runtime.session === "none") return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.next.tip")));
-		if (runtime.state !== "applied") return cannot.push(item("skills", named("agents.cap.skills", names), t(runtime.state === "not_ready" ? "agents.cap.skills.notready.tip" : "agents.cap.skills.unknown.tip")));
+		// F3-N8: the line's own words name the state; a touch screen never shows the tooltip.
+		if (runtime === undefined) return can.push(item("skills", named("agents.cap.skills.saved", names), t("agents.cap.skills.saved.tip")));
+		if (runtime.session === "none") return can.push(item("skills", named("agents.cap.skills.next", names), t("agents.cap.skills.next.tip")));
+		const pending = runtime.state === "not_ready" ? "notready" : "unknown";
+		if (runtime.state !== "applied") return cannot.push(item("skills", named(`agents.cap.skills.${pending}`, names), t(`agents.cap.skills.${pending}.tip`)));
 		const waiting = names.filter((name) => !runtime.applied.includes(name));
-		if (waiting.length === 0 && runtime.applied.length === names.length) return can.push(item("skills", named("agents.cap.skills", names), t("agents.cap.skills.tip")));
 		if (runtime.applied.length > 0) can.push(item("skills", named("agents.cap.skills.menu", runtime.applied), t("agents.cap.skills.menu.tip")));
 		if (waiting.length > 0) cannot.push(item("skills.waiting", named("agents.cap.skills.waiting", waiting), t("agents.cap.skills.waiting.tip")));
 	};

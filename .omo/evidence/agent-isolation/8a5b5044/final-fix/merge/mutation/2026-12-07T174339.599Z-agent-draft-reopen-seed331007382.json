@@ -1,0 +1,172 @@
+{
+  "seed": 331007382,
+  "candidates": 15,
+  "results": [
+    {
+      "id": "web/agents.js#equality-flip#0#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "file": "web/agents.js",
+      "line": 952,
+      "operator": "equality-flip",
+      "before": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "after": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved === false; }, () => { lane.saved = false; }).then(() => {",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "file": "web/app.js",
+      "line": 5827,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "after": "\t\tconst local = saved !== false || saved === null ? draftAutosave.latest(id) : null;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "file": "web/app.js",
+      "line": 5827,
+      "operator": "boolean-flip",
+      "before": "\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "after": "\t\tconst local = saved === true || saved === null ? draftAutosave.latest(id) : null;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#return lane.saved !== false;",
+      "file": "web/agents.js",
+      "line": 991,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn lane.saved !== false;",
+      "after": "\t\t\treturn lane.saved !== true;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#lane.saved = result !== false;",
+      "file": "web/agents.js",
+      "line": 948,
+      "operator": "boolean-flip",
+      "before": "\t\t\tlane.saved = result !== false;",
+      "after": "\t\t\tlane.saved = result !== true;",
+      "killedBy": "bug 295: saver distinguishes rejected and successful writes without poisoning later writes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return lane.saved !== false;",
+      "file": "web/agents.js",
+      "line": 991,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn lane.saved !== false;",
+      "after": "",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/app.js#equality-flip#1#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "file": "web/app.js",
+      "line": 5827,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "after": "\t\tconst local = saved === false || saved !== null ? draftAutosave.latest(id) : null;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/app.js#logical-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "file": "web/app.js",
+      "line": 5827,
+      "operator": "logical-flip",
+      "before": "\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;",
+      "after": "\t\tconst local = saved === false && saved === null ? draftAutosave.latest(id) : null;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/agents.js#boolean-flip#1#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "file": "web/agents.js",
+      "line": 952,
+      "operator": "boolean-flip",
+      "before": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "after": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = true; }).then(() => {",
+      "killedBy": "bug 295: saver distinguishes rejected and successful writes without poisoning later writes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#lane.saved = result !== false;",
+      "file": "web/agents.js",
+      "line": 948,
+      "operator": "equality-flip",
+      "before": "\t\t\tlane.saved = result !== false;",
+      "after": "\t\t\tlane.saved = result === false;",
+      "killedBy": "bug 295: saver distinguishes rejected and successful writes without poisoning later writes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "file": "web/app.js",
+      "line": 5833,
+      "operator": "boolean-flip",
+      "before": "\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "after": "\t\tif (local && saved === true) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "file": "web/app.js",
+      "line": 5833,
+      "operator": "logical-flip",
+      "before": "\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "after": "\t\tif (local || saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "killedBy": "bug 295: a delayed save retains local data without being reported as a failed save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#return lane.saved !== false;",
+      "file": "web/agents.js",
+      "line": 991,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn lane.saved !== false;",
+      "after": "\t\t\treturn lane.saved === false;",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "file": "web/app.js",
+      "line": 5833,
+      "operator": "equality-flip",
+      "before": "\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "after": "\t\tif (local && saved !== false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "file": "web/agents.js",
+      "line": 952,
+      "operator": "boolean-flip",
+      "before": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
+      "after": "\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== true; }, () => { lane.saved = false; }).then(() => {",
+      "killedBy": "bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    }
+  ],
+  "survivors": []
+}
