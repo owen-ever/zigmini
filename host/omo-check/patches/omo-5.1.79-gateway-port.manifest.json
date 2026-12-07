@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 13,
+  "revision": 14,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.13",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.14",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -43,7 +43,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "a5d1dc99b47cadef9d208802eb453b354b8c4f8a8421e3c10f8c42734a672b4b"
+      "patchedSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
@@ -388,7 +388,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
-      "patchedSha256": "211ccf7835e56aed04820435b16bf0714ec72e7b7fae7c5653b2fce2b5f93bc0"
+      "patchedSha256": "28c4ebbcd0a115549c1931b3cff4cb74b3d49d36d3a87dea688e1f9948dd5110"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
