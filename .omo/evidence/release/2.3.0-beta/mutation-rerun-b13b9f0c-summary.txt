@@ -1,0 +1,9 @@
+MUTATION_SEED seed=1927679658 sample=16 candidates=37
+MUTATION_RESULT seed=1927679658 killed=16/16
+MUTATION_SEED seed=468424710 sample=19 candidates=45
+MUTATION_RESULT seed=468424710 killed=19/19
+MUTATION_SEED seed=483340848 sample=6 candidates=17
+MUTATION_RESULT seed=483340848 killed=6/6
+MUTATION_SEED seed=902434118 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=902434118 killed=10/10 ms=2174
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=13
