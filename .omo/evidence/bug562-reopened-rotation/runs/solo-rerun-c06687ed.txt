@@ -1,0 +1,17 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "600" env "TMPDIR=/tmp/zgw-rot-r2uu" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo" bun test ./test/contract/reopened-rotation.contract.test.ts
+슬롯 대기: test (사용 중: 80304)
+슬롯 대기: test (사용 중: 80304)
+슬롯 대기: test (사용 중: 80304)
+슬롯 대기: test (사용 중: 80304)
+슬롯 대기: test (사용 중: 80304)
+슬롯 대기: test (사용 중: 80304)
+bun test v1.4.2 (744846f84)
+
+test/contract/reopened-rotation.contract.test.ts:
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [13391.81ms]
+(pass) a session the successor reopened with no connection is gone after its owner's one close_session [9349.40ms]
+
+ 2 pass
+ 0 fail
+ 15 expect() calls
+Ran 2 tests across 1 file. [22.77s]

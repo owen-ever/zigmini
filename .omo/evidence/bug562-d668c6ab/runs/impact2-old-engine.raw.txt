@@ -1,0 +1,158 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "900" env "TMPDIR=/tmp/zgw-j562" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo" bun test "./test/contract/zz-scratch562-impact.contract.test.ts"
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 22223, 98450)
+슬롯 대기: test (사용 중: 22223, 98450)
+슬롯 대기: test (사용 중: 22223, 30690)
+슬롯 대기: test (사용 중: 22223, 31408)
+슬롯 대기: test (사용 중: 22223, 31408)
+슬롯 대기: test (사용 중: 22223, 31408)
+슬롯 대기: test (사용 중: 22223, 31408)
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-scratch562-impact.contract.test.ts:
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":1}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot a","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT conversation.thread {"threadId":"/private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":1},"session_path":"/private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"6e978b4b-76ce-4554-bf12-253ec892f25f","wire_message":"hello on slot a","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":4}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":1}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcikpaj8","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcikpaj8","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxcikpaj8","text":"Hello from the fake model. Done.","engineTurn":{"id":"13614058-2f0c-462a-ba4e-9ba55e8414c1","sessionId":"01a24dd6-4360-7d7b-9853-4817e0e760dc","messageTimestamp":1796602220269,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxcikpaj8","messageSeq":9,"turnId":"13614058-2f0c-462a-ba4e-9ba55e8414c1","stats":{"modelDurationMs":3.1618329999992056,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":3}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot b","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":12},"session_path":"/private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"38761765-3739-4306-88c5-500b1fc31c0b","wire_message":"hello on slot b","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":4}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":14}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":12}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxciksdmm","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxciksdmm","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxciksdmm","text":"Hello from the fake model. Done.","engineTurn":{"id":"e6f9778f-5912-4f3c-841b-9b0962452ad3","sessionId":"01a24dd6-4360-7d7b-9853-4817e0e760dc","messageTimestamp":1796602224265,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxciksdmm","messageSeq":19,"turnId":"e6f9778f-5912-4f3c-841b-9b0962452ad3","stats":{"modelDurationMs":1.8411250000003747,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":5}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_GAVE_UP_BEFORE_SLOT_B_RELEASE
+IMPACT_HUB_EVENT message.user {"text":"hello on slot a after the give-up","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_SLOT_A open_session error Error: open_session: session_held {"holders":[{"pid":34974}]}
+IMPACT_HUB_EVENT error {"message":"open_session: session_held"}
+REOPENED_ROTATION_FAILURE Error: main turn for hello on slot a after the give-up did not complete within 60000ms
+4645-afab-78d96726d117 lost: omo_requester_unavailable
+[bridge] 2026-12-07T00:10:21.796Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge-b] 2026-12-07T00:10:21.839Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+[bridge-b] senpi rpc listening on unix:///private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/run/omo-rpc-b.sock
+[bridge-b] omo bridge: ws://127.0.0.1:53529 -> /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/zgw-j562/zgw-contract-ZktgEq/explicit-agent)
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge-b] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing
+[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] 2026-12-07T00:10:23.430Z omo bridge: requester 6f4ec85d-d9a7-4af9-9426-b06b404e166b lost: omo_requester_unavailable
+[bridge-a-next] 2026-12-07T00:10:24.444Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-a-next] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+[bridge-a-next] senpi rpc listening on unix:///private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/run/omo-rpc.sock
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] omo bridge: ws://127.0.0.1:53555 -> /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-j562/zgw-contract-ZktgEq/explicit-agent)
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor gave up reopening parked session /private/tmp/zgw-j562/zgw-contract-ZktgEq/gateway/omo-agent/sessions/zgw-main.jsonl after 8 attempts: RpcSessionRegistryError: open_failed: session_held
+[bridge-b] senpi rpc host: draining for a generation handoff
+[bridge-b] 2026-12-07T00:10:27.342Z omo bridge: requester 33847b14-8bce-42a7-b70c-7789c8f854e1 lost: omo_requester_disconnected
+[bridge-b] 2026-12-07T00:10:27.360Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge-b] 2026-12-07T00:10:28.349Z omo bridge: requester 3b243e6b-5bd7-4f51-9eeb-8f7772724ae8 lost: omo_requester_unavailable
+[bridge-b] 2026-12-07T00:10:30.353Z omo bridge: requester 724e261e-d712-4569-b931-9b32b50fe220 lost: omo_requester_unavailable
+[bridge-b] 2026-12-07T00:10:34.356Z omo bridge: requester e60a00fb-7fa8-4694-b6ab-6c7bc82e52c5 lost: omo_requester_unavailable
+[bridge-b] 2026-12-07T00:10:42.360Z omo bridge: requester 12134146-cc72-4ddc-8835-5ecdb775c7bd lost: omo_requester_unavailable
+[bridge-b] 2026-12-07T00:10:58.364Z omo bridge: requester 2db2c285-a774-48e7-ad47-4c596a697bf4 lost: omo_requester_unavailable
+
+113 | type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
+114 | 
+115 | export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+116 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+117 | 	const timeout = new Promise<never>((_, reject) => {
+118 | 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                            ^
+error: main turn for hello on slot a after the give-up did not complete within 60000ms
+      at <anonymous> (~/Developer/zgw-wt/fix-reopen-session-held-562/test/contract/harness.ts:118:39)
+(fail) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [72836.29ms]
+(skip) a session the successor reopened with no connection is gone after its owner's one close_session
+
+ 0 pass
+ 1 skip
+ 1 fail
+ 7 expect() calls
+Ran 2 tests across 1 file. [72.86s]
+error: script "heavy" exited with code 1
+EXIT 1
