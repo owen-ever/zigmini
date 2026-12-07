@@ -6,8 +6,8 @@ Per (row, assigned task), todo 30 included:
   mention   - no qa-index entry; the row id or its named scenario appears in that task's evidence folder (unverified link)
   none      - nothing names the row
   no need   - (F1-r2, R2-N1) only qa-index entries whose status says the skill's derived requirement names no tool of the task
-A qa-index entry marked `superseded` (F2-B1: it ran the deleted adapter suite) is not evidence by its own record: its link names the
-superseding production-path record (`supersededBy` evidence) and is shown as such (F1-r2, R2-N2).
+A qa-index entry marked `superseded` (F2-B1: it ran the deleted adapter suite; F4-B3: readiness changed what it asserted) is not
+evidence by its own record: its link names the superseding record (the entry's `supersedingEvidence`) and is shown as such (F1-r2, R2-N2).
 Todo 30 links only through task-30/crosswalk-t30.json: `evidence` when the named file exists and contains the proof text, else `none`
 (its own crosswalk.md names every row, so a text mention never counts for todo 30).
 A row is covered only when every assigned task is `evidence` or `no need`; every other row goes to the gap table.
@@ -147,9 +147,11 @@ def link(row, task):
         deferred = [str(e["notCoveredHere"]) for e in good if e.get("notCoveredHere")]
         plain = [e for e in good if not e.get("superseded")]
         superseded = [e for e in good if e.get("superseded")]
-        evidence = sorted({p for e in plain for p in paths(e)} | ({SUPERSEDING} if superseded else set()))
+        superseding = {e.get("supersedingEvidence", SUPERSEDING) for e in superseded}
+        evidence = sorted({p for e in plain for p in paths(e)} | superseding)
         return {"state": "evidence", "evidence": evidence, **({"deferred": deferred} if deferred else {}),
-                **({"superseded": sorted({p for e in superseded for p in paths(e) if p != SUPERSEDING}), "supersededOnly": not plain} if superseded else {})}
+                **({"superseded": sorted({p for e in superseded for p in paths(e) if p not in superseding}), "supersededOnly": not plain,
+                    "superseding": sorted(superseding)} if superseded else {})}
     if entries and all(NO_NEED.match(str(e.get("status", ""))) for e in entries):
         return {"state": "no need", "reason": sorted({str(e["status"]) for e in entries})}
     if entries:
@@ -193,7 +195,7 @@ def cell(links):
         if l["state"] == "evidence" and t == "30":
             parts.append(f"T30: evidence `{l['evidence'][0].replace(BASE + '/', '')}` (its part only)")
         elif l["state"] == "evidence" and l.get("supersededOnly"):
-            parts.append(f"T{t}: superseded record, production-path evidence `{SUPERSEDING.replace(BASE + '/', '')}`")
+            parts.append(f"T{t}: superseded record, superseding evidence " + ", ".join(f"`{p.replace(BASE + '/', '')}`" for p in l["superseding"]))
         elif l["state"] == "evidence":
             parts.append(f"T{t}: evidence `{l['evidence'][0].replace(BASE + '/', '')}`" + (" (part deferred)" if l.get("deferred") else "")
                          + (" (also superseded records)" if l.get("superseded") else ""))

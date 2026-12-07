@@ -16,6 +16,10 @@
    need" (R2-N1). A row the table marks "not covered" keeps that status (an unmet need).
 5. Marks every entry of todos 1, 8, 13, 14 and 16 that names the deleted adapter suite as superseded and adds the ffix-adapters
    lane's production-path evidence (ADAPTERS_REF, final-fix/F2-B1/README.md).
+6. Adds the readiness rows of the F4-B3 lane (table "Readiness rows from the F4-B3 lane" in rows.md; evidence final-fix/F4-B3/, run
+   commands from its runs.jsonl). An earlier entry the table names under "Supersedes" keeps its record and is marked superseded by the
+   F4-B3 record (supersedingEvidence).
+A superseded entry names the record that supersedes it in supersedingEvidence (F2-B1 for the adapter suite, F4-B3 for readiness).
 Entries this script added carry addedBy "F1-links"; a rerun replaces them and keeps every other entry.
 Usage: python3 -I build_qa_index.py <commit of the code the F1-links runs used> <commit of the code the F1-r2 H flow run used>
 """
@@ -38,6 +42,10 @@ SKILLS_RUN = "bun test test/unit/agent-isolation-t19.test.ts test/contract/agent
 SKILLS_EVIDENCE = f"{BASE}/final-fix/F1-B1/README.md#per-skill-result"
 ADAPTERS_EVIDENCE = f"{BASE}/final-fix/F2-B1/README.md"
 ADAPTER_SUITE = ("test/unit/agent-tool-adapters.test.ts", "test/unit/agent-tool-adapters.guards.ts", "test/mutation/agent-tool-adapters.test.ts")
+READINESS = "F1-links/F4-B3"
+READINESS_SOURCE = "07a2947707d3bf21ad28b575878ff46f2f0f588e"
+READINESS_EVIDENCE = f"{BASE}/final-fix/F4-B3/README.md"
+READINESS_RUNS = os.path.join(W, BASE, "final-fix", "F4-B3", "runs.jsonl")
 
 
 def git(*args):
@@ -152,7 +160,7 @@ def skill_status(table_status, flow, todo, owners):
 def rows_md():
     text = open(os.path.join(HERE, "rows.md"), encoding="utf-8").read()
     sections = re.split(r"^## ", text, flags=re.M)[1:]
-    rows, links, skills = [], [], []
+    rows, links, skills, readiness = [], [], [], []
     for section in sections:
         head, _, body = section.partition("\n")
         row = re.fullmatch(r"(\S+) T(\d+) \((.+)\)", head.strip())
@@ -174,7 +182,15 @@ def rows_md():
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) == 4 and re.fullmatch(r"S\d{2}", cells[0]):
                     skills.append({"id": cells[0], "skill": cells[1], "task": int(cells[2]), "status": cells[3]})
-    return rows, links, skills
+        elif head.startswith("Readiness rows from the F4-B3 lane"):
+            for line in body.splitlines():
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) == 7 and re.fullmatch(r"\d+", cells[1]):
+                    readiness.append({"id": cells[0].strip("`"), "task": int(cells[1]), "scenario": cells[2],
+                                      "evidence": [p.strip().strip("`") for p in cells[3].split(",")], "status": cells[4],
+                                      "runs": [r.strip().strip("`") for r in cells[5].split(",")],
+                                      "supersedes": [s.strip().strip("`") for s in cells[6].split(",") if s.strip() not in ("", "-")]})
+    return rows, links, skills, readiness
 
 
 def main():
@@ -183,20 +199,31 @@ def main():
     records = json.load(open(os.path.join(HERE, "runs", "records.json"), encoding="utf-8"))
     runs = records["runs"]
     kept = [e for e in data["entries"] if e.get("addedBy") != ADDED]
+    rows, links, skills, readiness = rows_md()
+    superseded_by_readiness = {(row["task"], old): row for row in readiness for old in row["supersedes"]}
     for entry in kept:
-        if entry.get("supersededBy") == ADDED:
-            entry["evidence"] = [p for p in evidence_list(entry) if p != ADAPTERS_EVIDENCE]
+        if entry.get("supersededBy") in (ADDED, READINESS):
+            entry["evidence"] = [p for p in evidence_list(entry) if p != entry.get("supersedingEvidence", ADAPTERS_EVIDENCE)]
             entry["evidence"] = entry["evidence"][0] if len(entry["evidence"]) == 1 else entry["evidence"]
-            for key in ("superseded", "supersededBy"):
+            for key in ("superseded", "supersededBy", "supersedingEvidence"):
                 entry.pop(key, None)
         if entry["task"] in (1, 8, 13, 14, 16) and any(name in json.dumps(entry) for name in ADAPTER_SUITE):
             entry["superseded"] = ("The adapter suite this record ran (" + ", ".join(ADAPTER_SUITE) + ") tested only the dead AgentToolAdapters class and is "
                                    f"deleted on {ADAPTERS_REF} (e34f5ccc); production-path evidence: final-fix/F2-B1/README.md.")
             entry["supersededBy"] = ADDED
+            entry["supersedingEvidence"] = ADAPTERS_EVIDENCE
             entry["evidence"] = [*evidence_list(entry), ADAPTERS_EVIDENCE]
+        elif (entry["task"], entry["id"]) in superseded_by_readiness:
+            row = superseded_by_readiness[(entry["task"], entry["id"])]
+            entry["superseded"] = f"F4-B3 changed what this record asserted for {row['id']}: {row['status']} (final-fix/F4-B3/README.md)."
+            entry["supersededBy"] = READINESS
+            entry["supersedingEvidence"] = READINESS_EVIDENCE
+            entry["evidence"] = [*evidence_list(entry), READINESS_EVIDENCE]
         claim = claims.get(entry["task"], {})
         hashed(entry, entry.get("worktreeHead"), claim.get("diff") if same_commit(claim.get("head"), entry.get("worktreeHead")) else None)
-    rows, links, skills = rows_md()
+    missing = sorted(set(superseded_by_readiness) - {(e["task"], e["id"]) for e in kept})
+    if missing:
+        raise SystemExit(f"readiness rows supersede entries that do not exist: {missing}")
     added = []
     for link in links:
         claim = claims.get(link["task"], {})
@@ -221,15 +248,25 @@ def main():
                  "candidateEngine": None, "status": skill_status(skill["status"], flow, skill["task"], owners),
                  "tests": [{"file": "test/contract/agent-skill-registry.contract.test.ts", "name": f"QA-S-{flow['skill']}-H flow"}], "addedBy": ADDED}
         added.append(hashed(entry, FLOW_SOURCE, None))
+    readiness_runs = {json.loads(line)["name"]: json.loads(line) for line in open(READINESS_RUNS, encoding="utf-8") if line.strip()}
+    for row in readiness:
+        used = [readiness_runs[name] for name in row["runs"]]
+        if any(run["exit"] != 0 for run in used):
+            raise SystemExit(f"readiness row {row['id']} cites a run that did not pass: {[run['name'] for run in used if run['exit'] != 0]}")
+        entry = {"task": row["task"], "id": row["id"], "scenario": row["scenario"], "evidence": [f"{BASE}/{p}" for p in row["evidence"]],
+                 "worktreeHead": READINESS_SOURCE, "qaCommand": " ; ".join(run["command"] for run in used), "candidateEngine": None,
+                 "status": row["status"], "runs": [f"F4-B3/{name}" for name in row["runs"]], "addedBy": ADDED}
+        added.append(hashed(entry, READINESS_SOURCE, None))
     data["entries"] = kept + added
     data["hashes"] = "build_qa_index.py docstring (final-fix/F1-links)"
     with open(INDEX, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    statuses = [e["status"].split(" ")[0].rstrip(":") for e in added[len(links) + len(rows):]]
-    print(json.dumps({"kept": len(kept), "links": len(links), "rows": len(rows), "skills": len(skills),
+    statuses = [e["status"].split(" ")[0].rstrip(":") for e in added[len(links) + len(rows):len(links) + len(rows) + len(skills)]]
+    print(json.dumps({"kept": len(kept), "links": len(links), "rows": len(rows), "skills": len(skills), "readiness": len(readiness),
                       "skillStatus": {s: statuses.count(s) for s in sorted(set(statuses))},
-                      "superseded": sum(1 for e in kept if e.get("supersededBy") == ADDED), "entries": len(data["entries"]),
+                      "superseded": sum(1 for e in kept if e.get("supersededBy") == ADDED),
+                      "supersededByReadiness": sum(1 for e in kept if e.get("supersededBy") == READINESS), "entries": len(data["entries"]),
                       "tasks": sorted({e["task"] for e in data["entries"]})}))
 
 

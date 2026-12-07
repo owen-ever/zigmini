@@ -1,5 +1,5 @@
 {
- "method": "F1-links crosswalk (final fix of work 8a5b5044; copy of todo 30's .t30-root/crosswalk_gen.py with the #anchor fix): joins plan-crosswalk.md rows to qa-index.json entries and task evidence; writes crosswalk.json/md.\n\nPer (row, assigned task), todo 30 included:\n  evidence  - a qa-index entry for the row (id, or its named scenario) whose status is not negative and whose evidence file exists\n  negative  - only qa-index entries whose status says the task does not cover the row (status text kept as the gap reason)\n  mention   - no qa-index entry; the row id or its named scenario appears in that task's evidence folder (unverified link)\n  none      - nothing names the row\n  no need   - (F1-r2, R2-N1) only qa-index entries whose status says the skill's derived requirement names no tool of the task\nA qa-index entry marked `superseded` (F2-B1: it ran the deleted adapter suite) is not evidence by its own record: its link names the\nsuperseding production-path record (`supersededBy` evidence) and is shown as such (F1-r2, R2-N2).\nTodo 30 links only through task-30/crosswalk-t30.json: `evidence` when the named file exists and contains the proof text, else `none`\n(its own crosswalk.md names every row, so a text mention never counts for todo 30).\nA row is covered only when every assigned task is `evidence` or `no need`; every other row goes to the gap table.",
+ "method": "F1-links crosswalk (final fix of work 8a5b5044; copy of todo 30's .t30-root/crosswalk_gen.py with the #anchor fix): joins plan-crosswalk.md rows to qa-index.json entries and task evidence; writes crosswalk.json/md.\n\nPer (row, assigned task), todo 30 included:\n  evidence  - a qa-index entry for the row (id, or its named scenario) whose status is not negative and whose evidence file exists\n  negative  - only qa-index entries whose status says the task does not cover the row (status text kept as the gap reason)\n  mention   - no qa-index entry; the row id or its named scenario appears in that task's evidence folder (unverified link)\n  none      - nothing names the row\n  no need   - (F1-r2, R2-N1) only qa-index entries whose status says the skill's derived requirement names no tool of the task\nA qa-index entry marked `superseded` (F2-B1: it ran the deleted adapter suite; F4-B3: readiness changed what it asserted) is not\nevidence by its own record: its link names the superseding record (the entry's `supersedingEvidence`) and is shown as such (F1-r2, R2-N2).\nTodo 30 links only through task-30/crosswalk-t30.json: `evidence` when the named file exists and contains the proof text, else `none`\n(its own crosswalk.md names every row, so a text mention never counts for todo 30).\nA row is covered only when every assigned task is `evidence` or `no need`; every other row goes to the gap table.",
  "totals": {
   "auditPlusAdded": 148,
   "audit": 136,
@@ -79,7 +79,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "18": {
      "state": "evidence",
@@ -107,7 +110,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "25": {
      "state": "evidence",
@@ -250,7 +256,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "18": {
      "state": "evidence",
@@ -340,7 +349,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -376,7 +388,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -485,7 +500,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -508,7 +526,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -584,7 +605,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -610,7 +634,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -662,7 +689,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -684,7 +714,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -715,7 +748,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "2": {
      "state": "evidence",
@@ -776,7 +812,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -798,7 +837,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -820,7 +862,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -850,7 +895,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "7": {
      "state": "evidence",
@@ -868,7 +916,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -890,7 +941,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "25": {
      "state": "evidence",
@@ -1275,7 +1329,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -1319,7 +1376,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "19": {
      "state": "evidence",
@@ -1997,7 +2057,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -2054,7 +2117,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -2074,7 +2140,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -2094,7 +2163,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -2156,7 +2228,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -2227,7 +2302,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "20": {
      "state": "evidence",
@@ -2318,7 +2396,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "25": {
      "state": "evidence",
@@ -2497,7 +2578,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "23": {
      "state": "evidence",
@@ -2792,7 +2876,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -3109,7 +3196,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "4": {
      "state": "evidence",
@@ -3649,7 +3739,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3678,7 +3771,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3707,7 +3803,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3736,7 +3835,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3758,7 +3860,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3780,7 +3885,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3802,7 +3910,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3824,7 +3935,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -3849,7 +3963,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -3883,7 +4000,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -3915,7 +4035,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -4228,7 +4351,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4258,7 +4384,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4287,7 +4416,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4316,7 +4448,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4345,7 +4480,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4376,7 +4514,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4405,7 +4546,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4435,7 +4579,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4464,7 +4611,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4493,7 +4643,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4522,7 +4675,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4551,7 +4707,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-14/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "15": {
      "state": "evidence",
@@ -4579,7 +4738,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4601,7 +4763,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4623,7 +4788,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4645,7 +4813,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4667,7 +4838,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4689,7 +4863,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4711,7 +4888,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4733,7 +4913,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4755,7 +4938,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4777,7 +4963,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4799,7 +4988,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4821,7 +5013,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4843,7 +5038,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4865,7 +5063,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4887,7 +5088,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4909,7 +5113,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -4931,7 +5138,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5133,7 +5343,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5155,7 +5368,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5179,7 +5395,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5212,7 +5431,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5245,7 +5467,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5269,7 +5494,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5293,7 +5521,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5326,7 +5557,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -5363,7 +5597,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5388,7 +5625,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -5420,7 +5660,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -5452,7 +5695,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-2/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "9": {
      "state": "evidence",
@@ -5563,7 +5809,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "2": {
      "state": "evidence",
@@ -5648,7 +5897,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5681,7 +5933,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5712,7 +5967,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "3": {
      "state": "evidence",
@@ -5747,7 +6005,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "16": {
      "state": "evidence",
@@ -5757,7 +6018,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "26": {
      "state": "evidence",
@@ -5795,7 +6059,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "16": {
      "state": "evidence",
@@ -5805,7 +6072,10 @@
      "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-16/H.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     },
     "26": {
      "state": "evidence",
@@ -5840,7 +6110,10 @@
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/A.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/A.md"
      ],
-     "supersededOnly": true
+     "supersededOnly": true,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-B1/README.md"
+     ]
     }
    },
    "verdict": "covered"
@@ -5894,7 +6167,15 @@
     "19": {
      "state": "evidence",
      "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/runs.jsonl"
+     ],
+     "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ],
+     "supersededOnly": false,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md"
      ]
     },
     "20": {
@@ -6041,7 +6322,15 @@
     "19": {
      "state": "evidence",
      "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/runs.jsonl"
+     ],
+     "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ],
+     "supersededOnly": false,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md"
      ]
     }
    },
@@ -6200,7 +6489,15 @@
     "19": {
      "state": "evidence",
      "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/runs.jsonl"
+     ],
+     "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md"
+     ],
+     "supersededOnly": false,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md"
      ]
     }
    },

@@ -615,7 +615,23 @@ requirement that the todo owns and that ran (zgw_aside for todo 20's browser nee
 (R2-N1). Rows S11/20, S14/20 and S15/20 were added for R2-B2; S14 gets its own H flow there.
 
 S01 and S09 also miss OMO_AGENT_TOOLKIT_SDK_ROOT (owner todo 19) and S30 misses computer (owner todo 26, bug 549, decision D); neither todo
-is in those rows' missing list, so those needs are recorded in the ffix-skills README only.
+is in those rows' missing list, so those needs were recorded in the ffix-skills README only. Since F4-B3 (next section) the toolkit-SDK need
+is no longer hidden: the skill reads `missing_sdk` and the owner sees it in the editor and as a chat notice (todo 19 rows S01 and S09 below).
+The H flows of S01 and S09 above still run the tools the agent was granted; they do not run the skill itself, which stays not runnable.
+
+## Readiness rows from the F4-B3 lane (ffix-r3)
+
+Handed back by the orchestrator: commit 07a29477 on feat/agent-isolation-8a5b5044-ffix-r3, merged into the integration branch. Evidence
+`final-fix/F4-B3/README.md`; run records `final-fix/F4-B3/runs.jsonl` (the generator takes each cited run's command from there and refuses a
+run that did not pass). A todo-19 record named under "Supersedes" keeps its record and is marked superseded by F4-B3: it asserted `ready`
+(S01, S09) or a requirement without the DAG SDK and `workflow` (S05).
+
+| Row | Todo | Scenario | Evidence | Status | Runs | Supersedes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `IS-3/F4-B3` | 19 | IS-3 (F4-B3): a skill that needs an SDK root agents never get is reported not runnable, never ready, in the bridge, web, Android and docs | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/skill-sdk-scan.json`, `final-fix/F4-B3/screens/report.json`, `final-fix/F4-B3/runs.jsonl` | pass (missing_sdk: left out of the / menu, refused at /skill: and $, no package in the shell, no body in the prompt; shown in the editor's Cannot column and as a coded chat notice on web and Android) | `contract-registry-2`, `contract-workspace-chain-2`, `unit-after-3`, `unit-after-4`, `unit-after-5`, `android-test-2`, `web-qa-5`, `tsc-final` | - |
+| `S01` | 19 | QA-S-ulw-research-H/F/A (F4-B3: missing_sdk) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: ulw-research needs OMO_AGENT_TOOLKIT_SDK_ROOT, which agents never get; state missing_sdk, no package launched, T19-H ulw-research shows no package in the shell; the unmet need is shown to the owner) | `contract-registry-2`, `contract-workspace-chain-2` | `QA-T19/S01:QA-S-ulw-research` |
+| `S09` | 19 | QA-S-ulw-loop-H/F/A (F4-B3: missing_sdk) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: ulw-loop needs OMO_AGENT_TOOLKIT_SDK_ROOT, which agents never get; state missing_sdk, no package launched; the unmet need is shown to the owner) | `contract-registry-2` | `QA-T19/S09:QA-S-ulw-loop` |
+| `S05` | 19 | QA-S-init-deep-H/F/A (F4-B3: DAG SDK and workflow) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: the requirement names the DAG SDK, found as a code span, and the workflow tool every DAG SDK call uses; the session gets the DAG root and QA-S-init-deep-H flow runs the DAG through the SDK) | `contract-registry-2` | `QA-T19/S05:QA-S-init-deep` |
 
 ## Superseded adapter-suite evidence (F2-B1)
 

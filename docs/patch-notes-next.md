@@ -292,7 +292,7 @@
 | 545 | [Android 닫힌 도구 권한 카드에 원래 사유 코드가 그대로 보임](#545-android-닫힌-도구-권한-카드에-원래-사유-코드가-그대로-보임) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (4a50113d) |
 | 547 | [게이트웨이 권한 목록이 옛 생애(incarnation)의 권한을 활성으로 보임](#547-게이트웨이-권한-목록이-옛-생애incarnation의-권한을-활성으로-보임) | 미착수 | 미정 | 미배정 |
 | 548 | [협업 요청 산출물의 peer 코드 rename 거절을 실제 엔진으로 확인하는 시험이 없음](#548-협업-요청-산출물의-peer-코드-rename-거절을-실제-엔진으로-확인하는-시험이-없음) | 미착수 | 미정 | 미배정 |
-| 549 | [computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음](#549-computeromo_browser_bridgeomo_desktop_toolkit이-강제-어댑터-없이-카탈로그에서-허가-가능으로-남음) | 미착수(점검 항목) | 이 작업과 같은 배포 | 할 일 30 |
+| 549 | [computer·omo_browser_bridge·omo_desktop_toolkit이 강제 어댑터 없이 카탈로그에서 허가 가능으로 남음](#549-computeromo_browser_bridgeomo_desktop_toolkit이-강제-어댑터-없이-카탈로그에서-허가-가능으로-남음) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 할 일 30 (d8d23d79) |
 | 550 | [Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임](#550-android가-세션-닫기세션-보관-권한을-내부-이름으로-보임) | 수정 중(할 일 29 변경, 커밋 전) | 이 작업과 같은 배포 | 할 일 29 |
 | 554 | [agent-collaboration-f3 뮤테이션 시험이 hook-not-registered 기준 줄을 찾지 못해 변이를 하나도 돌리지 않고 실패함](#554-agent-collaboration-f3-뮤테이션-시험이-hook-not-registered-기준-줄을-찾지-못해-변이를-하나도-돌리지-않고-실패함) | 미착수 | 이 작업과 같은 배포(dev 머지 전 필수) | 에이전트 격리 작업 8a5b5044 할 일 30 |
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
@@ -305,6 +305,9 @@
 | 572 | [공용 계약 시험 묶음이 끝날 때 preload 전역 afterAll이 Bun 기본 훅 한도 5초를 넘겨 이름 없는 실패가 남음](#572-공용-계약-시험-묶음이-끝날-때-preload-전역-afterall이-bun-기본-훅-한도-5초를-넘겨-이름-없는-실패가-남음) | 미착수 | 미정 | 미배정 |
 | 573 | [오래 돈 작업에서 `zgw_work_report`가 세션 기록 크기 한도(50331648바이트)로 503 거절돼 보고·완료를 못 함](#573-오래-돈-작업에서-zgw_work_report가-세션-기록-크기-한도50331648바이트로-503-거절돼-보고완료를-못-함) | 미착수 | 미정 | 미배정 |
 | 574 | [agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름](#574-agent-tool-registry-계약-시험이-정책-게이트-시험을-깨뜨린-것과-같은-방법으로-엔진을-고름) | 미착수 | 미정 | 미배정 |
+| 575 | [등록 에이전트의 /loop 틱이 깨우기 허가 검사 없이 턴을 시작함](#575-등록-에이전트의-loop-틱이-깨우기-허가-검사-없이-턴을-시작함) | 수정 완료·배포 대기 | 이 작업과 같은 배포 | 작업 8a5b5044 (8f99c7da) |
+| 576 | [에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴](#576-에이전트-대화에-시작-알림-skill_unavailable스킬이-잘못-나옴) | 미착수 | 미정 | 미배정 |
+| 577 | [세션이 열리기 전에는 편집기가 스킬의 missing_sdk 상태를 모름](#577-세션이-열리기-전에는-편집기가-스킬의-missing_sdk-상태를-모름) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1168,6 +1171,42 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/contract/agent-tool-registry.contract.test.ts:23-27`, `test/contract/agent-tool-policy-gate.contract.test.ts:29`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F3/F3-fix.md`(4절).
 
+### 575. 등록 에이전트의 /loop 틱이 깨우기 허가 검사 없이 턴을 시작함
+
+- **발견:** 2026-12-07 KST, 에이전트 격리 작업 8a5b5044 최종 검토 F1-r2(R2-B1, 도구 행 T066 `schedule_wakeup`). 운영자는 아직 모릅니다.
+- **증상(확인됨, 실제 엔진 재현):**
+  - 주인이 `schedule_wakeup`을 거둔 뒤에도, 에이전트가 이미 걸어 둔 깨우기가 모델 턴을 시작합니다.
+  - 호스트가 다시 뜬 뒤, 밀린 루프 틱이 Hub가 다시 연 세션을 묶기 전에 모델 턴을 시작합니다(정책이 아직 대기 중인데 틱 2개).
+- **원인(확인됨, 코드 흐름과 재현):** t17 엔진 패치는 목표 이어 가기와 예약 프롬프트만 `agentWakeAdmission`(dispatch.js)으로 허가했습니다. 루프 확장은 모든 틱을 `dispatchTick`(loop/index.js)으로 보냅니다. 타이머의 `fireDue`, 세션 시작 복구 틱, 합쳐진 틱이 모두 그렇습니다. 이 셋 중 어느 것도 허가를 묻지 않았습니다. 확장 자체의 보류 검사(`sessionHeld`)는 엔진 일시정지 보류만 봅니다.
+- **수정:** 커밋 8f99c7da(`host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch`).
+  - `dispatchTick`이 등록 에이전트의 모든 틱에서 기록을 쓰거나 보내기 전에 허가를 먼저 묻습니다.
+  - `loop_wakeup`(에이전트의 `schedule_wakeup`이 건 틱)은 지금의 `schedule_wakeup` 허가가 필요합니다. `loop`(주인 자신의 `/loop` 틱)은 도구 허가 없이 적용된 정책만 필요합니다. 둘 다 주인이 마지막으로 말한 뒤의 Stop과 마감 정지가 없어야 합니다.
+  - 보류된 틱은 Hub의 묶기가 끝난 뒤 다시 판정합니다. 거절된 틱은 아무것도 실행하지 않고 `agent-wake-refused` 기록을 남깁니다. 예약 프롬프트와 같은 규칙입니다.
+  - main·작업·CLI 세션의 틱은 이전과 같습니다.
+  - 엔진 manifest 개정 16(`5.1.79-zgw.16`)입니다. 같은 패치 39개이고, 해시는 stock 5.1.79에서 다시 구했습니다. t08 패치의 낡은 주석 2개(지워진 `agent-tool-adapters.ts` `argsDigest`·`covers`를 가리킴, F2-r2 R2)도 이 개정에서 고쳤습니다.
+- **검증:** 수정 전(개정 15) T066 계약 사례 3건이 실패했고, 수정 뒤(개정 16) `agent-goal-wake` 20/0입니다. 새 단위 감시 2건은 뮤테이션 감시이고, t17 변이 35/35를 잡았습니다.
+- **영향 범위:** 등록 에이전트의 `/loop`입니다. 운영 엔진은 다음 게이트웨이 배포 때 바뀝니다.
+- **담당 / 예정 버전 / 상태:** 작업 8a5b5044 최종 수정 ffix-r4 / 이 작업과 같은 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r4/README.md`, `.omo/evidence/agent-isolation/8a5b5044/final-fix/F1-r2/README.md`(R2-B1), `.omo/evidence/agent-isolation/8a5b5044/final/F2-r2.md`(R2).
+
+### 576. 에이전트 대화에 시작 알림 skill_unavailable:<스킬>이 잘못 나옴
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 수정 F4-B3의 실제 화면 확인(실행 `web-qa-5`). 운영자는 아직 모릅니다.
+- **증상(확인됨, 화면):** 에이전트 세션을 열면 "에이전트 요청이 제한되었습니다: skill_unavailable:ulw-loop / ulw-plan" 알림이 나옵니다. 그 스킬은 첫 턴에 묶이고 쓸 수 있습니다.
+- **원인(추정, 재현 안 함):** 내장 스킬이 `session_start` 뒤에 등록되어, 첫 묶기가 그 스킬을 아직 없는 것으로 봅니다. F4-B3 전부터 있던 동작입니다(시작 목록 경로).
+- **영향 범위:** 에이전트 대화의 알림만입니다. 쓸 수 있는 스킬을 쓸 수 없다고 알려 운영자를 헷갈리게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md`(7절).
+
+### 577. 세션이 열리기 전에는 편집기가 스킬의 missing_sdk 상태를 모름
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 수정 F4-B3. 운영자는 아직 모릅니다.
+- **증상(확인됨, 코드):** 열린 세션이 없으면 에이전트 편집기의 다음 세션 줄은 스킬이 `missing_sdk`(에이전트가 실행할 수 없음)인지 알리지 못합니다. 세션을 연 뒤에야 할 수 없는 일 칸에 나옵니다.
+- **원인(추정):** 스킬의 요구 사항은 세션 안에서 묶은 스킬 바이트에서 구합니다. 세션 밖에서 엔진 스킬 목록을 읽는 경로가 없습니다.
+- **영향 범위:** 낮음. 세션을 열면 바로 보이고, 그 스킬은 메뉴에 나오지 않으며 실행도 거절됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/F4-B3/README.md`(7절).
+
 ### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
 
 - **발견:** 2026-12-07 15시대 KST, 2.3.0-beta 배포 작업 db1fa07d가 태그 작업 폴더에서 `scripts/release-pack.ts`를 돌렸을 때입니다. 종료 코드 1, `release-pack: apk_build_failed`, 바로 앞 줄은 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."입니다. main이 실제 원인(Docker 꺼짐)을 찾았습니다.
@@ -1820,9 +1859,9 @@
 ### 537. 시험 실행이 $TMPDIR에 임시 폴더를 남김 (이 작업에서 찾은 추가 경로)
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남겼고(이 파일은 작업 8a5b5044 최종 수정 e34f5ccc에서 지워 이 경로는 없어짐), `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정). 2026-12-08 KST 최종 수정 머지 실행에서는 통과한 실행 뒤에도 `zgw-t08-engine-*`, `zgw-t09-engine-*`, `zgw-t09-runtime-*`, `zgw-t12-engine-*`(단위 실행 시간대), `zgw-agent-exec-*` 2개(계약 실행 시간대), `zgw-t14-authority-*` 2개(t14 변이 실행 시간대)가 남았습니다(확인됨: 만든 시각이 각 실행 시간대와 같음. 어느 정리 코드가 빠졌는지는 확인하지 않음).
-- **원인:** 확인됨(코드): 각 폴더는 afterAll에서만 지우거나 지우지 않습니다. 버그 411·438과 같은 종류이며 경로가 다릅니다.
-- **영향 범위:** 공용 $TMPDIR가 쌓입니다(관찰 당시 zgw-* 수십~수백 개).
+- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남겼고(이 파일은 작업 8a5b5044 최종 수정 e34f5ccc에서 지워 이 경로는 없어짐), `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정). 2026-12-08 KST 최종 수정 머지 실행에서는 통과한 실행 뒤에도 `zgw-t08-engine-*`, `zgw-t09-engine-*`, `zgw-t09-runtime-*`, `zgw-t12-engine-*`(단위 실행 시간대), `zgw-agent-exec-*` 2개(계약 실행 시간대), `zgw-t14-authority-*` 2개(t14 변이 실행 시간대)가 남았습니다(확인됨: 만든 시각이 각 실행 시간대와 같음. 어느 정리 코드가 빠졌는지는 확인하지 않음). 2026-12-07 KST 최종 수정 ffix-r4의 실행 `targeted-rev16-c`는 정상으로 끝났는데도 t05·t08·t09 엔진 사본(각 약 640MB), t09 runtime, build-info, no-tailscale, agent-exec 폴더를 남겼습니다. 다른 갈래의 같은 시각 실행도 같은 묶음(t12·t09·t08·t05)을 남겼습니다(확인됨: 세 번의 단위 실행이 같은 순서·같은 시차로 같은 폴더를 만듦).
+- **원인:** 확인됨(코드): 각 폴더는 afterAll에서만 지우거나 지우지 않습니다. 버그 411·438과 같은 종류이며 경로가 다릅니다. 추정: 정상 실행 뒤에도 남는 t05·t08·t09·t12 엔진 사본은 단위 감시가 성공 경로에서도 임시 폴더를 지우지 않기 때문입니다(어느 코드인지 확인하지 않음).
+- **영향 범위:** 공용 $TMPDIR가 쌓입니다(관찰 당시 zgw-* 수십~수백 개). 엔진 사본 때문에 단위 실행 한 번에 약 2GB가 남아 디스크 여유가 줄어듭니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-27/verify-attempt-1.json`(noTailscaleFolders, N4), `.omo/evidence/agent-isolation/8a5b5044/task-21/verify-attempt-1.json`(F6).
 
@@ -1922,9 +1961,10 @@
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
 - **증상:** 세 도구의 카탈로그 행은 `grantable: true`이지만 강제 어댑터가 없습니다(`adapterReady` false). 지금은 운영자 추가 목록과 에이전트 요청 목록 어디에도 없어서 새 권한이 생기지 않습니다.
 - **원인:** 확인됨(코드): `src/agent/tool-catalog.ts`의 ENGINE_ROWS browser 행과 `adapterReadyOf`. 운영자 결정(할 일 26, 2026-12-04 D)으로 할 일 30 점검 항목입니다.
+- **수정(확인됨, 코드):** 할 일 30 커밋 d8d23d79가 세 도구를 `NO_ADAPTER_TOOLS`로 묶어 허가할 수 없게 했습니다(`src/agent/tool-catalog.ts:66,84`, `grantable: false`). `policyExclusion`이 이 도구들을 `not_grantable`로 빼므로 카드가 생기지 않고, 저장된 옛 권한도 엔진에 가지 않습니다(`src/agent/tool-catalog.ts:315-325`). 시험 `test/unit/agent-tool-catalog.test.ts:253`이 금지 목록에 세 도구가 있는지 확인합니다. 최종 검토 F4(F4-N1)가 상태 갱신을 요청했습니다.
 - **영향 범위:** 옛 권한이나 다른 경로로 권한이 생기면 강제 어댑터 없이 실행될 수 있는지 할 일 30이 확인합니다.
-- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 미착수(점검 항목).
-- **근거:** `src/agent/tool-catalog.ts:37,167-168`, 원장 기록 974(할 일 26 결정 D).
+- **담당 / 예정 버전 / 상태:** 할 일 30 / 이 작업과 같은 배포 / 수정 완료·배포 대기.
+- **근거:** `src/agent/tool-catalog.ts:37,66,84,315-325`, 원장 기록 974(할 일 26 결정 D), `.omo/evidence/agent-isolation/8a5b5044/final/F4.md`(F4-N1).
 
 ### 550. Android가 세션 닫기·세션 보관 권한을 내부 이름으로 보임
 
