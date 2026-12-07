@@ -13,7 +13,7 @@ import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 // The real engine, bridge and Hub, the native plan gate and the QuickJS SDK are covered by agent-skill-workspace.contract.test.ts.
 export const GUARD_TEMPS: string[] = [];
 const WS = "host/omo-bridge/agent-skill-workspace.ts", EXEC = "host/omo-bridge/agent-execution.ts", CONTROL = "host/omo-bridge/agent-control.ts";
-const FILES = "host/omo-bridge/agent-collaboration-files.ts", ENGINE = "src/engine/restricted-execution.ts";
+const FILES = "host/omo-bridge/agent-collaboration-files.ts", ENGINE = "src/engine/restricted-execution.ts", CATALOG_FILE = "src/agent/tool-catalog.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WS, anchor: "export function resolveWorkspace(" },
 	{ file: WS, anchor: "export function workspaceWriteDenial(" },
@@ -39,6 +39,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILES, anchor: "\tpeerOutputs(): PeerOutputs | undefined {" },
 	{ file: EXEC, anchor: "publish = (await deps.copyIn(root)) ?? deps.publish;", lines: 1 },
 	{ file: EXEC, anchor: "const { published, refused } = publishOutputs(root, before, publish);", lines: 1 },
+	// F1-B1: the grant classes the per-skill H flows rely on (which tools a flow may hold, how they are scoped, which are never granted).
+	{ file: CATALOG_FILE, anchor: "bootstrap: false, grantable: true, roleOnly: null, ...extra", lines: 1 },
+	{ file: CATALOG_FILE, anchor: "export const CATALOG: readonly CatalogEntry[] = [", lines: 28 },
 ];
 
 export interface Modules {
@@ -48,11 +51,13 @@ export interface Modules {
 	readonly requirements: typeof import("../../src/agent/skill-requirements.ts");
 	readonly files: typeof import("../../host/omo-bridge/agent-collaboration-files.ts");
 	readonly engine: typeof import("../../src/engine/restricted-execution.ts");
+	readonly catalog: typeof import("../../src/agent/tool-catalog.ts");
 }
 export async function load(_src: string, root: string): Promise<Modules> {
 	return {
 		ws: await import(join(root, WS)), exec: await import(join(root, EXEC)), control: await import(join(root, CONTROL)),
 		requirements: await import(join(root, "src/agent/skill-requirements.ts")), files: await import(join(root, FILES)), engine: await import(join(root, ENGINE)),
+		catalog: await import(join(root, CATALOG_FILE)),
 	};
 }
 
@@ -368,6 +373,67 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(bound("`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}/sdk.js`"), []);
 		deepStrictEqual(bound("no SDK"), []);
 		deepStrictEqual(m.control.skillBinding(null, "t19-session").sdkRoots, []);
+	} },
+	// F1-B1: the facts the per-skill H flows (agent-skill-registry.contract.test.ts) derive their grants and steps from.
+	{ name: "F1-B1 grant classes: every tool a skill flow runs is a grantable engine or _ast_grep row with the adapter that scopes it", run: (m) => {
+		const row = (name: string) => m.catalog.CATALOG.find((entry) => entry.exposedName === name)!;
+		const shape = (name: string) => { const e = row(name); return [e.sourceKind, e.ownerId, e.kind, e.restrictionAdapter, e.operations[0], e.grantable, e.bootstrap]; };
+		for (const name of ["read", "find", "ls", "grep"]) deepStrictEqual(shape(name), ["builtin", "engine", "file_read", "path_scope", "read", true, false], name);
+		for (const name of ["write", "edit"]) deepStrictEqual(shape(name), ["builtin", "engine", "file_write", "path_scope", "write", true, false], name);
+		for (const name of ["bash", "eval", "monitor"]) deepStrictEqual(shape(name), ["builtin", "engine", "exec", "restricted_exec", "execute", true, false], name);
+		for (const name of ["bash_output", "kill_bash"]) deepStrictEqual(shape(name), ["builtin", "engine", "exec_control", "owned_exec_handle", "control_owned", true, false], name);
+		for (const name of ["task", "task_send", "task_cancel", "task_output", "workflow", "team_create", "team_delete", "task_create", "task_get", "task_list", "task_update"])
+			deepStrictEqual(shape(name), ["builtin", "engine", "subtask", "owned_child", "control_owned", true, false], name);
+		for (const name of ["todo", "create_goal", "update_goal", "get_goal"]) deepStrictEqual(shape(name), ["builtin", "engine", "self_state", "self_state", "self", true, false], name);
+		for (const name of ["lsp_diagnostics", "lsp_find_references", "lsp_symbols"]) deepStrictEqual(shape(name), ["builtin", "engine", "lsp", "path_scope", "read", true, false], name);
+		for (const name of ["mcp__ast_grep_search", "mcp__ast_grep_scan"]) deepStrictEqual(shape(name), ["mcp", "_ast_grep", "mcp_ast", "path_scope", "read", true, false], name);
+		deepStrictEqual(shape("mcp__ast_grep_rewrite"), ["mcp", "_ast_grep", "mcp_ast", "path_scope", "write", true, false]);
+		deepStrictEqual(shape("show_html_page"), ["builtin", "engine", "display", "display_surface", "display", true, false]);
+		deepStrictEqual(shape("look_at"), ["builtin", "engine", "media", "media_io", "inspect", true, false]);
+		deepStrictEqual(shape("tool_search"), ["builtin", "engine", "discovery", "metadata_only", "search_metadata", true, false]);
+		deepStrictEqual(shape("request_user_input"), ["builtin", "engine", "communication", "metadata_only", "ask", true, false]);
+	} },
+	{ name: "F1-B1 never granted: the internal exa search, the MCP proxy, adapterless browser tools and not-provided tools stay ungrantable", run: (m) => {
+		const row = (name: string) => m.catalog.CATALOG.find((entry) => entry.exposedName === name)!;
+		for (const name of ["web_search_exa", "mcp", "computer", "omo_browser_bridge", "omo_desktop_toolkit", "thread_bind", "thread_bindings"]) strictEqual(row(name).grantable, false, name);
+		deepStrictEqual([row("thread_bind").availability, row("thread_unbind").availability, row("thread_list").availability], ["not_provided", "not_provided", "registered"]);
+		for (const name of ["webfetch", "web_search", "generate_image", "thread_list", "thread_close", "zgw_aside"]) strictEqual(row(name).grantable, true, name);
+		deepStrictEqual([row("web_search_exa").availability, row("web_search_exa").restrictionAdapter], ["internal_provider", "not_grantable"]);
+	} },
+	{ name: "F1-B1 asking without a grant: ask_user_question and the permission tools are bootstrap; role-only work tools never reach an agent", run: (m) => {
+		const row = (name: string) => m.catalog.CATALOG.find((entry) => entry.exposedName === name)!;
+		for (const name of ["ask_user_question", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"]) strictEqual(row(name).bootstrap, true, name);
+		for (const name of ["request_user_input", "read", "task", "zgw_aside", "zgw_agent_history_search"]) strictEqual(row(name).bootstrap, false, name);
+		deepStrictEqual(["js_kernel_guard", "zgw_work_report", "zgw_merge"].map((name) => row(name).roleOnly), ["work", "work", "work"]);
+		strictEqual(row("read").roleOnly, null);
+	} },
+	{ name: "F1-B1 children: a team child follows team_create alone, a category child needs a quoted category value, a backticked or subagent_type agent counts", run: (m) => {
+		const of = (text: string) => m.requirements.skillRequirement("hyperplan", [text], 0, 0);
+		deepStrictEqual(of("call team_create({ inline_spec })").children, ["team"]);
+		deepStrictEqual(of("call `team_delete` then team members in prose").children, []);
+		deepStrictEqual(of("task(category=\"deep\") and task(category: 'quick')").children, ["category"]);
+		deepStrictEqual(of("a category = deep in prose; category: none").children, []);
+		deepStrictEqual(of("task(subagent_type=\"oracle\"), a `omo-native-gate-reviewer`, an oracle in prose").children, ["omo-native-gate-reviewer", "oracle"]);
+	} },
+	{ name: "F1-B1 runtime: an approved SDK makes a skill an SDK skill even with scripts; an unapproved one keeps the script or none runtime", run: (m) => {
+		const of = (text: string, scripts: number) => m.requirements.skillRequirement("mass-ulw", [text], scripts, scripts);
+		const dag = "`${env(\"OMO_DAG_SDK_ROOT\")}/sdk.js`", kit = "`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}/sdk.js`";
+		deepStrictEqual([of(dag, 2).runtime, of(dag, 0).runtime, of(kit, 2).runtime, of(kit, 0).runtime, of("none", 1).runtime, of("none", 0).runtime],
+			["sdk", "sdk", "script", "none", "script", "none"]);
+		deepStrictEqual(of(`${kit} ${dag}`, 0).sdk, [{ root: "OMO_AGENT_TOOLKIT_SDK_ROOT", approved: false }, { root: "OMO_DAG_SDK_ROOT", approved: true }]);
+	} },
+	{ name: "F1-B1 eval tools: tool.<name>( and backticked names count as tools a flow must grant, a name in prose does not", run: (m) => {
+		const of = (text: string) => m.requirements.skillRequirement("debugging", [text], 0, 0).tools;
+		deepStrictEqual(of("await tool.monitor({ command }) then `kill_bash` and bash_output({ bash_id })"), ["bash_output", "kill_bash", "monitor"]);
+		deepStrictEqual(of("monitor the run, kill_bash later, bash_output in prose"), []);
+		deepStrictEqual(of("lsp_symbols(scope=x) and mcp__ast_grep_search({ pattern })"), ["lsp_symbols", "mcp__ast_grep_search"]);
+	} },
+	{ name: "F1-B1 inventory: resources are a package only with bound files, and the id and outputs come from the inventory entry", run: (m) => {
+		const of = (name: string, resources: number) => m.requirements.skillRequirement(name, ["text"], resources, 0);
+		deepStrictEqual([of("visualize", 0).resources, of("visualize", 1).resources, of("visualize", 7).resources], ["body", "package", "package"]);
+		deepStrictEqual([of("visualize", 0).id, of("visualize", 0).outputs], ["S12", ["outputs"]]);
+		deepStrictEqual([of("ulw-execute", 0).id, of("ulw-execute", 0).outputs], ["S20", ["workspace"]]);
+		deepStrictEqual([of("git-master", 0).outputs, of("t19-unknown", 0).id, of("t19-unknown", 0).outputs], [["none"], null, ["none"]]);
 	} },
 	{ name: "T19 fingerprint: a first-turn rebind that changes the bound manifest recomputes the PV-12 fingerprint; a turn without a change keeps it", run: async (m) => {
 		const pkg = skillPackage();

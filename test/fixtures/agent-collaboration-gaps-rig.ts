@@ -43,6 +43,11 @@ type Hooks = {
 	/** Todo 19: the engine's omo.json (agent and category models of native children) and agent-folder files (user-scope skills). */
 	readonly omoConfig?: Readonly<Record<string, unknown>>;
 	readonly agentFiles?: Readonly<Record<string, string>>;
+	/** F1-B1: extra engine extensions (a fixture code-tool host) and MCP servers (bundled network servers shadowed by local ones). */
+	readonly extensions?: readonly string[];
+	/** F1-B1: the scripted models' input kinds (image input lets look_at reach the scripted model). */
+	readonly modelInput?: readonly ("text" | "image")[];
+	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
 	/** Todo 19: extra bridge environment (a test TMPDIR and the tests' trash stand-in for restricted launch roots). */
 	readonly env?: Readonly<Record<string, string>>;
 	/** Todo 22: the 293 attachment service as main.ts wires it (Hub documents and the collaboration exporter), over the rig Store and home. */
@@ -78,6 +83,8 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const h: Harness = await startHarness({
 		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin, ...(hooks.omoBin ? { omoBin: hooks.omoBin } : {}),
 		...(hooks.omoConfig ? { omoConfig: hooks.omoConfig } : {}), ...(hooks.agentFiles ? { agentFiles: hooks.agentFiles } : {}),
+		...(hooks.extensions ? { extensions: hooks.extensions } : {}), ...(hooks.mcpServers ? { mcpServers: hooks.mcpServers } : {}),
+		...(hooks.modelInput ? { modelInput: hooks.modelInput } : {}),
 		...(hooks.env ? { inheritedEnv: { ...process.env, ...hooks.env } } : {}),
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent: event => route(event),
@@ -198,6 +205,10 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		async observations(): Promise<Observation[]> {
 			const value: unknown = await (await fetch(`${h.fakeModelUrl}/__observations`)).json();
 			return record(value) && Array.isArray(value.observations) ? value.observations as Observation[] : [];
+		},
+		/** F1-B1: the tools the engine offered in each actor's latest model request (key: actor label, or `*:<phase>` for a native child). */
+		async tools(): Promise<Record<string, { type?: string; function?: { name?: string; parameters?: unknown } }[]>> {
+			return await (await fetch(`${h.fakeModelUrl}/__tools`)).json() as Record<string, { type?: string; function?: { name?: string; parameters?: unknown } }[]>;
 		},
 		async parked(name: string) { expect((await fetch(`${h.fakeModelUrl}/__parked/${name}`, { signal: AbortSignal.timeout(60000) })).ok).toBe(true); },
 		async unpark(name: string) { expect((await fetch(`${h.fakeModelUrl}/__unpark/${name}`, { method: "POST" })).ok).toBe(true); },
