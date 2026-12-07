@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: bug 568 recorded (not started). `android/build.sh` reports "build tool image missing" when the Docker daemon is off, which led the 2.3.0-beta `release-pack` run toward a needless image rebuild. Bug 245 gets a note that its diagnosis rested on the same message. Docs only; no behavior change.
+
 ## 2.3.0-beta - 2026-12-07
 
 Regular release, Android versionCode 50, engine `5.1.79-zgw.12` (manifest revision 12). MINOR by semantic versioning: the bundle has new features, improvement 504 (main can change a work's display title) and bug 519's "Allow and proceed" on Git security check cards (with the found text of 518 and `zigmini scan --reveal`). This is the first version under the Apache License 2.0 (improvement 557); the agent engine omo-ai keeps the Sustainable Use License 1.0. No public contract is removed. See the [release notes](docs/releases/2.3.0-beta.md) or the [Korean release notes](docs/releases/2.3.0-beta.ko.md).

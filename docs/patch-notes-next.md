@@ -269,6 +269,7 @@
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
+| 568 | [Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔](#568-docker가-꺼져-있어도-androidbuildsh가-빌드-도구-이미지가-없습니다로-알려-잘못된-조치이미지-재빌드로-이끔) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -991,6 +992,33 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt2.excerpt.txt`(실패 줄), `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt1-tree-check.excerpt.txt`(같은 시험 통과).
 
+### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
+
+- **발견:** 2026-12-07 15시대 KST, 2.3.0-beta 배포 작업 db1fa07d가 태그 작업 폴더에서 `scripts/release-pack.ts`를 돌렸을 때입니다. 종료 코드 1, `release-pack: apk_build_failed`, 바로 앞 줄은 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."입니다. main이 실제 원인(Docker 꺼짐)을 찾았습니다.
+- **증상(확인됨):** `android/build.sh`는 Docker에 닿지 못해도 "이미지가 없다"고 알리고 종료 코드 1로 끝납니다. 운영자와 작업은 이 문장을 보고 `./android/toolchain/setup.sh`로 이미지를 다시 만들려 합니다. 이 조치는 오래 걸리고, Docker가 꺼져 있으면 문제를 풀지 못합니다.
+- **원인(확인됨, 코드):** `android/build.sh:102`는 `docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "빌드 도구 이미지가 없습니다. …"; exit 1; }`입니다. inspect의 오류 출력을 버리고, 실패하면 이유를 나누지 않고 모두 "이미지 없음"으로 알립니다. Docker 데몬 꺼짐, 소켓 권한 오류도 같은 문장이 됩니다.
+- **원인(확인됨, 이번 사례):** Docker Desktop이 꺼져 있었습니다.
+  - Docker Desktop 기록(`~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log`)에 2026-12-07T01:04:13Z(10:04 KST) `POST /app/quit`, `actionMenuQuit`이 있습니다. 화면 메뉴의 종료입니다. 01:04:18Z에 `~/.docker/run/docker.sock`을 닫은 줄이 이 기록의 마지막 줄이고, 그 뒤 다시 켠 기록이 없습니다(15:3x KST 확인).
+  - 15:3x KST에 `docker info`가 종료 코드 1입니다. `docker image inspect zigmini-android-toolchain`(이 스크립트의 `IMAGE`, `android/build.sh:22`)을 오류 출력을 버리지 않고 돌리면 "failed to connect to the docker API … connect: no such file or directory", 종료 코드 1입니다. 즉 이미지 유무와 관계없이 데몬 연결 실패로 inspect가 실패하고, 102행이 이를 "이미지 없음"으로 바꿉니다.
+  - 이 맥에 이미지가 있었던 기록: 같은 날 2.3.0-beta 준비의 `./android/build.sh test`(a8849114)가 `BUILD SUCCESSFUL`입니다(`.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`). 지금 이미지가 있는지는 데몬이 꺼져 있어 확인하지 못했습니다(모름).
+- **버그 565 작업(7beaa335)의 Android 변이 실패와의 관계:**
+  - 확인됨: 그 작업의 전체 `bun run test:mutation`에서 첫 파일 `agent-android.test.ts`(시드 1726042763)가 변이를 하나도 돌리기 전에 같은 문장으로 실패했습니다(`.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt` 201~231행). 이 시험은 `android/build.sh`를 부릅니다(`test/unit/agent-android.guards.ts:22`).
+  - 확인됨: 같은 실행에서 두 파일 뒤의 증거 파일 시각이 2026-12-07T05:14:29Z(14:14 KST)입니다(같은 파일 270행). Docker는 10:04 KST에 꺼진 뒤 다시 켠 기록이 없습니다.
+  - 추정: 실행 시작 시각은 기록에 없습니다. 실행 전체 상한이 3600초(`scripts/mutation-run.ts:28`)라서 시작은 13:14 KST 뒤로 봅니다. 그러면 실패는 Docker가 꺼진 동안이고, 원인은 이 버그와 같다고 추정합니다. 실패 당시 `docker info` 결과는 따로 남지 않았습니다. 그 작업의 증거는 "이 맥에 Android 빌드 도구 이미지가 없음"이라고 적었지만, 이는 이 문장만 보고 내린 판단입니다.
+- **관련 기존 항목:** [버그 245](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함)도 같은 문장을 보고 "이미지 없음"으로 기록했습니다. 그때 Docker가 꺼져 있었는지는 확인할 수 없습니다(지금 Docker 기록은 11월 중순 이후만 있음). 245는 "이미지가 없을 때 변이 시험이 실패로 셈"이라는 다른 문제라 번호를 합치지 않았습니다.
+- **영향 범위(코드 검색, origin/dev 5630c511):**
+  - `android/build.sh:102`: 모든 하위 명령(apk, test, release, mutation, app-test 등)이 이 줄을 먼저 지납니다. 무거운 명령 슬롯을 잡기 전(106행 이후)에 끝나므로 슬롯은 쓰지 않습니다.
+  - `scripts/release-pack.ts:202`: `build.sh release`의 종료 코드만 보고 `apk_build_failed`로 알립니다. 앞 줄에 102행의 잘못된 문장이 그대로 나옵니다.
+  - `test/unit/agent-android.guards.ts:22`와 이를 쓰는 `test/mutation/agent-android.test.ts`: 위 문장을 시험 실패로 보여 줍니다.
+  - 그 밖의 Android 검사(`./android/build.sh test`, dev 머지 전 Android 시험)도 같은 줄을 지납니다.
+  - 같은 판정이 없는 곳(참고): `scripts/docker-image-check.sh:56`, `start.sh:48`, `stop.sh:25`, `doctor.sh:44`는 `docker info`로 데몬 상태를 먼저 따로 봅니다. `android/build.sh:261`(clamav 이미지)은 inspect 실패 때 `docker build`를 돌리고 그 오류를 숨기지 않습니다. `host/heavy-slot.ts`에는 Docker 판정이 없습니다.
+  - 제품 동작(게이트웨이·앱) 영향은 없습니다. 배포·Android 시험·변이 시험에서 원인 판단과 복구 시간에 영향이 있습니다.
+- **고칠 방향 후보(정하지 않음):**
+  - 102행 앞에서 `docker info`로 데몬 상태를 먼저 보고, "Docker가 꺼져 있음(Docker Desktop을 켜세요)"과 "이미지 없음(setup.sh)"을 나눠 알립니다.
+  - 또는 inspect의 오류 출력을 보고 이유를 나눕니다. 어느 쪽이든 `release-pack.ts`의 `apk_build_failed` 앞 줄이 바른 원인을 보이는지 시험으로 확인합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `android/build.sh:22,102`, `scripts/release-pack.ts:202`, `test/unit/agent-android.guards.ts:22`, `scripts/mutation-run.ts:28`(origin/dev 5630c511). Docker Desktop 기록 2026-12-07T01:04:13Z~01:04:18Z. 15:3x KST의 `docker info`, `docker image inspect` 실행 결과(종료 코드 1, 데몬 연결 실패). `.omo/evidence/bug565-7beaa335/mutation-full-run-stopped.raw.txt`, `.omo/evidence/release/2.3.0-beta/android-build-test-a8849114.txt`.
+
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
 - **발견:** 2026-11-28 02:2x KST, 작업 26195b47(버그 475 수정)의 최종 `test:all`에서 발견했습니다. 운영자는 아직 모릅니다.
@@ -1372,6 +1400,7 @@
 - **영향 범위:** 로컬 전체 `bun run test:mutation`의 이 파일 하나입니다. 이미지가 없으면 변이를 하나도 시험하지 못한 채 실패로 셉니다. 제품 동작 변경은 없습니다. Android Docker 실행은 별도 허가가 필요해 이 작업에서 돌리지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`, 순수 dev 대조 실행 기록(같은 시드).
+- **추가 근거(2026-12-07):** 위 "이미지 없음"은 `android/build.sh:102`의 문장으로 판단한 것입니다. 이 줄은 Docker가 꺼져 있어도 같은 문장을 냅니다([버그 568](#568-docker가-꺼져-있어도-androidbuildsh가-빌드-도구-이미지가-없습니다로-알려-잘못된-조치이미지-재빌드로-이끔)). 2026-11-01 당시 Docker가 켜져 있었는지는 확인할 수 없습니다.
 
 ### 246. release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음
 
