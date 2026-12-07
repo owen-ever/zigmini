@@ -145,6 +145,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private async appliedSkills(" },
 	{ file: "src/hub.ts", anchor: "export function menuSkillNames(" },
 	{ file: "src/hub.ts", anchor: "private async agentSkillsReport(" },
+	// F4-B3: a skill with an SDK root agents never get (missing_sdk), its warning and the Hub's coded notice of a running session's warning.
+	{ file: "src/agent/skill-requirements.ts", anchor: "export function unapprovedSdkRoots(" },
+	{ file: CONTROL, anchor: "if (unapprovedSdkRoots(binding.requirement).length > 0) warn(", lines: 1 },
+	{ file: CONTROL, anchor: "const selected = [...[...skillManifest?.bindings.values() ?? []]", lines: 2 },
+	{ file: CONTROL, anchor: "const warn = (code: string) => {", lines: 9 },
+	{ file: "src/hub.ts", anchor: "export function agentWarningNotice(" },
+	{ file: "src/hub.ts", anchor: "} else if (event.name === AGENT_WARNING_EVENT) {", lines: 3 },
 ];
 
 type Registration = { readonly name: string; readonly filePath: string; readonly baseDir: string };
@@ -433,6 +440,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(skill(f.api, "a")?.state, "ready");
 		ok(promptOf(await f.api.emit("before_agent_start", startEvent([a]))).includes("A_BODY_V2"));
 	}, { extra: "skills: [a]" }) },
+	{ name: "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning", run: m => withAgent(m.control, async f => {
+		// Given: l imports the agent-toolkit SDK (not approved for agents); d names the approved DAG SDK only as a code span (init-deep's form).
+		const l = pkg(f.home, "l", "L_LOOP_BODY\n```js\nconst { agentToolkit } = await import(`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}/sdk.js`)\n```");
+		const d = pkg(f.home, "d", "D_DAG_BODY: build the run in one eval cell with the dag SDK (`OMO_DAG_SDK_ROOT`).");
+		register(f.api, [l, d]);
+		await restart(f.api);
+		// When/Then: l reports missing_sdk with its root named in the requirement; d is ready and its session gets the DAG root.
+		deepStrictEqual(report(f.api).skills.map((entry) => [entry.name, entry.state]), [["l", "missing_sdk"], ["d", "ready"]]);
+		const binding = f.api.busEvents.filter((event) => event.channel === m.control.SKILL_BINDING_EVENT).at(-1)?.data as { sdkRoots?: unknown } | undefined;
+		deepStrictEqual(binding?.sdkRoots, ["OMO_DAG_SDK_ROOT"]);
+		// The model never gets l's body, so it cannot start l's workflow half-way; d's body is there.
+		const prompt = promptOf(await f.api.emit("before_agent_start", startEvent([l, d])));
+		ok(!prompt.includes("L_LOOP_BODY") && prompt.includes("D_DAG_BODY"));
+		for (const text of ["/skill:l", "$l", "please use $skill:l"]) strictEqual((await f.api.emit("input", { text }) as { action: string }).action, "handled", text);
+		strictEqual((await f.api.emit("input", { text: "/skill:d" }) as { action: string }).action, "continue");
+		// The startup warning names l only, in the list the Hub reads at open and on the event bus marked as startup.
+		const startup = (f.api.rpcHandlers.get("zgw.agent_warnings")!() as { warnings: { code: string }[] }).warnings.map((warning) => warning.code);
+		ok(startup.includes("skill_missing_sdk:l") && !startup.includes("skill_missing_sdk:d"), JSON.stringify(startup));
+		const warned = f.api.emitted.filter((event) => event.name === "zgw.agent_warning").map((event) => event.data as { code: string; startup: boolean; message: string });
+		// The bind at session start is a startup warning; each refusal of the running session (three inputs above) is not.
+		deepStrictEqual(warned.filter((data) => data.code === "skill_missing_sdk:l").map((data) => [data.startup, data.message]),
+			[true, false, false, false].map((startup) => [startup, "에이전트 요청이 제한되었습니다: skill_missing_sdk:l"]));
+		await hubFixture(m, f.api, [l, d], async (t) => {
+			const id = t.files.create(agentFile("skills: [l, d]")), conv = t.hub.createConversation("Coach", id);
+			// The / menu and the runtime view: l is reported missing_sdk and is not in the menu.
+			deepStrictEqual((await t.hub.commands(conv.id)).filter((command) => command.source === "skill").map((command) => command.name), ["skill:d"]);
+			const runtime = await t.hub.agentRuntime(conv.id);
+			deepStrictEqual([runtime.skills?.items, runtime.skills?.menu], [[{ name: "l", state: "missing_sdk" }, { name: "d", state: "ready" }], ["d"]]);
+			// A running session's warning event becomes one coded notice; a startup one (already in the open list) and a malformed one add none.
+			const before = t.store.lastSeq(conv.id, "notice");
+			const send = (data: unknown) => t.hub.onEvent({ type: "extension_event", sessionId: "rpc-agent", name: "zgw.agent_warning", data } as never);
+			await send({ agentId: "fixture", code: "skill_missing_sdk:l", message: "M", startup: true });
+			await send({ agentId: "fixture", code: 7, message: "M", startup: false });
+			await send({ agentId: "fixture", code: "skill_missing_sdk:l", message: "M", startup: false });
+			const notices = t.store.eventsAfter(conv.id, before ?? 0).filter((event) => event.type === "notice").map((event) => event.data);
+			deepStrictEqual(notices, [{ kind: "agent-warning", level: "warning", code: "skill_missing_sdk:l", message: "M" }]);
+		});
+		deepStrictEqual([m.hub.agentWarningNotice(null), m.hub.agentWarningNotice({ code: "c", message: "m" }), m.hub.agentWarningNotice({ code: "c", message: 1, startup: false }),
+			m.hub.agentWarningNotice({ code: "c", message: "m", startup: false })], [null, null, null, { kind: "agent-warning", level: "warning", code: "c", message: "m" }]);
+	}, { extra: "skills: [l, d]" }) },
 	{ name: "QA-T05-F a missing declared file and a rebound skill name report their exact state", run: m => withAgent(m.control, async f => {
 		// Given: skill a links an absent reference; skill c is bound, then its name is registered to another package.
 		const a = pkg(f.home, "a", "See [gone](references/gone.md) and [kept](references/kept.md).", { "references/kept.md": "KEPT" });
@@ -891,7 +938,8 @@ const agentFile = (extra = "") => `---\nname: Coach\ndescription: Practice\n${ex
  * go to `ext`'s registered RPC handlers, so the Hub reads the same applied state the extension uses; get_commands lists `regs`.
  */
 async function hubFixture(m: Modules, ext: FakeExtension, regs: readonly Registration[], run: (t: {
-	readonly hub: InstanceType<Modules["hub"]["Hub"]>; readonly files: InstanceType<Modules["files"]["AgentFileStore"]>; failSkills(value: boolean): void;
+	readonly hub: InstanceType<Modules["hub"]["Hub"]>; readonly files: InstanceType<Modules["files"]["AgentFileStore"]>; readonly store: InstanceType<Modules["store"]["Store"]>;
+	failSkills(value: boolean): void;
 	overrideSkills(value: unknown): void;
 }) => Promise<void>): Promise<void> {
 	let override: { readonly value: unknown } | undefined;
@@ -947,7 +995,7 @@ async function hubFixture(m: Modules, ext: FakeExtension, regs: readonly Registr
 	client.start();
 	try {
 		await within(ready.promise, "t05 hub RPC ready");
-		await run({ hub, files, failSkills(value) { failSkills = value; }, overrideSkills(value) { override = { value }; } });
+		await run({ hub, files, store, failSkills(value) { failSkills = value; }, overrideSkills(value) { override = { value }; } });
 	} finally {
 		client.stop();
 		await hub.onOmoStatus("disconnected");

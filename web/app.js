@@ -57,7 +57,7 @@ import {
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, modelSelection, modelSelectValue, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows, turnStartedLine,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
-	accessSummary, applicationLine, applyRevoke, classifyEdit, collectToolPage, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllAvailable,
+	accessSummary, agentWarningText, applicationLine, applyRevoke, classifyEdit, collectToolPage, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllAvailable,
 	revokeAllRequest, revokeLine, revokeRequest, scopeDraft, skillsRuntime, newAgentToolAccess, toolAccess, toolGrantMark, grantStateLabel, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
 import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
@@ -1475,7 +1475,7 @@ function renderEvent(e, fromHistory = false) {
 		case "notice":
 			// The C-4 collaboration fallback repeats a message this page already draws as its card.
 			if (isCollaborationFallback(e)) break;
-			systemLine(t("chat.notice", { message: e.data.message }), e.data.level === "error");
+			systemLine(t("chat.notice", { message: agentWarningText(e.data) ?? e.data.message }), e.data.level === "error");
 			break;
 	}
 	renderSeq = null;

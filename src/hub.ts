@@ -418,6 +418,19 @@ export function menuSkillNames(report: AgentSkillsReport): string[] {
 	return report.state === "applied" ? report.items.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name) : [];
 }
 
+/** The agent extension's warning event (host/omo-bridge/agent-control.ts warn): `{ agentId, code, message, startup }`. */
+export const AGENT_WARNING_EVENT = "zgw.agent_warning";
+/**
+ * F4-B3: the notice of a running agent session's warning, the same coded shape as the startup warnings the Hub emits at open, so the web
+ * and the app can say a code (skill_missing_sdk:<name>) in plain words. A startup warning (that list) or a malformed event gives none.
+ */
+export function agentWarningNotice(data: unknown): { kind: "agent-warning"; level: "warning"; code: string; message: string } | null {
+	if (typeof data !== "object" || data === null) return null;
+	const { code, message, startup } = data as Record<string, unknown>;
+	if (startup !== false || typeof code !== "string" || typeof message !== "string") return null;
+	return { kind: "agent-warning", level: "warning", code, message };
+}
+
 /** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
 export function allowedAgentCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
 	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
@@ -3453,6 +3466,9 @@ export class Hub {
 					if (!measured) return;
 					const stored = this.store.appendTurnStats(conv, rt.durableId, measured);
 					if (stored) this.publishStored(stored);
+				} else if (event.name === AGENT_WARNING_EVENT) {
+					const notice = agentWarningNotice(event.data);
+					if (notice) this.emit(conv, "notice", notice);
 				}
 				return;
 			}

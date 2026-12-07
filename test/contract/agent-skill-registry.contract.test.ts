@@ -139,6 +139,7 @@ test("T19 registry: the requirement map names exactly the skills the real 5.1.79
 		for (const child of childTypes) if (text.match(new RegExp(`subagent_type\\s*[=:]\\s*["'\`]${child}["'\`]`)) || text.includes(`\`${child}\``)) expect(requirement.children, `${name} ${child}`).toContain(child);
 		for (const tool of tools) if (named(text, tool)) expect(requirement.tools, `${name} ${tool}`).toContain(tool);
 		for (const match of text.matchAll(/env\(\s*["'`](OMO_[A-Z0-9_]+)["'`]\s*\)/g)) expect(requirement.sdk.map((sdk) => sdk.root), name).toContain(match[1] ?? "");
+		for (const root of ["OMO_DAG_SDK_ROOT", "OMO_AGENT_TOOLKIT_SDK_ROOT"]) if (text.includes(`\`${root}\``)) expect(requirement.sdk.map((sdk) => sdk.root), name).toContain(root);
 	}
 	const of = (name: string) => bound(name).requirement;
 	expect(of("refactor").children).toContain("explore");
@@ -153,6 +154,11 @@ test("T19 registry: the requirement map names exactly the skills the real 5.1.79
 	expect(of("ulw-plan").children).toEqual(expect.arrayContaining(["plan-consultant", "plan-reviewer"]));
 	expect(of("dag-library").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
 	expect(of("mass-ulw").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
+	// F4-B3: init-deep names the DAG SDK only as a code span; its session gets that root. Only ulw-loop and ulw-research need a root agents never get.
+	expect(of("init-deep").sdk).toEqual([{ root: "OMO_DAG_SDK_ROOT", approved: true }]);
+	// Every DAG SDK call goes through the workflow tool (omo-ai runtime/dag/sdk.js), so each DAG SDK skill requires it.
+	for (const name of expected.filter((skill) => of(skill).sdk.some((sdk) => sdk.root === "OMO_DAG_SDK_ROOT"))) expect(of(name).tools, name).toContain("workflow");
+	expect(expected.filter((name) => of(name).sdk.some((sdk) => !sdk.approved)).sort()).toEqual(["ulw-loop", "ulw-research"]);
 	expect(registry.has("bun") && !registry.has("bun-1-4")).toBe(true);
 });
 
@@ -190,12 +196,15 @@ for (const [name, entry] of ENTRIES) {
 		const row: Record<string, unknown> = { case: `QA-S-${name}-H/F/A`, id: actor, state: skill?.state, resources: skill?.resources, requires: skill?.requires,
 			notGranted: [...new Set([...(skill?.requires?.tools ?? []).filter((tool) => !(GRANTED as readonly string[]).includes(tool)), ...(skill?.requires?.children ?? []).map((child) => `child:${child}`)])],
 			h };
-		expect(["ready", "missing_resource"]).toContain(skill?.state ?? "none");
+		// F4-B3: a skill that imports an SDK root agents never get is missing_sdk and its package is not launched.
+		const sdkMissing = expected.requirement.sdk.some((sdk) => !sdk.approved);
+		if (sdkMissing) expect(skill?.state).toBe("missing_sdk");
+		else expect(["ready", "missing_resource"]).toContain(skill?.state ?? "none");
 		expect(skill?.digest).toBe(sha(readFileSync(registry.get(name)!)));
 		expect(skill?.requires).toEqual(expected.requirement);
 		expect(state.workspace?.state).toBe("bound");
-		expect(Number(files)).toBe(expected.resources.length);
-		if (expected.resources.length > 0) {
+		expect(Number(files)).toBe(sdkMissing ? 0 : expected.resources.length);
+		if (!sdkMissing && expected.resources.length > 0) {
 			expect(h[1]).toContain("QA_S_WRITABLE=0");
 			expect(h[1]).toContain(`QA_S_LISTING=${listing}`);
 		}

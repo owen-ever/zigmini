@@ -23,7 +23,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function toolGrantMark(" },
 	{ file: "web/agents.js", anchor: "export function skillsRuntime(" },
 	{ file: "web/agents.js", anchor: "export function newAgentToolAccess(" },
-	{ file: "web/agents.js", anchor: "const skillItems = () => {", lines: 12 },
+	{ file: "web/agents.js", anchor: "const skillItems = () => {", lines: 15 },
+	{ file: "web/agents.js", anchor: "export function agentWarningText(" },
 ];
 
 const AGENT = "agent-t26";
@@ -137,11 +138,11 @@ export const GUARDS: readonly Guard<WebModules>[] = [
 		// skills.menu is the hub's own / menu list (src/hub.ts menuSkillNames); the editor shows it as is.
 		const open = (state: string, items: { name: string; state: string }[] = [], menu: unknown = state === "applied" ? items.map((item) => item.name) : []) =>
 			({ convId: "c", definitionSha: "d", recordedSha: "d", session: "open", skills: { state, appliedSha: "d", manifest: null, items, menu } });
-		deepStrictEqual(m.skillsRuntime(open("applied", [{ name: "alpha", state: "ready" }, { name: "beta", state: "missing_resource" }])), { session: "open", state: "applied", applied: ["alpha", "beta"] });
+		deepStrictEqual(m.skillsRuntime(open("applied", [{ name: "alpha", state: "ready" }, { name: "beta", state: "missing_resource" }])), { session: "open", state: "applied", applied: ["alpha", "beta"], missingSdk: [] });
 		// The list is the hub's menu list, not a rule of its own over the items; an applied answer without that list cannot be read.
 		deepStrictEqual([m.skillsRuntime(open("applied", [{ name: "alpha", state: "ready" }], ["beta"])), m.skillsRuntime(open("applied", [{ name: "alpha", state: "ready" }], null)),
 			m.skillsRuntime(open("applied", [{ name: "alpha", state: "ready" }], ["alpha", 5]))],
-			[{ session: "open", state: "applied", applied: ["beta"] }, { session: "unknown", state: "unknown", applied: [] }, { session: "unknown", state: "unknown", applied: [] }]);
+			[{ session: "open", state: "applied", applied: ["beta"], missingSdk: [] }, { session: "unknown", state: "unknown", applied: [] }, { session: "unknown", state: "unknown", applied: [] }]);
 		deepStrictEqual([m.skillsRuntime({ session: "none", skills: null }), m.skillsRuntime(open("not_ready")), m.skillsRuntime(open("unknown")), m.skillsRuntime(null), m.skillsRuntime({ session: "open", skills: { state: "applied", items: "x" } })],
 			[{ session: "none", state: "none", applied: [] }, { session: "open", state: "not_ready", applied: [] }, { session: "open", state: "unknown", applied: [] },
 				{ session: "unknown", state: "unknown", applied: [] }, { session: "unknown", state: "unknown", applied: [] }]);
@@ -167,6 +168,37 @@ export const GUARDS: readonly Guard<WebModules>[] = [
 		deepStrictEqual(lines(applied(["alpha"]), []), [[], [["skills", i18n.t("agents.cap.skills.none"), i18n.t("agents.cap.skills.tip")]]]);
 		// The menu line never names a saved skill the session did not apply.
 		ok(!lines(applied(["alpha"]))[0]!.flat().join(" ").includes("beta"));
+	} },
+	{ name: "F4-B3 a skill the session reports missing_sdk is said to be unable to run for an agent, never left waiting for a next session; its warning notice reads in plain words", run: ({ agents: m, i18n }) => {
+		const open = (items: { name: string; state: string }[], menu: string[]) => m.skillsRuntime({ convId: "c", definitionSha: "d", recordedSha: "d", session: "open",
+			skills: { state: "applied", appliedSha: "d", manifest: null, items, menu } });
+		const runtime = open([{ name: "ulw-loop", state: "missing_sdk" }, { name: "alpha", state: "ready" }, { name: "beta", state: "changed" }, "x" as never], ["alpha"]);
+		deepStrictEqual(runtime, { session: "open", state: "applied", applied: ["alpha"], missingSdk: ["ulw-loop"] });
+		const result = m.capabilities({ skills: ["ulw-loop", "alpha", "beta"] }, null, runtime);
+		const of = (items: { key: string; text: string; tip: string }[]) => items.filter((item) => item.key.startsWith("skills")).map((item) => [item.key, item.text, item.tip]);
+		deepStrictEqual(of(result.can), [["skills", i18n.t("agents.cap.skills.menu", { count: 1, names: "alpha" }), i18n.t("agents.cap.skills.menu.tip")]]);
+		deepStrictEqual(of(result.cannot), [["skills.sdk", i18n.t("agents.cap.skills.sdk", { count: 1, names: "ulw-loop" }), i18n.t("agents.cap.skills.sdk.tip")],
+			["skills.waiting", i18n.t("agents.cap.skills.waiting", { count: 1, names: "beta" }), i18n.t("agents.cap.skills.waiting.tip")]]);
+		// A saved list without such a skill shows no sdk line; a missing_sdk skill that is not saved is not named.
+		deepStrictEqual(of(m.capabilities({ skills: ["alpha"] }, null, runtime).cannot), []);
+		// Only a missing_sdk skill saved: no menu line, only the can't-run line.
+		const only = open([{ name: "ulw-loop", state: "missing_sdk" }], []);
+		const alone = m.capabilities({ skills: ["ulw-loop"] }, null, only);
+		deepStrictEqual([of(alone.can), of(alone.cannot).map(([key]) => key)], [[], ["skills.sdk"]]);
+		// An applied answer without the hub's menu list still cannot be read.
+		deepStrictEqual(m.skillsRuntime({ session: "open", skills: { state: "applied", items: [{ name: "ulw-loop", state: "missing_sdk" }] } }),
+			{ session: "unknown", state: "unknown", applied: [] });
+		for (const lang of ["en", "ko"]) {
+			i18n.setLanguage(lang);
+			strictEqual(m.agentWarningText({ kind: "agent-warning", level: "warning", code: "skill_missing_sdk:ulw-loop", message: "M" }),
+				i18n.t("agents.warning.skillMissingSdk", { name: "ulw-loop" }));
+			ok(m.agentWarningText({ kind: "agent-warning", code: "skill_missing_sdk:ulw-loop", message: "M" })!.includes("ulw-loop"));
+		}
+		i18n.setLanguage("en");
+		ok(i18n.t("agents.warning.skillMissingSdk", { name: "ulw-loop" }).startsWith("The ulw-loop skill can't run"));
+		// Any other notice keeps its own message.
+		deepStrictEqual([m.agentWarningText({ kind: "agent-warning", code: "skill_changed:ulw-loop", message: "M" }), m.agentWarningText({ code: "skill_missing_sdk:x", message: "M" }),
+			m.agentWarningText({ kind: "agent-warning", code: 5 }), m.agentWarningText(null), m.agentWarningText({ kind: "agent-warning", code: "skill_missing_sdk:" })], [null, null, null, null, null]);
 	} },
 	{ name: "the visible skills line itself says whether the skills are saved, waiting for a session, loading, unconfirmed or in the / menu; the tooltip is not needed (F3-N8)", run: ({ agents: m, i18n }) => {
 		// A touch screen shows no tooltip, so each runtime state needs its own words on the line (final review F3-N8, todo 26).
@@ -200,9 +232,12 @@ export const GUARDS: readonly Guard<WebModules>[] = [
 
 const ROOT = join(import.meta.dir, "../..");
 
-/** Imports web/agents.js from a mutant tree the suite prepared (`<root>/agents.js`), else the repository's. */
+/**
+ * Imports web/agents.js from a mutant tree the suite prepared (`<root>/agents.js`, or a copy of the repository's `web/` folder at
+ * `<root>/web/agents.js` as the F4-B3 run makes), else the repository's.
+ */
 export const load = async (_src: string, root: string): Promise<WebModules> => {
-	const web = existsSync(join(root, "agents.js")) ? root : join(ROOT, "web");
+	const web = existsSync(join(root, "agents.js")) ? root : existsSync(join(root, "web", "agents.js")) ? join(root, "web") : join(ROOT, "web");
 	const i18n = await import(join(web, "i18n.js"));
 	i18n.setLanguage("ko");
 	return { agents: await import(join(web, "agents.js")), i18n };

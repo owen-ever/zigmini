@@ -39,6 +39,8 @@ export const SKILL_ENTRIES: Readonly<Record<string, SkillEntry>> = {
 };
 /** The QuickJS SDK roots the engine serves to a governed cell (senpi-codemode eval-tool.ts AGENT_SDKS). */
 export const APPROVED_SDK_ROOTS: readonly string[] = ["OMO_DAG_SDK_ROOT"];
+/** F4-B3: the engine tool an approved SDK calls for every operation (omo-ai runtime/dag/sdk.js funnels through tool.workflow), so it is required too. */
+const SDK_TOOLS: Readonly<Record<string, string>> = { OMO_DAG_SDK_ROOT: "workflow" };
 /** The engine's task child types a skill text may name. */
 export const CHILD_TYPES: readonly string[] = ["explore", "librarian", "oracle", "plan-consultant", "plan-reviewer", "omo-native-code-reviewer",
 	"omo-native-gate-reviewer", "omo-native-qa-executor"];
@@ -48,6 +50,14 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const toolPatterns = new Map(TOOL_NAMES.map((name) => [name, new RegExp(`\`${escaped(name)}[\`(]|\\btool\\.${escaped(name)}\\s*\\(|\\b${escaped(name)}\\s*\\(\\s*(?:\\{|[a-z_]+\\s*[=:])`)]));
 const childPatterns = new Map(CHILD_TYPES.map((name) => [name, new RegExp(`subagent_type\\s*[=:]\\s*["'\`]${escaped(name)}["'\`]|\`${escaped(name)}\``)]));
 
+/**
+ * F4-B3: the SDK roots a skill imports that a registered agent's governed cell never gets (not in APPROVED_SDK_ROOTS). A skill with one
+ * cannot run its own workflow, so its applied state is missing_sdk (host/omo-bridge/agent-control.ts skillState), not ready.
+ */
+export function unapprovedSdkRoots(requirement: SkillRequirement): string[] {
+	return requirement.sdk.filter((root) => !root.approved).map((root) => root.root);
+}
+
 /** The requirement of a bound skill from its texts (the body first, then its bound markdown files) and its number of bound scripts. */
 export function skillRequirement(name: string, texts: readonly string[], resources: number, scripts: number): SkillRequirement {
 	const text = texts.join("\n");
@@ -55,8 +65,14 @@ export function skillRequirement(name: string, texts: readonly string[], resourc
 	const children = CHILD_TYPES.filter((child) => childPatterns.get(child)!.test(text));
 	if (/\bcategory\s*[=:]\s*["'`][a-z]/.test(text)) children.push("category");
 	if (tools.includes("team_create")) children.push("team");
-	const sdk = [...new Set([...text.matchAll(/env\(\s*["'`](OMO_[A-Z0-9_]+)["'`]\s*\)/g)].map((match) => match[1] ?? ""))].sort()
-		.map((root) => ({ root, approved: APPROVED_SDK_ROOTS.includes(root) }));
+	// F4-B3: a root is named in code (env("OMO_X")) or as a code span of an SDK root (`OMO_X_SDK_ROOT`, init-deep's "with the dag SDK").
+	const sdk = [...new Set([...text.matchAll(/env\(\s*["'`](OMO_[A-Z0-9_]+)["'`]\s*\)|`(OMO_[A-Z0-9_]+_SDK_ROOT)`/g)]
+		.map((match) => match[1] ?? match[2] ?? ""))].sort().map((root) => ({ root, approved: APPROVED_SDK_ROOTS.includes(root) }));
+	for (const root of sdk) {
+		const tool = SDK_TOOLS[root.root];
+		if (tool !== undefined && !tools.includes(tool)) tools.push(tool);
+	}
+	tools.sort();
 	const known = SKILL_ENTRIES[name];
 	return { id: known?.id ?? null, resources: resources > 0 ? "package" : "body", tools, outputs: known?.outputs ?? ["none"], children: children.sort(), sdk,
 		runtime: sdk.some((root) => root.approved) ? "sdk" : scripts > 0 ? "script" : "none" };

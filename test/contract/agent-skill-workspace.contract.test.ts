@@ -172,15 +172,15 @@ test("T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-o
 	expect(sha(readFileSync(plan))).toBe(digest);
 });
 
-test("T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace", async () => {
+test("T19-H ulw-research (F4-B3): it needs the agent-toolkit SDK agents never get, so it is missing_sdk and its package is not launched; the approved DAG SDK still runs a node", async () => {
 	const code = [
 		"const sdk = await import(`${env(\"OMO_DAG_SDK_ROOT\")}/sdk.js`);",
 		`const run = await sdk.define({ key: "t19-research", name: "t19 research" }).node({ id: "collect", category: "${WORKER}", prompt: "T19_NODE collect the fact" }).start();`,
 		"const done = await run.done();",
 		"const fact = JSON.stringify(done).match(/T19_FACT_[A-Z]+/)?.[0] ?? \"none\";",
 		"const dir = \".omo/ulw-research/20261129-000000\";",
-		"const r = await tool.bash({ command: `mkdir -p ${dir} && printf '# Report\\\\n\\\\nDAG result: ${fact}\\\\n' > ${dir}/report.md && \"$ZGW_SKILL_RUNTIME\" " +
-			"\"$ZGW_SKILL_PACKAGES/ulw-research/scripts/report-tools.mjs\" outcome init --promised md --lane no-format --session-dir ${dir}; echo T19_REPORT_EXIT=$?` });",
+		"const r = await tool.bash({ command: `mkdir -p ${dir} && printf '# Report\\\\n\\\\nDAG result: ${fact}\\\\n' > ${dir}/report.md && " +
+			"(test -e \"$ZGW_SKILL_PACKAGES/ulw-research\" && echo T19_RESEARCH_PACKAGE || echo T19_RESEARCH_NO_PACKAGE)` });",
 		"print(\"T19_RESEARCH \" + fact + \" \" + JSON.stringify(r).slice(0, 800));",
 	].join("\n");
 	await rig.script({
@@ -190,11 +190,14 @@ test("T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a no
 	const research = await turn("B", "Q3T19_RESEARCH", 2);
 	const runId = (await skills("B")).workspace?.runId ?? "";
 	const dir = join(knowledge("B"), "outputs", ".skill-workspaces", runId, ".omo", "ulw-research", "20261129-000000");
-	evidence.push({ case: "H research", result: results(research)[1]?.slice(0, 1200), files: files(dir) });
+	const state = (await skills("B")).skills as { name: string; state: string }[] | undefined;
+	evidence.push({ case: "H research", result: results(research)[1]?.slice(0, 1200), files: files(dir), states: state?.map((entry) => [entry.name, entry.state]) });
+	expect(state?.find((entry) => entry.name === "ulw-research")?.state).toBe("missing_sdk");
+	expect(state?.find((entry) => entry.name === "dag-library")?.state).toBe("ready");
 	expect(results(research)[1]).toContain("T19_RESEARCH T19_FACT_ALPHA");
-	expect(results(research)[1]).toContain("T19_REPORT_EXIT=0");
+	expect(results(research)[1]).toContain("T19_RESEARCH_NO_PACKAGE");
+	expect(results(research)[1]).not.toContain("T19_RESEARCH_PACKAGE\\n");
 	expect(readFileSync(join(dir, "report.md"), "utf8")).toContain("DAG result: T19_FACT_ALPHA");
-	expect(existsSync(join(dir, "outcome.json"))).toBe(true);
 });
 
 test("T19-A another run's workspace, a non-artifact file, arbitrary env and import: refused, nothing written", async () => {
