@@ -59,7 +59,7 @@ const ENGINE_ROWS: readonly Row[] = [
 export const NOT_PROVIDED_TOOLS: readonly string[] = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
 
 /**
- * Engine browser and desktop tools with no enforcing adapter for a registered agent (bug 549, operator decision D of todo 26,
+ * Engine browser and desktop tools with no enforcing adapter for a registered agent (bug 549; todo 26,
  * 2026-12-04; todo 30). The engine allows a policy grant by name, so a grant would run them unrestricted: they are never grantable
  * until an adapter exists. zgw_aside, the gateway's browser tool, keeps its own adapter.
  */

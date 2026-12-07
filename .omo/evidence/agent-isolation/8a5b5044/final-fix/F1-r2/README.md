@@ -57,10 +57,12 @@ that the user's tab saw nothing. S14 browser got its own H flow (it had none).
 | S14 | browser | read, click, read, fill, capture | 7 DOM reads; click e0, fill e1 | - | pass |
 | S15 | visual-qa | capture and read | 2 DOM reads | viewport sizes: zgw_aside has no viewport operation (todo 20) | pass |
 | S25 | review-work | read and click (its own QA) | 3 DOM reads; click e0 | - | pass |
-| S30 | computer-use | capture its own tab | 1 DOM read | desktop input, accessibility tree and processes: computer is not grantable (todo 26, bug 549, decision D) | browser part passes; the todo-20 row stays "not covered" because computer (a todo-20 tool row) is unmet |
+| S30 | computer-use | capture its own tab | 1 DOM read | desktop input, accessibility tree and processes: computer is not grantable (todo 26, bug 549, `NO_ADAPTER_TOOLS`) | browser part passes; the todo-20 row stays "not covered" because computer (a todo-20 tool row) is unmet |
 
 Run `skill-registry`: 60 pass, 0 fail (the 26 earlier H flows, the new S14 flow, 33 registry cases). The per-flow rows of that run are in
-`skill-flow-rows.json` (from the run's `T19_QA_S_ROWS`).
+`skill-flow-rows.json` (from the run's `T19_QA_S_ROWS`). Merge3 wording fix (final/F1-r3.md R3-N2): the two S30 `owner` labels there
+read "todo 26 (bug 549, operator decision D)" in this run and now read "todo 26 (bug 549, NO_ADAPTER_TOOLS)", as the test's label does;
+the basis of the `computer` limit is bug 549, not an operator decision. Nothing else in the file changed.
 
 ## R2-N1 and R2-N2: generators
 

@@ -2724,12 +2724,12 @@
     {
      "need": "computer",
      "reason": "catalog: not grantable (availability registered, adapter browser_target)",
-     "owner": "todo 26 (bug 549, operator decision D)"
+     "owner": "todo 26 (bug 549, NO_ADAPTER_TOOLS)"
     },
     {
      "need": "desktop input, accessibility tree and processes",
      "reason": "zgw_aside acts on browser tabs only; the desktop tool computer is not grantable",
-     "owner": "todo 26 (bug 549, operator decision D)"
+     "owner": "todo 26 (bug 549, NO_ADAPTER_TOOLS)"
     }
    ],
    "browser": {

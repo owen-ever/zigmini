@@ -19,6 +19,8 @@
 6. Adds the readiness rows of the F4-B3 lane (table "Readiness rows from the F4-B3 lane" in rows.md; evidence final-fix/F4-B3/, run
    commands from its runs.jsonl). An earlier entry the table names under "Supersedes" keeps its record and is marked superseded by the
    F4-B3 record (supersedingEvidence).
+7. Adds the rows of the F2-r3 lane (table "Rows from the F2-r3 lane" in rows.md; evidence final-fix/F2-r3/, run commands from its
+   runs.jsonl), read like the F4-B3 table (merge3).
 A superseded entry names the record that supersedes it in supersedingEvidence (F2-B1 for the adapter suite, F4-B3 for readiness).
 Entries this script added carry addedBy "F1-links"; a rerun replaces them and keeps every other entry.
 Usage: python3 -I build_qa_index.py <commit of the code the F1-links runs used> <commit of the code the F1-r2 H flow run used>
@@ -46,6 +48,13 @@ READINESS = "F1-links/F4-B3"
 READINESS_SOURCE = "07a2947707d3bf21ad28b575878ff46f2f0f588e"
 READINESS_EVIDENCE = f"{BASE}/final-fix/F4-B3/README.md"
 READINESS_RUNS = os.path.join(W, BASE, "final-fix", "F4-B3", "runs.jsonl")
+# Fix lanes handed back with a rows.md table of seven columns (row, todo, scenario, evidence, status, runs, supersedes), by table heading.
+LANES = {
+    "Readiness rows from the F4-B3 lane": {"name": "F4-B3", "label": READINESS, "source": READINESS_SOURCE, "evidence": READINESS_EVIDENCE,
+                                           "runs": READINESS_RUNS},
+    "Rows from the F2-r3 lane": {"name": "F2-r3", "label": "F1-links/F2-r3", "source": "c130091700fddf43e160c6b87d83fcf16b9e68fb",
+                                 "evidence": f"{BASE}/final-fix/F2-r3/README.md", "runs": os.path.join(W, BASE, "final-fix", "F2-r3", "runs.jsonl")},
+}
 
 
 def git(*args):
@@ -182,11 +191,12 @@ def rows_md():
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) == 4 and re.fullmatch(r"S\d{2}", cells[0]):
                     skills.append({"id": cells[0], "skill": cells[1], "task": int(cells[2]), "status": cells[3]})
-        elif head.startswith("Readiness rows from the F4-B3 lane"):
+        elif any(head.startswith(heading) for heading in LANES):
+            lane = next(LANES[heading] for heading in LANES if head.startswith(heading))
             for line in body.splitlines():
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) == 7 and re.fullmatch(r"\d+", cells[1]):
-                    readiness.append({"id": cells[0].strip("`"), "task": int(cells[1]), "scenario": cells[2],
+                    readiness.append({"lane": lane, "id": cells[0].strip("`"), "task": int(cells[1]), "scenario": cells[2],
                                       "evidence": [p.strip().strip("`") for p in cells[3].split(",")], "status": cells[4],
                                       "runs": [r.strip().strip("`") for r in cells[5].split(",")],
                                       "supersedes": [s.strip().strip("`") for s in cells[6].split(",") if s.strip() not in ("", "-")]})
@@ -202,7 +212,7 @@ def main():
     rows, links, skills, readiness = rows_md()
     superseded_by_readiness = {(row["task"], old): row for row in readiness for old in row["supersedes"]}
     for entry in kept:
-        if entry.get("supersededBy") in (ADDED, READINESS):
+        if entry.get("supersededBy") in (ADDED, *(lane["label"] for lane in LANES.values())):
             entry["evidence"] = [p for p in evidence_list(entry) if p != entry.get("supersedingEvidence", ADAPTERS_EVIDENCE)]
             entry["evidence"] = entry["evidence"][0] if len(entry["evidence"]) == 1 else entry["evidence"]
             for key in ("superseded", "supersededBy", "supersedingEvidence"):
@@ -215,10 +225,12 @@ def main():
             entry["evidence"] = [*evidence_list(entry), ADAPTERS_EVIDENCE]
         elif (entry["task"], entry["id"]) in superseded_by_readiness:
             row = superseded_by_readiness[(entry["task"], entry["id"])]
-            entry["superseded"] = f"F4-B3 changed what this record asserted for {row['id']}: {row['status']} (final-fix/F4-B3/README.md)."
-            entry["supersededBy"] = READINESS
-            entry["supersedingEvidence"] = READINESS_EVIDENCE
-            entry["evidence"] = [*evidence_list(entry), READINESS_EVIDENCE]
+            lane = row["lane"]
+            entry["superseded"] = (f"{lane['name']} changed what this record asserted for {row['id']}: {row['status']} "
+                                   f"({lane['evidence'].replace(BASE + '/', '')}).")
+            entry["supersededBy"] = lane["label"]
+            entry["supersedingEvidence"] = lane["evidence"]
+            entry["evidence"] = [*evidence_list(entry), lane["evidence"]]
         claim = claims.get(entry["task"], {})
         hashed(entry, entry.get("worktreeHead"), claim.get("diff") if same_commit(claim.get("head"), entry.get("worktreeHead")) else None)
     missing = sorted(set(superseded_by_readiness) - {(e["task"], e["id"]) for e in kept})
@@ -248,25 +260,29 @@ def main():
                  "candidateEngine": None, "status": skill_status(skill["status"], flow, skill["task"], owners),
                  "tests": [{"file": "test/contract/agent-skill-registry.contract.test.ts", "name": f"QA-S-{flow['skill']}-H flow"}], "addedBy": ADDED}
         added.append(hashed(entry, FLOW_SOURCE, None))
-    readiness_runs = {json.loads(line)["name"]: json.loads(line) for line in open(READINESS_RUNS, encoding="utf-8") if line.strip()}
+    lane_runs = {lane["name"]: {json.loads(line)["name"]: json.loads(line) for line in open(lane["runs"], encoding="utf-8") if line.strip()}
+                 for lane in LANES.values()}
     for row in readiness:
-        used = [readiness_runs[name] for name in row["runs"]]
+        lane = row["lane"]
+        used = [lane_runs[lane["name"]][name] for name in row["runs"]]
         if any(run["exit"] != 0 for run in used):
-            raise SystemExit(f"readiness row {row['id']} cites a run that did not pass: {[run['name'] for run in used if run['exit'] != 0]}")
+            raise SystemExit(f"{lane['name']} row {row['id']} cites a run that did not pass: {[run['name'] for run in used if run['exit'] != 0]}")
         entry = {"task": row["task"], "id": row["id"], "scenario": row["scenario"], "evidence": [f"{BASE}/{p}" for p in row["evidence"]],
-                 "worktreeHead": READINESS_SOURCE, "qaCommand": " ; ".join(run["command"] for run in used), "candidateEngine": None,
-                 "status": row["status"], "runs": [f"F4-B3/{name}" for name in row["runs"]], "addedBy": ADDED}
-        added.append(hashed(entry, READINESS_SOURCE, None))
+                 "worktreeHead": lane["source"], "qaCommand": " ; ".join(run["command"] for run in used), "candidateEngine": None,
+                 "status": row["status"], "runs": [f"{lane['name']}/{name}" for name in row["runs"]], "addedBy": ADDED}
+        added.append(hashed(entry, lane["source"], None))
     data["entries"] = kept + added
     data["hashes"] = "build_qa_index.py docstring (final-fix/F1-links)"
     with open(INDEX, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write("\n")
     statuses = [e["status"].split(" ")[0].rstrip(":") for e in added[len(links) + len(rows):len(links) + len(rows) + len(skills)]]
-    print(json.dumps({"kept": len(kept), "links": len(links), "rows": len(rows), "skills": len(skills), "readiness": len(readiness),
+    print(json.dumps({"kept": len(kept), "links": len(links), "rows": len(rows), "skills": len(skills),
+                      "laneRows": {lane["name"]: sum(1 for row in readiness if row["lane"] is lane) for lane in LANES.values()},
                       "skillStatus": {s: statuses.count(s) for s in sorted(set(statuses))},
                       "superseded": sum(1 for e in kept if e.get("supersededBy") == ADDED),
-                      "supersededByReadiness": sum(1 for e in kept if e.get("supersededBy") == READINESS), "entries": len(data["entries"]),
+                      "supersededByLane": {lane["name"]: sum(1 for e in kept if e.get("supersededBy") == lane["label"]) for lane in LANES.values()},
+                      "entries": len(data["entries"]),
                       "tasks": sorted({e["task"] for e in data["entries"]})}))
 
 

@@ -43,7 +43,7 @@ scripted model image input for look_at. No product file changed.
 | webfetch | S01 ulw-research | needs a real network origin (no real networking in tests); a loopback origin is a protected target (`agent_network_protected_target`, observed in the probe) | todo 8 |
 | generate_image | S03 frontend, S28 gpt-image-gen | needs an image provider credential and its network service; the fixture engine registers no image provider, so the tool is not offered | todos 9 and 12 (P08) |
 | web_search_exa | S11 ultimate-browsing | catalog: not grantable (availability internal_provider, adapter not_grantable) | todo 8 |
-| computer | S30 computer-use | catalog: not grantable (no enforcing adapter, bug 549, operator decision D) | todo 26 |
+| computer | S30 computer-use | catalog: not grantable (no enforcing adapter, bug 549, `NO_ADAPTER_TOOLS`) | todo 26 |
 | OMO_AGENT_TOOLKIT_SDK_ROOT | S01 ulw-research, S09 ulw-loop | QuickJS SDK root not approved for governed cells (APPROVED_SDK_ROOTS); the flow asserts env() gives no root | todo 19 |
 
 ## Per-skill result
@@ -79,7 +79,7 @@ Every listed tool ran on the real registration path and its result was checked b
 | S26 | refactor | bash, eval, grep, kill_bash, monitor, read, task, task_create, task_output, task_send, team_create, team_delete, write | read, task, task_create, task_output, task_send, team_create, team_delete, write | bash, grep, monitor, kill_bash | category x1, explore x1, librarian x1, omo-native-gate-reviewer x1, plan-consultant x1, plan-reviewer x2, team x1 | - | `QA-S-refactor-H flow` | pass |
 | S28 | gpt-image-gen | bash, eval, read, write | read, write | bash | - | generate_image (todos 9 and 12, P08) | `QA-S-gpt-image-gen-H flow` | pass (base flow only; its tool is unmet) |
 | S29 | bun | bash, eval, ls, monitor, read, write | ls, read, write | bash, monitor | - | - | `QA-S-bun-H flow` | pass |
-| S30 | computer-use | bash, eval, find, read, tool_search, write | find, read, tool_search, write | bash | - | computer (todo 26, bug 549, operator decision D) | `QA-S-computer-use-H flow` | pass |
+| S30 | computer-use | bash, eval, find, read, tool_search, write | find, read, tool_search, write | bash | - | computer (todo 26, bug 549, `NO_ADAPTER_TOOLS`) | `QA-S-computer-use-H flow` | pass |
 
 ## Run record
 

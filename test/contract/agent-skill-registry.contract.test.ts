@@ -284,7 +284,7 @@ const UNMET: Readonly<Record<string, { readonly reason: string; readonly owner: 
 const notGrantable = (tool: string) => {
 	const entry = CATALOG.find((row) => row.exposedName === tool);
 	return entry !== undefined && !entry.grantable ? { reason: `catalog: not grantable (availability ${entry.availability}, adapter ${entry.restrictionAdapter})`,
-		owner: tool === "web_search_exa" ? "todo 8" : "todo 26 (bug 549, operator decision D)" } : undefined;
+		owner: tool === "web_search_exa" ? "todo 8" : "todo 26 (bug 549, NO_ADAPTER_TOOLS)" } : undefined;
 };
 /**
  * F1-r2 (R2-B2): todo 20's browser need of each skill that has one, served by the gateway's own browser tool zgw_aside on the fake official
@@ -301,7 +301,7 @@ const BROWSER_NEEDS: Readonly<Record<string, { readonly operations: readonly str
 	S15: { operations: ["screenshot", "read"], unmet: { need: "viewport sizes", reason: "zgw_aside has no viewport operation (closed input union, ASIDE_PARAMETERS); captures use the tab's own size", owner: "todo 20" } },
 	S25: { operations: ["read", "click"] },
 	S30: { operations: ["screenshot"], unmet: { need: "desktop input, accessibility tree and processes", reason: "zgw_aside acts on browser tabs only; the desktop tool computer is not grantable",
-		owner: "todo 26 (bug 549, operator decision D)" } },
+		owner: "todo 26 (bug 549, NO_ADAPTER_TOOLS)" } },
 };
 const asideOk = /"ok"\s*:\s*true/;
 /** The zgw_aside steps of one skill's browser need: list, a refused close of the user's tab, then open, the need's operations and close of its own tab. */

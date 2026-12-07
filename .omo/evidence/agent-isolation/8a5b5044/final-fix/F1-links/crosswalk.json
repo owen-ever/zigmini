@@ -38,8 +38,8 @@
   },
   "skills": {
    "rows": 31,
-   "partial": 11,
-   "covered": 20,
+   "partial": 7,
+   "covered": 24,
    "linksViaSuperseding": 0,
    "linksNoNeed": 10
   }
@@ -6205,7 +6205,10 @@
      ]
     },
     "10": {
-     "state": "none"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
     },
     "19": {
      "state": "evidence",
@@ -6214,7 +6217,7 @@
      ]
     }
    },
-   "verdict": "partial"
+   "verdict": "covered"
   },
   {
    "id": "S03",
@@ -6317,7 +6320,10 @@
      ]
     },
     "14": {
-     "state": "none"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-B1/README.md#per-skill-result"
+     ]
     },
     "19": {
      "state": "evidence",
@@ -6334,7 +6340,7 @@
      ]
     }
    },
-   "verdict": "partial"
+   "verdict": "covered"
   },
   {
    "id": "S06",
@@ -6978,7 +6984,10 @@
      ]
     },
     "11": {
-     "state": "none"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md#L21"
+     ]
     },
     "19": {
      "state": "evidence",
@@ -6987,7 +6996,7 @@
      ]
     }
    },
-   "verdict": "partial"
+   "verdict": "covered"
   },
   {
    "id": "S25",
@@ -7153,11 +7162,13 @@
      ]
     },
     "19": {
-     "state": "mention",
-     "file": ".omo/evidence/agent-isolation/8a5b5044/task-19/verify-attempt-2/out/f2-compare.json"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md#L68"
+     ]
     }
    },
-   "verdict": "partial"
+   "verdict": "covered"
   },
   {
    "id": "S30",
@@ -7177,7 +7188,7 @@
     "20": {
      "state": "negative",
      "reason": [
-      "not covered: computer is an unmet need (catalog: not grantable (availability registered, adapter browser_target); owner todo 26 (bug 549, operator decision D))"
+      "not covered: computer is an unmet need (catalog: not grantable (availability registered, adapter browser_target); owner todo 26 (bug 549, NO_ADAPTER_TOOLS))"
      ]
     }
    },

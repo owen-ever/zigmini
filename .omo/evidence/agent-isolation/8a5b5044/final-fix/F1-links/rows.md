@@ -545,6 +545,8 @@ verify-attempt-3 S1). The last twelve rows are older entries whose qa-index ID n
 | `T067` | 17 | task-17/H.md#L16 | record_by_audit |
 | `P10` | 1 | task-1/H.md#L27 | record_by_audit |
 | `X01` | 1 | task-1/H.md#L27 | record_by_audit |
+| `S24` | 11 | task-11/H.md#L21 | joined_by_f1 round 3 (final/F1-r3.md R3-N1): todo 11's H record gives an agent session no onboarding tour, context or history injection and an own-scope onboarding scan |
+| `S29` | 19 | task-19/attempt-2/F2.md#L68 | joined_by_f1 round 3 (final/F1-r3.md R3-N1): todo 19's registry row S29 (`bun`, the inventory's bun-1-4) |
 
 ## Skill rows from the ffix-skills lane (F1-B1)
 
@@ -609,12 +611,17 @@ already joined.
 | S29 | bun-1-4 | 7 | pass |
 | S29 | bun-1-4 | 12 | pass |
 | S30 | computer-use | 20 | pass |
+| S02 | ast-grep | 10 | pass |
+| S05 | init-deep | 14 | pass |
 
 F1-r2: the generator (build_qa_index.py) turns each "pass" here into the H flow's own result: the tools of the skill's derived
 requirement that the todo owns and that ran (zgw_aside for todo 20's browser need, final-fix/F1-r2/README.md), or "no derived need"
-(R2-N1). Rows S11/20, S14/20 and S15/20 were added for R2-B2; S14 gets its own H flow there.
+(R2-N1). Rows S11/20, S14/20 and S15/20 were added for R2-B2; S14 gets its own H flow there. Rows S02/10 and S05/14 were added in merge3
+(final/F1-r3.md R3-N1, F1's joins): S02's H flow runs todo 10's ast-grep tools and S05's runs todo 14's named children; their status comes
+from the flow like every other row. The other two joins of R3-N1 (S24/11, S29/19) are owner records in the table above.
 
-S01 and S09 also miss OMO_AGENT_TOOLKIT_SDK_ROOT (owner todo 19) and S30 misses computer (owner todo 26, bug 549, decision D); neither todo
+S01 and S09 also miss OMO_AGENT_TOOLKIT_SDK_ROOT (owner todo 19) and S30 misses computer (owner todo 26; never grantable, bug 549,
+`NO_ADAPTER_TOOLS` in src/agent/tool-catalog.ts); neither todo
 is in those rows' missing list, so those needs were recorded in the ffix-skills README only. Since F4-B3 (next section) the toolkit-SDK need
 is no longer hidden: the skill reads `missing_sdk` and the owner sees it in the editor and as a chat notice (todo 19 rows S01 and S09 below).
 The H flows of S01 and S09 above still run the tools the agent was granted; they do not run the skill itself, which stays not runnable.
@@ -632,6 +639,17 @@ run that did not pass). A todo-19 record named under "Supersedes" keeps its reco
 | `S01` | 19 | QA-S-ulw-research-H/F/A (F4-B3: missing_sdk) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: ulw-research needs OMO_AGENT_TOOLKIT_SDK_ROOT, which agents never get; state missing_sdk, no package launched, T19-H ulw-research shows no package in the shell; the unmet need is shown to the owner) | `contract-registry-2`, `contract-workspace-chain-2` | `QA-T19/S01:QA-S-ulw-research` |
 | `S09` | 19 | QA-S-ulw-loop-H/F/A (F4-B3: missing_sdk) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: ulw-loop needs OMO_AGENT_TOOLKIT_SDK_ROOT, which agents never get; state missing_sdk, no package launched; the unmet need is shown to the owner) | `contract-registry-2` | `QA-T19/S09:QA-S-ulw-loop` |
 | `S05` | 19 | QA-S-init-deep-H/F/A (F4-B3: DAG SDK and workflow) | `final-fix/F4-B3/README.md`, `final-fix/F4-B3/runs.jsonl` | pass (F4-B3: the requirement names the DAG SDK, found as a code span, and the workflow tool every DAG SDK call uses; the session gets the DAG root and QA-S-init-deep-H flow runs the DAG through the SDK) | `contract-registry-2` | `QA-T19/S05:QA-S-init-deep` |
+
+## Rows from the F2-r3 lane (ffix-r5)
+
+Handed back by the orchestrator: commit c1300917 on feat/agent-isolation-8a5b5044-ffix-r5, merged into the integration branch (merge3).
+Evidence `final-fix/F2-r3/README.md`; run records `final-fix/F2-r3/runs.jsonl` (read as for the F4-B3 table; a run that did not pass is
+refused, so the expected fail-before run `fail-before-t05-b1r3` is cited through the README, not as a run).
+
+| Row | Todo | Scenario | Evidence | Status | Runs | Supersedes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `B1-r3/F2-r3` | 25 | F2-r3 B1-r3: a warning a not-ready agent session raises after the Hub's open-time read (agent_not_ready on the owner's input after a failed definition fetch) reaches the owner as one coded notice | `final-fix/F2-r3/README.md`, `final-fix/F2-r3/runs.jsonl`, `final-fix/F2-r3/mutation/2026-12-07T212745.532Z-agent-skill-sdk-readiness-seed822816213.json` | pass (a warning is a startup warning only while session_start runs; guard "F4-B3 B1-r3" in test/unit/agent-isolation-t05.guards.ts failed before the fix with startup true and passes after; the agent-skill-sdk-readiness spec runs it and its list-push mutant is killed) | `mutation-1`, `tsc-2` | - |
+| `R4-r3/F2-r3` | 17 | F2-r3 R4-r3: the loop tick wiring (source choice and admission in dispatchTick, settleRefusedTick, the authority-change re-dispatch) has t17 mutation regions and a unit guard | `final-fix/F2-r3/README.md`, `final-fix/F2-r3/runs.jsonl`, `final-fix/F2-r3/mutation/2026-12-07T212736.421Z-agent-isolation-t17-seed1969417371.json`, `final-fix/F2-r3/mutation/2026-12-07T213210.558Z-agent-isolation-t17-seed111788451.json` | pass (guard "T17 engine (F2 R4-r3)" kills the reviewer's mutant M2 `const source = "loop"`; t17 spec 40/40 and 43/43 killed; contract T17-A T066 revoked passes on revision 16) | `unit-t17-2`, `m2-hand`, `mutation-1`, `mutation-t17-all`, `contract-t066-revoked` | - |
 
 ## Superseded adapter-suite evidence (F2-B1)
 

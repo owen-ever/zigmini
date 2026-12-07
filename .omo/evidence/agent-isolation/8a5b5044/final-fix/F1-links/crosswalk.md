@@ -32,7 +32,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | audit | 136 | 135 | 0 | 1 | 30 | 0 |
 | added | 12 | 10 | 2 | 0 | 0 | 0 |
 | tools | 96 | 87 | 9 | 0 | 61 | 0 |
-| skills | 31 | 20 | 11 | 0 | 0 | 10 |
+| skills | 31 | 24 | 7 | 0 | 0 | 10 |
 
 ## Todo 30's own rows
 
@@ -62,15 +62,11 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | tools | T085 mcp__ast_grep_search | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T086 mcp__ast_grep_rewrite | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | skills | S01 ulw-research | partial | T5: evidence `task-5/attempt-2/F.md`; T8: NOT COVERED (not covered: webfetch needs a real network origin (unmet need, owner todo 8)); T12: evidence `final-fix/F1-B1/README.md#per-skill-result`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T15: evidence `task-15/A.md`; T19: evidence `final-fix/F4-B3/README.md` (also superseded records); T20: evidence `final-fix/F1-B1/README.md#per-skill-result` |
-| skills | S02 ast-grep | partial | T4: evidence `final-fix/F1-B1/README.md#per-skill-result`; T10: no record; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S03 frontend | partial | T4: no derived need; T12: NOT COVERED (not covered: generate_image needs an image provider (unmet need, owner todos 9 and 12, P08)); T19: evidence `task-19/attempt-2/F2.md`; T20: evidence `final-fix/F1-B1/README.md#per-skill-result` |
-| skills | S05 init-deep | partial | T4: evidence `final-fix/F1-B1/README.md#per-skill-result`; T5: evidence `task-5/attempt-2/F.md`; T14: no record; T19: evidence `final-fix/F4-B3/README.md` (also superseded records) |
 | skills | S11 ultimate-browsing | partial | T8: NOT COVERED (not covered: web_search_exa is not grantable (unmet need, owner todo 8)); T19: evidence `task-19/attempt-2/F2.md`; T20: evidence `final-fix/F1-B1/README.md#per-skill-result` |
-| skills | S24 onboarding | partial | T5: evidence `task-5/attempt-2/F.md`; T11: no record; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S27 x-search | partial | T1: no record; T5: evidence `task-5/attempt-2/F.md`; T8: no record |
 | skills | S28 gpt-image-gen | partial | T9: evidence `task-9/H.md`; T12: NOT COVERED (not covered: generate_image needs an image provider (unmet need, owner todos 9 and 12, P08)); T19: evidence `task-19/attempt-2/F2.md` |
-| skills | S29 bun-1-4 | partial | T7: evidence `final-fix/F1-B1/README.md#per-skill-result`; T12: no derived need; T15: evidence `task-15/A.md`; T19: mentioned only `task-19/verify-attempt-2/out/f2-compare.json` (unverified) |
-| skills | S30 computer-use | partial | T19: evidence `task-19/attempt-2/F2.md`; T20: NOT COVERED (not covered: computer is an unmet need (catalog: not grantable (availability registered, adapter browser_target); owner todo 26 (bug 549, operator decision D))) |
+| skills | S30 computer-use | partial | T19: evidence `task-19/attempt-2/F2.md`; T20: NOT COVERED (not covered: computer is an unmet need (catalog: not grantable (availability registered, adapter browser_target); owner todo 26 (bug 549, NO_ADAPTER_TOOLS))) |
 | skills | S31 memory-discipline | partial | T5: evidence `task-5/attempt-2/F.md`; T11: no record; T19: evidence `task-19/attempt-3/QA-S.md` |
 
 ## Covered rows
@@ -309,7 +305,9 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | tools | T094 | T1: superseded record, superseding evidence `final-fix/F2-B1/README.md`; T16: superseded record, superseding evidence `final-fix/F2-B1/README.md`; T26: evidence `task-26/A.md#L16`; T29: evidence `task-29/H.md#L16` |
 | tools | T095 | T1: superseded record, superseding evidence `final-fix/F2-B1/README.md`; T16: superseded record, superseding evidence `final-fix/F2-B1/README.md`; T26: evidence `task-26/A.md#L16`; T29: evidence `task-29/H.md#L16` |
 | tools | T096 | T1: superseded record, superseding evidence `final-fix/F2-B1/README.md` |
+| skills | S02 | T4: evidence `final-fix/F1-B1/README.md#per-skill-result`; T10: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S04 | T5: evidence `task-5/attempt-2/F.md`; T15: evidence `task-15/A.md`; T17: no derived need; T19: evidence `task-19/attempt-2/F2.md` |
+| skills | S05 | T4: evidence `final-fix/F1-B1/README.md#per-skill-result`; T5: evidence `task-5/attempt-2/F.md`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `final-fix/F4-B3/README.md` (also superseded records) |
 | skills | S06 | T5: evidence `task-5/attempt-2/F.md`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T15: evidence `task-15/A.md`; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S07 | T11: no derived need; T16: no derived need; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S08 | T5: evidence `task-5/attempt-2/F.md`; T7: evidence `final-fix/F1-B1/README.md#per-skill-result`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T15: evidence `task-15/A.md`; T17: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `task-19/attempt-2/F2.md` |
@@ -327,5 +325,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | skills | S21 | T5: evidence `task-5/attempt-2/F.md`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T15: evidence `task-15/A.md`; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S22 | T5: evidence `task-5/attempt-2/F.md`; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S23 | T5: evidence `task-5/attempt-2/F.md`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `task-19/attempt-2/F2.md` |
+| skills | S24 | T5: evidence `task-5/attempt-2/F.md`; T11: evidence `task-11/H.md#L21`; T19: evidence `task-19/attempt-2/F2.md` |
 | skills | S25 | T5: evidence `task-5/attempt-2/F.md`; T14: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `task-19/attempt-2/F2.md`; T20: evidence `final-fix/F1-B1/README.md#per-skill-result` |
 | skills | S26 | T4: evidence `final-fix/F1-B1/README.md#per-skill-result`; T7: evidence `final-fix/F1-B1/README.md#per-skill-result`; T10: evidence `final-fix/F1-B1/README.md#per-skill-result`; T19: evidence `task-19/attempt-2/F2.md` |
+| skills | S29 | T7: evidence `final-fix/F1-B1/README.md#per-skill-result`; T12: no derived need; T15: evidence `task-15/A.md`; T19: evidence `task-19/attempt-2/F2.md#L68` |
