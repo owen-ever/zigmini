@@ -1,0 +1,45 @@
+$ bun test test/unit/omo-check-version.test.ts  (check.ts: resolveVersion exported with env param only, stream handling unchanged)
+bun test v1.4.2 (744846f84)
+
+test/unit/omo-check-version.test.ts:
+47 | }
+48 | 
+49 | export const GUARDS: readonly Guard<Modules>[] = [
+50 | 	{ name: "a-warning-on-stderr-is-not-read-as-the-version", run: (m) => {
+51 | 		withFakeNpm({ stdout: "5.1.79", stderr: NPM_UNKNOWN_CONFIG_WARNING }, (env, args) => {
+52 | 			strictEqual(m.resolveVersion("5.1.79", env), "5.1.79");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'npm warn Unknown user config "allow-scripts". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.'
+- '5.1.79'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at <anonymous> (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:52:4)
+      at withFakeNpm (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:37:3)
+      at run (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:51:3)
+(fail) bug 565 guard: a-warning-on-stderr-is-not-read-as-the-version [225.60ms]
+53 | 			strictEqual(args(), "view\nomo-ai@5.1.79\nversion\n");
+54 | 		});
+55 | 	} },
+56 | 	{ name: "a-warning-without-a-version-fails-instead-of-becoming-the-version", run: (m) => {
+57 | 		withFakeNpm({ stderr: NPM_UNKNOWN_CONFIG_WARNING }, (env) => {
+58 | 			throws(() => m.resolveVersion("latest", env), (error: Error) => error.message.includes("omo-ai@latest"));
+        ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at <anonymous> (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:58:4)
+      at withFakeNpm (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:37:3)
+      at run (~/Developer/zgw-wt/fix-omo-check-npm-warn-565/test/unit/omo-check-version.guards.ts:57:3)
+(fail) bug 565 guard: a-warning-without-a-version-fails-instead-of-becoming-the-version [55.14ms]
+(pass) bug 565 guard: an-npm-error-fails-and-keeps-the-npm-message [51.77ms]
+(pass) bug 565 guard: a-nonzero-npm-exit-fails-even-with-a-version-on-stdout [52.23ms]
+
+ 2 pass
+ 2 fail
+Ran 4 tests across 1 file. [405.00ms]
+EXIT=1
