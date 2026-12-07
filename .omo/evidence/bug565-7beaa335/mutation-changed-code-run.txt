@@ -1,0 +1,93 @@
+EXIT=0
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation omo-check-version
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+슬롯 대기: mutation (사용 중: 57064, 79462)
+$ bun scripts/mutation-run.ts omo-check-version
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=91075
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/omo-check-version.test.ts:
+MUTATION_SEED seed=788028414 sample=10 candidates=10 excluded=0
+MUTATION_CONTROL ms=598 limit=20000
+MUTANT {"file":"host/omo-check/check.ts","line":213,"operator":"statement-deletion","before":"return version;","after":"","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-check/check.ts","line":189,"operator":"statement-deletion","before":"return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };","after":"","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: undefined is not an object (evaluating 'r.stdout')"}
+MUTANT {"file":"host/omo-check/check.ts","line":212,"operator":"equality-flip","before":"if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","after":"if (r.code === 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: npm 에서 omo-ai@5.1.79 을 찾지 못했습니다: 5.1.79"}
+MUTANT {"file":"host/omo-check/check.ts","line":212,"operator":"statement-deletion","before":"if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","after":"","killedBy":"a-warning-without-a-version-fails-instead-of-becoming-the-version: Missing expected exception."}
+MUTANT {"file":"host/omo-check/check.ts","line":188,"operator":"stdout-gets-stderr","before":"const stdout = p.stdout.toString();","after":"const stdout = p.stdout.toString() + p.stderr.toString();","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-check/check.ts","line":212,"operator":"negation-removal","before":"if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","after":"if (r.code !== 0 || version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: npm 에서 omo-ai@5.1.79 을 찾지 못했습니다: 5.1.79"}
+MUTANT {"file":"host/omo-check/check.ts","line":212,"operator":"logical-flip","before":"if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","after":"if (r.code !== 0 && !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);","killedBy":"a-warning-without-a-version-fails-instead-of-becoming-the-version: Missing expected exception."}
+MUTANT {"file":"host/omo-check/check.ts","line":189,"operator":"log-drops-stderr","before":"return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };","after":"return { code: p.exitCode ?? 1, stdout, out: stdout, signal: p.signalCode ?? null };","killedBy":"an-npm-error-fails-and-keeps-the-npm-message: The validation function is expected to return \"true\". Received false"}
+MUTANT {"file":"host/omo-check/check.ts","line":186,"operator":"equality-flip","before":"const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);","after":"const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] === undefined);","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: Executable not found in $PATH: \"npm\""}
+MUTANT {"file":"host/omo-check/check.ts","line":211,"operator":"version-reads-stderr","before":"const version = r.stdout.trim().split(\"\\n\").pop()?.replace(/'/g, \"\").trim();","after":"const version = r.out.trim().split(\"\\n\").pop()?.replace(/'/g, \"\").trim();","killedBy":"a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=788028414 killed=10/10 ms=2244
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-omo-check-npm-warn-565/.omo/evidence/mutation/2026-12-07T053411.543Z-omo-check-version-seed788028414.json
+(pass) bug 565 guard tests kill a seeded sample of code mutants of the check version lookup [2245.67ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.27s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
