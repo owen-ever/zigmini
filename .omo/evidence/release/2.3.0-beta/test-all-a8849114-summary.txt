@@ -1,0 +1,36 @@
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-KUA9q2
+Ran 5936 tests across 368 files. [365.95s]
+TEST_SPLIT shared files=368 exit=0
+Ran 8 tests across 1 file. [3.97s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+Ran 35 tests across 1 file. [13.79s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+Ran 9 tests across 1 file. [794.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+Ran 28 tests across 1 file. [125.83s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+Ran 21 tests across 1 file. [57.39s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=368 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-934EK9
+Ran 4 tests across 1 file. [7.26s]
+Ran 5 tests across 1 file. [7.01s]
+Ran 3 tests across 1 file. [6.80s]
+Ran 17 tests across 1 file. [7.98s]
+Ran 6 tests across 1 file. [7.08s]
+Ran 3 tests across 1 file. [7.92s]
+Ran 337 tests across 114 files. [1893.31s]
+TEST_SPLIT shared files=114 exit=0
+Ran 2 tests across 1 file. [26.11s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+Ran 2 tests across 1 file. [26.38s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+Ran 13 tests across 1 file. [73.31s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=114 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
