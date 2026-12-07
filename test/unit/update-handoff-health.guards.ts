@@ -19,7 +19,8 @@ type Link = "drop" | "drop_on_open" | "refuse_open" | "no_session" | "ok";
 /**
  * Bug 512: a loopback engine host for generationHealth. `plan(n)` decides connection n (1-based): `drop` closes the link
  * as soon as it opens (the bridge's omo_requester_unavailable after the engine's 2 s authentication limit), `drop_on_open`
- * answers the handshake and drops the link at open_session, `refuse_open` answers open_session with an error.
+ * answers the handshake and drops the link at open_session, `refuse_open` answers open_session with an error,
+ * `no_session` answers open_session successfully but without a session id.
  */
 interface EngineHost {
 	readonly record: SlotRecord;
@@ -109,12 +110,10 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			await host.closed(1, 5000);
 		});
 	} },
-	// Todo 30: an open that names no session is a failed check with its own message, and nothing is closed.
-	{ name: "an-open-session-answer-without-a-session-id-fails-the-check-and-closes-nothing", run: async (m) => {
+	{ name: "bug-512-an-open-session-answer-without-a-session-id-fails-and-closes-nothing", run: async (m) => {
 		await withEngineHost(() => "no_session", async (host) => {
-			const result = await m.system.generationHealth(host.record, "t", host.dir, host.dir, 8000);
-			ok(result !== null && /temporary session|임시 세션/.test(result), String(result));
-			deepStrictEqual(host.commands.filter((command) => command.endsWith("close_session")), []);
+			strictEqual(await m.system.generationHealth(host.record, "t", host.dir, host.dir, 8000), "임시 세션을 열지 못했습니다");
+			deepStrictEqual(host.commands, ["1:get_protocol_info", "1:set_client_info", "1:open_session"], "no close_session for a session that was not opened");
 		});
 	} },
 	{ name: "bug-512-a-generation-that-never-gets-ready-fails-at-the-limit-and-stops-reconnecting", run: async (m) => {

@@ -1,0 +1,7 @@
+# Bug 569: which stock omo-ai bundles inject the co-author trailer (npm tarballs, plugin/extensions/*.js, count of the literal "Co-authored-by: sisyphus-dev-ai")
+5.1.44 omo.js=0 omo-task.js=0  (attribution block only when commit_footer is set; it says "Do NOT add a Co-authored-by trailer."; commit_footer defaults to false, so no block)
+5.1.48 omo.js=1 omo-task.js=1
+5.1.51 omo.js=1 omo-task.js=1
+5.1.79 omo.js=1 omo-task.js=1  (installed 5.1.79-zgw.12; include_co_authored_by defaults to true)
+Gateway engines: 0.9.0-beta.1 (2026-10-28) shipped 5.1.44-zgw; 0.9.0-beta.2 (2026-10-29) shipped 5.1.48 (CHANGELOG.md).
+Upstream plugin CHANGELOG: 5.1.45 "git-master credits sisyphus-dev-ai on its commits again" (include_co_authored_by default true).

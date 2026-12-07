@@ -1,12 +1,12 @@
 {
-  "about": "Base engine of the agent isolation candidate: the gateway's 5.1.79 manifest without the agent isolation patches. It equals the shipped manifest revision 10 (21 patches, candidate 5.1.79-zgw.10, dev 693ebcbe, sha256 3be88f96dda4a94aaa4b3fca50b0cbe979eac3445773e903f078cbcb1aa852ec). From revision 11 the shipped manifest is exactly these patches followed by the candidate patches (agent-isolation-candidate.manifest.json); test/fixtures/contract-engine.ts builds this base next to the shipped engine and refuses a shipped manifest that is not that sum. test/fixtures/agent-tool-engine.ts verifies these patched hashes on the engine source before it clones and never re-applies these patches.",
+  "about": "Base engine of the agent isolation candidate: the gateway's 5.1.79 manifest without the agent isolation patches. It equals the shipped manifest revision 14 (23 patches, candidate 5.1.79-zgw.14, dev 6d14d9cb, sha256 eb37bf37507c74531d86ee864fa7f8095d9e77daae539cc6389bd63cac62de3f). From revision 15 the shipped manifest is exactly these patches followed by the candidate patches (agent-isolation-candidate.manifest.json); test/fixtures/contract-engine.ts builds this base next to the shipped engine and refuses a shipped manifest that is not that sum. test/fixtures/agent-tool-engine.ts verifies these patched hashes on the engine source before it clones and never re-applies these patches.",
   "schema": 1,
-  "revision": 10,
+  "revision": 14,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.10",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.14",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -31,7 +31,9 @@
     "omo-5.1.79-account-hold-recheck.patch",
     "omo-5.1.79-review-policy.patch",
     "omo-5.1.79-git-guard-env.patch",
-    "omo-5.1.79-required-question-safe-point.patch"
+    "omo-5.1.79-required-question-safe-point.patch",
+    "omo-5.1.79-session-held-reopen.patch",
+    "omo-5.1.79-git-master-original.patch"
   ],
   "files": [
     {
@@ -42,7 +44,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "882ddc623d22d31dfff913772cfbf86f7d9c55308d66ab21263d228f079bfd28"
+      "patchedSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
@@ -132,7 +134,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
       "originalSha256": "cafb216d23cefe548c103de92f63379833d6166d8fffe6031b13b3a8e8b61627",
-      "patchedSha256": "c227291ab4f4a799818008d971e7e56b58082da00871eb800958e4879bf38199"
+      "patchedSha256": "06e6a946deb559a9b2c21f6ade25eaf7a68b358e8057adba98d1085be038be09"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
@@ -387,7 +389,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "65893c35513c4a93134f88e1e22d0f6d4ef66c8218dbc89792d8dee95cd8c9c2",
-      "patchedSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1"
+      "patchedSha256": "28c4ebbcd0a115549c1931b3cff4cb74b3d49d36d3a87dea688e1f9948dd5110"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
@@ -487,7 +489,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
       "originalSha256": "2429b28293da3f0a8a195f7cab307df2dce3cd8ad1026776dafbf0f3570ab4a1",
-      "patchedSha256": "81712e435a4d14f7394edddc2e0017fb507a6f31cb2db567018fbc568cb8c58e"
+      "patchedSha256": "42c0a3f83337eb7df6c88499074c53bcff0d3af5a74bc6974eaf0979ff714c42"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",

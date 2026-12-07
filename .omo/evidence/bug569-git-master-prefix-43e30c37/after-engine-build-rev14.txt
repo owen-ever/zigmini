@@ -1,0 +1,5 @@
+# revision 14 contract engine build (bun test/fixtures/contract-engine.ts; verifies the manifest's patched hashes)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test/fixtures/contract-engine.ts
+CONTRACT_ENGINE <tmp C>/zgw-contract-engine/5.1.79-eb37bf37507c7453/omo/5.1.79-zgw.14/node_modules/.bin/omo
+EXIT 0
+

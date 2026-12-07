@@ -1,0 +1,231 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "1500" env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-mutation-guards-559/.omo/evidence/mutation-guards-559-561/after" bun run test:mutation private-strings.test.ts reconcile-stall.test.ts update-handoff-health.test.ts
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+슬롯 대기: mutation (사용 중: 16885, 17798)
+$ bun scripts/mutation-run.ts private-strings.test.ts reconcile-stall.test.ts update-handoff-health.test.ts
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=42890
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/private-strings.test.ts:
+MUTATION_SEED seed=2053681312 sample=20 candidates=329 excluded=9
+MUTATION_CONTROL ms=930 limit=10000
+MUTANT {"file":"src/security/repo-scan.ts","line":340,"operator":"f2-zip-error-entry-leak","before":"if (method !== 0 && method !== 8) throw new RepoScanError(\"private_scan_zip_method\");","after":"if (method !== 0 && method !== 8) throw new RepoScanError(`private_scan_zip_method:${name}`);","killedBy":"zip-entries-read-stored-and-deflated-entries: The input did not match the regular expression /^Error: private_scan_zip_method$/. Input:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":362,"operator":"archive-domain-name-cache","before":"const sourceId = Symbol();","after":"const sourceId = Symbol.for(entry.name);","killedBy":"f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":363,"operator":"archive-nested-domain-collapse","before":"findings.push(...scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId })));","after":"findings.push(...scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId })));","killedBy":"f2-fix2-git-archive-domain-nested-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":363,"operator":"archive-per-hit-domain","before":"findings.push(...scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId })));","after":"findings.push(...scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: Symbol() })));","killedBy":"f2-fix2-archive-domain-is-shared-by-overlapping-findings: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":656,"operator":"f2-empty-baseline-exit-change","before":"if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);","after":"if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" ? 3 : 2);","killedBy":"f2-empty-selected-lists-fail-before-machine-terms: The \"empty\" validation function is expected to return \"true\". Received false"}
+MUTANT {"file":"src/security/repo-scan.ts","line":658,"operator":"f2-allow-snapshot-removal","before":"allow = result.file.allow;","after":"allow = [];","killedBy":"f2-loader-retains-validated-repo-allow-snapshot: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":667,"operator":"f2-empty-list-acceptance","before":"if (terms.length === 0) throw new RepoScanError(\"private_scan_baseline_empty\", 3);","after":"","killedBy":"f2-empty-selected-lists-fail-before-machine-terms: Missing expected exception (empty)."}
+MUTANT {"file":"src/security/repo-scan.ts","line":607,"operator":"f2-archive-identity-removal","before":"results.set(id, found.map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}`,","after":"results.set(id, found.map((hit) => ({ ...hit, file: label,","killedBy":"scan-tracked-and-git-objects-read-files-commits-and-tags: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":77,"operator":"allow-transport-scope","before":"const values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))","after":"const values = new Set(allow.filter((entry) => entry.scopes.includes(\"transport\") && !accounts.has(normalizeTerm(entry.value)))","killedBy":"repo-allow-transport-only: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":81,"operator":"allow-substring","before":"if (values.has(normalizeTerm(occurrence.token))) {","after":"if ([...values].some((value) => normalizeTerm(occurrence.token).includes(value))) {","killedBy":"f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":81,"operator":"allow-hit-value","before":"if (values.has(normalizeTerm(occurrence.token))) {","after":"if (values.has(normalizeTerm(hit.value))) {","killedBy":"f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":82,"operator":"archive-domain-bypass","before":"const allowed = spans.get(hit.sourceId ?? hit.file) ?? [];","after":"const allowed = spans.get(hit.file) ?? [];","killedBy":"f2-fix2-archive-domain-accumulates-every-approved-span: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":84,"operator":"archive-domain-bypass","before":"spans.set(hit.sourceId ?? hit.file, allowed);","after":"spans.set(hit.file, allowed);","killedBy":"f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":89,"operator":"archive-domain-bypass","before":"const allowedSpans = spans.get(hit.sourceId ?? hit.file) ?? [];","after":"const allowedSpans = spans.get(hit.file) ?? [];","killedBy":"f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":90,"operator":"allow-any-occurrence","before":"return !hit.occurrences!.every((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));","after":"return !hit.occurrences!.some((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));","killedBy":"repo-allow-all-occurrences: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":148,"operator":"relational-flip","before":"while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {","after":"while (hit.value.length >= 0 && at >= range.start && at + hit.value.length <= range.end) {","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/security/repo-scan.ts","line":149,"operator":"allow-masking-offset","before":"const start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];","after":"const start = at, end = at + hit.value.length;","killedBy":"term-occurrences-preserve-all-raw-tokens-and-original-coordinates: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":152,"operator":"number-shift","before":"while (from > 0 && tokenCharacter(from - 1)) from--;","after":"while (from > 1 && tokenCharacter(from - 1)) from--;","killedBy":"repo-allow-prefixed-token-at-file-start: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":71,"operator":"allow-account-removal","before":"return hit.rule !== \"user-home-path\" && !accounts.has(normalizeTerm(hit.value)) && (hit.occurrences?.length ?? 0) > 0;","after":"return hit.rule !== \"user-home-path\" && !false && (hit.occurrences?.length ?? 0) > 0;","killedBy":"repo-allow-never-hides-an-account-inside-an-approved-value: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/repo-scan.ts","line":335,"operator":"boolean-flip","before":"const nameLength = view.getUint16(at + 28, true);","after":"const nameLength = view.getUint16(at + 28, false);","killedBy":"shared-exposure-checks-cover-files-binaries-and-archive-entries: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=2053681312 killed=20/20 ms=19888
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-mutation-guards-559/.omo/evidence/mutation-guards-559-561/after/2026-12-06T194046.967Z-private-strings-seed2053681312.json
+(pass) privacy audit guard tests kill a seeded sample of security engine mutants [19891.94ms]
+
+ 1 pass
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [19.92s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/reconcile-stall.test.ts:
+MUTATION_SEED seed=124043417 sample=20 candidates=101 excluded=2
+MUTATION_CONTROL ms=688 limit=10000
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":105,"operator":"equality-flip","before":": record.todo !== null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"","after":": record.todo === null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"","killedBy":"s1-closes-with-full-evidence-and-s2-asks-for-each-ambiguity: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":65,"operator":"logical-flip","before":"const report = entry.type === \"custom\" && entry.customType === \"zgw.work_report\";","after":"const report = entry.type === \"custom\" || entry.customType === \"zgw.work_report\";","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":49,"operator":"equality-flip","before":"return verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind !== \"cancel\" &&","after":"return verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind === \"cancel\" &&","killedBy":"candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":54,"operator":"statement-deletion","before":"return at(storeActivityAt) + stallMs;","after":"","killedBy":"stall-time-boundary-and-recent-session-activity: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":103,"operator":"equality-flip","before":"const ambiguous = e.children === null ? \"children_unknown\"","after":"const ambiguous = e.children !== null ? \"children_unknown\"","killedBy":"stall-time-boundary-and-recent-session-activity: exactly the stall time is stalled"}
+MUTANT {"file":"src/work.ts","line":1488,"operator":"negation-removal","before":"if (!this.ready) return;","after":"if (this.ready) return;","killedBy":"router-a-timer-re-runs-the-check-when-the-stall-time-ends: no_audit_line"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":66,"operator":"relational-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: an equal time does not replace the first one"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":70,"operator":"logical-flip","before":"if (report && data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {","after":"if (report || data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: another work's report is not this work's"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":78,"operator":"number-shift","before":"let open = 0;","after":"let open = 1;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1471,"operator":"equality-flip","before":"if (result.verdict.kind === \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);","after":"if (result.verdict.kind !== \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":1463,"operator":"negation-removal","before":"if (!this.ready || generation !== this.generation) return;","after":"if (this.ready || generation !== this.generation) return;","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":66,"operator":"logical-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type === \"message\" && report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":102,"operator":"statement-deletion","before":"if (record.lifecycle !== null && LIFECYCLE_ACTIVE.has(record.lifecycle)) return { verdict: keep(\"stall_still_running\"), recheckAt: null };","after":"","killedBy":"s1-closes-with-full-evidence-and-s2-asks-for-each-ambiguity: running"}
+MUTANT {"file":"src/work.ts","line":1503,"operator":"statement-deletion","before":"this.stallKept.set(workId, key);","after":"","killedBy":"router-a-running-session-is-kept-and-logged-once-per-reason: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":66,"operator":"equality-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type !== \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1439,"operator":"logical-flip","before":"if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","after":"if (stallCandidate(verdict, evidence) || this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","killedBy":null}
+MUTANT {"file":"src/work.ts","line":1472,"operator":"statement-deletion","before":"this.applyVerdict(workId, fresh, result.verdict);","after":"","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":66,"operator":"equality-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt !== null || at(time) > at(lastActivityAt))) lastActivityAt = time;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":50,"operator":"equality-flip","before":"latest.delivery === \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;","after":"latest.delivery !== \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;","killedBy":"candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":66,"operator":"logical-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type === \"message\" || report) && time !== null || (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=124043417 killed=19/20 ms=9196
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-mutation-guards-559/.omo/evidence/mutation-guards-559-561/after/2026-12-06T194056.237Z-reconcile-stall-seed124043417.json
+42 | 	mkdirSync(dir, { recursive: true });
+43 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-reconcile-stall-seed${seed}.json`);
+44 | 	writeFileSync(file, `${JSON.stringify({ target: "bug 335 stall check and WorkRouter stall path", seed, count, candidates: candidates.length,
+45 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+46 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+47 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#logical-flip#0#if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zgw-wt/fix-mutation-guards-559/test/mutation/reconcile-stall.test.ts:47:51)
+(fail) bug 335 stall guard tests kill a seeded sample of stall check and router mutants [9198.46ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.24s]
+MUTATION_FILE_FAILED file=reconcile-stall.test.ts seed=124043417
+bun test v1.4.2 (744846f84)
+
+test/mutation/update-handoff-health.test.ts:
+MUTATION_SEED seed=1404902362 sample=12 candidates=18 excluded=0
+MUTATION_CONTROL ms=3617 limit=60000
+MUTANT {"file":"src/update/handoff-system.ts","line":102,"operator":"statement-deletion","before":"return null;","after":"","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"statement-deletion","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다"}
+MUTANT {"file":"src/update/handoff-system.ts","line":100,"operator":"equality-flip","before":"if (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);","after":"if (typeof opened?.sessionId === \"string\") return say(NO_TEMP_SESSION);","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":84,"operator":"boolean-flip","before":"let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });","after":"let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(false); });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":112,"operator":"boolean-flip","before":"rmSync(sessionPath, { force: true });","after":"rmSync(sessionPath, { force: false });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-f8u2xK/zgw-handoff-health-uioHid/zgw-handoff-health-d655dc0e-b40e-4802-bc9a-16774901a599.jsonl'"}
+MUTANT {"file":"src/update/handoff-system.ts","line":86,"operator":"boolean-flip","before":"const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });","after":"const expired = new Promise<boolean>((resolve) => { expire = () => resolve(true); });","killedBy":"timeout: no verdict in 60000 ms (SIGKILL)"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"negation-removal","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"if (!(error instanceof Error) || LINK_LOST.has(error.message)) throw error;","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":99,"operator":"boolean-flip","before":"const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });","after":"const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: true, auto_title: false });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept"}
+MUTANT {"file":"src/update/handoff-system.ts","line":96,"operator":"negation-removal","before":"if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });","after":"if (await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"logical-flip","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"if (!(error instanceof Error) && !LINK_LOST.has(error.message)) throw error;","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다"}
+MUTANT {"file":"src/update/handoff-system.ts","line":102,"operator":"return-change","before":"return null;","after":"return \"context_changed\";","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":96,"operator":"statement-deletion","before":"if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });","after":"","killedBy":"timeout: no verdict in 60000 ms (SIGKILL)"}
+MUTATION_RESULT seed=1404902362 killed=12/12 ms=160115
+MUTATION_EVIDENCE ~/Developer/zgw-wt/fix-mutation-guards-559/.omo/evidence/mutation-guards-559-561/after/2026-12-06T194336.447Z-update-handoff-health-seed1404902362.json
+(pass) bug 512 guard tests kill a seeded sample of code mutants of the update's new-generation check [160116.84ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [160.14s]
+MUTATION_RUN files=3 passed=2 failed=1 timedOut=0 notRun=0 seconds=189
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

@@ -1,0 +1,30 @@
+# Bug 569 after the fix: engine 5.1.79-zgw.13 (manifest revision 13, patch omo-5.1.79-git-master-original.patch)
+# Commands (each in its own heavy test slot, --clean-env): bun test/fixtures/contract-engine.ts; bun test test/unit/engine-5179-git-master-original.test.ts test/unit/engine-compaction-original-package.test.ts; bun test test/contract/git-master-attribution.contract.test.ts
+=== build
+EXIT 0
+=== unit
+(pass) 357 compaction package: current candidate and runtime share exact patch bindings [176.49ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [90.77ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [86.51ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [114.50ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [37.35ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [108.86ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [44.22ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [111.87ms]
+(pass) 569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only [0.61ms]
+(pass) 569 a read still gets no trailer or footer when omo.json asks for both [0.06ms]
+(pass) 569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks [0.28ms]
+(pass) 569 the prefix setting still applies on both paths: a custom prefix is used and an empty one leaves the skill as it is [0.06ms]
+(pass) 569 the stand-in settings would add the attribution: the guards reach the engine's attribution code [0.06ms]
+(pass) 5179 git-master-original patch binds omo.js and omo-task.js with one replace block each [19.08ms]
+ 14 pass
+ 0 fail
+EXIT 0
+=== contract
+GM569_EVIDENCE {"mode":"process","gitMaster":null,"read":"attribution=false trailer=false footer=false prefix=true original=true","child":{"status":"completed","mode":"process","verdict":"attribution=false trailer=false footer=false prefix=true original=true"}}
+(pass) 569 default omo.json: a work's git-master read and its process child's load_skills get the original skill without attribution [14241.61ms]
+GM569_EVIDENCE {"mode":"in-process","gitMaster":{"include_co_authored_by":true,"commit_footer":true},"read":"attribution=false trailer=false footer=false prefix=true original=true","child":{"status":"completed","mode":"in-process","verdict":"attribution=false trailer=false footer=false prefix=true original=true"}}
+(pass) 569 omo.json asks for the trailer and the footer: the gateway engine still gives the original skill, also to an in-process child [5027.30ms]
+ 2 pass
+ 0 fail
+EXIT 0

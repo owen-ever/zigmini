@@ -1,0 +1,5 @@
+# Mutation runs for bug 565
+
+- Filtered run 1 (`mutation-filtered-run1.txt`, `.omo/evidence/mutation/2026-12-07T011251.036Z-omo-check-version-seed1802229399.json`): `test/mutation/omo-check-version.test.ts` only, seed 1802229399, 10 of 10 candidates killed, 0 survivors.
+- Full run (`mutation-full-run-stopped.raw.txt`): `bun run test:mutation` over all 303 mutation files, stopped by this work after 40 of 303 files had started, on main's instruction (the global rule asks for mutants of the changed code; the full run did not fit the one-hour limit). Every file that finished had 0 surviving mutants. `agent-android.test.ts` (seed 1726042763) failed before any mutant ran: "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." This Mac has no Android build toolchain image; an environment problem, not related to this fix, not fixed in this work.
+- Changed-code run: the only mutation file that loads `host/omo-check/check.ts` is `test/mutation/omo-check-version.test.ts` (grep of test/mutation, test/unit/*.guards.ts, test/fixtures). It ran again with a fresh random seed; see `mutation-changed-code-run.txt`.

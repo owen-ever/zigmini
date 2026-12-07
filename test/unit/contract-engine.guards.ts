@@ -162,14 +162,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.engine.isolationBaseManifest("2.0.0", shipped, isoRead())?.revision, 4);
 	} },
 	{ name: "todo 30: the isolation base root is AGENT_TOOL_ENGINE_SOURCE, else the base built next to the engine under test, else that engine", run: (m) => {
-		const omo = "/engines/omo/5.1.79-zgw.11/node_modules/.bin/omo";
+		const omo = "/engines/omo/5.1.79-zgw.15/node_modules/.bin/omo";
 		const shipped = { version: "5.1.79", manifestText: SHIPPED_TEXT };
 		const revision = (JSON.parse(readFileSync(join(import.meta.dir, "../fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { revision: number }).revision;
 		const base = `/engines/omo/5.1.79-zgw.${revision}`;
 		strictEqual(m.engine.isolationBaseRoot({ AGENT_TOOL_ENGINE_SOURCE: "/own", ZGW_OMO_BIN: omo }, shipped, () => false), "/own");
 		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, (path) => path === `${base}/node_modules`), base);
 		throws(() => m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, () => false), /^Error: isolation_base_engine_missing: /);
-		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, { version: "5.1.79", manifestText: null }, () => true), "/engines/omo/5.1.79-zgw.11");
+		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, { version: "5.1.79", manifestText: null }, () => true), "/engines/omo/5.1.79-zgw.15");
 	} },
 	{ name: "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too", run: (m) => withCache(async (c) => {
 		const base = { revision: 3, patchRoot: "node_modules", patches: ["p0.patch"], files: [{ path: FILE, originalSha256: sha("old\n"), patchedSha256: sha("base\n") }] };

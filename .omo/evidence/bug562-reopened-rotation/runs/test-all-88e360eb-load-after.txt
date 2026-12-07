@@ -1,0 +1,9 @@
+2026-12-07 08:28:42 KST
+ 8:28  up 24 days, 16:05, 3 users, load averages: 20.26 11.87 9.19
+.
+..
+.wait-13275.json
+.wait-31904.json
+.wait-37382.json
+.wait-92953.json
+exclusive-wait

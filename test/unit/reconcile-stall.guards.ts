@@ -269,6 +269,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([t.audit, t.world.wholeReads, t.own.stallTimers.has(t.workId)], [[], 0, true], "not due: no session read, one timer");
 		});
 	} },
+	{ name: "router-a-non-candidate-past-the-stall-time-reads-no-session-and-arms-no-timer", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now() - 10 * DAY);
+		t.world.streaming = true;
+		await t.ready();
+		deepStrictEqual([t.world.wholeReads, t.own.stallTimers.has(t.workId), t.audit], [0, false, []], "a streaming session is no stall candidate");
+	}) },
 	{ name: "router-a-timer-re-runs-the-check-when-the-stall-time-ends", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now());
 		t.world.entries = stalledEntries(t.workId, Date.now() - 60_000);

@@ -1,0 +1,13 @@
+2026-12-07 07:43:24 KST
+ 7:43  up 24 days, 15:20, 3 users, load averages: 4.33 2.67 2.30
+free_GiB=83.1
+.	..
+ %CPU    RSS COMM
+112.9 2689136 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+ 73.7 469312 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+ 38.6 222384 ~/.zigmini/omo/5.1.79-zgw.10/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+ 37.2 365728 ~/.zigmini/omo/5.1.79-zgw.10/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+ 13.5 235792 ~/.zigmini/omo/5.1.79-zgw.10/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+  8.5   2256 /usr/libexec/sysmond
+  6.6 454528 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+88e360ebf1e197076144a574ad206c90c3b70510

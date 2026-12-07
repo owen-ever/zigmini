@@ -53,6 +53,7 @@ test("privacy audit guard tests kill a seeded sample of security engine mutants"
 	const candidates = enumerateMutants([...MUTATION_REGIONS,
 		{ file: "src/security/repo-scan.ts", anchor: "function termOccurrences" },
 		{ file: "src/security/repo-scan.ts", anchor: "function locatedPrivate" },
+		{ file: "src/security/repo-scan.ts", anchor: "export function repoAllowable" },
 	], [RELATIONAL_FLIP, NUMBER_SHIFT,
 		{ name: "allow-substring", pattern: /values\.has\(normalizeTerm\(occurrence\.token\)\)/g,
 			replace: () => "[...values].some((value) => normalizeTerm(occurrence.token).includes(value))" },

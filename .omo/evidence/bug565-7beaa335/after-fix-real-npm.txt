@@ -1,0 +1,4 @@
+$ bun -e <import check.ts; resolveVersion("5.1.79"); engineVersion(...)>  (after fix; real npm, this Mac's user npm config read only)
+RESOLVED="5.1.79"
+ENGINE_VERSION=ok
+EXIT=0

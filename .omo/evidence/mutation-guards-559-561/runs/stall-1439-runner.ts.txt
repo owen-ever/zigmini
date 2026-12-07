@@ -1,0 +1,15 @@
+const root = process.argv[2];
+const { enumerateMutants, RELATIONAL_FLIP, NUMBER_SHIFT, runControl, runMutant } = await import(`${root}/test/fixtures/mutation.ts`);
+const { MUTATION_REGIONS } = await import(`${root}/test/unit/reconcile-stall.guards.ts`);
+const spec = { module: `${root}/test/unit/reconcile-stall.guards.ts` };
+const all = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]) as { id: string; file: string; line: number }[];
+const targets = all.filter((m) => m.file === "src/work.ts" && m.line === 1439);
+await runControl(targets[0], spec);
+let survived = 0;
+for (const m of targets) {
+	const r = await runMutant(m, spec);
+	if (r.killedBy === null) survived++;
+	console.log(`STALL_1439 ${JSON.stringify({ id: r.id, killedBy: r.killedBy })}`);
+}
+console.log(`STALL_1439_RESULT mutants=${targets.length} survived=${survived}`);
+process.exit(survived === 0 && targets.length === 2 ? 0 : 1);

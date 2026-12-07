@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 10). originalSha256 is the base (revision-10 patched) file hash, patchedSha256 the shipped revision-11 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-15 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 11,
+  "revision": 15,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -125,8 +125,8 @@
     },
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
-      "originalSha256": "f70f05ca85ffcb2d775f21d0bbe5db856011718545779d30440c4ad3b26a10b1",
-      "patchedSha256": "eda9fe59bea5e81764433d4ea3362329ce7b913b99292abda1bca4bc4a81f9d6"
+      "originalSha256": "28c4ebbcd0a115549c1931b3cff4cb74b3d49d36d3a87dea688e1f9948dd5110",
+      "patchedSha256": "5ad0d4324bfae12ada12aa4b9c2ddc162f5bd3f0cbe63133c703d3c3c492b422"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -340,8 +340,8 @@
     },
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
-      "originalSha256": "882ddc623d22d31dfff913772cfbf86f7d9c55308d66ab21263d228f079bfd28",
-      "patchedSha256": "df47da0b246ea0c1ff6125c226c82d8fbb853d66cac2dfb2a130b220724e904d"
+      "originalSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451",
+      "patchedSha256": "894b1cf8cfda84f72310745ec12e8fbf9aabf16851ab1bd9562cda5865ba423b"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",

@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 11,
+	revision: 15,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -53,7 +53,9 @@ const PINNED = {
 		"omo-5.1.79-review-policy.patch": "60411f695e1f68c42754cf9cbb8efe058fdbddc0512f9ba2f7240c92e0a9cf84",
 		"omo-5.1.79-git-guard-env.patch": "6e08717d33d18164d2a76ae7473728a40b5d272eed4aaa617c5fc9554bc042a8",
 		"omo-5.1.79-required-question-safe-point.patch": "6d92a15717c8ca03c25eafadef11795b64aa48d53ba04c569557826063794f2e",
-		// Revision 11: the agent isolation patches (todo 30, bug 522).
+		"omo-5.1.79-session-held-reopen.patch": "07879f99a633e52e9ba14b0ec6513de698624b05d132af29f9baaa380eb16d8a",
+		"omo-5.1.79-git-master-original.patch": "35032c2555e9eee715176ea4114268f57fcadbcd843e1fb98c1ebe93e3a0a834",
+		// Revision 15: the agent isolation patches (todo 30, bug 522).
 		"omo-5.1.79-agent-isolation-t02.patch": "cfbbb84e1acec85aa651f9a6041ee7aa3219b329c88b6f117c85498721d1ed17",
 		"omo-5.1.79-agent-isolation-t03.patch": "dd466be6e313b06a3500f55cf9804c019b67b18432692ae872b4f7c147d03191",
 		"omo-5.1.79-agent-isolation-t05.patch": "e92565fb3965cde9524358196c01a9d201a55665ea6bab6fe5706c0f6ddc52c2",
@@ -79,7 +81,7 @@ const PINNED = {
 	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js", "modes/rpc/host-daemon-env.js",
 		"core/engine-turn-hold.js", "core/extensions/builtin/ask-user/registry.js", "core/turn-deadline.js",
 		"modes/rpc/session-drain.js", "modes/rpc/session-router-occupancy.js"],
-	/** Revision 11: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist). */
+	/** Revision 15: the files only the agent isolation patches add (paths under node_modules; some are outside senpi/dist). */
 	isolationFiles: [
 		"@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js", "@code-yeongyu/senpi/dist/main.js", "@code-yeongyu/senpi/dist/core/skill-access.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
@@ -189,7 +191,7 @@ const SCENARIOS: readonly Scenario[] = [
 		change: (f) => { f.manifest.files.splice(f.manifest.files.indexOf(entry(f, "/session-stream.js")), 1); } },
 	{ name: "a stock tree without a file the original patch changes", expected: /^Error: engine_hash_mismatch:node_modules\/@code-yeongyu\/senpi\/dist\/core\/lifecycle-delivery\.js$/,
 		change: (f) => { rmSync(join(f.own, entry(f, "/core/lifecycle-delivery.js").path)); } },
-	// Revision 11: the agent isolation t09 patch edits core/sdk.js over the payload patch's bytes, so its context refuses first.
+	// Revision 15: the agent isolation t09 patch edits core/sdk.js over the payload patch's bytes, so its context refuses first.
 	{ name: "a manifest without the payload patch", expected: /^Error: patch_context_mismatch:@code-yeongyu\/senpi\/dist\/core\/sdk\.js$/,
 		change: (f) => { f.manifest.patches.splice(f.manifest.patches.indexOf(NEW_PATCHES[1]!), 1); } },
 ];

@@ -1,0 +1,186 @@
+{
+  "target": "294 item 13 engine capability proof and package files",
+  "seed": 306907689,
+  "count": 16,
+  "candidates": 57,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#pin-capability-default-drop#0#const capabilities = options.smoke?.capabilities ?? (version === pin.omo ? pinCapabilities(pin) : []);",
+      "file": "src/engine/install.ts",
+      "line": 391,
+      "operator": "pin-capability-default-drop",
+      "before": "\tconst capabilities = options.smoke?.capabilities ?? (version === pin.omo ? pinCapabilities(pin) : []);",
+      "after": "\tconst capabilities = options.smoke?.capabilities ?? ([]);",
+      "killedBy": "installing-the-pinned-version-applies-the-pin-capabilities-by-default: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 263
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) throw new Error(\"engine_pin_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\tif (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) throw new Error(\"engine_pin_invalid\");",
+      "after": "",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "\tif (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "after": "",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 252
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#2#if (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 224,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "after": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"unbound\":{\"revision\":1,\"grants\":0,\"missing\":\"deny\"}}",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/install.ts#quickjs-check-drop#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "quickjs-check-drop",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\t",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 230,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "\t\t\treturn active?.phase === \"active\" && active.digest !== installed.digest;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 230,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "\t\t\treturn active?.phase === \"active\" || active.digest === installed.digest;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"activate\":{\"phase\":\"installed\",\"digest\":\"d1\"}}",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\treturn [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);",
+      "after": "",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (pin.capabilities === undefined) return [];",
+      "file": "src/engine/install.ts",
+      "line": 254,
+      "operator": "statement-deletion",
+      "before": "\tif (pin.capabilities === undefined) return [];",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (typeof opened?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 218,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof opened?.sessionId !== \"string\") return false;",
+      "after": "",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (typeof state?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 222,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (typeof state?.sessionId !== \"string\") return false;",
+      "after": "\t\t\tif (typeof state?.sessionId !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"get_state\":{\"sessionId\":1}}",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\treturn required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "after": "",
+      "killedBy": "engine-pack-violations-report-each-missing-file-by-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 237
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];",
+      "file": "scripts/package-shape.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\treturn [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: undefined is not an object (evaluating 'm.readEnginePackageFiles(f.home).slice')",
+      "verdict": "killed",
+      "ms": 231
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: The input did not match the regular expression /^Error: engine_manifest_invalid$/. Input:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 255,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (!Array.isArray(pin.capabilities) || pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 224,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "after": "",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

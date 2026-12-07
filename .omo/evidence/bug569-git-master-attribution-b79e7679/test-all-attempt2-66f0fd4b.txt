@@ -1,0 +1,5 @@
+# test:all attempt 2 on 66f0fd4b (stopped by the work after the unit shared run)
+# Unit shared run: 5924 pass, 1 fail, 1 error; the error is the engine-5179-failover replay:
+error: engine_5179_pristine_missing:omo-ai/plugin/extensions/omo.js
+# Cause: the failover fixture replays every manifest patch except the plugin-only ones; git-master-original also changes omo.js (outside that fixture).
+# Fix: replay it without its omo.js section. After the fix, all 43 test/unit/engine-*.test.ts files: 758 pass, 0 fail.

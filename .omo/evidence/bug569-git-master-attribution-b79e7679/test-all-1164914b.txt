@@ -1,0 +1,18 @@
+# test:all on 1164914b (origin/dev 66dcf0fa included): bun run heavy test --clean-env -- bun run test:all
+TREE_CHECK before rows=0
+TEST_SPLIT shared files=371 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=371 alone=5 failed=none
+GM569_EVIDENCE {"mode":"process","gitMaster":null,"read":"attribution=false trailer=false footer=false prefix=true original=true","child":{"status":"completed","mode":"process","verdict":"attribution=false trailer=false footer=false prefix=true original=true"}}
+GM569_EVIDENCE {"mode":"in-process","gitMaster":{"include_co_authored_by":true,"commit_footer":true},"read":"attribution=false trailer=false footer=false prefix=true original=true","child":{"status":"completed","mode":"in-process","verdict":"attribution=false trailer=false footer=false prefix=true original=true"}}
+TEST_SPLIT shared files=115 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=115 alone=3 failed=none
+TREE_CHECK result clean
+EXIT 0

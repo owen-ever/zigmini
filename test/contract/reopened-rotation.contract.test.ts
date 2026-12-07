@@ -14,6 +14,9 @@ import { freePort, type Harness, startHarness, within } from "./harness.ts";
 // while slot b still held the session. Slot b drained and exited, the retried reopen succeeded with no connection, and
 // the engine counted that reopen as an attachment nobody owns. The gateway's open made it two, the rotation's
 // close_session released only the gateway's one, and rotateSession threw session_retirement_unconfirmed.
+// Bug 562: the engine counted each session_held refusal as a failed open and dropped the park after 8 (about 2 s), so a
+// slot b that held main longer than that lost the reopen. Slot b drains here only after the successor logged its second
+// hold line (its 40th held poll, past the old cap); an engine that still counts held refusals gives up first.
 // Real bridge+engine generations, real Hub and Store, fake model.
 
 const parked = (e: OmoEvent) => e.type === "session_parked" || (e.type === "session_closed" && e.reason === "handoff_parked");
@@ -113,9 +116,14 @@ test("main rotates after a stale parked record let the next slot a host reopen i
 		// A new slot a host reads the stale record and is refused while slot b holds main; slot b then drains.
 		const nextAPort = freePort();
 		writeRegistry(slotsFile, { schema: 1, slots: [slot("a", "starting", nextAPort), slot("b", "active", bPort)] });
-		const held = active.waitForOutput(/successor reopen parked session [^\n]*failed:[^\n]*held/, "slot a reopen refused while slot b holds main", 60_000);
+		const held = active.waitForOutput(/successor reopen parked session [^\n]*(?:failed|waiting on the holder):[^\n]*session_held/,
+			"slot a reopen refused while slot b holds main", 60_000);
+		const pastCap = active.waitForOutput(/waiting on the holder:[^\n]*session_held[\s\S]*waiting on the holder:[^\n]*session_held|gave up reopening parked session/,
+			"slot a still waiting on slot b past the old attempt cap", 120_000);
 		const nextA = await active.spawnBridge({ ZGW_RUNTIME_SLOT: "a", ZGW_OMO_PORT: String(nextAPort) }, "bridge-a-next");
 		await held;
+		await pastCap;
+		expect(active.processLog()).not.toContain("gave up reopening parked session");
 		await mainHub.onOmoStatus("disconnected");
 		await drain(b.url, active.token);
 		await recordsCleared(slotADir, "slot a reopened main after slot b released it");

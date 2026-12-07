@@ -1,0 +1,27 @@
+[2026-12-07 19:00:44] omo 5.1.79 시험 시작 (게이트웨이가 쓰는 omo: 고정 없음, 전역 omo)
+[2026-12-07 19:00:44] omo 5.1.79 설치를 확인합니다
+[2026-12-07 19:00:53] omo 5.1.79 에 게이트웨이 패치를 적용한 /tmp/zgw-oc569/home/omo/5.1.79-zgw.13 를 시험합니다
+[2026-12-07 19:00:53] thread gateway 스키마: 저장소 스키마 14 (~/.omo/agent/gateway/gateway.sqlite), 후보 5.1.79-zgw.13 지원 14, 운영 고정 없음
+[2026-12-07 19:10:11]   연동 테스트: 통과 29, 실패 0
+[2026-12-07 19:10:11]   단위 테스트: 통과 5946, 실패 16 — (fail) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it | (fail) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook | (fail) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding | (fail) 5179 memory receipts patch changes only the estimate and binds the pristine plugin | (fail) every file git tracks has no private string, home folder path or user name of this Mac | (fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name | (fail) the files npm would pack and the APK sources have no private string | (fail) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command | (fail) guard (unmutated): an APK and tarball left by an earlier run are replaced, not packed stale | (fail) guard (unmutated): a logged-in maintainer gets no login hint and an unknown owner only a warning | (fail) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build | (fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball | (fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball | (fail) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card | (fail) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice
+[2026-12-07 19:10:11]   단위 테스트 실패 출력 (마지막 65536바이트 / 전체 717699바이트):
+(fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [260.30ms]
+(fail) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [7.22ms]
+(fail) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [6.88ms]
+(fail) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [1954.66ms]
+(fail) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [98.20ms]
+(fail) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding [113.39ms]
+(fail) 5179 memory receipts patch changes only the estimate and binds the pristine plugin [0.33ms]
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [0.32ms]
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [13.51ms]
+(fail) the files npm would pack and the APK sources have no private string [0.10ms]
+(fail) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command [563.99ms]
+(fail) guard (unmutated): an APK and tarball left by an earlier run are replaced, not packed stale [290.64ms]
+(fail) guard (unmutated): a logged-in maintainer gets no login hint and an unknown owner only a warning [278.88ms]
+(fail) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build [274.74ms]
+(fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [657.62ms]
+ 5946 pass
+ 16 fail
+ 11 errors
+[2026-12-07 19:10:11] omo 5.1.79-zgw.13 (senpi 2026.11.18-3): 기능 실패, 호스트 저장소 호환 compatible
+EXIT 1

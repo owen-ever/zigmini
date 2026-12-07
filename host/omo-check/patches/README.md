@@ -1,40 +1,132 @@
 # Gateway OMO patches
 
-## OMO 5.1.79 revision 11: the agent isolation patches ship (bug 522, work 8a5b5044)
+## OMO 5.1.79 revision 15: the agent isolation patches ship (bug 522, work 8a5b5044)
 
-Revision 11 builds `5.1.79-zgw.11` from the same upstream and thread-schema pins. The 21 revision 10 patches are unchanged
+Revision 15 builds `5.1.79-zgw.15` from the same upstream and thread-schema pins. The 23 revision 14 patches are unchanged
 and come first; the 16 `omo-5.1.79-agent-isolation-tNN.patch` patches of the agent isolation work follow in their
 candidate order (t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14, t15, t16, t17, t18, t19). The manifest lists 170
-files; every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 37 patches.
+files; every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 39 patches. The work
+branch first built these patches as revision 11 (`5.1.79-zgw.11`, never shipped); revisions 12 to 14 went to other work, so these bytes ship as revision 15.
 
 - Cause (CONFIRMED, bug 522): the gateway of the agent isolation work requires the engine capability
   `agent_tool_authority_binding` before it opens a registered agent's session (`src/hub.ts`, `AGENT_AUTHORITY_CAPABILITY`), and
-  the t02 patch that adds it was only in the test-only candidate manifest. With the revision 10 engine every managed agent
+  the t02 patch that adds it was only in the test-only candidate manifest. With an engine without it every managed agent
   open answered `agent_authority_unsupported`, so collaboration requests to an agent stayed queued.
-- Rebase: revision 10 added two patches that change `core/agent-session.js` after the agent isolation patches were written
-  (`resume-release-barrier`, bug 459: `beginResume` waits for a settling release; `account-hold-recheck`, bug 354:
-  `rechecksHeldAccount`). Each agent isolation patch's `agent-session.js` section was three-way merged onto the revision 10
-  bytes (`git merge-file`, no conflict) and its hunks regenerated; only the hunk line numbers moved (10 patches, 34 header
-  lines). No agent isolation hunk touches `beginResume` or the account-hold checks, so both dev fixes keep their behaviour.
-  `omo-task.js` (also changed by `review-policy` in revision 8) applies unchanged.
-- Compatibility pin: `src/engine/compat.json` now requires `agent_tool_authority` and `agent_tool_authority_binding`. The
+- Rebase onto revision 10: revision 10 added two patches that change `core/agent-session.js` after the agent isolation
+  patches were written (`resume-release-barrier`, bug 459; `account-hold-recheck`, bug 354). Each agent isolation patch's
+  `agent-session.js` section was three-way merged onto the revision 10 bytes (`git merge-file`, no conflict) and its hunks
+  regenerated; only the hunk line numbers moved (10 patches, 34 header lines). No agent isolation hunk touches
+  `beginResume` or the account-hold checks, so both dev fixes keep their behaviour.
+- Rebase onto revision 14: the revision 12 (`session-held-reopen`, bug 562) and revisions 13 and 14 (`git-master-original`, bug 569 and its follow-up) patches come before the agent isolation patches. Every agent isolation patch applies unchanged on their bytes; t10, t11, t14, t15, t16, t18 and t19 also change `omo.js` or `omo-task.js`, whose bug 569 lines they do not touch, so only the patched hashes of those files moved. The candidate fixtures and `test/fixtures/engine-5179-memory-receipts-pristine.json` take the derived hashes.
+- Compatibility pin: `src/engine/compat.json` requires `agent_tool_authority` and `agent_tool_authority_binding`. The
   installer's live probe of the new capability opens its own session marked managed at creation, checks that a policy
   without its binding is refused, installs a policy bound to that session (`phase: "installed"`) and activates exactly that
-  install (`phase: "active"`, same digest). A revision 10 engine fails it (`engine_capability_missing:agent_tool_authority_binding`).
-- Test fixtures: `test/fixtures/agent-isolation-baseline.manifest.json` is revision 10 (the shipped manifest without the
-  agent isolation patches) and `test/fixtures/agent-isolation-candidate.manifest.json` holds the agent isolation patches on
-  it. `test/fixtures/contract-engine.ts` refuses a shipped manifest that lists exactly those patches with other hashes
-  (`contract_engine_isolation_base_mismatch`), and builds that base (`5.1.79-zgw.10`) next to the shipped engine in the same
-  cache generation. The agent isolation guards and engine clones start from that base (`isolationBaseRoot`; set
-  `AGENT_TOOL_ENGINE_SOURCE` to use another one), and the contracts that run the engine under test get revision 11.
+  install (`phase: "active"`, same digest). An engine without the binding fails it
+  (`engine_capability_missing:agent_tool_authority_binding`).
+- Test fixtures: `test/fixtures/agent-isolation-baseline.manifest.json` is the shipped revision 14 manifest (the manifest
+  without the agent isolation patches) and `test/fixtures/agent-isolation-candidate.manifest.json` holds the agent isolation
+  patches on it (`originalSha256` the revision 14 patched hash, `patchedSha256` the revision 15 hash). `test/fixtures/contract-engine.ts`
+  refuses a shipped manifest that lists exactly those patches with other hashes (`contract_engine_isolation_base_mismatch`),
+  and builds that base (`5.1.79-zgw.14`) next to the shipped engine in the same cache generation. The agent isolation guards
+  and engine clones start from that base (`isolationBaseRoot`; set `AGENT_TOOL_ENGINE_SOURCE` to use another one), and the
+  contracts that run the engine under test get revision 15.
 
 Guards: `test/unit/agent-tool-packaging.guards.ts` (probe and pin) with `test/mutation/agent-tool-packaging.test.ts`; the
-agent isolation `test/unit/agent-isolation-tNN.*` and `test/mutation/agent-isolation-tNN.test.ts` files on the base.
+agent isolation `test/unit/agent-isolation-tNN.*` and `test/mutation/agent-isolation-tNN.test.ts` files on the base;
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 15 and every patch's bytes.
 
-Checked (work 8a5b5044, todo 30): `host/omo-check/check.ts` `buildPatched` builds `5.1.79-zgw.11` from the stock tree with every
-hash verified, and the installer smoke proves both pin capabilities on it; the same smoke on the revision 10 engine fails on
-`agent_tool_authority_binding`. The agent collaboration live driver (owner start in main, agent completes, the card reaches
-"completed" with its result through live frames) passes on revision 11 and stays queued on revision 10.
+Checked (work 8a5b5044, wave-5 landing): `host/omo-check/check.ts`'s `buildPatched` (through the contract-engine cache) builds `5.1.79-zgw.15` and its base `5.1.79-zgw.14` from the stock tree with every hash verified; the installer smoke passes both pin capabilities on revision 15 and refuses the revision 14 base with `engine_capability_missing:agent_tool_authority_binding`. On that tree: 33 engine and manifest unit files (548 pass), `reopened-rotation`, `agent-isolation-chain` and `git-master-attribution` contracts and the agent collaboration live driver pass, and the mutation specs that load the changed guards and fixtures kill every sampled mutant.
+
+## OMO 5.1.79 revision 14: the git-master skill without the GIT_MASTER=1 prefix block (bug 569, work 43e30c37)
+
+Manifest revision 14 builds `5.1.79-zgw.14` from the same pins and the same 23 patches. Only
+`omo-5.1.79-git-master-original.patch` changes, so only the patched hashes of `omo-ai/plugin/extensions/omo.js` and
+`omo-ai/plugin/extensions/omo-task.js` change. Revision 13 never shipped. Revision 11 stays reserved for the agent
+isolation work (8a5b5044); its later engine change now takes revision 15 or higher.
+
+- Operator decision (2026-12-07): gateway sessions use the original git-master skill, so the prefix block goes too.
+  Revision 13 still put a "GIT COMMAND PREFIX (MANDATORY)" block in front of the skill ("EVERY git command MUST be
+  prefixed with `GIT_MASTER=1`") and prefixed the git commands of its examples.
+- Cause (CONFIRMED by code flow and the runs below): the block and the prefixed examples come from `git_env_prefix`
+  (default `"GIT_MASTER=1"`, schemas `Ua`/`bd`). `omo.js` `kM` and `omo-task.js` `Zle` build a rewrite from it with
+  `vM`/`Wle`; with an empty prefix and no attribution block they build none, and the skill text stays as the file has it.
+- Fix: `$M` and `Qle` also return `git_env_prefix: ""` whatever omo.json says, next to the revision 13 overrides. The
+  overrides now cover every setting the rewrite reads, so a read of `git-master/SKILL.md` gets the file byte for byte, and
+  a task child's `load_skills` gets the same body every other skill gets from the engine's skill loader (front matter
+  removed by `I6`). Nothing in the engine or the gateway reads `GIT_MASTER`; a git hook on another install that looks
+  for it no longer sees it from gateway sessions. The operator's `~/.omo/omo.jsonc` is untouched.
+
+Guards: `test/unit/engine-5179-git-master-original.guards.ts` now expects the `SKILL.md` text unchanged on both paths
+(default settings, omo.json asking for the trailer, the footer and a prefix, a custom prefix) and checks that its
+stand-in settings still reach the engine's prefix code. Its mutation operators add "prefix kept" and "prefix back to
+`GIT_MASTER=1`" and drop "settings dropped", which is equivalent now (the overrides set every setting the rewrite reads;
+`$M` is used only by `EM`, `Qle` only as the default of `Xle`). `test/contract/git-master-attribution.contract.test.ts`
+now compares bytes: the read result against the whole file, the child's `<skill name="git-master">` block against the
+file's body. `test/unit/engine-compaction-original-package.guards.ts` pins revision 14 and the new patch's bytes, and
+`test/fixtures/engine-5179-memory-receipts-pristine.json` pins the new patched hash of `omo.js`.
+
+## OMO 5.1.79 revision 13: gateway sessions get the original git-master skill (bug 569, work b79e7679)
+
+Manifest revision 13 builds `5.1.79-zgw.13` from the same pins. The 22 revision 12 patches are unchanged;
+`omo-5.1.79-git-master-original.patch` comes last. It changes `omo-ai/plugin/extensions/omo.js` and
+`omo-ai/plugin/extensions/omo-task.js` (both in the manifest already), so only their patched hashes change. Revision 11
+stays reserved for the agent isolation work (8a5b5044); its later engine change takes revision 14 or higher.
+
+- Cause (CONFIRMED by code flow and the runs below): OMO rewrites the git-master skill on two paths. A session that reads
+  `git-master/SKILL.md` gets it through the `tool_result` hook of `omo.js` (`EM`, settings from `$M`); a task child with
+  `load_skills: ["git-master"]` gets it through the skill loader of `omo-task.js` (`Xle`, settings from `Qle`). Both append
+  a `<commit_attribution>` block, "Commit Attribution (MANDATORY)", that tells the model to add a
+  `Co-authored-by: sisyphus-dev-ai` trailer to every commit, and a footer when `commit_footer` is set. The settings come
+  from `git_master` in the user's `~/.omo/omo.jsonc`; `include_co_authored_by` defaults to true. The gateway's security
+  check reports the trailer's e-mail, so a commit an agent made by the skill had to be rewritten.
+- Why now: stock OMO up to 5.1.44 added no trailer (its block was a footer only, off by default, and said "Do NOT add a
+  Co-authored-by trailer"). Upstream 5.1.45 brought the trailer back as the default, and the gateway got it with
+  0.9.0-beta.2 (engine 5.1.48). No gateway patch removed it before.
+- Fix: `$M` and `Qle` return the `git_master` settings with `commit_footer` and `include_co_authored_by` set to false,
+  whatever omo.json says. The engine then builds no attribution block, and the rewrite keeps the original skill text plus
+  the `GIT_MASTER=1` prefix block (`git_env_prefix` still applies, an empty prefix still leaves the skill unchanged). The
+  text is the same as the engine's own opt-out output. The operator's `~/.omo/omo.jsonc` and other OMO installs are
+  untouched; only the gateway's engine build changes.
+- `GIT_MASTER=1`: the prefix block stays. Neither the engine nor the gateway (its Git security check and hooks) reads
+  this variable; the skill says it lets custom git hooks see that git-master is active.
+
+Guards: `test/unit/engine-5179-git-master-original.guards.ts` runs the patched git-master blocks of both files of the
+built contract engine with the real `SKILL.md` and stand-ins only for the config loader and zod;
+`test/mutation/engine-5179-git-master-original.test.ts` kills seeded mutants of the two added lines, including one that
+restores the stock line. End to end: `test/contract/git-master-attribution.contract.test.ts` (a work session's read and
+its process and in-process children's `load_skills`, with default settings and with omo.json asking for the trailer and
+the footer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 13 and the new patch's bytes, and
+`test/fixtures/engine-5179-memory-receipts-pristine.json` pins the new patched hash of `omo.js`. The full replay of
+`test/unit/engine-5179-failover.guards.ts` applies this patch without its `omo.js` section (the bundle is outside that
+fixture) and so binds the new hash of `omo-task.js`.
+
+## OMO 5.1.79 revision 12: a successor waits out a session_held park (bug 562, work d668c6ab)
+
+Manifest revision 12 builds `5.1.79-zgw.12` from the same pins. The 21 revision 10 patches are unchanged;
+`omo-5.1.79-session-held-reopen.patch` comes last. It changes `modes/rpc/host-handover-reopen.js` and
+`modes/rpc/multi-session-host.js` (both in the manifest already), so only their patched hashes change. Revision 11 is
+skipped on purpose: the agent isolation work (8a5b5044, todo 30 lane, not merged) names a different build
+`5.1.79-zgw.11`, and two different trees must never share one build name.
+
+- Cause (CONFIRMED by code flow and the runs below): a successor host reopens the parks its endpoint's earlier drain left
+  (`reopenHandoverParkedSessions`). During an update the gateway's other runtime slot still holds main, so the open is
+  refused with `session_held` (`session-held.js`: a live process outside this host's daemon family holds the file).
+  `multi-session-host.js` turned every refusal except `session_path_in_use` into `open_failed: <code>` and dropped its
+  errorData, and `reopenOne` only waited on `session_path_in_use`. So each `session_held` spent one of the 8 attempts
+  (250 ms poll): after about 2 s the successor logged "gave up reopening parked session" and deleted the park, although
+  the engine's own comment (M1) says a held path must not count.
+- Fix: `parkedReopenRefusal` (host-handover-reopen.js) builds the error. `session_path_in_use` and `session_held` keep
+  their code and errorData; any other refusal is `open_failed: <code>` as before. `reopenOne` treats both held codes as
+  a wait on the holder (throttled log "waiting on the holder", no attempt spent). The wait is bounded by the watch
+  budget (`HANDOVER_PARKED_REOPEN_BUDGET_MS`, 120 s). A park still held then stays in the record, as a held
+  `session_path_in_use` park already did, and the gateway's own `open_session` of that path clears it. A genuine
+  failure still drops the park after 8 attempts, and held refusals before it spend none.
+
+Guards: `test/unit/engine-5179-session-held-reopen.guards.ts` runs the patched `host-handover-reopen.js` of the built
+contract engine with a fake open (the refusal mapping, 12 held refusals then a reopen, 10 held refusals then a genuine
+failure); `test/mutation/engine-5179-session-held-reopen.test.ts` kills seeded mutants of the added lines. End to end:
+`test/contract/reopened-rotation.contract.test.ts` drains slot b only after the successor's 40th held poll.
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 12 and the new patch's bytes.
 
 ## OMO 5.1.79 revision 10: required-question safe points (bug 511)
 
