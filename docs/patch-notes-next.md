@@ -1820,7 +1820,7 @@
 ### 537. 시험 실행이 $TMPDIR에 임시 폴더를 남김 (이 작업에서 찾은 추가 경로)
 
 - **발견:** 2026-12-05 KST 이전, 에이전트 격리 작업 8a5b5044의 검증 기록(할 일 29가 모음).
-- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남겼고(이 파일은 작업 8a5b5044 최종 수정 e34f5ccc에서 지워 이 경로는 없어짐), `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정).
+- **증상:** `test/preload.ts`가 만든 `zgw-test-no-tailscale-*`가 신호·alarm으로 끝난 bun test 실행 뒤 남고, `test/unit/agent-tool-adapters.guards.ts:52`가 실행마다 `zgw-adapters-*` 3개를 남겼고(이 파일은 작업 8a5b5044 최종 수정 e34f5ccc에서 지워 이 경로는 없어짐), `agent-code-tools.contract.test.ts`는 `T10_AST_GREP_SG`가 없을 때 폴더를 남깁니다. `test/unit/agent-isolation-t11.guards.ts`는 엔진 만들기가 `engine_hash_mismatch`로 실패하면 `zgw-t11-engine-*`를 남깁니다(할 일 29의 첫 단위 실행에서 1개 관찰, 원인은 실패 경로에서 정리를 건너뛰는 것으로 추정). 2026-12-08 KST 최종 수정 머지 실행에서는 통과한 실행 뒤에도 `zgw-t08-engine-*`, `zgw-t09-engine-*`, `zgw-t09-runtime-*`, `zgw-t12-engine-*`(단위 실행 시간대), `zgw-agent-exec-*` 2개(계약 실행 시간대), `zgw-t14-authority-*` 2개(t14 변이 실행 시간대)가 남았습니다(확인됨: 만든 시각이 각 실행 시간대와 같음. 어느 정리 코드가 빠졌는지는 확인하지 않음).
 - **원인:** 확인됨(코드): 각 폴더는 afterAll에서만 지우거나 지우지 않습니다. 버그 411·438과 같은 종류이며 경로가 다릅니다.
 - **영향 범위:** 공용 $TMPDIR가 쌓입니다(관찰 당시 zgw-* 수십~수백 개).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
