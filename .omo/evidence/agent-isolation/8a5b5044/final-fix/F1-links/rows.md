@@ -428,14 +428,22 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
 - Note: x_search is registered only by the omo-ai plugin when an xAI credential exists. It is not in the gateway catalog and no grant can name it (src/agent/tool-catalog.ts:110-112 CONDITIONAL_TOOLS; OWNER_GRANT_TOOLS), so X01-H (grant, then one fixture send) cannot happen by design (ledger cmd 318 keeps x-search to F/A). For todo 8's F/A part I tried a real-engine case with a synthetic credential (provider-contract-1): the agent-tool engine harness loads the senpi builtins without the omo-ai plugin, so x_search was never registered and the case failed on that precondition (removed again). No x_search-specific send-fence record exists; the generic hold of ungranted tools is todos 1 and 2's. Owner: todo 8, or a follow-up with an omo-ai plugin fixture.
 
 ## R2-B1 T17 (T066)
-- Verdict: linked + new test; defect open
-- Status: not covered: the loop's wake is not admitted against the agent's current grant or the Hub's bind (reproduced, final-fix/F1-r2/README.md); registration, grant, call, result, the wake itself and the owner's Stop pass
-- Runs: f1r2-t066-cases, f1r2-t066-probe
+- Verdict: linked + new tests; defect fixed (F1-r4, engine revision 16)
+- Status: pass (F1-r4: every /loop tick goes through the todo 17 wake admission; fail-before on revision 15, pass-after on revision 16, final-fix/F1-r4/README.md)
+- Runs: f1r4-fail-before-t066-head, f1r4-targeted-rev16-c, f1r4-mutation-rev16
+- Source: 8f99c7dadfebd4a0ef9bf8cb8038459fc0592e67
+- Engine: contract engine 5.1.79-zgw.16 (manifest revision 16, key 5.1.79-fb16ea40801f06a2), built offline from the stock 5.1.79 tree; agent-tool contracts clone its isolation base 5.1.79-zgw.14 and apply the candidate manifest (final-fix/F1-r4/README.md)
 - Tests:
   - `test/contract/agent-goal-wake.contract.test.ts` :: T17-H T066 schedule_wakeup: the owner's /loop offers it, the agent's granted call sets its own wake, the wake comes once as the next tick, and /loop stop ends the loop
   - `test/contract/agent-goal-wake.contract.test.ts` :: T17-A T066 schedule_wakeup outside a loop: the agent's own call is refused and sets no wake
   - `test/contract/agent-goal-wake.contract.test.ts` :: T17-F T066 schedule_wakeup after the owner's Stop: the loop is paused with its wake unarmed, so no tick comes
-- Note: F1-r2 R2-B1. schedule_wakeup is a real, grantable 5.1.79 tool (loop extension, exposure search). Two parts of todo 17 fail on the real engine (wake after a revoke; overdue wake before the bind); the fix needs an engine patch (decision with the orchestrator).
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-H/A T066 restart: a wake the agent set that came due while the host was down waits for the Hub's bind, then comes once
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-H/A T066 owner fixed /loop: its tick due while the host was down waits for the Hub's bind, then comes once
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-A T066 main session (stock): an ungoverned session's overdue wake runs at the reopen, with no bind and no admission
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-A T066 revoked: after the owner revokes schedule_wakeup the agent's wake starts no turn, while the owner's fixed /loop still ticks
+  - `test/unit/agent-isolation-t17.test.ts` :: T17 engine (F1-r4): a loop tick the agent's schedule_wakeup set needs that grant; a tick of the owner's own loop needs only the bind
+  - `test/unit/agent-isolation-t17.test.ts` :: T17 engine (F1-r4): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, or nobody (fixed, first, crash remnant)
+- Note: F1-r2 R2-B1, fixed in F1-r4. schedule_wakeup is a real, grantable 5.1.79 tool (loop extension, exposure search). The t17 engine patch now admits every loop tick (source `loop_wakeup` needs the schedule_wakeup grant; source `loop`, the owner's own loop, needs none; both need no owner Stop, no deadline stop and the Hub's bind); a held tick waits for the bind, a refused one runs nothing (as scheduled prompts). Manifest revision 16.
 
 ## Owner records of todos 18 and 20-30 (F1-B5), plus rows of todos 1 and 17 indexed only under a combined ID
 

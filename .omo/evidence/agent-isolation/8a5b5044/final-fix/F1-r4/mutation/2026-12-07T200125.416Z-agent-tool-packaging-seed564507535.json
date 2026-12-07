@@ -1,0 +1,186 @@
+{
+  "target": "294 item 13 engine capability proof and package files",
+  "seed": 564507535,
+  "count": 16,
+  "candidates": 57,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#logical-flip#1#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 && ack.grants === 0 || ack.missing === \"deny\";",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 224,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "after": "",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#1#if (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 224,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "after": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => true)) return false;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 255,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (pin.capabilities === undefined) return [];",
+      "file": "src/engine/install.ts",
+      "line": 254,
+      "operator": "equality-flip",
+      "before": "\tif (pin.capabilities === undefined) return [];",
+      "after": "\tif (pin.capabilities !== undefined) return [];",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "file": "src/engine/install.ts",
+      "line": 248,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "after": "",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#2#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing !== \"deny\";",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 255,
+      "operator": "equality-flip",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name !== \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#0#if (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\tif (patches.length === 0 || patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "after": "\tif (patches.length === 0 && patches.some((patch) => !/^[\\w.-]+\\.patch$/.test(patch))) throw new Error(\"engine_manifest_invalid\");",
+      "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 229
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (typeof opened?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 218,
+      "operator": "boolean-flip",
+      "before": "\t\tif (typeof opened?.sessionId !== \"string\") return false;",
+      "after": "\t\tif (typeof opened?.sessionId !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 || ack.grants === 0 && ack.missing === \"deny\";",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "file": "src/engine/install.ts",
+      "line": 248,
+      "operator": "negation-removal",
+      "before": "\t\tif (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "after": "\t\tif (proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return true;",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 230,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "\t\t\treturn active?.phase !== \"active\" && active.digest === installed.digest;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (typeof state?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 222,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof state?.sessionId !== \"string\") return false;",
+      "after": "\t\t\tif (typeof state?.sessionId === \"string\") return false;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": []
+}

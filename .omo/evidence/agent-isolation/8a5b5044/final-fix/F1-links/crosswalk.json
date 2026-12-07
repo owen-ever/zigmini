@@ -31,9 +31,8 @@
   },
   "tools": {
    "rows": 96,
-   "covered": 86,
+   "covered": 87,
    "partial": 9,
-   "not covered": 1,
    "linksViaSuperseding": 61,
    "linksNoNeed": 0
   },
@@ -5019,13 +5018,13 @@
    "scenario": "QA-T17/tool-schedule_wakeup/{H,F,A}",
    "links": {
     "17": {
-     "state": "negative",
-     "reason": [
-      "not covered: the loop's wake is not admitted against the agent's current grant or the Hub's bind (reproduced, final-fix/F1-r2/README.md); registration, grant, call, result, the wake itself and the owner's Stop pass"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#r2-b1-t17"
      ]
     }
    },
-   "verdict": "not covered"
+   "verdict": "covered"
   },
   {
    "id": "T067",

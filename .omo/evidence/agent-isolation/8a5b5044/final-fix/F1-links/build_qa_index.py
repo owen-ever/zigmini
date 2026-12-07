@@ -7,7 +7,9 @@
    inputHash        sha256 of the canonical JSON {qaCommand, candidateEngine, sourceSha, sourceDiffSha256}
    evidenceSha256   {evidence file: sha256 of its bytes now}; an anchor (#heading or #L<n>) is not part of the file name
 2. Adds the owner records of todos 18 and 20-30 (the table "Owner records of todos 18 and 20-30" in rows.md).
-3. Adds one entry per section of rows.md (F1-B2/B3/B4 rows); an unmet row gets a status starting with "not covered".
+3. Adds one entry per section of rows.md (F1-B2/B3/B4 rows); an unmet row gets a status starting with "not covered". A section may name
+   its own "Source" (the commit its runs used) and "Engine" (F1-r4: the T066 row ran on its own commit and engine revision 16); without
+   them the entry takes argv[1] and the run records' engine.
 4. Adds the skill rows the ffix-skills lane handed back (table "Skill rows from the ffix-skills lane"). F1-r2: a row the table marks
    "pass" gets its status from the H flow's own run (final-fix/F1-r2/skill-flow-rows.json): "pass" names the tools of the skill's
    derived requirement that the owner todo owns (plan-crosswalk tool rows), each of which ran in the flow; with none it reads "no derived
@@ -159,6 +161,7 @@ def rows_md():
             tests = re.findall(r"^  - `([^`]+)` :: (.+)$", body, re.M)
             rows.append({"anchor": f"{row.group(1).lower()}-t{row.group(2)}", "task": int(row.group(2)), "id": row.group(3),
                          "status": field("Status"), "verdict": field("Verdict"), "runs": [r.strip() for r in field("Runs").split(",") if r.strip()],
+                         "source": field("Source") or None, "engine": field("Engine") or None,
                          "tests": [{"file": f, "name": n.strip()} for f, n in tests]})
         elif head.startswith("Owner records of todos 18 and 20-30"):
             for line in body.splitlines():
@@ -203,11 +206,12 @@ def main():
         added.append(hashed(entry, claim.get("head"), claim.get("diff")))
     for row in rows:
         used = [runs[name] for name in row["runs"] if name in runs]
+        source = row["source"] or SOURCE
         entry = {"task": row["task"], "id": row["id"], "scenario": f"QA-T{row['task']:02d}/{row['id']}/{{H,F,A}} (F1-links: {row['verdict']})",
-                 "evidence": f"{BASE}/final-fix/F1-links/rows.md#{row['anchor']}", "worktreeHead": SOURCE,
-                 "qaCommand": " ; ".join(r["command"] for r in used) or None, "candidateEngine": records["engine"] if used else None,
+                 "evidence": f"{BASE}/final-fix/F1-links/rows.md#{row['anchor']}", "worktreeHead": source,
+                 "qaCommand": " ; ".join(r["command"] for r in used) or None, "candidateEngine": (row["engine"] or records["engine"]) if used else None,
                  "status": row["status"], "tests": row["tests"], "runs": row["runs"], "addedBy": ADDED}
-        added.append(hashed(entry, SOURCE, None))
+        added.append(hashed(entry, source, None))
     flows = {row["id"]: row for row in json.load(open(FLOW_ROWS, encoding="utf-8"))["flows"]}
     owners = tool_owners()
     for skill in skills:

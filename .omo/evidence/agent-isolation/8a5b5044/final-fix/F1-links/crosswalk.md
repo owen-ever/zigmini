@@ -31,7 +31,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | --- | --- | --- | --- | --- | --- | --- |
 | audit | 136 | 135 | 0 | 1 | 30 | 0 |
 | added | 12 | 10 | 2 | 0 | 0 | 0 |
-| tools | 96 | 86 | 9 | 1 | 61 | 0 |
+| tools | 96 | 87 | 9 | 0 | 61 | 0 |
 | skills | 31 | 20 | 11 | 0 | 0 | 10 |
 
 ## Todo 30's own rows
@@ -58,7 +58,6 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | tools | T027 lsp_symbols | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T028 lsp_prepare_rename | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T029 lsp_rename | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
-| tools | T066 schedule_wakeup | not covered | T17: NOT COVERED (not covered: the loop's wake is not admitted against the agent's current grant or the Hub's bind (reproduced, final-fix/F1-r2/README.md); registration, grant, c) |
 | tools | T084 mcp__ast_grep_scan | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T085 mcp__ast_grep_search | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T086 mcp__ast_grep_rewrite | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
@@ -282,6 +281,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | tools | T063 | T17: evidence `task-17/H.md#L16` |
 | tools | T064 | T17: evidence `task-17/H.md#L16` |
 | tools | T065 | T17: evidence `task-17/H.md#L16` |
+| tools | T066 | T17: evidence `final-fix/F1-links/rows.md#r2-b1-t17` |
 | tools | T067 | T17: evidence `task-17/H.md#L16` |
 | tools | T068 | T11: evidence `task-11/A.md` |
 | tools | T069 | T11: evidence `task-11/A.md` |

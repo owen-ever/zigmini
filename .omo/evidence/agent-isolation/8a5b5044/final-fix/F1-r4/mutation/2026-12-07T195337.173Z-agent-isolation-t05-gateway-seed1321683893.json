@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 1321683893,
+  "suite": "gateway",
+  "candidates": 121,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4313,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#2#const prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join(\"\\n\\n\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1345,
+      "operator": "equality-flip",
+      "before": "\t\tconst prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join(\"\\n\\n\");",
+      "after": "\t\tconst prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index === memoryIndex)).join(\"\\n\\n\");",
+      "killedBy": "QA-T05-A a managed agent without the read grant gets no knowledge listing or MEMORY; with it, both: false == true",
+      "verdict": "killed",
+      "ms": 365
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#const late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 978,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst late = final && !workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "after": "\t\t\tconst late = final && workspaceIssued && [...skillManifest.unbound].some(([name, state]) => state === \"unavailable\" && registrations.some((entry) => entry.name === name));",
+      "killedBy": "QA-T05/T19 an allowed skill that registers only by the first turn is bound then, and the workspace is issued from that binding: the late registration is bound",
+      "verdict": "killed",
+      "ms": 280
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (state !== \"ready\" && state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1362,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (state !== \"ready\" && state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "after": "\t\t\t\tif (state !== \"ready\" || state !== \"missing_resource\") { warn(`skill_${state}:${name}`); return { action: \"handled\" }; }",
+      "killedBy": "QA-T05-F a same-name file change keeps the applied body, reports changed and refuses the engine's re-read invocation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#return { state: \"unknown\", appliedSha: null, manifest: null, items: [] };",
+      "file": "src/hub.ts",
+      "line": 3385,
+      "operator": "literal-swap",
+      "before": "\t\t\treturn { state: \"unknown\", appliedSha: null, manifest: null, items: [] };",
+      "after": "\t\t\treturn { state: \"live\", appliedSha: null, manifest: null, items: [] };",
+      "killedBy": "QA-T25 the runtime view reports the session's own skill report: applied with its SHA and manifest, not_ready, unknown for a failed or malformed report: {\"ready\":true,\"skills\":[{\"name\":\"a\"}]}",
+      "verdict": "killed",
+      "ms": 263
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (files > input.limits.files || bytes > input.limits.bytes) throw new SkillOverCap();",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (files > input.limits.files || bytes > input.limits.bytes) throw new SkillOverCap();",
+      "after": "",
+      "killedBy": "QA-T05-F a package past the bind limits is not bound and is reported over_cap: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 442
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "file": "src/hub.ts",
+      "line": 418,
+      "operator": "equality-flip",
+      "before": "\treturn report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "after": "\treturn report.state !== \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === \"read\" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1180,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === \"read\" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };",
+      "after": "",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 298
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 211,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "after": "\t\t\tif (inside(packageRoot, canonical)) { refused.add(target); continue; }",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (target !== \"\" && !SCHEME.test(target)) found.push({ target, link });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t\tif (target !== \"\" && !SCHEME.test(target)) found.push({ target, link });",
+      "after": "\t\tif (target === \"\" && !SCHEME.test(target)) found.push({ target, link });",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 267
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#!inside(declaredRoot, filePath) || !statSync(filePath).isFile()) return \"untrusted\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 190,
+      "operator": "negation-removal",
+      "before": "\t\t!inside(declaredRoot, filePath) || !statSync(filePath).isFile()) return \"untrusted\";",
+      "after": "\t\tinside(declaredRoot, filePath) || !statSync(filePath).isFile()) return \"untrusted\";",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 279,
+      "operator": "logical-flip",
+      "before": "\tif (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "after": "\tif (current(binding.filePath) !== binding.digest && current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "killedBy": "QA-T05-F the menu lists ready and missing_resource skills and hides a changed one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#binding.resources.some((resource) => current(resource.source) !== resource.digest)) return \"changed\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 280,
+      "operator": "equality-flip",
+      "before": "\t\tbinding.resources.some((resource) => current(resource.source) !== resource.digest)) return \"changed\";",
+      "after": "\t\tbinding.resources.some((resource) => current(resource.source) === resource.digest)) return \"changed\";",
+      "killedBy": "QA-T05-H each allowed skill is bound to its origin, body digest, package root and declared transitive files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 267
+    }
+  ],
+  "survivors": []
+}
