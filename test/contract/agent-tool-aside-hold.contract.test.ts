@@ -8,7 +8,7 @@
  * (test/fixtures/agent-tool-aside-model.ts). Every wait is an exact event with a bounded timeout.
  */
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
@@ -23,7 +23,7 @@ import { startHarness } from "./harness.ts";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import type { SimTab } from "../fixtures/aside-browser-sim.ts";
-import type { SimHookCall, SimMutation } from "../fixtures/aside-cli-fake.ts";
+import { asideControl, fakeAsideCli, type AsideControl } from "../fixtures/aside-control.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
@@ -161,55 +161,6 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 		removeOwnedTemp(temp);
 	}
 }, 300_000);
-
-/**
- * Agent isolation todo 20: the fake official CLI (test/fixtures/aside-cli-fake.ts) runs the adapter's real scripts on a simulated browser
- * and is steered by this control server: the open tabs, the confirmed account (which a test can hold), browser changes at exact hook
- * points and steps of the scripted model, and every page-side effect (DOM reads, clicks and fills, navigations, opened and closed tabs).
- */
-interface AsideControl {
-	readonly url: string;
-	readonly events: { readonly dom: string[]; readonly actions: string[]; readonly navigations: string[]; readonly opened: string[]; readonly closed: string[] };
-	account: string;
-	/** When set, the next account request waits for it (then it is cleared). */
-	holdAccount: (() => Promise<void>) | null;
-	onHook: (call: SimHookCall) => SimMutation[];
-	onStep: (tag: string, step: number) => void;
-}
-
-function asideControl(tabs: Record<string, SimTab>, openPage: Pick<SimTab, "title" | "text" | "items">): { control: AsideControl; stop: () => Promise<void> } {
-	const control: AsideControl = { url: "", events: { dom: [], actions: [], navigations: [], opened: [], closed: [] }, account: "u0", holdAccount: null,
-		onHook: () => [], onStep: () => {} };
-	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
-		const url = new URL(request.url);
-		if (url.pathname === "/tabs") return Response.json({ tabs, openPage });
-		if (url.pathname === "/account") {
-			const hold = control.holdAccount;
-			control.holdAccount = null;
-			if (hold) await hold();
-			return new Response(`* ${control.account}  fixture  signed in  profiles: Profile 0`);
-		}
-		if (url.pathname === "/hook") return Response.json(control.onHook(await request.json() as SimHookCall));
-		if (url.pathname === "/step") {
-			control.onStep(url.searchParams.get("tag") ?? "", Number(url.searchParams.get("k")));
-			return new Response("ok");
-		}
-		if (url.pathname === "/events") {
-			const delta = await request.json() as Record<keyof AsideControl["events"], string[]>;
-			for (const key of Object.keys(control.events) as (keyof AsideControl["events"])[]) control.events[key].push(...delta[key]);
-			return new Response("ok");
-		}
-		return new Response("not found", { status: 404 });
-	} });
-	(control as { url: string }).url = `http://127.0.0.1:${server.port}`;
-	return { control, stop: () => server.stop(true) };
-}
-
-function fakeAsideCli(bin: string, control: string): void {
-	mkdirSync(bin, { recursive: true });
-	writeFileSync(join(bin, "aside"), `#!/bin/sh\nZGW_FAKE_ASIDE_CONTROL=${control} exec "${process.execPath}" "${join(REPO, "test/fixtures/aside-cli-fake.ts")}" "$@"\n`);
-	chmodSync(join(bin, "aside"), 0o755);
-}
 
 /** A synthetic site page; every element is a main-document element. */
 const sitePage = (url: string, items: SimTab["items"], text = "site body"): SimTab => ({ url, title: new URL(url).hostname, text, items, frames: 0 });

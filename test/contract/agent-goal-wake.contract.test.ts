@@ -7,6 +7,7 @@ import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import type { EngineBinding } from "../../src/agent/tool-delivery.ts";
 import { messageReceiptId, originalInput } from "../../src/engine/original-input.ts";
+import { CATALOG } from "../../src/agent/tool-catalog.ts";
 
 // Plan agent-isolation-review-20261114 todo 17: a registered agent's goal, todo and schedule state stays its own, and every wake the engine
 // starts by itself (a goal continuation, a scheduled prompt) is admitted against the agent's current grant, a user stop and the Hub's bind.
@@ -53,7 +54,7 @@ const trail = (file: string) => entries(file).slice(-30).map((entry) => entry.ty
  * Resolve once `predicate` holds over the session file's entries: checked now and on every change of the sessions folder (the engine
  * appends to the file). Bounded by WAIT_MS; no polling.
  */
-function until<T>(file: string, predicate: (all: Entry[]) => T | undefined | false, label: string): Promise<T> {
+function until<T>(file: string, predicate: (all: Entry[]) => T | undefined | false, label: string, ms = WAIT_MS): Promise<T> {
 	const found = Promise.withResolvers<T>();
 	const check = () => {
 		try {
@@ -64,7 +65,7 @@ function until<T>(file: string, predicate: (all: Entry[]) => T | undefined | fal
 	const watcher = watch(w.dirs.sessions, { recursive: true }, check);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	check();
-	return Promise.race([found.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`t17_timeout:${label} ${JSON.stringify(trail(file))}`)), WAIT_MS); })])
+	return Promise.race([found.promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`t17_timeout:${label} ${JSON.stringify(trail(file))}`)), ms); })])
 		.finally(() => { clearTimeout(timer); watcher.close(); });
 }
 const ended = (session: string) => w.waitFrame((frame: Frame) => frame.sessionId === session && frame.type === "agent_end", `agent_end ${session.slice(0, 8)}`);
@@ -410,4 +411,80 @@ test("T17-A stored grant: after the owner revokes the goal and schedule grants, 
 	expect(record.goalOutcome).toBe("refused");
 	expect(refusals.map((data) => data.reason)).toEqual(expect.arrayContaining(["agent_wake_not_granted:no_grant"]));
 	expect(delivered(a.file, "t17-a-revoked-wake")).toBe(0);
+}, 180_000);
+
+// T066 schedule_wakeup (F1-r2, R2-B1): the engine's /loop tool for a registered agent. 5.1.79 registers it in the loop extension (exposure
+// search, offered only while a dynamic /loop runs); the gateway catalog grants it as a self_state tool. The owner's /loop command starts the
+// loop, the agent's granted call sets its own next wake, and the wake comes as the loop's next tick.
+const LOOP_WAIT_MS = 150_000;
+const loopTicks = (file: string) => custom(file, "loop-tick");
+const wakeupLine = (token: string) => callLine("schedule_wakeup", { delaySeconds: 60, reason: `${token} waits`, prompt: `${token}-next` });
+const scheduledLoops = (file: string) => toolResults(file, "schedule_wakeup").flatMap((result) => /^Scheduled loop (\S+) in 60s\.$/.exec(result.text)?.[1] ?? []);
+/** Each loop's phase in the loop extension's own store (its sidecar under the sessions folder). */
+function loopPhases(): Record<string, string> {
+	const phases: Record<string, string> = {};
+	for (const path of readdirSync(w.dirs.sessions, { recursive: true }) as string[]) {
+		if (!path.includes(join("extensions", "loop")) || !path.endsWith(".json")) continue;
+		const stored = JSON.parse(readFileSync(join(w.dirs.sessions, path), "utf8")) as { entries?: Record<string, { phase: string }>; payload?: { entries?: Record<string, { phase: string }> } };
+		for (const [id, loop] of Object.entries(stored.entries ?? stored.payload?.entries ?? {})) phases[id] = loop.phase;
+	}
+	return phases;
+}
+/** The owner's /loop with one granted schedule_wakeup call in its first tick; resolves after that tick's run ended. */
+async function ownerLoop(a: Agent, token: string): Promise<string> {
+	const end = ended(a.id);
+	await ownerInput(a.id, `/loop ${wakeupLine(token)}`);
+	await end.promise;
+	const [loopId] = scheduledLoops(a.file);
+	if (!loopId) throw new Error(`t066_not_scheduled:${JSON.stringify(trail(a.file))}`);
+	return loopId;
+}
+
+test("T17-H T066 schedule_wakeup: the owner's /loop offers it, the agent's granted call sets its own wake, the wake comes once as the next tick, and /loop stop ends the loop", async () => {
+	const row = CATALOG.find((entry) => entry.exposedName === "schedule_wakeup");
+	const a = await governed();
+	const from = model.turns.length;
+	const loopId = await ownerLoop(a, "t066-h");
+	const armed = loopPhases()[loopId];
+	await until(a.file, () => loopTicks(a.file).length >= 2 && scheduledLoops(a.file).length >= 2, "t066 wake", LOOP_WAIT_MS);
+	const ticks = loopTicks(a.file);
+	await ownerInput(a.id, `/loop stop ${loopId}`);
+	const stopped = await until(a.file, () => loopPhases()[loopId] === "ended" ? "ended" : undefined, "t066 loop ended");
+	evidence.push({ case: "H T066 schedule_wakeup", catalog: row && [row.kind, row.grantable, row.operations], offered: model.turns[from]?.tools.includes("schedule_wakeup"),
+		scheduled: scheduledLoops(a.file), armed, ticks: ticks.map((tick) => [tick.loopId, tick.mode]), stopped });
+	expect([row?.kind, row?.grantable, row?.operations]).toEqual(["self_state", true, ["self"]]);
+	expect(model.turns[from]?.tools).toContain("schedule_wakeup");
+	expect(armed).toBe("waiting");
+	expect(ticks.map((tick) => [tick.loopId, tick.mode])).toEqual([[loopId, "dynamic"], [loopId, "dynamic"]]);
+	expect(scheduledLoops(a.file)).toEqual([loopId, loopId]);
+	expect(stopped).toBe("ended");
+}, 240_000);
+
+test("T17-A T066 schedule_wakeup outside a loop: the agent's own call is refused and sets no wake", async () => {
+	const a = await governed();
+	const call = await exec(a.id, "schedule_wakeup", { delaySeconds: 60, reason: "t066-a waits", prompt: "t066-a-next" });
+	evidence.push({ case: "A T066 outside a loop", call: call.text.slice(0, 160), ticks: loopTicks(a.file).length, loops: loopPhases() });
+	expect(call.text).toContain("schedule_wakeup can only be used while a dynamic /loop is active.");
+	expect(loopTicks(a.file)).toHaveLength(0);
+	expect(scheduledLoops(a.file)).toEqual([]);
+}, 120_000);
+
+test("T17-F T066 schedule_wakeup after the owner's Stop: the loop is paused with its wake unarmed, so no tick comes", async () => {
+	const a = await governed();
+	const loopId = await ownerLoop(a, "t066-s");
+	const before = loopPhases()[loopId];
+	const held = model.hold("t066-s-hold");
+	const end = ended(a.id);
+	await ownerInput(a.id, "t066-s-hold");
+	await held.arrived;
+	await w.command("abort", { sessionId: a.id });
+	held.release();
+	const stopEnd = await end.promise;
+	const after = await until(a.file, () => loopPhases()[loopId] === "suspended" ? "suspended" : undefined, "t066 loop paused");
+	evidence.push({ case: "F T066 after a Stop", before, after, stopEnd: [stopEnd.aborted ?? null, stopEnd.abortSource ?? null], ticks: loopTicks(a.file).length,
+		stops: custom(a.file, "agent-wake-stop").length });
+	expect([before, after]).toEqual(["waiting", "suspended"]);
+	expect([stopEnd.aborted, stopEnd.abortSource]).toEqual([true, "user"]);
+	expect(loopTicks(a.file)).toHaveLength(1);
+	expect(custom(a.file, "agent-wake-stop")).toHaveLength(1);
 }, 180_000);

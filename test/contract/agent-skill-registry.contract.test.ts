@@ -6,9 +6,10 @@ import { dirname, join } from "node:path";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { gapsRig } from "../fixtures/agent-collaboration-gaps-rig.ts";
 import { removeOwnedTemp, testTrashEnv } from "../fixtures/owned-temp.ts";
+import { asideControl, fakeAsideCli } from "../fixtures/aside-control.ts";
 import { bindSkills, SKILL_LIMITS } from "../../host/omo-bridge/agent-control.ts";
 import { SKILL_ENTRIES, type SkillRequirement } from "../../src/agent/skill-requirements.ts";
-import { CATALOG } from "../../src/agent/tool-catalog.ts";
+import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
 import { FAKE_MODEL, FAKE_PROVIDER } from "./harness.ts";
 
 // Plan agent-isolation-review-20261114 todo 19 (crosswalk S01-S31): the skill requirement map is checked against the real 5.1.79 engine
@@ -19,6 +20,7 @@ import { FAKE_MODEL, FAKE_PROVIDER } from "./harness.ts";
 // browser, an image provider) are absent here, so no case calls them; each case records which required tools it was not granted.
 // F1-B1: each skill of the final-wave finding also gets QA-S-<skill>-H flow, where a second agent holds exactly the skill's derived tools
 // and runs every one of them, and every child it names, inside its workspace; a need no fixture can meet is recorded with its owner.
+// F1-r2 (R2-B2): a skill with a browser need (todo 20) also runs it through zgw_aside on the fake official Aside CLI (a simulated browser).
 setDefaultTimeout(600_000);
 const WAIT_MS = 180_000;
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
@@ -35,6 +37,7 @@ const rows: Record<string, unknown>[] = [];
 
 let temp = "";
 let rig: Awaited<ReturnType<typeof gapsRig>>;
+let aside: ReturnType<typeof asideControl>;
 const agents: Record<string, { id: string; conv: string }> = {};
 /** The engine's registry as the real session lists it: each skill's name and SKILL.md. */
 const registry = new Map<string, string>();
@@ -100,6 +103,9 @@ beforeAll(async () => {
 	const runtime = join(dirname(rig.h.home), "home/.omo/runtime/ast-grep", `${process.platform}-${process.arch === "arm64" ? "arm64" : "x64"}`);
 	mkdirSync(runtime, { recursive: true });
 	if (Bun.spawnSync(["cp", "-c", sg, join(runtime, "sg")]).exitCode !== 0) throw new Error(`qa_s_flow_sg_missing:${sg}`);
+	// F1-r2 (R2-B2): the fake official Aside CLI where the adapter runs it, on a simulated browser with one tab of the user's own.
+	aside = asideControl({ [USER_TAB]: { url: USER_URL, title: "user inbox", text: "user page body", items: [{ tag: "button", name: "Send" }], frames: 0 } }, OWNED_PAGE);
+	fakeAsideCli(join(dirname(rig.h.home), "home", ".local", "bin"), aside.control.url);
 	console.log(`T19_REGISTRY_ENGINE ${engineDescription()}`);
 	for (const [actor, skills] of [["Z", []] as const, ...ENTRIES.map(([name, entry]) => [entry.id, [name]] as const),
 		...ENTRIES.filter(([, entry]) => FLOW_ROWS.has(entry.id)).map(([name, entry]) => [flowActor(entry.id), [name]] as const)]) {
@@ -113,7 +119,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	console.log("T19_QA_S_ROWS", JSON.stringify(rows).replaceAll(rig?.h.home ?? "<none>", "<fixture>"));
-	try { await rig?.stop(); } finally { if (temp) removeOwnedTemp(temp); }
+	try { await rig?.stop(); await aside?.stop(); } finally { if (temp) removeOwnedTemp(temp); }
 }, 300_000);
 
 test("T19 registry: the requirement map names exactly the skills the real 5.1.79 session registers, and each requirement holds against its package", async () => {
@@ -251,7 +257,7 @@ const REPO = join(import.meta.dir, "../..");
 const WORKER = "qas-worker";
 const FAKE = { model: `${FAKE_PROVIDER}/${FAKE_MODEL}` };
 const CHILD_AGENTS = ["explore", "librarian", "oracle", "plan-consultant", "plan-reviewer", "omo-native-gate-reviewer"];
-const FLOW_ROWS = new Set(["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S15", "S16", "S17", "S18", "S19",
+const FLOW_ROWS = new Set(["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19",
 	"S20", "S21", "S23", "S25", "S26", "S28", "S29", "S30"]);
 const flowActor = (id: string) => `${id}F`;
 const FLOW_BASE = ["read", "write", "eval", "bash"];
@@ -271,6 +277,43 @@ const notGrantable = (tool: string) => {
 	return entry !== undefined && !entry.grantable ? { reason: `catalog: not grantable (availability ${entry.availability}, adapter ${entry.restrictionAdapter})`,
 		owner: tool === "web_search_exa" ? "todo 8" : "todo 26 (bug 549, operator decision D)" } : undefined;
 };
+/**
+ * F1-r2 (R2-B2): todo 20's browser need of each skill that has one, served by the gateway's own browser tool zgw_aside on the fake official
+ * CLI (synthetic pages, no real browser, account or network). Every flow first lists the tabs and tries to close the user's tab (refused:
+ * not its own), then works in one tab it opens and closes itself. A part of the need the browser tool cannot serve is recorded unmet.
+ */
+const USER_TAB = "U1", USER_URL = "https://user.example/inbox";
+const OWNED_PAGE = { title: "qa-s page", text: "qa-s page body", items: [{ tag: "button", name: "Post", type: "button" }, { tag: "input", name: "Query", type: "text" }] };
+const BROWSER_NEEDS: Readonly<Record<string, { readonly operations: readonly string[]; readonly unmet?: { readonly need: string; readonly reason: string; readonly owner: string } }>> = {
+	S01: { operations: ["read"] },
+	S03: { operations: ["screenshot", "read"] },
+	S11: { operations: ["read", "navigate_owned", "read"] },
+	S14: { operations: ["read", "click", "read", "fill", "screenshot"] },
+	S15: { operations: ["screenshot", "read"], unmet: { need: "viewport sizes", reason: "zgw_aside has no viewport operation (closed input union, ASIDE_PARAMETERS); captures use the tab's own size", owner: "todo 20" } },
+	S25: { operations: ["read", "click"] },
+	S30: { operations: ["screenshot"], unmet: { need: "desktop input, accessibility tree and processes", reason: "zgw_aside acts on browser tabs only; the desktop tool computer is not grantable",
+		owner: "todo 26 (bug 549, operator decision D)" } },
+};
+const asideOk = /"ok"\s*:\s*true/;
+/** The zgw_aside steps of one skill's browser need: list, a refused close of the user's tab, then open, the need's operations and close of its own tab. */
+function browserSteps(id: string, operations: readonly string[]): { readonly step: Step; readonly expect: Check["expect"] }[] {
+	const own = `https://qa-s-${id.toLowerCase()}.example/page`;
+	const call = (args: Record<string, string>) => ({ name: "zgw_aside", arguments: args });
+	const fine = (text: string, error: boolean) => {
+		expect(error, text).toBe(false);
+		expect(text).toMatch(asideOk);
+	};
+	const ref = (index: number) => ({ targetHandle: "$asideHandle", snapshotRevision: "$asideRev", ref: `e${index}` });
+	const steps: { step: Step; expect: Check["expect"] }[] = [
+		{ step: call({ operation: "list_tabs" }), expect: (text, error) => { fine(text, error); expect(text).toContain(USER_URL); } },
+		{ step: call({ operation: "close_owned", targetHandle: "$asideHandle" }), expect: (text) => { expect(text).toContain("borrowed_target"); expect(text).not.toMatch(asideOk); } },
+		{ step: call({ operation: "open_owned", url: own }), expect: fine },
+	];
+	for (const operation of operations) steps.push({ step: call(operation === "click" ? { operation, ...ref(0) } : operation === "fill" ? { operation, ...ref(1), text: `qa-s ${id}` }
+		: operation === "navigate_owned" ? { operation, targetHandle: "$asideHandle", url: `${own}/next` } : { operation, targetHandle: "$asideHandle" }), expect: fine });
+	steps.push({ step: call({ operation: "close_owned", targetHandle: "$asideHandle" }), expect: fine });
+	return steps;
+}
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const CODE_ERROR = /agent_code_|agent_tool_denied|Tool \S+ not found|"isError":true/;
 type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> };
@@ -308,6 +351,12 @@ function flowPlan(name: string, id: string, requirement: SkillRequirement) {
 	const add = (tool: string, step: Step, expectation: Check["expect"]) => checks.push({ tool, step, expect: expectation });
 	add("write", { name: "write", arguments: { path: artifact, content: `${mark}\n` } }, ok("Successfully wrote"));
 	add("read", { name: "read", arguments: { path: artifact } }, ok(mark));
+	const browser = BROWSER_NEEDS[id];
+	if (browser) {
+		grants.add("zgw_aside");
+		for (const { step, expect: expectation } of browserSteps(id, browser.operations)) add("zgw_aside", step, expectation);
+		if (browser.unmet) unmet.push(browser.unmet);
+	}
 	if (callable("edit")) add("edit", { name: "edit", arguments: { path: artifact, edits: [{ oldText: mark, newText: `${mark}_EDITED` }] } }, ok("Successfully replaced"));
 	if (callable("find")) add("find", { name: "find", arguments: { pattern: "*.md", path: "$workspace" } }, ok(`qa-s-flow-${name}.md`));
 	if (callable("ls")) add("ls", { name: "ls", arguments: { path: "$workspace/.omo/evidence" } }, ok(`qa-s-flow-${name}.md`));
@@ -424,6 +473,11 @@ function grantFlow(actor: string, tools: readonly string[], live: ReadonlyMap<st
 	const { id, conv } = agents[actor]!;
 	const hello = rig.store.appendEvent(conv, "message.user", { text: `Q0S_FLOW_GRANT_${actor}` }).seq;
 	for (const tool of tools) {
+		// The browser tool is one permission for all its operations (owner decision 2026-11-13), granted as the owner's tool list adds it.
+		if (tool === "zgw_aside") {
+			rig.store.toolPermissions.ownerGrant(id, { operationId: crypto.randomUUID(), toolName: tool, operations: [...agentToolKey(tool)!.operations] }, OWNER);
+			continue;
+		}
 		const entry = CATALOG.find((row) => row.exposedName === tool);
 		if (!entry) throw new Error(`qa_s_flow_tool_unclassified:${tool}`);
 		const key = entry.sourceKind === "mcp" ? live.get(tool)
@@ -474,6 +528,7 @@ for (const [name, entry] of ENTRIES.filter(([, skill]) => FLOW_ROWS.has(skill.id
 		})), WAIT_MS);
 		const agentsRoot = join(rig.h.home, "agents"), agentId = agents[actor]!.id, conv = agents[actor]!.conv;
 		const before = new Set(tree(agentsRoot));
+		const browserFrom = Object.fromEntries(Object.entries(aside.control.events).map(([key, list]) => [key, list.length])) as Record<keyof typeof aside.control.events, number>;
 		const observed = async () => await rig.observations();
 		const reviewsBefore = (await observed()).filter((o) => o.phase === "Review the work plan at").length;
 		const phase = `Q2${actor}FLOW`;
@@ -496,10 +551,12 @@ for (const [name, entry] of ENTRIES.filter(([, skill]) => FLOW_ROWS.has(skill.id
 		const childRuns: Record<string, number> = Object.fromEntries(requirement.children.map((child) => [child, child === "team" ? all.filter((o) => o.phase === `QAS_TEAM_${entry.id}`).length
 			: child === "plan-reviewer" ? all.filter((o) => o.phase === "Review the work plan at").length - reviewsBefore : all.filter((o) => o.phase === `QAS_CHILD_${entry.id}_${child}`).length]));
 		const nodeRuns = all.filter((o) => o.phase === `QAS_NODE_${entry.id}`).length;
+		const browser = Object.fromEntries(Object.entries(aside.control.events).map(([key, list]) => [key, list.slice(browserFrom[key as keyof typeof browserFrom])])) as
+			Record<keyof typeof aside.control.events, string[]>;
 		rows.push({ case: `QA-S-${name}-H flow`, id: entry.id, actor, requirement, granted: plan.grants, unmet: plan.unmet, planGated: plan.planGated, state: skill?.state, nodeRuns,
 			steps: plan.checks.map((check, index) => ({ tool: check.tool, call: check.step.name, error: results.get(index)?.error ?? null,
 				result: results.get(index)?.text.replaceAll(runId, "<run>").slice(0, 400) ?? null })),
-			childRuns, offered: offered.filter((tool) => plan.grants.includes(tool)).sort(),
+			childRuns, offered: offered.filter((tool) => plan.grants.includes(tool)).sort(), ...(BROWSER_NEEDS[entry.id] ? { browser } : {}),
 			created: created.map((path) => path.replace(agentId, "<agent>").replace(runId, "<run>")) });
 		expect(skill?.requires).toEqual(requirement);
 		expect(state.workspace?.state).toBe("bound");
@@ -516,5 +573,18 @@ for (const [name, entry] of ENTRIES.filter(([, skill]) => FLOW_ROWS.has(skill.id
 			.toBe(plan.grants.includes("edit") ? `${plan.mark}_EDITED` : plan.mark);
 		if (plan.grants.includes("show_html_page")) expect(created.some((path) => own(path) && path.includes("/knowledge/outputs/html-pages/"))).toBe(true);
 		if (plan.grants.includes("mcp__ast_grep_rewrite")) expect(readFileSync(join(knowledge(actor), plan.source), "utf8")).toContain("qasUsed");
+		// R2-B2 (todo 20): every page-side effect lies in the one tab the agent opened, which it closed itself; the user's tab is never touched.
+		const need = BROWSER_NEEDS[entry.id];
+		if (need) {
+			const [own] = browser.opened;
+			const mine = (event: string) => event === own || event.startsWith(`${own}:`);
+			expect(browser.opened).toHaveLength(1);
+			expect(browser.closed).toEqual([own!]);
+			expect([...browser.dom, ...browser.actions, ...browser.navigations].filter((event) => !mine(event))).toEqual([]);
+			if (need.operations.includes("read")) expect(browser.dom.length).toBeGreaterThan(0);
+			expect(browser.actions).toEqual([...(need.operations.includes("click") ? [`${own}:0:click`] : []),
+				...(need.operations.includes("fill") ? [`${own}:1:fill=qa-s ${entry.id}`] : [])]);
+			expect(browser.navigations).toEqual(need.operations.includes("navigate_owned") ? [`${own}:https://qa-s-${entry.id.toLowerCase()}.example/page/next`] : []);
+		}
 	});
 }
