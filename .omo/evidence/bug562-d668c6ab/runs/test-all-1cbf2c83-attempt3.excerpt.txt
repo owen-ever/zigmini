@@ -1,0 +1,72 @@
+Excerpt of the full log (kept outside the repository): result, tree-check and summary lines.
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "7200" bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-D9V0hc
+ 5940 pass
+ 0 fail
+Ran 5940 tests across 369 files. [353.73s]
+TEST_SPLIT shared files=369 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.62s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [14.72s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [842.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [137.88s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [54.88s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=369 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-Y9nmgK
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [9.26s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [9.16s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [9.20s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [10.68s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [9.03s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [9.84s]
+ 336 pass
+ 0 fail
+Ran 337 tests across 114 files. [2404.41s]
+TEST_SPLIT shared files=114 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [39.10s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [36.55s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [102.26s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=114 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+EXIT 0
