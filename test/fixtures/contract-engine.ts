@@ -13,7 +13,7 @@ const ISOLATION_BASE = join(repository, "test/fixtures/agent-isolation-baseline.
 const ISOLATION_CANDIDATE = join(repository, "test/fixtures/agent-isolation-candidate.manifest.json");
 
 /**
- * Agent isolation todo 30: the shipped manifest carries the agent isolation patches (revision 15). Their guards and engine clones
+ * Agent isolation todo 30: the shipped manifest carries the agent isolation patches (since revision 15). Their guards and engine clones
  * need the engine without them (the base), so a shipped manifest that is exactly the base patches followed by the candidate patches
  * also gets that base built next to it. Returns the base manifest then; null for any other manifest. A shipped manifest that lists
  * exactly those patches with other hashes is refused: the fixtures and the shipped manifest must describe the same bytes.

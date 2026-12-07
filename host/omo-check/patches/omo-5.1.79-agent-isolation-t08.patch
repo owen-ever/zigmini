@@ -47,7 +47,7 @@
 +        return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalArgs(value[key])]));
 +    return value;
 +}
-+/** The exact-arguments digest of an opaque tool call, as the gateway computes it (host/omo-bridge/agent-tool-adapters.ts argsDigest). */
++/** The exact-arguments digest of an opaque tool call: sha256 of its key-sorted JSON (the gateway's canonicalJson, src/agent/tool-permissions.ts). */
 +export function agentArgsDigest(input) {
 +    return sha256(JSON.stringify(canonicalArgs(input ?? null)));
 +}
@@ -113,7 +113,7 @@
 +function grantedMcpServer(resource, grants) {
 +    return resource.startsWith("mcp:") && grantedMcpServers(grants).has(resource.slice(4));
 +}
-+/** A grant that names resources covers exactly those (BC3, the gateway's agent-tool-adapters.ts covers); one naming none, UNNAMED_COVERS. */
++/** A grant that names resources covers exactly those (BC3); one naming none covers what UNNAMED_COVERS gives its tool. */
 +function resourceDecision(grants, call, resource) {
 +    const matching = grants.filter((grant) => policyGrantMatches(grant, call));
 +    if (matching.length === 0)

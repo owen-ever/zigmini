@@ -268,7 +268,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
         ),
     "screens.tool.error.missing" to ("This confirmation item no longer exists." to "이 확인 항목을 더 찾을 수 없습니다."),
     "screens.tool.error.generic" to ("The gateway could not process the request. Try again in a moment." to "게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."),
-    "screens.tool.error.network" to ("Could not reach the gateway. Nothing changed." to "게이트웨이에 연결하지 못했습니다. 바뀜 것은 없습니다."),
+    "screens.tool.error.network" to ("Could not reach the gateway. Nothing changed." to "게이트웨이에 연결하지 못했습니다. 바뀐 것은 없습니다."),
     // Display names of the catalog tools (core AGENT_TOOL_NAMES); the same names as the web dictionary.
     "screens.tool.name.zgw_aside" to ("Aside browser control" to "Aside 브라우저 제어"),
     "screens.tool.name.web_search" to ("Web search" to "웹 검색"),

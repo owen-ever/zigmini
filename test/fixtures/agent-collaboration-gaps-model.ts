@@ -79,6 +79,9 @@ Bun.serve({
 		const toolTexts = body.messages.flatMap(message => record(message) && message.role === "tool" ? parts(message.content) : []).join("\n");
 		context.teamRunId = [...toolTexts.matchAll(/Created team '[^']*' \(([0-9a-f-]{36})\)/g)].at(-1)?.[1];
 		context.teamTaskId = [...toolTexts.matchAll(/Created task (\d+):/g)].at(-1)?.[1];
+		// F1-r2 (R2-B2): the latest zgw_aside result's tab handle and snapshot revision, for the browser steps on the agent's own tab.
+		context.asideHandle = [...toolTexts.matchAll(/"targetHandle"\s*:\s*"([^"]+)"/g)].at(-1)?.[1];
+		context.asideRev = [...toolTexts.matchAll(/"snapshotRevision"\s*:\s*"([^"]+)"/g)].at(-1)?.[1];
 		const workspace = /Skill workspace: (outputs\/\.skill-workspaces\/[a-f0-9-]+)/.exec(system)?.[1];
 		context.workspace = workspace ?? "outputs/.skill-workspaces/no-workspace-issued";
 		let phase: string, key: string, reply: unknown, scripted = actor;

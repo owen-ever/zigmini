@@ -27,15 +27,16 @@
  }
  function closeTransfer(entry) {
      if (entry.closed)
-@@ -1711,7 +1720,122 @@
+@@ -1711,7 +1720,135 @@
  export function agentRelocationAllowed(ctx, toolCallId, target) {
      const guard = agentToolGuard(ctx, "relocate_session", toolCallId);
      return guard === undefined || (typeof target === "string" && agentResourceAllowed(guard, `relocation:${target}`));
 +}
 +// Goals, todos and schedules of a managed agent session (zigmini agent isolation todo 17). A wake the engine starts by itself for a governed
-+// session (a goal continuation, a scheduled prompt) is admitted against the session's state at that moment: the current policy still grants
-+// the tool that set the wake up (create_goal, schedule_prompt), the user has not stopped the session since it last spoke, and no turn
-+// deadline stop is pending. A session whose policy is not applied yet (the Hub has not bound a reopened file) defers the wake. update_goal
++// session (a goal continuation, a scheduled prompt, a /loop tick) is admitted against the session's state at that moment: the current policy
++// still grants the tool that set the wake up (create_goal, schedule_prompt, schedule_wakeup; the owner's own /loop asked for none), the user
++// has not stopped the session since it last spoke, and no turn deadline stop is pending. A session whose policy is not applied yet (the Hub has
++// not bound a reopened file) defers the wake. update_goal
 +// "blocked" of a governed session is refused while a resumption channel is live, and before the same blocker lasted three goal turns since
 +// the goal became active or the user last spoke. Markers in the session's own branch carry the stop, the release and the audit, so a reopen
 +// keeps them. Ordinary sessions (CLI, main, work) are unchanged.
@@ -44,7 +45,8 @@
 +export const AGENT_WAKE_REFUSED_ENTRY = "agent-wake-refused";
 +export const AGENT_GOAL_BLOCKED_AUDIT_ENTRY = "agent-goal-blocked-audit";
 +export const AGENT_GOAL_BLOCKED_TURNS = 3;
-+const AGENT_WAKE_TOOLS = { goal: "create_goal", schedule: "schedule_prompt" };
++// "loop_wakeup": a /loop tick the agent's schedule_wakeup set; "loop": any other tick of the owner's /loop (fixed, first, keepalive), no tool.
++const AGENT_WAKE_TOOLS = { goal: "create_goal", schedule: "schedule_prompt", loop_wakeup: "schedule_wakeup", loop: null };
 +/** Whether an external authority governs the session (a registered agent); false for CLI, main and work. */
 +export function agentGoverned(session) {
 +    return externalAuthorities.has(session);
@@ -57,7 +59,7 @@
 + */
 +export function agentOwnerInput(event) {
 +    return event?.source !== "extension" && event?.originalOrigin === "human";
-+}
+ }
 +/** Whether the user stopped the session since it last spoke: the latest stop or release marker of the branch decides. */
 +export function agentWakeStopped(entries) {
 +    for (let index = entries.length - 1; index >= 0; index--) {
@@ -85,7 +87,7 @@
 +    return false;
 +}
 +/**
-+ * Whether the engine may start the wake `wakeId` of `source` ("goal" or "schedule") for `session` now: undefined for an ungoverned
++ * Whether the engine may start the wake `wakeId` of `source` (an AGENT_WAKE_TOOLS key) for `session` now: undefined for an ungoverned
 + * session, else allow, defer (the policy is not applied yet) or deny with the reason. Any fault refuses.
 + */
 +export function agentWakeAdmission(session, source, wakeId) {
@@ -105,6 +107,17 @@
 +        return { action: "deny", reason: "agent_wake_stopped_by_user" };
 +    if (deadlineStopPendingSinceLastTurn(entries) !== undefined)
 +        return { action: "deny", reason: "agent_wake_deadline_stop" };
++    if (toolName === null) {
++        // The owner's own loop: no grant to check, only the Hub's bind (an applied policy) of an authority still in place.
++        if (externalAuthorities.get(session).retired)
++            return { action: "deny", reason: "agent_wake_not_granted:agent_authority_retired" };
++        const state = agentAuthoritySnapshot(session).state;
++        if (state === "policy")
++            return { action: "allow" };
++        if (state === "pending")
++            return { action: "defer", reason: "agent_authority_pending" };
++        return { action: "deny", reason: "agent_wake_not_granted:agent_parent_session_gone" };
++    }
 +    const id = `wake:${source}:${wakeId}`;
 +    const decision = checkExternalToolStart(session, { path: "wake", toolName, toolCallId: id, operationId: id, input: {} });
 +    if (decision?.action === "allow")
@@ -112,7 +125,7 @@
 +    if (decision?.reason === "agent_authority_pending")
 +        return { action: "defer", reason: "agent_authority_pending" };
 +    return { action: "deny", reason: `agent_wake_not_granted:${decision?.reason ?? "agent_authority_missing"}` };
- }
++}
 +/** The blocker an update_goal reason names, compared across turns: trimmed, spaces collapsed, lower case. */
 +export function agentBlockerKey(reason) {
 +    return String(reason ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -438,6 +451,129 @@
          live = session;
          await replanFor(session);
      });
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js
+@@ -31,6 +31,7 @@
+ import { readLoopState, writeLoopState } from "./store.js";
+ import { buildTickMessage } from "./tick-prompt.js";
+ import { registerLoopTools, SCHEDULE_WAKEUP_TOOL } from "./tools.js";
++import { AGENT_WAKE_REFUSED_ENTRY, agentWakeAdmission, onAgentAuthorityChange } from "../permission-system/dispatch.js";
+ /** Custom entry type carrying one dispatched tick, used for attribution and folding. */
+ export const LOOP_TICK_ENTRY_TYPE = "loop-tick";
+ export const renderLoopTickEntry = noticeEntryRenderer((entry) => {
+@@ -182,6 +183,9 @@
+         let attributedSteered = false;
+         /** Ticks held back because their slash payload cannot be queued while streaming. */
+         const deferredDispatches = [];
++        /** zigmini agent isolation todo 17: a registered agent's ticks waiting for the Hub to apply its policy (tried again at each authority change). */
++        const policyHeld = [];
++        let unsubscribeAuthority;
+         const deliveryStates = new Map();
+         /** Loops retired with `error` because their state could not be read or written. */
+         const endedWithError = new Set();
+@@ -359,6 +363,20 @@
+             const currentCtx = ctx;
+             if (currentCtx === undefined)
+                 return;
++            // zigmini agent isolation todo 17: a registered agent's tick is admitted like its scheduled prompts. A wake the agent set with
++            // schedule_wakeup needs its current grant; any other tick of the owner's loop needs none. Before the Hub's bind the tick waits
++            // (deferred, re-tried at the next authority change); refused, it runs nothing and its occurrence is used up.
++            const source = tick.wakeupSource === "model" ? "loop_wakeup" : "loop";
++            const admission = agentWakeAdmission(currentCtx.sessionManager, source, `${tick.loopId}:${tick.deliveryId}`);
++            if (admission?.action === "defer") {
++                policyHeld.push(tick);
++                return;
++            }
++            if (admission !== undefined && admission.action !== "allow") {
++                pi.appendEntry(AGENT_WAKE_REFUSED_ENTRY, { source, id: tick.loopId, delivery: tick.deliveryId, action: admission.action, reason: admission.reason });
++                await settleRefusedTick(active, tick);
++                return;
++            }
+             const mode = modeOf(entry);
+             const loopFile = entry.payload.type === "sentinel" ? await resolveLoopFileSafely(currentCtx) : { found: false };
+             const built = buildTickMessage({
+@@ -407,7 +425,17 @@
+                 // keepalive nor the tick budget is charged, and a fixed schedule stays armed.
+                 active.onTickSettled({ loopId: entry.id, deliveryId: tick.deliveryId, outcome: "completed" });
+             }
++            await persist();
++            refreshStatus();
++        }
++        /** A refused tick ran no iteration: it settles as completed, so a fixed schedule stays armed and a drained occurrence is judged again. */
++        async function settleRefusedTick(active, tick) {
++            const settled = active.onTickSettled({ loopId: tick.loopId, deliveryId: tick.deliveryId, outcome: "completed" });
+             await persist();
++            if (settled.action === "dispatch")
++                await dispatchTick(settled.tick);
++            else if (settled.action === "ended")
++                ctx?.ui.notify(`Loop ended: ${settled.endReason}.`, "info");
+             refreshStatus();
+         }
+         async function resolveLoopFileSafely(currentCtx) {
+@@ -603,6 +631,21 @@
+             attributionResolved = false;
+             deferredDispatches.length = 0;
+             deliveryStates.clear();
++            policyHeld.length = 0;
++            unsubscribeAuthority?.();
++            unsubscribeAuthority = onAgentAuthorityChange(() => {
++                if (policyHeld.length === 0)
++                    return;
++                // Judged once the change is complete: a bind retires the old authority and registers the new one in one synchronous step,
++                // and a tick judged in between would see the retired one.
++                void Promise.resolve().then(async () => {
++                    const held = policyHeld.splice(0, policyHeld.length);
++                    for (const tick of held)
++                        await dispatchTick(tick);
++                }).catch((error) => {
++                    ctx?.ui.notify(`Loop tick failed: ${error instanceof Error ? error.message : String(error)}`, "error");
++                });
++            });
+             storeRef = storeRefOf(nextCtx);
+             let initialState;
+             try {
+@@ -701,6 +744,9 @@
+             }
+             timers.cancelAll();
+             deferredDispatches.length = 0;
++            policyHeld.length = 0;
++            unsubscribeAuthority?.();
++            unsubscribeAuthority = undefined;
+             ticker.dispose();
+             attributedLoopId = undefined;
+             attributedDeliveryId = undefined;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js
+@@ -59,6 +59,13 @@
+     return nowMs + intervalMs;
+ }
+ /**
++ * zigmini agent isolation todo 17: who set the wake a tick answers, for its admission: "model" (the agent's schedule_wakeup) or "keepalive";
++ * null for a fixed tick, a loop's first tick and a crash remnant (its wake was already used by the delivery that was in flight).
++ */
++function wakeupSourceOf(entry) {
++    return entry.kind === "dynamic" ? entry.pendingWakeup?.source ?? null : null;
++}
++/**
+  * Rebuilds an entry in a non-terminal phase, dropping any terminal fields. Spreading an
+  * `ended` entry and overriding `phase` would leave `endedAt`/`endReason` behind, which the
+  * `LoopLifecycle` union forbids and the store parser rejects, so every non-terminal
+@@ -295,6 +302,7 @@
+             scheduledForAt: nowMs,
+             deliverAs: "steer",
+             coalesced: entry.coalescedFirePending,
++            wakeupSource: wakeupSourceOf(entry),
+         };
+         let expired = false;
+         commit((entries) => {
+@@ -644,6 +652,7 @@
+                         scheduledForAt: nowMs,
+                         deliverAs: "steer",
+                         coalesced: true,
++                        wakeupSource: wakeupSourceOf(entry),
+                     });
+                 }
+                 rearmedLoopIds.push(entry.id);
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
 @@ -4786,12 +4786,12 @@

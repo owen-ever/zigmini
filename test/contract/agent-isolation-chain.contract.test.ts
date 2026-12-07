@@ -93,7 +93,7 @@ beforeAll(async () => {
 	temp = mkdtempSync(join(tmpdir(), "t30h-engine-"));
 	mkdirSync(join(temp, "tmp"));
 	const modules = await loadAttachments(join(import.meta.dir, "../../src"));
-	// The deploy engine: the engine under test that check-omo built from the shipped manifest (revision 15), checked against that
+	// The deploy engine: the engine under test that check-omo built from the shipped manifest (revision 16), checked against that
 	// manifest and cloned as it is; no test candidate patches.
 	const deploy = contractEngineRoot();
 	const engine = buildEngineClone(temp, deploy, undefined, null, SHIPPED_MANIFEST);

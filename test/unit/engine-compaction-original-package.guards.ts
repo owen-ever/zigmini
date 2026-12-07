@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 15,
+	revision: 16,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -60,7 +60,7 @@ const PINNED = {
 		"omo-5.1.79-agent-isolation-t03.patch": "dd466be6e313b06a3500f55cf9804c019b67b18432692ae872b4f7c147d03191",
 		"omo-5.1.79-agent-isolation-t05.patch": "e92565fb3965cde9524358196c01a9d201a55665ea6bab6fe5706c0f6ddc52c2",
 		"omo-5.1.79-agent-isolation-t07.patch": "750c46b50ebe2169a4d934b5383f86ca6e292826bfbe5040029dba53a14d93db",
-		"omo-5.1.79-agent-isolation-t08.patch": "700fa4fa1a483c0a919695740294c07bb1e1dd1609f72792d026800ca2a3ab96",
+		"omo-5.1.79-agent-isolation-t08.patch": "07f03f2630ac91d42ad2a0bb9d9bd4af0b2c4f11bf738f264076d290e4dd1d64",
 		"omo-5.1.79-agent-isolation-t09.patch": "6c62e51a630895c98750e1eedb3f49edd4538dca11f3f29f181566676ecf21d4",
 		"omo-5.1.79-agent-isolation-t11.patch": "76239f84afdb8cd80f14f1c854e5b25fdad89f7ca470bb7e76de797c153c4456",
 		"omo-5.1.79-agent-isolation-t10.patch": "6adf4a7b8bab7786ce10f2bf71c3c08db766b95c120bcab6a8a080ea5971895f",
@@ -69,7 +69,7 @@ const PINNED = {
 		"omo-5.1.79-agent-isolation-t14.patch": "6b181dc4a7c8d17d01545ceef57954b7fda1f72f4f32cd7c05a8df6be34665d1",
 		"omo-5.1.79-agent-isolation-t15.patch": "ea524596081771f293705f3f8e3e0450653ad2f81b9666681da8be27ae343d35",
 		"omo-5.1.79-agent-isolation-t16.patch": "4ca6bbd08f8e0aea270a525a3017bceb6d7b4a42556750a0ec08dc7fdef491ca",
-		"omo-5.1.79-agent-isolation-t17.patch": "88e47d6b5d12aea87ab5285d51dc11b9fdcd26b3750b7bd6891c5fcdc46f9acb",
+		"omo-5.1.79-agent-isolation-t17.patch": "3da6573666d1fbe274f9a44e2dcbf89ea5bc1b6d9e5ecbee5906ad80c324745d",
 		"omo-5.1.79-agent-isolation-t18.patch": "468e6e631b64f2a6f582e7ccbfa5d4a5145ee2d18b1517ed92f88d9d77ff7ba1",
 		"omo-5.1.79-agent-isolation-t19.patch": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
 	} as Record<string, string>,
@@ -119,6 +119,8 @@ const PINNED = {
 		"@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
 		"@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
 		"@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts", "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+		// Revision 16 (F1-r4): the t17 patch admits /loop ticks too.
+		"@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */
