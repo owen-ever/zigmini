@@ -32,6 +32,9 @@ const RECEIPTS_PATCH = `omo-${PIN.omo}-memory-receipts.patch`;
 const RECEIPTS_TARGET = "omo-ai/plugin/extensions/omo.js";
 /** Patches whose only target is the plugin bundle outside this fixture (memory receipts, the bug 429/430 init-deep advisor). */
 const PLUGIN_PATCHES = new Set([RECEIPTS_PATCH, `omo-${PIN.omo}-init-deep-advisor.patch`]);
+/** A patch without its plugin bundle section: git-master-original (bug 569) changes the bundle and omo-task.js, which this fixture binds. */
+const withoutBundle = (patch: string) =>
+	patch.split(/(?=^--- a\/)/m).filter((section) => !section.startsWith(`--- a/${RECEIPTS_TARGET}\n`)).join("");
 // The guards replay PATCHES by position (stage 6 = before long context), so the manifest must start with them; the
 // patches after them (memory receipts, then the later gateway patches with their own guards) follow the manifest.
 
@@ -630,7 +633,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const replay = (patches: readonly string[]) => {
 		const sources = new Map(originals);
 		for (const patch of patches) {
-			const diff = readFileSync(join(root, "host/omo-check/patches", patch), "utf8");
+			const diff = withoutBundle(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"));
 			for (const [path, text] of applyPatch(diff, (path: string) => {
 				const value = sources.get(path);
 				if (value === undefined) throw new Error(`engine_5179_pristine_missing:${path}`);
@@ -639,7 +642,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 		}
 		return sources;
 	};
-	// Every manifest patch is replayed in full except the plugin patches, whose only target is outside this fixture.
+	// Every manifest patch is replayed except the plugin patches, whose only target is outside this fixture, and the bundle
+	// sections of the others.
 	const sources = replay(manifest.patches.filter((patch) => !PLUGIN_PATCHES.has(patch)));
 	const beforeLongContext = replay(manifest.patches.slice(0, 6));
 	const read = (map: Map<string, string>) => (path: string) => {
