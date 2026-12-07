@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -480,6 +480,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([m.hub.agentWarningNotice(null), m.hub.agentWarningNotice({ code: "c", message: "m" }), m.hub.agentWarningNotice({ code: "c", message: 1, startup: false }),
 			m.hub.agentWarningNotice({ code: "c", message: "m", startup: false })], [null, null, null, { kind: "agent-warning", level: "warning", code: "c", message: "m" }]);
 	}, { extra: "skills: [l, d]" }) },
+	{ name: "F4-B3 B1-r3 a warning raised after session_start ends is a running-session notice even when the session is not ready; a session_start warning is shown once, from the open list", run: m => withAgent(m.control, async f => {
+		const warnings = () => (f.api.rpcHandlers.get("zgw.agent_warnings")!() as { warnings: { code: string }[] }).warnings.map((warning) => warning.code);
+		const events = () => f.api.emitted.filter((event) => event.name === "zgw.agent_warning").map((event) => event.data as { code: string; startup: boolean; message: string });
+		// Given: session_start warned memory_over_cap. It is in the list the Hub reads at open, and its live event gives no second notice.
+		deepStrictEqual(warnings(), ["memory_over_cap"]);
+		deepStrictEqual(events().map((data) => [data.code, data.startup, m.hub.agentWarningNotice(data)]), [["memory_over_cap", true, null]]);
+		// When: a reload fails (the definition fetch is refused), so the session stays not ready, and the owner types.
+		f.settings.status = 404;
+		await rejects(f.api.emit("session_start"), /agent_definition_http_404/);
+		deepStrictEqual(await f.api.emit("input", { text: "hello" }), { action: "handled" });
+		// Then: the refusal is a running-session warning, so the Hub shows it as one coded notice, and it is not added to the open list.
+		const late = events().at(-1);
+		deepStrictEqual([late?.code, late?.startup], ["agent_not_ready", false]);
+		deepStrictEqual(m.hub.agentWarningNotice(late), { kind: "agent-warning", level: "warning", code: "agent_not_ready", message: "에이전트 요청이 제한되었습니다: agent_not_ready" });
+		deepStrictEqual(warnings(), []);
+		strictEqual(f.api.notices.length, 0);
+	}, { extra: "memory: { maxBytes: 5 }", memory: "123456" }) },
 	{ name: "QA-T05-F a missing declared file and a rebound skill name report their exact state", run: m => withAgent(m.control, async f => {
 		// Given: skill a links an absent reference; skill c is bound, then its name is registered to another package.
 		const a = pkg(f.home, "a", "See [gone](references/gone.md) and [kept](references/kept.md).", { "references/kept.md": "KEPT" });

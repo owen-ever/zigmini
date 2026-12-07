@@ -17,7 +17,9 @@ const SERVER_REGIONS: readonly MutationRegion[] = [
 	{ file: CONTROL, anchor: "if (unapprovedSdkRoots(binding.requirement).length > 0) return \"missing_sdk\";", lines: 1 },
 	{ file: CONTROL, anchor: "if (unapprovedSdkRoots(binding.requirement).length > 0) warn(", lines: 1 },
 	{ file: CONTROL, anchor: "const selected = [...[...skillManifest?.bindings.values() ?? []]", lines: 2 },
-	{ file: CONTROL, anchor: "pi.rpc.emit(\"zgw.agent_warning\", { ...data, message, startup: !ready });", lines: 1 },
+	// F2 B1-r3: a warning is a startup one (in the open list, no live notice) only while session_start runs.
+	{ file: CONTROL, anchor: "if (starting > 0) startupWarnings.push(", lines: 1 },
+	{ file: CONTROL, anchor: "pi.rpc.emit(\"zgw.agent_warning\", { ...data, message, startup: starting > 0 });", lines: 1 },
 	{ file: "src/hub.ts", anchor: "export function agentWarningNotice(" },
 	{ file: "src/hub.ts", anchor: "} else if (event.name === AGENT_WARNING_EVENT) {", lines: 3 },
 ];

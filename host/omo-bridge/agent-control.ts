@@ -903,6 +903,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let memoryIndex = -1;
 	let memoryCall: string | undefined;
 	let startupWarnings: { code: string; message: string }[] = [];
+	// F2 B1-r3: session_start runs still in progress. Only their warnings are startup warnings: the Hub reads that list once, when it opens
+	// the session after session_start; a warning raised later (even while not ready, after a failed start) reaches it only as a live event.
+	let starting = 0;
 	let appliedSha: string | null = null;
 	// Daily-note reminder: the dates this session wrote, whether the current turn has user input, and a pending reminder date.
 	const dailyWritten = new Set<string>();
@@ -947,11 +950,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const warn = (code: string) => {
 		const data = { agentId: id, code };
 		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
-		if (!ready) startupWarnings.push({ code, message });
+		if (starting > 0) startupWarnings.push({ code, message });
 		pi.appendEntry("zgw.agent_warning", data);
 		// F4-B3: the Hub shows a warning of a running session as a coded notice (src/hub.ts AGENT_WARNING_EVENT), the same shape as the
 		// startup list it reads at open (zgw.agent_warnings), so the web and the app can name it in plain words; startup ones come from that list.
-		pi.rpc.emit("zgw.agent_warning", { ...data, message, startup: !ready });
+		pi.rpc.emit("zgw.agent_warning", { ...data, message, startup: starting > 0 });
 	};
 	/** The engine's skill registrations with their locations (getCommands sourceInfo); null when the registry names no locations. */
 	const commandSkills = (): SkillRegistration[] | null => {
@@ -1186,6 +1189,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		} catch { return { allow: false, reason: "agent_path_unavailable" }; }
 	} });
 	pi.on("session_start", async (_event, ctx) => {
+		starting += 1;
+		try { await startSession(ctx); } finally { starting -= 1; }
+	});
+	const startSession = async (ctx: Context) => {
 		collaboration?.start(ctx);
 		ready = false;
 		appliedSha = null;
@@ -1293,7 +1300,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		fingerprintBase = { model: ctx.model, thinking: ctx.thinkingLevel };
 		refreshFingerprint();
 		pi.setActiveTools(activeTools());
-	});
+	};
 	pi.on("session_shutdown", async () => {
 		ownedStop?.();
 		ownedStop = undefined;
