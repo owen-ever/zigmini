@@ -1,0 +1,5203 @@
+{
+ "audit": "F1 plan compliance audit, work 8a5b5044",
+ "verdict": "fail",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+  "branch": "feat/agent-isolation-8a5b5044",
+  "head": "a9efac3454594b58904bc023f0939d3ceb778b25",
+  "mergeBaseOriginDev": "6d14d9cbf1c3e03eb48e23baf52b43c05a58dba8",
+  "engine": "manifest revision 15, 5.1.79-zgw.15",
+  "treeClean": true
+ },
+ "totals": {
+  "auditRows": 136,
+  "addedRows": 12,
+  "auditPlusAdded": 148,
+  "toolRows": 96,
+  "declared93": 93,
+  "original83": 83,
+  "new5179": [
+   "T094",
+   "T095",
+   "T096"
+  ],
+  "notIn5179": [
+   "T054",
+   "T055",
+   "T056",
+   "T057"
+  ],
+  "skills": 31,
+  "duplicateIds": 0,
+  "rowsWithoutOwnerTodo": 0,
+  "missingFromCrosswalk": 0,
+  "source": "~/Developer/zigmini-gateway/.omo/drafts/agent-isolation-review-20261114/plan-crosswalk.md sha256 84511025a20aca3da31ced875bbb067f90a3130234ed97e56be77ab6dc735f6a (= ledger command_seq 64 after-hash)"
+ },
+ "todo30CrosswalkReproduced": {
+  "audit": {
+   "covered": 54,
+   "partial": 34,
+   "notCovered": 48
+  },
+  "added": {
+   "covered": 7,
+   "partial": 4,
+   "notCovered": 1
+  },
+  "tools": {
+   "covered": 69,
+   "partial": 16,
+   "notCovered": 11
+  },
+  "skills": {
+   "covered": 1,
+   "partial": 30
+  },
+  "note": "F1's own join on INT reproduces todo 30's numbers exactly before the anchor fix (F1-N1)."
+ },
+ "f1Join": {
+  "method": "Per (row, assigned todo): indexed = qa-index entry, evidence file exists (anchor stripped), status not negative; record_by_audit = row id (long or short) named in that todo's H/F/A/fail-first/callpath/manual-qa file; joined_by_f1 = F1 read the todo's H/F/A and found the row's oracle behaviour with a result (13 links, listed in F1.md); handed_off = todo's own entry says not covered and a co-owner todo has an indexed record (todo 4 -> 10 for T024-T029, T084-T086); weak_mention = named only in progress/doneclaim/notes/verifier json/mutation json; missing = not named.",
+  "linkClasses": {
+   "indexed": 330,
+   "missing": 84,
+   "record_by_audit": 77,
+   "joined_by_f1": 13,
+   "weak_mention": 5,
+   "handed_off": 9
+  },
+  "rows": {
+   "audit": {
+    "joined": 110,
+    "partial": 16,
+    "unjoined": 10,
+    "rows": 136
+   },
+   "added": {
+    "joined": 8,
+    "partial": 4,
+    "rows": 12
+   },
+   "tools": {
+    "joined": 96,
+    "rows": 96
+   },
+   "skills": {
+    "partial": 28,
+    "joined": 3,
+    "rows": 31
+   }
+  },
+  "retainRows": {
+   "joined": 31,
+   "partial": 12,
+   "unjoined": 9
+  },
+  "gapRows": 58,
+  "missingByOwnerTodo": {
+   "1": 1,
+   "4": 8,
+   "7": 11,
+   "8": 5,
+   "10": 4,
+   "11": 2,
+   "12": 8,
+   "13": 2,
+   "14": 7,
+   "16": 1,
+   "17": 4,
+   "18": 3,
+   "20": 4,
+   "22": 10,
+   "23": 17,
+   "29": 2
+  }
+ },
+ "todos": {
+  "1": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "2": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "3": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "4": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "5": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "6": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "7": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "8": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "9": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "10": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "11": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "12": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "13": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "14": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "15": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "16": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "17": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "18": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "19": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "20": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "21": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "22": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "23": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "24": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "25": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "26": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "27": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "28": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "29": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  },
+  "30": {
+   "H": true,
+   "F": true,
+   "A": true,
+   "mutation": true,
+   "cleanup": true,
+   "finalVerifier": "confirmed"
+  }
+ },
+ "todosNote": "H/F/A/mutation/cleanup .md present and non-empty for every todo 1-30 (sizes in F1.md); last independent verifier json verdict 'confirmed' for todos 1-30 and lanes facts, reflect, gfix, gfix2. Mutation share >= 20% stated per attempt for every todo with new tests (todo 29: 0 new tests; todo 30 qualitative, F1-N2).",
+ "scope": {
+  "diff": "6d14d9cb..a9efac34",
+  "filesOutsideOmo": 334,
+  "deletions": 0,
+  "sensitivePaths": 0,
+  "outOfScope": 0,
+  "decisionsCoveringNonPlanFiles": {
+   "src/gateway-hosts.ts, src/main.ts Host guard, src/cli/access.ts": "ledger command_seq 343 (operator card b2f72acf) + orchestrator decision ledger line 936",
+   "package.json/bun.lock devDependencies (@ast-grep/cli 0.45.0, typescript-tsserver)": "orchestrator decision ledger line 1035 (option 1)",
+   "facts/reflection/dream off for registered agents (t11 patch, omo.js)": "ledger command_seq 438 and line 1000 q1 (가)",
+   "owner-add list = 7 agent tools + thread_close + thread_archive": "ledger line 974 (operator, todo 26)",
+   "model lanes cursor-cli/cursor-agent refused for registered agents": "ledger command_seq 67, 97, 102"
+  },
+  "production": {
+   "health": "GET /api/health 200 ok:true",
+   "engineLink": "5.1.79-zgw.12 (operator's 2.3.0-beta update, ledger line 1041), not this work's zgw.15",
+   "remoteContainsHead": false
+  }
+ },
+ "blockingFindings": [
+  {
+   "id": "F1-B1",
+   "title": "Skill rows: per-skill dependency parts of the assigned todos are not joined to any run record; todo 19's QA-S H binds the package but runs none of the skill's required tools or children",
+   "rows": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S15",
+    "S16",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
+    "S23",
+    "S25",
+    "S26",
+    "S27",
+    "S28",
+    "S29",
+    "S30",
+    "S31"
+   ],
+   "ownerTodos": [
+    1,
+    4,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    19,
+    20
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-19/attempt-2/F2.md (lines 33-37: H = bind, digest, read-only copy, artifact write; grants read, write, bash, eval only)",
+    ".omo/evidence/agent-isolation/8a5b5044/task-30/crosswalk.json (skills: 30 partial)",
+    ".omo/evidence/agent-isolation/8a5b5044/final/F1-coverage.json rows[section=skills]"
+   ],
+   "recheck": "For each listed skill and owner todo: a record that joins the skill's derived requirement (tools, children, SDK, media/network) to that todo's run on verified bytes, or one H run per skill with its required tools/children granted; no rerun where an existing log on the same bytes already shows it (rule B)."
+  },
+  {
+   "id": "F1-B2",
+   "title": "Collaboration rows owned by todos 22 and 23 have no per-ID record and no qa-index entry",
+   "rows": [
+    "collaboration:G02",
+    "collaboration:G03",
+    "collaboration:G04",
+    "collaboration:G07",
+    "collaboration:G08",
+    "collaboration:G09",
+    "collaboration:G11",
+    "collaboration:G12",
+    "collaboration:G13",
+    "collaboration:G14",
+    "collaboration:G15",
+    "collaboration:G16",
+    "collaboration:G19",
+    "files-data:D10",
+    "files-data:D11",
+    "files-data:D12",
+    "files-data:D13",
+    "files-data:D14",
+    "roles-runtime:RR-05",
+    "tools-permissions:B-F05",
+    "tools-permissions:B-F09"
+   ],
+   "ownerTodos": [
+    22,
+    23
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-22/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-22/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-23/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-23/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (no task 22/23 entries)"
+   ],
+   "recheck": "Map each listed row (RETAIN rows included) to the named scenario and the existing run log on the verified todo-22/23 bytes, or run the missing subcase; then re-join."
+  },
+  {
+   "id": "F1-B3",
+   "title": "Single rows whose owner todo has no record: T18 RR-02, F03, E07; T17 F06; T29 B-F10, G19",
+   "rows": [
+    "roles-runtime:RR-02",
+    "skills-engine:F03",
+    "runtime-browser:E07",
+    "skills-engine:F06",
+    "tools-permissions:B-F10",
+    "collaboration:G19"
+   ],
+   "ownerTodos": [
+    17,
+    18,
+    29
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-18/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-18/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-17/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-29/H.md"
+   ],
+   "recheck": "Owner todo adds the per-row H/F/A result (from an existing log where one exists) or runs the missing subcase."
+  },
+  {
+   "id": "F1-B4",
+   "title": "Parent-added rows: the owner todo's part has no record (P08 todo 12, P09 todo 7, P10 and X01 todo 8); the co-owners 9 and 1 have records",
+   "rows": [
+    "P08",
+    "P09",
+    "P10",
+    "X01"
+   ],
+   "ownerTodos": [
+    7,
+    8,
+    12
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md:27",
+    ".omo/evidence/agent-isolation/8a5b5044/task-12/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-8/attempt-3/H.md"
+   ],
+   "recheck": "Todo 12: native image save through the file adapter (P08); todo 7: opt-in bash transform under the restricted executor (P09); todo 8: tool_search / x_search transport fence (P10, X01) - each joined to a run record."
+  },
+  {
+   "id": "F1-B5",
+   "title": "qa-index.json was not kept: no entries for todos 18 and 20-30 (last write 2026-12-04 08:05, 536 entries for todos 1-17 and 19), and no entry carries the source/input hash the plan requires",
+   "rows": [],
+   "ownerTodos": [
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+    "plan Verification strategy: 'EVIDENCE/qa-index.json에 감사 ID·tool key·skill ID·named scenario·실제 증거 경로·source/input hash로 연결한다'"
+   ],
+   "recheck": "Add entries for todos 18 and 20-30 with evidence path, worktree/source SHA and input hash; regenerate the todo-30 crosswalk from them."
+  },
+  {
+   "id": "F1-B6",
+   "title": "No run of todo 30's QA commands (test:all, test:mutation, Android) on the fixed tree a9efac34 (manifest revision 15); gate 8 ran on c98e183b (revision 11) and exited 1; landing ran a targeted subset only",
+   "rows": [],
+   "ownerTodos": [
+    30
+   ],
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-30/F.md (gate 8, HEAD c98e183b)",
+    ".omo/evidence/agent-isolation/8a5b5044/landing-w5/progress.md (targeted-rev15, mutation-A/B)",
+    ".omo/evidence/agent-isolation/8a5b5044/landing-w5/runs/records.jsonl"
+   ],
+   "recheck": "Run the three todo-30 QA commands once on a9efac34 (or the dev-merge tree via merge-check), record exit and classify failures against clean origin/dev; rule B reuse is not possible because the tree hash differs."
+  }
+ ],
+ "nonBlocking": [
+  {
+   "id": "F1-N1",
+   "severity": "medium",
+   "owner": 30,
+   "text": "Todo-30 crosswalk treats qa-index paths with '#anchor' as missing: 16 todo-3 links reported 'evidence file missing' are present (task-3/attempt-2/H.md '## RR-01', '## Tool rows'). Its 144-gap total is 135 by its own method; mention links are listed but never evaluated.",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/crosswalk.json, ~/Developer/zigmini-gateway-wt/.t30-root/crosswalk_gen.py (paths())"
+  },
+  {
+   "id": "F1-N2",
+   "severity": "low",
+   "owner": 30,
+   "text": "Todo-30 mutation share is stated without counts; 'every new test case is a guard' does not hold for test/contract/agent-isolation-chain.contract.test.ts, which no mutation spec loads (task-30/H.md).",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-30/mutation.md:68-69"
+  },
+  {
+   "id": "F1-N3",
+   "severity": "low",
+   "owner": 30,
+   "text": "Landing mutation runs used the default per-user engine cache; installStock ran 'bun add omo-ai@5.1.79' (estimated registry access); generation removed. Not a product or production change.",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/landing-w5/progress.md (Deviation)"
+  },
+  {
+   "id": "F1-N4",
+   "severity": "low",
+   "owner": 30,
+   "text": "targeted-rev15 records HEAD f89f25cd plus an uncommitted diff hash 5b3e1e45 whose method F1 could not reproduce; a9efac34 was committed at 00:51:55 after the runs (00:33).",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/landing-w5/runs/records.jsonl"
+  },
+  {
+   "id": "F1-N5",
+   "severity": "info",
+   "owner": 4,
+   "text": "Todo 4 records ran on E1 5.1.51-zgw.8 only; todo 4 has no engine patch, so the plan's E1->E2 rule required no rerun; final-engine regression depends on F1-B6.",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/H.md"
+  }
+ ],
+ "rows": [
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3
+   ],
+   "links": {
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-02",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    14,
+    18
+   ],
+   "links": {
+    "14": "indexed",
+    "18": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    18
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-03",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    1,
+    25
+   ],
+   "links": {
+    "1": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-04",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    2,
+    5,
+    11
+   ],
+   "links": {
+    "2": "indexed",
+    "5": "indexed",
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-05",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22,
+    23
+   ],
+   "links": {
+    "22": "missing",
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22,
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-06",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    3
+   ],
+   "links": {
+    "2": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-07",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    18
+   ],
+   "links": {
+    "3": "indexed",
+    "18": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-08",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    14,
+    18
+   ],
+   "links": {
+    "2": "indexed",
+    "14": "indexed",
+    "18": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-09",
+   "name": "",
+   "auditVerdict": "DEPENDENCY",
+   "todos": [
+    25,
+    30
+   ],
+   "links": {
+    "25": "record_by_audit",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-10",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    18
+   ],
+   "links": {
+    "18": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-11",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    17,
+    18
+   ],
+   "links": {
+    "17": "indexed",
+    "18": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-12",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-13",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    2,
+    8
+   ],
+   "links": {
+    "2": "indexed",
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-14",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    3
+   ],
+   "links": {
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "roles-runtime:RR-15",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    2,
+    6,
+    30
+   ],
+   "links": {
+    "2": "indexed",
+    "6": "indexed",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A01",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A02",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7
+   ],
+   "links": {
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A04",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A07",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A08",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A09",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A10",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A11",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A12",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A13",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A14",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    1,
+    2
+   ],
+   "links": {
+    "1": "indexed",
+    "2": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A15",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A16",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A17",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A18",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A19",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    1,
+    9
+   ],
+   "links": {
+    "1": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-A20",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    1,
+    7,
+    8
+   ],
+   "links": {
+    "1": "indexed",
+    "7": "indexed",
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F01",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    1,
+    25
+   ],
+   "links": {
+    "1": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F02",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    3
+   ],
+   "links": {
+    "2": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F03",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3
+   ],
+   "links": {
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F04",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    2,
+    25
+   ],
+   "links": {
+    "2": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F05",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    23
+   ],
+   "links": {
+    "3": "indexed",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F06",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    18,
+    21
+   ],
+   "links": {
+    "2": "indexed",
+    "18": "record_by_audit",
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F07",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    3
+   ],
+   "links": {
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F08",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    18
+   ],
+   "links": {
+    "3": "indexed",
+    "18": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F09",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    23
+   ],
+   "links": {
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F10",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    25,
+    29
+   ],
+   "links": {
+    "2": "indexed",
+    "25": "record_by_audit",
+    "29": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    29
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "tools-permissions:B-F11",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C01",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C02",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    5
+   ],
+   "links": {
+    "5": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C04",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    25
+   ],
+   "links": {
+    "5": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    19
+   ],
+   "links": {
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7,
+    19
+   ],
+   "links": {
+    "7": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C07",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    14,
+    15,
+    19
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:C08",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    8,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "8": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F01",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F02",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F03",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    17,
+    18
+   ],
+   "links": {
+    "17": "record_by_audit",
+    "18": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    18
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F04",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "skills-engine:F06",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    7,
+    17
+   ],
+   "links": {
+    "2": "indexed",
+    "7": "indexed",
+    "17": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    17
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    4
+   ],
+   "links": {
+    "4": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D02",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4
+   ],
+   "links": {
+    "4": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4,
+    11
+   ],
+   "links": {
+    "4": "indexed",
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D04",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    4,
+    11
+   ],
+   "links": {
+    "4": "indexed",
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4,
+    24
+   ],
+   "links": {
+    "4": "indexed",
+    "24": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4
+   ],
+   "links": {
+    "4": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D07",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    4,
+    25
+   ],
+   "links": {
+    "4": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D08",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    4
+   ],
+   "links": {
+    "4": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D09",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    4
+   ],
+   "links": {
+    "4": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D10",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    19,
+    22,
+    23
+   ],
+   "links": {
+    "19": "indexed",
+    "22": "record_by_audit",
+    "23": "weak_mention"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D11",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22
+   ],
+   "links": {
+    "22": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D12",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    21,
+    22
+   ],
+   "links": {
+    "21": "record_by_audit",
+    "22": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    22
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D13",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22,
+    23
+   ],
+   "links": {
+    "22": "missing",
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22,
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D14",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    23
+   ],
+   "links": {
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D15",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D16",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D17",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D18",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D19",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7,
+    10,
+    11,
+    12
+   ],
+   "links": {
+    "7": "indexed",
+    "10": "indexed",
+    "11": "indexed",
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D20",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    11,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "11": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "files-data:D21",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    24
+   ],
+   "links": {
+    "24": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    7
+   ],
+   "links": {
+    "2": "indexed",
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E02",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    2,
+    6,
+    7
+   ],
+   "links": {
+    "2": "indexed",
+    "6": "indexed",
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7
+   ],
+   "links": {
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E04",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    7
+   ],
+   "links": {
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7
+   ],
+   "links": {
+    "7": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E07",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    7,
+    18
+   ],
+   "links": {
+    "7": "indexed",
+    "18": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    18
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E08",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    7,
+    11,
+    13
+   ],
+   "links": {
+    "7": "indexed",
+    "11": "indexed",
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E09",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E10",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E11",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    18
+   ],
+   "links": {
+    "3": "indexed",
+    "18": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:E12",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    2,
+    6,
+    14
+   ],
+   "links": {
+    "2": "indexed",
+    "6": "indexed",
+    "14": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B02",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B04",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    8,
+    20
+   ],
+   "links": {
+    "8": "indexed",
+    "20": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    18,
+    20
+   ],
+   "links": {
+    "18": "joined_by_f1",
+    "20": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "runtime-browser:B07",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    20,
+    30
+   ],
+   "links": {
+    "20": "record_by_audit",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    1,
+    25
+   ],
+   "links": {
+    "1": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G02",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22,
+    23
+   ],
+   "links": {
+    "22": "missing",
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22,
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G03",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22,
+    23
+   ],
+   "links": {
+    "22": "missing",
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22,
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G04",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    22
+   ],
+   "links": {
+    "2": "indexed",
+    "22": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    22
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G05",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    23
+   ],
+   "links": {
+    "3": "indexed",
+    "23": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G06",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    23
+   ],
+   "links": {
+    "3": "indexed",
+    "23": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G07",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    23
+   ],
+   "links": {
+    "3": "indexed",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G08",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    5,
+    14,
+    23
+   ],
+   "links": {
+    "5": "indexed",
+    "14": "indexed",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G09",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    22
+   ],
+   "links": {
+    "22": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G10",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    22
+   ],
+   "links": {
+    "22": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G11",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    19,
+    22,
+    23
+   ],
+   "links": {
+    "19": "indexed",
+    "22": "missing",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    22,
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G12",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    21,
+    23
+   ],
+   "links": {
+    "21": "record_by_audit",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G13",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    23
+   ],
+   "links": {
+    "3": "indexed",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G14",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    23
+   ],
+   "links": {
+    "23": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G15",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    18,
+    23
+   ],
+   "links": {
+    "18": "record_by_audit",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G16",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    4,
+    23
+   ],
+   "links": {
+    "4": "indexed",
+    "23": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    23
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G17",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    27
+   ],
+   "links": {
+    "27": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G18",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    24
+   ],
+   "links": {
+    "24": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G19",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    22,
+    23,
+    29
+   ],
+   "links": {
+    "22": "missing",
+    "23": "missing",
+    "29": "missing"
+   },
+   "verdict": "unjoined",
+   "missingOwnerTodos": [
+    22,
+    23,
+    29
+   ]
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G20",
+   "name": "",
+   "auditVerdict": "DEPENDENCY",
+   "todos": [
+    5,
+    25,
+    30
+   ],
+   "links": {
+    "5": "indexed",
+    "25": "record_by_audit",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "collaboration:G21",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G01",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    25,
+    26
+   ],
+   "links": {
+    "25": "joined_by_f1",
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G02",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    5,
+    25,
+    26
+   ],
+   "links": {
+    "5": "indexed",
+    "25": "record_by_audit",
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G03",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    26,
+    29
+   ],
+   "links": {
+    "26": "record_by_audit",
+    "29": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G04",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    2,
+    25,
+    26
+   ],
+   "links": {
+    "2": "indexed",
+    "25": "record_by_audit",
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G05",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    26
+   ],
+   "links": {
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G06",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    26
+   ],
+   "links": {
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-G07",
+   "name": "",
+   "auditVerdict": "CONFIRMED-GAP",
+   "todos": [
+    29
+   ],
+   "links": {
+    "29": "joined_by_f1"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R01",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    4,
+    25
+   ],
+   "links": {
+    "4": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R02",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    25
+   ],
+   "links": {
+    "3": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R03",
+   "name": "",
+   "auditVerdict": "DEPENDENCY",
+   "todos": [
+    25,
+    30
+   ],
+   "links": {
+    "25": "record_by_audit",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R04",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    3,
+    26
+   ],
+   "links": {
+    "3": "indexed",
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R05",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    2,
+    25,
+    26
+   ],
+   "links": {
+    "2": "indexed",
+    "25": "record_by_audit",
+    "26": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R06",
+   "name": "",
+   "auditVerdict": "RETAIN",
+   "todos": [
+    1,
+    4,
+    25
+   ],
+   "links": {
+    "1": "indexed",
+    "4": "indexed",
+    "25": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R07",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    5,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "audit",
+   "id": "operator-contracts:H-R08",
+   "name": "",
+   "auditVerdict": "LIMIT",
+   "todos": [
+    6,
+    30
+   ],
+   "links": {
+    "6": "indexed",
+    "30": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P01",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P02",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P03",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P04",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P05",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P06",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P07",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9
+   ],
+   "links": {
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "added",
+   "id": "P08",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    9,
+    12
+   ],
+   "links": {
+    "9": "indexed",
+    "12": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    12
+   ]
+  },
+  {
+   "section": "added",
+   "id": "P09",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    9
+   ],
+   "links": {
+    "7": "missing",
+    "9": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7
+   ]
+  },
+  {
+   "section": "added",
+   "id": "P10",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    8,
+    9
+   ],
+   "links": {
+    "1": "record_by_audit",
+    "8": "missing",
+    "9": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    8
+   ]
+  },
+  {
+   "section": "added",
+   "id": "X01",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    5,
+    8
+   ],
+   "links": {
+    "1": "record_by_audit",
+    "5": "indexed",
+    "8": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    8
+   ]
+  },
+  {
+   "section": "added",
+   "id": "H-P01",
+   "name": "",
+   "auditVerdict": null,
+   "todos": [
+    28
+   ],
+   "links": {
+    "28": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T001",
+   "name": "read",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T002",
+   "name": "grep",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T003",
+   "name": "find",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T004",
+   "name": "glob",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T005",
+   "name": "ls",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T006",
+   "name": "edit",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T007",
+   "name": "write",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T008",
+   "name": "apply_patch",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "indexed",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T009",
+   "name": "bash",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    13
+   ],
+   "links": {
+    "7": "indexed",
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T010",
+   "name": "powershell",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    13
+   ],
+   "links": {
+    "7": "indexed",
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T011",
+   "name": "eval",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    13
+   ],
+   "links": {
+    "7": "indexed",
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T012",
+   "name": "monitor",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    13
+   ],
+   "links": {
+    "7": "indexed",
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T013",
+   "name": "bash_output",
+   "auditVerdict": null,
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T014",
+   "name": "bash_input",
+   "auditVerdict": null,
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T015",
+   "name": "bash_resize",
+   "auditVerdict": null,
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T016",
+   "name": "kill_bash",
+   "auditVerdict": null,
+   "todos": [
+    13
+   ],
+   "links": {
+    "13": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T017",
+   "name": "web_search",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T018",
+   "name": "$web_search",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T019",
+   "name": "webfetch",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T020",
+   "name": "generate_image",
+   "auditVerdict": null,
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T021",
+   "name": "read_video",
+   "auditVerdict": null,
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T022",
+   "name": "look_at",
+   "auditVerdict": null,
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T023",
+   "name": "show_html_page",
+   "auditVerdict": null,
+   "todos": [
+    12
+   ],
+   "links": {
+    "12": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T024",
+   "name": "lsp_diagnostics",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T025",
+   "name": "lsp_goto_definition",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T026",
+   "name": "lsp_find_references",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T027",
+   "name": "lsp_symbols",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T028",
+   "name": "lsp_prepare_rename",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T029",
+   "name": "lsp_rename",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T030",
+   "name": "computer",
+   "auditVerdict": null,
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T031",
+   "name": "omo_browser_bridge",
+   "auditVerdict": null,
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T032",
+   "name": "omo_desktop_toolkit",
+   "auditVerdict": null,
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T033",
+   "name": "task",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T034",
+   "name": "task_send",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T035",
+   "name": "task_cancel",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T036",
+   "name": "task_output",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T037",
+   "name": "workflow",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T038",
+   "name": "workpool",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T039",
+   "name": "team_create",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T040",
+   "name": "team_delete",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T041",
+   "name": "task_create",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T042",
+   "name": "task_get",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T043",
+   "name": "task_list",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T044",
+   "name": "task_update",
+   "auditVerdict": null,
+   "todos": [
+    14,
+    15
+   ],
+   "links": {
+    "14": "indexed",
+    "15": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T045",
+   "name": "thread_create",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T046",
+   "name": "thread_list",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T047",
+   "name": "thread_read",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T048",
+   "name": "thread_send",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T049",
+   "name": "thread_interrupt",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T050",
+   "name": "thread_handoff",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T051",
+   "name": "thread_rename",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T052",
+   "name": "thread_set_model",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T053",
+   "name": "thread_set_reasoning",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T054",
+   "name": "thread_bind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T055",
+   "name": "thread_unbind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T056",
+   "name": "thread_rebind (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T057",
+   "name": "thread_bindings (5.1.79에는 없음, 운영자 결정 2026-11-21, command_seq 64)",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T058",
+   "name": "thread_report",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T059",
+   "name": "thread_outbox",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T060",
+   "name": "thread_outbox_ack",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T061",
+   "name": "thread_answer",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T062",
+   "name": "todo",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T063",
+   "name": "create_goal",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T064",
+   "name": "update_goal",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T065",
+   "name": "get_goal",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T066",
+   "name": "schedule_wakeup",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T067",
+   "name": "schedule_prompt",
+   "auditVerdict": null,
+   "todos": [
+    17
+   ],
+   "links": {
+    "17": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T068",
+   "name": "onboarding_session_history",
+   "auditVerdict": null,
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T069",
+   "name": "onboarding_understand",
+   "auditVerdict": null,
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T070",
+   "name": "onboarding_memory_apply",
+   "auditVerdict": null,
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T071",
+   "name": "memory",
+   "auditVerdict": null,
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T072",
+   "name": "list_relocation_targets",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T073",
+   "name": "relocate_session",
+   "auditVerdict": null,
+   "todos": [
+    16
+   ],
+   "links": {
+    "16": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T074",
+   "name": "request_user_input",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T075",
+   "name": "tool_search",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T076",
+   "name": "mcp_list_resources",
+   "auditVerdict": null,
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T077",
+   "name": "mcp_read_resource",
+   "auditVerdict": null,
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T078",
+   "name": "ask_user_question",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T079",
+   "name": "web_search_exa",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    9
+   ],
+   "links": {
+    "1": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T080",
+   "name": "mcp",
+   "auditVerdict": null,
+   "todos": [
+    8
+   ],
+   "links": {
+    "8": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T081",
+   "name": "mcp_context7_query-docs",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T082",
+   "name": "mcp_context7_resolve-library-id",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T083",
+   "name": "mcp_grep_app_searchGitHub",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    9
+   ],
+   "links": {
+    "8": "indexed",
+    "9": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T084",
+   "name": "mcp__ast_grep_scan",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T085",
+   "name": "mcp__ast_grep_search",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T086",
+   "name": "mcp__ast_grep_rewrite",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10
+   ],
+   "links": {
+    "4": "handed_off",
+    "10": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T087",
+   "name": "zgw_work_report",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    2
+   ],
+   "links": {
+    "1": "indexed",
+    "2": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T088",
+   "name": "zgw_agent_history_search",
+   "auditVerdict": null,
+   "todos": [
+    11
+   ],
+   "links": {
+    "11": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T089",
+   "name": "zgw_attachment_read",
+   "auditVerdict": null,
+   "todos": [
+    21
+   ],
+   "links": {
+    "21": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T090",
+   "name": "zgw_aside",
+   "auditVerdict": null,
+   "todos": [
+    20
+   ],
+   "links": {
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T091",
+   "name": "zgw_tool_catalog",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T092",
+   "name": "zgw_tool_request",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T093",
+   "name": "zgw_tool_status",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    3
+   ],
+   "links": {
+    "1": "indexed",
+    "3": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T094",
+   "name": "thread_close",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    16,
+    26,
+    29
+   ],
+   "links": {
+    "1": "indexed",
+    "16": "indexed",
+    "26": "record_by_audit",
+    "29": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T095",
+   "name": "thread_archive",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    16,
+    26,
+    29
+   ],
+   "links": {
+    "1": "indexed",
+    "16": "indexed",
+    "26": "record_by_audit",
+    "29": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "tools",
+   "id": "T096",
+   "name": "js_kernel_guard",
+   "auditVerdict": null,
+   "todos": [
+    1
+   ],
+   "links": {
+    "1": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "skills",
+   "id": "S01",
+   "name": "ulw-research",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    8,
+    12,
+    14,
+    15,
+    19,
+    20
+   ],
+   "links": {
+    "5": "indexed",
+    "8": "missing",
+    "12": "missing",
+    "14": "missing",
+    "15": "indexed",
+    "19": "indexed",
+    "20": "weak_mention"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    8,
+    12,
+    14,
+    20
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S02",
+   "name": "ast-grep",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    10,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "10": "record_by_audit",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S03",
+   "name": "frontend",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    12,
+    19,
+    20
+   ],
+   "links": {
+    "4": "missing",
+    "12": "missing",
+    "19": "indexed",
+    "20": "weak_mention"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    12,
+    20
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S04",
+   "name": "dag-library",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    15,
+    17,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "15": "indexed",
+    "17": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    17
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S05",
+   "name": "init-deep",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    5,
+    14,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "5": "indexed",
+    "14": "record_by_audit",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S06",
+   "name": "mass-ulw",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    14,
+    15,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "14": "missing",
+    "15": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    14
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S07",
+   "name": "coding-agent-sessions",
+   "auditVerdict": null,
+   "todos": [
+    11,
+    16,
+    19
+   ],
+   "links": {
+    "11": "missing",
+    "16": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    11,
+    16
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S08",
+   "name": "ultrawork",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    7,
+    14,
+    15,
+    17,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "7": "missing",
+    "14": "missing",
+    "15": "indexed",
+    "17": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7,
+    14,
+    17
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S09",
+   "name": "ulw-loop",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    13,
+    17,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "13": "missing",
+    "17": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    13,
+    17
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S10",
+   "name": "debugging",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    7,
+    13,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "7": "missing",
+    "13": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    7,
+    13
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S11",
+   "name": "ultimate-browsing",
+   "auditVerdict": null,
+   "todos": [
+    8,
+    19,
+    20
+   ],
+   "links": {
+    "8": "missing",
+    "19": "indexed",
+    "20": "record_by_audit"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    8
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S12",
+   "name": "visualize",
+   "auditVerdict": null,
+   "todos": [
+    12,
+    19
+   ],
+   "links": {
+    "12": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    12
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S13",
+   "name": "data-scientist",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    12,
+    19
+   ],
+   "links": {
+    "7": "missing",
+    "12": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7,
+    12
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S14",
+   "name": "browser",
+   "auditVerdict": null,
+   "todos": [
+    19,
+    20
+   ],
+   "links": {
+    "19": "indexed",
+    "20": "record_by_audit"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "skills",
+   "id": "S15",
+   "name": "visual-qa",
+   "auditVerdict": null,
+   "todos": [
+    12,
+    19,
+    20
+   ],
+   "links": {
+    "12": "missing",
+    "19": "indexed",
+    "20": "record_by_audit"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    12
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S16",
+   "name": "git-master",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    7,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "7": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    7
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S17",
+   "name": "lsp-setup",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    10,
+    19
+   ],
+   "links": {
+    "7": "missing",
+    "10": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7,
+    10
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S18",
+   "name": "programming",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "7": "missing",
+    "10": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    7,
+    10
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S19",
+   "name": "remove-ai-slops",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "7": "missing",
+    "10": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    7,
+    10
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S20",
+   "name": "ulw-execute",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    7,
+    14,
+    15,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "7": "missing",
+    "14": "missing",
+    "15": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7,
+    14
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S21",
+   "name": "hyperplan",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    14,
+    15,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "14": "missing",
+    "15": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    14
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S22",
+   "name": "give-me-tips",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "skills",
+   "id": "S23",
+   "name": "ulw-plan",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    14,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "14": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    14
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S24",
+   "name": "onboarding",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    11,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "11": "record_by_audit",
+    "19": "indexed"
+   },
+   "verdict": "joined",
+   "missingOwnerTodos": []
+  },
+  {
+   "section": "skills",
+   "id": "S25",
+   "name": "review-work",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    14,
+    19,
+    20
+   ],
+   "links": {
+    "5": "indexed",
+    "14": "missing",
+    "19": "indexed",
+    "20": "weak_mention"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    14,
+    20
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S26",
+   "name": "refactor",
+   "auditVerdict": null,
+   "todos": [
+    4,
+    7,
+    10,
+    19
+   ],
+   "links": {
+    "4": "missing",
+    "7": "missing",
+    "10": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    4,
+    7,
+    10
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S27",
+   "name": "x-search",
+   "auditVerdict": null,
+   "todos": [
+    1,
+    5,
+    8
+   ],
+   "links": {
+    "1": "missing",
+    "5": "indexed",
+    "8": "missing"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    1,
+    8
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S28",
+   "name": "gpt-image-gen",
+   "auditVerdict": null,
+   "todos": [
+    9,
+    12,
+    19
+   ],
+   "links": {
+    "9": "indexed",
+    "12": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    12
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S29",
+   "name": "bun-1-4",
+   "auditVerdict": null,
+   "todos": [
+    7,
+    12,
+    15,
+    19
+   ],
+   "links": {
+    "7": "missing",
+    "12": "missing",
+    "15": "indexed",
+    "19": "record_by_audit"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    7,
+    12
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S30",
+   "name": "computer-use",
+   "auditVerdict": null,
+   "todos": [
+    19,
+    20
+   ],
+   "links": {
+    "19": "indexed",
+    "20": "weak_mention"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    20
+   ]
+  },
+  {
+   "section": "skills",
+   "id": "S31",
+   "name": "memory-discipline",
+   "auditVerdict": null,
+   "todos": [
+    5,
+    11,
+    19
+   ],
+   "links": {
+    "5": "indexed",
+    "11": "missing",
+    "19": "indexed"
+   },
+   "verdict": "partial",
+   "missingOwnerTodos": [
+    11
+   ]
+  }
+ ],
+ "gapOwners": {
+  "1": [
+   "S27 x-search"
+  ],
+  "4": [
+   "S02 ast-grep",
+   "S03 frontend",
+   "S05 init-deep",
+   "S10 debugging",
+   "S16 git-master",
+   "S18 programming",
+   "S19 remove-ai-slops",
+   "S26 refactor"
+  ],
+  "7": [
+   "P09",
+   "S08 ultrawork",
+   "S10 debugging",
+   "S13 data-scientist",
+   "S16 git-master",
+   "S17 lsp-setup",
+   "S18 programming",
+   "S19 remove-ai-slops",
+   "S20 ulw-execute",
+   "S26 refactor",
+   "S29 bun-1-4"
+  ],
+  "8": [
+   "P10",
+   "X01",
+   "S01 ulw-research",
+   "S11 ultimate-browsing",
+   "S27 x-search"
+  ],
+  "10": [
+   "S17 lsp-setup",
+   "S18 programming",
+   "S19 remove-ai-slops",
+   "S26 refactor"
+  ],
+  "11": [
+   "S07 coding-agent-sessions",
+   "S31 memory-discipline"
+  ],
+  "12": [
+   "P08",
+   "S01 ulw-research",
+   "S03 frontend",
+   "S12 visualize",
+   "S13 data-scientist",
+   "S15 visual-qa",
+   "S28 gpt-image-gen",
+   "S29 bun-1-4"
+  ],
+  "13": [
+   "S09 ulw-loop",
+   "S10 debugging"
+  ],
+  "14": [
+   "S01 ulw-research",
+   "S06 mass-ulw",
+   "S08 ultrawork",
+   "S20 ulw-execute",
+   "S21 hyperplan",
+   "S23 ulw-plan",
+   "S25 review-work"
+  ],
+  "16": [
+   "S07 coding-agent-sessions"
+  ],
+  "17": [
+   "skills-engine:F06",
+   "S04 dag-library",
+   "S08 ultrawork",
+   "S09 ulw-loop"
+  ],
+  "18": [
+   "roles-runtime:RR-02",
+   "skills-engine:F03",
+   "runtime-browser:E07"
+  ],
+  "20": [
+   "S01 ulw-research",
+   "S03 frontend",
+   "S25 review-work",
+   "S30 computer-use"
+  ],
+  "22": [
+   "roles-runtime:RR-05",
+   "files-data:D11",
+   "files-data:D12",
+   "files-data:D13",
+   "collaboration:G02",
+   "collaboration:G03",
+   "collaboration:G04",
+   "collaboration:G09",
+   "collaboration:G11",
+   "collaboration:G19"
+  ],
+  "23": [
+   "roles-runtime:RR-05",
+   "tools-permissions:B-F05",
+   "tools-permissions:B-F09",
+   "files-data:D10",
+   "files-data:D13",
+   "files-data:D14",
+   "collaboration:G02",
+   "collaboration:G03",
+   "collaboration:G07",
+   "collaboration:G08",
+   "collaboration:G11",
+   "collaboration:G12",
+   "collaboration:G13",
+   "collaboration:G14",
+   "collaboration:G15",
+   "collaboration:G16",
+   "collaboration:G19"
+  ],
+  "29": [
+   "tools-permissions:B-F10",
+   "collaboration:G19"
+  ]
+ }
+}
