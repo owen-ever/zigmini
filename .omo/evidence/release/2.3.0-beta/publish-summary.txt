@@ -1,0 +1,30 @@
+release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)
+release-publish: 발행 전 설치·업데이트 검사를 시작합니다(새 설치, 직전 정상 버전에서 업데이트)
+RELEASE_GATE candidate 2.3.0-beta sha256 3f9eecc1923a, baseline 2.2.0-beta (latest 2.2.0-beta, 건너뜀 없음)
+GATE fresh RUN_ID 20261207074603 RESULT ~/Developer/zgw-wt/publish-2.3.0-beta/.omo/evidence/release-gate/2.3.0-beta/20261207074603-fresh.json
+STEP preflight pass 228ms 홈 ~/.zigmini/qa/zigmini-qa-32-20261207074603/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261207074603/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261207074603.*
+STEP fake-model pass 37ms 가짜 모델 127.0.0.1:18645 (pid 22389), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261207074603/home/.omo/agent
+STEP readme-1-bun-install pass 3080ms Bun을 ~/.zigmini/qa/zigmini-qa-32-20261207074603/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal pass 18ms bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261207074603/home/.bun/bin/bun), node·npm 없음
+STEP service-bun pass 10ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-candidate pass 403ms zigmini 2.3.0-beta 설치(zigmini-2.3.0-beta.tgz)
+STEP readme-4-setup pass 20012ms setup 종료 코드 0, Engine: 5.1.79-zgw.12 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261207074603.bridge, com.zigmini.qa-32.20261207074603.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP candidate-ready pass 58ms omo=ready, 게이트웨이 2.3.0-beta, zigmini --version 2.3.0-beta
+STEP cleanup pass 1688ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 4개)
+GATE fresh RESULT_OK true passed=9 failed=0
+GATE update RUN_ID 20261207074604 RESULT ~/Developer/zgw-wt/publish-2.3.0-beta/.omo/evidence/release-gate/2.3.0-beta/20261207074603-update.json
+STEP preflight pass 234ms 홈 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261207074604.*
+STEP fake-model pass 39ms 가짜 모델 127.0.0.1:18645 (pid 23182), 에이전트 폴더 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.omo/agent
+STEP readme-1-bun-install pass 2341ms Bun을 ~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal pass 13ms bun 1.4.5 (~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.bun/bin/bun), node·npm 없음
+STEP service-bun pass 7ms 서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)
+STEP install-baseline pass 428ms zigmini 2.2.0-beta 설치(zigmini@2.2.0-beta)
+STEP readme-4-setup pass 17738ms setup 종료 코드 0, Engine: 5.1.79-zgw.10 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261207074604.gateway, com.zigmini.qa-32.20261207074604.bridge (plist HOME=임시 홈, 프로그램=서비스 Bun)
+STEP baseline-ready pass 62ms omo=ready, 게이트웨이 2.2.0-beta, zigmini --version 2.2.0-beta
+STEP update-to-candidate pass 16587ms 2.2.0-beta → 2.3.0-beta, 답한 질문 없음, 결과 {"ok":true,"rolledBack":false,"omo":"ready","message":"Updated to 2.3.0-beta","from":"2.2.0-beta","to":"2.3.0-beta","logPath":"~/.zigmini/qa/zigmini-qa-32-20261207074604/home/.zigmini/update/update-umxcyvubu.log","finishedAt":"2026-12-07T07:47:06.511Z"}, omo=ready, 게이트웨이 2.3.0-beta, zigmini --version 2.3.0-beta, ZGW_LAN_PORT 보존
+STEP cleanup pass 1441ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)
+GATE update RESULT_OK true passed=10 failed=0
+release-publish: 발행 전 설치·업데이트 검사 통과(기록 .omo/evidence/release-gate/2.3.0-beta/20261207074603.json)
+release-publish: zigmini@2.3.0-beta 발행, 레지스트리 메타데이터 검사 통과
+registry tarball sha256 = local 3f9eecc1923a197f9e830b6701c186fc1e89bb6181a26576b51915d3edfcac4d; npm view license Apache-2.0; dist-tags latest 2.3.0-beta; registry location fields 0, home paths 0
+update 2.2.0-beta -> 2.3.0-beta on this Mac: state.json result ok true, rolledBack false, omo ready, finished 2026-12-07T08:02:27Z; DB backup preupdate-2026-12-07T080203-534Z.sqlite; installed generation build.json commit 90dd1884
