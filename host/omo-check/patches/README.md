@@ -1,5 +1,37 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 13: gateway sessions get the original git-master skill (bug 569, work b79e7679)
+
+Manifest revision 13 builds `5.1.79-zgw.13` from the same pins. The 22 revision 12 patches are unchanged;
+`omo-5.1.79-git-master-original.patch` comes last. It changes `omo-ai/plugin/extensions/omo.js` and
+`omo-ai/plugin/extensions/omo-task.js` (both in the manifest already), so only their patched hashes change. Revision 11
+stays reserved for the agent isolation work (8a5b5044); its later engine change takes revision 14 or higher.
+
+- Cause (CONFIRMED by code flow and the runs below): OMO rewrites the git-master skill on two paths. A session that reads
+  `git-master/SKILL.md` gets it through the `tool_result` hook of `omo.js` (`EM`, settings from `$M`); a task child with
+  `load_skills: ["git-master"]` gets it through the skill loader of `omo-task.js` (`Xle`, settings from `Qle`). Both append
+  a `<commit_attribution>` block, "Commit Attribution (MANDATORY)", that tells the model to add a
+  `Co-authored-by: sisyphus-dev-ai` trailer to every commit, and a footer when `commit_footer` is set. The settings come
+  from `git_master` in the user's `~/.omo/omo.jsonc`; `include_co_authored_by` defaults to true. The gateway's security
+  check reports the trailer's e-mail, so a commit an agent made by the skill had to be rewritten.
+- Why now: stock OMO up to 5.1.44 added no trailer (its block was a footer only, off by default, and said "Do NOT add a
+  Co-authored-by trailer"). Upstream 5.1.45 brought the trailer back as the default, and the gateway got it with
+  0.9.0-beta.2 (engine 5.1.48). No gateway patch removed it before.
+- Fix: `$M` and `Qle` return the `git_master` settings with `commit_footer` and `include_co_authored_by` set to false,
+  whatever omo.json says. The engine then builds no attribution block, and the rewrite keeps the original skill text plus
+  the `GIT_MASTER=1` prefix block (`git_env_prefix` still applies, an empty prefix still leaves the skill unchanged). The
+  text is the same as the engine's own opt-out output. The operator's `~/.omo/omo.jsonc` and other OMO installs are
+  untouched; only the gateway's engine build changes.
+- `GIT_MASTER=1`: the prefix block stays. Neither the engine nor the gateway (its Git security check and hooks) reads
+  this variable; the skill says it lets custom git hooks see that git-master is active.
+
+Guards: `test/unit/engine-5179-git-master-original.guards.ts` runs the patched git-master blocks of both files of the
+built contract engine with the real `SKILL.md` and stand-ins only for the config loader and zod;
+`test/mutation/engine-5179-git-master-original.test.ts` kills seeded mutants of the two added lines, including one that
+restores the stock line. End to end: `test/contract/git-master-attribution.contract.test.ts` (a work session's read and
+its process and in-process children's `load_skills`, with default settings and with omo.json asking for the trailer and
+the footer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 13 and the new patch's bytes.
+
 ## OMO 5.1.79 revision 12: a successor waits out a session_held park (bug 562, work d668c6ab)
 
 Manifest revision 12 builds `5.1.79-zgw.12` from the same pins. The 21 revision 10 patches are unchanged;

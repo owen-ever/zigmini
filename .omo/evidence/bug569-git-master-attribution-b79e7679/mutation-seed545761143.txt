@@ -1,0 +1,5 @@
+MUTATION_SEED seed=545761143 sample=14 candidates=14
+MUTATION_RESULT seed=545761143 killed=14/14
+ 14 pass
+ 0 fail
+EXIT 0

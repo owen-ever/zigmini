@@ -1,0 +1,148 @@
+{
+  "seed": 545761143,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-footer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-trailer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-win#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-dropped#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-stock-restored#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-footer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-trailer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-win#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-dropped#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+    "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-stock-restored#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-footer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-footer-kept",
+      "killedBy": "569 a read still gets no trailer or footer when omo.json asks for both: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-trailer-kept#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-trailer-kept",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-win#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-settings-win",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-settings-dropped#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-settings-dropped",
+      "killedBy": "569 the prefix setting still applies on both paths: a custom prefix is used and an empty one leaves the skill as it is: false == true",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#omo-stock-restored#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "omo-stock-restored",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-footer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-footer-kept",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-trailer-kept#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-trailer-kept",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-win#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-settings-win",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-settings-dropped#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-settings-dropped",
+      "killedBy": "569 the prefix setting still applies on both paths: a custom prefix is used and an empty one leaves the skill as it is: false == true",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#task-stock-restored#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "task-stock-restored",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "negation-removal",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#0#+function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 10,
+      "operator": "negation-removal",
+      "killedBy": "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-git-master-original.patch#negation-removal#1#+function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}",
+      "file": "host/omo-check/patches/omo-5.1.79-git-master-original.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only: <commit_attribution>",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

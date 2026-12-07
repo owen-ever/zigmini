@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed bug 569 (engine patch, manifest revision 13, `5.1.79-zgw.13`): gateway sessions (main, works and their task children) get the original git-master skill again. Stock OMO 5.1.45 and later appends a "Commit Attribution (MANDATORY)" block to the skill that tells the agent to add a `Co-authored-by: sisyphus-dev-ai` trailer to every commit, and the gateway's own security check then reports the trailer's e-mail, so the commit has to be rewritten. The gateway engine now turns that trailer and the commit footer off whatever `git_master` in `~/.omo/omo.jsonc` says; the `GIT_MASTER=1` prefix block stays. The operator's OMO settings and other OMO installs do not change. Operators get the new engine with the next update (it installs `5.1.79-zgw.13` next to the current one); no other step is needed. Revision 11 stays reserved for work 8a5b5044, whose engine change now takes revision 14 or higher.
+
 - Patch notes: bug 568 recorded (not started). `android/build.sh` reports "build tool image missing" when the Docker daemon is off, which led the 2.3.0-beta `release-pack` run toward a needless image rebuild. Bug 245 gets a note that its diagnosis rested on the same message. Docs only; no behavior change.
 
 ## 2.3.0-beta - 2026-12-07
