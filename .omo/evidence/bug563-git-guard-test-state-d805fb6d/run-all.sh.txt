@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bug 563 reproduction runner: one heavy test slot per mode, in order. Args: <worktree> <tempRoot>
+wt="$1"; t="$2"
+files="./test/unit/merge-turn.test.ts ./test/unit/secret-scan.test.ts"
+cd "$wt" || exit 2
+for mode in direct clean split probe; do
+	if [ "$mode" = probe ]; then args="$t/probe.test.ts"; else args="$files"; fi
+	rm -rf "$t/$mode"
+	perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- bun "$t/repro.ts" "$mode" "$wt" "$t" $args > "$t/run-$mode.txt" 2>&1
+	echo "exit=$?" >> "$t/run-$mode.txt"
+done
+echo ALLDONE

@@ -1,0 +1,48 @@
+// Bug 563 reproduction (evidence copy kept as repro.ts.txt; not a committed test).
+// bun repro.ts <direct|clean|split|probe> <worktree> <tempRoot> [test files...]
+// Builds the same guard environment the bridge gives an engine (src/security/git-guard.ts guardEnv), but with the guard
+// state, hooks and home inside <tempRoot>/<mode>/home, then runs `bun test` the way each path does:
+//   direct: the whole environment (what a session gets with a plain `bun test`)
+//   clean:  host/heavy-slot.ts cleanEnv (what `bun run heavy test --clean-env -- ...` gives)
+//   split:  scripts/test-split.ts runEnv (what `bun run test:all` gives each `bun test` child)
+//   probe:  the whole environment plus ZGW_RUNTIME_SLOT, running probe.test.ts (what test/preload.ts removes)
+import { mkdirSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+
+const [mode = "", wt = "", root = "", ...files] = process.argv.slice(2);
+const { guardEnv, writeGuardHooks } = await import(join(wt, "src/security/git-guard.ts"));
+const { cleanEnv } = await import(join(wt, "host/heavy-slot.ts"));
+const { runEnv } = await import(join(wt, "scripts/test-split.ts"));
+
+const dir = join(root, mode);
+const home = join(dir, "home"), hooks = join(home, "git-guard", "hooks"), state = join(home, "git-guard", "state");
+const tmp = join(dir, "tmp");
+mkdirSync(tmp, { recursive: true });
+writeGuardHooks(hooks, process.execPath, join(wt, "host/git-guard/hook.ts"));
+
+const base: Record<string, string | undefined> = {
+	HOME: process.env.HOME, PATH: process.env.PATH, USER: process.env.USER, LOGNAME: process.env.LOGNAME,
+	SHELL: process.env.SHELL, LANG: "en_US.UTF-8", TMPDIR: `${tmp}/`, ZIGMINI_HOME: join(dir, "zhome"),
+};
+// Web port 1: the hook's scan asks a closed port, never the installed gateway.
+const guarded = { ...base, ...guardEnv(base, hooks, state, wt, null, 1), PI_SESSION_FILE: join(dir, "session.jsonl") };
+const env = mode === "direct" ? guarded
+	: mode === "clean" ? { ...cleanEnv(guarded), TMPDIR: `${tmp}/`, ZIGMINI_HOME: join(dir, "zhome") }
+	: mode === "split" ? runEnv(guarded, tmp)
+	: mode === "probe" ? { ...guarded, ZGW_RUNTIME_SLOT: "probe-slot" }
+	: null;
+if (!env) throw new Error(`unknown mode ${mode}`);
+const guardKeys = Object.keys(env).filter((key) => key.startsWith("ZGW_GIT_GUARD_") || key.startsWith("GIT_CONFIG_")).sort();
+console.log(`REPRO mode=${mode} child_guard_keys=${guardKeys.length ? guardKeys.join(",") : "none"}`);
+
+const started = Date.now();
+const child = Bun.spawn([process.execPath, "test", ...files], { cwd: wt, env, stdout: "pipe", stderr: "pipe" });
+const [out, err] = [await new Response(child.stdout).text(), await new Response(child.stderr).text()];
+const code = await child.exited;
+const text = `${out}\n${err}`;
+for (const line of text.split("\n")) if (/^PROBE |^\(fail\)| pass$| fail$|^Ran /.test(line.trim())) console.log(`  ${line.trim()}`);
+console.log(`REPRO mode=${mode} bun_test_exit=${code} seconds=${Math.round((Date.now() - started) / 1000)}`);
+for (const kind of ["pass", "passed", "denials", "approved", "cards"]) {
+	const path = join(state, kind);
+	console.log(`REPRO mode=${mode} state/${kind}=${existsSync(path) ? readdirSync(path).length : 0}`);
+}
