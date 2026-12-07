@@ -184,6 +184,8 @@ import dev.zigmini.core.toolMigrationProposal
 import dev.zigmini.core.toolDisplayName
 import dev.zigmini.core.migrationItemLabel
 import dev.zigmini.core.migrationSourceLabel
+import dev.zigmini.core.closedReasonText
+import dev.zigmini.core.toolErrorText
 import dev.zigmini.core.displayLines
 import dev.zigmini.core.cardCopy
 import dev.zigmini.core.ContextMessage
@@ -1407,7 +1409,7 @@ private fun cardState(decision: DecisionInfo, inbox: InboxState, lang: UiLanguag
     decision.unresolved -> waitReason(decision, lang)
     decision.status == "delivered" -> sl(lang, "screens.card.delivered")
     decision.supersededBy != null -> sl(lang, "screens.card.superseded")
-    else -> sl(lang, "screens.card.closed", "reason" to (decision.reason?.let { codeLabel("reason", it, lang) ?: it } ?: sl(lang, "screens.card.ended")))
+    else -> sl(lang, "screens.card.closed", "reason" to closedReasonText(decision.reason, lang))
 }
 
 /**
@@ -2012,13 +2014,15 @@ private fun QuestionPrompt(q: Question) {
     if (hints.isNotEmpty()) Text(hints, color = Zig.muted, fontSize = 13.sp, style = DecisionParagraphStyle)
 }
 
+/** A tool card's refusal is said in plain words (core toolErrorText), as the web says it; other cards keep their answer wording. */
 @Composable
-private fun FailureLine(failure: DecisionFailure) {
+private fun FailureLine(failure: DecisionFailure, tool: Boolean = false) {
+    val lang = LocalUiLanguage.current
     val text = when (failure) {
         DecisionFailure.NoReply -> sx("screens.failure.noReply")
-        is DecisionFailure.Unavailable ->
+        is DecisionFailure.Unavailable -> if (tool) toolErrorText(failure.status, failure.error, lang) else
             sx("screens.failure.unavailable", "status" to failure.status.toString(), "error" to (failure.error?.let { " $it" } ?: ""))
-        is DecisionFailure.Rejected -> sx("screens.failure.rejected", "error" to (failure.error ?: "invalid"))
+        is DecisionFailure.Rejected -> if (tool) toolErrorText(400, failure.error, lang) else sx("screens.failure.rejected", "error" to (failure.error ?: "invalid"))
     }
     Text(
         text,
@@ -2185,7 +2189,7 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
     val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
     recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
-    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it, tool = true) }
     if (a.uncertain != null && a.reference == null) {
         PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
     }
@@ -2237,7 +2241,7 @@ private fun ToolMigrationBody(a: Answering, actions: AppActions, inChat: Boolean
     }
     recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
-    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it, tool = true) }
     if (a.uncertain != null && a.reference == null) {
         PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
     }
@@ -2315,7 +2319,7 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
         failure = null
         runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load(decisionId, proposal) } }
             .onSuccess { lookup = it }
-            .onFailure { failure = sl(lang, "screens.tool.loadFailed", "error" to ((it as? dev.zigmini.core.GatewayException)?.error ?: "network")) }
+            .onFailure { failure = sl(lang, "screens.tool.loadFailed", "error" to (it as? dev.zigmini.core.GatewayException).let { e -> toolErrorText(e?.status, e?.error, lang) }) }
         loaded = true
     }
     Column(
@@ -2344,7 +2348,7 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
                         message = when (result) {
                             is ToolGrantRevokeResult.Revoked -> sl(lang, if (result.running.isEmpty()) "screens.tool.revoked" else "screens.tool.revokedRunning")
                             is ToolGrantRevokeResult.Conflict, is ToolGrantRevokeResult.Gone -> sl(lang, "screens.tool.conflict")
-                            is ToolGrantRevokeResult.Refused -> sl(lang, "screens.tool.loadFailed", "error" to (result.error ?: result.status.toString()))
+                            is ToolGrantRevokeResult.Refused -> toolErrorText(result.status, result.error, lang)
                             null -> sl(lang, "screens.failure.noReply")
                         }
                         lookup = null

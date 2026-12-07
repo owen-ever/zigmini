@@ -239,9 +239,35 @@ class AgentToolMigrationScreenTest {
         rule.waitUntil(5_000) { exists(hasTestTag("tool-revoke")) }
         chatNode(hasTestTag("tool-revoke")).performClick()
         rule.waitUntil(5_000) { exists(hasTestTag("tool-load-failed")) }
-        chatNode(hasText("Could not load the access state (device_not_approved).")).assertIsDisplayed()
+        // F3-N2: the refusal is said in words (the unreachable screen's gateway.failure.Rejected); the code never shows.
+        chatNode(hasText("Could not load the access state. The gateway didn’t accept this device’s credentials.")).assertIsDisplayed()
+        rule.onAllNodes(hasText("device_not_approved", substring = true)).assertCountEquals(0)
         rule.onAllNodesWithTag("tool-revoke").assertCountEquals(0)
         rule.onAllNodesWithTag("tool-no-grant").assertCountEquals(0)
+    }
+
+    /** F3-N2: a tool card the owner answered reads how it was answered, never the gateway's closing code (tool_grant_<outcome>). */
+    @Test
+    fun aClosedToolCardSaysHowItWasAnsweredWithoutItsCode() {
+        val answered = recordedDecision.copy(reason = "tool_grant_allowed")
+        val card = parseEnvelope(
+            """{"v":1,"id":"${answered.id}","ts":"2026-11-13T07:00:00.000Z","conv":"main","type":"action.request","data":${GatewayJson.encodeToJsonElement(ActionRequest.serializer(), answered.asActionRequest())}}""",
+        )!!
+        val chat = ChatState(omo = "ready").withHistory(listOf(card))
+        var lang by mutableStateOf(UiLanguage.EN)
+        var inbox by mutableStateOf(InboxState().applyDetail(answered).bindDisplayedCards(chat.pendingActions.map { it.request }))
+        rule.setContent {
+            ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inbox = inbox, uiLanguage = lang), AppActions()) }
+        }
+        chatNode(hasTestTag("card-state") and hasText("Tool access allowed. You can no longer answer.")).assertIsDisplayed()
+        rule.onAllNodes(hasText("tool_grant_", substring = true)).assertCountEquals(0)
+        lang = UiLanguage.KO
+        chatNode(hasTestTag("card-state") and hasText("도구 권한을 허용했습니다. 더 이상 답할 수 없습니다.")).assertIsDisplayed()
+        // A closing code this app has no words for reads as the request having ended, as on the web.
+        inbox = inbox.applyDetail(answered.copy(revision = answered.revision + 1, reason = "future_closing_code"))
+        lang = UiLanguage.EN
+        chatNode(hasTestTag("card-state") and hasText("The request ended. You can no longer answer.")).assertIsDisplayed()
+        rule.onAllNodes(hasText("future_closing_code", substring = true)).assertCountEquals(0)
     }
 
     /** Todo 28 QA-T28-A: two taps delivered before the button recomposes send one revoke. */

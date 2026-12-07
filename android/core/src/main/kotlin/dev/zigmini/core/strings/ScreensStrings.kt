@@ -145,6 +145,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.request_permission_requested" to ("A new approval request was sent" to "새 승인 요청을 보냈습니다"),
     "screens.reason.command_pending" to ("A follow-up instruction is on its way" to "후속 지시를 보내는 중입니다"),
     "screens.reason.owner_unavailable" to ("The work session cannot take it yet" to "작업 세션이 아직 받을 수 없습니다"),
+    // How the owner answered a tool card (the store closes it with tool_grant_<outcome>): the web's decisions.tool.outcome.* words.
+    "screens.reason.tool_grant_allowed" to ("Tool access allowed" to "도구 권한을 허용했습니다"),
+    "screens.reason.tool_grant_denied" to ("Access was not granted" to "권한을 허용하지 않았습니다"),
+    "screens.reason.tool_grant_cancelled" to ("The request was cancelled" to "확인을 취소했습니다"),
 
     "screens.inbox.close" to ("Close the inbox" to "확인함 닫기"),
     "screens.inbox.back" to ("Back" to "뒤로"),
@@ -218,7 +222,53 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "다른 화면에서 권한이 바뀌었습니다. 현재 상태를 확인하고 다시 시도해 주세요."
         ),
     "screens.tool.noGrant" to ("No active access for this request." to "이 요청으로 유지 중인 권한이 없습니다."),
-    "screens.tool.loadFailed" to ("Could not load the access state ({error})." to "권한 상태를 불러오지 못했습니다 ({error})."),
+    "screens.tool.loadFailed" to ("Could not load the access state. {error}" to "권한 상태를 불러오지 못했습니다. {error}"),
+    // A tool access refusal in plain words (core toolErrorText): the web's decisions.tool.error.* and agents.tool.error.network.
+    "screens.tool.error.response" to (
+        "Use the Allow this tool or Do not allow button to answer this request." to
+            "이 요청은 '이 도구 허용' 또는 '허용하지 않음' 버튼으로 답해 주세요."
+        ),
+    "screens.tool.error.principal" to (
+        "This screen's confirmation credential could not be verified. Reload the page and try again." to
+            "이 화면의 확인 자격을 확인하지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주세요."
+        ),
+    "screens.tool.error.digest" to ("The request changed. Check the latest content and answer again." to "요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요."),
+    "screens.tool.error.blocked" to (
+        "All tool access of this agent is blocked. Check the agent settings first." to
+            "이 에이전트의 도구 접근이 전체 차단되어 있습니다. 에이전트 설정에서 먼저 확인해 주세요."
+        ),
+    "screens.tool.error.grant" to (
+        "This permission changed in the meantime. Check the current state and try again." to
+            "이 권한이 그사이 바뀌었습니다. 현재 상태를 확인한 뒤 다시 시도해 주세요."
+        ),
+    "screens.tool.error.gone" to ("This permission no longer exists. It may have been revoked already." to "이 권한을 더 찾을 수 없습니다. 이미 회수되었을 수 있습니다."),
+    "screens.tool.error.policy" to (
+        "The permission policy changed in the meantime. Reload the list and try again." to
+            "권한 정책이 그사이 바뀌었습니다. 목록을 다시 불러온 뒤 시도해 주세요."
+        ),
+    "screens.tool.error.forbidden" to (
+        "Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address." to
+            "이 화면에서는 도구 권한을 확인할 수 없습니다. 게이트웨이 주소로 직접 연 웹 화면에서 확인해 주세요."
+        ),
+    "screens.tool.error.operation" to (
+        "The same operation was already processed with different content. Check the current state." to
+            "같은 작업이 다른 내용으로 이미 처리되었습니다. 현재 상태를 확인해 주세요."
+        ),
+    "screens.tool.error.invalid" to (
+        "The gateway did not accept the request format. Reload the page and try again." to
+            "요청 형식을 게이트웨이가 받지 않았습니다. 화면을 새로 고친 뒤 다시 시도해 주세요."
+        ),
+    "screens.tool.error.epoch" to (
+        "The agent was recreated or its access was revoked, so this request is no longer valid." to
+            "에이전트가 다시 만들어지거나 권한이 전체 회수되어 이 요청은 더 유효하지 않습니다."
+        ),
+    "screens.tool.error.duplicate" to (
+        "The same tool request is already being handled. Check the latest inbox item." to
+            "같은 도구 요청이 이미 처리 중입니다. 확인함의 최신 항목을 확인해 주세요."
+        ),
+    "screens.tool.error.missing" to ("This confirmation item no longer exists." to "이 확인 항목을 더 찾을 수 없습니다."),
+    "screens.tool.error.generic" to ("The gateway could not process the request. Try again in a moment." to "게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요."),
+    "screens.tool.error.network" to ("Could not reach the gateway. Nothing changed." to "게이트웨이에 연결하지 못했습니다. 바뀜 것은 없습니다."),
     // Display names of the catalog tools (core AGENT_TOOL_NAMES); the same names as the web dictionary.
     "screens.tool.name.zgw_aside" to ("Aside browser control" to "Aside 브라우저 제어"),
     "screens.tool.name.web_search" to ("Web search" to "웹 검색"),

@@ -17,6 +17,11 @@ import dev.zigmini.core.ToolMigrationItem
 import dev.zigmini.core.ToolMigrationLines
 import dev.zigmini.core.ToolMigrationProposal
 import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.I18n
+import dev.zigmini.core.closedReasonText
+import dev.zigmini.core.strings.GatewayFailureStrings
+import dev.zigmini.core.strings.ScreensStrings
+import dev.zigmini.core.toolErrorText
 import dev.zigmini.core.displayLines
 import dev.zigmini.core.resourceText
 import dev.zigmini.core.toolAnswerAllowed
@@ -53,6 +58,8 @@ internal class ToolRule(
     val resource: (String) -> String = ::resourceText,
     val display: (ToolMigrationItem, UiLanguage) -> ToolMigrationLines = { item, lang -> item.displayLines(lang) },
     val lookup: (String, ToolGrantProposal, (String?) -> AgentToolPermissions) -> ToolGrantLookup = ::findToolGrant,
+    val errorText: (Int?, String?, UiLanguage) -> String = ::toolErrorText,
+    val closedReason: (String?, UiLanguage) -> String = ::closedReasonText,
 )
 
 internal val shippedToolRule = ToolRule(::toolAnswerAllowed, { it.toolGrantProposal() }, ::toolGrantRevokeOf)
@@ -115,6 +122,54 @@ private fun toolDecision(
         put("originAgentId", "agent-2")
     },
 )
+
+private fun screens(key: String, lang: UiLanguage = UiLanguage.EN) = I18n.t(ScreensStrings, key, lang)
+
+/**
+ * Watch (F3-N2): every refusal a tool card or its access sheet can get reads in the web's words for that state, and the code never
+ * reaches the text; no reply, this device's own credential refusal and unknown codes each have their own words.
+ */
+internal fun guardToolErrorText(rule: ToolRule) {
+    val expected = listOf(
+        Triple(400, "tool_grant_response_required", "response"), Triple(403, "tool_grant_principal_required", "principal"),
+        Triple(409, "proposal_digest_mismatch", "digest"), Triple(403, "agent_access_blocked", "blocked"), Triple(409, "grant_conflict", "grant"),
+        Triple(404, "grant_not_found", "gone"), Triple(409, "policy_conflict", "policy"), Triple(409, "cursor_stale", "policy"),
+        Triple(400, "cursor_invalid", "policy"), Triple(403, "forbidden", "forbidden"), Triple(403, "forbidden_origin", "forbidden"),
+        Triple(403, "forbidden_host", "forbidden"), Triple(403, "custom_header_required", "forbidden"), Triple(409, "operation_conflict", "operation"),
+        Triple(400, "tool_request_invalid", "invalid"), Triple(409, "lifecycle_epoch_mismatch", "epoch"), Triple(409, "authority_epoch_mismatch", "epoch"),
+        Triple(409, "tool_request_conflict", "duplicate"), Triple(404, "decision_not_found", "missing"), Triple(404, "not_found", "missing"),
+        // Unknown codes and bodies without one: forbidden only on 403, otherwise the generic words.
+        Triple(403, "future_code", "forbidden"), Triple(403, null, "forbidden"), Triple(409, "future_code", "generic"), Triple(500, null, "generic"),
+        Triple(401, "future_code", "generic"),
+    )
+    for ((status, error, key) in expected) {
+        for (lang in UiLanguage.entries) {
+            val text = rule.errorText(status, error, lang)
+            assertEquals("$status $error $lang", screens("screens.tool.error.$key", lang), text)
+            assertTrue("$status $error: no code on screen", error == null || !text.contains(error))
+        }
+    }
+    for (lang in UiLanguage.entries) {
+        assertEquals("no reply $lang", screens("screens.tool.error.network", lang), rule.errorText(null, null, lang))
+        assertEquals("no reply with a code $lang", screens("screens.tool.error.network", lang), rule.errorText(null, "grant_conflict", lang))
+        assertEquals("device $lang", I18n.t(GatewayFailureStrings, "gateway.failure.Rejected", lang), rule.errorText(401, "device_not_approved", lang))
+        assertEquals("device on 403 $lang", I18n.t(GatewayFailureStrings, "gateway.failure.Rejected", lang), rule.errorText(403, "device_not_approved", lang))
+    }
+    assertEquals("The gateway didn\u2019t accept this device\u2019s credentials.", rule.errorText(401, "device_not_approved", UiLanguage.EN))
+    assertEquals("This permission no longer exists. It may have been revoked already.", rule.errorText(404, "grant_not_found", UiLanguage.EN))
+}
+
+/** Watch (F3-N2): a closed card reads how it ended in words; a tool card's tool_grant_<outcome> code and unknown codes never show. */
+internal fun guardClosedReason(rule: ToolRule) {
+    assertEquals("Tool access allowed", rule.closedReason("tool_grant_allowed", UiLanguage.EN))
+    assertEquals("Access was not granted", rule.closedReason("tool_grant_denied", UiLanguage.EN))
+    assertEquals("The request was cancelled", rule.closedReason("tool_grant_cancelled", UiLanguage.EN))
+    assertEquals("도구 권한을 허용했습니다", rule.closedReason("tool_grant_allowed", UiLanguage.KO))
+    assertEquals("The deadline passed", rule.closedReason("timeout", UiLanguage.EN))
+    assertEquals("The request ended", rule.closedReason("future_closing_code", UiLanguage.EN))
+    assertEquals("The request ended", rule.closedReason(null, UiLanguage.EN))
+    assertEquals("요청이 종료됐습니다", rule.closedReason("future_closing_code", UiLanguage.KO))
+}
 
 /** Watch 1 (core plainAnswersAreNeverSentForAToolPurpose): only a live structured answer for the shown proposal goes out. */
 internal fun guardToolAnswer(rule: ToolRule) {
@@ -438,11 +493,19 @@ private fun decisionsRule(decisions: Class<*>): ToolRule {
     val migration = methods.single { it.name == "toolMigrationProposal" }
     val resource = methods.single { it.name == "resourceText" }
     val display = methods.single { it.name == "displayLines" }
+    val errorText = methods.single { it.name == "toolErrorText" }
+    val closedReason = methods.single { it.name == "closedReasonText" }
     return ToolRule(
         { d, m, b -> call(allowed, d, m, b) as Boolean }, { call(proposal, it) as ToolGrantProposal? }, ::toolGrantRevokeOf,
         { call(migration, it) as ToolMigrationProposal? }, { call(resource, it) as String },
         { item, lang -> call(display, item, lang) as ToolMigrationLines },
+        errorText = { s, e, lang -> call(errorText, s, e, lang) as String }, closedReason = { r, lang -> call(closedReason, r, lang) as String },
     )
+}
+
+/** The same mutator on the tool card's refusal words and a closed card's reason words in `DecisionsKt` (F3-N2). */
+internal object ToolTextMutator : CodeMutator("dev.zigmini.core.DecisionsKt", { it == "toolErrorText" || it == "closedReasonText" }, emptyMap()) {
+    fun ruleOf(bytes: ByteArray): ToolRule = decisionsRule(load(bytes))
 }
 
 /** The in-house bytecode mutator ([CodeMutator]) on the tool answer rule and the proposal reader in `DecisionsKt`. */
@@ -509,6 +572,10 @@ class AgentToolPermissionGuardTest {
     @Test fun theCardNamesItsExactToolKeyAndEditedGrant() = guardProposalIdentity(shippedToolRule)
 
     @Test fun theReusedGrantIsOnlyOfTheCurrentIncarnationAndEpoch() = guardLookupEpochs(shippedToolRule)
+
+    @Test fun aToolRefusalReadsInWordsNeverAsItsCode() = guardToolErrorText(shippedToolRule)
+
+    @Test fun aClosedCardReadsHowItEndedNeverAsItsCode() = guardClosedReason(shippedToolRule)
 }
 
 /**
@@ -535,15 +602,18 @@ class AgentToolPermissionMutationTest {
             guardLookupFailure(rule)
             guardProposalIdentity(rule)
             guardLookupEpochs(rule)
+            guardToolErrorText(rule)
+            guardClosedReason(rule)
         }
         guards(ToolAnswerMutator.ruleOf(ToolAnswerMutator.original))
         guards(ToolRevokeMutator.ruleOf(ToolRevokeMutator.original))
         guards(ToolMigrationMutator.ruleOf(ToolMigrationMutator.original))
         guards(ToolDisplayMutator.ruleOf(ToolDisplayMutator.original))
         guards(ToolLookupMutator.ruleOf(ToolLookupMutator.original))
+        guards(ToolTextMutator.ruleOf(ToolTextMutator.original))
         val targets = listOf(
             ToolAnswerMutator to ToolAnswerMutator::ruleOf, ToolRevokeMutator to ToolRevokeMutator::ruleOf, ToolMigrationMutator to ToolMigrationMutator::ruleOf,
-            ToolDisplayMutator to ToolDisplayMutator::ruleOf, ToolLookupMutator to ToolLookupMutator::ruleOf,
+            ToolDisplayMutator to ToolDisplayMutator::ruleOf, ToolLookupMutator to ToolLookupMutator::ruleOf, ToolTextMutator to ToolTextMutator::ruleOf,
         )
         // build.sh reads the seed from the one line starting with `seed=`; each target gets its own `target=` line.
         val log = StringBuilder("seed=$seed\n")

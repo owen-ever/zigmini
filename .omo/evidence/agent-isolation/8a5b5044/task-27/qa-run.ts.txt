@@ -1,11 +1,14 @@
 // Todo 27 real-surface QA (scratch, outside the repository). One foreground run: the real gateway process, the real bridge and
 // the lane's own contract engine with the repo's scripted fake provider (test/fixtures/inbox-server.ts +
 // agent-collaboration-gaps-model.ts), and the Aside browser through one persistent `aside repl` on one tab this run opens
-// and closes. Attempt 3: the request is never dispatched to the agent on this tree (bug candidate B-t27-1, task-27/progress.md),
-// so the live terminal state comes from the owner's real cancel. Flow 1 (H, F listing): listing -> live terminal -> recheck ->
-// reload, with the page's first listing held across the live terminal state. Flow 2 (A, F cancel): another request's receipt,
-// a same-revision conflicting row, a cancel click held across the live terminal state and answered late, stale and conflicting
-// rows against the terminal card, and a reload replay. Writes qa.json and PNGs into <out>.
+// and closes. The request is dispatched to the agent (F3-N3: the old note B-t27-1 "never dispatched" no longer holds), so each
+// flow parks the agent's request turn in the scripted model ({ park }) and waits for that exact event (/__parked/<label>) and then
+// for the card's live running state before it acts; the live terminal state comes from the owner's real cancel, which ends the
+// parked turn. Clicks run in the page in one step (find, check enabled, click), so a card re-rendered by a live frame is never
+// clicked half-way. Flow 1 (H, F listing): listing -> live terminal -> recheck -> reload, with the page's first listing held
+// across the live terminal state. Flow 2 (A, F cancel): another request's receipt, a same-revision conflicting row, a cancel
+// click held across the live terminal state and answered late, stale and conflicting rows against the terminal card, and a
+// reload replay. Writes qa.json, qa-gateway.log and PNGs into <out>. Run: bun <copy>.ts <worktree> <out>.
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -140,10 +143,15 @@ const facts = (id: string) => evaluate(`(() => { const el = document.querySelect
 	const cancel = el.querySelector("[data-action=collaboration-cancel]");
 	return { state: el.dataset.state, stateText: el.querySelector(".collab-state")?.textContent ?? "", cancel: cancel ? (cancel.disabled ? "disabled" : "enabled") : "none",
 		line: el.querySelector(".collab-line")?.textContent ?? "", result: el.querySelector(".collab-result .collab-text")?.textContent ?? null, history: window.__t27?.states[${JSON.stringify(id)}] ?? null }; })()`);
-const click = (id: string, action: string) => aside(`await page.locator(${JSON.stringify(`${card(id)} [data-action=${action}]`)}).click();`);
+// One page step: the button found, checked enabled and clicked together, so no live re-render can detach it in between.
+const click = async (id: string, action: string) => {
+	const selector = `${card(id)} [data-action=${action}]`;
+	const clicked = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || el.disabled) return el ? "disabled" : "missing"; el.click(); return "clicked"; })()`);
+	if (clicked !== "clicked") throw new Error(`click ${selector}: ${clicked}`);
+};
 
 const RESULT_TEXT = "요약: 세 문장 요약을 마쳤습니다.";
-const GATEWAY_LOG = join(H, "Developer/zigmini-gateway-wt/.t27-root/qa-gateway.log");
+const GATEWAY_LOG = join(OUT, "qa-gateway.log");
 writeFileSync(GATEWAY_LOG, "");
 const gatewayLog = { write: (text: string) => { appendFileSync(GATEWAY_LOG, text); }, end: () => {} };
 let server: Awaited<ReturnType<typeof startInboxServer>> | null = null;
@@ -158,6 +166,8 @@ try {
 	const api = async (path: string, method = "GET", body?: unknown) => fetch(`${webUrl}${path}`, { method, signal: AbortSignal.timeout(15_000),
 		...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
 	const script = async (steps: Record<string, unknown>) => { const res = await fetch(`${fake}/__script`, { method: "POST", body: JSON.stringify(steps), signal: AbortSignal.timeout(10_000) }); if (!res.ok) throw new Error(`script ${res.status}`); };
+	// Resolves once the agent's request turn has entered the named park step (the model holds it until the turn ends or cleanup).
+	const parked = async (label: string) => { const res = await fetch(`${fake}/__parked/${label}`, { signal: AbortSignal.timeout(120_000) }); if (!res.ok) throw new Error(`parked ${label} ${res.status}`); };
 	const serverRow = async (id: string) => ((await (await api("/api/agent-collaboration/requests?conv=main")).json()) as { requests: { requestId: string; state: string; revision: number }[] }).requests.find((row) => row.requestId === id) ?? null;
 	await api("/api/settings/language", "PUT", { language: "ko" });
 	const created = await api("/api/agents", "POST", { source: "---\nname: 요약가\ndescription: 올린 문서를 요약합니다\nrules: {gateway: false, install: false}\n---\nACTOR_MARK=D\nTodo 27 QA agent.\n" });
@@ -191,7 +201,7 @@ await page.waitForSelector("#composer", { timeout: 30000 });`);
 	const RECHECKED = "상태를 다시 읽었습니다.";
 
 	// ---- Flow 1: H (listing -> live -> terminal -> recheck -> reload) + F (the first listing held across the live terminal state) ----
-	await script({ "main:Q1T27H": [{ name: "zgw_agent_request", arguments: { agentId: agent.id, kind: "task", text: "올린 브리핑을 세 문장으로 요약해 주세요." } }], "main:reply": [{ text: "회신을 확인했습니다." }] });
+	await script({ "main:Q1T27H": [{ name: "zgw_agent_request", arguments: { agentId: agent.id, kind: "task", text: "올린 브리핑을 세 문장으로 요약해 주세요." } }], "main:reply": [{ text: "회신을 확인했습니다." }], "D:request": [{ park: "t27-d1" }] });
 	check("instrumentation installed", await evaluate(INSTRUMENT) === "installed", null);
 	await evaluate("(window.__t27.holdListing = true, 'armed')");
 	await aside(`await page.locator("#input").fill("Q1T27H");
@@ -199,16 +209,18 @@ await page.locator("#send").first().click();`);
 	await longWait("a card", "document.querySelectorAll('.collaboration-card').length === 1", 120_000);
 	const id1 = await evaluate("document.querySelector('.collaboration-card').dataset.requestId") as string;
 	await waitFor("listing held", "window.__t27.held.length === 1");
+	await parked("t27-d1");
+	await waitFor("card running by the live event", stateIs(id1, "running"));
 	const heldRow = await evaluate(`(JSON.parse(window.__t27.held[0].text).requests ?? []).find((row) => row.requestId === ${JSON.stringify(id1)}) ?? null`) as { state: string; revision: number } | null;
-	const queued1 = await serverRow(id1);
-	const cancel1 = await ownerPost(cancelPath(id1), { expectedRevision: queued1?.revision ?? -1 });
+	const running1 = await serverRow(id1);
+	const cancel1 = await ownerPost(cancelPath(id1), { expectedRevision: running1?.revision ?? -1 });
 	await waitFor("card cancelled by the live event", stateIs(id1, "cancelled"));
 	const final1 = await serverRow(id1);
 	const beforeRelease = await facts(id1);
 	await evaluate("(window.__t27.held[0].release(), 'released')");
 	await waitFor("held listing delivered", "window.__t27.delivered >= 1");
 	const afterRelease = await facts(id1);
-	check("H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced", heldRow !== null && final1 !== null && heldRow.state === "queued" && heldRow.revision < final1.revision && final1.state === "cancelled" && cancel1.status === 200, { heldRow, cancel: cancel1, final: final1 });
+	check("H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced", heldRow !== null && final1 !== null && ["queued", "running"].includes(heldRow.state) && running1?.state === "running" && heldRow.revision < final1.revision && final1.state === "cancelled" && cancel1.status === 200, { heldRow, running: running1, cancel: cancel1, final: final1 });
 	check("F listing: after the held listing lands the card stays cancelled with no cancel button", afterRelease?.state === "cancelled" && afterRelease.cancel === "none", { beforeRelease, afterRelease });
 	check("H live: the card's state history never goes back after the terminal state", Array.isArray(afterRelease?.history) && afterRelease.history.at(-1) === "cancelled" && afterRelease.history.indexOf("cancelled") === afterRelease.history.length - 1, { history: afterRelease?.history });
 	await shot("h1-cancelled-desktop-dark");
@@ -232,36 +244,37 @@ await page.waitForSelector(${JSON.stringify(card(id1))}, { timeout: 30000 });`);
 
 	// ---- Flow 2: A (another request's receipt, same-revision conflict) + F (a held cancel answered late) + A (terminal conflicts, replay) ----
 	check("instrumentation installed after reload", await evaluate(INSTRUMENT) === "installed", null);
-	await script({ "main:Q1T27P": [{ name: "zgw_agent_request", arguments: { agentId: agent.id, kind: "question", text: "이 문서의 결론이 무엇인지 알려 주세요." } }], "main:reply": [{ text: "회신을 확인했습니다." }] });
+	await script({ "main:Q1T27P": [{ name: "zgw_agent_request", arguments: { agentId: agent.id, kind: "question", text: "이 문서의 결론이 무엇인지 알려 주세요." } }], "main:reply": [{ text: "회신을 확인했습니다." }], "D:request": [{ park: "t27-d2" }] });
 	await aside(`await page.locator("#input").fill("Q1T27P");
 await page.locator("#send").first().click();`);
 	await longWait("a second card", "document.querySelectorAll('.collaboration-card').length === 2", 120_000);
 	const id2 = await evaluate(`[...document.querySelectorAll('.collaboration-card')].map((el) => el.dataset.requestId).find((id) => id !== ${JSON.stringify(id1)})`) as string;
-	await waitFor("second card queued with cancel", `(() => { const el = document.querySelector(${JSON.stringify(card(id2))}); const c = el?.querySelector("[data-action=collaboration-cancel]"); return el?.dataset.state === "queued" && c && !c.disabled; })()`);
-	const queued2 = await serverRow(id2);
-	note("second request", { id2, server: queued2 });
+	await parked("t27-d2");
+	await waitFor("second card running with cancel", `(() => { const el = document.querySelector(${JSON.stringify(card(id2))}); const c = el?.querySelector("[data-action=collaboration-cancel]"); return el?.dataset.state === "running" && c && !c.disabled; })()`);
+	const running2 = await serverRow(id2);
+	note("second request", { id2, server: running2 });
 
 	await evaluate(`(window.__t27.fakeCancel = { requestId: "qa-other-request", state: "cancelled", revision: 99, children: [] }, "armed")`);
 	await click(id2, "collaboration-cancel");
 	await waitFor("refusal line", `${lineOf(id2)} !== ""`);
 	const other = await facts(id2);
-	check("A another request: a receipt naming another request leaves the card queued with its cancel and says it was not this card's answer", other?.state === "queued" && other.cancel === "enabled" && other.line === "취소하지 못했습니다: request_mismatch" && (await facts(id1))?.state === "cancelled", { other, first: await facts(id1), server: await serverRow(id2) });
+	check("A another request: a receipt naming another request leaves the card running with its cancel and says it was not this card's answer", other?.state === "running" && other.cancel === "enabled" && other.line === "취소하지 못했습니다: request_mismatch" && (await facts(id1))?.state === "cancelled", { other, first: await facts(id1), server: await serverRow(id2) });
 
 	await evaluate(`(window.__t27.rewrite = { requestId: ${JSON.stringify(id2)}, patch: () => ({ state: "completed" }) }, "armed")`);
 	await click(id2, "collaboration-recheck");
 	await waitFor("recheck line (conflict)", `${lineOf(id2)} === ${JSON.stringify(RECHECKED)}`);
 	const conflict = await facts(id2);
-	check("A same revision: a listing row with the card's revision and another state (completed) does not replace queued", conflict?.state === "queued" && conflict.cancel === "enabled", { conflict, rows: await evaluate("window.__t27.log.at(-1)") });
-	await shot("a-queued-after-conflicts-desktop-dark");
+	check("A same revision: a listing row with the card's revision and another state (completed) does not replace running", conflict?.state === "running" && conflict.cancel === "enabled", { conflict, rows: await evaluate("window.__t27.log.at(-1)") });
+	await shot("a-running-after-conflicts-desktop-dark");
 
 	await evaluate("(window.__t27.parkCancel = true, 'armed')");
 	await click(id2, "collaboration-cancel");
 	await waitFor("cancel click held", "window.__t27.parked.length === 1");
-	const cancel2 = await ownerPost(cancelPath(id2), { expectedRevision: queued2?.revision ?? -1 });
+	const cancel2 = await ownerPost(cancelPath(id2), { expectedRevision: running2?.revision ?? -1 });
 	await waitFor("card cancelled by the live event", stateIs(id2, "cancelled"));
 	const terminal = await serverRow(id2);
 	const beforeReceipt = await facts(id2);
-	const staleReceipt = { requestId: id2, state: "cancel_requested", revision: queued2?.revision ?? 0, children: [] };
+	const staleReceipt = { requestId: id2, state: "cancel_requested", revision: running2?.revision ?? 0, children: [] };
 	const deliveredBefore = await evaluate("window.__t27.delivered") as number;
 	await evaluate(`(window.__t27.parked[0].resolve(${JSON.stringify(staleReceipt)}), "answered")`);
 	await waitFor("late receipt delivered", `window.__t27.delivered > ${deliveredBefore}`);
