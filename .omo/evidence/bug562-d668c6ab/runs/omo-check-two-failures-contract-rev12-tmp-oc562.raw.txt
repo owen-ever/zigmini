@@ -1,0 +1,6 @@
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.33ms]
+(fail) security baseline guard: read-requires-exact-0600-mode-and-a-regular-owned-file [1.40ms]
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.33ms]
+(fail) security baseline guard: read-requires-exact-0600-mode-and-a-regular-owned-file [1.40ms]
+ 35 pass
+ 2 fail

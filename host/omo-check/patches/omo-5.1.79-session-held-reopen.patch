@@ -1,0 +1,69 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js
+@@ -128,6 +128,20 @@
+     }
+     return inherited;
+ }
++/** zigmini bug 562: the refusals that mean another live process still holds the path, not a failed open. */
++const HELD_REFUSALS = new Set(["session_path_in_use", "session_held"]);
++/**
++ * zigmini bug 562: the error a refused successor reopen throws. A held refusal keeps its code and errorData, so reopenOne
++ * waits on the holder instead of spending an attempt; any other refusal is an open failure that names its code.
++ */
++export function parkedReopenRefusal(refused) {
++    if (!HELD_REFUSALS.has(refused.error))
++        return new RpcSessionRegistryError("open_failed", refused.error);
++    const detail = typeof refused.errorData === "object" && refused.errorData !== null && !Array.isArray(refused.errorData)
++        ? Object.fromEntries(Object.entries(refused.errorData))
++        : undefined;
++    return new RpcSessionRegistryError(refused.error, undefined, detail);
++}
+ async function reopenOne(daemonDir, open, entry, attempts, heldPolls, holder) {
+     const taskStatus = entry.contextOverlay && Object.hasOwn(entry.contextOverlay, "task_status")
+         ? entry.contextOverlay.task_status
+@@ -159,7 +173,10 @@
+         // NOT counted toward the attempt cap. Only a genuine failure consumes an attempt: if held
+         // refusals also counted, ~2s of holding would push the count past the cap, and the first real
+         // failure after the predecessor releases the path would drop the entry at once (M1).
+-        const heldByPredecessor = cause instanceof RpcSessionRegistryError && cause.code === "session_path_in_use";
++        // zigmini bug 562: `session_held` is the same wait. A live process outside this host's daemon family holds the
++        // session file (the gateway's other runtime slot, until its drain releases it); the engine refuses with it only
++        // while that holder is alive (session-held.js), so it is never a failed open.
++        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);
+         if (heldByPredecessor) {
+             // Throttle the hold log: a slow drain can hold the path for the whole budget, and a line
+             // every 250 ms is ~480 lines of noise. Log the first hold, then about once every 10 s.
+--- a/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
+@@ -17,7 +17,7 @@
+ import { createHostDaemonPaths } from "./host-daemon-paths.js";
+ import { ENDPOINT_OWNER_FENCE_CAPABILITY, GENERATION_HANDOFF_CAPABILITY } from "./host-decision.js";
+ import { HandoffAnnouncement } from "./host-handoff-announcement.js";
+-import { reopenHandoverParkedSessions } from "./host-handover-reopen.js";
++import { parkedReopenRefusal, reopenHandoverParkedSessions } from "./host-handover-reopen.js";
+ import { performIdleHandover } from "./host-handover-wire.js";
+ import { EXPECTED_RUNTIME_BUILD_ID_ENV } from "./host-idle-handover.js";
+ import { RPC_CLOSE_GRACE_MS_ENV, resolveHostIdlePolicy } from "./host-idle-policy.js";
+@@ -39,7 +39,7 @@
+ import { markHostStopping, SessionCommandRouter } from "./session-command-router.js";
+ import { SessionEventWriter } from "./session-event-writer.js";
+ import { canonicalSessionPath } from "./session-path-key.js";
+-import { RpcSessionRegistry, RpcSessionRegistryError } from "./session-registry.js";
++import { RpcSessionRegistry } from "./session-registry.js";
+ import { PUBLIC_SOCKET_IDENTITY_FILE, readSocketIdentityFile, socketEntryReplaced, waitForSocketIdentityFile, } from "./socket-ownership.js";
+ import { closeShieldedEndpoint, unlinkOwnedEndpoint } from "./host-endpoint-owner.js";
+ import { formatSocketAddress, listen, resolveSocketPath } from "./host-socket-bind.js";
+@@ -130,12 +130,7 @@
+             const refused = await router.reopenParked(entry);
+             if (refused?.success !== false)
+                 return;
+-            const detail = typeof refused.errorData === "object" && refused.errorData !== null && !Array.isArray(refused.errorData)
+-                ? Object.fromEntries(Object.entries(refused.errorData))
+-                : undefined;
+-            throw refused.error === "session_path_in_use"
+-                ? new RpcSessionRegistryError("session_path_in_use", undefined, detail)
+-                : new RpcSessionRegistryError("open_failed", refused.error);
++            throw parkedReopenRefusal(refused);
+         }, options.agentDir, endpointSocket, {
+             hostInstance: hostInstanceId(),
+             hostSocket: endpointSocket,

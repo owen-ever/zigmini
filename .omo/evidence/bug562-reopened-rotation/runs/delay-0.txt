@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "600" env "TMPDIR=/tmp/zgw-r562-23Et" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo" "ZGW_REPRO_DRAIN_DELAY_MS=0" bun test "./test/contract/zz-repro562.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-repro562.contract.test.ts:
+REPRO_562 delay_ms=0
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [12755.69ms]
+(skip) a session the successor reopened with no connection is gone after its owner's one close_session
+
+ 1 pass
+ 1 skip
+ 0 fail
+ 11 expect() calls
+Ran 2 tests across 1 file. [12.78s]
