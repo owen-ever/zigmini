@@ -7,9 +7,11 @@ import { MANIFEST, patchedEngine, PIN } from "./engine-5179-patched.ts";
 // Bug 569: the git-master-original patch of omo.js and omo-task.js. Stock OMO rewrites the git-master skill a session
 // reads (omo.js, tool_result hook of read) or a child loads (omo-task.js, load_skills) and appends a "Commit Attribution
 // (MANDATORY)" block with a sisyphus-dev-ai Co-authored-by trailer, by default and whenever omo.json asks for it. The
-// gateway's security check finds the trailer's e-mail in the commit. The patched settings loaders turn the trailer and
-// the footer off whatever omo.json says, so a gateway session gets the original skill and the GIT_MASTER=1 prefix block.
-// The guards run the patched git-master blocks of both files with stand-ins only for the config loader and zod.
+// gateway's security check finds the trailer's e-mail in the commit. Both paths also put a GIT_MASTER=1 prefix block in
+// front of the skill and prefix its git command examples. The patched settings loaders turn the trailer, the footer and
+// the prefix off whatever omo.json says (revision 14 adds the prefix, operator decision), so a gateway session gets the
+// SKILL.md text unchanged. The guards run the patched git-master blocks of both files with stand-ins only for the config
+// loader and zod.
 export { MANIFEST };
 export const PATCH = `host/omo-check/patches/omo-${PIN.omo}-git-master-original.patch`;
 const OMO = "omo-ai/plugin/extensions/omo.js";
@@ -77,48 +79,36 @@ export async function load(src: string, root: string): Promise<Modules> {
 	};
 }
 
-const OFF: Settings = { ...STOCK_DEFAULTS, include_co_authored_by: false };
+/** The engine's own opt-out: no footer, no trailer, an empty prefix. */
+const OFF: Settings = { commit_footer: false, include_co_authored_by: false, git_env_prefix: "" };
 const ASKS: Config = { git_master: { commit_footer: "Fixture footer line", include_co_authored_by: true, git_env_prefix: "GIT_MASTER=1" } };
-const attributionFree = (text: string) => {
-	for (const marker of ["<commit_attribution>", "Commit Attribution", "sisyphus-dev-ai", "Co-authored-by", "Fixture footer line", "Ultraworked with"]) {
-		ok(!text.includes(marker), marker);
-	}
+const CUSTOM: Config = { git_master: { ...ASKS.git_master, git_env_prefix: "GM569=1" } };
+/** The text is the SKILL.md file byte for byte: no attribution block, no footer, no prefix block, no prefixed examples. */
+const original = (m: Modules, text: string, label: string) => {
+	ok(!text.includes("GIT_MASTER"), `${label}: GIT_MASTER`);
+	strictEqual(text, m.skill, label);
 };
 
 export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "569 a read of the git-master skill with default omo.json gets the original skill and the prefix block only", run(m) {
-		const text = m.read({});
-		attributionFree(text);
-		ok(text.includes("<git_env_prefix>") && text.includes("GIT_MASTER=1 git status"));
-		ok(text.includes(m.skill.split("\n").find((line) => line.startsWith("## Mode Gate"))!));
-		strictEqual(text, m.read({}, OFF), "the same text as the engine's own opt-out");
+	{ name: "569 a read of the git-master skill with default omo.json gets the SKILL.md text unchanged", run(m) {
+		ok(!m.skill.includes("GIT_MASTER"), "the stock SKILL.md has no prefix");
+		original(m, m.read({}), "read default");
+		strictEqual(m.read({}, OFF), m.skill, "the same text as the engine's own opt-out");
 	} },
-	{ name: "569 a read still gets no trailer or footer when omo.json asks for both", run(m) {
-		const text = m.read(ASKS);
-		attributionFree(text);
-		strictEqual(text, m.read({}, OFF));
+	{ name: "569 a read still gets the SKILL.md text when omo.json asks for the trailer, the footer and a prefix", run(m) {
+		original(m, m.read(ASKS), "read asks");
+		original(m, m.read(CUSTOM), "read custom prefix");
 	} },
-	{ name: "569 a child's load_skills git-master gets the original skill and the prefix block, by default and when omo.json asks", run(m) {
-		for (const config of [{}, ASKS]) {
-			const text = m.load(config);
-			attributionFree(text);
-			ok(text.includes("<git_env_prefix>"));
-			strictEqual(text, m.load({}, OFF));
-		}
-	} },
-	{ name: "569 the prefix setting still applies on both paths: a custom prefix is used and an empty one leaves the skill as it is", run(m) {
-		const custom: Config = { git_master: { ...ASKS.git_master, git_env_prefix: "GM569=1" } };
-		for (const text of [m.read(custom), m.load(custom)]) {
-			attributionFree(text);
-			ok(text.includes("GM569=1 git status") && !text.includes("GIT_MASTER=1"));
-		}
-		const none: Config = { git_master: { ...ASKS.git_master, git_env_prefix: "" } };
-		strictEqual(m.read(none), m.skill);
-		strictEqual(m.load(none), m.skill);
+	{ name: "569 a child's load_skills git-master gets the SKILL.md text, by default and when omo.json asks", run(m) {
+		for (const [label, config] of [["default", {}], ["asks", ASKS], ["custom prefix", CUSTOM]] as const) original(m, m.load(config), `load ${label}`);
 	} },
 	{ name: "569 the stand-in settings would add the attribution: the guards reach the engine's attribution code", run(m) {
 		ok(m.read({}, { ...STOCK_DEFAULTS }).includes("sisyphus-dev-ai"));
 		ok(m.load({}, { ...STOCK_DEFAULTS, commit_footer: true }).includes("Ultraworked with"));
+	} },
+	{ name: "569 the stand-in settings would add the prefix: the guards reach the engine's prefix code on both paths", run(m) {
+		const prefixOnly = { ...OFF, git_env_prefix: "GIT_MASTER=1" };
+		for (const text of [m.read({}, prefixOnly), m.load({}, prefixOnly)]) ok(text.includes("<git_env_prefix>") && text.includes("GIT_MASTER=1 git status"));
 	} },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -131,14 +121,19 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+function Qle(", lines: 1 },
 ];
 const swap = (name: string, from: string, to: string): MutationOperator => ({ name, pattern: new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), replace: () => to });
+// No "settings dropped" operator ({...settings, overrides} -> {overrides}): since revision 14 the overrides set every
+// setting the git-master rewrite reads (commit_footer, include_co_authored_by, git_env_prefix; kM/Zle and their callers
+// read nothing else), so that mutant is equivalent and no input can tell it apart.
 const operators = (file: string, loader: string, schemaName: string): MutationOperator[] => {
 	const settings = `function(e){return e.git_master??${schemaName}.parse({})}(${loader}({cwd:e}).config)`;
+	const overrides = `commit_footer:!1,include_co_authored_by:!1,git_env_prefix:""`;
 	return [
 		swap(`${file}-footer-kept`, `${loader}({cwd:e}).config),commit_footer:!1,`, `${loader}({cwd:e}).config),`),
-		swap(`${file}-trailer-kept`, `${loader}({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}`, `${loader}({cwd:e}).config),commit_footer:!1}`),
-		swap(`${file}-settings-win`, `{...${settings},commit_footer:!1,include_co_authored_by:!1}`, `{commit_footer:!1,include_co_authored_by:!1,...${settings}}`),
-		swap(`${file}-settings-dropped`, `{...${settings},`, "{"),
-		swap(`${file}-stock-restored`, `return{...${settings},commit_footer:!1,include_co_authored_by:!1}`, `return ${settings}`),
+		swap(`${file}-trailer-kept`, `commit_footer:!1,include_co_authored_by:!1,git_env_prefix`, `commit_footer:!1,git_env_prefix`),
+		swap(`${file}-prefix-kept`, `include_co_authored_by:!1,git_env_prefix:""}`, `include_co_authored_by:!1}`),
+		swap(`${file}-prefix-default`, `git_env_prefix:""}`, `git_env_prefix:"GIT_MASTER=1"}`),
+		swap(`${file}-settings-win`, `{...${settings},${overrides}}`, `{${overrides},...${settings}}`),
+		swap(`${file}-stock-restored`, `return{...${settings},${overrides}}`, `return ${settings}`),
 	];
 };
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [...operators("omo", "Zg", "Ua"), ...operators("task", "d8", "bd")];

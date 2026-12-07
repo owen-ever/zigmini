@@ -7,13 +7,14 @@ import { freePort, startHarness, within, type Harness } from "./harness.ts";
 // Bug 569, end to end on the native engine: an isolated bridge, a work session and a scripted model
 // (test/fixtures/git-master-attribution-model.ts). The session reads the git-master skill with the read tool, and starts a
 // category child with load_skills ["git-master"]. Stock OMO adds a "Commit Attribution (MANDATORY)" block with a
-// sisyphus-dev-ai Co-authored-by trailer to both, by default and whatever the gateway asks; the gateway's security check
-// then finds the trailer's e-mail in the commit. With the gateway patch both get the original skill and the GIT_MASTER=1
-// prefix block only, also when omo.json asks for the trailer and the footer.
+// sisyphus-dev-ai Co-authored-by trailer to both, and puts a GIT_MASTER=1 prefix block in front, by default and whatever
+// the gateway asks; the gateway's security check then finds the trailer's e-mail in the commit. With the gateway patch
+// (revision 14 also drops the prefix block, operator decision) both get the SKILL.md text byte for byte, also when omo.json
+// asks for the trailer, the footer and a prefix.
 
 const MODEL = new URL("../fixtures/git-master-attribution-model.ts", import.meta.url).pathname;
-const VERDICT = /attribution=\w+ trailer=\w+ footer=\w+ prefix=\w+ original=\w+/;
-const ORIGINAL_ONLY = "attribution=false trailer=false footer=false prefix=true original=true";
+const VERDICT = /attribution=\w+ trailer=\w+ footer=\w+ prefix=\w+ gitmaster=\w+ original=\w+/;
+const ORIGINAL_ONLY = "attribution=false trailer=false footer=false prefix=false gitmaster=false original=true";
 type Task = { readonly task_id: string; readonly status: string; readonly execution_mode?: string; readonly final_response?: string };
 
 function tasks(event: OmoEvent): Task[] {
@@ -88,8 +89,8 @@ test("569 default omo.json: a work's git-master read and its process child's loa
 	expect(seen.child).toMatchObject({ status: "completed", mode: "process", verdict: ORIGINAL_ONLY });
 }, 300_000);
 
-test("569 omo.json asks for the trailer and the footer: the gateway engine still gives the original skill, also to an in-process child", async () => {
-	const seen = await run("in-process", { include_co_authored_by: true, commit_footer: true });
+test("569 omo.json asks for the trailer, the footer and a prefix: the gateway engine still gives the original skill, also to an in-process child", async () => {
+	const seen = await run("in-process", { include_co_authored_by: true, commit_footer: true, git_env_prefix: "GM569=1" });
 	expect(seen.read).toBe(ORIGINAL_ONLY);
 	expect(seen.child).toMatchObject({ status: "completed", mode: "in-process", verdict: ORIGINAL_ONLY });
 }, 300_000);

@@ -270,7 +270,7 @@
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 | 568 | [Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔](#568-docker가-꺼져-있어도-androidbuildsh가-빌드-도구-이미지가-없습니다로-알려-잘못된-조치이미지-재빌드로-이끔) | 미착수 | 미정 | 미배정 |
-| 569 | [게이트웨이 세션의 git-master 스킬에 엔진이 공동 작성자 줄(Co-authored-by) 지시를 붙여 보안검사가 커밋을 막음](#569-게이트웨이-세션의-git-master-스킬에-엔진이-공동-작성자-줄co-authored-by-지시를-붙여-보안검사가-커밋을-막음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b79e7679 |
+| 569 | [게이트웨이 세션의 git-master 스킬에 엔진이 공동 작성자 줄(Co-authored-by) 지시를 붙여 보안검사가 커밋을 막음](#569-게이트웨이-세션의-git-master-스킬에-엔진이-공동-작성자-줄co-authored-by-지시를-붙여-보안검사가-커밋을-막음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b79e7679, 43e30c37 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1002,11 +1002,11 @@
   - `omo-ai/plugin/extensions/omo-task.js`: `Xle`가 `load_skills`의 git-master에 같은 블록(`Zle`→`Kle`)을 덧붙입니다. 설정은 `Qle`가 읽습니다.
   - `include_co_authored_by`의 기본값이 true입니다(스키마 `Ua`/`bd`). 게이트웨이 엔진은 운영자의 `~/.omo/omo.jsonc`를 읽고, 거기에는 `git_master`가 없어 기본값이 쓰입니다.
 - **"다시"의 근거(확인됨, npm 원본 비교):** 엔진 5.1.44까지는 이 꼬리말 지시가 없었습니다(블록은 footer를 켤 때만 생기고 "Do NOT add a Co-authored-by trailer."라고 적음). 업스트림 5.1.45가 꼬리말을 기본으로 되살렸습니다(엔진 CHANGELOG 1527행). 게이트웨이는 0.9.0-beta.2(엔진 5.1.48)부터 이 동작을 받았습니다. 게이트웨이 패치가 전에 이 줄을 지운 기록은 없습니다(`.omo/evidence/bug569-git-master-attribution-b79e7679/old-engines.txt`).
-- **고친 내용:** 엔진 패치 `omo-5.1.79-git-master-original.patch`(manifest revision 13, `5.1.79-zgw.13`)가 `$M`과 `Qle`이 돌려주는 설정에서 `commit_footer`와 `include_co_authored_by`를 omo.json과 관계없이 false로 둡니다. 그러면 엔진이 블록을 만들지 않고, 원본 스킬 글과 `GIT_MASTER=1` 접두 블록만 남습니다. 결과 글은 엔진 자체의 끄기 설정 결과와 같습니다. 운영자의 `~/.omo/omo.jsonc`와 다른 OMO 설치는 바꾸지 않습니다.
-- **`GIT_MASTER=1` 접두 블록:** 그대로 둡니다. 엔진과 게이트웨이(Git 보안검사, 훅)는 이 변수를 읽지 않습니다. 저장소에서는 시험 픽스처 4곳이 git 실행 환경에 넣을 뿐입니다. 지울지는 main이 운영자에게 묻습니다.
+- **고친 내용:** 엔진 패치 `omo-5.1.79-git-master-original.patch`(manifest revision 13 `5.1.79-zgw.13`, 접두 블록까지 뺄 배포본은 revision 14 `5.1.79-zgw.14`)가 `$M`과 `Qle`이 돌려주는 설정에서 `commit_footer`와 `include_co_authored_by`를 omo.json과 관계없이 false로 둡니다. 그러면 엔진이 블록을 만들지 않습니다. 운영자의 `~/.omo/omo.jsonc`와 다른 OMO 설치는 바꾸지 않습니다.
+- **`GIT_MASTER=1` 접두 블록(revision 14, 작업 43e30c37):** 운영자가 원본 스킬을 그대로 쓰라고 정했습니다(2026-12-07). 그래서 같은 패치가 `git_env_prefix`도 omo.json과 관계없이 `""`(빈 값)로 둡니다. 엔진은 빈 접두를 "고쳐 쓰지 않음"으로 처리하므로(`kM`/`Zle`), 스킬 글 앞의 "EVERY git command MUST be prefixed" 블록과 명령 예시의 `GIT_MASTER=1` 접두가 모두 사라집니다. 이제 받은 스킬 글은 원본 `SKILL.md`와 바이트까지 같습니다(`load_skills`는 엔진의 일반 스킬 로더가 모든 스킬에서 앞머리(front matter)를 떼므로 앞머리를 뺀 본문과 같음). 이 표시를 읽는 곳은 없습니다. 엔진과 게이트웨이(Git 보안검사, 훅)에서 값을 읽는 코드가 없고, 저장소에서는 시험 픽스처가 git 실행 환경에 넣을 뿐입니다. 다른 설치에 이 표시를 찾는 git 훅이 있으면, 그 훅은 게이트웨이 세션의 git 명령에서 표시를 보지 못합니다. 고치기 전(revision 13)과 후(revision 14)를 같은 계약 시험으로 비교했습니다(`.omo/evidence/bug569-git-master-prefix-43e30c37/`).
 - **영향 범위:** 모든 게이트웨이 설치의 main·작업·하위 작업 세션의 git-master 스킬 글입니다. 다른 기능은 바뀌지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 b79e7679 / 다음 배포 / 수정 완료·배포 대기(dev 머지, 운영 미배포).
-- **근거:** `host/omo-check/patches/omo-5.1.79-git-master-original.patch`, `host/omo-check/patches/README.md`(revision 13 절), 시험 `test/unit/engine-5179-git-master-original.guards.ts`, `test/mutation/engine-5179-git-master-original.test.ts`, `test/contract/git-master-attribution.contract.test.ts`, 증거 `.omo/evidence/bug569-git-master-attribution-b79e7679/`.
+- **담당 / 예정 버전 / 상태:** 작업 b79e7679(꼬리말), 43e30c37(접두 블록) / 다음 배포 / 수정 완료·배포 대기(dev 머지, 운영 미배포).
+- **근거:** `host/omo-check/patches/omo-5.1.79-git-master-original.patch`, `host/omo-check/patches/README.md`(revision 13·14 절), 시험 `test/unit/engine-5179-git-master-original.guards.ts`, `test/mutation/engine-5179-git-master-original.test.ts`, `test/contract/git-master-attribution.contract.test.ts`, 증거 `.omo/evidence/bug569-git-master-attribution-b79e7679/`, `.omo/evidence/bug569-git-master-prefix-43e30c37/`.
 
 ### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
 

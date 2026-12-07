@@ -1,0 +1,16 @@
+# Bug 569 follow-up (work 43e30c37): contract test before the fix
+# Tree: origin/dev 33080490 (manifest revision 13, engine 5.1.79-zgw.13) + the strengthened test files of this branch
+# Command: bun run heavy test --clean-env -- bun test test/contract/git-master-attribution.contract.test.ts
+# Verdict fields: prefix = <git_env_prefix> block or the custom prefix; gitmaster = text has GIT_MASTER; original = byte-equal to SKILL.md (read: whole file; load_skills: body without front matter)
+bun test v1.4.2 (744846f84)
+GM569_EVIDENCE {"mode":"process","gitMaster":null,"read":"attribution=false trailer=false footer=false prefix=true gitmaster=true original=false","child":{"status":"completed","mode":"process","verdict":"attribution=false trailer=false footer=false prefix=true gitmaster=true original=false"}}
+Expected: "attribution=false trailer=false footer=false prefix=false gitmaster=false original=true"
+Received: "attribution=false trailer=false footer=false prefix=true gitmaster=true original=false"
+(fail) 569 default omo.json: a work's git-master read and its process child's load_skills get the original skill without attribution [15295.83ms]
+GM569_EVIDENCE {"mode":"in-process","gitMaster":{"include_co_authored_by":true,"commit_footer":true,"git_env_prefix":"GM569=1"},"read":"attribution=false trailer=false footer=false prefix=true gitmaster=false original=false","child":{"status":"completed","mode":"in-process","verdict":"attribution=false trailer=false footer=false prefix=true gitmaster=false original=false"}}
+Expected: "attribution=false trailer=false footer=false prefix=false gitmaster=false original=true"
+Received: "attribution=false trailer=false footer=false prefix=true gitmaster=false original=false"
+(fail) 569 omo.json asks for the trailer, the footer and a prefix: the gateway engine still gives the original skill, also to an in-process child [5942.41ms]
+ 0 pass
+ 2 fail
+EXIT 1

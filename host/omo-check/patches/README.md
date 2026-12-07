@@ -1,5 +1,33 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 14: the git-master skill without the GIT_MASTER=1 prefix block (bug 569, work 43e30c37)
+
+Manifest revision 14 builds `5.1.79-zgw.14` from the same pins and the same 23 patches. Only
+`omo-5.1.79-git-master-original.patch` changes, so only the patched hashes of `omo-ai/plugin/extensions/omo.js` and
+`omo-ai/plugin/extensions/omo-task.js` change. Revision 13 never shipped. Revision 11 stays reserved for the agent
+isolation work (8a5b5044); its later engine change now takes revision 15 or higher.
+
+- Operator decision (2026-12-07): gateway sessions use the original git-master skill, so the prefix block goes too.
+  Revision 13 still put a "GIT COMMAND PREFIX (MANDATORY)" block in front of the skill ("EVERY git command MUST be
+  prefixed with `GIT_MASTER=1`") and prefixed the git commands of its examples.
+- Cause (CONFIRMED by code flow and the runs below): the block and the prefixed examples come from `git_env_prefix`
+  (default `"GIT_MASTER=1"`, schemas `Ua`/`bd`). `omo.js` `kM` and `omo-task.js` `Zle` build a rewrite from it with
+  `vM`/`Wle`; with an empty prefix and no attribution block they build none, and the skill text stays as the file has it.
+- Fix: `$M` and `Qle` also return `git_env_prefix: ""` whatever omo.json says, next to the revision 13 overrides. The
+  overrides now cover every setting the rewrite reads, so a read of `git-master/SKILL.md` gets the file byte for byte, and
+  a task child's `load_skills` gets the same body every other skill gets from the engine's skill loader (front matter
+  removed by `I6`). Nothing in the engine or the gateway reads `GIT_MASTER`; a git hook on another install that looks
+  for it no longer sees it from gateway sessions. The operator's `~/.omo/omo.jsonc` is untouched.
+
+Guards: `test/unit/engine-5179-git-master-original.guards.ts` now expects the `SKILL.md` text unchanged on both paths
+(default settings, omo.json asking for the trailer, the footer and a prefix, a custom prefix) and checks that its
+stand-in settings still reach the engine's prefix code. Its mutation operators add "prefix kept" and "prefix back to
+`GIT_MASTER=1`" and drop "settings dropped", which is equivalent now (the overrides set every setting the rewrite reads;
+`$M` is used only by `EM`, `Qle` only as the default of `Xle`). `test/contract/git-master-attribution.contract.test.ts`
+now compares bytes: the read result against the whole file, the child's `<skill name="git-master">` block against the
+file's body. `test/unit/engine-compaction-original-package.guards.ts` pins revision 14 and the new patch's bytes, and
+`test/fixtures/engine-5179-memory-receipts-pristine.json` pins the new patched hash of `omo.js`.
+
 ## OMO 5.1.79 revision 13: gateway sessions get the original git-master skill (bug 569, work b79e7679)
 
 Manifest revision 13 builds `5.1.79-zgw.13` from the same pins. The 22 revision 12 patches are unchanged;
