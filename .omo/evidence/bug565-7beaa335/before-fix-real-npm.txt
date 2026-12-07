@@ -1,0 +1,5 @@
+$ bun -e <import check.ts; resolveVersion("5.1.79"); engineVersion(...)>  (real npm 11.11.1
+, this Mac's user npm config read only)
+RESOLVED="npm warn Unknown user config \"allow-scripts\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options."
+ENGINE_VERSION=engine_version_invalid
+EXIT=0

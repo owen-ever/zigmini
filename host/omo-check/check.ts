@@ -180,10 +180,13 @@ function log(line: string): void {
 	appendFileSync(LOG, `${stamped}\n`);
 }
 
-function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; out: string; signal: string | null } {
+// Bug 565: `out` joins stdout and stderr for logs (bun test reports on stderr); a command whose output is a value
+// (a version, a path, a uid) reads `stdout` only, because tools such as npm print warnings on stderr.
+function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; stdout: string; out: string; signal: string | null } {
 	const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);
 	const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: "pipe", stderr: "pipe" });
-	return { code: p.exitCode ?? 1, out: p.stdout.toString() + p.stderr.toString(), signal: p.signalCode ?? null };
+	const stdout = p.stdout.toString();
+	return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };
 }
 
 function binOf(version: string): string {
@@ -203,9 +206,9 @@ export function pinnedVersion(): string | null {
 	}
 }
 
-function resolveVersion(spec: string): string {
-	const r = run(["npm", "view", `${ENGINE_PACKAGE}@${spec}`, "version"]);
-	const version = r.out.trim().split("\n").pop()?.replace(/'/g, "").trim();
+export function resolveVersion(spec: string, env: Record<string, string | undefined> = {}): string {
+	const r = run(["npm", "view", `${ENGINE_PACKAGE}@${spec}`, "version"], env);
+	const version = r.stdout.trim().split("\n").pop()?.replace(/'/g, "").trim();
 	if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);
 	return version;
 }
@@ -246,7 +249,7 @@ export function servicePath(path = process.env.PATH ?? "", home = HOME): string 
 
 function installNightly(): void {
 	const plist = join(HOME, "Library", "LaunchAgents", `${PLIST_LABEL}.plist`);
-	const bun = run(["which", "bun"]).out.trim() || "/opt/homebrew/bin/bun";
+	const bun = run(["which", "bun"]).stdout.trim() || "/opt/homebrew/bin/bun";
 	writeFileSync(
 		plist,
 		`<?xml version="1.0" encoding="UTF-8"?>
@@ -270,7 +273,7 @@ function installNightly(): void {
 </plist>
 `,
 	);
-	const uid = run(["id", "-u"]).out.trim();
+	const uid = run(["id", "-u"]).stdout.trim();
 	run(["launchctl", "bootout", `gui/${uid}/${PLIST_LABEL}`]);
 	const r = run(["launchctl", "bootstrap", `gui/${uid}`, plist]);
 	if (r.code !== 0) throw new Error(`launchd 등록 실패: ${r.out}`);
@@ -306,7 +309,7 @@ function heldSlots(dir: string): HeldSlot[] {
 	}
 }
 
-export function captureFailureContext(env: Env = process.env, ps: () => string = () => run([...PS_ARGS]).out): FailureContext {
+export function captureFailureContext(env: Env = process.env, ps: () => string = () => run([...PS_ARGS]).stdout): FailureContext {
 	const dir = slotDir(env);
 	return buildFailureContext({ psOutput: ps(), slotDir: dir, bypassed: isBypassed(env), held: heldSlots(dir), capturedAt: new Date().toISOString() });
 }

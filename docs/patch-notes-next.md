@@ -273,9 +273,12 @@
 | 518 | [Git 보안검사 카드가 파일과 줄 번호만 보이고 걸린 글자를 보이지 않음](#518-git-보안검사-카드가-파일과-줄-번호만-보이고-걸린-글자를-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 519 | [Git 보안검사 카드에서 허용한 값이 다른 파일에서 다시 걸림](#519-git-보안검사-카드에서-허용한-값이-다른-파일에서-다시-걸림) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 558 | [무거운 명령 자리 사용이 하위 작업이나 `env -i` 실행이면 작업 카드에 보이지 않음](#558-무거운-명령-자리-사용이-하위-작업이나-env--i-실행이면-작업-카드에-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b502cba5 |
+| 559 | [private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함](#559-private-strings-변이-시험이-518519-뒤-감시-패턴-2개를-찾지-못해-변이를-만들기-전에-실패함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
+| 560 | [reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)](#560-reconcile-stall-변이-시험이-421-뒤-감시-기준-줄을-찾지-못해-실패함mutation_anchor_missing) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
+| 561 | [update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함](#561-update-handoff-health-변이-시험이-시드-1107643021에서-handoff-systemts100-세션-id-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 수정 완료·배포 대기 | 다음 배포 | 작업 d668c6ab |
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
-| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 7beaa335 |
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 
@@ -1106,6 +1109,39 @@
 - **담당 / 예정 버전 / 상태:** 작업 `b502cba5` / 다음 배포(게이트웨이 표시는 운영 업데이트 뒤, `host/heavy-slot.ts`는 dev 머지로 적용) / 수정 완료·배포 대기(dev `a8e48404`).
 - **근거:** origin/dev `693ebcbe`의 `src/heavy-slots.ts:56`, `src/work-status.ts:174,242`; 고치기 전 실패·고친 뒤 통과와 재현 기록 `.omo/evidence/heavy-slot-session-b502cba5/`.
 
+### 559. private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/private-strings.test.ts`가 `expect(allow- 연산자 종류 수).toBe(6)`에서 4를 받고 변이를 만들기 전에 실패합니다(seed unknown).
+- **원인(확인됨, `git log -S`와 패턴 계수):** 7c393cac(버그 518·519)가 `applyRepoAllow`(`src/security/repo-scan.ts`)를 바꿨습니다.
+  1. `hit.occurrences.every`가 `hit.occurrences!.every`가 되어 `allow-any-occurrence` 패턴이 0건이 됐습니다.
+  2. 홈 경로·계정 이름 판정(`accounts.has(normalizeTerm(hit.value))`)이 새 함수 `repoAllowable`로 옮겨져 감시 영역 밖이 됐고, `allow-account-removal` 패턴이 0건이 됐습니다.
+  그 결과 518·519 뒤의 허용 목록 코드를 이 감시가 변이로 확인하지 못했습니다. 518·519 작업의 dev 머지 전 뮤테이션은 바뀐 파일의 감시만 돌려 이 파일을 보지 않았습니다(추정, 그 작업의 실행 기록은 다시 보지 않음).
+- **영향 범위:** 시험만. 제품 동작과 `test:all`은 영향이 없습니다.
+- **고침:** 패턴을 `hit.occurrences!.every`로 맞추고, 감시 영역에 `export function repoAllowable`을 더했습니다. 기대값(6종)은 바꾸지 않았습니다. 6종 패턴이 모두 현재 코드에서 변이를 만듭니다(`repo-scan.ts:71,77,81,81,90,149`).
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/release/2.3.0-beta/mutation-full-a8849114.txt`(배포 작업 폴더), `.omo/evidence/mutation-guards-559-561/`(고치기 전 실패·고친 뒤 통과).
+
+### 560. reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/reconcile-stall.test.ts`가 `mutation_anchor_missing:if (stallCandidate(verdict, evidence)) await this.stallCheck`로 실패합니다.
+- **원인(확인됨, `git log -S`):** 211d8b54(버그 421)가 `src/work.ts`의 그 줄을 `if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(...)`로 바꿨고, 감시 영역 기준(`test/unit/reconcile-stall.guards.ts:29`)은 옛 줄을 찾았습니다. 2.2.0-beta의 515와 같은 종류입니다.
+- **영향 범위:** 시험만. 이 감시가 버그 335 멈춤 확인과 421의 새 조건을 변이로 확인하지 못했습니다.
+- **고침:** 기준 줄을 지금 줄에 맞췄습니다. 421이 더한 조건의 변이 2개(`!== null`, `||`)도 이 감시의 후보에 들어갑니다. 첫 새 시드 실행(124043417)에서 `||` 변이가 살아남았습니다(확인됨): 감시에 "멈춤 후보가 아닌 작업" 경우가 없었습니다. 이 변이는 후보가 아닌 작업에도 세션 전체 읽기와 멈춤 타이머를 걸므로 동등 변이가 아닙니다. 그래서 "멈춤 시각이 지났어도 후보가 아닌(엔진이 돌고 있는) 작업은 세션 전체를 읽지 않고 타이머도 걸지 않는다"는 감시를 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** 위 559와 같은 증거 폴더.
+
+### 561. update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함
+
+- **발견:** 2026-12-07 02:56 KST. 2.3.0-beta 버전 커밋 `a8849114`(origin/dev `f57dcd50` 위)의 전체 `test:mutation`이 301개 중 3개 파일에서 실패했습니다(`MUTATION_RUN files=301 passed=298 failed=3`). 기록과 수정은 배포 작업 `db1fa07d`가 합니다.
+- **증상:** `test/mutation/update-handoff-health.test.ts`가 시드 1107643021에서 11/12만 잡았습니다. 살아남은 변이는 `src/update/handoff-system.ts:100` `if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);`의 문장 삭제입니다.
+- **원인(확인됨, 코드 흐름):** 감시 시험의 가짜 엔진은 `open_session`에 늘 세션 id를 돌려주거나 거절만 했습니다. 세션 id 없이 성공으로 답하는 경우가 없었습니다. 동등 변이가 아닙니다: 그 줄이 없으면 `close_session`을 세션 id 없이 보내고, 엔진이 받아 주면 확인이 `null`(통과)로 끝납니다. 이번 배포의 변경이 만든 것이 아닙니다(`git diff v2.2.0-beta`로 대상 코드와 감시 파일이 같음). 후보 18개 중 12개를 뽑는 표본이라 이 시드에서 처음 드러났습니다.
+- **영향 범위:** 시험만. 업데이트의 새 세대 확인 동작은 바뀌지 않습니다.
+- **고침:** 가짜 엔진에 `no_session`(세션 id 없는 성공 응답)을 더하고, 그때 "임시 세션을 열지 못했습니다"로 실패하고 `close_session`을 보내지 않는지 보는 감시를 더했습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `db1fa07d` / 2.3.0-beta / 수정 완료·배포 대기.
+- **근거:** 위 559와 같은 증거 폴더(시드 1107643021 재실행 포함).
+
 ### 562. 업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)
 
 - **발견:** 2026-12-07 05:28 KST. 배포 작업 `db1fa07d`의 fix 브랜치 `c06687ed` `test:all`에서 `test/contract/reopened-rotation.contract.test.ts`만 실패했습니다(기록 커밋 `88e360eb`, 증거 `.omo/evidence/bug562-reopened-rotation/`).
@@ -1161,10 +1197,11 @@
 - **증상(확인됨, 실행 기록):** 시험이 설치 전에 `engine_version_invalid`로 끝납니다. 로그의 버전 자리에 `npm warn Unknown user config "allow-scripts". ...` 문장이 찍힙니다.
 - **원인(확인됨, 코드와 직접 실행):** `host/omo-check/check.ts:186`의 `run`은 표준 출력과 표준 오류를 이어 붙입니다. `:208`의 `resolveVersion`은 그 마지막 줄을 버전으로 씁니다. 이 맥의 npm 사용자 설정에는 npm이 모르는 `allow-scripts` 항목이 있습니다. 그래서 `npm view omo-ai@5.1.79 version`은 표준 출력에 `5.1.79`, 표준 오류에 경고 한 줄을 냅니다. 마지막 줄은 경고이므로 `src/engine/install.ts:64`의 버전 형식 검사에서 멈춥니다.
 - **영향 범위:** npm이 경고를 내는 맥에서 `./check-omo.sh`(엔진 사전 검증, 엔진 패치 작업의 엔진 시험)가 시험을 시작하지 못합니다. 운영 게이트웨이와 `zigmini update`는 이 함수를 부르지 않습니다(`resolveVersion`은 check.ts 안에서만 부름).
-- **고칠 방향 후보(정하지 않음):** `resolveVersion`이 표준 출력만 읽게 합니다(`npm view --json`도 후보). 고치기 전 실패·고친 뒤 통과 시험을 넣습니다.
-- **임시 우회(이번 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 코드는 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`, 위 파일:줄.
+- **고침(작업 7beaa335, 커밋 0384a2aa):** `run`이 표준 출력을 따로 돌려주고, 값을 읽는 곳(`resolveVersion`의 npm 버전, `which bun`, `id -u`, 실패 기록의 `ps`)은 표준 출력만 읽습니다. 시험 묶음 로그(bun test 결과는 표준 오류로 나옴)와 npm 오류 문구는 두 출력을 그대로 남깁니다. 사용자 npm 설정이나 `NPM_CONFIG_USERCONFIG`는 바꾸거나 쓰지 않습니다.
+- **검증(확인됨):** 가짜 npm(표준 오류에 실제 경고 문구)으로 만든 감시 시험 4개 중 2개가 고치기 전 코드에서 실패하고 고친 뒤 모두 통과합니다. 실제 npm과 이 맥의 npm 설정(읽기만)으로도 고치기 전에는 경고 문장을 버전으로 읽어 `engine_version_invalid`, 고친 뒤에는 `5.1.79`를 읽습니다. 뮤테이션 감시(`test/mutation/omo-check-version.test.ts`) 시드 1802229399에서 변이 10개 중 10개를 잡았습니다.
+- **임시 우회(버그 562 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 이 고침 뒤에는 필요 없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 7beaa335 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`(발견), `.omo/evidence/bug565-7beaa335/`(고치기 전·뒤 실행 기록), `host/omo-check/check.ts`의 `run`·`resolveVersion`, `test/unit/omo-check-version.guards.ts`.
 
 ### 566. 임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함
 

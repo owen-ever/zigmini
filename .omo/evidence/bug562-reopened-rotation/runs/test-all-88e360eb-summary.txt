@@ -1,0 +1,3 @@
+TEST_SPLIT result shared=368 alone=5 failed=none
+TEST_SPLIT result shared=114 alone=3 failed=test/contract/reopened-rotation.contract.test.ts
+TREE_CHECK result clean

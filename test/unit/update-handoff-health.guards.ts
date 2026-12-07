@@ -14,12 +14,13 @@ import { koreanGuards } from "./update-text.guards.ts";
 
 export interface Modules { readonly system: typeof HandoffSystemModule; readonly text: typeof TextModule }
 
-type Link = "drop" | "drop_on_open" | "refuse_open" | "ok";
+type Link = "drop" | "drop_on_open" | "refuse_open" | "no_session" | "ok";
 
 /**
  * Bug 512: a loopback engine host for generationHealth. `plan(n)` decides connection n (1-based): `drop` closes the link
  * as soon as it opens (the bridge's omo_requester_unavailable after the engine's 2 s authentication limit), `drop_on_open`
- * answers the handshake and drops the link at open_session, `refuse_open` answers open_session with an error.
+ * answers the handshake and drops the link at open_session, `refuse_open` answers open_session with an error,
+ * `no_session` answers open_session successfully but without a session id.
  */
 interface EngineHost {
 	readonly record: SlotRecord;
@@ -60,6 +61,7 @@ async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost)
 				if (request.type === "get_protocol_info") answer({ mode: "multi" });
 				else if (request.type === "open_session" && link === "drop_on_open") ws.close(1011, "omo_requester_unavailable");
 				else if (request.type === "open_session" && link === "refuse_open") ws.send(JSON.stringify({ type: "response", id: request.id, success: false, error: "session_refused" }));
+				else if (request.type === "open_session" && link === "no_session") answer({});
 				else if (request.type === "open_session") answer({ sessionId: `s${ws.data.n}` });
 				else answer({});
 			},
@@ -106,6 +108,12 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			ok(result !== null && result.includes("session_refused"), String(result));
 			deepStrictEqual([host.links(), host.commands.filter((command) => command.endsWith("open_session")).length], [1, 1]);
 			await host.closed(1, 5000);
+		});
+	} },
+	{ name: "bug-512-an-open-session-answer-without-a-session-id-fails-and-closes-nothing", run: async (m) => {
+		await withEngineHost(() => "no_session", async (host) => {
+			strictEqual(await m.system.generationHealth(host.record, "t", host.dir, host.dir, 8000), "임시 세션을 열지 못했습니다");
+			deepStrictEqual(host.commands, ["1:get_protocol_info", "1:set_client_info", "1:open_session"], "no close_session for a session that was not opened");
 		});
 	} },
 	{ name: "bug-512-a-generation-that-never-gets-ready-fails-at-the-limit-and-stops-reconnecting", run: async (m) => {
