@@ -273,7 +273,11 @@
 | 518 | [Git 보안검사 카드가 파일과 줄 번호만 보이고 걸린 글자를 보이지 않음](#518-git-보안검사-카드가-파일과-줄-번호만-보이고-걸린-글자를-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 519 | [Git 보안검사 카드에서 허용한 값이 다른 파일에서 다시 걸림](#519-git-보안검사-카드에서-허용한-값이-다른-파일에서-다시-걸림) | 수정 완료·배포 대기 | 다음 배포 | 작업 5e22b96e |
 | 558 | [무거운 명령 자리 사용이 하위 작업이나 `env -i` 실행이면 작업 카드에 보이지 않음](#558-무거운-명령-자리-사용이-하위-작업이나-env--i-실행이면-작업-카드에-보이지-않음) | 수정 완료·배포 대기 | 다음 배포 | 작업 b502cba5 |
+| 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 수정 완료·배포 대기 | 다음 배포 | 작업 d668c6ab |
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
+| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
+| 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1102,6 +1106,22 @@
 - **담당 / 예정 버전 / 상태:** 작업 `b502cba5` / 다음 배포(게이트웨이 표시는 운영 업데이트 뒤, `host/heavy-slot.ts`는 dev 머지로 적용) / 수정 완료·배포 대기(dev `a8e48404`).
 - **근거:** origin/dev `693ebcbe`의 `src/heavy-slots.ts:56`, `src/work-status.ts:174,242`; 고치기 전 실패·고친 뒤 통과와 재현 기록 `.omo/evidence/heavy-slot-session-b502cba5/`.
 
+### 562. 업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)
+
+- **발견:** 2026-12-07 05:28 KST. 배포 작업 `db1fa07d`의 fix 브랜치 `c06687ed` `test:all`에서 `test/contract/reopened-rotation.contract.test.ts`만 실패했습니다(기록 커밋 `88e360eb`, 증거 `.omo/evidence/bug562-reopened-rotation/`).
+- **증상(확인됨, 시험 로그):** 새 슬롯 a 엔진이 main을 `open_failed: session_held`로 7번 거절받고 "gave up reopening parked session ... after 8 attempts"를 쓴 뒤 다시 열기 기록(park)을 지웁니다. 첫 거절 뒤 슬롯 b 드레인을 0ms·1000ms 늦추면 통과, 3000ms 늦추면 같은 모양으로 실패했습니다.
+- **원인(확인됨, 엔진 코드 흐름과 재현, 작업 d668c6ab):**
+  1. 업데이트 중에는 게이트웨이의 다른 슬롯이 main을 쥐고 있습니다. 엔진은 이 호스트 밖의 살아 있는 프로세스가 세션 파일을 쥐고 있을 때만 `session_held`로 거절합니다(`dist/modes/rpc/session-held.js:88-125`).
+  2. `dist/modes/rpc/multi-session-host.js:129-139`(엔진 `5.1.79-zgw.10`)의 다시 열기 콜백은 `session_path_in_use`가 아닌 거절을 모두 `open_failed: <코드>`로 바꾸고 errorData를 버렸습니다.
+  3. `dist/modes/rpc/host-handover-reopen.js:162`의 `reopenOne`은 `session_path_in_use`만 "쥔 쪽 기다림"으로 봅니다. 그래서 `session_held`가 시도 1회씩을 쓰고, 0.25초 간격 8회(약 2초)에 포기했습니다. 엔진 주석(M1)은 쥔 쪽 기다림을 세지 말라고 합니다.
+- **운영 영향:**
+  - 확인됨(계약 시험 하네스, 옛 엔진): 포기 뒤 기록이 지워지고, 슬롯 b가 드레인 중일 때 게이트웨이의 첫 `open_session`도 `session_held`(쥔 프로세스 1개)로 거절됐습니다. 이 하네스는 재시도 없는 클라이언트를 써서 main 메시지가 60초 안에 끝나지 않았습니다. 같은 순서를 고친 엔진(revision 12)에서 돌리면 엔진이 슬롯 b 해제 뒤 main을 다시 열고 메시지가 끝났습니다.
+  - 추정: 운영 게이트웨이는 세대 라우터로 열고 `session_held`를 60초까지 다시 시도합니다(`src/omo/generations.ts:301-316`, 버그 131·134). 그래서 슬롯 b가 60초 안에 끝나면 main은 이어질 것으로 봅니다. 이 경로는 이번에 돌리지 않았습니다.
+- **수정:** 엔진 패치 `omo-5.1.79-session-held-reopen.patch`(manifest revision 12, `5.1.79-zgw.12`). `parkedReopenRefusal`이 `session_path_in_use`와 `session_held`의 코드와 errorData를 그대로 넘기고, `reopenOne`은 두 코드를 쥔 쪽 기다림으로 봅니다. 전체 기한은 기존 감시 기한 120초입니다. 시간 한도와 시도 횟수는 바꾸지 않았습니다. 진짜 실패는 그대로 8번째에 포기합니다. revision 11은 8a5b5044가 쓰고 있어 건너뛰었습니다(`host/omo-check/patches/README.md`).
+- **검증:** 계약 시험 `reopened-rotation`은 슬롯 b를 새 슬롯의 40번째 보유 거절 뒤에만 드레인합니다(고정 대기 없이 로그 줄을 기다림). revision 10에서 실패(포기), revision 12에서 통과했습니다. 단위 guards(`test/unit/engine-5179-session-held-reopen.guards.ts`) 4개 통과, 뮤테이션 감시(`test/mutation/engine-5179-session-held-reopen.test.ts`) 시드 902266226에서 6/6을 잡았습니다. 격리 홈 `./check-omo.sh 5.1.79`는 연동 29 통과, 단위 5963 통과·3 실패였습니다. 3 실패(개선 470 worktree 시험, 작업 대기 guard)는 이 수정과 관계없는 파일이고 따로 돌리면 통과합니다(원인 확인하지 않음).
+- **담당 / 예정 버전 / 상태:** 작업 d668c6ab / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug562-reopened-rotation/`, `.omo/evidence/bug562-d668c6ab/`.
+
 ### 563. 게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음
 
 - **발견:** 2026-12-06 KST, 작업 cd63d038(버그 555·556)이 네온 2회차 실행의 부작용으로 찾았습니다(`.omo/evidence/fix-421-defects-cd63d038/neon/side-effect-run2.md`). 운영자 답(「git-guard 기록」 카드): "원인 확인 뒤 노트에 기록". 원인 확인과 기록은 작업 d805fb6d가 했습니다. 코드는 고치지 않았습니다.
@@ -1134,6 +1154,37 @@
   3. 보안검사 훅(`host/git-guard/hook.ts`)이 시험 임시 저장소를 알아보고 기록하지 않습니다. 시험만을 위한 예외가 제품 코드에 들어가므로 권하지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** origin/dev `f57dcd50`의 위 파일:줄; 운영 폴더 비교 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/prod-state-compare.md`; 재현 기록 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/`.
+
+### 565. 엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤
+
+- **발견:** 2026-12-07 08:56 KST, 작업 d668c6ab(버그 562)의 격리 홈 `./check-omo.sh 5.1.79`. 운영자는 아직 모릅니다.
+- **증상(확인됨, 실행 기록):** 시험이 설치 전에 `engine_version_invalid`로 끝납니다. 로그의 버전 자리에 `npm warn Unknown user config "allow-scripts". ...` 문장이 찍힙니다.
+- **원인(확인됨, 코드와 직접 실행):** `host/omo-check/check.ts:186`의 `run`은 표준 출력과 표준 오류를 이어 붙입니다. `:208`의 `resolveVersion`은 그 마지막 줄을 버전으로 씁니다. 이 맥의 npm 사용자 설정에는 npm이 모르는 `allow-scripts` 항목이 있습니다. 그래서 `npm view omo-ai@5.1.79 version`은 표준 출력에 `5.1.79`, 표준 오류에 경고 한 줄을 냅니다. 마지막 줄은 경고이므로 `src/engine/install.ts:64`의 버전 형식 검사에서 멈춥니다.
+- **영향 범위:** npm이 경고를 내는 맥에서 `./check-omo.sh`(엔진 사전 검증, 엔진 패치 작업의 엔진 시험)가 시험을 시작하지 못합니다. 운영 게이트웨이와 `zigmini update`는 이 함수를 부르지 않습니다(`resolveVersion`은 check.ts 안에서만 부름).
+- **고칠 방향 후보(정하지 않음):** `resolveVersion`이 표준 출력만 읽게 합니다(`npm view --json`도 후보). 고치기 전 실패·고친 뒤 통과 시험을 넣습니다.
+- **임시 우회(이번 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 코드는 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`, 위 파일:줄.
+
+### 566. 임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함
+
+- **발견:** 2026-12-07 10:12 KST, 작업 d668c6ab(버그 562)의 격리 홈 `./check-omo.sh 5.1.79`(TMPDIR `/tmp/zgw-oc562`). 운영자는 아직 모릅니다.
+- **증상(확인됨):** `test/unit/security-baseline.test.ts`의 "read-requires-exact-0600-mode-and-a-regular-owned-file"가 `{ ok: false, error: "insecure" }` 대신 `{ ok: true, ... }`를 받습니다. 같은 파일을 기본 TMPDIR(`/var/folders/...`)로 돌리면 통과합니다.
+- **원인(확인됨, 직접 실행):** macOS에서 새 파일은 폴더의 그룹을 받습니다. `/tmp` 아래 폴더는 `wheel` 그룹이고, 이 맥 사용자는 `wheel`에 속하지 않습니다. 그래서 `chmod 2600`이 setgid 비트를 말없이 지워 `-rw-------`(0600)이 되고, 검사기는 안전한 파일로 봅니다. 기본 TMPDIR(그룹 `staff`)에서는 `-rw---S---`로 남습니다. 시험(`test/unit/security-baseline.guards.ts:304-308`)은 chmod가 setgid를 항상 남긴다고 가정합니다. 검사기 코드의 결함은 확인하지 않았습니다(추정: 검사기 자체는 정상).
+- **영향 범위:** 시험만입니다. TMPDIR이 `/tmp` 아래인 실행(예: `/tmp`를 쓰는 격리 실행, `ZGW_MUTATION_TMP_BASE` 기본값 `/tmp`를 쓰는 뮤테이션 실행은 확인하지 않음)에서 실패합니다. 운영 동작 영향은 없습니다.
+- **고칠 방향 후보(정하지 않음):** 시험이 chmod 뒤 실제 모드를 읽어 setgid가 남은 경우만 기대하거나, 시험 폴더의 그룹을 사용자 그룹으로 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-two-failures-*.raw.txt`, `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt2-357-pin-and-wheel-tmp.raw.txt`.
+
+### 567. security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함
+
+- **발견:** 2026-12-07 13:0x KST, 작업 d668c6ab(버그 562)의 두 번째 최종 `test:all`(커밋 `bc8141c2`). 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** `test/contract/security-import.contract.test.ts:114`의 `expect(harness.fakeModelRequests()).toEqual([])`가 실패했습니다. 가짜 모델은 메시지 0개, 시스템 문장 없음, 도구 없음인 요청 1건(`count: 0`)을 받았습니다. 같은 커밋의 첫 `test:all`(약 1시간 전)에서는 이 시험이 통과했습니다.
+- **원인(확인하지 않음):** 누가 이 빈 요청을 보냈는지 찾지 못했습니다. 이 시험은 실제 게이트웨이를 띄우고 가져오기 CLI를 돌린 뒤 게이트웨이를 끕니다. 그 사이 게이트웨이나 엔진의 배경 요청이 가짜 모델에 닿은 것으로 추정합니다. 버그 562 수정(엔진 `reopenOne`)과는 관계없다고 봅니다: 이 시험의 하네스 홈에는 드레인이 없어 다시 열기 기록(park)이 없고, 그래서 바뀐 코드 경로가 돌지 않습니다(코드 흐름).
+- **영향 범위:** 시험만입니다. 시드나 부하에 따라 dev 머지 전 `test:all`이 실패할 수 있습니다.
+- **고칠 방향 후보(정하지 않음):** 빈 요청을 보낸 주체를 가짜 모델의 요청 경로·헤더 기록으로 먼저 찾습니다. 그 뒤 원인을 고치거나, 시험이 이 시험의 동작이 보낸 요청만 세게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt2.excerpt.txt`(실패 줄), `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt1-tree-check.excerpt.txt`(같은 시험 통과).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

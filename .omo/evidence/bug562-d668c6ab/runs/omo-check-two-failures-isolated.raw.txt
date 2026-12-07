@@ -1,0 +1,60 @@
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zgw-wt/fix-reopen-session-held-562/test/unit/engine-compaction-original-package.guards.ts:145:3)
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.27ms]
+
+test/unit/security-baseline-store.test.ts:
+
+test/unit/security-baseline.test.ts:
+303 | 	}) },
+304 | 	{ name: "read-requires-exact-0600-mode-and-a-regular-owned-file", run: ({ baseline }) => withDir((dir) => {
+305 | 		const path = put(dir, fixture());
+306 | 		for (const mode of [0o644, 0o400, 0o000, 0o700, 0o1600, 0o2600, 0o4600]) {
+307 | 			fs.chmodSync(path, mode);
+308 | 			deepStrictEqual(baseline.readBaseline(source(path)), { ok: false, error: "insecure" });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   file: {
++     allow: [
++       {
++         scopes: [
++           'transport',
++           'repo'
++         ],
++         value: 'fixture-exact-value'
++       }
++     ],
++     baselineId: 'fixture-installation',
++     exportedAt: '2026-01-02T03:04:05.000Z',
++     gatewayVersion: '0.0.0-fixture',
++     home: '<fixture home>',
++     revision: 0,
++     schemaVersion: 1,
++     terms: [
++       'zorblax'
++     ],
++     user: 'plorbin'
++   },
++   ok: true
+-   error: 'insecure',
+-   ok: false
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zgw-wt/fix-reopen-session-held-562/test/unit/security-baseline.guards.ts:308:4)
+      at withDir (~/Developer/zgw-wt/fix-reopen-session-held-562/test/unit/security-baseline.guards.ts:175:8)
+(fail) security baseline guard: read-requires-exact-0600-mode-and-a-regular-owned-file [1.42ms]
+
+2 tests failed:
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.27ms]
+(fail) security baseline guard: read-requires-exact-0600-mode-and-a-regular-owned-file [1.42ms]
+
+ 35 pass
+ 2 fail
+Ran 37 tests across 3 files. [941.00ms]

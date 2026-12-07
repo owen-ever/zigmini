@@ -1,0 +1,96 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "3600" env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-reopen-session-held-562/.omo/evidence/bug562-d668c6ab/mutation" bun run test:mutation "engine-5179-session-held-reopen"
+슬롯 대기: mutation (사용 중: 36541, 54484, 93787)
+슬롯 대기: mutation (사용 중: 36541, 54484, 93787)
+슬롯 대기: mutation (사용 중: 36541, 54484, 93787)
+슬롯 대기: mutation (사용 중: 36541, 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+슬롯 대기: mutation (사용 중: 54484, 93787)
+$ bun scripts/mutation-run.ts "engine-5179-session-held-reopen"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=84754
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-5179-session-held-reopen.test.ts:
+MUTATION_CONTROL ms=2365 limit=30000
+MUTATION_SEED seed=902266226 sample=6 candidates=17
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#in-use-code-dropped#0#+const HELD_REFUSALS = new Set([\"session_path_in_use\", \"session_held\"]);","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":8,"operator":"in-use-code-dropped","killedBy":"5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:","verdict":"killed","ms":751}
+(pass) 5179 session-held-reopen sentinel 1/6 kills a seeded mutant of const HELD_REFUSALS = new Set( [795.74ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#held-check-negated#0#+    if (!HELD_REFUSALS.has(refused.error))","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":14,"operator":"held-check-negated","killedBy":"5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:","verdict":"killed","ms":738}
+(pass) 5179 session-held-reopen sentinel 2/6 kills a seeded mutant of if (!HELD_REFUSALS.has(refused.error)) [781.95ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#failure-code-kept#0#+        return new RpcSessionRegistryError(\"open_failed\", refused.error);","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":15,"operator":"failure-code-kept","killedBy":"5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:","verdict":"killed","ms":747}
+(pass) 5179 session-held-reopen sentinel 3/6 kills a seeded mutant of return new RpcSessionRegistryError("open_failed" [792.64ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#array-check-flipped#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":16,"operator":"array-check-flipped","killedBy":"5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly deep-equal:","verdict":"killed","ms":737}
+(pass) 5179 session-held-reopen sentinel 4/6 kills a seeded mutant of const detail = typeof refused.errorData [780.88ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#statement-dropped#0#+    return new RpcSessionRegistryError(refused.error, undefined, detail);","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":19,"operator":"statement-dropped","killedBy":"5179 a held refusal keeps its code and errorData, any other refusal is an open failure: undefined is not an object (evaluating 'sessionHeld.name')","verdict":"killed","ms":753}
+(pass) 5179 session-held-reopen sentinel 5/6 kills a seeded mutant of return new RpcSessionRegistryError(refused.error [797.55ms]
+MUTANT {"id":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#logical-flip#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);","file":"host/omo-check/patches/omo-5.1.79-session-held-reopen.patch","line":32,"operator":"logical-flip","killedBy":"timeout: no verdict in 30000 ms (SIGKILL)","verdict":"timeout","ms":30052}
+(pass) 5179 session-held-reopen sentinel 6/6 kills a seeded mutant of const heldByPredecessor = cause instanceof RpcSe [30099.07ms]
+MUTATION_RESULT seed=902266226 killed=6/6
+
+ 6 pass
+ 0 fail
+ 6 expect() calls
+Ran 6 tests across 1 file. [36.63s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=37
+EXIT 0

@@ -1,0 +1,375 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "900" env "TMPDIR=/tmp/zgw-j562" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo" bun test "./test/contract/zz-scratch562-control.contract.test.ts"
+슬롯 대기: test (사용 중: 34773)
+슬롯 대기: test (사용 중: 34773, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375, 35673)
+슬롯 대기: test (사용 중: 35375)
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-scratch562-control.contract.test.ts:
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":1}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot a","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT conversation.thread {"threadId":"/private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":1},"session_path":"/private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"6e0c22ee-6637-4fed-ba08-262f38d6d687","wire_message":"hello on slot a","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":4}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":1}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxckd3l38","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxckd3l38","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxckd3l38","text":"Hello from the fake model. Done.","engineTurn":{"id":"cd3ed994-14b9-4bb8-91aa-5c234c08eb2b","sessionId":"01a24e04-1ba0-7fce-b425-bdce1dbc7616","messageTimestamp":1796605224777,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxckd3l38","messageSeq":9,"turnId":"cd3ed994-14b9-4bb8-91aa-5c234c08eb2b","stats":{"modelDurationMs":2.8388749999994616,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":3}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot b","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":12},"session_path":"/private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"9930f1c1-ee3d-4529-8601-2c9af9098ee6","wire_message":"hello on slot b","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":4}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":14}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":12}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxckd6mhm","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxckd6mhm","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxckd6mhm","text":"Hello from the fake model. Done.","engineTurn":{"id":"2d1800de-341d-4ca3-b7ce-cacf742ec9b1","sessionId":"01a24e04-1ba0-7fce-b425-bdce1dbc7616","messageTimestamp":1796605228721,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxckd6mhm","messageSeq":19,"turnId":"2d1800de-341d-4ca3-b7ce-cacf742ec9b1","stats":{"modelDurationMs":3.1302499999997053,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":5}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+REOPENED_ROTATION_FAILURE Error: slot a reopen refused while slot b holds main did not complete within 60000ms
+tart registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-4d65d6d2e04acd73.gen-QYE63F%2Fomo%2F5.1.79-zgw.12%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge] 2026-12-07T01:00:25.033Z omo bridge: requester 7bf04927-6102-42b4-8e4a-9422fe43c882 lost: omo_requester_disconnected
+[bridge] 2026-12-07T01:00:26.036Z omo bridge: requester 9727699d-46f4-4cbf-aa60-4c646920d13c lost: omo_requester_unavailable
+[bridge] 2026-12-07T01:00:26.394Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge-b] 2026-12-07T01:00:26.428Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+[bridge-b] senpi rpc listening on unix:///private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/run/omo-rpc-b.sock
+[bridge-b] omo bridge: ws://127.0.0.1:62734 -> /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/zgw-j562/zgw-contract-vNTCFT/explicit-agent)
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-4d65d6d2e04acd73.gen-QYE63F%2Fomo%2F5.1.79-zgw.12%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge-b] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing
+[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] 2026-12-07T01:00:28.039Z omo bridge: requester 0991aab0-5fda-46e0-a9bf-28005f5aab37 lost: omo_requester_unavailable
+[bridge-a-next] 2026-12-07T01:00:28.879Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-a-next] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+[bridge-a-next] senpi rpc listening on unix:///private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/run/omo-rpc.sock
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+[bridge-a-next] omo bridge: ws://127.0.0.1:62755 -> /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-j562/zgw-contract-vNTCFT/explicit-agent)
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-j562/zgw-contract-vNTCFT/gateway/omo-agent/sessions/zgw-main.jsonl waiting on the holder: RpcSessionRegistryError: session_held
+
+113 | type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
+114 | 
+115 | export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+116 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+117 | 	const timeout = new Promise<never>((_, reject) => {
+118 | 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                            ^
+error: slot a reopen refused while slot b holds main did not complete within 60000ms
+      at ~/Developer/zgw-wt/fix-reopen-session-held-562/test/contract/harness.ts:118:39
+(fail) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [71093.93ms]
+(skip) a session the successor reopened with no connection is gone after its owner's one close_session
+
+ 0 pass
+ 1 skip
+ 1 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [71.12s]
+error: script "heavy" exited with code 1
+EXIT 1

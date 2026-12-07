@@ -1,5 +1,33 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 12: a successor waits out a session_held park (bug 562, work d668c6ab)
+
+Manifest revision 12 builds `5.1.79-zgw.12` from the same pins. The 21 revision 10 patches are unchanged;
+`omo-5.1.79-session-held-reopen.patch` comes last. It changes `modes/rpc/host-handover-reopen.js` and
+`modes/rpc/multi-session-host.js` (both in the manifest already), so only their patched hashes change. Revision 11 is
+skipped on purpose: the agent isolation work (8a5b5044, todo 30 lane, not merged) names a different build
+`5.1.79-zgw.11`, and two different trees must never share one build name.
+
+- Cause (CONFIRMED by code flow and the runs below): a successor host reopens the parks its endpoint's earlier drain left
+  (`reopenHandoverParkedSessions`). During an update the gateway's other runtime slot still holds main, so the open is
+  refused with `session_held` (`session-held.js`: a live process outside this host's daemon family holds the file).
+  `multi-session-host.js` turned every refusal except `session_path_in_use` into `open_failed: <code>` and dropped its
+  errorData, and `reopenOne` only waited on `session_path_in_use`. So each `session_held` spent one of the 8 attempts
+  (250 ms poll): after about 2 s the successor logged "gave up reopening parked session" and deleted the park, although
+  the engine's own comment (M1) says a held path must not count.
+- Fix: `parkedReopenRefusal` (host-handover-reopen.js) builds the error. `session_path_in_use` and `session_held` keep
+  their code and errorData; any other refusal is `open_failed: <code>` as before. `reopenOne` treats both held codes as
+  a wait on the holder (throttled log "waiting on the holder", no attempt spent). The wait is bounded by the watch
+  budget (`HANDOVER_PARKED_REOPEN_BUDGET_MS`, 120 s). A park still held then stays in the record, as a held
+  `session_path_in_use` park already did, and the gateway's own `open_session` of that path clears it. A genuine
+  failure still drops the park after 8 attempts, and held refusals before it spend none.
+
+Guards: `test/unit/engine-5179-session-held-reopen.guards.ts` runs the patched `host-handover-reopen.js` of the built
+contract engine with a fake open (the refusal mapping, 12 held refusals then a reopen, 10 held refusals then a genuine
+failure); `test/mutation/engine-5179-session-held-reopen.test.ts` kills seeded mutants of the added lines. End to end:
+`test/contract/reopened-rotation.contract.test.ts` drains slot b only after the successor's 40th held poll.
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 12 and the new patch's bytes.
+
 ## OMO 5.1.79 revision 10: required-question safe points (bug 511)
 
 Revision 10 builds `5.1.79-zgw.10` from the same upstream and thread-schema pins.
