@@ -1,0 +1,46 @@
+$ bun test test/unit/omo-check-version.test.ts test/unit/omo-check-output.test.ts test/unit/omo-check-failure.test.ts test/unit/omo-check-patched.test.ts  (after fix)
+bun test v1.4.2 (744846f84)
+
+test/unit/omo-check-patched.test.ts:
+(pass) builds <version>-zgw from the stock install and leaves the stock copy untouched [5.73ms]
+(pass) refuses a stock install that differs from the manifest and leaves no partial build [1.71ms]
+(pass) launchd PATH drops missing dirs and agent-injected omo dirs from the registering shell PATH [1.17ms]
+
+test/unit/omo-check-failure.test.ts:
+(pass) bug 58 guard: keeps-only-bun-and-omo-processes-largest-memory-first [0.24ms]
+(pass) bug 58 guard: caps-the-process-list-and-each-command [0.28ms]
+(pass) bug 58 guard: redacts-secret-arguments-in-command-lines [0.03ms]
+(pass) bug 58 guard: failure-context-carries-slot-state-sorted-and-the-capture-time [0.22ms]
+(pass) bug 58 guard: ps-arguments-ask-for-pid-ppid-rss-etime-command
+(pass) bug 58 guard: failure-context-is-taken-right-after-the-first-failing-suite [0.04ms]
+(pass) bug 58 guard: no-capture-when-every-suite-passes-and-an-empty-suite-counts-as-failure [0.04ms]
+(pass) bug 58 guard: failure-fields-are-added-only-for-a-failure [0.02ms]
+(pass) the failure context lists held slots of the runtime home and the bun processes from ps [1.17ms]
+(pass) the failure context reports a bypassed slot folder as bypassed with nothing held [0.14ms]
+(pass) the real ps output of this machine parses to bun processes that include this test run [22.33ms]
+(pass) check.ts reads engine installs through the engine adapter at the runtime OMO folder [0.08ms]
+(pass) suites run without the inherited ZIGMINI_HOME and keep the other variables [48.11ms]
+(pass) check.ts runs the contract and unit suites against the resolved home [0.08ms]
+(pass) with only ZIGMINI_HOME set in the parent, the suites see the resolved ZGW_HOME and no ZIGMINI_HOME [42.26ms]
+
+test/unit/omo-check-output.test.ts:
+(pass) bug 58 guard: failing-suite-keeps-full-output-with-names-and-assertions [0.10ms]
+(pass) bug 58 guard: cap-keeps-the-last-bytes-without-a-split-character [0.11ms]
+(pass) bug 58 guard: passing-suite-stays-one-summary-line [0.06ms]
+(pass) bug 58 guard: nonzero-exit-without-fail-lines-is-a-failure-with-output [0.03ms]
+(pass) bug 58 guard: log-lines-add-one-output-block-per-failing-suite [0.04ms]
+(pass) a real failing bun test run keeps the failing test name and assertion message in the check JSON [40.43ms]
+(pass) a bun test run killed by a signal keeps its output and names the signal [42.45ms]
+(pass) a real passing bun test run keeps no output [41.71ms]
+
+test/unit/omo-check-version.test.ts:
+(pass) bug 565 guard: a-warning-on-stderr-is-not-read-as-the-version [52.23ms]
+(pass) bug 565 guard: a-warning-without-a-version-fails-instead-of-becoming-the-version [52.43ms]
+(pass) bug 565 guard: an-npm-error-fails-and-keeps-the-npm-message [53.06ms]
+(pass) bug 565 guard: a-nonzero-npm-exit-fails-even-with-a-version-on-stdout [52.51ms]
+
+ 30 pass
+ 0 fail
+ 31 expect() calls
+Ran 30 tests across 4 files. [483.00ms]
+EXIT=0

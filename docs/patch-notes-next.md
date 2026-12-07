@@ -278,7 +278,7 @@
 | 561 | [update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함](#561-update-handoff-health-변이-시험이-시드-1107643021에서-handoff-systemts100-세션-id-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 수정 완료·배포 대기 | 다음 배포 | 작업 d668c6ab |
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
-| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 7beaa335 |
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
 | 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 
@@ -1197,10 +1197,11 @@
 - **증상(확인됨, 실행 기록):** 시험이 설치 전에 `engine_version_invalid`로 끝납니다. 로그의 버전 자리에 `npm warn Unknown user config "allow-scripts". ...` 문장이 찍힙니다.
 - **원인(확인됨, 코드와 직접 실행):** `host/omo-check/check.ts:186`의 `run`은 표준 출력과 표준 오류를 이어 붙입니다. `:208`의 `resolveVersion`은 그 마지막 줄을 버전으로 씁니다. 이 맥의 npm 사용자 설정에는 npm이 모르는 `allow-scripts` 항목이 있습니다. 그래서 `npm view omo-ai@5.1.79 version`은 표준 출력에 `5.1.79`, 표준 오류에 경고 한 줄을 냅니다. 마지막 줄은 경고이므로 `src/engine/install.ts:64`의 버전 형식 검사에서 멈춥니다.
 - **영향 범위:** npm이 경고를 내는 맥에서 `./check-omo.sh`(엔진 사전 검증, 엔진 패치 작업의 엔진 시험)가 시험을 시작하지 못합니다. 운영 게이트웨이와 `zigmini update`는 이 함수를 부르지 않습니다(`resolveVersion`은 check.ts 안에서만 부름).
-- **고칠 방향 후보(정하지 않음):** `resolveVersion`이 표준 출력만 읽게 합니다(`npm view --json`도 후보). 고치기 전 실패·고친 뒤 통과 시험을 넣습니다.
-- **임시 우회(이번 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 코드는 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`, 위 파일:줄.
+- **고침(작업 7beaa335, 커밋 0384a2aa):** `run`이 표준 출력을 따로 돌려주고, 값을 읽는 곳(`resolveVersion`의 npm 버전, `which bun`, `id -u`, 실패 기록의 `ps`)은 표준 출력만 읽습니다. 시험 묶음 로그(bun test 결과는 표준 오류로 나옴)와 npm 오류 문구는 두 출력을 그대로 남깁니다. 사용자 npm 설정이나 `NPM_CONFIG_USERCONFIG`는 바꾸거나 쓰지 않습니다.
+- **검증(확인됨):** 가짜 npm(표준 오류에 실제 경고 문구)으로 만든 감시 시험 4개 중 2개가 고치기 전 코드에서 실패하고 고친 뒤 모두 통과합니다. 실제 npm과 이 맥의 npm 설정(읽기만)으로도 고치기 전에는 경고 문장을 버전으로 읽어 `engine_version_invalid`, 고친 뒤에는 `5.1.79`를 읽습니다. 뮤테이션 감시(`test/mutation/omo-check-version.test.ts`) 시드 1802229399에서 변이 10개 중 10개를 잡았습니다.
+- **임시 우회(버그 562 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 이 고침 뒤에는 필요 없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 7beaa335 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`(발견), `.omo/evidence/bug565-7beaa335/`(고치기 전·뒤 실행 기록), `host/omo-check/check.ts`의 `run`·`resolveVersion`, `test/unit/omo-check-version.guards.ts`.
 
 ### 566. 임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함
 
