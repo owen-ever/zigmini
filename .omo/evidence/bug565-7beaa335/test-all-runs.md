@@ -1,0 +1,7 @@
+# test:all runs on 9a17d4f3 (bug 565 branch merged with bug 562 branch bc8141c2)
+
+- run1 (`test-all-9a17d4f3-run1-tree-check-own-log.summary.txt`): every test passed (unit shared=370 alone=5 failed=none, contract shared=114 alone=3 failed=none). `scripts/tree-check.ts` then exited 1 with `TREE_CHECK changed .omo/evidence/bug565-7beaa335/test-all-9a17d4f3.raw.txt`: the run's own output log was written inside the worktree and grew during the run. Cause: how the run was started, not a test failure.
+- run2 (`test-all-9a17d4f3-run2-interrupted.raw.txt`): log written outside the worktree. Interrupted with exit code 143 while the unit stage was still running and nothing had failed. Cause (confirmed by main from the session record, deadline-stop inactivity): the run was awaited inside one foreground tool call, and the engine's one-hour inactivity limit stopped that call while it waited for a test slot. Not a test failure.
+- run3 (`test-all-9a17d4f3-run3.summary.txt`, `test-all-9a17d4f3-run3.exit.txt`): same commit, started as a background session with the log outside the worktree and a completion monitor. EXIT=0; unit shared=370 alone=5 failed=none, contract shared=114 alone=3 failed=none, TREE_CHECK result clean.
+
+The run1 and run3 raw logs are not committed: the Git security check found secret-like test fixture output in them. Only the summary lines (commands, TEST_SPLIT, TREE_CHECK, pass and fail counts) are committed; the raw logs stay outside the repository on this Mac.

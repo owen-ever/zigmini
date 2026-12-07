@@ -1,0 +1,121 @@
+{
+  "target": "bug 565 check version lookup reads npm stdout only (host/omo-check/check.ts run, resolveVersion)",
+  "seed": 788028414,
+  "count": 10,
+  "candidates": 10,
+  "excluded": {},
+  "ms": 2244,
+  "results": [
+    {
+      "id": "host/omo-check/check.ts#statement-deletion#0#return version;",
+      "file": "host/omo-check/check.ts",
+      "line": 213,
+      "operator": "statement-deletion",
+      "before": "\treturn version;",
+      "after": "",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/omo-check/check.ts#statement-deletion#0#return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };",
+      "file": "host/omo-check/check.ts",
+      "line": 189,
+      "operator": "statement-deletion",
+      "before": "\treturn { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };",
+      "after": "",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: undefined is not an object (evaluating 'r.stdout')",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "host/omo-check/check.ts#equality-flip#0#if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "file": "host/omo-check/check.ts",
+      "line": 212,
+      "operator": "equality-flip",
+      "before": "\tif (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "after": "\tif (r.code === 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: npm 에서 omo-ai@5.1.79 을 찾지 못했습니다: 5.1.79",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "host/omo-check/check.ts#statement-deletion#0#if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "file": "host/omo-check/check.ts",
+      "line": 212,
+      "operator": "statement-deletion",
+      "before": "\tif (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "after": "",
+      "killedBy": "a-warning-without-a-version-fails-instead-of-becoming-the-version: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "host/omo-check/check.ts#stdout-gets-stderr#0#const stdout = p.stdout.toString();",
+      "file": "host/omo-check/check.ts",
+      "line": 188,
+      "operator": "stdout-gets-stderr",
+      "before": "\tconst stdout = p.stdout.toString();",
+      "after": "\tconst stdout = p.stdout.toString() + p.stderr.toString();",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-check/check.ts#negation-removal#0#if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "file": "host/omo-check/check.ts",
+      "line": 212,
+      "operator": "negation-removal",
+      "before": "\tif (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "after": "\tif (r.code !== 0 || version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: npm 에서 omo-ai@5.1.79 을 찾지 못했습니다: 5.1.79",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/omo-check/check.ts#logical-flip#0#if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "file": "host/omo-check/check.ts",
+      "line": 212,
+      "operator": "logical-flip",
+      "before": "\tif (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "after": "\tif (r.code !== 0 && !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);",
+      "killedBy": "a-warning-without-a-version-fails-instead-of-becoming-the-version: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "host/omo-check/check.ts#log-drops-stderr#0#return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };",
+      "file": "host/omo-check/check.ts",
+      "line": 189,
+      "operator": "log-drops-stderr",
+      "before": "\treturn { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };",
+      "after": "\treturn { code: p.exitCode ?? 1, stdout, out: stdout, signal: p.signalCode ?? null };",
+      "killedBy": "an-npm-error-fails-and-keeps-the-npm-message: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 223
+    },
+    {
+      "id": "host/omo-check/check.ts#equality-flip#0#const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);",
+      "file": "host/omo-check/check.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\tconst merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);",
+      "after": "\tconst merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] === undefined);",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: Executable not found in $PATH: \"npm\"",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/check.ts#version-reads-stderr#0#const version = r.stdout.trim().split(\"\\n\").pop()?.replace(/'/g, \"\").trim();",
+      "file": "host/omo-check/check.ts",
+      "line": 211,
+      "operator": "version-reads-stderr",
+      "before": "\tconst version = r.stdout.trim().split(\"\\n\").pop()?.replace(/'/g, \"\").trim();",
+      "after": "\tconst version = r.out.trim().split(\"\\n\").pop()?.replace(/'/g, \"\").trim();",
+      "killedBy": "a-warning-on-stderr-is-not-read-as-the-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    }
+  ],
+  "survivors": []
+}
