@@ -58,6 +58,13 @@ const ENGINE_ROWS: readonly Row[] = [
  */
 export const NOT_PROVIDED_TOOLS: readonly string[] = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
 
+/**
+ * Engine browser and desktop tools with no enforcing adapter for a registered agent (bug 549, operator decision D of todo 26,
+ * 2026-12-04; todo 30). The engine allows a policy grant by name, so a grant would run them unrestricted: they are never grantable
+ * until an adapter exists. zgw_aside, the gateway's browser tool, keeps its own adapter.
+ */
+export const NO_ADAPTER_TOOLS: readonly string[] = ["computer", "omo_browser_bridge", "omo_desktop_toolkit"];
+
 const entry = (exposedName: string, sourceKind: ToolSourceKind, ownerId: string, originalName: string, kind: ToolKind, effect: ToolEffect,
 	operations: readonly string[], restrictionAdapter: RestrictionAdapter, availability: ToolAvailability,
 	extra: Partial<Pick<CatalogEntry, "bootstrap" | "grantable" | "roleOnly">> = {}): CatalogEntry =>
@@ -75,7 +82,7 @@ export const CATALOG: readonly CatalogEntry[] = [
 	...ENGINE_ROWS.flatMap(([names, kind, effect, operations, adapter]) =>
 		names.map((name) => NOT_PROVIDED_TOOLS.includes(name)
 			? entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "not_provided", { grantable: false })
-			: entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "registered"))),
+			: entry(name, "builtin", "engine", name, kind, effect, operations, adapter, "registered", { grantable: !NO_ADAPTER_TOOLS.includes(name) }))),
 	entry("ask_user_question", "builtin", "engine", "ask_user_question", "communication", "control", ["ask"], "metadata_only", "registered", { bootstrap: true }),
 	entry("web_search_exa", "builtin", "engine", "web_search_exa", "web", "read", ["search"], "not_grantable", "internal_provider", { grantable: false }),
 	entry("mcp", "builtin", "engine", "mcp", "mcp_proxy", "control", ["invoke"], "mcp_proxy", "registered", { grantable: false }),
@@ -323,10 +330,9 @@ const BY_ENGINE_NAME = new Map(CATALOG.filter((row) => row.sourceKind !== "mcp")
  * thread_archive reach the policy since todo 16: the engine runs them only on a thread the agent owns. The row is found by the key's
  * identity, else (any non-MCP source) by the engine name the policy would carry, because the engine matches the name.
  *
- * This is an explicit rule, not adapterReady. adapterReady is false for computer, omo_browser_bridge, omo_desktop_toolkit
- * (no enforcing adapter yet) and for an unclassified execution tool. Those can be
- * granted today through a held-call card (agent-control's agentRefusal returns no_grant for them), and a grant runs them. Filtering
- * by adapterReady would stop them, and that change is not part of this decision. A key the catalog does not know keeps today's
+ * This is an explicit rule, not adapterReady. computer, omo_browser_bridge and omo_desktop_toolkit have no enforcing adapter and are
+ * never grantable (NO_ADAPTER_TOOLS, todo 30), so they are excluded here as not_grantable: no card is made for them and a stored grant
+ * never reaches the engine. An unclassified execution tool also has adapterReady false; a key the catalog does not know keeps today's
  * delivery (an opaque exact-args grant).
  */
 export function policyExclusion(toolKey: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string }): PolicyExclusion | null {

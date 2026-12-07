@@ -45,6 +45,8 @@ test("T01 attempt 2 route: a request for a tool an agent may never hold makes no
 		expect(await send(key("zgw_work_report", "gateway", "gateway"), "report")).toEqual([403, "tool_not_grantable"]);
 		// The engine matches the name, so another source's key with a prohibited name is refused too.
 		expect(await send(key("js_kernel_guard", "extension", "cli:evil.ts"), "invoke_exact")).toEqual([403, "tool_not_grantable"]);
+		// Todo 30 (bug 549): the engine browser and desktop tools have no enforcing adapter, so a held call of them makes no card.
+		for (const name of ["computer", "omo_browser_bridge", "omo_desktop_toolkit"]) expect(await send(key(name), "act")).toEqual([403, "tool_not_grantable"]);
 		expect(t.count("agent_tool_requests")).toBe(0);
 		expect(await send(key("thread_close"), "control_owned")).toEqual([200, "permission_pending"]);
 		expect(await send(key("read"), "read")).toEqual([200, "permission_pending"]);

@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 1664188087,
+  "candidates": 232,
+  "excluded": {},
+  "ms": 11888,
+  "results": [
+    {
+      "id": "src/store.ts#equality-flip#0#gate.access(this.db, binding.agentId).authorityEpoch !== request.recipientAuthorityEpoch) throw new CollaborationStoreError(\"authority_epoch_mismatch\");",
+      "file": "src/store.ts",
+      "line": 1810,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tgate.access(this.db, binding.agentId).authorityEpoch !== request.recipientAuthorityEpoch) throw new CollaborationStoreError(\"authority_epoch_mismatch\");",
+      "after": "\t\t\t\tgate.access(this.db, binding.agentId).authorityEpoch === request.recipientAuthorityEpoch) throw new CollaborationStoreError(\"authority_epoch_mismatch\");",
+      "killedBy": "T23-D3 with the executing agent's authority unchanged, the settled result is published once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) !== source.lifecycleEpoch) throw new CollaborationStoreError(\"lifecycle_conflict\");",
+      "file": "src/store.ts",
+      "line": 2614,
+      "operator": "statement-deletion",
+      "before": "\t\tif (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) !== source.lifecycleEpoch) throw new CollaborationStoreError(\"lifecycle_conflict\");",
+      "after": "",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 797
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\") this.refuseAgentRequest(request, code);",
+      "file": "src/store.ts",
+      "line": 2570,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\") this.refuseAgentRequest(request, code);",
+      "after": "\t\t\tif (request || !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\") this.refuseAgentRequest(request, code);",
+      "killedBy": "T23-Q1 ending a held request that already ended changes nothing; ending a parked one needs a real overtaken deny of its stored outcome: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 444
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#fresh.activationId !== null || fresh.readContinuationId !== undefined || fresh.stageContinuationId !== next.stage.continuationId ||",
+      "file": "src/store.ts",
+      "line": 2671,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tfresh.activationId !== null || fresh.readContinuationId !== undefined || fresh.stageContinuationId !== next.stage.continuationId ||",
+      "after": "\t\t\t\tfresh.activationId !== null || fresh.readContinuationId === undefined || fresh.stageContinuationId !== next.stage.continuationId ||",
+      "killedBy": "T23-Q2 the continuation is admitted once under its own binding, keeps the stage, sends the sealed file and is never queued again: stage_resume_conflict",
+      "verdict": "killed",
+      "ms": 698
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "file": "src/store.ts",
+      "line": 3215,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "after": "\t\t\t\t\t\tif (!native || !binding && native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "killedBy": "T23-Q2 the owner-turn continuation is consumed only with matching native evidence: session, durable session, role and its own input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 907
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!stage || binding.stageContinuationId !== stage.continuationId) throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "file": "src/store.ts",
+      "line": 1176,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (!stage || binding.stageContinuationId !== stage.continuationId) throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "after": "\t\t\t\t\tif (!stage || binding.stageContinuationId === stage.continuationId) throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "killedBy": "T23-Q2 the execution's continuation is admitted only under a binding that names its stage: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 780
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.saveAgentOperation(stage.sourceBinding.convId, { key, payload: { transferId }, receipt: { conv: stage.sourceBinding.convId, activationId: activation?.id ?? null } });",
+      "file": "src/store.ts",
+      "line": 2601,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.saveAgentOperation(stage.sourceBinding.convId, { key, payload: { transferId }, receipt: { conv: stage.sourceBinding.convId, activationId: activation?.id ?? null } });",
+      "after": "",
+      "killedBy": "T23-Q2 an owner turn's sealed stage is queued once for its source; a second dispatch returns the same continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 679
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2626,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "",
+      "killedBy": "T23-Q2 an execution's stage of a request that has ended has no continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 875
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2626,
+      "operator": "equality-flip",
+      "before": "\t\tif (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "\t\tif (!request || agentRequestTerminal(request.state) || request.state !== \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "killedBy": "T23-Q2 an execution's stage waits for its asking run to settle, then continues that request once as an owner_answer activation: transfer_scope_changed",
+      "verdict": "killed",
+      "ms": 787
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.finalReplyOutbox.size > 0;",
+      "file": "src/store.ts",
+      "line": 1284,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.finalReplyOutbox.size > 0;",
+      "after": "",
+      "killedBy": "T23-A3 F11 a refusal that queues a result-less final reply is signalled to the Hub until the reply is taken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 619
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2626,
+      "operator": "logical-flip",
+      "before": "\t\tif (!request || agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "\t\tif (!request && agentRequestTerminal(request.state) || request.state === \"cancel_requested\") throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "killedBy": "T23-Q2 an execution's stage of a request that has ended has no continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 865
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (binding.stageContinuationId !== undefined && intent.origin !== \"collaboration_stage\") throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "file": "src/store.ts",
+      "line": 1163,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (binding.stageContinuationId !== undefined && intent.origin !== \"collaboration_stage\") throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "after": "\t\t\tif (binding.stageContinuationId !== undefined && intent.origin === \"collaboration_stage\") throw new CollaborationStoreError(\"input_source_mismatch\");",
+      "killedBy": "T23-A2 F5 an ordinary input whose binding names a stage continuation is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 519
+    },
+    {
+      "id": "src/agent/collaboration-session.ts#logical-flip#0#if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "file": "src/agent/collaboration-session.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "after": "\t\tif (conv !== undefined || inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 521
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (gate.mode === \"authority\" && binding.agentId !== null &&",
+      "file": "src/store.ts",
+      "line": 1809,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (gate.mode === \"authority\" && binding.agentId !== null &&",
+      "after": "\t\t\tif (gate.mode === \"authority\" && binding.agentId === null &&",
+      "killedBy": "T23-D3 a revoke-all and regrant during the run (new authority epoch) refuses the final publish: no result, the request ends interrupted and the requester is told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "file": "src/store.ts",
+      "line": 3215,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId !== native.durableId ||",
+      "after": "\t\t\t\t\t\tif (!native || !binding || native.durableId !== binding.durableSessionId || ledger?.durableId === native.durableId ||",
+      "killedBy": "T23-Q2 the owner turn's continuation is consumed only with the native entry of its own input: consumption_evidence_required",
+      "verdict": "killed",
+      "ms": 734
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.assertCollaborationPermission(outcome, binding, gate);",
+      "file": "src/store.ts",
+      "line": 2514,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.assertCollaborationPermission(outcome, binding, gate);",
+      "after": "",
+      "killedBy": "T23-Q1 ending a held request that already ended changes nothing; ending a parked one needs a real overtaken deny of its stored outcome: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 467
+    }
+  ],
+  "survivors": []
+}

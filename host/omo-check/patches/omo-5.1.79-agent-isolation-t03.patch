@@ -1,6 +1,6 @@
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -1543,6 +1543,12 @@
+@@ -1552,6 +1552,12 @@
          // Held: record the exact call once and end this tool call with one pending result.
          // The native toolCall is not kept open; the host continues the logical work later.
          let pending = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
@@ -13,7 +13,7 @@
          if (pending === undefined) {
              const { requestId } = requestExternalToolStart(this.sessionManager, call);
              const data = { operationId, requestId, toolName: toolCall.name, toolCallId: toolCall.id, input: args, path: call.path, ...(call.identity === undefined ? {} : { identity: call.identity }) };
-@@ -1558,6 +1564,73 @@
+@@ -1567,6 +1573,73 @@
          return this.sessionManager
              .getEntries()
              .find((entry) => entry.type === "custom" && entry.customType === customType && entry.data?.[field] === key);
@@ -87,7 +87,7 @@
      }
      /**
       * Run a held operation exactly once through the common tool pipeline (preflight included).
-@@ -1566,6 +1639,14 @@
+@@ -1575,6 +1648,14 @@
       */
      async executeAgentToolOperation(operationId, options = {}) {
          const stored = this._findAgentToolEntry(AGENT_TOOL_RESULT_ENTRY, operationId);
@@ -102,7 +102,7 @@
          if (stored !== undefined)
              return { operationId, executed: false, state: stored.data.isError ? "failed" : "succeeded", result: stored.data.result };
          const operation = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
-@@ -1605,31 +1686,38 @@
+@@ -1614,31 +1695,38 @@
          }
      }
      /**

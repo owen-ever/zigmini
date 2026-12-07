@@ -1,0 +1,98 @@
+{
+  "target": "bug 392 generation snapshot load",
+  "seed": 1535258769,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 3465,
+  "results": [
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#3#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"assets\"] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: snapshot misses host/omo-bridge/bridge.ts",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#4#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", ] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: run-sqcKZ9/zgw-gen-load-3VIa1G/generations/0.0.0-guard-7918a4ca4998/assets/permission-notice.json\",",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/security/repo-scan.ts#outside-import#0#import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"./secret-rules.ts\";",
+      "file": "src/security/repo-scan.ts",
+      "line": 22,
+      "operator": "outside-import",
+      "before": "import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"./secret-rules.ts\";",
+      "after": "import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"../../scripts/secret-scan.ts\";",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../scripts/secret-scan.ts' from '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-37kNPB/generations/0.0.0-guard-e27d2aedf5ce/src/security/repo-scan.ts'",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/security/terms.ts#outside-import#0#import { compileRules, scanLine, validateAllow } from \"./secret-rules.ts\";",
+      "file": "src/security/terms.ts",
+      "line": 3,
+      "operator": "outside-import",
+      "before": "import { compileRules, scanLine, validateAllow } from \"./secret-rules.ts\";",
+      "after": "import { compileRules, scanLine, validateAllow } from \"../../scripts/secret-scan.ts\";",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../scripts/secret-scan.ts' from '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-8gueBo/generations/0.0.0-guard-0c71a92344b2/src/security/terms.ts'",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#2#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"host\", \"assets\"] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../src/maintenance.ts' from '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-ROwAk6/generations/0.0.0-guard-cab9ab24081e/host/omo-bridge/bridge.ts'",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#0#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "killedBy": "zigmini-scan-loads-from-a-generation-snapshot: zigmini --version from the snapshot:  no such file or directory, open '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-pT1TNF/generations/0.0.0-guard-fc0e86b6a817/package.json'",
+      "verdict": "killed",
+      "ms": 599
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#1#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"src\", \"host\", \"assets\"] as const;",
+      "killedBy": "zigmini-scan-loads-from-a-generation-snapshot: ENOENT: no such file or directory, posix_spawn '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-ijUSKe/generations/0.0.0-guard-1ee4452f21f9/bin/zigmini'",
+      "verdict": "killed",
+      "ms": 456
+    },
+    {
+      "id": "src/security-check.ts#outside-import#0#import { entropy, isAllowed, type AllowEntry, type Rule } from \"./security/secret-rules.ts\";",
+      "file": "src/security-check.ts",
+      "line": 1,
+      "operator": "outside-import",
+      "before": "import { entropy, isAllowed, type AllowEntry, type Rule } from \"./security/secret-rules.ts\";",
+      "after": "import { entropy, isAllowed, type AllowEntry, type Rule } from \"../scripts/secret-scan.ts\";",
+      "killedBy": "the-gateway-entry-loads-from-a-generation-snapshot: src/main.ts from the snapshot: error: Cannot find module '../scripts/secret-scan.ts' from '/private/tmp/zgw-mutant-run-sqcKZ9/zgw-gen-load-yIUOUe/generations/0.0.0-guard-1918d32393cf/src/security-check.ts'",
+      "verdict": "killed",
+      "ms": 297
+    }
+  ],
+  "survivors": []
+}

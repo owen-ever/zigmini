@@ -1,5 +1,41 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 11: the agent isolation patches ship (bug 522, work 8a5b5044)
+
+Revision 11 builds `5.1.79-zgw.11` from the same upstream and thread-schema pins. The 21 revision 10 patches are unchanged
+and come first; the 16 `omo-5.1.79-agent-isolation-tNN.patch` patches of the agent isolation work follow in their
+candidate order (t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14, t15, t16, t17, t18, t19). The manifest lists 170
+files; every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 37 patches.
+
+- Cause (CONFIRMED, bug 522): the gateway of the agent isolation work requires the engine capability
+  `agent_tool_authority_binding` before it opens a registered agent's session (`src/hub.ts`, `AGENT_AUTHORITY_CAPABILITY`), and
+  the t02 patch that adds it was only in the test-only candidate manifest. With the revision 10 engine every managed agent
+  open answered `agent_authority_unsupported`, so collaboration requests to an agent stayed queued.
+- Rebase: revision 10 added two patches that change `core/agent-session.js` after the agent isolation patches were written
+  (`resume-release-barrier`, bug 459: `beginResume` waits for a settling release; `account-hold-recheck`, bug 354:
+  `rechecksHeldAccount`). Each agent isolation patch's `agent-session.js` section was three-way merged onto the revision 10
+  bytes (`git merge-file`, no conflict) and its hunks regenerated; only the hunk line numbers moved (10 patches, 34 header
+  lines). No agent isolation hunk touches `beginResume` or the account-hold checks, so both dev fixes keep their behaviour.
+  `omo-task.js` (also changed by `review-policy` in revision 8) applies unchanged.
+- Compatibility pin: `src/engine/compat.json` now requires `agent_tool_authority` and `agent_tool_authority_binding`. The
+  installer's live probe of the new capability opens its own session marked managed at creation, checks that a policy
+  without its binding is refused, installs a policy bound to that session (`phase: "installed"`) and activates exactly that
+  install (`phase: "active"`, same digest). A revision 10 engine fails it (`engine_capability_missing:agent_tool_authority_binding`).
+- Test fixtures: `test/fixtures/agent-isolation-baseline.manifest.json` is revision 10 (the shipped manifest without the
+  agent isolation patches) and `test/fixtures/agent-isolation-candidate.manifest.json` holds the agent isolation patches on
+  it. `test/fixtures/contract-engine.ts` refuses a shipped manifest that lists exactly those patches with other hashes
+  (`contract_engine_isolation_base_mismatch`), and builds that base (`5.1.79-zgw.10`) next to the shipped engine in the same
+  cache generation. The agent isolation guards and engine clones start from that base (`isolationBaseRoot`; set
+  `AGENT_TOOL_ENGINE_SOURCE` to use another one), and the contracts that run the engine under test get revision 11.
+
+Guards: `test/unit/agent-tool-packaging.guards.ts` (probe and pin) with `test/mutation/agent-tool-packaging.test.ts`; the
+agent isolation `test/unit/agent-isolation-tNN.*` and `test/mutation/agent-isolation-tNN.test.ts` files on the base.
+
+Checked (work 8a5b5044, todo 30): `host/omo-check/check.ts` `buildPatched` builds `5.1.79-zgw.11` from the stock tree with every
+hash verified, and the installer smoke proves both pin capabilities on it; the same smoke on the revision 10 engine fails on
+`agent_tool_authority_binding`. The agent collaboration live driver (owner start in main, agent completes, the card reaches
+"completed" with its result through live frames) passes on revision 11 and stays queued on revision 10.
+
 ## OMO 5.1.79 revision 10: required-question safe points (bug 511)
 
 Revision 10 builds `5.1.79-zgw.10` from the same upstream and thread-schema pins.

@@ -283,7 +283,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ discovered: true, active: true, granted: true, adapterReady: true, runnable: true });
 		const computer = c.describeTool(c.registrationOf(harness("computer")));
 		deepStrictEqual(c.toolStatus(computer, { active: true, grant: grantOf(m, harness("computer"), ["observe", "act"]), access: open, role: "agent" }),
-			{ discovered: true, active: true, granted: true, adapterReady: false, runnable: false });
+			{ discovered: true, active: true, granted: false, adapterReady: false, runnable: false });
 		deepStrictEqual(c.toolStatus(null, { active: true, grant: g, access: open, role: "agent" }),
 			{ discovered: false, active: false, granted: false, adapterReady: false, runnable: false });
 		deepStrictEqual(c.toolStatus(web, { active: true, grant: g, access: { ...open, accessState: "blocked" }, role: "agent" }),
@@ -333,8 +333,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(new Set(contract.map((row) => row.name)).size, 97);
 		const routes = Object.fromEntries(contract.map((row) => [row.name, row.route]));
 		deepStrictEqual([routes.zgw_work_report, routes.zgw_merge, routes.web_search_exa, routes.mcp, routes.read, routes.computer, routes.thread_close, routes.thread_archive,
-			routes.js_kernel_guard, routes.thread_bind], ["role_only", "role_only", "not_grantable", "proxy", "adapter", "adapter", "adapter", "adapter", "role_only", "not_grantable"]);
-		deepStrictEqual(contract.filter((row) => row.route === "adapter" && !row.adapterReady).map((row) => row.name).sort(), [...NOT_READY].sort());
+			routes.js_kernel_guard, routes.thread_bind], ["role_only", "role_only", "not_grantable", "proxy", "adapter", "not_grantable", "adapter", "adapter", "role_only", "not_grantable"]);
+		// Todo 30 (bug 549): no grantable route is left without an enforcing adapter; the unready browser tools are not grantable.
+		deepStrictEqual(contract.filter((row) => row.route === "adapter" && !row.adapterReady).map((row) => row.name), []);
+		deepStrictEqual(contract.filter((row) => NOT_READY.includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.ownerGrantable, row.requestable]),
+			NOT_READY.map((name) => [name, "not_grantable", false, false, false]));
 		deepStrictEqual(contract.filter((row) => row.requestable).map((row) => row.name).sort(), c.AGENT_TOOLS.map((row) => row.name).sort());
 		const s = setup(m);
 		let runs = 0;
@@ -435,9 +438,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const reasons = Object.fromEntries(c.toolContract().flatMap((row) => { const r = c.policyExclusion(row); return r === null ? [] : [[row.name, r]]; }));
 		deepStrictEqual(reasons, { thread_bind: "not_provided", thread_unbind: "not_provided", thread_rebind: "not_provided", thread_bindings: "not_provided",
 			web_search_exa: "not_grantable", mcp: "not_grantable", js_kernel_guard: "role_only",
-			zgw_work_report: "role_only", zgw_merge: "role_only" });
-		// Classes without an enforcing adapter that a grant runs today keep running: the gate is not adapterReady.
-		for (const name of ["computer", "omo_browser_bridge", "omo_desktop_toolkit", "list_relocation_targets", "relocate_session", "thread_close", "thread_archive", "thread_list", "read", "zgw_aside"])
+			zgw_work_report: "role_only", zgw_merge: "role_only", computer: "not_grantable", omo_browser_bridge: "not_grantable", omo_desktop_toolkit: "not_grantable" });
+		// Todo 30 (bug 549): the engine browser and desktop tools have no enforcing adapter, so no grant of them reaches the engine, also
+		// under another source's key with the same engine name. The other classes are not gated by adapterReady.
+		for (const name of NOT_READY) strictEqual(c.policyExclusion(c.describeTool(c.registrationOf(harness(name))).key), "not_grantable", name);
+		for (const name of NOT_READY) strictEqual(c.policyExclusion(c.registrationOf(foreign(name))), "not_grantable", name);
+		for (const name of ["list_relocation_targets", "relocate_session", "thread_close", "thread_archive", "thread_list", "read", "zgw_aside"])
 			strictEqual(c.policyExclusion(c.describeTool(c.registrationOf(name === "zgw_aside" ? gatewayTool(m, name) : harness(name))).key), null, name);
 		strictEqual(c.policyExclusion(c.describeTool(c.registrationOf(foreign("runner", { type: "object", properties: { command: { type: "string" } } }))).key), null);
 		// The engine matches the name, so another source's key with a blocked engine name is blocked too; an MCP key is never matched by name.
@@ -449,23 +455,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "T01 policy gate: grants of tools that must not run never reach the engine policy, the granted operations or a recipient check", run: (m) => {
 		const c = m.catalog, d = m.delivery;
 		const grant = (info: Info, operations: readonly string[], extra: Partial<ToolGrant> = {}) => ({ ...grantOf(m, info, operations, extra), resources: [] as string[] });
-		const delivered = [grant(harness("read"), ["read", "list"], { id: "g-read" }), grant(harness("computer"), ["observe", "act"]), grant(harness("list_relocation_targets"), ["relocate"]),
+		const delivered = [grant(harness("read"), ["read", "list"], { id: "g-read" }), grant(harness("list_relocation_targets"), ["relocate"]),
 			grant(real("mcp_context7_query-docs"), ["query"]), grant(foreign("mystery"), ["invoke_exact"]), grant(real("thread_list"), ["control_owned"]),
 			grant(real("thread_close"), ["control_owned"], { id: "g-close" }), grant(real("thread_archive"), ["control_owned"])];
 		const held = [grant(real("js_kernel_guard"), ["execute"], { id: "g-kernel" }), grant(formerPlugin("thread_bind"), ["control_owned"]),
-			grant(harness("web_search_exa", OBJECT, "<builtin:websearch>"), ["search"]), grant(gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts"), ["report"])];
+			grant(harness("web_search_exa", OBJECT, "<builtin:websearch>"), ["search"]), grant(gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts"), ["report"]),
+			...NOT_READY.map((name) => grant(harness(name), ["observe", "act"], { id: `g-${name}` }))];
 		const policy = d.enginePolicy(open, [...held, ...delivered], "managed");
 		// An MCP grant reaches the engine once, as its server tool's dispatch identity (agent isolation todo 8, enginePolicy).
 		deepStrictEqual(policy.grants.map((entry) => [entry.toolName, entry.owner ?? null, entry.operation ?? null]),
-			[["read", null, null], ["computer", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", JSON.stringify(["context7", "query-docs"])],
+			[["read", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", JSON.stringify(["context7", "query-docs"])],
 				["mystery", null, null], ["thread_list", null, null], ["thread_close", null, null], ["thread_archive", null, null]]);
 		deepStrictEqual(Object.keys(d.grantedOperations(open, [...held, ...delivered])).sort(),
-			["computer", "list_relocation_targets", "mystery", "query-docs", "read", "thread_archive", "thread_close", "thread_list"]);
+			["list_relocation_targets", "mystery", "query-docs", "read", "thread_archive", "thread_close", "thread_list"]);
 		const names = d.grantedToolNames(open, [...held, ...delivered]);
-		for (const name of ["js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report"]) ok(!names.includes(name), name);
+		for (const name of ["js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report", ...NOT_READY]) ok(!names.includes(name), name);
 		const recipient = (g: (typeof held)[number]) => d.authorizeRecipientTool(open, [...held, ...delivered], { recipientAgentId: open.agentId, toolKey: g.toolKey, operation: g.operations[0]!,
 			authorityEpoch: open.authorityEpoch }).decision;
-		deepStrictEqual([recipient(held[0]!), recipient(held[1]!), recipient(delivered[0]!), recipient(delivered[6]!)], ["deny", "deny", "allow", "allow"]);
+		deepStrictEqual([recipient(held[0]!), recipient(held[1]!), recipient(held[4]!), recipient(delivered[0]!), recipient(delivered[5]!)], ["deny", "deny", "deny", "allow", "allow"]);
 		// The gate does not widen anything else: a blocked agent still gets no grant, a stale epoch still drops the read grant.
 		deepStrictEqual(d.enginePolicy({ ...open, accessState: "blocked" }, delivered, "managed").grants, []);
 		deepStrictEqual(d.enginePolicy(open, [{ ...delivered[0]!, authorityEpoch: 6 }], "managed").grants, []);

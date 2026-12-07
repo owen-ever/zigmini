@@ -15,7 +15,7 @@ const targets = [
 		values: ["false", "ctx.sessionManager === undefined"], guard: "rejects foreign native manager" },
 	{ anchor: 'if (this.frozen) fail', match: /this\.frozen/g,
 		values: ["false", 'this.frozen === ""'], guard: "result freezes captured writes" },
-	{ anchor: 'isPeer(): boolean', match: /this\.retiredPeer \|\|/g,
+	{ anchor: 'isPeer(): boolean', lines: 2, match: /this\.retiredPeer \|\|/g,
 		values: ["false ||", "undefined ||"], guard: "retired peer cannot inherit" },
 	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'if (!record(claim)', match: /claim\.payload !== input\.payload/g,
 		values: ["false", "claim.payload === undefined"], guard: "snapshot reuses sealed bytes" },

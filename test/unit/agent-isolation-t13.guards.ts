@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { meta, setup } from "./agent-tool-adapters.guards.ts";
 
@@ -52,7 +52,7 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** The E2 engine source (the 5.1.79 revision-1 build, read only). */
-export const engineSource = () => process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+export const engineSource = () => isolationBaseRoot();
 
 type Owner = { durableSessionId: string; sessionIncarnation: string; gatewayGeneration: string };
 type Decision = { action: string; reason?: string };

@@ -32,7 +32,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "private recordStopReceipt(" },
 	{ file: "src/store.ts", anchor: "const lateSuccess = ", lines: 2 },
 	{ file: "src/engine/owned-execution.ts", anchor: "export async function stopSession(" },
-	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\trun(script: string, ms: number): Promise<AsideRun> {", lines: 3 },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\trun(script: string, ms: number, stopped: () => boolean): Promise<AsideRun> {", lines: 3 },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync cleanup(agentId: string, reason: string)" },
 	// Attempt 2, operator decision q1 (one Stop state): the Hub's owner-Stop marker and its lift; the router's release. The Hub's queue gate,
 	// its requester notice and the prompt's lift call need the collaboration lifecycle and a real session: agent-stop-evidence and

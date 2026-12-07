@@ -26,6 +26,15 @@ async function withWorld(run: (world: RuntimeWorld) => Promise<Outcome>, route: 
 	try { return await run(world); }
 	finally { await world.stop(); }
 }
+/**
+ * A world whose agents run on the agent isolation candidate (E2 + t02..t18). The Hub opens a managed agent's session only on an engine
+ * with the BC1 binding (agent_tool_authority_binding), which the 5.1.51 attachment candidate lacks; text reads need no document support.
+ */
+async function withAgentWorld(run: (world: RuntimeWorld) => Promise<Outcome>): Promise<Outcome> {
+	const temp = mkdtempSync(join(tmpdir(), "t21-engine-"));
+	try { return await withWorld(run, "ocr", { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo") }); }
+	finally { removeOwnedTemp(temp); }
+}
 async function connected(world: RuntimeWorld): Promise<void> {
 	await world.open("main", world.draft());
 	await world.web.connect();
@@ -267,7 +276,7 @@ export const SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
 		assert.equal(await attachmentProcesses(world), "", "a helper outlived its cancelled job");
 		return { status: "passed", proof: { refusedCode, batch, preparationState: inPreparation.state } };
 	}, "ocr", { barrierStage: "copy.before" }),
-	Q06: () => withWorld(async world => {
+	Q06: () => withAgentWorld(async world => {
 		await connected(world);
 		const b = await agent(world, "Agent B");
 		const draftId = world.draft();
@@ -719,7 +728,7 @@ async function refusedRead(world: RuntimeWorld, agentId: string, conv: string, s
 }
 
 export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
-	"J01-ux": () => withWorld(async world => {
+	"J01-ux": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 UX");
 		const before = uxArea(await tree(world, a.id));
@@ -740,7 +749,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n");
 		return { status: "passed", proof: { listed: before.map(row => row.path), trashEntry: entry } };
 	}),
-	"J01-isolation": () => withWorld(async world => {
+	"J01-isolation": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Isolation");
 		const id = await attachToAgent(world, a.convId);
@@ -760,7 +769,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.notEqual(byName.status, 200, "the attachment was downloadable through the agent files API");
 		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length, byNameStatus: byName.status } };
 	}),
-	"J01-traversal": () => withWorld(async world => {
+	"J01-traversal": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Traversal");
 		const id = await attachToAgent(world, a.convId);
@@ -770,7 +779,7 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		assert.equal(refused.cards, 0, "the refused traversal read opened an owner card");
 		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length } };
 	}),
-	"J01-revoke": () => withWorld(async world => {
+	"J01-revoke": () => withAgentWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Revoke");
 		const id = await attachToAgent(world, a.convId);
@@ -803,62 +812,55 @@ async function sendOutcome(world: RuntimeWorld, conv: string, text: string, atta
 	return event.type === "error" ? `refused stored=${stored} ${String((event.data as { message?: unknown }).message)}` : `admitted stored=${stored}`;
 }
 
-// Todo 21 on the real Hub. A managed agent needs the engine's BC1 binding (agent_tool_authority_binding), which only the agent isolation
-// candidate (E2 + t02..t18) has, so this runs on that engine; the agent's text reads need no engine document support.
+// Todo 21 on the real Hub, on the agent isolation candidate (withAgentWorld).
 export const T21_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
-	"T21-authority": async () => {
-		const temp = mkdtempSync(join(tmpdir(), "t21-engine-"));
-		try {
-			const omoBin = join(buildEngineClone(temp), "node_modules/.bin/omo");
-			return await withWorld(async world => {
-				await connected(world);
-				const a = await agent(world, "T21 Authority");
-				const owner = await ownerClient(world);
-				const permissions = async () => await (await agentApi(world, a.id, "/tool-permissions", { headers: owner })).json() as
-					{ items: unknown[]; pending: unknown[]; policy: { policyRevision: number; authorityEpoch: number; accessState: string } };
-				const socket = world.web.socket!;
-				// H: pick, prepare and Send; the agent reads its attachment by the Send-bound grant alone, with no card and no persistent grant.
-				const mark = socket.events.length;
-				const id = await ready(world, a.convId, world.draft(), "t21-own.txt", "T21_OWN_SENTINEL\n");
-				await turn(world, a.convId, script(), [id]);
-				const ownRead = toolResults(world).join("").includes("T21_OWN_SENTINEL");
-				const cards = socket.events.slice(mark).filter(event => event.type === "action.request" && event.conv === a.convId).length;
-				const opened = await permissions();
-				// F: the owner revokes everything; a new Send while blocked must not open access.
-				const revoked = await agentApi(world, a.id, "/tool-permissions/revoke-all", { method: "POST", headers: { ...owner, "content-type": "application/json" },
-					body: JSON.stringify({ operationId: crypto.randomUUID(), expectedPolicyRevision: opened.policy.policyRevision }) });
-				assert.equal(revoked.status, 200, await revoked.clone().text());
-				const blockedId = await ready(world, a.convId, world.draft(), "t21-blocked.txt", "T21_BLOCKED_SENTINEL\n");
-				const blockedSend = await sendOutcome(world, a.convId, script(), [blockedId]);
-				// F: the owner reopens access (a new tool grant); the old Send-bound grant belongs to the earlier authority epoch.
-				await grantRead(world, a.id);
-				const reopened = await permissions();
-				await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
-				const staleRead = lastToolResult(world);
-				// F: a session rotation does not reopen it either.
-				const after = socket.events.length;
-				socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: a.convId }));
-				await socket.wait(event => event.type === "session.rotated" && event.conv === a.convId, after, 60_000);
-				await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
-				const rotatedRead = lastToolResult(world);
-				// H: a new Send at the new epoch is read.
-				const freshId = await ready(world, a.convId, world.draft(), "t21-new.txt", "T21_NEW_SENTINEL\n");
-				await turn(world, a.convId, script(), [freshId]);
-				const freshRead = toolResults(world).join("").includes("T21_NEW_SENTINEL");
-				const proof = { ownRead, cards, persistentGrants: opened.items.length, pendingRequests: opened.pending.length, epochBefore: opened.policy.authorityEpoch,
-					epochAfter: reopened.policy.authorityEpoch, accessAfter: reopened.policy.accessState, blockedSend,
-					staleRead: staleRead.slice(0, 300), staleLeaked: staleRead.includes("T21_OWN_SENTINEL"), rotatedLeaked: rotatedRead.includes("T21_OWN_SENTINEL"), freshRead };
-				console.log(`T21_HUB_OBSERVED ${JSON.stringify(proof)}`);
-				assert(ownRead, "the agent could not read its own Send-bound attachment");
-				assert.deepEqual([cards, opened.items.length, opened.pending.length], [0, 0, 0], "a Send-bound read asked for or created a persistent grant");
-				assert(blockedSend.startsWith("refused stored=0") && blockedSend.includes("agent_access_blocked"), `a Send to a blocked agent was not refused: ${blockedSend}`);
-				assert(!proof.staleLeaked, "the grant of an earlier authority epoch was read after the reopen");
-				assert(!proof.rotatedLeaked, "a rotation reopened the grant of an earlier authority epoch");
-				assert(freshRead, "a Send at the new authority epoch could not be read");
-				return { status: "passed", proof };
-			}, "ocr", { omoBin });
-		} finally { removeOwnedTemp(temp); }
-	},
+	"T21-authority": () => withAgentWorld(async world => {
+		await connected(world);
+		const a = await agent(world, "T21 Authority");
+		const owner = await ownerClient(world);
+		const permissions = async () => await (await agentApi(world, a.id, "/tool-permissions", { headers: owner })).json() as
+			{ items: unknown[]; pending: unknown[]; policy: { policyRevision: number; authorityEpoch: number; accessState: string } };
+		const socket = world.web.socket!;
+		// H: pick, prepare and Send; the agent reads its attachment by the Send-bound grant alone, with no card and no persistent grant.
+		const mark = socket.events.length;
+		const id = await ready(world, a.convId, world.draft(), "t21-own.txt", "T21_OWN_SENTINEL\n");
+		await turn(world, a.convId, script(), [id]);
+		const ownRead = toolResults(world).join("").includes("T21_OWN_SENTINEL");
+		const cards = socket.events.slice(mark).filter(event => event.type === "action.request" && event.conv === a.convId).length;
+		const opened = await permissions();
+		// F: the owner revokes everything; a new Send while blocked must not open access.
+		const revoked = await agentApi(world, a.id, "/tool-permissions/revoke-all", { method: "POST", headers: { ...owner, "content-type": "application/json" },
+			body: JSON.stringify({ operationId: crypto.randomUUID(), expectedPolicyRevision: opened.policy.policyRevision }) });
+		assert.equal(revoked.status, 200, await revoked.clone().text());
+		const blockedId = await ready(world, a.convId, world.draft(), "t21-blocked.txt", "T21_BLOCKED_SENTINEL\n");
+		const blockedSend = await sendOutcome(world, a.convId, script(), [blockedId]);
+		// F: the owner reopens access (a new tool grant); the old Send-bound grant belongs to the earlier authority epoch.
+		await grantRead(world, a.id);
+		const reopened = await permissions();
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const staleRead = lastToolResult(world);
+		// F: a session rotation does not reopen it either.
+		const after = socket.events.length;
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: a.convId }));
+		await socket.wait(event => event.type === "session.rotated" && event.conv === a.convId, after, 60_000);
+		await turn(world, a.convId, script({ reads: [{ id, view: "text" }] }));
+		const rotatedRead = lastToolResult(world);
+		// H: a new Send at the new epoch is read.
+		const freshId = await ready(world, a.convId, world.draft(), "t21-new.txt", "T21_NEW_SENTINEL\n");
+		await turn(world, a.convId, script(), [freshId]);
+		const freshRead = toolResults(world).join("").includes("T21_NEW_SENTINEL");
+		const proof = { ownRead, cards, persistentGrants: opened.items.length, pendingRequests: opened.pending.length, epochBefore: opened.policy.authorityEpoch,
+			epochAfter: reopened.policy.authorityEpoch, accessAfter: reopened.policy.accessState, blockedSend,
+			staleRead: staleRead.slice(0, 300), staleLeaked: staleRead.includes("T21_OWN_SENTINEL"), rotatedLeaked: rotatedRead.includes("T21_OWN_SENTINEL"), freshRead };
+		console.log(`T21_HUB_OBSERVED ${JSON.stringify(proof)}`);
+		assert(ownRead, "the agent could not read its own Send-bound attachment");
+		assert.deepEqual([cards, opened.items.length, opened.pending.length], [0, 0, 0], "a Send-bound read asked for or created a persistent grant");
+		assert(blockedSend.startsWith("refused stored=0") && blockedSend.includes("agent_access_blocked"), `a Send to a blocked agent was not refused: ${blockedSend}`);
+		assert(!proof.staleLeaked, "the grant of an earlier authority epoch was read after the reopen");
+		assert(!proof.rotatedLeaked, "a rotation reopened the grant of an earlier authority epoch");
+		assert(freshRead, "a Send at the new authority epoch could not be read");
+		return { status: "passed", proof };
+	}),
 };
 Object.assign(SCENARIOS, T21_SCENARIOS);
 

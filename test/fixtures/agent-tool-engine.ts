@@ -1,8 +1,8 @@
 /**
  * 294 item 14: a real patched engine for agent tool race contracts.
  *
- * - A clone of the E2 engine (the 5.1.79 revision-1 build, hashes verified first) with only the test-only candidate patches applied by
- *   the gateway's own applier (buildEngineClone).
+ * - A clone of the base engine (the 5.1.79 manifest without the agent isolation patches, hashes verified first) with only the candidate
+ *   patches applied by the gateway's own applier (buildEngineClone); the result has the shipped engine's bytes.
  * - A real gateway Store in a temp folder that can be closed and reopened (a gateway crash and restart).
  * - The production deliverer (createAgentToolDeliverer) with controllable barriers around every ledger and engine step.
  * - A local scripted HTTP model: no paid or subscription model is called. The prompt names the tool call to make
@@ -29,19 +29,24 @@ import { CString, dlopen, FFIType, ptr } from "bun:ffi";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
-import { contractEngineInputs, contractEngineRoot } from "./contract-engine.ts";
+import { contractEngineInputs, contractEngineRoot, isolationBaseRoot } from "./contract-engine.ts";
 import { Store } from "../../src/store.ts";
 import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type DeliveryLedger,
 	type EngineBinding, type ProductionDelivery, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
 import type { ManagedPolicyAck } from "../../src/agent/tool-permissions.ts";
 import type { AgentToolBindings } from "../../src/hub.ts";
 import { installExecutionHost, SANDBOX_PROFILE } from "../../host/omo-bridge/agent-execution.ts";
+import { ENGINE_CAPABILITIES } from "./engine-capabilities.ts";
 import { removeOwnedTemp, testTrashEnv } from "./owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
-/** Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the contract engine tree; never an engine installed in the production home. */
-export const engineSource = (): string => process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot();
+/**
+ * Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the base engine the contract engine build makes next to the engine under test (todo 30:
+ * the shipped manifest carries the candidate patches, so the source without them is that base); never an engine installed in the
+ * production home.
+ */
+export const engineSource = (): string => isolationBaseRoot();
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
@@ -49,7 +54,7 @@ export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
 /**
- * E2 (main decision 2026-11-21, plan line 107): the shipped 5.1.79 manifest revision 3 that the 5.1.79-zgw.3 build already carries. Its
+ * The base (main decision 2026-11-21, plan line 107; todo 30): the shipped 5.1.79 manifest without the agent isolation patches. Its
  * patched hashes are checked on the source before anything is cloned, and its patches are never applied again.
  */
 export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-baseline.manifest.json");
@@ -57,6 +62,8 @@ export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-basel
 export const CANDIDATE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-candidate.manifest.json");
 /** The engine version of the baseline (its upstream omo): the manifest name and version the gateway's manifest reader checks. */
 const BASE_VERSION = (JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as { upstream: { omo: string } }).upstream.omo;
+/** Todo 30: the shipped manifest of the pin; an engine under test built from it carries the isolation patches already. */
+export const SHIPPED_MANIFEST = join(PATCHES, `omo-${BASE_VERSION}-gateway-port.manifest.json`);
 
 /** A fixture manifest through the gateway's own manifest reader (its path and hash validation); null when it lists no patch. */
 function fixtureManifest(path: string, temp: string, label: string): PatchManifest | null {
@@ -80,13 +87,15 @@ export function engineDescription(source: string = engineSource(), candidatePath
  * The shared candidate engine of the agent tool contracts. Order: the E2 source's baseline patched hashes, then a clone (an APFS
  * clone on Darwin, a plain copy elsewhere) checked again, then the candidate's original hashes (the E2 file hashes), then only the
  * candidate patches, then the candidate's patched hashes. A candidate patch the base already carries, or one missing from the patch
- * folder, is refused before anything is copied. The installed engine is only read.
+ * folder, is refused before anything is copied. The installed engine is only read. A null candidate clones the source as it is,
+ * checked against `baselinePath` alone (todo 30: the shipped manifest, for an engine under test that check-omo built).
  */
-export function buildEngineClone(temp: string, source: string = engineSource(), patchDir: string = PATCHES, candidatePath: string = CANDIDATE_MANIFEST): string {
-	const baseline = fixtureManifest(BASELINE_MANIFEST, temp, "baseline");
+export function buildEngineClone(temp: string, source: string = engineSource(), patchDir: string = PATCHES, candidatePath: string | null = CANDIDATE_MANIFEST,
+	baselinePath: string = BASELINE_MANIFEST): string {
+	const baseline = fixtureManifest(baselinePath, temp, "baseline");
 	if (!baseline) throw new Error("baseline_manifest_empty");
 	verifyHashes(source, baseline, "patchedSha256");
-	const candidate = fixtureManifest(candidatePath, temp, "candidate");
+	const candidate = candidatePath === null ? null : fixtureManifest(candidatePath, temp, "candidate");
 	for (const patch of candidate?.patches ?? []) if (baseline.patches.includes(patch)) throw new Error(`candidate_patch_in_base:${patch}`);
 	for (const file of candidate?.files ?? []) {
 		const base = baseline.files.find((entry) => entry.path === file.path);
@@ -162,7 +171,7 @@ export type FailurePoint = (typeof FAILURE_POINTS)[number];
 type AnyBarrierPoint = BarrierPoint | ManagedBarrierPoint | FailurePoint;
 
 /** The engine capabilities every agent tool contract relies on: the 294 authority and the managed binding boundary (todo 2). */
-export const REQUIRED_ENGINE_CAPABILITIES = ["agent_tool_authority", "agent_tool_authority_binding"] as const;
+export const REQUIRED_ENGINE_CAPABILITIES = ENGINE_CAPABILITIES;
 /** Refuses an engine whose get_protocol_info does not advertise every required capability, naming the first one missing. */
 export function requireEngineCapabilities(capabilities: unknown): void {
 	if (!Array.isArray(capabilities)) throw new Error("fixture_engine_capabilities_invalid");
@@ -522,7 +531,9 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		events.removeAllListeners();
 		globalThis.fetch = realFetch;
 		process.chdir(savedCwd);
-		for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
+		// The environment comes back exactly as saved, in its order too: the run deleted and set some saved keys again (ZGW_OMO_BIN,
+		// which test-split passes), and assigning over them would leave them at the end (todo 30, T06-A).
+		for (const key of Object.keys(process.env)) delete process.env[key];
 		Object.assign(process.env, savedEnv);
 		await step(() => store?.close());
 		const listening = (await Promise.all(servers.map(({ port }) => realFetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)))).filter(Boolean).length;
@@ -671,7 +682,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		processEngine = engine;
 		// Before any engine module loads: the kernel guard of the operator's real home (applied once per process, or inherited).
 		// The default source may be unbuilt when a test names its own source; the guard keeps only existing paths.
-		installHomeGuard([process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot(process.env, contractEngineInputs(REPO), () => true), source]);
+		installHomeGuard([isolationBaseRoot(process.env, contractEngineInputs(REPO), () => true), contractEngineRoot(process.env, contractEngineInputs(REPO), () => true), source]);
 		const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
 		const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
 		const { SessionManager } = await import(`${native}/core/session-manager.js`);

@@ -26,7 +26,7 @@ const STALL = "src/housekeeping/reconcile/stall.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function stallCandidate", "export function stallDueAt", "export function sessionRecord", "function countTodo(", "export function classifyStall"]
 		.map((anchor) => ({ file: STALL, anchor })),
-	{ file: "src/work.ts", anchor: "if (stallCandidate(verdict, evidence)) await this.stallCheck", lines: 2 },
+	{ file: "src/work.ts", anchor: "if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck", lines: 2 },
 	{ file: "src/work.ts", anchor: "private async stallCheck(" },
 	{ file: "src/work.ts", anchor: "private storeActivity(" },
 	{ file: "src/work.ts", anchor: "private armStall(" },
@@ -305,6 +305,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.recordWorkUpdate(t.workId, { sourceKey: "report-9", kind: "progress", commandSeq: 9, summary: "working", details: {} });
 		await t.again();
 		deepStrictEqual([t.router.reconcileItems(), t.own.stallTimers.has(t.workId)], [[], true], "the report answers the confirm; the stall timer waits");
+	}) },
+	// Todo 30 (fresh-seed survivor of the bug 421 line): only a stall candidate with no provider retry pending gets the stall check.
+	{ name: "router-a-non-candidate-without-a-provider-retry-runs-no-stall-check", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now() - 10 * DAY, false);
+		await t.ready();
+		deepStrictEqual([t.router.reconcileItems().map((i) => i.reason), t.own.stallTimers.has(t.workId), t.world.wholeReads, t.audit.map((l) => [l.verdict, l.evidence?.row])],
+			[["reconcile_confirm_no_report"], false, 0, [["confirm", "A2"]]]);
 	}) },
 	{ name: "router-store-activity-is-the-latest-commands-acceptance", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now() - 10 * DAY, false);

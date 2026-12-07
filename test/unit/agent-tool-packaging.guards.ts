@@ -49,6 +49,37 @@ function fakeCommand(answer: unknown) {
 
 const leftovers = (omo: string) => readdirSync(omo).filter((name) => name.startsWith("."));
 
+const BINDING_CAPABILITY = "agent_tool_authority_binding";
+const BINDING_MISSING = new RegExp(`^Error: engine_capability_missing:${BINDING_CAPABILITY}$`);
+const PROBE_IDENTITY = { role: "agent", agentId: "zigmini-install-probe", convId: "zigmini-install-probe" };
+const PROBE_BINDING = { ...PROBE_IDENTITY, convEpoch: 1, lifecycleEpoch: 1, durableSessionId: "durable-1", sessionIncarnation: "probe", gatewayGeneration: "probe" };
+
+/**
+ * A managed-binding engine as a command function: open_session answers `managed-1`, get_state names the durable id, a policy
+ * without a binding is refused, an install answers `installed` with a digest and the activate of that digest answers `active`.
+ * `change` replaces one step's answer (an Error is thrown) to show that step decides the proof.
+ */
+function bindingEngine(change: Partial<Record<string, unknown>> = {}) {
+	const calls: { type: string; params: Record<string, unknown> }[] = [];
+	const answers: Record<string, unknown> = {
+		open_session: { sessionId: "managed-1" },
+		get_state: { sessionId: "durable-1" },
+		unbound: new Error("agent_policy_binding_required"),
+		install: { phase: "installed", digest: "d1", binding: "b1" },
+		activate: { phase: "active", digest: "d1", binding: "b1" },
+		close_session: {},
+		...change,
+	};
+	const command = async (type: string, params: Record<string, unknown>) => {
+		calls.push({ type, params });
+		const key = type === "zgw.agent_tool_policy" ? (params.binding === undefined ? "unbound" : "install") : type === "zgw.agent_tool_activate" ? "activate" : type;
+		const answer = answers[key];
+		if (answer instanceof Error) throw answer;
+		return answer;
+	};
+	return { calls, command };
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "exact-policy-acknowledgement-with-quickjs-proves-the-capability", async run(m) {
 		const f = installFixture();
@@ -96,9 +127,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			throws(() => m.pinCapabilities({ capabilities }), /^Error: engine_pin_invalid:capabilities$/);
 		}
 	} },
-	{ name: "the-shipping-pin-requires-the-agent-tool-authority", run(m) {
+	{ name: "the-shipping-pin-requires-the-agent-tool-authority-and-its-managed-binding", run(m) {
 		const pin = JSON.parse(readFileSync(join(ROOT, "src/engine/compat.json"), "utf8"));
-		deepStrictEqual(m.pinCapabilities(pin), [CAPABILITY]);
+		deepStrictEqual(m.pinCapabilities(pin), [CAPABILITY, BINDING_CAPABILITY]);
+	} },
+	{ name: "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding", async run(m) {
+		const { calls, command } = bindingEngine();
+		await m.proveCapabilities(command, "smoke-1", "/candidate", [BINDING_CAPABILITY], "/scratch");
+		const policy = { revision: 1, grants: [], missing: "deny" };
+		deepStrictEqual(calls, [
+			{ type: "open_session", params: { cwd: "/scratch", kind: "interactive", context: { zgw_tool_binding: JSON.stringify(PROBE_IDENTITY) } } },
+			{ type: "get_state", params: { sessionId: "managed-1" } },
+			{ type: "zgw.agent_tool_policy", params: { sessionId: "managed-1", policy } },
+			{ type: "zgw.agent_tool_policy", params: { sessionId: "managed-1", policy, binding: PROBE_BINDING } },
+			{ type: "zgw.agent_tool_activate", params: { sessionId: "managed-1", binding: PROBE_BINDING, revision: 1, digest: "d1" } },
+			{ type: "close_session", params: { sessionId: "managed-1" } },
+		]);
+	} },
+	{ name: "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed", async run(m) {
+		const wrong: Partial<Record<string, unknown>>[] = [
+			{ unbound: { revision: 1, grants: 0, missing: "deny" } },
+			{ install: { phase: "active", digest: "d1" } }, { install: { phase: "installed" } }, { install: new Error("agent_policy_binding_invalid") },
+			{ activate: { phase: "installed", digest: "d1" } }, { activate: { phase: "active", digest: "d2" } }, { activate: new Error("agent_policy_activate_mismatch") },
+			{ get_state: { sessionId: 1 } }, { get_state: null },
+		];
+		for (const change of wrong) {
+			const { calls, command } = bindingEngine(change);
+			await rejects(m.proveCapabilities(command, "smoke-1", "/candidate", [BINDING_CAPABILITY], "/scratch"), BINDING_MISSING, JSON.stringify(change));
+			deepStrictEqual(calls.at(-1), { type: "close_session", params: { sessionId: "managed-1" } }, JSON.stringify(change));
+			strictEqual(calls.filter((call) => call.type === "close_session").length, 1);
+		}
+		for (const opened of [null, {}, { sessionId: 7 }]) {
+			const { calls, command } = bindingEngine({ open_session: opened });
+			await rejects(m.proveCapabilities(command, "smoke-1", "/candidate", [BINDING_CAPABILITY]), BINDING_MISSING);
+			deepStrictEqual(calls.map((call) => call.type), ["open_session"]);
+			deepStrictEqual(calls[0]!.params, { kind: "interactive", context: { zgw_tool_binding: JSON.stringify(PROBE_IDENTITY) } });
+		}
 	} },
 	{ name: "an-engine-without-the-policy-command-is-refused-before-current-moves-and-running-engines-survive", async run(m) {
 		const f = installFixture();

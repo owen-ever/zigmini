@@ -1,0 +1,10 @@
+index links whose every matching qa-index status reads negative: 9
+  ('tools', 'T024', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T025', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T026', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T027', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T028', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T029', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T084', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T085', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')
+  ('tools', 'T086', '4', 'task-4/A.md', 'not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)')

@@ -20,6 +20,7 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(join(dir, "agents.js"), lines.join("\n"));
 		copyFileSync(join(ROOT, "web/gc.js"), join(dir, "gc.js"));
+		copyFileSync(join(ROOT, "web/agent-model-lanes.js"), join(dir, "agent-model-lanes.js"));
 		copyFileSync(join(ROOT, "web/i18n.js"), join(dir, "i18n.js"));
 		mkdirSync(join(dir, "i18n"), { recursive: true });
 		for (const name of ["agents.js", "gc.js"]) copyFileSync(join(ROOT, "web/i18n", name), join(dir, "i18n", name));

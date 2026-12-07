@@ -1,0 +1,211 @@
+{
+ "mergeCommits": {
+  "merge1_gfix": "7c3fcdfab41e524dcebe1fc91d83228d402cb224",
+  "merge2_dev693ebcbe": "b4bf99dc69ecc9527261aae846d9ec36b2825976",
+  "merge3_devf57dcd50": "f0244309",
+  "merge4_deve1f115e9": "c98e183b7d53efc8362eb015c04ebecc03f8b795"
+ },
+ "manifestRevision": 11,
+ "gates": {
+  "testAll": {
+   "record": "~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.json",
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.log",
+   "tree": "4eabcaf7c12a35fa76aaf41cb63a1d848c7df002",
+   "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+   "uncommittedSha256": "be383d3acea2680bdd35824cac4089fb680223b1f51de1fc25d30a4919c01e19",
+   "cmd": "cd \"~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30\" && exec env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 10800 bun \"~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts\" run test --clean-env -- env ZGW_CONTRACT_ENGINE_CACHE=\"~/Developer/zigmini-gateway-wt/.t30-root/zgw-contract-engine\" bun run test:all > \"~/Developer/zigmini-gateway-wt/.t30-root/runs/testall-gate8.log\" 2>&1",
+   "env": "caller env minus ZIGMINI_HOME/ZGW_HOME (PI_SESSION_FILE kept); launcher --clean-env (HOME PATH USER LOGNAME SHELL TMPDIR, LANG=en_US.UTF-8) + ZGW_CONTRACT_ENGINE_CACHE=<.t30-root/zgw-contract-engine>",
+   "exit": 1,
+   "failures": "4, all pre-existing on clean dev (F.md)"
+  },
+  "android": {
+   "record": "~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.json",
+   "exit": 0,
+   "tests": 847,
+   "failures": 0,
+   "skipped": 1,
+   "liveToolGrantPages": "10/10",
+   "tree": "4eabcaf7c12a35fa76aaf41cb63a1d848c7df002",
+   "uncommittedSha256": "38746ef018a0f781f92ef2d676a05270ddc9b57e8a1cbd013f339c6dc2617482",
+   "cmd": "cd \"~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30\" && exec env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 3600 bun \"~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts\" run android --clean-env -- bash -c 'exec env ZIGMINI_HOME=\"~/Developer/zigmini-gateway-wt/.t30-root/android-home/zh\" ZGW_HOME=\"~/Developer/zigmini-gateway-wt/.t30-root/android-home/gh\" bun test/fixtures/agent-tool-grant-pages-live.ts \"~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30/.omo/evidence/agent-isolation/8a5b5044/task-30/android-gate2\" -- bash android/build.sh test' > \"~/Developer/zigmini-gateway-wt/.t30-root/runs/android-gate4.log\" 2>&1"
+  },
+  "mutation": {
+   "final": "inv14 62/62 + inv11b 1/1 on final bytes; all 329 specs green on their last run",
+   "logs": [
+    "runs/mutation-inv11b.log",
+    "runs/mutation-inv14.log"
+   ]
+  },
+  "scan": "run after this file was written: ~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-a3b.log (SECURITY_SCAN_SUMMARY line)"
+ },
+ "open": [
+  "(unnamed) global afterAll timeout seen in gate 5b only (F.md)",
+  "init-deep contract process leak on failure (candidate)",
+  "heavy-slot wait record left when a queued command is stopped (candidate, no number)",
+  "full gates (test:all, Android) rerun at landing on the revision-13 tree"
+ ],
+ "attempt": 3,
+ "qaT30H": {
+  "driver": "test/contract/agent-isolation-chain.contract.test.ts",
+  "result": "1 pass / 0 fail, exit 0 (attempt 3 driver with step 7 and boundary assertions)",
+  "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/t30h-chain-a3b.log",
+  "engine": "rev-11 deploy build (5.1.79-zgw.11, shipped manifest digest prefix 3818f327), no candidate patches",
+  "failedEarlierRuns": "1-3: driver bugs (no product change); run 3 shows agent_authority_unsupported on the rev-10 base",
+  "boundaryAssertionFails": "~/Developer/zigmini-gateway-wt/.t30-root/runs/t30h-chain-leak2.log (copy with agent-collaboration-files.ts:249 nativeCwd = cwd)"
+ },
+ "crosswalk": {
+  "generator": "~/Developer/zigmini-gateway-wt/.t30-root/crosswalk_gen.py",
+  "totals": {
+   "auditPlusAdded": 148,
+   "audit": 136,
+   "added": 12,
+   "toolRows": 96,
+   "declared93": 93,
+   "original83": 83,
+   "new5179": [
+    "T094",
+    "T095",
+    "T096"
+   ],
+   "skills": 31
+  },
+  "summary": {
+   "audit": {
+    "rows": 136,
+    "not covered": 48,
+    "partial": 34,
+    "covered": 54
+   },
+   "added": {
+    "rows": 12,
+    "covered": 7,
+    "partial": 4,
+    "not covered": 1
+   },
+   "tools": {
+    "rows": 96,
+    "covered": 69,
+    "partial": 16,
+    "not covered": 11
+   },
+   "skills": {
+    "rows": 31,
+    "partial": 30,
+    "covered": 1
+   }
+  },
+  "todo30Rows": "task-30/crosswalk-t30.json"
+ },
+ "task": 30,
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t30",
+ "branch": "feat/agent-isolation-8a5b5044-w5-t30",
+ "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+ "commits": {
+  "gfix2Merge": "7c3fcdfab41e524dcebe1fc91d83228d402cb224",
+  "originDevMerge": "b4bf99dc69ecc9527261aae846d9ec36b2825976"
+ },
+ "uncommitted": true,
+ "sourceSha256": {
+  "bun.lock": "4238f4c02dcd21982ebacfd246ef289faa3bc980cd1d1ad11200520bdba20fda",
+  "host/omo-check/patches/README.md": "df5105ce2dbeaf1e60f6bf00a2e489cdf05bf042ceb0994776341bd61dd58ee8",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch": "cfbbb84e1acec85aa651f9a6041ee7aa3219b329c88b6f117c85498721d1ed17",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t03.patch": "dd466be6e313b06a3500f55cf9804c019b67b18432692ae872b4f7c147d03191",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t05.patch": "e92565fb3965cde9524358196c01a9d201a55665ea6bab6fe5706c0f6ddc52c2",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t07.patch": "750c46b50ebe2169a4d934b5383f86ca6e292826bfbe5040029dba53a14d93db",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch": "6c62e51a630895c98750e1eedb3f49edd4538dca11f3f29f181566676ecf21d4",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t10.patch": "6adf4a7b8bab7786ce10f2bf71c3c08db766b95c120bcab6a8a080ea5971895f",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch": "2fb42d32a8d70548a3527d19c7bffcba6a797d1be9ed6a8b9f12db1335417a10",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch": "6b181dc4a7c8d17d01545ceef57954b7fda1f72f4f32cd7c05a8df6be34665d1",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "88e47d6b5d12aea87ab5285d51dc11b9fdcd26b3750b7bd6891c5fcdc46f9acb",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch": "468e6e631b64f2a6f582e7ccbfa5d4a5145ee2d18b1517ed92f88d9d77ff7ba1",
+  "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json": "3818f32753508e4801c156c8a29d8c25231684262c5f60f6c329938eb5706d19",
+  "package.json": "2356b567b06647f432d63979a5aafd976b3311912ed790ba7af07a379a904cce",
+  "src/agent/tool-catalog.ts": "e795a6d5385526d5783e29e66f7fc72e8aff519cf1ae3d87c570c734b996c430",
+  "src/engine/compat.json": "5ba01d54c5557f0a240b31d6e9187cde3ee41d522141a4fa77fa89af21c7850d",
+  "src/engine/install.ts": "5000870abe45c218661348fcd4888c4de937febeef09469422ae593ead00444b",
+  "src/hub.ts": "00daf19d38c219e6c02137ba55e0730a88482b864a6a48957bc79c6f0b5c36f3",
+  "test/contract/agent-api.harness.ts": "c5a298bd16eadf6472fe966f5a7875ea7abcd778f0477f84f2c319b9a5ea83db",
+  "test/contract/agent-code-tools.contract.test.ts": "287f7b25a3c5988e0bc6fc693fccab3e6451e1c6c08e33b3dea4aa2d13cfc94d",
+  "test/contract/agent-isolation-chain.contract.test.ts": "9e3b62a4ff928b50102a583089e818b8ae3d7f40e1a6711764f7ff943f8625ef",
+  "test/contract/agent-tool-policy-gate.contract.test.ts": "8a5e416d890cf54fcee1041a1be1f48b6b6431a3045ae1a1628a7491b74a5030",
+  "test/fixtures/agent-isolation-baseline.manifest.json": "8e350e079501a410a7b660810352fc63a651da9de4a41b05272d2e6f93c4c99f",
+  "test/fixtures/agent-isolation-candidate-pre-t14.manifest.json": "7050d023c35d0351f35bd9630dd5d75e518213c3a691a04cd26d02334cbb2237",
+  "test/fixtures/agent-isolation-candidate.manifest.json": "d60a86c3b6e473cacdc656247e3846b51489db7a2f3b08a9cc9d94e309faee0a",
+  "test/fixtures/agent-session.ts": "fe434e4f22e340e170b3e7ea209db41026aba215515e55d3a461dd7afa8daea0",
+  "test/fixtures/agent-tool-engine.ts": "10a8380276722178d0db18628d33daeb50902e5aafbb16e3e6dd33b19af92fd0",
+  "test/fixtures/attachments/api/mutation-rules.ts": "ac9ac4899e9df32a00c7f20e0d7c21849fe2ae6c8723365a9f9dd9c19a2bfa4b",
+  "test/fixtures/attachments/runtime/scenarios.ts": "b634fd5c4d4c503806e47cfb92636087ea8766c2caf8ca92fdce52abdd700f4b",
+  "test/fixtures/contract-engine.ts": "647b22f5f2ba4ea9cdc6f847c630f7b924c49d09a1dd2263317368c4af59895d",
+  "test/fixtures/engine-5179-memory-receipts-pristine.json": "ed08b54dd1e124f3cdd9dd54c6eb6e99e9371502a6a72c9e510393280d503b0e",
+  "test/fixtures/engine-capabilities.ts": "ccdaeca6a2ac2a5fe4ab76c41ea9dd95b40e35f031398c1b1c86dc1eba4fa961",
+  "test/fixtures/engine/compaction-original/lab.ts": "0f26a40323491bf1a38135a4fe62addffbf43770e310319b329c068fc5e5abad",
+  "test/fixtures/mutation.ts": "32d1516a71fc44be15b3bb0e036b466302939720e821b8d2bc504a7d1b1c25d1",
+  "test/fixtures/owned-temp.ts": "bd5ac0a20ba360a7cfba0e2c72ee0bacf3e0dbd073d2f5d97c1a72e2d85596ee",
+  "test/mutation/agent-collaboration-extension.test.ts": "69f0c8dd0fd2f85fed122a2f14321f4aecdb142fa3a09bc720cbf451066db705",
+  "test/mutation/agent-collaboration-mutable-core.test.ts": "9fab70c08446737b42e18c71dd1da72dfe377646a26cdca812be546d684d034c",
+  "test/mutation/agent-editor-update.test.ts": "0a52126709d9e32eddd9320d08cbe40c022e707982de9af999a69e146c79e35f",
+  "test/mutation/agent-tool-blocked-web.test.ts": "0050812be437915425b1f354485cfdef5586f4d4f0b481a0e8a3a9e9337e2107",
+  "test/mutation/contract-engine.test.ts": "8bbbe7455935355f1b41ff95b2b9476543e13ef1d1b635690c0e0df8b8858a02",
+  "test/mutation/private-strings.test.ts": "d6ebfdb646f7549c1e9a5cef13f02784aaaef7d4ab69ab61139f8bab75844b75",
+  "test/unit/agent-api.guards.ts": "addac83058367df59cd1938b3f66e1a53e72072e9624cd25bfa0d870a6a975d7",
+  "test/unit/agent-collaboration-f3.guards.ts": "dd808247faed9c10587c5ed468c1c45389a5186b7c654d1ddf08a1948a19087f",
+  "test/unit/agent-control.guards.ts": "28167921535117d0d67215e24924ed213ae8c9353e7f3e9eeba078e9afe07018",
+  "test/unit/agent-files.guards.ts": "3c4d9822a22356b407e8cbaee220df8acd364b98b1aa32a63d96386eb32f5df0",
+  "test/unit/agent-isolation-t01-gate.test.ts": "f23f347d7397af1b3c163734239f7903196b4506f59c59d726f88aa8cb0e6e4b",
+  "test/unit/agent-isolation-t01.guards.ts": "c6eacb1add62ebc3d21316d8cac1a0f79e4dc40c599cc065f57dfab18610cf9a",
+  "test/unit/agent-isolation-t02.guards.ts": "b7cab85c15c1d9361962863e285f46ee87687dca3cdcc3ffabf7fa99416656bd",
+  "test/unit/agent-isolation-t04.guards.ts": "a3fc4f1fcc674d707a3552eb3d71c7835ea4d5e47a2f4d42a6abd2322e16d7eb",
+  "test/unit/agent-isolation-t05.guards.ts": "d8a7ad5cb7bfc1446c38f05033e26fd000ae68df2da00683c0b0a3eb4ba6d4de",
+  "test/unit/agent-isolation-t07.guards.ts": "2e9794c631a6e94e0ce782b4145b1843e4867e24472af5bc39cfdd4c604a3cc7",
+  "test/unit/agent-isolation-t08.guards.ts": "8bb5bc3403ed6ed7b6b030e3b205b7814ccb27e9db1d84d2588132b599b44e12",
+  "test/unit/agent-isolation-t09.guards.ts": "227902af3e62fa919b1f9de0ea41306839e854f34cbd82ef2e0edf7a7fe4631f",
+  "test/unit/agent-isolation-t11.guards.ts": "9fbb452452d60d4e11e0dd82de52ca9a6922beb5b338d41d43bec04de615e14b",
+  "test/unit/agent-isolation-t12.guards.ts": "150723d2a0370c57cd12e7b33918de64a1f1241e4ac5255dd6ffb71cffcd61f2",
+  "test/unit/agent-isolation-t13.guards.ts": "a36e166d0a54396f48e350d77a9279f6da87fa6d31222fdefe6cdafd82817c6f",
+  "test/unit/agent-isolation-t18.guards.ts": "de7149bcc890c5df86639b0cae59a4592f9ed4f6d64c866775ec326203c45c52",
+  "test/unit/agent-isolation-t26.guards.ts": "f3111d51f1db9f2700855641885a2ae5129f1cb8657305deec4a6d19355f10bc",
+  "test/unit/agent-session.guards.ts": "1803017c449a9c9662c435d66ba0400caf704132a8584d3ae4732f1144a55f94",
+  "test/unit/agent-tool-adapters.guards.ts": "8cbacb78d7f42fe1ad03fed12328061b9dcb9eafb785fe565df29af33f3a4760",
+  "test/unit/agent-tool-blocked-web.guards.ts": "384e0fe9ae9c49b8fd934d8f50fdd5eea8dbfc26aa2176f5a9ee2bb9a9a3353b",
+  "test/unit/agent-tool-blocked-web.test.ts": "8ba4e91c4ee8e8f228238f8a9f65441975db92cb4e01270db73701cbeb547a3a",
+  "test/unit/agent-tool-catalog.guards.ts": "d7ce28620f5d47d36ad221a940db9ed385dc4fbf9b1d098dca7fd4d8696aa17b",
+  "test/unit/agent-tool-catalog.test.ts": "ab79f1ae0995729f2cfb275c0d25a530f6eae58a09dac6fbdd2e608ef85b76d2",
+  "test/unit/agent-tool-migration.guards.ts": "4ecf9b77349f66580c64d6d287115779ebe4a01e5ba2205e89acc30d25f52308",
+  "test/unit/agent-tool-packaging.guards.ts": "936bcb492647dc4b95d5551faf9839bca9e190a5ffb05439f12dc108517c997e",
+  "test/unit/agent-tool-permissions.guards.ts": "0da72fd1014e1a68d1330df63e18419e8fe951f96d3cbe810824055f2cdb84a0",
+  "test/unit/agent-web.guards.ts": "b16598137fccdbdd794101ed8960ada24a3facbfb075e07ec05be2338e8cd846",
+  "test/unit/contract-engine.guards.ts": "650ccf80d2e5735b1d20c911cccf826709b8936a083c225e7ab3df348a02d5bb",
+  "test/unit/engine-5179-failover.guards.ts": "d20a18661f1e1bfcfe681cf788641ae30007c552f6bcb678de980a7e9e42a0f6",
+  "test/unit/engine-compaction-original-package.guards.ts": "57b1356b95ae6f4fb81dec882f5b5db646a1e684fba23a4f92b6fe2cec864725",
+  "test/unit/heavy-slot.guards.ts": "987c5b6d9e42135a3f39734220aed7839f69f3fa3a72e300b35bcb81baba5ef5",
+  "test/unit/hub-collaboration-closed.guards.ts": "e521a7708247ec5af3eb22509de446578dcd919f8e205b179ac21ffe6200df1b",
+  "test/unit/mutation-closure.guards.ts": "3babedb12d6f77a72b63f0543f3c5c46645829f712ce1ea8fc8b0a9644367954",
+  "test/unit/owned-temp.guards.ts": "3a0f0198f7f0be6fdecfa75ecb842b7989a378f9c5b776641ac770968779e456",
+  "test/unit/owned-temp.test.ts": "5d0f72099cbebff87ff91e938e2957b54ced5f33e2cfe6a2abd5a3121d939b47",
+  "test/unit/reconcile-stall.guards.ts": "0a8ae60116a7c133e7c0818d2a437985d8c1c8e119e883335363bb1e421b0a54",
+  "test/unit/security-scan-cli-allow.guards.ts": "fdacbe76b1eaf2744ab46e867a56627f9dfb83ac9e7dc97c91857d1c93600e0a",
+  "test/unit/update-handoff-health.guards.ts": "5eac0ba5da27424ef7ecf4126c8aeb190f211cd22b9da976d1517c4efba3c707"
+ },
+ "evidence": [
+  "A.md",
+  "F.md",
+  "H.md",
+  "android-gate",
+  "android-gate2",
+  "cleanup.md",
+  "crosswalk-t30.json",
+  "crosswalk.json",
+  "crosswalk.md",
+  "doneclaim.json",
+  "f3-live",
+  "merge.md",
+  "mutation-runs",
+  "mutation.md",
+  "progress.md",
+  "scan.json",
+  "verify-attempt-1",
+  "verify-attempt-1.json",
+  "verify-attempt-2",
+  "verify-attempt-2.json"
+ ]
+}

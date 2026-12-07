@@ -1,0 +1,4 @@
+3207c3207
+< 		} else await this.stopSession(convId, rt.sessionId, "owner");
+---
+> 		} else void 0;

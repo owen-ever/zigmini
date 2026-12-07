@@ -141,6 +141,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(store.root, id, "knowledge/MEMORY.md"), "utf8"), "retained");
 		});
 	} },
+	// Todo 30: only a missing definition is saved as new; any other read failure stops the save. An I/O error on the read of a file the
+	// write could still replace (injected at the store's own read) must not turn into a new file without its history snapshot.
+	{ name: "a-definition-whose-read-fails-is-never-replaced", run(m) {
+		fixture(m, (store) => {
+			const id = store.create(BASE);
+			const file = join(store.root, id, "agent.md");
+			const failing = Object.assign(new Error("EIO: i/o error, read"), { code: "EIO" });
+			// save() reads every definition first (list); the injected failure is for saveFile's own read of the file it replaces.
+			const inner = store as unknown as { readBytes: (...args: unknown[]) => unknown; saveFile: (path: string, source: string) => void };
+			inner.readBytes = () => { throw failing; };
+			throws(() => inner.saveFile(file, SAVED.replace("Role", "Changed")), (error: unknown) => error === failing);
+			strictEqual(readFileSync(file, "utf8"), SAVED);
+		});
+	} },
 	{ name: "symlink-escape-and-traversal-are-rejected", run(m) {
 		fixture(m, (store, home) => {
 			// Given a definition symlink to a sibling outside the agents root.

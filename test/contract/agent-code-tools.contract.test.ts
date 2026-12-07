@@ -13,6 +13,20 @@ import type { ToolKey } from "../../src/agent/tool-permission-types.ts";
 import { registrationDigest } from "../../src/agent/tool-catalog.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
+/**
+ * Todo 30: the two pinned code-tool inputs come from the dev dependencies (package.json): TypeScript 6.0.3 (the `typescript-tsserver`
+ * alias, which ships lib/tsserver.js; the repo's own TypeScript 7 has none) and ast-grep 0.45.0 (the engine's install.sh pin; its
+ * platform package's `ast-grep` binary, the one install.sh installs as sg). T10_TYPESCRIPT_PACKAGE and T10_AST_GREP_SG override them.
+ * A missing input fails the test with its name, never skips it.
+ */
+function codeToolInput(name: "T10_TYPESCRIPT_PACKAGE" | "T10_AST_GREP_SG"): string {
+	const platform = `cli-${process.platform}-${process.arch}${process.platform === "linux" ? "-gnu" : ""}`;
+	const path = process.env[name] || (name === "T10_TYPESCRIPT_PACKAGE" ? join(REPO, "node_modules/typescript-tsserver")
+		: join(REPO, "node_modules/@ast-grep", platform, "ast-grep"));
+	const needed = name === "T10_TYPESCRIPT_PACKAGE" ? join(path, "lib/tsserver.js") : path;
+	if (!existsSync(needed)) throw new Error(`${name} missing: ${needed} (run bun install, or set ${name})`);
+	return path;
+}
 const AGENT = "code-agent", CONV = "code-conversation";
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:t10" } as const;
 const SECRET_MARKER = "sealed-value-7f3";
@@ -122,7 +136,8 @@ async function codeSession(temp: string, grants: (live: Live) => readonly Grant[
 				: options.mcp ? { mcpServers: { context7: server(["query-docs", "resolve-library-id"]), grep_app: server(["searchGitHub"]),
 				late_docs: server(["lookup", "private"], gate) } } : {}),
 			// Bug 450: the bridge's executor trashes each launch root through the tests' trash stand-in into this temp root.
-			inheritedEnv: { ...env, ...testTrashEnv(join(temp, "trash")) }, cleanupRoot: async (root) => { removeOwnedTemp(root); } });
+			inheritedEnv: { ...env, T10_TYPESCRIPT_PACKAGE: codeToolInput("T10_TYPESCRIPT_PACKAGE"), ...testTrashEnv(join(temp, "trash")) },
+			cleanupRoot: async (root) => { removeOwnedTemp(root); } });
 		const harness = h;
 		const knowledge = join(h.home, "agents", AGENT, "knowledge");
 		for (const dir of ["outputs", "source"]) mkdirSync(join(knowledge, dir), { recursive: true });
@@ -302,8 +317,7 @@ test("T19-A peer code write: a collaboration request's lsp_rename is refused and
 
 test("T10 registered _ast_grep and MCP tools run from model turns only as granted, inside the knowledge scope, and ungranted ones never reach the model", async () => {
 	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t10-ast-")));
-	const sg = process.env.T10_AST_GREP_SG;
-	if (!sg) throw new Error("T10_AST_GREP_SG is required: the pinned ast-grep the bundled skill's install.sh provisions");
+	const sg = codeToolInput("T10_AST_GREP_SG");
 	let s: Awaited<ReturnType<typeof codeSession>> | undefined;
 	try {
 		// Every grant names the real registration digest; late_docs/lookup is granted before its server registers it, with the schema it will have.

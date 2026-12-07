@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 8: omo-5.1.79-agent-isolation-t08.patch authority resources (dispatch.js), network fence (webfetch fetcher.js), webfetch/web_search/MCP resource wiring",
+  "seed": 1454538563,
+  "suite": "engine",
+  "candidates": 126,
+  "excluded": {},
+  "ms": 53630,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+        if (options.body !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 359,
+      "operator": "equality-flip",
+      "before": "+        if (options.body !== undefined)",
+      "after": "+        if (options.body === undefined)",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: The \"chunk\" argument must be of type string or an instance of Buffer or Uint8Array. Received undefined",
+      "verdict": "killed",
+      "ms": 4715
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#logical-flip#0#+            const allowed = (server) => agent === undefined || agentResourceAllowed(agent, `mcp:${server}`);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 608,
+      "operator": "logical-flip",
+      "before": "+            const allowed = (server) => agent === undefined || agentResourceAllowed(agent, `mcp:${server}`);",
+      "after": "+            const allowed = (server) => agent === undefined && agentResourceAllowed(agent, `mcp:${server}`);",
+      "killedBy": "QA-T08-H/F MCP resources: a governed list without a server shows only the allowed servers; another server's read is refused with no read: No MCP resources available.",
+      "verdict": "killed",
+      "ms": 4877
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+    if (covered?.action !== \"allow\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 319,
+      "operator": "equality-flip",
+      "before": "+    if (covered?.action !== \"allow\")",
+      "after": "+    if (covered?.action === \"allow\")",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: agent_authority_missing",
+      "verdict": "killed",
+      "ms": 4722
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#1#+                if (response.statusCode === 303 || (method === \"POST\" && (response.statusCode === 301 || response.statusCode === 302))) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 406,
+      "operator": "equality-flip",
+      "before": "+                if (response.statusCode === 303 || (method === \"POST\" && (response.statusCode === 301 || response.statusCode === 302))) {",
+      "after": "+                if (response.statusCode === 303 || (method !== \"POST\" && (response.statusCode === 301 || response.statusCode === 302))) {",
+      "killedBy": "QA-T08-H/F provider fetch: each hop is checked; 303 and a POST's 302 continue as GET, 307 keeps the POST; statuses and headers pass through: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4800
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#logical-flip#0#+        return mcpDispatch(call) && grant.operation === call.identity.operation && argsCovered(grant, call);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "+        return mcpDispatch(call) && grant.operation === call.identity.operation && argsCovered(grant, call);",
+      "after": "+        return mcpDispatch(call) || grant.operation === call.identity.operation && argsCovered(grant, call);",
+      "killedBy": "QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4873
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#1#+    return (call.path === \"mcp\" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "+    return (call.path === \"mcp\" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;",
+      "after": "+    return (call.path === \"mcp\" || call.ownerPath !== MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;",
+      "killedBy": "QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4911
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+    const transport = target.protocol === \"https:\" ? https : http;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 340,
+      "operator": "equality-flip",
+      "before": "+    const transport = target.protocol === \"https:\" ? https : http;",
+      "after": "+    const transport = target.protocol !== \"https:\" ? https : http;",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: error:100000f7:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER",
+      "verdict": "killed",
+      "ms": 4883
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#0#+    if (target.username !== \"\" || target.password !== \"\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 286,
+      "operator": "equality-flip",
+      "before": "+    if (target.username !== \"\" || target.password !== \"\")",
+      "after": "+    if (target.username === \"\" || target.password !== \"\")",
+      "killedBy": "QA-T08-H webfetch governed: an allowed public URL and an allowed same-origin redirect are fetched over the checked, pinned address: agent_tool_denied: agent_network_invalid_target",
+      "verdict": "killed",
+      "ms": 4807
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#logical-flip#0#+    if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 289,
+      "operator": "logical-flip",
+      "before": "+    if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "after": "+    if (LOCAL_NAMES.includes(host) && LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))",
+      "killedBy": "QA-T08-A encoded and literal targets are refused before any lookup, with the same verdicts as the gateway adapter: engine http[:]//app[.]localhost/",
+      "verdict": "killed",
+      "ms": 4815
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch#equality-flip#2#+                if (response.statusCode === 303 || (method === \"POST\" && (response.statusCode === 301 || response.statusCode === 302))) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch",
+      "line": 406,
+      "operator": "equality-flip",
+      "before": "+                if (response.statusCode === 303 || (method === \"POST\" && (response.statusCode === 301 || response.statusCode === 302))) {",
+      "after": "+                if (response.statusCode === 303 || (method === \"POST\" && (response.statusCode !== 301 || response.statusCode === 302))) {",
+      "killedBy": "QA-T08-H/F provider fetch: each hop is checked; 303 and a POST's 302 continue as GET, 307 keeps the POST; statuses and headers pass through: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4852
+    }
+  ],
+  "survivors": []
+}

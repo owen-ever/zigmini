@@ -81,7 +81,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(contract.filter((row) => row.requestable).map((row) => row.name).sort(), [...SEVEN].sort());
 		const state = (name: string) => m.tools.catalogState(contract.find((row) => row.name === name && row.sourceKind !== "mcp")!);
 		deepStrictEqual(["thread_close", "thread_archive", "read", "js_kernel_guard", "computer", "thread_create", "thread_bind", "zgw_tool_catalog"].map(state),
-			["addable", "addable", "addable", "blocked", "not_offered", "not_offered", "unsupported", "baseline"]);
+			["addable", "addable", "addable", "blocked", "blocked", "not_offered", "unsupported", "baseline"]);
 	} },
 	{ name: "the owner adds thread_close and thread_archive; the grants reach the engine policy; js_kernel_guard and computer are refused", run: (m) => withWorld(m, (t) => {
 		t.store.toolPermissions.startManaged(AGENT);

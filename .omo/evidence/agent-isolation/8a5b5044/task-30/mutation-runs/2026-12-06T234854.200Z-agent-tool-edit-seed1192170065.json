@@ -1,0 +1,231 @@
+{
+  "target": "294 grant scope edit (src/agent/tool-permissions.ts editGrant/applyGrantScope/answerEdit/supersedeEdits, src/store.ts editAgentToolGrant)",
+  "seed": 1192170065,
+  "count": 20,
+  "candidates": 92,
+  "excluded": {},
+  "ms": 3381,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (grant.state !== \"active\" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1183,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (grant.state !== \"active\" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "after": "\t\t\tif (grant.state !== \"active\" && grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "killedBy": "conflicts: stale revision or revoked grant is grant_conflict, another agent's grant is grant_not_found, blocked access is 409 agent_access_blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#if (typeof operationId !== \"string\" || !UUID.test(operationId) || typeof expectedRevision !== \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 232,
+      "operator": "logical-flip",
+      "before": "\tif (typeof operationId !== \"string\" || !UUID.test(operationId) || typeof expectedRevision !== \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "after": "\tif (typeof operationId !== \"string\" || !UUID.test(operationId) && typeof expectedRevision !== \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: {\"operationId\":\"x\",\"expectedRevision\":1,\"operations\":[\"write\",\"read\",\"read\"],\"scope\":{\"paths\":[\"a/\"]}}",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#literal-swap#0#if (edit.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1247,
+      "operator": "literal-swap",
+      "before": "\t\tif (edit.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "after": "\t\tif (edit.state !== \"needs_review\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "killedBy": "an allow of the widening replaces the grant atomically with the stored scope and resources: tool_request_conflict",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#classifyGrantEdit({ operations, scope }, { operations: [row.operation], scope: JSON.parse(row.target_identity_json) }) !== \"widen\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1232,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tclassifyGrantEdit({ operations, scope }, { operations: [row.operation], scope: JSON.parse(row.target_identity_json) }) !== \"widen\";",
+      "after": "\t\t\t\tclassifyGrantEdit({ operations, scope }, { operations: [row.operation], scope: JSON.parse(row.target_identity_json) }) === \"widen\";",
+      "killedBy": "narrowing cancels out-of-scope unstarted executions, keeps in-scope ones bound to the new revision and never cuts running ones: the widening keeps an in-scope ready execution usable",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (!grant || grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1180,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!grant || grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "after": "\t\t\tif (!grant && grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "killedBy": "conflicts: stale revision or revoked grant is grant_conflict, another agent's grant is grant_not_found, blocked access is 409 agent_access_blocked: null is not an object (evaluating 'grant.agentId')",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#expectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 233,
+      "operator": "negation-removal",
+      "before": "\t\texpectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "after": "\t\texpectedRevision < 1 || Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!record(value) || Object.keys(value).length !== keys.length || !keys.every((key) => Object.hasOwn(value, key))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 230,
+      "operator": "negation-removal",
+      "before": "\tif (!record(value) || Object.keys(value).length !== keys.length || !keys.every((key) => Object.hasOwn(value, key))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "after": "\tif (record(value) || Object.keys(value).length !== keys.length || !keys.every((key) => Object.hasOwn(value, key))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#grant.authorityEpoch !== view.authority_epoch || grant.incarnation !== lifecycleEpoch(this.db, edit.agent_id)) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1265,
+      "operator": "logical-flip",
+      "before": "\t\t\tgrant.authorityEpoch !== view.authority_epoch || grant.incarnation !== lifecycleEpoch(this.db, edit.agent_id)) {",
+      "after": "\t\t\tgrant.authorityEpoch !== view.authority_epoch && grant.incarnation !== lifecycleEpoch(this.db, edit.agent_id)) {",
+      "killedBy": "an allow after the grant, access, authority epoch or lifecycle changed outside the card is grant_conflict and changes nothing: UPDATE agent_permission_epochs SET authority_epoch = 2 WHERE agent_id = 'agent-a' AND ? IS NOT NULL",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#edit-literal-flip#0#`SELECT decision_id FROM agent_tool_grant_edits WHERE ${where} AND state = 'pending' ORDER BY decision_id`).all(value).map((row) => row.decision_id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1276,
+      "operator": "edit-literal-flip",
+      "before": "\t\t\t`SELECT decision_id FROM agent_tool_grant_edits WHERE ${where} AND state = 'pending' ORDER BY decision_id`).all(value).map((row) => row.decision_id);",
+      "after": "\t\t\t`SELECT decision_id FROM agent_tool_grant_edits WHERE ${where} AND state = 'allowed' ORDER BY decision_id`).all(value).map((row) => row.decision_id);",
+      "killedBy": "a narrowing, a second widening or a revoke supersedes the pending widening card; its allow then changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (typeof operationId !== \"string\" || !UUID.test(operationId) || typeof expectedRevision !== \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\tif (typeof operationId !== \"string\" || !UUID.test(operationId) || typeof expectedRevision !== \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "after": "\tif (typeof operationId !== \"string\" || !UUID.test(operationId) || typeof expectedRevision === \"number\" || !Number.isSafeInteger(expectedRevision) ||",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!grant || grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1180,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!grant || grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "after": "\t\t\tif (grant || grant.agentId !== agentId) throw new AgentToolPermissionError(\"grant_not_found\");",
+      "killedBy": "narrowing applies at once in one transaction: grant revision +1, new scope and resources, policy revision bump, no inbox card: grant_not_found",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#expectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 233,
+      "operator": "logical-flip",
+      "before": "\t\texpectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "after": "\t\texpectedRevision < 1 && !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: {\"operationId\":\"eccdd7f9-82b1-4abe-a513-c78fe72d2258\",\"expectedRevision\":0,\"operations\":[\"write\",\"read\",\"read\"],\"scope\":{\"paths\":[\"a/\"]}}",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#outcome = response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1253,
+      "operator": "equality-flip",
+      "before": "\t\t\toutcome = response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "after": "\t\t\toutcome = response.toolGrant.choice !== \"allow\" ? \"allowed\" : \"denied\";",
+      "killedBy": "an allow of the widening replaces the grant atomically with the stored scope and resources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#edit-literal-flip#0#outcome = response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1253,
+      "operator": "edit-literal-flip",
+      "before": "\t\t\toutcome = response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "after": "\t\t\toutcome = response.toolGrant.choice === \"allow\" ? \"denied\" : \"denied\";",
+      "killedBy": "an allow of the widening replaces the grant atomically with the stored scope and resources: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return ids;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1283,
+      "operator": "statement-deletion",
+      "before": "\t\treturn ids;",
+      "after": "",
+      "killedBy": "conflicts: stale revision or revoked grant is grant_conflict, another agent's grant is grant_not_found, blocked access is 409 agent_access_blocked: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return { operationId, expectedRevision, operations: [...new Set(operations as string[])].sort(), scope };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 237,
+      "operator": "statement-deletion",
+      "before": "\treturn { operationId, expectedRevision, operations: [...new Set(operations as string[])].sort(), scope };",
+      "after": "",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (grant.state !== \"active\" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1183,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (grant.state !== \"active\" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "after": "\t\t\tif (grant.state === \"active\" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "killedBy": "narrowing applies at once in one transaction: grant revision +1, new scope and resources, policy revision bump, no inbox card: grant_conflict",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (view.access_state === \"blocked\") throw new AgentToolPermissionError(\"agent_access_blocked\", 409);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1182,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (view.access_state === \"blocked\") throw new AgentToolPermissionError(\"agent_access_blocked\", 409);",
+      "after": "",
+      "killedBy": "conflicts: stale revision or revoked grant is grant_conflict, another agent's grant is grant_not_found, blocked access is 409 agent_access_blocked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#edit-literal-flip#0#VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`).run(decisionId, grantId, agentId, grant.revision, JSON.stringify(operations), canonicalJson(input.scope), proposalDigest, now, now);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1209,
+      "operator": "edit-literal-flip",
+      "before": "\t\t\t\tVALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`).run(decisionId, grantId, agentId, grant.revision, JSON.stringify(operations), canonicalJson(input.scope), proposalDigest, now, now);",
+      "after": "\t\t\t\tVALUES (?, ?, ?, ?, ?, ?, ?, 'allowed', ?, ?)`).run(decisionId, grantId, agentId, grant.revision, JSON.stringify(operations), canonicalJson(input.scope), proposalDigest, now, now);",
+      "killedBy": "an allow of the widening replaces the grant atomically with the stored scope and resources: tool_request_conflict",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#2#expectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 233,
+      "operator": "logical-flip",
+      "before": "\t\texpectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||",
+      "after": "\t\texpectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 && !record(scope) ||",
+      "killedBy": "the edit body: exact keys, UUID operation id, positive revision, non-empty string operations and an object scope: {\"operationId\":\"77c93813-3037-42c5-aaea-e0b3342ffd2b\",\"expectedRevision\":1,\"operations\":[],\"scope\":{\"paths\":[\"a/\"]}}",
+      "verdict": "killed",
+      "ms": 91
+    }
+  ],
+  "survivors": []
+}

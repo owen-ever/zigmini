@@ -1,0 +1,9 @@
+{
+  "gatewayPid": 25432,
+  "gatewayStopped": true,
+  "stopError": null,
+  "tabs": "each step closed its own tab in finally",
+  "overrides": "viewport and colour scheme are per tab and end with it; a fresh tab was measured before and after",
+  "tempRoot": "the inbox server removed its own temp root on stop (existing helper)",
+  "at": "2026-12-05T12:57:33.519Z"
+}

@@ -1,7 +1,6 @@
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -12,9 +12,9 @@
-  *
+@@ -13,7 +13,7 @@
   * Modes use this class and add their own I/O layer on top.
   */
  import { randomUUID } from "node:crypto";
@@ -10,9 +9,7 @@
  import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.js";
  // Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
  // its single execution and its single continuation idempotent across restarts.
- const AGENT_TOOL_OPERATION_ENTRY = "agent_tool_operation";
-@@ -8101,8 +8101,9 @@
-             throw error;
+@@ -8116,6 +8116,7 @@
          }
      }
      async _setModel(model, updateGlobalDefaults, origin) {
@@ -20,7 +17,6 @@
          const liveContextTokens = this._getDownswitchLiveContextTokens(model);
          const deferral = this._projectSwitchDeferral(model, liveContextTokens);
          if (deferral === undefined) {
-             this._assertModelUsableForSwitch(model, liveContextTokens);
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
 @@ -1,5 +1,8 @@

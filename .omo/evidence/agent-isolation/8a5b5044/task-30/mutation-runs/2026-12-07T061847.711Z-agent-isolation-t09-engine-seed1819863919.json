@@ -1,0 +1,165 @@
+{
+  "target": "agent isolation todo 9: omo-5.1.79-agent-isolation-t09.patch provider request check (dispatch.js), builtin request hooks, image bypass and owner-routed saving",
+  "seed": 1819863919,
+  "suite": "engine",
+  "candidates": 146,
+  "excluded": {},
+  "ms": 36860,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#runtime-scope-removal#0#+    const modelRuntime = scopeAgentModelRuntime(options.modelRuntime ??",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 384,
+      "operator": "runtime-scope-removal",
+      "before": "+    const modelRuntime = scopeAgentModelRuntime(options.modelRuntime ??",
+      "after": "+    const modelRuntime = ((runtime) => runtime)(options.modelRuntime ??",
+      "killedBy": "T09 E2 the SDK scopes direct and auxiliary runtime sends to the owning session and actual target: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2575
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#foreground-model-substitution#0#+            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 426,
+      "operator": "foreground-model-substitution",
+      "before": "+            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "after": "+            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, this.getModel(), payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: undefined == true",
+      "verdict": "killed",
+      "ms": 2368
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#baseline-dropped#0#+            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 426,
+      "operator": "baseline-dropped",
+      "before": "+            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "after": "+            transformPayload: async (payload, model) => ((session, model, payload, hooks) => agentProviderRequestAfterHooks(session, model, undefined, async () => hooks(payload)))(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: \"auxiliary\" })),",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:unverified",
+      "verdict": "killed",
+      "ms": 2366
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#baseline-dropped#0#+                    onPayload: async (payload, providerModel, request) => agentProviderRequestAfterHooks(session, prepared.model, payload,",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 271,
+      "operator": "baseline-dropped",
+      "before": "+                    onPayload: async (payload, providerModel, request) => agentProviderRequestAfterHooks(session, prepared.model, payload,",
+      "after": "+                    onPayload: async (payload, providerModel, request) => ((session, model, payload, hooks) => agentProviderRequestAfterHooks(session, model, undefined, async () => hooks(payload)))(session, prepared.model, payload,",
+      "killedBy": "T09 E2 the SDK scopes direct and auxiliary runtime sends to the owning session and actual target: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2614
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (Array.isArray(value) && key === \"length\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "+        if (Array.isArray(value) && key === \"length\")",
+      "after": "+        if (Array.isArray(value) && key !== \"length\")",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:unverified",
+      "verdict": "killed",
+      "ms": 2364
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        if (data === UNSTABLE)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "+        if (data === UNSTABLE)",
+      "after": "+        if (data !== UNSTABLE)",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:unverified",
+      "verdict": "killed",
+      "ms": 2369
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#1#+const plainOf = (value) => typeof value === \"object\" && value !== null && !types.isProxy(value) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "+const plainOf = (value) => typeof value === \"object\" && value !== null && !types.isProxy(value) &&",
+      "after": "+const plainOf = (value) => typeof value === \"object\" && value === null && !types.isProxy(value) &&",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:claude-sdk-controls:unverified",
+      "verdict": "killed",
+      "ms": 2391
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+    if (!model)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 229,
+      "operator": "negation-removal",
+      "before": "+    if (!model)",
+      "after": "+    if (model)",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: false == true",
+      "verdict": "killed",
+      "ms": 2369
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+    if (type === \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "+    if (type === \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "after": "+    if (type !== \"image_generation\" || type.startsWith(\"image_generation_\"))",
+      "killedBy": "T09 P01-P10: every provider-native variant of a final payload maps to its exact logical tool; client declarations are not variants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2616
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        if (use.toolName === undefined || agentProviderNative(session, use.toolName) !== true)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 236,
+      "operator": "logical-flip",
+      "before": "+        if (use.toolName === undefined || agentProviderNative(session, use.toolName) !== true)",
+      "after": "+        if (use.toolName === undefined && agentProviderNative(session, use.toolName) !== true)",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: undefined == true",
+      "verdict": "killed",
+      "ms": 2364
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        if (!isOpenaiWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 727,
+      "operator": "logical-flip",
+      "before": "+        if (!isOpenaiWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "after": "+        if (!isOpenaiWebSearchEnabled() && agentProviderNativeDenied(ctx.sessionManager, \"web_search\")) {",
+      "killedBy": "T09 server search hooks: OpenAI, Anthropic, OpenRouter and Moonshot variants follow their own logical tool's grant, and the sections follow it too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2609
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#2#+    if (model?.api === \"claude-sdk-oauth\" && (!claudeSdkToolList(payload.tools) || (payload.allowedTools !== undefined && !claudeSdkToolList(payload.allowedTools))))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "+    if (model?.api === \"claude-sdk-oauth\" && (!claudeSdkToolList(payload.tools) || (payload.allowedTools !== undefined && !claudeSdkToolList(payload.allowedTools))))",
+      "after": "+    if (model?.api === \"claude-sdk-oauth\" && (!claudeSdkToolList(payload.tools) || (payload.allowedTools !== undefined || !claudeSdkToolList(payload.allowedTools))))",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: senpi:no-turn-retry:agent_provider_authority_denied:native:none",
+      "verdict": "killed",
+      "ms": 2356
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#2#+    if (externalAuthorities.has(session) && (model?.provider === \"cursor-cli-oauth\" || model?.provider === \"cursor\" || model?.api === \"cursor-cli-oauth\" || model?.api === \"cursor-agent\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 243,
+      "operator": "logical-flip",
+      "before": "+    if (externalAuthorities.has(session) && (model?.provider === \"cursor-cli-oauth\" || model?.provider === \"cursor\" || model?.api === \"cursor-cli-oauth\" || model?.api === \"cursor-agent\"))",
+      "after": "+    if (externalAuthorities.has(session) && (model?.provider === \"cursor-cli-oauth\" || model?.provider === \"cursor\" && model?.api === \"cursor-cli-oauth\" || model?.api === \"cursor-agent\"))",
+      "killedBy": "T09 E2 runner auxiliary payloads require the explicit target and never borrow the foreground model: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "verdict": "killed",
+      "ms": 903
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+    if (type === \"web_search\" || type.startsWith(\"web_search_\"))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 85,
+      "operator": "logical-flip",
+      "before": "+    if (type === \"web_search\" || type.startsWith(\"web_search_\"))",
+      "after": "+    if (type === \"web_search\" && type.startsWith(\"web_search_\"))",
+      "killedBy": "T09 E2 the SDK scopes direct and auxiliary runtime sends to the owning session and actual target: false == true",
+      "verdict": "killed",
+      "ms": 2652
+    }
+  ],
+  "survivors": []
+}

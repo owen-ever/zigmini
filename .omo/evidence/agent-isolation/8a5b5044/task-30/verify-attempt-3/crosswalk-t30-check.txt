@@ -1,0 +1,9 @@
+roles-runtime:RR-09 | T30 evidence | file H.md | proof present True | row partial | others {'25': 'mention'}
+roles-runtime:RR-15 | T30 evidence | file H.md | proof present True | row covered | others {'2': 'evidence', '6': 'evidence'}
+runtime-browser:B07 | T30 evidence | file A.md | proof present True | row partial | others {'20': 'none'}
+collaboration:G20 | T30 evidence | file F.md | proof present True | row partial | others {'5': 'evidence', '25': 'mention'}
+operator-contracts:H-R03 | T30 evidence | file H.md | proof present True | row partial | others {'25': 'mention'}
+operator-contracts:H-R08 | T30 evidence | file F.md | proof present True | row covered | others {'6': 'evidence'}
+T30 links outside crosswalk-t30.json: []
+gap rows owned by todo 30 alone: []
+gap rows where todo 30 itself lacks evidence: [] | gap rows total 144

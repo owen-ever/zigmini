@@ -3,7 +3,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { agentContext, explicitIdentity, factsPaths, factsRequests, filesBelow, MARK, memoryWorld, personaRequests, startMemoryEngine, textBelow, type MemoryEngine,
 	type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
@@ -47,7 +47,7 @@ function cloneTree(source: string, target: string): void {
 async function buildEngine(src: string, root: string, temp: string): Promise<string> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	const source = isolationBaseRoot();
 	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {
 		const dir = join(temp, `manifest-${name}`);
@@ -185,6 +185,11 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "t11 engine H: an agent's turn carries its own memory and no onboarding tour or operator data; a main turn keeps the tour", async run(m) {
 		const { world, host } = await m.engine();
+		// The first settled main turn of the engine completes onboarding, so after any other guard's main turn no turn offers the tour.
+		// This guard's own main session resets it through the engine's onboarding RPC first, so both checks hold in any guard order.
+		const main = await host().open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+		await host().command("extension_request", { sessionId: main, name: "omo.onboarding.state.reset", data: {} });
+		strictEqual((await host().command("extension_request", { sessionId: main, name: "omo.onboarding.state.get", data: {} })).completed, false);
 		const id = agent(world, SEEDED);
 		const session = await host().open({ cwd: world.knowledge(id), context: agentContext(world, id) });
 		strictEqual((await host().exec(session, "memory", create("system/prompt.md", `${MARK.a} prompt`))).isError, false);
@@ -193,7 +198,6 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		const agentTurn = host().payloads.slice(from).map((payload) => JSON.stringify(payload));
 		ok(agentTurn.some((payload) => payload.includes(`${MARK.a} prompt`)));
 		for (const marker of ["offer a one-line tour", MARK.operatorHistory, MARK.operatorMemory]) strictEqual(agentTurn.some((payload) => payload.includes(marker)), false, marker);
-		const main = await host().open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
 		const mainFrom = host().payloads.length;
 		await host().prompt(main, "hello");
 		ok(host().payloads.slice(mainFrom).some((payload) => JSON.stringify(payload).includes("offer a one-line tour")));

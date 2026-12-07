@@ -9,7 +9,7 @@
  import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.js";
  // Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
  // its single execution and its single continuation idempotent across restarts.
-@@ -1456,13 +1456,59 @@
+@@ -1465,13 +1465,59 @@
      hasExternalPermissionAuthority() {
          return hasExternalPermissionAuthority(this.sessionManager);
      }
@@ -73,7 +73,7 @@
      _agentToolSource(toolName, args) {
          const info = this._toolDefinitions.get(toolName);
          if (info === undefined)
-@@ -1499,7 +1545,7 @@
+@@ -1508,7 +1554,7 @@
          let pending = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
          if (pending === undefined) {
              const { requestId } = requestExternalToolStart(this.sessionManager, call);

@@ -51,3 +51,21 @@ export function removeOwnedTemp(path: string, options: OwnedTempOptions = {}): v
 	if (stat.isDirectory()) unlockFolders(real);
 	rmSync(real, { recursive: true });
 }
+
+const atExit = new Map<string, OwnedTempOptions>();
+
+/**
+ * Todo 30: removes a temp folder whose modules this process imported (an engine clone) when the process exits, never earlier.
+ * Bun keeps every loaded module for the life of the process and answers a later import of the same package (another engine
+ * folder's `@earendil-works/pi-ai`) with the module already loaded, so that module's lazy imports still read this folder: T12's
+ * generate_image failed with ENOENT in t05's removed clone. removeOwnedTemp's checks apply at exit; a folder gone by then (an
+ * outer temp root removed first) is skipped.
+ */
+export function removeOwnedTempAtExit(path: string, options: OwnedTempOptions = {}): void {
+	if (atExit.size === 0) {
+		process.on("exit", () => {
+			for (const [dir, own] of atExit) if (existsSync(dir)) removeOwnedTemp(dir, own);
+		});
+	}
+	atExit.set(path, options);
+}

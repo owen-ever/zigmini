@@ -43,7 +43,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: "private defaults(" },
 	{ file: "src/agent/api.ts", anchor: "private detail(" },
 	{ file: "src/agent/api.ts", anchor: "function previewSource(" },
-	{ file: "src/agent/api.ts", anchor: "private preview(" },
+	{ file: "src/agent/api.ts", anchor: "private async preview(" },
 	// agent-ux int: a new agent's text before its name and description are written.
 	{ file: "src/agent/files.ts", anchor: "parseNew(source: string)" },
 	{ file: "src/agent/api.ts", anchor: 'if (path === "/api/agents/preview")', lines: 5 },
@@ -487,6 +487,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([created.fields.notify, created.fields.skills, (created.fields.tools as { web: boolean }).web], [true, ["research"], true]);
 			// Text a save refuses answers valid: false with the save's field code; a body without a text and an oversized text are refused as requests; nothing else was written.
 			deepStrictEqual(await preview({ source: "---\ntools: [\n---\n" }), { status: 200, body: { valid: false, error: "invalid_agent_definition", field: "frontmatter" } });
+			// Todo 30: a model on a lane agents cannot use is a preview answer for the model field, not a refused request.
+			const lane = await preview({ source: "---\nname: Lane\ndescription: d\nmodel:\n  provider: cursor-cli-oauth\n  modelId: auto\n---\nRole\n" });
+			deepStrictEqual([lane.status, lane.body.valid, lane.body.error, lane.body.field, typeof lane.body.message], [200, false, "agent_model_lane_unsupported", "model", "string"]);
 			deepStrictEqual((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body, { valid: false, error: "invalid_agent_definition", field: "tools.web" });
 			deepStrictEqual([(await preview({})).status, (await preview({ source: 7 })).status, (await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status, (await api.handle(request("/preview"), true)).status], [400, 400, 200, 413, 405]);
 			// A body that is no object or has no text is refused for its missing text, not as a broken request (exhaustive mutation run, seed 540021290).

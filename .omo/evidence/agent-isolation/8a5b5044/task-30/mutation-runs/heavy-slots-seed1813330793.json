@@ -1,0 +1,95 @@
+{
+  "seed": 1813330793,
+  "ms": 734,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#logical-flip#0#if (keys === 6 && root === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\t\tif (keys === 6 && root === null) return null;",
+      "after": "\t\tif (keys === 6 || root === null) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/heavy-slots.ts#logical-flip#1#if (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "after": "\t\tif (keys !== 5 && !(keys === 6 || \"root\" in value)) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#2#return typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "after": "\treturn typeof value === \"string\" && value !== \"\" && basename(value) !== value ? value : null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#0#if (exclusive !== null && !waiting.has(exclusive)) {",
+      "file": "src/heavy-slots.ts",
+      "line": 202,
+      "operator": "negation-removal",
+      "before": "\tif (exclusive !== null && !waiting.has(exclusive)) {",
+      "after": "\tif (exclusive !== null && waiting.has(exclusive)) {",
+      "killedBy": "reads wait records in time and PID order and falls back for legacy exclusive waiters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "file": "src/heavy-slots.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\tif (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "after": "\t\tif (!value || typeof value === \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "killedBy": "bug 558: reads the session id and the root of a spawned session from the first line only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#0#if (pid === null || !alive(pid)) continue;",
+      "file": "src/heavy-slots.ts",
+      "line": 187,
+      "operator": "negation-removal",
+      "before": "\t\tif (pid === null || !alive(pid)) continue;",
+      "after": "\t\tif (pid === null || alive(pid)) continue;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() !== startedAt) return null;",
+      "after": "\t\tif (!Number.isFinite(time.valueOf()) || time.toISOString() === startedAt) return null;",
+      "killedBy": "groups only live recognized slots without changing the directory: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/heavy-slots.ts#negation-removal#1#if (!Number.isSafeInteger(pid) || !alive(pid)) continue;",
+      "file": "src/heavy-slots.ts",
+      "line": 179,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Number.isSafeInteger(pid) || !alive(pid)) continue;",
+      "after": "\t\t\tif (!Number.isSafeInteger(pid) || alive(pid)) continue;",
+      "killedBy": "reads wait records in time and PID order and falls back for legacy exclusive waiters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

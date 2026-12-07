@@ -7,7 +7,7 @@ export const rules: readonly Rule[] = [
 	{ file: API, anchor: "if (origin !== null) return", token: "this.d.webOrigins.includes(origin)", guard: "a present foreign or null Origin is never rescued by a same-origin Referer", changes: ["true", "!false"] },
 	{ file: API, anchor: 'if (kind === "bootstrap" || kind === "mutation") return false;', token: "return false", guard: "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header", changes: ["return true", "return !false"] },
 	{ file: API, anchor: "return referer !== null &&", token: "this.d.webOrigins.includes(new URL(referer).origin)", guard: "GET status accepts same-origin Referer with no Origin and refuses absent both", changes: ["true", 'new URL(referer).origin !== ""'] },
-	relax(API, 'if (!this.hosts.has(req.headers.get("host") ?? ""))', '!this.hosts.has(req.headers.get("host") ?? "")', "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header"),
+	relax(API, 'if (!hostAllowed(req.headers.get("host"), this.hosts))', '!hostAllowed(req.headers.get("host"), this.hosts)', "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header"),
 	relax(API, 'if (kind !== "download" && req.headers.get(CUSTOM)', 'req.headers.get(CUSTOM) !== "1"', "GET status accepts same-origin Referer with no Origin and refuses absent both"),
 	relax(API, 'if (kind !== "bootstrap") return refuse("selector_cookie_required"', 'kind !== "bootstrap"', "mutations after bootstrap require the selector cookie and an unregistered cookie is refused"),
 	relax(BINDING, "if (record.nonces.has(nonce)", "record.nonces.has(nonce)", "forged identity, wrong secret, reused nonce, shared bearer alone and Origin are refused"),

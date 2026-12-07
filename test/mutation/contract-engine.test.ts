@@ -7,7 +7,8 @@ import { MUTATION_REGIONS } from "../unit/contract-engine.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/contract-engine.guards.ts"),
-	copy: ["test/fixtures/contract-engine.ts", "scripts/test-split.ts"],
+	copy: ["test/fixtures/contract-engine.ts", "scripts/test-split.ts", "test/fixtures/agent-isolation-baseline.manifest.json",
+		"test/fixtures/agent-isolation-candidate.manifest.json", "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json"],
 	timeoutMs: 10_000,
 };
 

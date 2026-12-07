@@ -101,13 +101,17 @@
 +        }) : unnamed !== undefined && unnamed(resource, grants);
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -4427,2 +4427,6 @@
+@@ -4434,6 +4434,10 @@
+         }, args, result, isError);
+     }
      setActiveToolsByName(toolNames) {
 +        // Agent isolation todo 10: a registered agent's session control names its whole active set, so no other caller (an MCP
 +        // registration, a tool search or lazy activation, a registry refresh) activates a tool that agent may not hold.
 +        const agentTools = globalThis[Symbol.for("zgw.agentActiveTools")]?.get(this.sessionManager);
 +        if (agentTools !== undefined) toolNames = agentTools();
          const armed = armedEvalOnlyToolNames(this._evalOnlyToolNames, this._toolRegistry);
+         this._publishEvalOnlyToolHints();
+         const { active: validToolNames, withheld } = directActiveToolNames(toolNames, { definitions: this._toolDefinitions, toolRegistry: this._toolRegistry }, armed);
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js
 @@ -8,3 +8,7 @@

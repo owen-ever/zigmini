@@ -43,7 +43,8 @@ async function reconnect(t: { hub: InstanceType<Modules["hub"]["Hub"]> }, conv: 
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// The entire agent block includes the post-RPC generation, session and rotation checks.
-	{ file: "src/hub.ts", anchor: "if (agent) {" },
+	// Todo 30: the agent startup block (its nesting is part of the anchor; Hub.interrupt's F4 owner-Stop block comes first).
+	{ file: "src/hub.ts", anchor: "\t\t\t\tif (agent) {" },
 	{ file: "src/hub.ts", anchor: 'if (error instanceof AgentSessionError) return;', lines: 1 },
 	{ file: "src/reply-notifications.ts", anchor: 'applied.seq > this.store.lastSeq(source.conv, "session.rotated")', lines: 2 },
 	{ file: "src/reply-notifications.ts", anchor: 'const notification = this.settings().mode === "all-replies"', lines: 1 },

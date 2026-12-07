@@ -448,7 +448,10 @@ const PROCESS: readonly Guard<Modules>[] = [
 		const [envText = "", infoText = ""] = readFileSync(out, "utf8").split(/\n(?=\{)/);
 		const lines = envText.trim().split("\n");
 		const seen = lines.map((line) => line.slice(0, line.indexOf("="))).filter((key) => !["PWD", "SHLVL", "_", "OLDPWD"].includes(key));
-		deepStrictEqual(seen, ["HOME", "LANG", "LOGNAME", "PATH", "SHELL", "TMPDIR", "USER", "ZGW_HEAVY_SLOT"]);
+		// Todo 30: under bun test the spawn guard (test/preload.ts, guardSpawn) hands every child the test process's own empty Tailscale
+		// root; a run without the preload (the mutation child) adds nothing. The key may appear only with that exact value.
+		deepStrictEqual(seen.filter((key) => key !== "ZGW_TAILSCALE_ROOT"), ["HOME", "LANG", "LOGNAME", "PATH", "SHELL", "TMPDIR", "USER", "ZGW_HEAVY_SLOT"]);
+		if (seen.includes("ZGW_TAILSCALE_ROOT")) ok(lines.includes(`ZGW_TAILSCALE_ROOT=${process.env.ZGW_TAILSCALE_ROOT}`), envText);
 		ok(lines.includes("ZGW_HEAVY_SLOT=test") && lines.includes("LANG=en_US.UTF-8") && lines.includes("USER=qa"), envText);
 		strictEqual(JSON.parse(infoText).session, "work.jsonl");
 		const plain = join(dir, "plain");

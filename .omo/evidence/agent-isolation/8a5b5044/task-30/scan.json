@@ -1,0 +1,66 @@
+{
+ "command": "~/Developer/zigmini-gateway-wt/.t30-root/scan.sh <n> (zigmini scan --scope tracked over HEAD + every changed and untracked file outside .omo + task-30 evidence, temporary GIT_INDEX_FILE)",
+ "head": "c98e183b7d53efc8362eb015c04ebecc03f8b795",
+ "runs": {
+  "final": {
+   "exit": 1,
+   "total": 8,
+   "note": "evidence copies only; fixed (F.md)"
+  },
+  "final2": {
+   "exit": 0,
+   "didScan": true,
+   "total": 0,
+   "revision": 6,
+   "freshness": "verified"
+  },
+  "final4": {
+   "exit": 0,
+   "didScan": true,
+   "total": 0,
+   "revision": 6,
+   "freshness": "verified",
+   "productFiles": 68,
+   "when": "2026-12-07 after gate 3"
+  },
+  "final-attempt1": {
+   "exit": 0,
+   "didScan": true,
+   "total": 0,
+   "revision": 6,
+   "freshness": "verified",
+   "staged": 788,
+   "evidenceFiles": 719,
+   "productFiles": 78,
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-final.log",
+   "when": "2026-12-07 17:0x"
+  },
+  "a2a": {
+   "exit": 0,
+   "didScan": true,
+   "total": 0,
+   "revision": 6,
+   "freshness": "verified",
+   "staged": 832,
+   "evidenceFiles": 753,
+   "productFiles": 79,
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-a2a.log",
+   "when": "2026-12-07 18:18",
+   "note": "attempt 2, before this scan.json refresh; scan a2b (last) covers this file"
+  },
+  "a3a": {
+   "exit": 0,
+   "didScan": true,
+   "total": 0,
+   "revision": 6,
+   "freshness": "verified",
+   "staged": 844,
+   "evidenceFiles": 765,
+   "productFiles": 79,
+   "log": "~/Developer/zigmini-gateway-wt/.t30-root/runs/scan-a3a.log",
+   "when": "2026-12-07 18:51",
+   "note": "attempt 3, before this scan.json refresh; scan a3b (last) covers this file"
+  }
+ },
+ "confirming": "final5 (after this file was written): see .t30-root/runs/scan-final5.log"
+}

@@ -14,7 +14,7 @@ import { koreanGuards } from "./update-text.guards.ts";
 
 export interface Modules { readonly system: typeof HandoffSystemModule; readonly text: typeof TextModule }
 
-type Link = "drop" | "drop_on_open" | "refuse_open" | "ok";
+type Link = "drop" | "drop_on_open" | "refuse_open" | "no_session" | "ok";
 
 /**
  * Bug 512: a loopback engine host for generationHealth. `plan(n)` decides connection n (1-based): `drop` closes the link
@@ -60,6 +60,7 @@ async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost)
 				if (request.type === "get_protocol_info") answer({ mode: "multi" });
 				else if (request.type === "open_session" && link === "drop_on_open") ws.close(1011, "omo_requester_unavailable");
 				else if (request.type === "open_session" && link === "refuse_open") ws.send(JSON.stringify({ type: "response", id: request.id, success: false, error: "session_refused" }));
+				else if (request.type === "open_session" && link === "no_session") answer({});
 				else if (request.type === "open_session") answer({ sessionId: `s${ws.data.n}` });
 				else answer({});
 			},
@@ -106,6 +107,14 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			ok(result !== null && result.includes("session_refused"), String(result));
 			deepStrictEqual([host.links(), host.commands.filter((command) => command.endsWith("open_session")).length], [1, 1]);
 			await host.closed(1, 5000);
+		});
+	} },
+	// Todo 30: an open that names no session is a failed check with its own message, and nothing is closed.
+	{ name: "an-open-session-answer-without-a-session-id-fails-the-check-and-closes-nothing", run: async (m) => {
+		await withEngineHost(() => "no_session", async (host) => {
+			const result = await m.system.generationHealth(host.record, "t", host.dir, host.dir, 8000);
+			ok(result !== null && /temporary session|임시 세션/.test(result), String(result));
+			deepStrictEqual(host.commands.filter((command) => command.endsWith("close_session")), []);
 		});
 	} },
 	{ name: "bug-512-a-generation-that-never-gets-ready-fails-at-the-limit-and-stops-reconnecting", run: async (m) => {

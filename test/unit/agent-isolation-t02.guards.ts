@@ -17,7 +17,7 @@ import type * as Files from "../../src/agent/files.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeExtension, fakeSdk, withAgent } from "../fixtures/agent-control.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 2 (managed session pending-deny and the policy receiving boundary).
@@ -86,7 +86,7 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** The E2 engine source (the 5.1.79 revision-1 build, read only). */
-export const engineSource = () => process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+export const engineSource = () => isolationBaseRoot();
 
 export interface EngineDispatch {
 	createPolicyPermissionAuthority(policy: unknown): { describe(): Record<string, unknown> };

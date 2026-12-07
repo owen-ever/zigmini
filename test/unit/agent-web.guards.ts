@@ -1090,6 +1090,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(choice.groups[0]?.options[0]?.name, "q");
 		}
 	} },
+	// Improvement 348 model lanes (B-t26-3): an option the gateway marks unavailable for agents, or one on a lane agents cannot use,
+	// is never offered; a saved pair is unavailable only when that exact provider and model is, never because of a neighbour.
+	{ name: "model-selection-offers-no-agent-unavailable-or-unsupported-lane-option-and-marks-only-the-exact-saved-pair-unavailable", run: ({ agents: m }) => {
+		const fresh = m.editorState({ registry: REGISTRY }, "new");
+		const rowFor = (value: unknown) => {
+			const row = m.editorRows(value === null ? fresh : m.setField(fresh, "model", value)).find((r) => r.kind === "field" && r.name === "model");
+			if (!row || row.kind !== "field") throw new Error("model row missing");
+			return row;
+		};
+		const options = [...MODELS, { provider: "provider-c", id: "model-z", name: "Z", agentUnavailable: true },
+			{ provider: "provider-c", id: "model-x", name: "X (C)", agentUnavailable: true }, { provider: "provider-b", id: "model-q", name: "Q", agentUnavailable: true },
+			{ provider: "cursor", id: "model-w", name: "W" }];
+		const offered = (view: { groups: readonly { provider: string; options: readonly { key: string }[] }[] }) => view.groups.flatMap((group) => group.options.map((option) => option.key));
+		deepStrictEqual(offered(m.modelSelection(rowFor(null), options, "ready")), ["provider-a/model-x", "provider-a/model-y", "provider-b/model-x"]);
+		const unavailable = m.modelSelection(rowFor({ provider: "provider-c", modelId: "model-z" }), options, "ready");
+		deepStrictEqual([unavailable.value, unavailable.current?.kind, unavailable.current?.key, unavailable.current?.provider, unavailable.current?.modelId], ["saved", "unavailable", "saved", "provider-c", "model-z"]);
+		deepStrictEqual(m.modelSelection(rowFor({ provider: "cursor", modelId: "model-w" }), options, "ready").current?.kind, "unavailable");
+		// provider-c/model-x and provider-b/model-q are unavailable neighbours (same id, same provider) of the listed pair.
+		const listed = m.modelSelection(rowFor({ provider: "provider-b", modelId: "model-x" }), options, "ready");
+		deepStrictEqual([listed.value, listed.current?.kind, listed.current?.label], ["provider-b/model-x", "listed", "Model X (B)"]);
+	} },
 	{ name: "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused", run: ({ agents: m }) => {
 		deepStrictEqual(m.modelSelectValue(MODELS, "provider-b/model-x"), { value: { provider: "provider-b", modelId: "model-x" } });
 		deepStrictEqual(m.modelSelectValue(MODELS, "provider-a/model-x"), { value: { provider: "provider-a", modelId: "model-x" } });

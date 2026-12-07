@@ -1,0 +1,77 @@
+{
+  "target": "Todo 3 engine compatibility (src/version.ts)",
+  "seed": 419009368,
+  "count": 16,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 726,
+  "results": [
+    {
+      "id": "src/version.ts#negation-removal#0#if (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "file": "src/version.ts",
+      "line": 133,
+      "operator": "negation-removal",
+      "before": "\tif (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "after": "\tif (facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "killedBy": "default-compat-pin-is-reported: null is not an object (evaluating 'facts.omo.install')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (current && isNewer(facts.latest.version, current)) {",
+      "file": "src/version.ts",
+      "line": 142,
+      "operator": "logical-flip",
+      "before": "\t\tif (current && isNewer(facts.latest.version, current)) {",
+      "after": "\t\tif (current || isNewer(facts.latest.version, current)) {",
+      "killedBy": "equal-latest-version-does-not-report-an-update: Version information",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#const info = status === \"ready\" ? deps.protocolInfo() : null;",
+      "file": "src/version.ts",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\t\tconst info = status === \"ready\" ? deps.protocolInfo() : null;",
+      "after": "\t\tconst info = status !== \"ready\" ? deps.protocolInfo() : null;",
+      "killedBy": "only-ready-omo-uses-protocol-info: a disconnected OMO must not query protocol info",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#const build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "file": "src/version.ts",
+      "line": 176,
+      "operator": "logical-flip",
+      "before": "\tconst build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "after": "\tconst build = deps.build && (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "killedBy": "generated-report-keeps-build-and-update-details: Version information",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/version.ts#logical-flip#1#const build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "file": "src/version.ts",
+      "line": 176,
+      "operator": "logical-flip",
+      "before": "\tconst build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "after": "\tconst build = deps.build || (packaged || /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);",
+      "killedBy": "a packaged value that is not a commit SHA is not shown: Version information",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "default-compat-pin-is-reported: undefined is not an object (evaluating 'text.includes')",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

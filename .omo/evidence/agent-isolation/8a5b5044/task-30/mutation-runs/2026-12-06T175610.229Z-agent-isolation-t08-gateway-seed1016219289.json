@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 8: host/omo-bridge/agent-tool-adapters.ts URL target check, address classifier, MCP resource servers",
+  "seed": 1016219289,
+  "suite": "gateway",
+  "candidates": 104,
+  "excluded": {},
+  "ms": 1211,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return (at(0) & 0xfe00) === 0xfc00 || (at(0) & 0xffc0) === 0xfe80 || (at(0) & 0xffc0) === 0xfec0 || (at(0) & 0xff00) === 0xff00;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\treturn (at(0) & 0xfe00) === 0xfc00 || (at(0) & 0xffc0) === 0xfe80 || (at(0) & 0xffc0) === 0xfec0 || (at(0) & 0xff00) === 0xff00;",
+      "after": "\treturn (at(0) & 0xfe00) !== 0xfc00 || (at(0) & 0xffc0) === 0xfe80 || (at(0) & 0xffc0) === 0xfec0 || (at(0) & 0xff00) === 0xff00;",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: http[:]//[2606[:]4700[:][:]1111]/",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const g = [...left, ...(tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill(\"0\")), ...right].map((group) => Number.parseInt(group, 16));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 225,
+      "operator": "equality-flip",
+      "before": "\tconst g = [...left, ...(tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill(\"0\")), ...right].map((group) => Number.parseInt(group, 16));",
+      "after": "\tconst g = [...left, ...(tail !== undefined ? [] : Array<string>(8 - left.length - right.length).fill(\"0\")), ...right].map((group) => Number.parseInt(group, 16));",
+      "killedBy": "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included: [:][:]1",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 231,
+      "operator": "logical-flip",
+      "before": "\tif (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "after": "\tif (at(0) === 0x2001 || (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "killedBy": "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included: 2001[:]4860[:]4860[:]0[:]0[:]0[:]0[:]8888",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (host === \"localhost\" || [\".localhost\", \".local\", \".internal\"].some((suffix) => host.endsWith(suffix))) return true;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "\tif (host === \"localhost\" || [\".localhost\", \".local\", \".internal\"].some((suffix) => host.endsWith(suffix))) return true;",
+      "after": "\tif (host !== \"localhost\" || [\".localhost\", \".local\", \".internal\"].some((suffix) => host.endsWith(suffix))) return true;",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: https[:]//docs[.]example/guide",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (target.username !== \"\" || target.password !== \"\") return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 286,
+      "operator": "logical-flip",
+      "before": "\t\tif (target.username !== \"\" || target.password !== \"\") return { deny: \"invalid_target\" };",
+      "after": "\t\tif (target.username !== \"\" && target.password !== \"\") return { deny: \"invalid_target\" };",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: https[:]//user[@]docs[.]example/",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (family === 4) return ipv4Protected(host);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 244,
+      "operator": "statement-deletion",
+      "before": "\tif (family === 4) return ipv4Protected(host);",
+      "after": "",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: http[:]//0x7f[.]0[.]0[.]1/",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return family === 6 && ipv6Protected(host.split(\"%\")[0] as string);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\treturn family === 6 && ipv6Protected(host.split(\"%\")[0] as string);",
+      "after": "",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: http[:]//[[:][:]ffff[:]127[.]0[.]0[.]1]/",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (g.slice(0, 5).every((group) => group === 0) && at(5) === 0xffff) return ipv4Protected(embeddedIpv4(at(6), at(7)));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\tif (g.slice(0, 5).every((group) => group === 0) && at(5) === 0xffff) return ipv4Protected(embeddedIpv4(at(6), at(7)));",
+      "after": "",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: http[:]//[[:][:]ffff[:]127[.]0[.]0[.]1]/",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return grant.resources.length > 0 || wants.length === 0 ? this.covered(grant, wants) : this.unnamedCovers(ctx, d, wants);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 335,
+      "operator": "equality-flip",
+      "before": "\t\treturn grant.resources.length > 0 || wants.length === 0 ? this.covered(grant, wants) : this.unnamedCovers(ctx, d, wants);",
+      "after": "\t\treturn grant.resources.length > 0 || wants.length !== 0 ? this.covered(grant, wants) : this.unnamedCovers(ctx, d, wants);",
+      "killedBy": "QA-T08-H/F adapter: a thread control grant naming no resource covers its session resource: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (d.restrictionAdapter === \"owned_session\" || d.restrictionAdapter === \"owned_thread\") return wants.every((want) => want.startsWith(\"session:\"));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 325,
+      "operator": "statement-deletion",
+      "before": "\t\tif (d.restrictionAdapter === \"owned_session\" || d.restrictionAdapter === \"owned_thread\") return wants.every((want) => want.startsWith(\"session:\"));",
+      "after": "",
+      "killedBy": "QA-T08-H/F adapter: a thread control grant naming no resource covers its session resource: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    }
+  ],
+  "survivors": []
+}

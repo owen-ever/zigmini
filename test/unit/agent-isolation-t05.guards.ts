@@ -7,7 +7,8 @@ import type { ServerWebSocket } from "bun";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { definition, FakeExtension, fakeSdk, isBlocked, promptOf, withAgent } from "../fixtures/agent-control.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 5 (the allowed-skill manifest bound to the applied snapshot).
@@ -50,7 +51,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 				if (value === undefined) delete process.env[key];
 				else process.env[key] = value;
 			}
-			rmSync(built.temp, { recursive: true, force: true });
+			// The engine's modules stay loaded for the process and later files' imports may get them, so the clone outlives this file.
+			removeOwnedTempAtExit(built.temp);
 			built = undefined;
 		},
 	};
@@ -90,7 +92,7 @@ const DIST = "node_modules/@code-yeongyu/senpi/dist";
 async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	const source = isolationBaseRoot();
 	// The baseline's engine version names the manifest the gateway's manifest reader checks.
 	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {

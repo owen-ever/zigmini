@@ -144,7 +144,7 @@
  import { envValue } from "./brand.js";
  import { QueuedInputDispositions } from "./queued-input-dispositions.js";
  import { isTurnRetryableFailure, TURN_RETRY_SUPPRESSION_PREFIX } from "./turn-retry-eligibility.js";
-@@ -12057,8 +12059,12 @@
+@@ -12071,8 +12073,12 @@
          const prefix = this.settingsManager.getShellCommandPrefix();
          const shellPath = this.settingsManager.getShellPath();
          const resolvedCommand = prefix ? `${prefix}\n${command}` : command;

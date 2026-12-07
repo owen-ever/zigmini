@@ -3179,12 +3179,15 @@ export class Hub {
 			this.store.endHeldOnOwnerStop(convId);
 			this.wakeCollaborationReplies();
 		}
-		if (!rt.sessionId || (!rt.running && this.store.mainTurn(convId) === null && inFlight.length === 0)) {
-			// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
-			if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
-			// Bug 556: no abort reached the engine; consume the next observed main provider retry until a new turn starts.
+		if (!rt.sessionId || !rt.running) {
+			// Bug 556: no abort reaches the engine's turn; consume the next observed main provider retry until a new turn starts (also
+			// when a durable main turn or an admission in flight is stopped below).
 			if (convId === "main") this.mainProviderRetryStopped = true;
-			return;
+			if (!rt.sessionId || (this.store.mainTurn(convId) === null && inFlight.length === 0)) {
+				// An idle agent still owns its background work: the session Stop ends it and holds the session's automatic turns too.
+				if (agent && rt.sessionId && this.omoStatus === "ready") await this.stopSession(convId, rt.sessionId, "owner");
+				return;
+			}
 		}
 		for (const admission of inFlight) rt.stopAdmissions.add(admission);
 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
