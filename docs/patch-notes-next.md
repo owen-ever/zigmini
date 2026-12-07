@@ -277,6 +277,7 @@
 | 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
 | 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 미착수 | 미정 | 미배정 |
 | 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
+| 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1174,6 +1175,16 @@
 - **고칠 방향 후보(정하지 않음):** 시험이 chmod 뒤 실제 모드를 읽어 setgid가 남은 경우만 기대하거나, 시험 폴더의 그룹을 사용자 그룹으로 정합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-two-failures-*.raw.txt`, `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt2-357-pin-and-wheel-tmp.raw.txt`.
+
+### 567. security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함
+
+- **발견:** 2026-12-07 13:0x KST, 작업 d668c6ab(버그 562)의 두 번째 최종 `test:all`(커밋 `bc8141c2`). 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** `test/contract/security-import.contract.test.ts:114`의 `expect(harness.fakeModelRequests()).toEqual([])`가 실패했습니다. 가짜 모델은 메시지 0개, 시스템 문장 없음, 도구 없음인 요청 1건(`count: 0`)을 받았습니다. 같은 커밋의 첫 `test:all`(약 1시간 전)에서는 이 시험이 통과했습니다.
+- **원인(확인하지 않음):** 누가 이 빈 요청을 보냈는지 찾지 못했습니다. 이 시험은 실제 게이트웨이를 띄우고 가져오기 CLI를 돌린 뒤 게이트웨이를 끕니다. 그 사이 게이트웨이나 엔진의 배경 요청이 가짜 모델에 닿은 것으로 추정합니다. 버그 562 수정(엔진 `reopenOne`)과는 관계없다고 봅니다: 이 시험의 하네스 홈에는 드레인이 없어 다시 열기 기록(park)이 없고, 그래서 바뀐 코드 경로가 돌지 않습니다(코드 흐름).
+- **영향 범위:** 시험만입니다. 시드나 부하에 따라 dev 머지 전 `test:all`이 실패할 수 있습니다.
+- **고칠 방향 후보(정하지 않음):** 빈 요청을 보낸 주체를 가짜 모델의 요청 경로·헤더 기록으로 먼저 찾습니다. 그 뒤 원인을 고치거나, 시험이 이 시험의 동작이 보낸 요청만 세게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt2.excerpt.txt`(실패 줄), `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt1-tree-check.excerpt.txt`(같은 시험 통과).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 

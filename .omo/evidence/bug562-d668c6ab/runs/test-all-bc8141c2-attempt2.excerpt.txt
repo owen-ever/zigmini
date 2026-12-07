@@ -1,0 +1,110 @@
+Excerpt of the full log (kept outside the repository): result, tree-check and summary lines, then the failing test block.
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "7200" bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-S10g9P
+ 5940 pass
+ 0 fail
+Ran 5940 tests across 369 files. [368.02s]
+TEST_SPLIT shared files=369 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.55s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [13.79s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [803.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [136.64s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [54.23s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=369 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-HiX2BA
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.78s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [9.51s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.52s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [10.62s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [8.85s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [11.84s]
+(fail) CLI imports into an isolated gateway, previews without writes and fails when the gateway stops [3910.22ms]
+1 tests failed:
+(fail) CLI imports into an isolated gateway, previews without writes and fails when the gateway stops [3910.22ms]
+ 335 pass
+ 1 fail
+Ran 337 tests across 114 files. [2299.70s]
+TEST_SPLIT shared files=114 exit=1
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [35.97s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [30.37s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [93.09s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=114 alone=3 failed=shared
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+EXIT 1
+
+--- failing test block ---
+test/contract/security-import.contract.test.ts:
+109 | 		const offline = await cli(["import-baseline", "--from", list]);
+110 | 		// Then: the CLI fails closed and leaves the receipt untouched.
+111 | 		expect(offline.code).toBe(2);
+112 | 		expect(offline.err.length).toBeGreaterThan(0);
+113 | 		expect(readFileSync(marker, "utf8")).toBe(receiptBefore);
+114 | 		expect(harness.fakeModelRequests()).toEqual([]);
+                                            ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "at": 1796612738133,
++     "count": 0,
++     "customTypes": [],
++     "roles": [],
++     "stream": null,
++     "system": "",
++     "toolChoice": null,
++     "tools": [],
++     "userMessages": [],
++     "workUpdateNotificationIds": [],
++   },
++ ]
+
+- Expected  - 1
++ Received  + 14
+
+      at <anonymous> (~/Developer/zgw-wt/fix-reopen-session-held-562/test/contract/security-import.contract.test.ts:114:39)
+(fail) CLI imports into an isolated gateway, previews without writes and fails when the gateway stops [3910.22ms]
