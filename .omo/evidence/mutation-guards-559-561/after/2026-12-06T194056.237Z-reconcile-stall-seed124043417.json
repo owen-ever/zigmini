@@ -1,0 +1,236 @@
+{
+  "target": "bug 335 stall check and WorkRouter stall path",
+  "seed": 124043417,
+  "count": 20,
+  "candidates": 101,
+  "excluded": {
+    "src/work.ts#number-shift#0#}, Math.max(0, at - Date.now()));": "Bun, like Node, runs a setTimeout delay below 1 ms as 1 ms, so a 0 ms and a 1 ms floor give the same timer.",
+    "src/work.ts#relational-flip#0#if (Date.now() < due) {": "Differs only when the clock reads exactly the due millisecond. The mutant then arms a timer for that same millisecond instead of reading at once; the timer fires at least 1 ms later, where `<` and `<=` agree, so the same read and verdict follow."
+  },
+  "ms": 9196,
+  "results": [
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#: record.todo !== null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 105,
+      "operator": "equality-flip",
+      "before": "\t\t: record.todo !== null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"",
+      "after": "\t\t: record.todo === null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"",
+      "killedBy": "s1-closes-with-full-evidence-and-s2-asks-for-each-ambiguity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#const report = entry.type === \"custom\" && entry.customType === \"zgw.work_report\";",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\t\tconst report = entry.type === \"custom\" && entry.customType === \"zgw.work_report\";",
+      "after": "\t\tconst report = entry.type === \"custom\" || entry.customType === \"zgw.work_report\";",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#2#return verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind !== \"cancel\" &&",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\treturn verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind !== \"cancel\" &&",
+      "after": "\treturn verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind === \"cancel\" &&",
+      "killedBy": "candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#statement-deletion#0#return at(storeActivityAt) + stallMs;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\treturn at(storeActivityAt) + stallMs;",
+      "after": "",
+      "killedBy": "stall-time-boundary-and-recent-session-activity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#const ambiguous = e.children === null ? \"children_unknown\"",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tconst ambiguous = e.children === null ? \"children_unknown\"",
+      "after": "\tconst ambiguous = e.children !== null ? \"children_unknown\"",
+      "killedBy": "stall-time-boundary-and-recent-session-activity: exactly the stall time is stalled",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready) return;",
+      "file": "src/work.ts",
+      "line": 1488,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.ready) return;",
+      "after": "\t\t\tif (this.ready) return;",
+      "killedBy": "router-a-timer-re-runs-the-check-when-the-stall-time-ends: no_audit_line",
+      "verdict": "killed",
+      "ms": 5149
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#relational-flip#0#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 66,
+      "operator": "relational-flip",
+      "before": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: an equal time does not replace the first one",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#if (report && data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 70,
+      "operator": "logical-flip",
+      "before": "\t\tif (report && data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {",
+      "after": "\t\tif (report || data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: another work's report is not this work's",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#number-shift#0#let open = 0;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 78,
+      "operator": "number-shift",
+      "before": "\tlet open = 0;",
+      "after": "\tlet open = 1;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (result.verdict.kind === \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);",
+      "file": "src/work.ts",
+      "line": 1471,
+      "operator": "equality-flip",
+      "before": "\t\tif (result.verdict.kind === \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);",
+      "after": "\t\tif (result.verdict.kind !== \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);",
+      "killedBy": "router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready || generation !== this.generation) return;",
+      "file": "src/work.ts",
+      "line": 1463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (this.ready || generation !== this.generation) return;",
+      "killedBy": "router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\tif ((entry.type === \"message\" && report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#statement-deletion#0#if (record.lifecycle !== null && LIFECYCLE_ACTIVE.has(record.lifecycle)) return { verdict: keep(\"stall_still_running\"), recheckAt: null };",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "\tif (record.lifecycle !== null && LIFECYCLE_ACTIVE.has(record.lifecycle)) return { verdict: keep(\"stall_still_running\"), recheckAt: null };",
+      "after": "",
+      "killedBy": "s1-closes-with-full-evidence-and-s2-asks-for-each-ambiguity: running",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.stallKept.set(workId, key);",
+      "file": "src/work.ts",
+      "line": 1503,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.stallKept.set(workId, key);",
+      "after": "",
+      "killedBy": "router-a-running-session-is-kept-and-logged-once-per-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 365
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\tif ((entry.type !== \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);",
+      "file": "src/work.ts",
+      "line": 1439,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);",
+      "after": "\t\t\tif (stallCandidate(verdict, evidence) || this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 672
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.applyVerdict(workId, fresh, result.verdict);",
+      "file": "src/work.ts",
+      "line": 1472,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.applyVerdict(workId, fresh, result.verdict);",
+      "after": "",
+      "killedBy": "router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#2#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt !== null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#equality-flip#0#latest.delivery === \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\tlatest.delivery === \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;",
+      "after": "\t\tlatest.delivery !== \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;",
+      "killedBy": "candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/housekeeping/reconcile/stall.ts#logical-flip#2#if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "file": "src/housekeeping/reconcile/stall.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\t\tif ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "after": "\t\tif ((entry.type === \"message\" || report) && time !== null || (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;",
+      "killedBy": "session-record-reads-activity-lifecycle-todo-and-own-report: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    }
+  ],
+  "survivors": [
+    "src/work.ts#logical-flip#0#if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);"
+  ]
+}
