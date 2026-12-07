@@ -427,6 +427,16 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
 - Runs: provider-contract-1
 - Note: x_search is registered only by the omo-ai plugin when an xAI credential exists. It is not in the gateway catalog and no grant can name it (src/agent/tool-catalog.ts:110-112 CONDITIONAL_TOOLS; OWNER_GRANT_TOOLS), so X01-H (grant, then one fixture send) cannot happen by design (ledger cmd 318 keeps x-search to F/A). For todo 8's F/A part I tried a real-engine case with a synthetic credential (provider-contract-1): the agent-tool engine harness loads the senpi builtins without the omo-ai plugin, so x_search was never registered and the case failed on that precondition (removed again). No x_search-specific send-fence record exists; the generic hold of ungranted tools is todos 1 and 2's. Owner: todo 8, or a follow-up with an omo-ai plugin fixture.
 
+## R2-B1 T17 (T066)
+- Verdict: linked + new test; defect open
+- Status: not covered: the loop's wake is not admitted against the agent's current grant or the Hub's bind (reproduced, final-fix/F1-r2/README.md); registration, grant, call, result, the wake itself and the owner's Stop pass
+- Runs: f1r2-t066-cases, f1r2-t066-probe
+- Tests:
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-H T066 schedule_wakeup: the owner's /loop offers it, the agent's granted call sets its own wake, the wake comes once as the next tick, and /loop stop ends the loop
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-A T066 schedule_wakeup outside a loop: the agent's own call is refused and sets no wake
+  - `test/contract/agent-goal-wake.contract.test.ts` :: T17-F T066 schedule_wakeup after the owner's Stop: the loop is paused with its wake unarmed, so no tick comes
+- Note: F1-r2 R2-B1. schedule_wakeup is a real, grantable 5.1.79 tool (loop extension, exposure search). Two parts of todo 17 fail on the real engine (wake after a revoke; overdue wake before the bind); the fix needs an engine patch (decision with the orchestrator).
+
 ## Owner records of todos 18 and 20-30 (F1-B5), plus rows of todos 1 and 17 indexed only under a combined ID
 
 F1 joined these links (record_by_audit: the row is named with a result in the owner's record; joined_by_f1: F1's own reading, final/F1.md
@@ -561,10 +571,13 @@ already joined.
 | S10 | debugging | 7 | pass |
 | S10 | debugging | 13 | pass |
 | S11 | ultimate-browsing | 8 | not covered: web_search_exa is not grantable (unmet need, owner todo 8) |
+| S11 | ultimate-browsing | 20 | pass |
+| S14 | browser | 20 | pass |
 | S12 | visualize | 12 | pass |
 | S13 | data-scientist | 7 | pass |
 | S13 | data-scientist | 12 | pass |
 | S15 | visual-qa | 12 | pass |
+| S15 | visual-qa | 20 | pass |
 | S16 | git-master | 4 | pass |
 | S16 | git-master | 7 | pass |
 | S17 | lsp-setup | 7 | pass |
@@ -588,6 +601,10 @@ already joined.
 | S29 | bun-1-4 | 7 | pass |
 | S29 | bun-1-4 | 12 | pass |
 | S30 | computer-use | 20 | pass |
+
+F1-r2: the generator (build_qa_index.py) turns each "pass" here into the H flow's own result: the tools of the skill's derived
+requirement that the todo owns and that ran (zgw_aside for todo 20's browser need, final-fix/F1-r2/README.md), or "no derived need"
+(R2-N1). Rows S11/20, S14/20 and S15/20 were added for R2-B2; S14 gets its own H flow there.
 
 S01 and S09 also miss OMO_AGENT_TOOLKIT_SDK_ROOT (owner todo 19) and S30 misses computer (owner todo 26, bug 549, decision D); neither todo
 is in those rows' missing list, so those needs are recorded in the ffix-skills README only.

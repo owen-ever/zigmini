@@ -8,12 +8,14 @@
    evidenceSha256   {evidence file: sha256 of its bytes now}; an anchor (#heading or #L<n>) is not part of the file name
 2. Adds the owner records of todos 18 and 20-30 (the table "Owner records of todos 18 and 20-30" in rows.md).
 3. Adds one entry per section of rows.md (F1-B2/B3/B4 rows); an unmet row gets a status starting with "not covered".
-4. Adds the skill rows the ffix-skills lane handed back (table "Skill rows from the ffix-skills lane"); their evidence is on that
-   lane's branch (SKILLS_REF), hashed from there.
+4. Adds the skill rows the ffix-skills lane handed back (table "Skill rows from the ffix-skills lane"). F1-r2: a row the table marks
+   "pass" gets its status from the H flow's own run (final-fix/F1-r2/skill-flow-rows.json): "pass" names the tools of the skill's
+   derived requirement that the owner todo owns (plan-crosswalk tool rows), each of which ran in the flow; with none it reads "no derived
+   need" (R2-N1). A row the table marks "not covered" keeps that status (an unmet need).
 5. Marks every entry of todos 1, 8, 13, 14 and 16 that names the deleted adapter suite as superseded and adds the ffix-adapters
    lane's production-path evidence (ADAPTERS_REF, final-fix/F2-B1/README.md).
 Entries this script added carry addedBy "F1-links"; a rerun replaces them and keeps every other entry.
-Usage: python3 -I build_qa_index.py <commit of the code the F1-links runs used>
+Usage: python3 -I build_qa_index.py <commit of the code the F1-links runs used> <commit of the code the F1-r2 H flow run used>
 """
 import hashlib, json, os, re, subprocess, sys
 
@@ -24,6 +26,10 @@ INDEX = os.path.join(W, BASE, "qa-index.json")
 PLAN = os.path.expanduser("~/Developer/zigmini-gateway/.omo/plans/agent-isolation-review-20261114.md")
 ADDED = "F1-links"
 SOURCE = sys.argv[1]
+FLOW_SOURCE = sys.argv[2]
+PLAN_CROSSWALK = os.path.expanduser("~/Developer/zigmini-gateway/.omo/drafts/agent-isolation-review-20261114/plan-crosswalk.md")
+FLOW_ROWS = os.path.join(W, BASE, "final-fix", "F1-r2", "skill-flow-rows.json")
+FLOW_EVIDENCE = f"{BASE}/final-fix/F1-r2/README.md#r2-b2-browser-need-per-skill"
 SKILLS_REF = "feat/agent-isolation-8a5b5044-ffix-skills"
 ADAPTERS_REF = "feat/agent-isolation-8a5b5044-ffix-adapters"
 SKILLS_RUN = "bun test test/unit/agent-isolation-t19.test.ts test/contract/agent-skill-registry.contract.test.ts"
@@ -100,6 +106,47 @@ def same_commit(a, b):
     return bool(a and b) and (a.startswith(b) or b.startswith(a))
 
 
+def tool_owners():
+    """Tool name -> the todos plan-crosswalk.md assigns its tool row to (section "현재 93개")."""
+    lines = open(PLAN_CROSSWALK, encoding="utf-8").read().splitlines()
+    start = next(k for k, l in enumerate(lines) if l.startswith("## ") and "현재 93개" in l)
+    owners = {}
+    for line in lines[start + 1:]:
+        if line.startswith("## "):
+            break
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 3 and re.fullmatch(r"T\d{3}", cells[0]):
+            owners[cells[1]] = {int(t) for t in re.findall(r"\d+", cells[3])}
+    return owners
+
+
+# Tools a registered agent calls inside an eval cell (the H flow's one eval step runs them); children start through task.
+EVAL_TOOLS = {"bash", "grep", "monitor", "bash_output", "kill_bash", "workflow"}
+
+
+def step_runs(step_tool, tool):
+    return step_tool == tool or (tool in EVAL_TOOLS and step_tool == "eval") or (tool == "task" and step_tool.startswith("child:"))
+
+
+def skill_status(table_status, flow, todo, owners):
+    """R2-N1: what the H flow shows for owner todo `todo`: the derived tools it owns (task for named children, zgw_aside for a browser
+    need) that ran, else no derived need. A table status other than pass is an unmet need and stays."""
+    if not table_status.startswith("pass"):
+        return table_status
+    requirement = flow["requirement"]
+    tools = set(requirement["tools"]) | ({"task"} if requirement["children"] else set()) | ({"zgw_aside"} if flow.get("browser") else set())
+    unmet = {need["need"]: need for need in flow["unmet"]}
+    needed = sorted(tool for tool in tools if todo in owners.get(tool, ()))
+    ran = [tool for tool in needed if tool not in unmet and any(step["error"] is False and step_runs(step["tool"], tool) for step in flow["steps"])]
+    if not needed:
+        return f"no derived need: the skill's derived requirement names no tool of todo {todo}"
+    missing = [tool for tool in needed if tool not in ran]
+    if missing:
+        return "not covered: " + "; ".join(f"{tool} is an unmet need ({unmet[tool]['reason']}; owner {unmet[tool]['owner']})" if tool in unmet
+                                           else f"{tool} did not run in the H flow" for tool in missing)
+    return f"pass ({', '.join(ran)} ran in the H flow)"
+
+
 def rows_md():
     text = open(os.path.join(HERE, "rows.md"), encoding="utf-8").read()
     sections = re.split(r"^## ", text, flags=re.M)[1:]
@@ -161,19 +208,23 @@ def main():
                  "qaCommand": " ; ".join(r["command"] for r in used) or None, "candidateEngine": records["engine"] if used else None,
                  "status": row["status"], "tests": row["tests"], "runs": row["runs"], "addedBy": ADDED}
         added.append(hashed(entry, SOURCE, None))
-    skills_head = git("rev-parse", SKILLS_REF).decode().strip()
+    flows = {row["id"]: row for row in json.load(open(FLOW_ROWS, encoding="utf-8"))["flows"]}
+    owners = tool_owners()
     for skill in skills:
-        entry = {"task": skill["task"], "id": skill["id"], "scenario": f"QA-S-{skill['skill']}/H flow (ffix-skills lane, F1-B1)",
-                 "evidence": SKILLS_EVIDENCE, "worktreeHead": skills_head, "qaCommand": SKILLS_RUN, "candidateEngine": None,
-                 "status": skill["status"], "tests": [{"file": "test/contract/agent-skill-registry.contract.test.ts", "name": f"QA-S-{skill['skill']}-H flow"}],
-                 "addedBy": ADDED}
-        added.append(hashed(entry, skills_head, None))
+        flow = flows[skill["id"]]
+        entry = {"task": skill["task"], "id": skill["id"], "scenario": f"QA-S-{skill['skill']}/H flow (F1-B1, browser need F1-r2)",
+                 "evidence": [SKILLS_EVIDENCE, *([FLOW_EVIDENCE] if skill["task"] == 20 else [])], "worktreeHead": FLOW_SOURCE, "qaCommand": SKILLS_RUN,
+                 "candidateEngine": None, "status": skill_status(skill["status"], flow, skill["task"], owners),
+                 "tests": [{"file": "test/contract/agent-skill-registry.contract.test.ts", "name": f"QA-S-{flow['skill']}-H flow"}], "addedBy": ADDED}
+        added.append(hashed(entry, FLOW_SOURCE, None))
     data["entries"] = kept + added
     data["hashes"] = "build_qa_index.py docstring (final-fix/F1-links)"
     with open(INDEX, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write("\n")
+    statuses = [e["status"].split(" ")[0].rstrip(":") for e in added[len(links) + len(rows):]]
     print(json.dumps({"kept": len(kept), "links": len(links), "rows": len(rows), "skills": len(skills),
+                      "skillStatus": {s: statuses.count(s) for s in sorted(set(statuses))},
                       "superseded": sum(1 for e in kept if e.get("supersededBy") == ADDED), "entries": len(data["entries"]),
                       "tasks": sorted({e["task"] for e in data["entries"]})}))
 

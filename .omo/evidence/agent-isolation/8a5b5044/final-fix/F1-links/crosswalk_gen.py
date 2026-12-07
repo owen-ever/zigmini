@@ -5,9 +5,12 @@ Per (row, assigned task), todo 30 included:
   negative  - only qa-index entries whose status says the task does not cover the row (status text kept as the gap reason)
   mention   - no qa-index entry; the row id or its named scenario appears in that task's evidence folder (unverified link)
   none      - nothing names the row
+  no need   - (F1-r2, R2-N1) only qa-index entries whose status says the skill's derived requirement names no tool of the task
+A qa-index entry marked `superseded` (F2-B1: it ran the deleted adapter suite) is not evidence by its own record: its link names the
+superseding production-path record (`supersededBy` evidence) and is shown as such (F1-r2, R2-N2).
 Todo 30 links only through task-30/crosswalk-t30.json: `evidence` when the named file exists and contains the proof text, else `none`
 (its own crosswalk.md names every row, so a text mention never counts for todo 30).
-A row is covered only when every assigned task is `evidence`; every other row goes to the gap table.
+A row is covered only when every assigned task is `evidence` or `no need`; every other row goes to the gap table.
 """
 import json, os, re, sys
 from collections import Counter
@@ -18,6 +21,8 @@ BASE = ".omo/evidence/agent-isolation/8a5b5044"
 OUT = os.path.join(W, BASE, "final-fix", "F1-links")
 T30 = os.path.join(W, BASE, "task-30")
 NEGATIVE = re.compile(r"^\s*(not covered|not run|uncovered|gap\b|missing)", re.I)
+NO_NEED = re.compile(r"^\s*no derived need", re.I)
+SUPERSEDING = f"{BASE}/final-fix/F2-B1/README.md"
 
 lines = open(PC, encoding="utf-8").read().splitlines()
 
@@ -136,10 +141,17 @@ def link(row, task):
         return own(row)
     keys = names(row)
     entries = [e for e in index if e["task"] == task and (e["id"] in keys or any(k in e.get("scenario", "") for k in keys if k.startswith("QA-")))]
-    good = [e for e in entries if not NEGATIVE.match(str(e.get("status", ""))) and all(present(p) for p in paths(e))]
+    good = [e for e in entries if not NEGATIVE.match(str(e.get("status", ""))) and not NO_NEED.match(str(e.get("status", "")))
+            and all(present(p) for p in paths(e))]
     if good:
         deferred = [str(e["notCoveredHere"]) for e in good if e.get("notCoveredHere")]
-        return {"state": "evidence", "evidence": sorted({p for e in good for p in paths(e)}), **({"deferred": deferred} if deferred else {})}
+        plain = [e for e in good if not e.get("superseded")]
+        superseded = [e for e in good if e.get("superseded")]
+        evidence = sorted({p for e in plain for p in paths(e)} | ({SUPERSEDING} if superseded else set()))
+        return {"state": "evidence", "evidence": evidence, **({"deferred": deferred} if deferred else {}),
+                **({"superseded": sorted({p for e in superseded for p in paths(e) if p != SUPERSEDING}), "supersededOnly": not plain} if superseded else {})}
+    if entries and all(NO_NEED.match(str(e.get("status", ""))) for e in entries):
+        return {"state": "no need", "reason": sorted({str(e["status"]) for e in entries})}
     if entries:
         return {"state": "negative", "reason": sorted({str(e.get("status", "evidence file missing")) for e in entries})}
     for path, text in task_text(task):
@@ -154,10 +166,12 @@ for name, rows in sections.items():
     for row in rows:
         links = {str(t): link(row, t) for t in row["tasks"]}
         states = [l["state"] for l in links.values()]
-        verdict = "covered" if states and all(s == "evidence" for s in states) else ("partial" if "evidence" in states else "not covered")
+        verdict = "covered" if states and all(s in ("evidence", "no need") for s in states) else ("partial" if "evidence" in states else "not covered")
         out.append({**row, "links": links, "verdict": verdict})
     result[name] = out
-    summary[name] = {"rows": len(rows), **Counter(r["verdict"] for r in out)}
+    summary[name] = {"rows": len(rows), **Counter(r["verdict"] for r in out),
+                     "linksViaSuperseding": sum(1 for r in out for l in r["links"].values() if l.get("supersededOnly")),
+                     "linksNoNeed": sum(1 for r in out for l in r["links"].values() if l["state"] == "no need")}
 
 tools = sections["tools"]
 totals = {
@@ -178,8 +192,13 @@ def cell(links):
     for t, l in sorted(links.items(), key=lambda x: int(x[0])):
         if l["state"] == "evidence" and t == "30":
             parts.append(f"T30: evidence `{l['evidence'][0].replace(BASE + '/', '')}` (its part only)")
+        elif l["state"] == "evidence" and l.get("supersededOnly"):
+            parts.append(f"T{t}: superseded record, production-path evidence `{SUPERSEDING.replace(BASE + '/', '')}`")
         elif l["state"] == "evidence":
-            parts.append(f"T{t}: evidence `{l['evidence'][0].replace(BASE + '/', '')}`" + (" (part deferred)" if l.get("deferred") else ""))
+            parts.append(f"T{t}: evidence `{l['evidence'][0].replace(BASE + '/', '')}`" + (" (part deferred)" if l.get("deferred") else "")
+                         + (" (also superseded records)" if l.get("superseded") else ""))
+        elif l["state"] == "no need":
+            parts.append(f"T{t}: no derived need")
         elif l["state"] == "negative":
             parts.append(f"T{t}: NOT COVERED ({'; '.join(l['reason'])[:160]})")
         elif l["state"] == "mention":
@@ -204,9 +223,10 @@ md += ["", "Attempt 3: todo 30 is included like any other task (attempt 2 skippe
        f"- Skills {totals['skills']}.",
        f"- Evidence read from other lanes' branches (--also-ref {', '.join(ALSO_REFS) or 'none'}): {len(OTHER_REF_HITS)} files "
        f"({', '.join(sorted(OTHER_REF_HITS)) or 'none'}); these links hold only once those branches are integrated.", "",
-       "| Section | Rows | Covered | Partial | Not covered |", "| --- | --- | --- | --- | --- |"]
+       "| Section | Rows | Covered | Partial | Not covered | Links via a superseding record | Links with no derived need |",
+       "| --- | --- | --- | --- | --- | --- | --- |"]
 for name, s in summary.items():
-    md.append(f"| {name} | {s['rows']} | {s.get('covered', 0)} | {s.get('partial', 0)} | {s.get('not covered', 0)} |")
+    md.append(f"| {name} | {s['rows']} | {s.get('covered', 0)} | {s.get('partial', 0)} | {s.get('not covered', 0)} | {s['linksViaSuperseding']} | {s['linksNoNeed']} |")
 own_rows = [(n, r) for n, rows in result.items() for r in rows if "30" in r["links"]]
 md += ["", "## Todo 30's own rows", "", "| Row | Todo 30 state | Evidence | Todo 30's part | Row verdict |", "| --- | --- | --- | --- | --- |"]
 for n, r in own_rows:
