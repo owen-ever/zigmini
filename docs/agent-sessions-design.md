@@ -260,7 +260,7 @@ memory: { maxBytes: 8192 }
 
 - 요청할 수 있는 도구는 7개(`AGENT_TOOLS`), 운영자가 추가할 수 있는 도구는 그 7개와 `thread_close`, `thread_archive`입니다(`OWNER_GRANT_TOOLS`, `src/agent/tool-catalog.ts:134-154`). 그 밖의 이름은 `tool_not_found`입니다(`src/agent/tool-permissions.ts:1081`).
 - `thread_close`와 `thread_archive`는 에이전트가 만든 스레드에만 동작하고, 자기 세션은 `agent_thread_self_refused`로 거절합니다(t16 엔진 패치). OMO 5.1.79에 없는 스레드 연결 도구 4개는 허용할 수 없습니다(`NOT_PROVIDED_TOOLS`, `tool-catalog.ts:59`).
-- 사이트를 적지 않은 `webfetch`·`web_search` 권한은 모든 공개 대상에 적용되고, 보호 대상은 언제나 `protected_origin`입니다(`host/omo-bridge/agent-tool-adapters.ts:240-251,320-328`).
+- 사이트를 적지 않은 `webfetch`·`web_search` 권한은 모든 공개 대상에 적용되고, 보호 대상은 언제나 `protected_origin`입니다(t08 엔진 패치의 `UNNAMED_COVERS`와 `agentTargetRefusal`).
 - 저장과 적용을 구분합니다. 정책 개정은 설치 ACK 뒤 활성화 ACK까지 받아야 적용입니다(`src/agent/tool-permissions.ts:872-915`). 웹은 적용된 권한만 **허가됨**으로 보입니다(`web/agents.js:1627-1641`). 한 단계 `policy-ack` 경로는 없습니다(`test/unit/agent-tool-application.test.ts:14-18`).
 - `/` 메뉴와 `GET /api/agents/:id/runtime`의 `skills.menu`는 같은 규칙 하나(`menuSkillNames`, `src/hub.ts:411-418`)를 씁니다.
 - Cursor CLI·Cursor API 경로의 모델은 저장·선택·세션 시작에서 `agent_model_lane_unsupported`로 거절합니다(`src/agent/model-lanes.ts:5-15`). `devin-agent`는 도구 호출이 게이트웨이 검사로 돌아오므로 막지 않습니다(`test/unit/agent-model-lanes.guards.ts:40`).

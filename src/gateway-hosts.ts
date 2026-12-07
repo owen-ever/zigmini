@@ -91,12 +91,6 @@ export function gatewayHostNames(sources: MachineHostSources): GatewayHostNames 
 	return { machine, front };
 }
 
-/** Every name of gatewayHostNames, machine and front. */
-export function machineHostNames(sources: MachineHostSources): Set<string> {
-	const { machine, front } = gatewayHostNames(sources);
-	return new Set([...machine, ...front]);
-}
-
 export interface GatewayPorts { readonly web: number; readonly app: number; readonly bridge: number; readonly stt: number; readonly tts: number }
 
 /** The ports the gateway serves (runtimePaths().ports): web, app, the bridge slots, speech and voice. */
@@ -111,18 +105,30 @@ export class GatewayHostGuard {
 	private tailscaleHost: string | null = null;
 	private tailscaleAt = Number.NEGATIVE_INFINITY;
 	private tailscaleRead: Promise<void> | null = null;
+	/** The message of the last logged failed read, so a read that keeps failing the same way is logged once until one succeeds. */
+	private tailscaleFailure: string | null = null;
 	private readonly sources: MachineHostSources;
 
-	constructor(sources: MachineHostSources, private readonly ttlMs = 30_000, private readonly now: () => number = Date.now) {
+	constructor(sources: MachineHostSources, private readonly ttlMs = 30_000, private readonly now: () => number = Date.now,
+		private readonly warn: (line: string) => void = (line) => console.warn(line)) {
 		this.sources = { ...sources, tailscale: () => this.tailscaleHost };
 	}
 
-	/** Reads the Tailscale name off the request path (main.ts: once before listening, then on a timer); a failed read names nothing. */
+	/**
+	 * Reads the Tailscale name off the request path (main.ts: once before listening, then on a timer). A failed read names nothing (the
+	 * Tailscale Serve name is then refused as forbidden_host) and is logged as a warning, once per distinct failure until a read succeeds.
+	 */
 	async refreshTailscale(run: () => Promise<TailscaleRun>): Promise<void> {
 		try {
 			this.tailscaleHost = tailscaleName(await run());
-		} catch {
+			this.tailscaleFailure = null;
+		} catch (error) {
 			this.tailscaleHost = null;
+			const message = error instanceof Error ? error.message : String(error);
+			if (message !== this.tailscaleFailure) {
+				this.tailscaleFailure = message;
+				this.warn(`gateway host guard: Tailscale name lookup failed, its Serve name is refused until a lookup succeeds: ${message}`);
+			}
 		}
 		this.tailscaleAt = this.now();
 		this.at = Number.NEGATIVE_INFINITY;

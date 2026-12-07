@@ -112,24 +112,6 @@ export const CONDITIONAL_TOOLS: readonly CatalogEntry[] = [
 	entry("x_search", "builtin", "engine", "x_search", "web", "read", ["search"], "web_origin", "conditional"),
 ];
 
-/**
- * Provider request transforms (audit coverage P01-P10): native variants a provider adds to the request outside the local
- * tool list. Each is bound to the logical tool whose grant it needs. None is enforced at the provider request yet.
- */
-export const PROVIDER_CAPABILITIES: readonly { readonly id: string; readonly capability: string; readonly logicalTool: string;
-	readonly availability: "provider_native"; readonly adapterReady: false }[] = ([
-	["P01", "openai_native_web_search", "web_search"],
-	["P02", "anthropic_native_web_search", "web_search"],
-	["P03", "google_search_grounding", "web_search"],
-	["P04", "openrouter_server_search", "web_search"],
-	["P05", "moonshot_builtin_search", "$web_search"],
-	["P06", "zai_server_search", "web_search"],
-	["P07", "perplexity_intrinsic_retrieval", "web_search"],
-	["P08", "native_image_generation", "generate_image"],
-	["P09", "anthropic_bash_payload", "bash"],
-	["P10", "native_tool_search", "tool_search"],
-] as const).map(([id, capability, logicalTool]) => ({ id, capability, logicalTool, availability: "provider_native" as const, adapterReady: false as const }));
-
 /** The permission tools every agent session has without a grant (their only effect is reading or asking for permissions). */
 export const TOOL_REQUEST_TOOLS: readonly string[] = ["zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
 
@@ -324,7 +306,7 @@ const BY_ENGINE_NAME = new Map(CATALOG.filter((row) => row.sourceKind !== "mcp")
 
 /**
  * The gate the engine honours: its policy authority allows a call when the tool name matches a granted name
- * (permission-system/dispatch.js checkStart), and AgentToolAdapters has no production caller. So a grant must not reach
+ * (permission-system/dispatch.js checkStart). So a grant must not reach
  * the policy (src/agent/tool-delivery.ts enginePolicy) when its tool must not run for a registered agent: a tool the engine no
  * longer provides, a tool that is never grantable, and a role tool (enginePolicy is only for the agent role). thread_close and
  * thread_archive reach the policy since todo 16: the engine runs them only on a thread the agent owns. The row is found by the key's
@@ -358,26 +340,6 @@ export function toolContract() {
 		adapterReady: adapterReadyOf(row), bootstrap: row.bootstrap, requestable: AGENT_TOOLS.some((tool) => tool.name === row.exposedName),
 		ownerGrantable: OWNER_GRANT_TOOLS.some((tool) => tool.name === row.exposedName),
 	}));
-}
-
-export interface ToolStatus {
-	readonly discovered: boolean;
-	readonly active: boolean;
-	readonly granted: boolean;
-	readonly adapterReady: boolean;
-	readonly runnable: boolean;
-}
-
-/**
- * The separate states of one tool for one agent: found in the registry, active in the session, authorized by a grant (or
- * bootstrap or role), and backed by an adapter. Discovery or activation (tool_search, lazy activation) never grants.
- */
-export function toolStatus(descriptor: ToolDescriptor | null, input: { readonly active: boolean; readonly grant: ToolGrant | null;
-	readonly access: AgentAccessView; readonly role: "agent" | "work" }): ToolStatus {
-	if (descriptor === null) return { discovered: false, active: false, granted: false, adapterReady: false, runnable: false };
-	const outcome = authorizeTool({ descriptor, grant: input.grant, access: input.access, operation: descriptor.operations[0]!, role: input.role });
-	const granted = outcome.decision === "allow" || (outcome.decision === "deny" && outcome.reason === "adapter_not_ready");
-	return { discovered: true, active: input.active, granted, adapterReady: descriptor.adapterReady, runnable: input.active && granted && descriptor.adapterReady };
 }
 
 const sameTool = (grant: ToolGrant, descriptor: ToolDescriptor) =>

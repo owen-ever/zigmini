@@ -5,29 +5,22 @@ import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { buildEngineTree, GUARD_TEMPS, LINKED, load, PATCHED, type Modules } from "./agent-isolation-t13.guards.ts";
 import { bindCalls, load as loadHubModules, withHub, type Call } from "./agent-isolation-t02.guards.ts";
-import { meta, setup } from "./agent-tool-adapters.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 16 (thread tools and relocation of a registered agent limited to what it owns; a
 // thread's model inside the agent's model and allowed fallbacks). ENGINE_GUARDS run the t16 patch bytes without a process: the dispatch.js
 // section through the todo 13 loader, the omo.js helper (zgwT16, one self-contained hunk) evaluated from the patch line, each omo.js wiring
 // line and the omo-thread-client.js line evaluated whole inside a small completion with stubs, and the relocate-session extension imported
 // from a tree the todo 13 builder applies the candidate patches to. The store worker hunk (one read query, no operator a mutant changes) is
-// covered by the real-engine contract. No guard starts a process.
+// covered by the real-engine contract. The gateway keeps no copy of these fences (final F2-B1); GUARDS cover the catalog rows that let
+// these tools reach the engine policy. No guard starts a process.
 export { GUARD_TEMPS, load };
 
-const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const CATALOG = "src/agent/tool-catalog.ts";
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch";
 const RELOCATE = "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js";
 const HELPER_LINE = "+var zgwT16=";
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: ADAPTERS, anchor: "\tprivate ownedSession(" },
-	{ file: ADAPTERS, anchor: "\tprivate ownedThread(" },
-	{ file: ADAPTERS, anchor: "\tprivate modelCeiling(" },
-	{ file: ADAPTERS, anchor: "\t\t\tcase \"owned_session\": {", lines: 8 },
-	{ file: ADAPTERS, anchor: "\t\t\tcase \"relocation_target\":", lines: 4 },
-	{ file: ADAPTERS, anchor: "\t\t// Todo 16: a thread control's `session:` resource", lines: 2 },
 	{ file: CATALOG, anchor: "const adapterReadyOf = ", lines: 2 },
 ];
 /** F1b/F1c/F14/F15: the Hub's identity claim, admission, their calls around the open, and the recovery (killed by HUB_GUARDS). */
@@ -193,8 +186,10 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		for (const tool of ["thread_read", "thread_send", "thread_handoff", "thread_interrupt", "thread_close", "thread_rename", "thread_set_model", "thread_set_reasoning", "thread_archive"]) {
 			// Operator decision 3755c9bf: close and archive reach only created threads; the agent's own session is refused with its own code.
 			const self = tool === "thread_close" || tool === "thread_archive" ? "agent_thread_self_refused" : null;
-			deepStrictEqual([tool, r(tool, { thread: "t16-own" }), r(tool, { thread: "self" }), r(tool, {}), r(tool, { thread: s.id }), r(tool, { thread: "t16-foreign" }), r(tool, { thread: "main" }),
-				r(tool, { thread: "t16-forged" })], [tool, null, self, self, self, "agent_thread_not_owned", "agent_thread_not_owned", "agent_thread_not_owned"]);
+			// F10: only `thread` names the target; a lone `thread_id` names nothing, so the target is the agent itself.
+			deepStrictEqual([tool, r(tool, { thread: "t16-own" }), r(tool, { thread: "self" }), r(tool, {}), r(tool, { thread: s.id }), r(tool, { thread_id: "t16-own" }),
+				r(tool, { thread: "t16-foreign" }), r(tool, { thread: "main" }), r(tool, { thread: "t16-forged" })],
+				[tool, null, self, self, self, self, "agent_thread_not_owned", "agent_thread_not_owned", "agent_thread_not_owned"]);
 		}
 		deepStrictEqual([codeOf(e.agentThreadRefusal(s.id, "thread_close", { thread: "self" }, [s.id])), codeOf(e.agentThreadRefusal(s.id, "thread_archive", { thread: s.id }, [s.id]))],
 			["agent_thread_self_refused", "agent_thread_self_refused"]);
@@ -255,8 +250,9 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		const none = session(e, []);
 		const ctx = (s: { manager: object }) => ({ sessionManager: s.manager });
 		deepStrictEqual([e.agentRelocationAllowed(ctx(named), "c1", "t16-dest"), e.agentRelocationAllowed(ctx(named), "c1", "t16-other"), e.agentRelocationAllowed(ctx(named), "c1", 7),
+			e.agentRelocationAllowed(ctx(named), "c1", undefined), e.agentRelocationAllowed(ctx(named), "c1", ""),
 			e.agentRelocationAllowed(ctx(unnamed), "c1", "t16-dest"), e.agentRelocationAllowed(ctx(none), "c1", "t16-dest"), e.agentRelocationAllowed(ctx(session(e)), "c1", "anywhere"),
-			e.agentRelocationAllowed(undefined, "c1", "anywhere")], [true, false, false, false, false, true, true]);
+			e.agentRelocationAllowed(undefined, "c1", "anywhere")], [true, false, false, false, false, false, false, true, true]);
 	} },
 	{ name: "T16 omo.js helper: ownership comes from the store's creation record of the caller; refusals are scope_denied with the reason", run: async (m) => {
 		const e = await engine(m);
@@ -625,50 +621,6 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T16 adapters: thread controls reach self and owned sessions only, close and archive never the agent itself, and a grant naming no session covers them", run: (m) => {
-		const s = setup(m);
-		const why = (outcome: { decision: string; reason?: string; resources?: readonly string[] }) => outcome.decision === "allow" ? `allow:${outcome.resources?.join(",")}` : outcome.reason;
-		for (const name of ["thread_close", "thread_archive", "thread_rename", "thread_read"]) {
-			const ctx = s.ctx([s.grant(meta(name), ["control_owned"], [])]);
-			const call = (args: Record<string, unknown>) => why(s.adapters.authorize(ctx, { tool: meta(name), operation: "control_owned", args }));
-			// Operator decision 3755c9bf: close and archive refuse the agent's own session (omitted, "self" or its id); rename may act on it.
-			const closing = name === "thread_close" || name === "thread_archive";
-			const self = closing ? "self_refused" : `allow:session:${ctx.sessionId}`;
-			// F10: close and archive read only `thread`, as the engine does; a `thread_id` alone names nothing, so the target is the agent itself.
-			deepStrictEqual([name, call({}), call({ thread: "self" }), call({ thread: "thr-1" }), call({ thread_id: "thr-1" }), call({ thread: "thr-2" }), call({ thread: ctx.sessionId }),
-				call({ thread: "main" })], [name, name === "thread_read" ? "invalid_target" : self, self, "allow:session:thr-1",
-				closing ? "self_refused" : "allow:session:thr-1", "not_owned", self, "not_owned"]);
-		}
-		const list = s.ctx([s.grant(meta("thread_list"), ["control_owned"], [])]);
-		strictEqual(why(s.adapters.authorize(list, { tool: meta("thread_list"), operation: "control_owned", args: { all_scope: true } })), "allow:session:thread_list");
-		const answer = s.ctx([s.grant(meta("thread_answer"), ["control_owned"], [])]);
-		strictEqual(why(s.adapters.authorize(answer, { tool: meta("thread_answer"), operation: "control_owned", args: { thread: "self" } })), "user_answer_proxy");
-		const scoped = s.ctx([s.grant(meta("thread_read"), ["control_owned"], ["session:thr-1"])]);
-		strictEqual(why(s.adapters.authorize(scoped, { tool: meta("thread_read"), operation: "control_owned", args: { thread: "self" } })), "scope_not_granted");
-	} },
-	{ name: "T16 adapters: thread_set_model and a thread_create model must be one of the agent's own models; without them in context they are refused", run: (m) => {
-		const s = setup(m);
-		const models = ["openai/agent-model", "openai/agent-fallback"];
-		const why = (outcome: { decision: string; reason?: string }) => outcome.decision === "allow" ? "allow" : outcome.reason;
-		const set = (ctx: ReturnType<typeof s.ctx>, model: unknown) => why(s.adapters.authorize(ctx, { tool: meta("thread_set_model"), operation: "control_owned", args: { thread: "self", model } }));
-		const create = (ctx: ReturnType<typeof s.ctx>, args: Record<string, unknown>) => why(s.adapters.authorize(ctx, { tool: meta("thread_create"), operation: "control_owned", args }));
-		const withModels = { ...s.ctx([s.grant(meta("thread_set_model"), ["control_owned"], []), s.grant(meta("thread_create"), ["control_owned"], [])]), models };
-		const without = s.ctx([s.grant(meta("thread_set_model"), ["control_owned"], []), s.grant(meta("thread_create"), ["control_owned"], [])]);
-		deepStrictEqual([set(withModels, "openai/agent-fallback"), set(withModels, "openai/other"), set(withModels, "agent-model"), set(without, "openai/agent-model")],
-			["allow", "model_outside_ceiling", "model_outside_ceiling", "model_outside_ceiling"]);
-		deepStrictEqual([create(withModels, { name: "n" }), create(withModels, { name: "n", model: "openai/agent-model" }), create(withModels, { name: "n", model: "openai/other" }),
-			create(without, { name: "n" }), create(withModels, { thread: "thr-2" }), create(withModels, { thread: "thr-1" })],
-			["allow", "allow", "model_outside_ceiling", "allow", "not_owned", "allow"]);
-	} },
-	{ name: "T16 adapters: relocation lists without a scope and moves only to a destination the grant names", run: (m) => {
-		const s = setup(m);
-		const why = (outcome: { decision: string; reason?: string; resources?: readonly string[] }) => outcome.decision === "allow" ? `allow:${outcome.resources?.join(",")}` : outcome.reason;
-		const move = (resources: string[], target: unknown) => why(s.adapters.authorize(s.ctx([s.grant(meta("relocate_session"), ["relocate"], resources)]),
-			{ tool: meta("relocate_session"), operation: "relocate", args: { target, reason: "r" } }));
-		deepStrictEqual([move(["relocation:t16-dest"], "t16-dest"), move(["relocation:t16-dest"], "t16-other"), move([], "t16-dest"), move(["relocation:t16-dest"], undefined)],
-			["allow:relocation:t16-dest", "scope_not_granted", "scope_not_granted", "invalid_target"]);
-		strictEqual(why(s.adapters.authorize(s.ctx([s.grant(meta("list_relocation_targets"), ["relocate"], [])]), { tool: meta("list_relocation_targets"), operation: "relocate", args: {} })), "allow:");
-	} },
 	{ name: "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy", run: (m) => {
 		const c = m.catalog;
 		const rows = c.toolContract().filter((row) => ["thread_close", "thread_archive", "list_relocation_targets", "relocate_session", "computer", "thread_bind"].includes(row.name));

@@ -2,16 +2,15 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t13.guards.ts";
+import { ENGINE_MUTATION_REGIONS } from "../unit/agent-isolation-t13.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Two suites: the gateway's handle and rpc-target resolution (host/omo-bridge/agent-tool-adapters.ts) and the t13 engine patch. An engine
+// One suite: the t13 engine patch, the only enforcement of these fences (the gateway keeps no copy, final F2-B1). An engine
 // mutant changes one '+' line of host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch; ENGINE_GUARDS apply the candidate's
 // dispatch.js sections to the E2 dispatch.js (AGENT_TOOL_ENGINE_SOURCE, read only) with the gateway's applier. No guard starts a process.
 
 const MODULE = join(import.meta.dir, "../unit/agent-isolation-t13.guards.ts");
 const SUITES: readonly { readonly name: string; readonly regions: readonly MutationRegion[]; readonly spec: GuardSpec; readonly count: number }[] = [
-	{ name: "gateway", regions: MUTATION_REGIONS, spec: { module: MODULE, guards: ["GUARDS"], copy: ["src", "host/omo-bridge"], timeoutMs: 30_000 }, count: 8 },
 	{ name: "engine", regions: ENGINE_MUTATION_REGIONS, spec: { module: MODULE, guards: ["ENGINE_GUARDS"],
 		copy: ["src", "host/omo-bridge", "host/omo-check/patches", "test/fixtures/agent-isolation-candidate.manifest.json"], timeoutMs: 30_000 }, count: 14 },
 ];
@@ -49,7 +48,7 @@ test("agent isolation todo 13 guards kill a seeded sample of code mutants of the
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-isolation-t13-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 13: host/omo-bridge/agent-tool-adapters.ts owned handles and rpc targets (GUARDS); omo-5.1.79-agent-isolation-t13.patch dispatch.js owner registry, handle ownership, restore, rpc target and watch path decisions (ENGINE_GUARDS)",
+	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 13: omo-5.1.79-agent-isolation-t13.patch dispatch.js owner registry, handle ownership, restore, rpc target and watch path decisions, terminal context.js handle check and kill-bash.js kill all (ENGINE_GUARDS)",
 		seed, counts, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
