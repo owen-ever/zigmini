@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, watch, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/agent/tool-delivery.ts";
@@ -22,11 +23,10 @@ const AGENT = "agent-a";
 const CONV = "agent-conv";
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:gate" } as const;
 
-function engineSource(): string {
-	if (process.env.AGENT_TOOL_ENGINE_SOURCE) return process.env.AGENT_TOOL_ENGINE_SOURCE;
-	if (process.env.ZGW_OMO_BIN) return resolve(dirname(process.env.ZGW_OMO_BIN), "../..");
-	throw new Error("agent_tool_policy_gate_engine_missing: set AGENT_TOOL_ENGINE_SOURCE or ZGW_OMO_BIN");
-}
+// F3-N5: this test verifies the shipped (deploy) manifest's hashes, so its engine is the engine under test (ZGW_OMO_BIN, else the
+// built contract engine), never AGENT_TOOL_ENGINE_SOURCE: since todo 30 that names the isolation base (contract-engine.ts
+// isolationBaseRoot), whose files differ from the deploy hashes by design.
+const engineSource = (): string => contractEngineRoot();
 
 const PROBE = `
 import { appendFileSync } from "node:fs";

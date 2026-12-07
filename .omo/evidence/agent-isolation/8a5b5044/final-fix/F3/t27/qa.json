@@ -1,0 +1,506 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "name": "instrumentation installed",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "H/F listing: the page's first listing (held since the card appeared) is older than the live terminal state the owner's real cancel produced",
+      "pass": true,
+      "detail": {
+        "heldRow": {
+          "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "dce44f6d",
+          "state": "queued",
+          "revision": 1,
+          "resultId": null,
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        },
+        "running": {
+          "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "dce44f6d",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        },
+        "cancel": {
+          "status": 200,
+          "body": {
+            "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+            "state": "cancel_requested",
+            "revision": 3,
+            "children": []
+          }
+        },
+        "final": {
+          "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+          "parentId": null,
+          "kind": "task",
+          "targetAgent": "dce44f6d",
+          "state": "cancelled",
+          "revision": 4,
+          "resultId": null,
+          "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "F listing: after the held listing lands the card stays cancelled with no cancel button",
+      "pass": true,
+      "detail": {
+        "beforeRelease": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        },
+        "afterRelease": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "H live: the card's state history never goes back after the terminal state",
+      "pass": true,
+      "detail": {
+        "history": [
+          "unconfirmed",
+          "running",
+          "cancel_requested",
+          "cancelled"
+        ]
+      }
+    },
+    {
+      "name": "H recheck: a fresh real listing keeps the cancelled card",
+      "pass": true,
+      "detail": {
+        "state": "cancelled",
+        "stateText": "취소됨",
+        "cancel": "none",
+        "line": "상태를 다시 읽었습니다.",
+        "result": null,
+        "history": [
+          "unconfirmed",
+          "running",
+          "cancel_requested",
+          "cancelled"
+        ]
+      }
+    },
+    {
+      "name": "H reload: the history replay and the listing show the card cancelled with no cancel",
+      "pass": true,
+      "detail": {
+        "state": "cancelled",
+        "stateText": "취소됨",
+        "cancel": "none",
+        "line": "",
+        "result": null,
+        "history": null
+      }
+    },
+    {
+      "name": "instrumentation installed after reload",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "A another request: a receipt naming another request leaves the card running with its cancel and says it was not this card's answer",
+      "pass": true,
+      "detail": {
+        "other": {
+          "state": "running",
+          "stateText": "진행 중",
+          "cancel": "enabled",
+          "line": "취소하지 못했습니다: request_mismatch",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running"
+          ]
+        },
+        "first": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "",
+          "result": null,
+          "history": [
+            "cancelled"
+          ]
+        },
+        "server": {
+          "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+          "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+          "parentId": null,
+          "kind": "question",
+          "targetAgent": "dce44f6d",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "A same revision: a listing row with the card's revision and another state (completed) does not replace running",
+      "pass": true,
+      "detail": {
+        "conflict": {
+          "state": "running",
+          "stateText": "진행 중",
+          "cancel": "enabled",
+          "line": "상태를 다시 읽었습니다.",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "parentId": null,
+              "kind": "question",
+              "targetAgent": "dce44f6d",
+              "state": "completed",
+              "revision": 2,
+              "resultId": null,
+              "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+              "files": []
+            },
+            {
+              "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "dce44f6d",
+              "state": "cancelled",
+              "revision": 4,
+              "resultId": null,
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "F cancel: the live terminal state (owner's real cancel) is newer than the late receipt the held click gets",
+      "pass": true,
+      "detail": {
+        "cancel": {
+          "status": 200,
+          "body": {
+            "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+            "state": "cancel_requested",
+            "revision": 3,
+            "children": []
+          }
+        },
+        "terminal": {
+          "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+          "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+          "parentId": null,
+          "kind": "question",
+          "targetAgent": "dce44f6d",
+          "state": "cancelled",
+          "revision": 4,
+          "resultId": null,
+          "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+          "files": []
+        },
+        "staleReceipt": {
+          "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+          "state": "cancel_requested",
+          "revision": 2,
+          "children": []
+        }
+      }
+    },
+    {
+      "name": "F cancel: after the late receipt lands the card stays cancelled with no cancel button",
+      "pass": true,
+      "detail": {
+        "beforeReceipt": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        },
+        "afterReceipt": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "A terminal: a listing row (same revision, running) does not take the cancelled card back",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "parentId": null,
+              "kind": "question",
+              "targetAgent": "dce44f6d",
+              "state": "running",
+              "revision": 4,
+              "resultId": null,
+              "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+              "files": []
+            },
+            {
+              "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "dce44f6d",
+              "state": "cancelled",
+              "revision": 4,
+              "resultId": null,
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "A terminal: a listing row (older revision, queued) does not take the cancelled card back",
+      "pass": true,
+      "detail": {
+        "after": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "상태를 다시 읽었습니다.",
+          "result": null,
+          "history": [
+            "unconfirmed",
+            "queued",
+            "running",
+            "cancel_requested",
+            "cancelled"
+          ]
+        },
+        "rows": {
+          "kind": "listing-rewritten",
+          "rows": [
+            {
+              "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+              "parentId": null,
+              "kind": "question",
+              "targetAgent": "dce44f6d",
+              "state": "queued",
+              "revision": 3,
+              "resultId": null,
+              "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+              "files": []
+            },
+            {
+              "requestId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "rootId": "f0a0fbf2-a43a-4282-bdde-6aa88ec1603b",
+              "parentId": null,
+              "kind": "task",
+              "targetAgent": "dce44f6d",
+              "state": "cancelled",
+              "revision": 4,
+              "resultId": null,
+              "text": "올린 브리핑을 세 문장으로 요약해 주세요.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "A reconnect replay: after reload both cards keep their terminal state, one card each, no cancel",
+      "pass": true,
+      "detail": {
+        "replay1": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "",
+          "result": null,
+          "history": null
+        },
+        "replay2": {
+          "state": "cancelled",
+          "stateText": "취소됨",
+          "cancel": "none",
+          "line": "",
+          "result": null,
+          "history": null
+        }
+      }
+    }
+  ],
+  "log": [
+    {
+      "step": "gateway",
+      "gatewayPid": 77472,
+      "browserUrl": "http://localhost:<isolated port>",
+      "engine": "~/Developer/zigmini-gateway-wt/ffix-f3-root/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo",
+      "agent": "dce44f6d"
+    },
+    {
+      "step": "browser",
+      "engine": "Aside CLI (aside repl, persistent stdin session)",
+      "tab": "own, opened by this run",
+      "originalViewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "host": "localhost (the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway)"
+    },
+    {
+      "step": "screenshot",
+      "name": "h1-cancelled-desktop-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "h1-cancelled-desktop-light.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "h1-cancelled-mobile-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "h1-cancelled-mobile-light.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "h1-reloaded-desktop-dark.png"
+    },
+    {
+      "step": "second request",
+      "id2": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+      "server": {
+        "requestId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+        "rootId": "176da65e-0bc9-4be5-8199-3359dfaf1a61",
+        "parentId": null,
+        "kind": "question",
+        "targetAgent": "dce44f6d",
+        "state": "running",
+        "revision": 2,
+        "resultId": null,
+        "text": "이 문서의 결론이 무엇인지 알려 주세요.",
+        "files": []
+      }
+    },
+    {
+      "step": "screenshot",
+      "name": "a-running-after-conflicts-desktop-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "f-cancelled-desktop-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "f-cancelled-mobile-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "a-replay-desktop-dark.png"
+    },
+    {
+      "step": "screenshot",
+      "name": "a-replay-mobile-light.png"
+    },
+    {
+      "step": "browser cleanup",
+      "restored": [
+        "repl > RESTORED {\"w\":1440,\"h\":900}",
+        "OPEN 0"
+      ]
+    },
+    {
+      "step": "aside repl",
+      "exited": 0
+    },
+    {
+      "step": "cleanup",
+      "gatewayPid": 77472,
+      "gatewayStopped": true,
+      "stopError": null,
+      "tempRoot": "removed by the inbox server's stop (existing helper)"
+    }
+  ]
+}
