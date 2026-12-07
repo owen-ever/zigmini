@@ -10,7 +10,8 @@ import { GUARD_TEMPS, load, type Modules } from "./agent-isolation-t13.guards.ts
 
 // Guards for plan agent-isolation-review-20261114 todo 14 (native children, resumes and grandchildren under the parent's current ceiling).
 // They reuse the todo 13 loader: E2 permission-system/dispatch.js with every candidate patch's dispatch section applied in the manifest's
-// order (the t14 section included), and the gateway adapters of the tree. No guard starts a process.
+// order (the t14 section included). A child's authority is its live parent's current authority there (no gateway-side ceiling
+// intersection exists, final F2-B1), so every guard runs the patch bytes. No guard starts a process.
 export { GUARD_TEMPS, load };
 
 // The parent's transfer channel lives in a folder the engine removes on process exit; bun test runs no exit handlers, so the guards put
@@ -19,12 +20,8 @@ const AUTHORITY_DIR = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t14-authority
 GUARD_TEMPS.push(AUTHORITY_DIR);
 process.env.SENPI_AGENT_AUTHORITY_DIR ??= AUTHORITY_DIR;
 
-const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch";
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: ADAPTERS, anchor: "export function intersectGrants(" },
-];
 export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+    const own = restrictedExecutors.get(session);", lines: 8 },
 	{ file: PATCH, anchor: "+    governed: (sessionId) => {" },
@@ -159,19 +156,6 @@ function childOf(e: EngineT14, parent: { id: string }) {
 	e.registerAgentLineage(child, { models: () => [{ provider: "other", id: "own" }], skillBinding: () => undefined });
 	return child;
 }
-
-export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T14 adapter: intersecting with a ceiling keeps a resource-free grant and refuses an empty intersection of scoped grants", run: (m) => {
-		const key = { sourceKind: "builtin", ownerId: "engine", originalName: "task", registrationDigest: "d".repeat(64) };
-		const grant = (operations: string[], resources: string[]) => ({ id: `g-${resources.join()}`, agentId: "a", incarnation: 1, authorityEpoch: 1, toolKey: key,
-			operations, state: "active", revision: 1, resources }) as never;
-		deepStrictEqual(m.adapters.intersectGrants([grant(["control_owned"], [])], [grant(["control_owned"], [])]).map((g) => g.resources), [[]]);
-		deepStrictEqual(m.adapters.intersectGrants([grant(["control_owned"], [])], [grant(["other"], [])]), []);
-		deepStrictEqual(m.adapters.intersectGrants([grant(["read"], ["path:/a"])], [grant(["read"], [])]), []);
-		deepStrictEqual(m.adapters.intersectGrants([grant(["read"], ["path:/a"])], [grant(["read"], ["path:/b"])]), []);
-		deepStrictEqual(m.adapters.intersectGrants([grant(["read"], ["path:/a"])], [grant(["read"], ["path:/a/x"])]).map((g) => g.resources), [["path:/a/x"]]);
-	} },
-];
 
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "T14 engine: a child asks the parent's current authority; a grant revoked after the spawn is revoked for it, and a held call is refused", run: async (m) => {

@@ -1,22 +1,21 @@
-import { deepStrictEqual, notStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
-import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
 import type * as Delivery from "../../src/agent/tool-delivery.ts";
 import type { AgentAccessView, ToolGrant } from "../../src/agent/tool-permission-types.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { setup } from "./agent-tool-adapters.guards.ts";
 import REGISTRY from "./agent-isolation-t01.registry.json";
 
 // Mutation guards for plan agent-isolation-review-20261114 todo 1 (real registration identity and the 93-tool contract).
-// Both modules are parameters so the mutation run can load mutated copies of src/ and host/omo-bridge/. Every guard
+// The modules are parameters so the mutation run can load mutated copies of src/. The guards drive the production gate: the catalog
+// decision agent-control.ts applies to a call (authorizeTool, reconcileGrant) and the policy the gateway pushes to the engine
+// (tool-delivery.ts enginePolicy); the engine's own resource fences have their guards in agent-isolation-t08/t13/t14/t16. Every guard
 // builds its registrations the way the engine registry reports them and goes through registrationOf, never a hand-made
 // key. The shapes come from agent-isolation-t01.registry.json: a real AgentSession.getAllTools() dump of engine E2
 // (OMO 5.1.79-zgw), which test/contract/agent-tool-registry.contract.test.ts checks against a live engine.
-export interface Modules { readonly adapters: typeof Adapters; readonly catalog: typeof Catalog; readonly delivery: typeof Delivery }
+export interface Modules { readonly catalog: typeof Catalog; readonly delivery: typeof Delivery }
 
 const CATALOG = "src/agent/tool-catalog.ts";
-const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const DELIVERY = "src/agent/tool-delivery.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CATALOG, anchor: "export function registrationOf(" },
@@ -27,15 +26,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CATALOG, anchor: "export function describeTool(" },
 	{ file: CATALOG, anchor: "export function authorizeTool(" },
 	{ file: CATALOG, anchor: "function readyOutcome(" },
-	{ file: CATALOG, anchor: "export function toolStatus(" },
 	{ file: CATALOG, anchor: "export function toolContract(" },
 	// Its signature opens and closes a brace on the first line, so the span is explicit.
 	{ file: CATALOG, anchor: "export function heldToolRequest(", lines: 11 },
 	// Operator decision 2026-11-21 (command_seq 64): the not-provided rows, the adapter readiness of owned_thread and their adapter case.
 	{ file: CATALOG, anchor: "\t\tnames.map((name) => NOT_PROVIDED_TOOLS.includes(name)", lines: 3 },
 	{ file: CATALOG, anchor: "const adapterReadyOf = ", lines: 2 },
-	{ file: ADAPTERS, anchor: "\t\t\tcase \"browser_target\":", lines: 3 },
-	{ file: ADAPTERS, anchor: "\t\t\tcase \"relocation_target\":", lines: 4 },
 	// Attempt 2: the gate the engine honours (which grants reach the engine policy).
 	{ file: CATALOG, anchor: "export function policyExclusion(" },
 	{ file: DELIVERY, anchor: "const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>", lines: 3 },
@@ -103,8 +99,16 @@ const withoutIdentity = (info: Info): Info => Object.fromEntries(Object.entries(
 const open: AgentAccessView = { agentId: "ag-1", lifecycleEpoch: 3, accessState: "open", authorityEpoch: 7, policyRevision: 11 };
 const grantOf = (m: Modules, info: Info, operations: readonly string[], extra: Partial<ToolGrant> = {}): ToolGrant =>
 	({ id: "g1", agentId: "ag-1", incarnation: 3, authorityEpoch: 7, toolKey: m.catalog.describeTool(m.catalog.registrationOf(info)).key, operations, state: "active", revision: 1, ...extra });
-const reason = (outcome: Adapters.AdapterOutcome) => (outcome.decision === "allow" ? "allow" : outcome.reason);
-const denied = (r: string) => (error: unknown) => (error as { reason?: string }).reason === r;
+const reason = (outcome: ReturnType<typeof Catalog.authorizeTool>) => (outcome.decision === "allow" ? "allow" : outcome.reason);
+/** The catalog decision for a call of `info` with the agent's grant of exactly that tool, as agent-control.ts and the ledger match it. */
+const decide = (m: Modules, info: Info, grant: ToolGrant | null, operation: string, access: AgentAccessView = open) => {
+	const descriptor = m.catalog.describeTool(m.catalog.registrationOf(info));
+	const own = grant !== null && m.catalog.reconcileGrant(grant, descriptor).state !== "unrelated" ? grant : null;
+	return reason(m.catalog.authorizeTool({ descriptor, grant: own, access, operation, role: "agent" }));
+};
+/** The engine names the gateway pushes for these grants (enginePolicy, managed). */
+const pushed = (m: Modules, grants: readonly (ToolGrant & { readonly resources?: readonly string[] })[], access: AgentAccessView = open) =>
+	m.delivery.enginePolicy(access, grants.map((grant) => ({ ...grant, resources: grant.resources ?? [] })), "managed").grants;
 
 /**
  * Tools whose class has no enforcing adapter yet: they deny with adapter_not_ready instead of looking banned or granted.
@@ -206,23 +210,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		notStrictEqual(c.registrationDigest({ name: "read", sourceKind: "builtin", ownerId: "engine", originalName: "read", parameters: OBJECT }),
 			c.registrationDigest({ name: "read", sourceKind: "builtin", ownerId: "engine", originalName: "read", parameters: OBJECT, origin: "builtin:read" }));
 	} },
-	{ name: "T01-F: a re-registration under the same display name by another owner or schema runs zero times with the past grant", run: async (m) => {
-		const s = setup(m);
+	{ name: "T01-F: a re-registration under the same display name by another owner or schema is never allowed by the past grant", run: (m) => {
 		const past = grantOf(m, harness("read"), ["read", "list"]);
 		const readOnly = m.catalog.describeTool(m.catalog.registrationOf(harness("read")));
 		deepStrictEqual(m.catalog.authorizeTool({ descriptor: readOnly, grant: { ...past, operations: ["read"] }, access: open, operation: "list", role: "agent" }),
 			{ decision: "deny", reason: "operation_not_granted" });
-		const ctx = s.ctx([{ ...past, id: "g-read", resources: [`path:${s.root}`] }]);
-		let runs = 0;
-		const call = (info: Info) => s.adapters.run(ctx, { tool: m.catalog.registrationOf(info), operation: "read", args: { path: "notes/a.md" } }, async () => { runs++; });
-		await call(harness("read"));
-		strictEqual(runs, 1);
-		await rejects(call(foreign("read")), denied("unknown_operation"));
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: m.catalog.registrationOf(foreign("read")), operation: "invoke_exact", args: { path: "notes/a.md" } })), "no_grant");
-		await rejects(call(harness("read", { type: "object", properties: { path: { type: "string" }, follow: { type: "boolean" } } })), denied("grant_not_active"));
-		await rejects(call(harness("read", OBJECT, "<builtin:files>")), denied("grant_not_active"));
-		await rejects(call(gatewayTool(m, "read")), denied("unknown_operation"));
-		strictEqual(runs, 1);
+		const changedSchema = harness("read", { type: "object", properties: { path: { type: "string" }, follow: { type: "boolean" } } });
+		deepStrictEqual([decide(m, harness("read"), past, "read"), decide(m, foreign("read"), past, "read"), decide(m, foreign("read"), past, "invoke_exact"),
+			decide(m, changedSchema, past, "read"), decide(m, harness("read", OBJECT, "<builtin:files>"), past, "read"), decide(m, gatewayTool(m, "read"), past, "read")],
+			["allow", "unknown_operation", "no_grant", "tool_changed", "tool_changed", "unknown_operation"]);
+		// The held decision of a changed registration is a hold, never an allow; another owner's tool is unrelated to the grant.
+		deepStrictEqual([m.catalog.reconcileGrant(past, m.catalog.describeTool(m.catalog.registrationOf(changedSchema))).state,
+			m.catalog.reconcileGrant(past, m.catalog.describeTool(m.catalog.registrationOf(foreign("read")))).state], ["suspended", "unrelated"]);
 	} },
 	{ name: "T01-A: MCP readOnly hints, wildcard names and borrowed role or bootstrap names yield no execution and no other role", run: (m) => {
 		const c = m.catalog;
@@ -262,39 +261,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const plain = c.describeTool(c.registrationOf(foreign("runner", { type: "object", properties: { query: { type: "string" } } })));
 		deepStrictEqual([plain.effect, plain.opaque, plain.restrictionAdapter, plain.adapterReady], ["external_write", true, "exact_args", true]);
 		const info = foreign("runner", { type: "object", properties: { command: { type: "string" } } });
-		const s = setup(m);
-		const ctx = s.ctx([{ ...grantOf(m, info, ["execute"]), resources: [`exec:${s.root}`] }]);
-		let runs = 0;
-		await rejects(s.adapters.run(ctx, { tool: c.registrationOf(info), operation: "execute", args: { command: "ls" } }, async () => { runs++; }), denied("adapter_not_ready"));
-		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: c.registrationOf(info), operation: "execute", args: { command: "ls" } })), "no_grant");
-		strictEqual(runs, 0);
+		deepStrictEqual([decide(m, info, grantOf(m, info, ["execute"]), "execute"), decide(m, info, null, "execute")], ["adapter_not_ready", "no_grant"]);
 	} },
-	{ name: "T01 status: discovery, activation, grant and adapter readiness are separate values", run: (m) => {
+	{ name: "T01 status: discovery and activation never grant; the grant and the adapter readiness decide separately what reaches the engine", run: (m) => {
 		const c = m.catalog;
-		const web = c.describeTool(c.registrationOf(harness("webfetch")));
 		const g = grantOf(m, harness("webfetch"), ["fetch"]);
-		deepStrictEqual(c.toolStatus(web, { active: false, grant: null, access: open, role: "agent" }),
-			{ discovered: true, active: false, granted: false, adapterReady: true, runnable: false });
-		deepStrictEqual(c.toolStatus(web, { active: true, grant: null, access: open, role: "agent" }),
-			{ discovered: true, active: true, granted: false, adapterReady: true, runnable: false });
-		deepStrictEqual(c.toolStatus(web, { active: false, grant: g, access: open, role: "agent" }),
-			{ discovered: true, active: false, granted: true, adapterReady: true, runnable: false });
-		deepStrictEqual(c.toolStatus(web, { active: true, grant: g, access: open, role: "agent" }),
-			{ discovered: true, active: true, granted: true, adapterReady: true, runnable: true });
-		const computer = c.describeTool(c.registrationOf(harness("computer")));
-		deepStrictEqual(c.toolStatus(computer, { active: true, grant: grantOf(m, harness("computer"), ["observe", "act"]), access: open, role: "agent" }),
-			{ discovered: true, active: true, granted: false, adapterReady: false, runnable: false });
-		deepStrictEqual(c.toolStatus(null, { active: true, grant: g, access: open, role: "agent" }),
-			{ discovered: false, active: false, granted: false, adapterReady: false, runnable: false });
-		deepStrictEqual(c.toolStatus(web, { active: true, grant: g, access: { ...open, accessState: "blocked" }, role: "agent" }),
-			{ discovered: true, active: true, granted: false, adapterReady: true, runnable: false });
+		// Discovered and lazily active (search exposure, lazy activation) without a grant: no grant, nothing pushed.
+		const lazy: Info = { ...harness("webfetch"), exposure: "search", allowLazyActivation: true };
+		deepStrictEqual([decide(m, lazy, null, "fetch"), pushed(m, []), c.describeTool(c.registrationOf(lazy)).adapterReady], ["no_grant", [], true]);
+		deepStrictEqual([decide(m, harness("webfetch"), g, "fetch"), pushed(m, [g]).map((entry) => entry.toolName), Object.keys(m.delivery.grantedOperations(open, [g]))],
+			["allow", ["webfetch"], ["webfetch"]]);
+		// A grant of a tool without an enforcing adapter is never runnable and never pushed; a blocked agent's grant neither.
+		const computer = grantOf(m, harness("computer"), ["observe", "act"]);
+		deepStrictEqual([c.describeTool(c.registrationOf(harness("computer"))).adapterReady, decide(m, harness("computer"), computer, "observe"), pushed(m, [computer])],
+			[false, "not_grantable", []]);
+		const blocked = { ...open, accessState: "blocked" as const };
+		deepStrictEqual([decide(m, harness("webfetch"), g, "fetch", blocked), pushed(m, [g], blocked), m.delivery.grantedOperations(blocked, [g])], ["agent_access_blocked", [], {}]);
 	} },
 	{ name: "T01 role: the work role runs its own tool without a grant; an agent grant never elevates to it", run: (m) => {
 		const c = m.catalog;
 		const report = c.describeTool(c.registrationOf(gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts")));
 		deepStrictEqual([report.roleOnly, report.adapterReady], ["work", true]);
-		deepStrictEqual(c.toolStatus(report, { active: true, grant: null, access: open, role: "work" }),
-			{ discovered: true, active: true, granted: true, adapterReady: true, runnable: true });
 		deepStrictEqual(c.authorizeTool({ descriptor: report, grant: null, access: open, operation: "report", role: "work" }), { decision: "allow" });
 		deepStrictEqual(c.authorizeTool({ descriptor: report, grant: null, access: open, operation: "merge", role: "work" }), { decision: "deny", reason: "unknown_operation" });
 		deepStrictEqual(c.authorizeTool({ descriptor: report, grant: grantOf(m, gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts"), ["report"]), access: open, operation: "report", role: "agent" }),
@@ -307,24 +294,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(c.authorizeTool({ descriptor: exa, grant: grantOf(m, exaInfo, ["search"]), access: open, operation: "search", role: "work" }),
 			{ decision: "deny", reason: "not_grantable" });
 	} },
-	{ name: "T01 BC4: no external action ticket; a granted external_write call and an exact opaque call run without another approval", run: async (m) => {
-		const s = setup(m);
+	{ name: "T01 BC4: no external action ticket; a granted external_write call and an exact opaque call are allowed again without another approval", run: (m) => {
 		const image = harness("generate_image");
-		const ctx = s.ctx([{ ...grantOf(m, image, ["generate"]), resources: ["provider:engine/generate_image"] }]);
-		let runs = 0;
-		const gen = (prompt: string) => s.adapters.run(ctx, { tool: m.catalog.registrationOf(image), operation: "generate", args: { prompt } }, async () => { runs++; });
-		await gen("a cat");
-		await gen("a cat");
-		await gen("a dog");
-		strictEqual(runs, 3);
+		const granted = { ...grantOf(m, image, ["generate"]), resources: ["provider:engine/generate_image"] };
+		// The decision holds no state: the same grant allows every later call (no ticket is consumed).
+		deepStrictEqual([1, 2, 3].map(() => decide(m, image, granted, "generate")), ["allow", "allow", "allow"]);
+		// An exact opaque grant reaches the engine with its argument digest; the engine allows only those arguments (agent-isolation-t08
+		// ENGINE_GUARDS, policy resources).
 		const opaque = foreign("mystery", { type: "object", properties: { a: { type: "number" } } });
-		const exact = s.ctx([{ ...grantOf(m, opaque, ["invoke_exact"]), resources: [`args:${m.adapters.argsDigest({ a: 1 })}`] }]);
-		const call = (a: number) => s.adapters.run(exact, { tool: m.catalog.registrationOf(opaque), operation: "invoke_exact", args: { a } }, async () => { runs++; });
-		await call(1);
-		await call(1);
-		await rejects(call(2), denied("scope_not_granted"));
-		strictEqual(runs, 5);
-		ok(!("consumeTicket" in s.ctx([])));
+		const exact = { ...grantOf(m, opaque, ["invoke_exact"]), resources: ["args:digest-of-a1"] };
+		deepStrictEqual([decide(m, opaque, exact, "invoke_exact"), decide(m, opaque, exact, "invoke_exact"), pushed(m, [granted, exact])],
+			["allow", "allow", [{ toolName: "generate_image", resources: ["provider:engine/generate_image"] }, { toolName: "mystery", resources: ["args:digest-of-a1"] }]]);
 	} },
 	{ name: "T01 routes: every audited tool, the 5.1.79 additions and zgw_merge map to exactly one route; unready classes deny with zero effect", run: async (m) => {
 		const c = m.catalog;
@@ -339,16 +319,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(contract.filter((row) => NOT_READY.includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.ownerGrantable, row.requestable]),
 			NOT_READY.map((name) => [name, "not_grantable", false, false, false]));
 		deepStrictEqual(contract.filter((row) => row.requestable).map((row) => row.name).sort(), c.AGENT_TOOLS.map((row) => row.name).sort());
-		const s = setup(m);
-		let runs = 0;
+		// A grant of an unready class is refused at the gateway and never reaches the engine.
 		for (const name of NOT_READY) {
 			const info = harness(name);
-			const d = c.describeTool(c.registrationOf(info));
-			const ctx = s.ctx([{ ...grantOf(m, info, d.operations), resources: ["browser:t1", "relocation:x"] }]);
-			await rejects(s.adapters.run(ctx, { tool: c.registrationOf(info), operation: d.operations[0]!, args: { target: "x" } }, async () => { runs++; }), denied("adapter_not_ready"), name);
+			const grant = { ...grantOf(m, info, c.describeTool(c.registrationOf(info)).operations), resources: ["browser:t1"] };
+			deepStrictEqual([decide(m, info, grant, grant.operations[0]!), pushed(m, [grant])], ["not_grantable", []], name);
 		}
-		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: c.registrationOf(gatewayTool(m, "zgw_aside", c.ASIDE_PARAMETERS)), operation: "read", args: {} })), "adapter_elsewhere");
-		strictEqual(runs, 0);
 	} },
 	{ name: "T01 5.1.79 absent: thread_bind, thread_unbind, thread_rebind and thread_bindings are not provided, never grantable and run nothing", run: async (m) => {
 		const c = m.catalog;
@@ -358,8 +334,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const contract = c.toolContract();
 		deepStrictEqual(contract.filter((row) => row.availability === "not_provided").map((row) => [row.name, row.route, row.adapterReady, row.requestable]),
 			absent.map((name) => [name, "not_grantable", false, false]));
-		const s = setup(m);
-		let runs = 0;
 		for (const name of absent) {
 			// The same identity registered again (the omo-ai plugin, as on E1) keeps its audited class but is never granted or run.
 			const info = formerPlugin(name);
@@ -369,20 +343,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const g = grantOf(m, info, ["control_owned"]);
 			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: g, access: open, operation: "control_owned", role: "agent" }), { decision: "deny", reason: "not_grantable" }, name);
 			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: null, access: open, operation: "control_owned", role: "work" }), { decision: "deny", reason: "not_grantable" }, name);
-			deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
-				{ discovered: true, active: true, granted: false, adapterReady: false, runnable: false }, name);
-			const ctx = s.ctx([{ ...g, resources: ["session:thr-1", `session:${name}`] }], { owned: { children: [], sessions: ["thr-1"], execs: [] } });
-			await rejects(s.adapters.run(ctx, { tool: c.registrationOf(info), operation: "control_owned", args: { thread_id: "thr-1" } }, async () => { runs++; }), denied("not_grantable"), name);
+			deepStrictEqual([d.adapterReady, pushed(m, [{ ...g, resources: ["session:thr-1"] }])], [false, []], name);
 		}
-		strictEqual(runs, 0);
 		// A registered thread tool next to them is untouched: still granted and run through its owned_session adapter.
 		const list = c.describeTool(c.registrationOf(real("thread_list")));
 		deepStrictEqual([list.availability, list.grantable, list.adapterReady], ["registered", true, true]);
 	} },
-	{ name: "T01 5.1.79 new: thread_close and thread_archive bind to their real registration, are grantable and run only on a thread the agent owns, never on itself (todo 16)", run: async (m) => {
+	{ name: "T01 5.1.79 new: thread_close and thread_archive bind to their real registration, are grantable and reach the engine policy, which runs them only on a thread the agent owns (todo 16)", run: (m) => {
 		const c = m.catalog;
-		const s = setup(m);
-		let runs = 0;
 		for (const name of ["thread_close", "thread_archive"]) {
 			const info = real(name);
 			const key = c.registrationOf(info);
@@ -394,44 +362,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: null, access: open, operation: "control_owned", role: "agent" }), { decision: "deny", reason: "no_grant" }, name);
 			const g = grantOf(m, info, ["control_owned"]);
 			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: g, access: open, operation: "control_owned", role: "agent" }), { decision: "allow" }, name);
-			deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
-				{ discovered: true, active: true, granted: true, adapterReady: true, runnable: true }, name);
 			deepStrictEqual(c.heldToolRequest({ name, parameters: info.parameters, sourceInfo: info.sourceInfo }, { thread: "self" }), { toolKey: d.key, operation: "control_owned" }, name);
-			// A thread it owns runs; the agent itself (an omitted thread, "self" or its id, operator decision 3755c9bf) and another session never do.
-			const ctx = s.ctx([{ ...g, resources: [] }], { owned: { children: [], sessions: ["thr-1"], execs: [] } });
-			// Only `thread` names the target, as in the engine (todo 16 F10); a lone `thread_id` leaves the agent itself, which is refused.
-			await s.adapters.run(ctx, { tool: key, operation: "control_owned", args: { thread: "thr-1" } }, async () => { runs++; });
-			for (const args of [{ thread: "self" }, {}, { thread: ctx.sessionId }, { thread_id: "thr-1" }])
-				await rejects(s.adapters.run(ctx, { tool: key, operation: "control_owned", args }, async () => { runs++; }), denied("self_refused"), name);
-			for (const args of [{ thread: "thr-2" }, { thread: "main" }])
-				await rejects(s.adapters.run(ctx, { tool: key, operation: "control_owned", args }, async () => { runs++; }), denied("not_owned"), name);
+			// The grant names no thread; the engine decides which thread it reaches (agent-isolation-t16 ENGINE_GUARDS: created threads only,
+			// never the agent itself, operator decision 3755c9bf; only `thread` names the target, F10).
+			deepStrictEqual(pushed(m, [g]), [{ toolName: name, resources: [] }], name);
 			// Another source's tool of the same name stays opaque and never borrows the catalog row.
 			const fake = c.describeTool(c.registrationOf(foreign(name)));
 			deepStrictEqual([fake.key.sourceKind, fake.opaque, fake.restrictionAdapter], ["extension", true, "exact_args"], name);
 			deepStrictEqual(c.reconcileGrant(g, fake), { state: "unrelated" }, name);
 		}
-		strictEqual(runs, 2);
 	} },
-	{ name: "T01 relocation: relocate_session moves only to the destination its grant names, a missing or non-text destination is invalid, and listing needs none (todo 16)", run: async (m) => {
+	{ name: "T01 relocation: relocate_session and list_relocation_targets bind to their real registration and reach the engine with the destinations their grant names (todo 16)", run: (m) => {
 		const c = m.catalog;
-		const s = setup(m);
-		const move = c.registrationOf(real("relocate_session")), list = c.registrationOf(real("list_relocation_targets"));
-		const ctx = (name: string, resources: string[]) => s.ctx([{ ...grantOf(m, real(name), ["relocate"]), resources }]);
-		const outcome = (granted: ReturnType<typeof ctx>, tool: typeof move, args: Record<string, unknown>) => {
-			const result = s.adapters.authorize(granted, { tool, operation: "relocate", args });
-			return result.decision === "allow" ? ["allow", result.resources] : [result.decision, result.reason];
-		};
-		const named = ctx("relocate_session", ["relocation:t01-dest"]);
-		deepStrictEqual([
-			outcome(named, move, { target: "t01-dest", reason: "r" }), outcome(named, move, { target: "t01-other", reason: "r" }),
-			outcome(ctx("relocate_session", []), move, { target: "t01-dest", reason: "r" }), outcome(named, move, { reason: "r" }), outcome(named, move, { target: 7 }),
-			outcome(named, move, { target: "" }), outcome(ctx("list_relocation_targets", []), list, {}),
-		], [["allow", ["relocation:t01-dest"]], ["deny", "scope_not_granted"], ["deny", "scope_not_granted"], ["deny", "invalid_target"], ["deny", "invalid_target"],
-			["deny", "invalid_target"], ["allow", []]]);
-		let runs = 0;
-		await s.adapters.run(named, { tool: move, operation: "relocate", args: { target: "t01-dest", reason: "r" } }, async () => { runs++; });
-		await rejects(s.adapters.run(named, { tool: move, operation: "relocate", args: { reason: "r" } }, async () => { runs++; }), denied("invalid_target"));
-		strictEqual(runs, 1);
+		for (const name of ["relocate_session", "list_relocation_targets"]) {
+			const d = c.describeTool(c.registrationOf(real(name)));
+			deepStrictEqual([d.key.sourceKind, d.key.ownerId, d.operations, d.restrictionAdapter, d.grantable, d.adapterReady, d.opaque], ["builtin", "engine", ["relocate"], "relocation_target", true, true, false], name);
+		}
+		const named = { ...grantOf(m, real("relocate_session"), ["relocate"]), resources: ["relocation:t01-dest"] };
+		const list = { ...grantOf(m, real("list_relocation_targets"), ["relocate"]), resources: [] };
+		// The engine moves only to a destination the pushed grant names and lists only those (agent-isolation-t16 ENGINE_GUARDS, relocation).
+		deepStrictEqual([decide(m, real("relocate_session"), named, "relocate"), decide(m, real("list_relocation_targets"), list, "relocate"), pushed(m, [named, list])],
+			["allow", "allow", [{ toolName: "relocate_session", resources: ["relocation:t01-dest"] }, { toolName: "list_relocation_targets", resources: [] }]]);
 	} },
 	{ name: "T01 policy gate: the catalog names exactly the tools whose grants must not run, by key and by engine name", run: (m) => {
 		const c = m.catalog;
@@ -488,13 +439,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const g = grantOf(m, info, ["execute"]);
 		for (const grant of [null, g])
 			deepStrictEqual(c.authorizeTool({ descriptor: d, grant, access: open, operation: "execute", role: "agent" }), { decision: "deny", reason: "role_only" });
-		deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
-			{ discovered: true, active: true, granted: false, adapterReady: true, runnable: false });
-		const s = setup(m);
-		let runs = 0;
-		for (const grants of [[], [{ ...g, resources: [] }]])
-			await rejects(s.adapters.run(s.ctx(grants), { tool: key, operation: "execute", args: {} }, async () => { runs++; }), denied("role_only"));
-		strictEqual(runs, 0);
+		deepStrictEqual([decide(m, info, g, "execute"), decide(m, info, null, "execute"), pushed(m, [g])], ["role_only", "role_only", []]);
 	} },
 	{ name: "T01 held call: with the engine's source info the card key is the winning registration, not the catalog row of the name", run: (m) => {
 		const c = m.catalog;
@@ -522,32 +467,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(c.heldToolRequest({ name: "brand_new", parameters: {}, sourceKind: "builtin" }, {}).toolKey.ownerId, "unknown");
 		strictEqual(c.heldToolRequest({ name: "read", parameters: {} }, { operation: "list_tabs" }).operation, "read");
 	} },
-	{ name: "T01 metadata_only: the own registration runs; another key, actor, epoch or blocked access runs nothing", run: async (m) => {
-		const s = setup(m);
-		const c = m.catalog;
-		let runs = 0;
-		const go = (ctx: Adapters.AdapterContext, info: Info, operation: string) =>
-			s.adapters.run(ctx, { tool: c.registrationOf(info), operation, args: { query: "x" } }, async () => { runs++; });
+	{ name: "T01 metadata_only: the own registration is allowed and pushed; another key, actor, epoch or blocked access is refused and never pushed", run: (m) => {
 		for (const [info, operation] of [[real("request_user_input"), "ask"], [real("tool_search"), "search_metadata"]] as const) {
-			const own = { ...grantOf(m, info, [operation]), resources: [] };
-			await go(s.ctx([own]), info, operation);
-			await rejects(go(s.ctx([own]), foreign(info.name), "invoke_exact"), denied("no_grant"));
-			await rejects(go(s.ctx([{ ...own, agentId: "ag-2" }]), info, operation), denied("grant_agent_mismatch"));
-			await rejects(go(s.ctx([{ ...own, authorityEpoch: 8 }]), info, operation), denied("authority_epoch_mismatch"));
-			await rejects(go(s.ctx([{ ...own, incarnation: 4 }]), info, operation), denied("lifecycle_epoch_mismatch"));
-			await rejects(go(s.ctx([{ ...own, state: "revoked" }]), info, operation), denied("grant_not_active"));
+			const own = grantOf(m, info, [operation]);
+			deepStrictEqual([decide(m, info, own, operation), pushed(m, [own]).map((entry) => entry.toolName)], ["allow", [info.name]], info.name);
+			strictEqual(decide(m, foreign(info.name), own, "invoke_exact"), "no_grant", info.name);
+			for (const [stale, why] of [[{ agentId: "ag-2" }, "grant_agent_mismatch"], [{ authorityEpoch: 8 }, "authority_epoch_mismatch"], [{ incarnation: 4 }, "lifecycle_epoch_mismatch"],
+				[{ state: "revoked" }, "grant_not_active"]] as const) {
+				const grant = { ...own, ...stale } as ToolGrant;
+				deepStrictEqual([decide(m, info, grant, operation), pushed(m, [grant])], [why, []], `${info.name} ${why}`);
+			}
 		}
-		strictEqual(runs, 2);
+		// Bootstrap tools need no grant; blocked access refuses them too, and another source's tool of the same name is not one.
 		for (const [info, operation] of [[harness("ask_user_question"), "ask"], [gatewayTool(m, "zgw_tool_catalog"), "list_metadata"],
 			[gatewayTool(m, "zgw_tool_request"), "request"], [gatewayTool(m, "zgw_tool_status"), "status_self"]] as const) {
-			await go(s.ctx([]), info, operation);
-			await rejects(go({ ...s.ctx([]), view: { ...s.view, accessState: "blocked" } }, info, operation), denied("agent_access_blocked"));
-			await rejects(go(s.ctx([]), foreign(info.name), "invoke_exact"), denied("no_grant"));
+			deepStrictEqual([decide(m, info, null, operation), decide(m, info, null, operation, { ...open, accessState: "blocked" }), decide(m, foreign(info.name), null, "invoke_exact")],
+				["allow", "agent_access_blocked", "no_grant"], info.name);
 		}
-		strictEqual(runs, 6);
 	} },
 ];
 
 export async function load(_src: string, root: string): Promise<Modules> {
-	return { adapters: await import(join(root, ADAPTERS)), catalog: await import(join(root, CATALOG)), delivery: await import(join(root, DELIVERY)) };
+	return { catalog: await import(join(root, CATALOG)), delivery: await import(join(root, DELIVERY)) };
 }

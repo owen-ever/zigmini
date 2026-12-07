@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { argsDigest } from "../../host/omo-bridge/agent-tool-adapters.ts";
+import { argsDigest } from "../fixtures/agent-tool-args.ts";
 import { agentToolKey } from "../../src/agent/tool-catalog.ts";
 import { enginePolicy, type GrantView, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
 import { object, startAgentToolEngine, STEP_TIMEOUT, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";

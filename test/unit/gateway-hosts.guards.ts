@@ -16,7 +16,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export function hostName(" },
 	{ file: FILE, anchor: "export function hostAllowed(" },
 	{ file: FILE, anchor: "export function originHosts(" },
-	{ file: FILE, anchor: "export function machineHostNames(" },
 	{ file: FILE, anchor: "export class GatewayHostGuard" },
 	{ file: FILE, anchor: "export function gatewayOrigins(" },
 	{ file: FILE, anchor: "export function forbiddenHost(" },
@@ -177,7 +176,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.tailscaleName({ code: 0, stdout: status("Running", `${name}.`) }), name);
 		for (const run of [null, { code: 1, stdout: status("Running", `${name}.`) }, { code: 0, stdout: status("Stopped", `${name}.`) }, { code: 0, stdout: "{not json" }, { code: 0, stdout: status("Running", 7) }])
 			strictEqual(m.tailscaleName(run), null, JSON.stringify(run));
-		withHome(null, (home) => deepStrictEqual(m.machineHostNames({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example", tailscale: () => name }).has(name), true));
+		withHome(null, (home) => deepStrictEqual(m.gatewayHostNames({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example", tailscale: () => name }).front.has(name), true));
 		const home = mkdtempSync(join(tmpdir(), "zgw-gateway-hosts-"));
 		try {
 			const guard = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }, 60_000, () => 0);
@@ -188,6 +187,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await guard.refreshTailscale(async () => { throw new Error("tailscale gone"); });
 			strictEqual(guard.allows(`${name}:8700`), false);
 		} finally { removeOwnedTemp(home); }
+	} },
+	{ name: "F2-N4 a failed Tailscale lookup is logged as a warning once per distinct failure until a lookup succeeds, and still names nothing", run: async (m) => {
+		const name = ["box", rand(), "ts", "net"].join(".");
+		const lines: string[] = [];
+		await inHome(null, async (home) => {
+			const guard = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }, 60_000, () => 0, (line) => lines.push(line));
+			await guard.refreshTailscale(async () => ({ code: 0, stdout: running(name) }));
+			deepStrictEqual([guard.allows(`${name}:8700`), lines], [true, []]);
+			await guard.refreshTailscale(async () => { throw new Error("spawn failed"); });
+			strictEqual(guard.allows(`${name}:8700`), false);
+			await guard.refreshTailscale(() => { throw new Error("spawn failed"); });
+			await guard.refreshTailscale(async () => { throw "status timed out"; });
+			await guard.refreshTailscale(async () => ({ code: 0, stdout: running(name) }));
+			await guard.refreshTailscale(async () => { throw new Error("spawn failed"); });
+			const line = (message: string) => `gateway host guard: Tailscale name lookup failed, its Serve name is refused until a lookup succeeds: ${message}`;
+			deepStrictEqual(lines, [line("spawn failed"), line("status timed out"), line("spawn failed")]);
+			strictEqual(guard.allows(`${name}:8700`), false);
+		});
 	} },
 	{ name: "V20-1 host names: lower-case, no port, brackets or trailing dot; a malformed Host is null", run: (m) => {
 		strictEqual(m.hostName("Gateway.Example.:8700"), "gateway.example");
@@ -207,14 +224,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.hostAllowed(host, names), allowed, host);
 	} },
 	{ name: "V20-1 machine names come from loopback, listener hosts (not wildcards), interfaces, the machine name and access.json only", run: (m) => {
+		const split = (names: Hosts.GatewayHostNames) => [[...names.machine].sort(), [...names.front].sort()];
 		const names = withHome(JSON.stringify({ choice: "domain", url: "https://GW.example.net:8443" }), (home) =>
-			m.machineHostNames({ listenerHosts: ["127.0.0.1", "0.0.0.0", "::"], home, interfaces: NETWORK, hostname: () => "Mac-mini" }));
-		deepStrictEqual([...names].sort(), ["127.0.0.1", "192.0.2.5", "::1", "fe80::1", "gw.example.net", "localhost", "mac-mini", "mac-mini.local"]);
-		const dotted = withHome(null, (home) => m.machineHostNames({ listenerHosts: ["192.0.2.9"], home, interfaces: () => ({}) as never, hostname: () => "box.example" }));
-		deepStrictEqual([...dotted].sort(), ["127.0.0.1", "192.0.2.9", "::1", "box.example", "localhost"]);
+			m.gatewayHostNames({ listenerHosts: ["127.0.0.1", "0.0.0.0", "::"], home, interfaces: NETWORK, hostname: () => "Mac-mini" }));
+		deepStrictEqual(split(names), [["127.0.0.1", "192.0.2.5", "::1", "fe80::1", "localhost", "mac-mini", "mac-mini.local"], ["gw.example.net"]]);
+		const dotted = withHome(null, (home) => m.gatewayHostNames({ listenerHosts: ["192.0.2.9"], home, interfaces: () => ({}) as never, hostname: () => "box.example" }));
+		deepStrictEqual(split(dotted), [["127.0.0.1", "192.0.2.9", "::1", "box.example", "localhost"], []]);
 		for (const access of ["{not json", JSON.stringify({ url: 7 }), JSON.stringify({ url: "not a url" }), JSON.stringify({ url: ["https://array.example"] }), "null"]) {
-			const plain = withHome(access, (home) => m.machineHostNames({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }));
-			deepStrictEqual([...plain].sort(), ["127.0.0.1", "::1", "box.example", "localhost"], access);
+			const plain = withHome(access, (home) => m.gatewayHostNames({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }));
+			deepStrictEqual(split(plain), [["127.0.0.1", "::1", "box.example", "localhost"], []], access);
 		}
 	} },
 	{ name: "V20-1 the listener guard refreshes after its ttl, and reads once more before refusing a name it has not seen", run: (m) => {

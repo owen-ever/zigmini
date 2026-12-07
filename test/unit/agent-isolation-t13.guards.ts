@@ -3,26 +3,24 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
 import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { meta, setup } from "./agent-tool-adapters.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 13 (terminal handles and monitors bound to the managed binding that started them).
-// The modules are parameters so the mutation run loads mutated copies of host/omo-bridge/agent-tool-adapters.ts and of the t13 engine
-// patch. ENGINE_GUARDS import the E2 dispatch.js with the candidate's dispatch sections applied by the gateway's own applier, in the
+// The modules are parameters so the mutation run loads a mutated copy of the t13 engine patch. The gateway keeps no copy of these
+// fences (final F2-B1): the engine patch is the only enforcement, so every guard runs its bytes. ENGINE_GUARDS import the E2 dispatch.js with the candidate's dispatch sections applied by the gateway's own applier, in the
 // candidate manifest's order, next to the modules it imports (patched the same way, or linked to the E2 file). No guard starts a process.
 export interface Modules {
 	readonly root: string;
-	readonly adapters: typeof Adapters;
 	readonly catalog: typeof Catalog;
 	/** Loaded on first use: E2 permission-system/dispatch.js with this tree's dispatch sections applied (ENGINE_GUARDS). */
 	readonly engine: () => Promise<EngineT13>;
+	/** Loaded on first use: the candidate's kill_bash tool with the dispatch.js of its own tree (ENGINE_GUARDS). */
+	readonly killBash: () => Promise<{ engine: EngineT13; create: (ctx: unknown) => KillTool }>;
 }
 
-const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
 const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch";
 const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
 /** The files the guards build from the candidate patches: dispatch.js and the patched module it imports (t09). */
@@ -32,12 +30,6 @@ export const LINKED = ["@code-yeongyu/senpi/dist/core/extensions/builtin/permiss
 	// Todo 17: dispatch.js reads the turn deadline stop (turn-deadline.js, no imports of its own).
 	"@code-yeongyu/senpi/dist/core/turn-deadline.js"];
 
-/** Gateway regions killed by GUARDS: the owned-handle, all-handles and rpc-target resolution of the adapters. */
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: ADAPTERS, anchor: "\tprivate ownedHandle(" },
-	{ file: ADAPTERS, anchor: "\tprivate ownedHandles(" },
-	{ file: ADAPTERS, anchor: "\tprivate rpcTarget(" },
-];
 /** Engine regions killed by ENGINE_GUARDS: the t13 owner registry, handle ownership and the restore/target/path decisions (dispatch.js). */
 export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+export function agentExecOwner(session) {" },
@@ -49,6 +41,11 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+export function agentMonitorDecision(session, purpose, monitorId, input) {" },
 	{ file: PATCH, anchor: "+export function agentRpcTargetDecision(session, target, selfId) {" },
 	{ file: PATCH, anchor: "+export async function agentWatchPathDecision(session, canonicalPath) {" },
+	// terminal/tools/context.js and kill-bash.js: the handle check every handle tool calls, and kill all of a managed session.
+	{ file: PATCH, anchor: "+export function ownsTerminalHandle(ctx, id) {" },
+	{ file: PATCH, anchor: "+export function handleRefusal(ctx, id) {" },
+	{ file: PATCH, anchor: "+async function killOwned(ctx, dropStateDir) {" },
+	{ file: PATCH, anchor: "+            if (input.all && agentExecOwner(terminalSession(ctx)) !== undefined)", lines: 2 },
 ];
 
 /** The E2 engine source (the 5.1.79 revision-1 build, read only). */
@@ -118,13 +115,30 @@ async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<Eng
 	return await import(join(buildEngineTree(root, applier), DISPATCH)) as EngineT13;
 }
 
+const TERMINAL = "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal";
+type Result = { content: { text: string }[]; isError?: boolean };
+type KillTool = { execute(toolCallId: string, input: Record<string, unknown>): Promise<Result> };
+/**
+ * The candidate's kill_bash tool (terminal/tools/kill-bash.js and context.js, patched like dispatch.js) and the dispatch.js it imports,
+ * from one tree, so the guard records handles in the same owner registry the tool reads.
+ */
+async function killBashTool(root: string): Promise<{ engine: EngineT13; create: (ctx: unknown) => KillTool }> {
+	const applier = await import(join(root, "src/engine/apply-patch.ts")) as typeof ApplyPatch;
+	const tree = buildEngineTree(root, applier, [...PATCHED, `${TERMINAL}/tools/kill-bash.js`, `${TERMINAL}/tools/context.js`],
+		[...LINKED, `${TERMINAL}/shared.js`, `${TERMINAL}/monitor-state-dir.js`, `${TERMINAL}/output-format.js`, "typebox"], "node_modules");
+	const engine = await import(join(tree, DISPATCH)) as EngineT13;
+	const kill = await import(join(tree, `${TERMINAL}/tools/kill-bash.js`)) as { createKillBashTool: (ctx: unknown) => KillTool };
+	return { engine, create: kill.createKillBashTool };
+}
+
 export async function load(_src: string, root: string): Promise<Modules> {
 	let engine: Promise<EngineT13> | undefined;
+	let kill: ReturnType<typeof killBashTool> | undefined;
 	return {
 		root,
-		adapters: await import(join(root, ADAPTERS)),
 		catalog: await import(join(root, "src/agent/tool-catalog.ts")),
 		engine: () => engine ??= (async () => loadEngine(root, await import(join(root, "src/engine/apply-patch.ts"))))(),
+		killBash: () => kill ??= killBashTool(root),
 	};
 }
 
@@ -239,47 +253,41 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		e.bindAgentFilesystemPolicy(session, async () => { throw new Error("boom"); });
 		deepStrictEqual(await e.agentWatchPathDecision(session, "/inside/a"), { action: "deny", reason: "agent_path_policy_failed" });
 	} },
-];
-
-const why = (outcome: Adapters.AdapterOutcome) => (outcome.decision === "allow" ? "allow" : outcome.reason);
-
-export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those", run: (m) => {
-		const s = setup(m);
-		const owner = m.adapters.execOwnerKey(OWNER_A);
-		const other = m.adapters.execOwnerKey({ ...OWNER_A, sessionIncarnation: "inc-b" });
-		strictEqual(owner === other, false);
-		const owned = { children: [], sessions: [], execs: [{ id: "bash-1", owner }, { id: "bash-2", owner: other }, { id: "bash-3", owner }], execOwner: owner };
-		const input = meta("bash_input");
-		const ctx = s.ctx([s.grant(input, ["control_owned"], ["exec-handle:bash-1", "exec-handle:bash-2"])], { owned });
-		const call = (bash_id: unknown) => why(s.adapters.authorize(ctx, { tool: input, operation: "control_owned", args: { bash_id, input: "x" } }));
-		deepStrictEqual([call("bash-1"), call("bash-2"), call("bash-9"), call("")], ["allow", "not_owned", "not_owned", "invalid_target"]);
-		const unbound = s.ctx([s.grant(input, ["control_owned"], ["exec-handle:bash-1"])], { owned: { ...owned, execOwner: undefined } });
-		strictEqual(why(s.adapters.authorize(unbound, { tool: input, operation: "control_owned", args: { bash_id: "bash-1" } })), "not_owned");
-		const kill = m.catalog.describeTool(meta("kill_bash"));
-		deepStrictEqual(s.adapters.resources(ctx, kill, { tool: meta("kill_bash"), operation: "control_owned", args: { all: true } }),
-			{ resources: ["exec-handle:bash-1", "exec-handle:bash-3"] });
-		deepStrictEqual(s.adapters.resources(unbound, kill, { tool: meta("kill_bash"), operation: "control_owned", args: { all: true } }), { resources: [] });
-		deepStrictEqual(s.adapters.resources(ctx, kill, { tool: meta("kill_bash"), operation: "control_owned", args: { bash_id: "bash-3" } }), { resources: ["exec-handle:bash-3"] });
-	} },
-	{ name: "T13 adapter: a monitor rpc target resolves before subscribing (self, children, owned, named) and refuses all, a task and a remote; a rearm is a handle check", run: (m) => {
-		const s = setup(m);
-		const monitor = meta("monitor");
-		const d = m.catalog.describeTool(monitor);
-		const owner = m.adapters.execOwnerKey(OWNER_A);
-		const ctx = s.ctx([s.grant(monitor, ["execute"], ["session:named", "children:sess-1"])], { owned: { children: ["child-1"], sessions: ["thr-1", "st_owned", "dev/owned"],
-			execs: [{ id: "bash-1", owner }, { id: "bash-2", owner: "old" }], execOwner: owner } });
-		const res = (args: Record<string, unknown>) => s.adapters.resources(ctx, d, { tool: monitor, operation: "execute", args });
-		deepStrictEqual([res({ target: "children" }), res({ target: "sess-1" }), res({ target: "thr-1" }), res({ target: "child-1" }), res({ target: "named" })],
-			[{ resources: ["children:sess-1"] }, { resources: ["session:sess-1"] }, { resources: ["session:thr-1"] }, { resources: ["child:child-1"] }, { resources: ["session:named"] }]);
-		// An owned session is the agent's own whatever its id looks like (a task-like or device-like id); only an unowned one is refused.
-		deepStrictEqual([res({ target: "st_owned" }), res({ target: "dev/owned" })], [{ resources: ["session:st_owned"] }, { resources: ["session:dev/owned"] }]);
-		deepStrictEqual([res({ target: "all" }), res({ target: "st_task" }), res({ target: "laptop/named" }), res({ target: "" })],
-			[{ deny: "not_owned" }, { deny: "not_owned" }, { deny: "not_owned" }, { deny: "invalid_target" }]);
-		const run = (args: Record<string, unknown>) => why(s.adapters.authorize(ctx, { tool: monitor, operation: "execute", args }));
-		deepStrictEqual([run({ target: "named" }), run({ target: "children" }), run({ target: "unnamed" }), run({ target: "all" })], ["allow", "allow", "scope_not_granted", "not_owned"]);
-		deepStrictEqual([res({ action: "rearm", bash_id: "bash-1" }), res({ action: "rearm", bash_id: "bash-2" }), res({ action: "rearm" })],
-			[{ resources: ["exec-handle:bash-1"] }, { deny: "not_owned" }, { resources: ["exec-handle:bash-1"] }]);
-		deepStrictEqual(res({ command: "echo x" }), { resources: [`exec:${s.root}`] });
+	{ name: "T13 engine: kill_bash of a managed session stops only its current owner's handles, all or one; an ordinary session's kill all stops every handle", run: async (m) => {
+		const { engine: e, create } = await m.killBash();
+		// A manager with three commands and a monitor registry with one file watch (watch_1), which only the registry stops.
+		const terminal = (session: object) => {
+			const runtimes = new Map(["bash_1", "bash_2", "bash_3"].map((id) => [id, { id }]));
+			const stopped: string[] = [], files: string[] = [];
+			let teardowns = 0;
+			const manager = { get size() { return runtimes.size; }, list: () => [...runtimes.keys()].map((id) => ({ id })), get: (id: string) => runtimes.get(id),
+				stop: async (id: string) => { stopped.push(id); }, teardown: async () => { teardowns++; } };
+			const monitorRegistry = { snapshot: () => [{ id: "watch_1", monitorId: "mon_1" }], stopFile: async (id: string) => { if (id !== "watch_1") return false; files.push(id); return true; },
+				stopRpc: () => false, stopAllFiles: async () => 0, stopAllRpc: () => 0 };
+			const tool = create({ manager, monitorRegistry, getSessionContext: () => ({ sessionManager: session }) });
+			return { manager, runtimes, stopped, files, teardowns: () => teardowns, run: (input: Record<string, unknown>) => tool.execute("k1", input) };
+		};
+		const session = managed(e);
+		const t1 = terminal(session);
+		e.noteAgentExecOwner(session, OWNER_A);
+		e.recordAgentHandle(session, t1.manager, "bash_1", t1.runtimes.get("bash_1"));
+		const next = { ...OWNER_A, sessionIncarnation: "inc-b" };
+		e.noteAgentExecOwner(session, next);
+		e.recordAgentHandle(session, t1.manager, "bash_2", t1.runtimes.get("bash_2"));
+		e.recordAgentHandle(session, t1.manager, "watch_1", null);
+		// bash_1 is the earlier binding's, bash_3 was never recorded: kill all stops only bash_2 (manager) and watch_1 (registry), and never
+		// tears the manager down.
+		const all = await t1.run({ all: true });
+		deepStrictEqual([all.content[0]?.text, t1.stopped, t1.files, t1.teardowns()], ["Killed 2 session(s).", ["bash_2"], ["watch_1"], 0]);
+		const one = await t1.run({ bash_id: "bash_1" });
+		deepStrictEqual([one.isError, one.content[0]?.text.startsWith("agent_exec_handle_not_owned: bash_1"), t1.stopped], [true, true, ["bash_2"]]);
+		deepStrictEqual([(await t1.run({ bash_id: "bash_2" })).content[0]?.text, t1.stopped], ["Killed bash_2.", ["bash_2", "bash_2"]]);
+		// Between bindings (no owner yet) the managed session owns no handle.
+		e.noteAgentExecOwner(session, undefined);
+		deepStrictEqual([(await t1.run({ all: true })).content[0]?.text, (await t1.run({ bash_id: "bash_2" })).isError, t1.stopped], ["Killed 0 session(s).", true, ["bash_2", "bash_2"]]);
+		// An ordinary session keeps the stock kill all: every handle, through the manager's teardown.
+		const t2 = terminal({});
+		deepStrictEqual([(await t2.run({ all: true })).content[0]?.text, t2.teardowns(), t2.stopped, t2.files], ["Killed 3 session(s).", 1, [], []]);
+		deepStrictEqual([(await t2.run({ bash_id: "bash_3" })).content[0]?.text, t2.stopped], ["Killed bash_3.", ["bash_3"]]);
 	} },
 ];

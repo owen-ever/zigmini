@@ -1,15 +1,11 @@
-import { afterAll, expect, test } from "bun:test";
-import * as adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
+import { expect, test } from "bun:test";
 import * as catalog from "../../src/agent/tool-catalog.ts";
 import * as delivery from "../../src/agent/tool-delivery.ts";
 import { GUARDS as T01_GUARDS, gatewayTool, harness, inRegistry, mcpTool, real } from "./agent-isolation-t01.guards.ts";
 import { GUARDS } from "./agent-tool-catalog.guards.ts";
-import { disposeSetups } from "./agent-tool-adapters.guards.ts";
-
-afterAll(disposeSetups);
 
 for (const guard of GUARDS) test(`agent tool catalog guard: ${guard.name}`, () => guard.run(catalog));
-for (const guard of T01_GUARDS) test(`agent isolation guard: ${guard.name}`, () => guard.run({ adapters, catalog, delivery }));
+for (const guard of T01_GUARDS) test(`agent isolation guard: ${guard.name}`, () => guard.run({ catalog, delivery }));
 
 const CATALOG_83 = [
 	"read", "grep", "find", "glob", "ls", "edit", "write", "apply_patch", "bash", "powershell", "eval",
@@ -196,7 +192,7 @@ const AUDITED_93: readonly [string, string, string, string, readonly string[]][]
 const registered = (name: string, owner: string) => {
 	if (inRegistry(name)) return real(name);
 	if (NOT_PROVIDED_5179.includes(name)) return harness(name, { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string);
-	if (owner === "gateway/gateway") return gatewayTool({ adapters, catalog, delivery }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
+	if (owner === "gateway/gateway") return gatewayTool({ catalog, delivery }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
 	if (owner.startsWith("mcp/")) {
 		const row = catalog.CATALOG.find((entry) => entry.exposedName === name)!;
 		return mcpTool(row.ownerId, row.originalName);
@@ -261,22 +257,12 @@ test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an in
 		.toEqual([["thread_close", "adapter", true, false], ["thread_archive", "adapter", true, false], ["js_kernel_guard", "role_only", true, false]]);
 });
 
-test("T01-H: conditional x_search and provider-native transforms are separate capabilities, never one of the 93", () => {
+test("T01-H: conditional x_search is a separate capability, never one of the 93", () => {
 	const x = catalog.describeTool(catalog.registrationOf(harness("x_search", { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string)));
 	expect([x.kind, x.effect, x.restrictionAdapter, x.availability, x.opaque, x.adapterReady]).toEqual(["web", "read", "web_origin", "conditional", false, true]);
 	expect(catalog.authorizeTool({ descriptor: x, grant: null, access: { agentId: "a", lifecycleEpoch: 1, accessState: "open", authorityEpoch: 1, policyRevision: 1 }, operation: "search", role: "agent" }))
 		.toEqual({ decision: "deny", reason: "no_grant" });
 	expect(catalog.toolContract().map((row) => row.name)).not.toContain("x_search");
-	const provider = catalog.PROVIDER_CAPABILITIES;
-	expect(provider.map((row) => row.id)).toEqual(["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10"]);
-	const names = new Set(catalog.CATALOG.filter((row) => row.sourceKind === "builtin").map((row) => row.exposedName));
-	for (const row of provider) {
-		expect(names.has(row.logicalTool)).toBe(true);
-		expect([row.availability, row.adapterReady]).toEqual(["provider_native", false]);
-	}
-	expect(provider.find((row) => row.id === "P05")!.logicalTool).toBe("$web_search");
-	expect(provider.find((row) => row.id === "P08")!.logicalTool).toBe("generate_image");
-	expect(provider.find((row) => row.id === "P09")!.logicalTool).toBe("bash");
 });
 
 test("T01: the internal provider registered by the harness is classified and never grantable", () => {

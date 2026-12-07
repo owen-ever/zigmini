@@ -2,21 +2,23 @@ import { deepStrictEqual, match, ok, rejects, strictEqual } from "node:assert/st
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
+import type * as Targets from "../../src/agent/aside-targets.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
 import type * as Delivery from "../../src/agent/tool-delivery.ts";
 import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { meta, setup } from "./agent-tool-adapters.guards.ts";
+import { argsDigest } from "../fixtures/agent-tool-args.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 8 (web and document MCP: the real send and every redirect stay inside the
-// grant). Modules are parameters so the mutation run loads mutated copies of src/ and host/omo-bridge/ (GUARDS) or applies a mutated
-// t08 patch to a fresh E2 clone (ENGINE_GUARDS). Every network call goes to a fixture server on 127.0.0.1; the engine's name service
+// grant). The engine patch is the only enforcement of the network and MCP fences (the gateway keeps no copy, final F2-B1). Modules are
+// parameters so the mutation run loads mutated copies of src/ (GUARDS: the gateway's own targets and the policy it pushes) or applies a
+// mutated t08 patch to a fresh E2 clone (ENGINE_GUARDS). Every network call goes to a fixture server on 127.0.0.1; the engine's name service
 // is the fixture map (agentNetwork.lookup), so no real DNS or internet is used, and a fixture port counts as public only when a
 // guard says so (everything else on 127.0.0.1, the fixture "gateway" included, stays a protected loopback address).
 export interface Modules {
-	readonly adapters: typeof Adapters;
+	/** The gateway's own protected targets (zgw_aside, agent isolation todo 20): gateway origins, loopback on gateway ports, credential pages. */
+	readonly targets: typeof Targets;
 	readonly catalog: typeof Catalog;
 	/** The policy the gateway pushes to the engine (enginePolicy): the product-built grant shapes. */
 	readonly delivery: typeof Delivery;
@@ -50,7 +52,7 @@ const shown = (value: string) => value.replace(/[.:@]/g, (char) => `[${char}]`);
 export async function load(src: string, root: string): Promise<Modules> {
 	let built: { readonly temp: string; readonly env: Record<string, string | undefined>; readonly engine: Promise<Engine> } | undefined;
 	return {
-		adapters: await import(join(root, "host/omo-bridge/agent-tool-adapters.ts")),
+		targets: await import(join(src, "agent/aside-targets.ts")),
 		catalog: await import(join(src, "agent/tool-catalog.ts")),
 		delivery: await import(join(src, "agent/tool-delivery.ts")),
 		engine() {
@@ -124,24 +126,10 @@ async function buildEngine(src: string, root: string, temp: string): Promise<Eng
 	};
 }
 
-const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
-/** Gateway regions killed by GUARDS: the adapter's URL target check, its address classifier and the MCP resource server scope. */
+/** Gateway regions killed by GUARDS: the credential page rule of the gateway's protected targets and the MCP grant shape the policy pushes. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: ADAPTERS, anchor: "export function protectedHost(" },
-	{ file: ADAPTERS, anchor: "const ipv4Protected = (address: string)", lines: 1 },
-	{ file: ADAPTERS, anchor: "function ipv6Protected(address: string)" },
 	// Credential pages (decoded path): the shared rule of src/agent/aside-targets.ts that isProtectedUrl applies (agent isolation todo 20).
 	{ file: "src/agent/aside-targets.ts", anchor: "export function credentialPath(" },
-	{ file: ADAPTERS, anchor: "\turl(raw: unknown)" },
-	{ file: ADAPTERS, anchor: "\t\t\tcase \"mcp_resource\": {" },
-	{ file: ADAPTERS, anchor: "\tprivate mcpServers(" },
-	// Attempt 3 (operator decision 2026-11-21): what a grant naming no resource covers, and the MCP grant shape the policy pushes.
-	{ file: ADAPTERS, anchor: "const WHOLE_WEB_TOOLS: readonly string[]", lines: 1 },
-	{ file: ADAPTERS, anchor: "\tprivate mcpToolServers(" },
-	{ file: ADAPTERS, anchor: "\tprivate unnamedCovers(" },
-	{ file: ADAPTERS, anchor: "\tprivate grantCovers(" },
-	{ file: ADAPTERS, anchor: "\t\t\tif (!this.grantCovers(ctx, descriptor, grant, resolved.resources)) {", lines: 1 },
-	{ file: ADAPTERS, anchor: "\t\t\t\tif (scope === null || !this.grantCovers(ctx, descriptor, scope, one.resources)) throw", lines: 1 },
 	{ file: "src/agent/tool-delivery.ts", anchor: "\t\tconst { sourceKind, ownerId, originalName } = grant.toolKey;", lines: 3 },
 ];
 
@@ -185,9 +173,14 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+function grantedMcpServer(resource, grants) {" },
 ];
 
-const reason = (outcome: Adapters.AdapterOutcome) => (outcome.decision === "allow" ? "allow" : outcome.reason);
+/** The agent's ledger view and grants as AgentToolPermissionStore.policyGrants returns them (the input of the gateway's enginePolicy). */
+const VIEW = { agentId: "ag-1", lifecycleEpoch: 3, accessState: "open", authorityEpoch: 7, policyRevision: 11 } as const;
+let grantId = 0;
+const ledgerGrant = (originalName: string, operations: readonly string[], resources: readonly string[] | null, sourceKind = "builtin", ownerId = "engine") => ({
+	id: `g${++grantId}`, agentId: VIEW.agentId, incarnation: VIEW.lifecycleEpoch, authorityEpoch: VIEW.authorityEpoch,
+	toolKey: { sourceKind, ownerId, originalName, registrationDigest: "d".repeat(64) }, operations, resources, state: "active", revision: 1 }) as never;
 
-/** URLs with the verdict both the gateway adapter (url) and the engine fence (agentTargetRefusal) must give. */
+/** URLs with the verdict the engine fence (agentTargetRefusal) must give. */
 const TARGETS: readonly (readonly [string, "allow" | "deny"])[] = [
 	["https://docs.example/guide", "allow"],
 	["https://docs.example/blog/logins-guide", "allow"],
@@ -213,7 +206,7 @@ const TARGETS: readonly (readonly [string, "allow" | "deny"])[] = [
 	["ftp://docs.example/", "deny"],
 ];
 
-/** Addresses the gateway adapter (protectedHost) and the engine fence (protectedAddress) must both call protected, or both public. */
+/** Addresses the engine fence (protectedAddress) must call protected, or public. */
 const PROTECTED_ADDRESSES = ["127.0.0.1", "127.8.0.1", "10.0.0.1", dotted(172, 16, 5, 4), "172.31.255.255", dotted(192, 168, 0, 10), dotted(169, 254, 169, 254), "100.64.0.1",
 	"100.127.255.254", "0.0.0.0", dotted(224, 0, 0, 1), "255.255.255.255", dotted(198, 18, 0, 1), "::", "::1", "::ffff:127.0.0.1", "::ffff:7f00:1", "::ffff:10.0.0.1",
 	"64:ff9b::a00:1", "2002:7f00:1::", ["fd12", ":1"].join(":"), "fc00::1", ["fe80", ":1%en0"].join(":"), "fec0::1", "ff02::1", "2001:db8::1", "2001:0:4136:e378::1"];
@@ -221,165 +214,25 @@ const PUBLIC_ADDRESSES = ["8.8.8.8", "1.1.1.1", "172.32.0.1", "100.128.0.1", dot
 	"2606:4700::ffff:7f00:1", "2606:ff9b::7f00:1", "2606:4700::7f00:1", "2001:4860:4860:0:0:0:0:8888", "2a00:0:1::1"];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin", run: (m) => {
-		const s = setup(m);
-		for (const [url, verdict] of TARGETS) {
-			const one = s.adapters.url(url);
-			strictEqual("deny" in one ? "deny" : "allow", verdict, shown(url));
-		}
-		deepStrictEqual(s.adapters.url("https://docs.example/guide?q=1"), { resources: ["origin:https://docs.example"] });
-		// Not a web URL at all is an invalid target, not a protected one.
-		for (const raw of ["ftp://docs.example/", "not a url", 5, ""]) deepStrictEqual(s.adapters.url(raw), { deny: "invalid_target" }, String(raw));
-		const ctx = s.ctx([s.grant(meta("webfetch"), ["fetch"], ["origin:https://docs.example"])]);
-		const fetch = (url: string) => reason(s.adapters.authorize(ctx, { tool: meta("webfetch"), operation: "fetch", args: { url } }));
-		strictEqual(fetch("https://docs.example/guide"), "allow");
-		strictEqual(fetch("http://[::ffff:127.0.0.1]:8700/"), "protected_origin");
-		strictEqual(fetch("https://docs.example/%6Cogin"), "protected_origin");
-		strictEqual(fetch(`https://user:${["pw", "docs.example"].join("@")}/`), "invalid_target");
-		strictEqual(fetch("https://other.example/"), "scope_not_granted");
-		strictEqual(fetch("http://gw.example:8700/api/health"), "protected_origin");
-	} },
-	{ name: "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included", run: (m) => {
-		const host = (address: string) => (address.includes(":") ? `[${address}]` : address);
-		for (const address of PROTECTED_ADDRESSES) strictEqual(m.adapters.protectedHost(host(address)), true, shown(address));
-		for (const address of PUBLIC_ADDRESSES) strictEqual(m.adapters.protectedHost(host(address)), false, shown(address));
-		for (const name of ["localhost", "localhost.", "app.localhost", dotted("printer", "local"), dotted("db", "internal")]) strictEqual(m.adapters.protectedHost(name), true, shown(name));
-		for (const name of ["docs.example", "localhost.example"]) strictEqual(m.adapters.protectedHost(name), false, shown(name));
-	} },
-	{ name: "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server", run: (m) => {
-		const s = setup(m);
-		const list = meta("mcp_list_resources"), read = meta("mcp_read_resource");
-		const ctx = s.ctx([s.grant(list, ["read"], ["mcp:docs", "mcp:context7"]), s.grant(read, ["read"], ["mcp:docs", "mcp:extra"])]);
-		const outcome = s.adapters.authorize(ctx, { tool: list, operation: "read", args: {} });
-		strictEqual(outcome.decision, "allow");
-		deepStrictEqual(outcome.decision === "allow" ? [...outcome.resources].sort() : [], ["mcp:context7", "mcp:docs"]);
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: list, operation: "read", args: { server: "private" } })), "scope_not_granted");
-		// A named server the grant covers is exactly that server.
-		const named = s.adapters.authorize(ctx, { tool: list, operation: "read", args: { server: "docs" } });
-		deepStrictEqual(named.decision === "allow" ? named.resources : named, ["mcp:docs"]);
-		const readDocs = s.adapters.authorize(ctx, { tool: read, operation: "read", args: { server: "docs", uri: "docs://r1" } });
-		deepStrictEqual(readDocs.decision === "allow" ? readDocs.resources : readDocs, ["mcp:docs"]);
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: read, operation: "read", args: { server: "context7", uri: "x" } })), "scope_not_granted");
-		// A grant that names no server reaches only the servers of the agent's MCP tool grants (none here): the omitted server is
-		// not a way to list every server.
-		const bare = s.ctx([s.grant(list, ["read"], [])]);
-		strictEqual(reason(s.adapters.authorize(bare, { tool: list, operation: "read", args: {} })), "scope_not_granted");
-		// Indirect execution lists only what both sides allow.
-		const narrow = s.ctx(ctx.grants, { ceiling: [s.grant(list, ["read"], ["mcp:docs"])] });
-		const limited = s.adapters.authorize(narrow, { tool: list, operation: "read", args: {} });
-		deepStrictEqual(limited.decision === "allow" ? limited.resources : [], ["mcp:docs"]);
-	} },
-	// Todo 30: a thread control's grant names no session; its `session:` resource is covered (ownedSession already checked it).
-	{ name: "QA-T08-H/F adapter: a thread control grant naming no resource covers its session resource", run: (m) => {
-		const s = setup(m);
-		const list = meta("thread_list");
-		const outcome = s.adapters.authorize(s.ctx([s.grant(list, ["control_owned"], [])]), { tool: list, operation: "control_owned", args: {} });
-		deepStrictEqual(outcome.decision === "allow" ? outcome.resources : outcome, ["session:thread_list"]);
-	} },
-	{ name: "QA-T08-H/F adapter: an MCP resource grant naming no server reaches exactly the servers of the agent's active MCP tool grants", run: (m) => {
-		const s = setup(m);
-		const list = meta("mcp_list_resources"), read = meta("mcp_read_resource");
-		const docsTool = meta("mcp_context7_query-docs", "mcp", "context7", "query-docs");
-		const ctx = s.ctx([s.grant(list, ["read"], []), s.grant(read, ["read"], []), s.grant(docsTool, ["query"], []),
-			s.grant(meta("mcp_private_secret", "mcp", "private", "secret"), ["invoke_exact"], [], { state: "revoked" }),
-			s.grant(meta("mcp_old_x", "mcp", "old", "x"), ["invoke_exact"], [], { authorityEpoch: 6 }),
-			s.grant(meta("mcp_gone_x", "mcp", "gone", "x"), ["invoke_exact"], [], { incarnation: 2 }),
-			s.grant(meta("mcp_peer_x", "mcp", "peer", "x"), ["invoke_exact"], [], { agentId: "ag-2" })]);
-		const listed = s.adapters.authorize(ctx, { tool: list, operation: "read", args: {} });
-		deepStrictEqual(listed.decision === "allow" ? listed.resources : listed, ["mcp:context7"]);
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: read, operation: "read", args: { server: "context7", uri: "context7://guide" } })), "allow");
-		for (const server of ["private", "old", "gone", "peer", "docs"]) {
-			strictEqual(reason(s.adapters.authorize(ctx, { tool: read, operation: "read", args: { server, uri: "x" } })), "scope_not_granted", server);
-		}
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: list, operation: "read", args: { server: "private" } })), "scope_not_granted");
-		// Holding the MCP tool alone reads nothing: the resource tool needs its own grant.
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(docsTool, ["query"], [])]), { tool: read, operation: "read", args: { server: "context7", uri: "x" } })), "no_grant");
-		// A read grant that names servers keeps restricting to them, even when the agent holds another server's tools.
-		const named = s.ctx([s.grant(read, ["read"], ["mcp:docs"]), s.grant(docsTool, ["query"], [])]);
-		strictEqual(reason(s.adapters.authorize(named, { tool: read, operation: "read", args: { server: "docs", uri: "x" } })), "allow");
-		strictEqual(reason(s.adapters.authorize(named, { tool: read, operation: "read", args: { server: "context7", uri: "x" } })), "scope_not_granted");
-	} },
-	{ name: "QA-T08-H/F adapter: a webfetch or web_search grant naming no site covers every public target; protected targets stay refused; a grant naming sites still restricts", run: async (m) => {
-		const s = setup(m);
-		const tool = meta("webfetch");
-		const fetch = (ctx: Adapters.AdapterContext, url: string) => reason(s.adapters.authorize(ctx, { tool, operation: "fetch", args: { url } }));
-		const bare = s.ctx([s.grant(tool, ["fetch"], [])]);
-		for (const url of ["https://docs.example/guide", "https://any.example/x?q=1", "http://8.8.8.8/"]) strictEqual(fetch(bare, url), "allow", shown(url));
-		for (const url of ["http://127.0.0.1:8700/api/health", "http://gw.example:8700/api/health", "http://[::ffff:7f00:1]/", `http://${dotted(10, 1, 2, 3)}/`, "http://app.localhost/",
-			"https://docs.example/%6Cogin"]) strictEqual(fetch(bare, url), "protected_origin", shown(url));
-		strictEqual(fetch(bare, `https://user:${["pw", "docs.example"].join("@")}/`), "invalid_target");
-		// A ledger row without stored resources (a card's, the owner's add, a legacy grant) is the same grant naming no site.
-		const legacy = s.ctx(m.adapters.ledgerGrants([{ ...s.grant(tool, ["fetch"], []), resources: null }]));
-		strictEqual(fetch(legacy, "https://any.example/x"), "allow");
-		const named = s.ctx([s.grant(tool, ["fetch"], ["origin:https://docs.example"])]);
-		strictEqual(fetch(named, "https://docs.example/a"), "allow");
-		strictEqual(fetch(named, "https://any.example/x"), "scope_not_granted");
-		strictEqual(fetch(s.ctx([]), "https://docs.example/a"), "no_grant");
-		// Every redirect hop meets the same rule through the run guard.
-		let sent = 0;
-		const follow = (ctx: Adapters.AdapterContext, hops: readonly string[]) => s.adapters.run(ctx, { tool, operation: "fetch", args: { url: hops[0] } }, async (_args, guard) => {
-			for (const hop of hops) {
-				guard.url(hop);
-				sent++;
-			}
-		});
-		await follow(bare, ["https://docs.example/a", "https://other.example/b"]);
-		strictEqual(sent, 2);
-		sent = 0;
-		await rejects(follow(bare, ["https://docs.example/a", "http://gw.example:8700/api/health"]), (error: { reason?: string }) => error.reason === "protected_origin");
-		strictEqual(sent, 1);
-		sent = 0;
-		await rejects(follow(named, ["https://docs.example/a", "https://other.example/b"]), (error: { reason?: string }) => error.reason === "scope_not_granted");
-		strictEqual(sent, 1);
-		const search = (name: string, resources: readonly string[]) => reason(s.adapters.authorize(s.ctx([s.grant(meta(name), ["search"], resources)]),
-			{ tool: meta(name), operation: "search", args: { query: "bun" } }));
-		strictEqual(search("web_search", []), "allow");
-		strictEqual(search("web_search", ["provider:engine/web_search"]), "allow");
-		strictEqual(search("web_search", ["provider:other/web_search"]), "scope_not_granted");
-		// Every other scoped tool keeps the empty-intersection deny (the decision names webfetch and web_search only).
-		strictEqual(search("$web_search", []), "scope_not_granted");
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("read"), ["read"], [])]), { tool: meta("read"), operation: "read", args: { path: "notes/a.md" } })), "scope_not_granted");
-		// A resource-free class touches nothing, so its grant (naming nothing) covers the call as before.
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("tool_search"), ["search_metadata"], [])]), { tool: meta("tool_search"), operation: "search_metadata", args: {} })), "allow");
-	} },
-	{ name: "QA-T08-H adapter: a document MCP tool's grant naming no resource runs that tool (its provider is its own registration); other tools are not covered", run: (m) => {
-		const s = setup(m);
-		const docs = meta("mcp_context7_query-docs", "mcp", "context7", "query-docs");
-		const ctx = s.ctx([s.grant(docs, ["query"], [])]);
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: docs, operation: "query", args: { query: "bun" } })), "allow");
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: meta("mcp_grep_app_searchGitHub", "mcp", "grep_app", "searchGitHub"), operation: "query", args: { query: "bun" } })), "no_grant");
-		strictEqual(reason(s.adapters.authorize(ctx, { tool: docs, operation: "query", args: { url: "http://127.0.0.1:8700/api/health" } })), "protected_origin");
-		const named = s.ctx([s.grant(docs, ["query"], ["provider:context7/other"])]);
-		strictEqual(reason(s.adapters.authorize(named, { tool: docs, operation: "query", args: { query: "bun" } })), "scope_not_granted");
+	{ name: "QA-T08-A gateway targets: credential pages, also encoded, and the gateway's own origins are protected; other pages of a public site are not", run: (m) => {
+		const gateway = ["http://gw.example:8700"];
+		for (const url of ["https://docs.example/%6Cogin", "https://docs.example/a/%2e%2e/login", "https://docs.example/%256Cogin", "https://docs.example/oauth/authorize",
+			"https://docs.example/login.html", "https://docs.example/#/signin", "http://gw.example:8700/api/health", "https://gw.example:8700/", "http://127.0.0.1:8700/api/health"])
+			strictEqual(m.targets.isProtectedUrl(url, gateway), true, shown(url));
+		for (const url of ["https://docs.example/guide", "https://docs.example/blog/logins-guide", "https://docs.example/loginx", "http://127.0.0.1:3000/"])
+			strictEqual(m.targets.isProtectedUrl(url, gateway), false, shown(url));
+		for (const path of ["/login", "/LOGIN", "/sign-in/", "/password?x", "/a/mfa;s=1", "/credential", "/credentials"]) strictEqual(m.targets.credentialPath(path), true, path);
+		for (const path of ["/", "/blog/logins-guide", "/signing", "/%zz", "/securityx"]) strictEqual(m.targets.credentialPath(path), false, path);
+		// Decoded up to three times: a login path encoded three times is one; a fourth layer stays an encoded name the server never reads as login.
+		deepStrictEqual([m.targets.credentialPath("/%25256Cogin"), m.targets.credentialPath("/%2525256Cogin")], [true, false]);
 	} },
 	{ name: "QA-T08-H policy push: an MCP grant reaches the engine once, as its server tool's dispatch identity; web grants keep their resources", run: (m) => {
-		const s = setup(m);
-		const docs = s.grant(meta("mcp_context7_query-docs", "mcp", "context7", "query-docs"), ["query"], []);
-		const bare = s.grant(meta("webfetch"), ["fetch"], []);
-		const named = s.grant(meta("webfetch"), ["fetch"], ["origin:https://docs.example"]);
-		deepStrictEqual(m.delivery.enginePolicy(s.view, [docs, bare, named]).grants, [
+		const docs = ledgerGrant("query-docs", ["query"], [], "mcp", "context7");
+		const bare = ledgerGrant("webfetch", ["fetch"], []);
+		const named = ledgerGrant("webfetch", ["fetch"], ["origin:https://docs.example"]);
+		deepStrictEqual(m.delivery.enginePolicy(VIEW, [docs, bare, named]).grants, [
 			{ toolName: "query-docs", owner: "context7", operation: JSON.stringify(["context7", "query-docs"]), resources: [] },
 			{ toolName: "webfetch", resources: [] }, { toolName: "webfetch", resources: ["origin:https://docs.example"] }]);
-	} },
-	{ name: "QA-T08-F adapter run guard re-checks every redirect hop with the grant: another origin or the gateway is refused with zero I/O", run: async (m) => {
-		const s = setup(m);
-		const tool = meta("webfetch");
-		const ctx = s.ctx([s.grant(tool, ["fetch"], ["origin:https://docs.example"])]);
-		let sent = 0;
-		const follow = (hops: readonly string[]) => s.adapters.run(ctx, { tool, operation: "fetch", args: { url: hops[0] } }, async (_args, guard) => {
-			for (const hop of hops) {
-				guard.url(hop);
-				sent++;
-			}
-		});
-		await follow(["https://docs.example/a", "https://docs.example/b"]);
-		strictEqual(sent, 2);
-		sent = 0;
-		await rejects(follow(["https://docs.example/a", "https://evil.example/b"]), (error: { reason?: string }) => error.reason === "scope_not_granted");
-		strictEqual(sent, 1);
-		sent = 0;
-		await rejects(follow(["https://docs.example/a", "http://[::ffff:7f00:1]:8700/api/health"]), (error: { reason?: string }) => error.reason === "protected_origin");
-		strictEqual(sent, 1);
 	} },
 ];
 
@@ -635,15 +488,12 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		await rejects(w.fetch(ctx, `http://docs.fixture.test:${w.docs}/stream-big`), denied(/too large/i));
 		strictEqual(w.hits.docs, 2);
 	}) },
-	{ name: "QA-T08-A encoded and literal targets are refused before any lookup, with the same verdicts as the gateway adapter", run: (m) => world(m, async (w) => {
+	{ name: "QA-T08-A encoded and literal targets are refused before any lookup", run: (m) => world(m, async (w) => {
 		const ctx = w.govern([webfetchGrant([...fixtureOrigins(w), `origin:http://[::ffff:7f00:1]:${w.gateway}`, `origin:http://127.0.0.1:${w.gateway}`,
 			`origin:http://app.localhost:${w.gateway}`])]);
-		const s = setup(m);
 		for (const [url, verdict] of TARGETS) {
 			const refusal = w.e.fetcher.agentTargetRefusal(url);
 			strictEqual(refusal === undefined ? "allow" : "deny", verdict, `engine ${shown(url)}`);
-			const gateway = s.adapters.url(url);
-			strictEqual("deny" in gateway ? "deny" : "allow", verdict, `adapter ${shown(url)}`);
 		}
 		for (const url of [`http://docs.fixture.test:${w.docs}/%6Cogin`, `http://[::ffff:7f00:1]:${w.gateway}/api/health`, `http://0x7f.1:${w.gateway}/`,
 			`http://user:pw@docs.fixture.test:${w.docs}/page`, `http://app.localhost:${w.gateway}/`]) {
@@ -688,7 +538,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "QA-T08 policy resources: a webfetch/web_search grant naming nothing covers its public targets, a named grant only what it names, an MCP resource grant naming nothing only the granted MCP tools' servers, an opaque tool only its exact arguments", run: async (m) => {
 		const e = await m.engine();
 		const { dispatch } = e;
-		const digest = (args: unknown) => m.adapters.argsDigest(args);
+		const digest = (args: unknown) => argsDigest(args);
 		const call = (toolName: string, input: unknown = {}) => ({ path: "resource", toolName, toolCallId: "c1", input });
 		const governed = (grants: readonly Json[]) => {
 			const one = {};
@@ -841,11 +691,10 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "QA-T08-H/A MCP grant identity: the gateway's MCP grant runs exactly that server tool from the MCP extension; another tool, an extension spelling the same identity and a non-MCP path never match", run: async (m) => {
 		const e = await m.engine();
-		const s = setup(m);
 		// The product-built grant: the ledger grant of context7/query-docs through the gateway's own enginePolicy.
-		const docs = s.grant(meta("mcp_context7_query-docs", "mcp", "context7", "query-docs"), ["query"], []);
+		const docs = ledgerGrant("query-docs", ["query"], [], "mcp", "context7");
 		const session = {};
-		e.dispatch.registerExternalPermissionAuthority(session, e.dispatch.createPolicyPermissionAuthority({ ...m.delivery.enginePolicy(s.view, [docs]), revision: ++policyRevision, missing: "deny" }));
+		e.dispatch.registerExternalPermissionAuthority(session, e.dispatch.createPolicyPermissionAuthority({ ...m.delivery.enginePolicy(VIEW, [docs]), revision: ++policyRevision, missing: "deny" }));
 		// The MCP service entry: the object owner mcp/invocation.js passes as the dispatch identity's owner.
 		const entry = { name: "context7" };
 		const op = (server: string, tool: string) => JSON.stringify([server, tool]);
@@ -865,53 +714,34 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(start({ path: "mcp", toolName: "mcp_context7_query-docs", identity: { owner: entry, operation: "describe" } }), "deny");
 		strictEqual(start({ path: "mcp", toolName: "mcp_context7_query-docs" }), "deny");
 	} },
-	{ name: "QA-T08 the gateway checker and the engine authority give the same verdict for the same ledger grants (web grants naming no site, named sites, protected targets, MCP resource servers)", run: async (m) => {
+	{ name: "QA-T08 ledger grants through the gateway's enginePolicy get the decided verdicts from the engine authority (web grants naming no site, named sites, protected targets, MCP resource servers)", run: async (m) => {
 		const e = await m.engine();
-		const s = setup(m);
-		const webfetch = meta("webfetch"), webSearch = meta("web_search"), read = meta("mcp_read_resource");
-		const docsTool = s.grant(meta("mcp_context7_query-docs", "mcp", "context7", "query-docs"), ["query"], []);
-		const row = (tool: ReturnType<typeof meta>, operations: readonly string[], resources: readonly string[] | null) =>
-			({ ...s.grant(tool, operations, []), resources });
-		// Each ledger row set feeds both sides: the adapter through ledgerGrants, the engine through the gateway's enginePolicy.
-		const sets: Record<string, Json[]> = {
-			fetchNone: [row(webfetch, ["fetch"], null)], fetchEmpty: [row(webfetch, ["fetch"], [])], fetchDocs: [row(webfetch, ["fetch"], ["origin:https://docs.example"])],
-			searchNone: [row(webSearch, ["search"], null)], searchOther: [row(webSearch, ["search"], ["provider:other/web_search"])],
-			readWithTool: [row(read, ["read"], null), docsTool], readNamed: [row(read, ["read"], ["mcp:docs"]), docsTool], readAlone: [row(read, ["read"], null)],
-			none: [],
+		const docsTool = ledgerGrant("query-docs", ["query"], [], "mcp", "context7");
+		// Each ledger row set (resources null: a card's, the owner's add or a legacy grant) reaches the engine through the gateway's enginePolicy.
+		const sets: Record<string, never[]> = {
+			fetchNone: [ledgerGrant("webfetch", ["fetch"], null)], fetchEmpty: [ledgerGrant("webfetch", ["fetch"], [])], fetchDocs: [ledgerGrant("webfetch", ["fetch"], ["origin:https://docs.example"])],
+			searchNone: [ledgerGrant("web_search", ["search"], null)], searchOther: [ledgerGrant("web_search", ["search"], ["provider:other/web_search"])],
+			readWithTool: [ledgerGrant("mcp_read_resource", ["read"], null), docsTool], readNamed: [ledgerGrant("mcp_read_resource", ["read"], ["mcp:docs"]), docsTool],
+			readAlone: [ledgerGrant("mcp_read_resource", ["read"], null)], none: [],
 		};
-		const engineVerdict = (rows: Json[], toolName: string, input: Json, resource: string | null, refusal: string | undefined) => {
+		const verdict = (rows: never[], toolName: string, input: Json, resource: string | null, refusal: string | undefined) => {
 			if (refusal !== undefined) return "deny";
 			const session = {};
-			e.dispatch.registerExternalPermissionAuthority(session, e.dispatch.createPolicyPermissionAuthority({ ...m.delivery.enginePolicy(s.view, rows as never), revision: ++policyRevision, missing: "deny" }));
+			e.dispatch.registerExternalPermissionAuthority(session, e.dispatch.createPolicyPermissionAuthority({ ...m.delivery.enginePolicy(VIEW, rows), revision: ++policyRevision, missing: "deny" }));
 			const call = { path: "network", toolName, toolCallId: "agree", input };
 			if (e.dispatch.checkExternalToolStart(session, call).action !== "allow") return "deny";
 			return resource === null || e.dispatch.checkExternalToolResource(session, call, resource).action === "allow" ? "allow" : "deny";
 		};
-		const gatewayVerdict = (rows: Json[], tool: ReturnType<typeof meta>, operation: string, args: Json) =>
-			(s.adapters.authorize(s.ctx(m.adapters.ledgerGrants(rows as never)), { tool, operation, args }).decision === "allow" ? "allow" : "deny");
 		const seen: string[] = [];
 		const urls = ["https://docs.example/a", "https://other.example/b", "http://127.0.0.1:8700/api/health", "http://[::ffff:7f00:1]/", "https://docs.example/%6Cogin", "http://10.0.0.1/"];
-		for (const name of ["fetchNone", "fetchEmpty", "fetchDocs", "searchNone", "none"]) {
-			for (const url of urls) {
-				const gateway = gatewayVerdict(sets[name]!, webfetch, "fetch", { url });
-				const engine = engineVerdict(sets[name]!, "webfetch", { url }, `origin:${new URL(url).origin}`, e.fetcher.agentTargetRefusal(url));
-				strictEqual(gateway, engine, `${name} ${url}`);
-				seen.push(`${name} ${url} ${engine}`);
-			}
-		}
-		for (const name of ["searchNone", "searchOther", "fetchNone", "none"]) {
-			const gateway = gatewayVerdict(sets[name]!, webSearch, "search", { query: "bun" });
-			strictEqual(gateway, engineVerdict(sets[name]!, "web_search", { query: "bun" }, "provider:engine/web_search", undefined), `${name} web_search`);
-			seen.push(`${name} web_search ${gateway}`);
-		}
-		for (const name of ["readWithTool", "readNamed", "readAlone", "none"]) {
-			for (const server of ["docs", "context7", "private"]) {
-				const gateway = gatewayVerdict(sets[name]!, read, "read", { server, uri: "x" });
-				strictEqual(gateway, engineVerdict(sets[name]!, "mcp_read_resource", { server }, `mcp:${server}`, undefined), `${name} ${server}`);
-				seen.push(`${name} ${server} ${gateway}`);
-			}
-		}
-		// Both sides agreeing is not enough: these are the verdicts the decision requires.
+		for (const name of ["fetchNone", "fetchEmpty", "fetchDocs", "searchNone", "none"])
+			for (const url of urls) seen.push(`${name} ${url} ${verdict(sets[name]!, "webfetch", { url }, `origin:${new URL(url).origin}`, e.fetcher.agentTargetRefusal(url))}`);
+		for (const name of ["searchNone", "searchOther", "fetchNone", "none"])
+			seen.push(`${name} web_search ${verdict(sets[name]!, "web_search", { query: "bun" }, "provider:engine/web_search", undefined)}`);
+		for (const name of ["readWithTool", "readNamed", "readAlone", "none"])
+			for (const server of ["docs", "context7", "private"]) seen.push(`${name} ${server} ${verdict(sets[name]!, "mcp_read_resource", { server }, `mcp:${server}`, undefined)}`);
+		strictEqual(seen.length, 30 + 4 + 12);
+		// The verdicts the decision requires (operator decision 2026-11-21): every other row is a deny.
 		deepStrictEqual(seen.filter((line) => line.endsWith(" allow")), [
 			"fetchNone https://docs.example/a allow", "fetchNone https://other.example/b allow", "fetchEmpty https://docs.example/a allow",
 			"fetchEmpty https://other.example/b allow", "fetchDocs https://docs.example/a allow", "searchNone web_search allow",
