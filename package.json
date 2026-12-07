@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "2.2.0-beta",
+  "version": "2.3.0-beta",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -23,12 +23,17 @@
     "assets/",
     "docs/manual.md",
     "docs/manual.ko.md",
-    "LICENSE.md",
+    "LICENSE",
+    "NOTICE",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
     "README.ko.md"
   ],
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/owen-ever/zigmini.git"
+  },
   "zigmini": {
     "updateStrategies": [
       "generationHandoff"

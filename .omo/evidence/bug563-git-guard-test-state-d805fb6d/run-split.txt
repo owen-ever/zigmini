@@ -1,0 +1,12 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun "$T/repro.ts" split "~/Developer/zgw-wt/docs-git-guard-test-state-d805fb6d" "$T" ./test/unit/merge-turn.test.ts ./test/unit/secret-scan.test.ts
+REPRO mode=split child_guard_keys=none
+  48 pass
+  0 fail
+  Ran 48 tests across 2 files. [2.55s]
+REPRO mode=split bun_test_exit=0 seconds=3
+REPRO mode=split state/pass=0
+REPRO mode=split state/passed=0
+REPRO mode=split state/denials=0
+REPRO mode=split state/approved=0
+REPRO mode=split state/cards=0
+exit=0

@@ -1,0 +1,159 @@
+{
+  "scenario": "test/contract/work-retitle.contract.test.ts run 4: real gateway (bun src/main.ts) + bridge + OMO on the fake model, isolated temp home and free ports",
+  "before": {
+    "card": {
+      "kind": "work",
+      "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+      "conv": "main",
+      "title": "fixture-0",
+      "reported": 0,
+      "state": "running",
+      "updatedAt": "2026-12-03T16:01:00.454Z",
+      "model": {
+        "provider": "fake",
+        "id": "fake-1",
+        "thinkingLevel": "medium",
+        "at": "2026-12-03T16:01:00.380Z"
+      }
+    },
+    "work": {
+      "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+      "ownerConv": "main",
+      "title": "fixture-0",
+      "goal": "routing contract",
+      "status": "running",
+      "statusReason": "agent_start",
+      "latestCommandSeq": 1,
+      "createdAt": "2026-12-03T16:01:00.004Z",
+      "updatedAt": "2026-12-03T16:01:00.454Z",
+      "thinkingLevel": "medium"
+    },
+    "commands": [
+      {
+        "id": "d3d24625-afba-46e4-bfc7-e4054640c188",
+        "workId": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+        "seq": 1,
+        "requestKey": "[\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-8sEkpE/gateway/omo-agent/sessions/zgw-main.jsonl\",\"call_work_start_0\"]",
+        "kind": "start",
+        "payload": {
+          "instructions": "fixture:hold:retitle504"
+        },
+        "delivery": "accepted",
+        "disposition": "started",
+        "sourceSessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-8sEkpE/gateway/omo-agent/sessions/zgw-main.jsonl",
+        "createdAt": "2026-12-03T16:01:00.004Z",
+        "acceptedAt": "2026-12-03T16:01:00.450Z",
+        "error": null
+      }
+    ],
+    "updates": [],
+    "nativeSession": [
+      [
+        "rpc-2",
+        "open"
+      ]
+    ],
+    "workModelRequests": 1
+  },
+  "retitled": {
+    "work_id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+    "title": "504 제목 변경 실증",
+    "previous_title": "fixture-0",
+    "changed": true
+  },
+  "workStatusFrame": {
+    "type": "work.status",
+    "rev": 11,
+    "card": {
+      "kind": "work",
+      "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+      "conv": "main",
+      "title": "504 제목 변경 실증",
+      "reported": 0,
+      "state": "running",
+      "updatedAt": "2026-12-03T16:01:00.454Z",
+      "model": {
+        "provider": "fake",
+        "id": "fake-1",
+        "thinkingLevel": "medium",
+        "at": "2026-12-03T16:01:00.380Z"
+      }
+    }
+  },
+  "after": {
+    "card": {
+      "kind": "work",
+      "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+      "conv": "main",
+      "title": "504 제목 변경 실증",
+      "reported": 0,
+      "state": "running",
+      "updatedAt": "2026-12-03T16:01:00.454Z",
+      "model": {
+        "provider": "fake",
+        "id": "fake-1",
+        "thinkingLevel": "medium",
+        "at": "2026-12-03T16:01:00.380Z"
+      }
+    },
+    "work": {
+      "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+      "ownerConv": "main",
+      "title": "504 제목 변경 실증",
+      "goal": "routing contract",
+      "status": "running",
+      "statusReason": "agent_start",
+      "latestCommandSeq": 1,
+      "createdAt": "2026-12-03T16:01:00.004Z",
+      "updatedAt": "2026-12-03T16:01:00.454Z",
+      "thinkingLevel": "medium"
+    },
+    "commands": [
+      {
+        "id": "d3d24625-afba-46e4-bfc7-e4054640c188",
+        "workId": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+        "seq": 1,
+        "requestKey": "[\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-8sEkpE/gateway/omo-agent/sessions/zgw-main.jsonl\",\"call_work_start_0\"]",
+        "kind": "start",
+        "payload": {
+          "instructions": "fixture:hold:retitle504"
+        },
+        "delivery": "accepted",
+        "disposition": "started",
+        "sourceSessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-8sEkpE/gateway/omo-agent/sessions/zgw-main.jsonl",
+        "createdAt": "2026-12-03T16:01:00.004Z",
+        "acceptedAt": "2026-12-03T16:01:00.450Z",
+        "error": null
+      }
+    ],
+    "updates": [],
+    "nativeSession": [
+      [
+        "rpc-2",
+        "open"
+      ]
+    ],
+    "workModelRequests": 1
+  },
+  "workSessionRefusal": {
+    "status": 403,
+    "body": {
+      "error": "role_forbidden"
+    }
+  },
+  "finishedCard": {
+    "kind": "work",
+    "id": "ac6f2492-d1d1-4b32-98a9-a21cfa6cc917",
+    "conv": "main",
+    "title": "504 제목 변경 실증",
+    "reported": 0,
+    "state": "completed",
+    "updatedAt": "2026-12-03T16:01:00.830Z",
+    "model": {
+      "provider": "fake",
+      "id": "fake-1",
+      "thinkingLevel": "medium",
+      "at": "2026-12-03T16:01:00.380Z"
+    }
+  }
+}

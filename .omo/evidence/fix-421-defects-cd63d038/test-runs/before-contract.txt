@@ -1,0 +1,117 @@
+$ bun host/heavy-slot.ts run test -- bun test ./test/contract/provider-retry-resume-native.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/provider-retry-resume-native.test.ts:
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+work routing: 116 | 					for (const line of chunk.split("\n").filter(Boolean)) {
+117 | 						const event = object(JSON.parse(line));
+118 | 						if (event.type === "response" && typeof event.id === "string") {
+119 | 							const reply = replies.get(event.id);
+120 | 							if (event.success === true) reply?.resolve(event.data);
+121 | 							else reply?.reject(new Error(`native_rpc:${String(event.command)}:${String(event.error)}`));
+                                    ^
+error: native_rpc:extension_request:Unknown extension RPC request: omo.task.list
+      at writeRaw (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:121:31)
+      at writeImmediate (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/event-output-buffer.js:22:13)
+      at output (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:260:26)
+      at <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2140:13)
+      at async handleInputLine (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2188:19)
+      at async forward (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:93:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:146:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/contract/provider-retry-resume-native.test.ts:123:39)
+
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"work","waiting":"waiting","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"work","statuses":[429,200],"fault":"none","dueReadFailures":0,"delayMs":[26],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 421: work retries once after the reset without replaying a user input [10529.24ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":2,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+RETRY421_DUE_REATTACHED {"scope":"main","posts":[429],"retryCalls":0}
+gateway profile: keeping last known values
+RETRY421_AFTER_RESUMED {"scope":"main","statuses":[429,200],"fault":"none","dueReadFailures":0,"delayMs":[40],"markers":[1,1],"ledgerUsers":[1,1],"retryResults":["started"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+(pass) bug 421: main retries once after the reset without replaying a user input [6171.41ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+work routing: 116 | 					for (const line of chunk.split("\n").filter(Boolean)) {
+117 | 						const event = object(JSON.parse(line));
+118 | 						if (event.type === "response" && typeof event.id === "string") {
+119 | 							const reply = replies.get(event.id);
+120 | 							if (event.success === true) reply?.resolve(event.data);
+121 | 							else reply?.reject(new Error(`native_rpc:${String(event.command)}:${String(event.error)}`));
+                                    ^
+error: native_rpc:extension_request:Unknown extension RPC request: omo.task.list
+      at writeRaw (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:121:31)
+      at writeImmediate (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/event-output-buffer.js:22:13)
+      at output (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:260:26)
+      at <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2140:13)
+      at async handleInputLine (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a.gen-ry9KJu/omo/5.1.79-zgw.10/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js:2188:19)
+      at async forward (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:93:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/empty-session-native.ts:146:18)
+      at async command (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/contract/provider-retry-resume-native.test.ts:123:39)
+
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"work","waiting":"waiting","mainNotices":0,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+provider_retry_delivery_failed Error
+RETRY421_ALERT {"reason":"model_error","timeline":["state:false:done","state:false:done","lifecycle:running:false","agent_start","agent_settled","agent_idle","lifecycle:failed:true","state:false:failed","state:false:failed"]}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+56 | }
+57 | 
+58 | /** Reject after the step timeout; clears its timer either way. */
+59 | export function bounded<T>(promise: Promise<T>, label: string, ms = STEP_TIMEOUT): Promise<T> {
+60 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+61 | 	const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms); });
+                                                                                              ^
+error: timeout:one provider request after reset
+      at <anonymous> (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/agent-tool-engine.ts:61:90)
+(fail) bug 555: work still retries once when its state read fails at the retry time [11143.43ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":2,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+provider_retry_delivery_failed Error
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+56 | }
+57 | 
+58 | /** Reject after the step timeout; clears its timer either way. */
+59 | export function bounded<T>(promise: Promise<T>, label: string, ms = STEP_TIMEOUT): Promise<T> {
+60 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+61 | 	const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms); });
+                                                                                              ^
+error: timeout:one provider request after reset
+      at <anonymous> (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/fixtures/agent-tool-engine.ts:61:90)
+(fail) bug 555: main still retries once when its state read fails at the retry time [11138.05ms]
+agent rules: package=used(~/Developer/zgw-wt/fix-421-defects-cd63d038/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+gateway profile: keeping last known values
+RETRY421_AFTER_WAIT {"scope":"main","mainNotices":2,"originalPosts":1,"limitStillClosed":true,"brokenAlerts":0}
+gateway profile: keeping last known values
+RETRY556_AFTER_DEADLINE {"statuses":[429,200],"retryCalls":1}
+RETRY421_AFTER_TEARDOWN registryDisposed=true watcherStopped=true storeClosed=true listenerStopped=true fixtureRootRemoved=true
+199 | 			expect(brokenAlerts).toBe(0);
+200 | 			if (fault === "stop_while_disconnected") {
+201 | 				// Time is the behavior under test: no request may reach the provider after the deadline the Stop cancelled.
+202 | 				await Bun.sleep(Math.max(0, reset + 2_500 - Date.now()));
+203 | 				console.log("RETRY556_AFTER_DEADLINE", JSON.stringify({ statuses: posts.map(post => post.status), retryCalls }));
+204 | 				expect(posts.map(post => post.status)).toEqual([429]);
+                                                 ^
+error: expect(received).toEqual(expected)
+
+  [
+    429,
++   200,
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (~/Developer/zgw-wt/fix-421-defects-cd63d038/test/contract/provider-retry-resume-native.test.ts:204:44)
+(fail) bug 556: a main Stop sent while the engine is disconnected cancels the reconnect retry [8656.19ms]
+
+ 2 pass
+ 3 fail
+ 36 expect() calls
+Ran 5 tests across 1 file. [47.67s]
+error: script "heavy" exited with code 1

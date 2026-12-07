@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
-import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
+import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLeafChild, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -52,6 +52,8 @@ export interface GuardSpec {
 	readonly copy?: readonly string[];
 	readonly timeoutMs?: number;
 	readonly root?: string;
+	/** A Darwin guard that needs no subprocesses can use an OS-enforced single child. */
+	readonly childProcess?: "leaf";
 }
 
 export interface Guard<M> {
@@ -175,8 +177,6 @@ export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number
 
 export const MUTANT_TIMEOUT_MS = 10_000;
 const CHILD = join(import.meta.dir, "mutation-child.ts");
-export const VERDICT_PREFIX = "ZGW_MUTANT_VERDICT ";
-export const ERROR_PREFIX = "ZGW_MUTANT_ERROR ";
 
 /** The per-mutant limit: ZGW_MUTATION_MUTANT_MS, else the suite's timeoutMs, else MUTANT_TIMEOUT_MS. */
 export function mutantLimitMs(spec: GuardSpec): number {
@@ -209,11 +209,29 @@ export function childTemp(): string | null {
 
 async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, owned: readonly string[] = []): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	return spec.childProcess === "leaf" ? verdictInLeaf(input, limitMs, owned) : legacyVerdictInChild(input, limitMs, owned);
+}
+
+async function legacyVerdictInChild(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const temp = childTemp();
 	try {
 		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
 	} finally {
 		if (temp !== null) removeTemp(temp);
+	}
+}
+
+async function verdictInLeaf(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
+	const started = performance.now();
+	try {
+		const result = await runLeafChild([bunPath(), CHILD, input], { cwd: ROOT, temp, cleanup: [...owned, temp], limitMs });
+		const ms = Math.round(performance.now() - started);
+		if (result.kind === "timeout") return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
+		return result.killedBy === null ? { killedBy: null, verdict: "survived", ms } :
+			{ killedBy: tildeHome(result.killedBy), verdict: "killed", ms };
+	} finally {
+		removeTemp(temp);
 	}
 }
 
@@ -311,9 +329,13 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		writeFileSync(target, lines.join("\n"));
 		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
-		await reapTree(dir);
-		removeTemp(dir);
+		await removeMutantTree(spec, dir);
 	}
+}
+
+async function removeMutantTree(spec: GuardSpec, dir: string): Promise<void> {
+	if (spec.childProcess !== "leaf") await reapTree(dir);
+	removeTemp(dir);
 }
 
 /**

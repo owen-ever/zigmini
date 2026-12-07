@@ -1,0 +1,16 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun "$T/repro.ts" direct "~/Developer/zgw-wt/docs-git-guard-test-state-d805fb6d" "$T" ./test/unit/merge-turn.test.ts ./test/unit/secret-scan.test.ts
+REPRO mode=direct child_guard_keys=GIT_CONFIG_COUNT,GIT_CONFIG_KEY_0,GIT_CONFIG_VALUE_0,ZGW_GIT_GUARD_BASE_COUNT,ZGW_GIT_GUARD_MEMORY_ROOT,ZGW_GIT_GUARD_PACKAGE,ZGW_GIT_GUARD_PORT,ZGW_GIT_GUARD_STATE
+  (fail) history: a credential in a diff fails with a redacted report and the raw value never appears [230.54ms]
+  (fail) history: personal values alone are reported with exit 0, and the author email is not scanned [221.00ms]
+  (fail) history: a credential in a diff fails with a redacted report and the raw value never appears [230.54ms]
+  (fail) history: personal values alone are reported with exit 0, and the author email is not scanned [221.00ms]
+  46 pass
+  2 fail
+  Ran 48 tests across 2 files. [4.48s]
+REPRO mode=direct bun_test_exit=1 seconds=4
+REPRO mode=direct state/pass=10
+REPRO mode=direct state/passed=10
+REPRO mode=direct state/denials=2
+REPRO mode=direct state/approved=0
+REPRO mode=direct state/cards=0
+exit=0

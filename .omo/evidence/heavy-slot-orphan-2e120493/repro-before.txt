@@ -1,0 +1,21 @@
+# origin/dev 0c277c16 (before fix), 2026-12-04T01:12:56.977Z
+REPRO script=~/Developer/zgw-wt/fix-heavy-slot-orphan-2e120493/host/heavy-slot.ts iterations=300
+STATE 251	(empty)
+STATE 15	mutation-1[info.json,pid] total-1[info.json,pid] total-2[info.json,pid]
+STATE 7	mutation-1[info.json,pid] total-2[info.json,pid]
+STATE 6	mutation-1[info.json,pid] total-1[] total-2[info.json,pid]
+STATE 5	mutation-1[info.json,pid] total-1[info.json] total-2[info.json,pid]
+STATE 5	mutation-1[info.json,pid] total-2[]
+STATE 5	mutation-1[info.json,pid]
+STATE 3	mutation-1[info.json,pid] total-2[info.json]
+STATE 2	mutation-1[info.json]
+STATE 1	mutation-1[]
+PIDLESS iteration 2 delay 180us: mutation-1[info.json,pid] total-1[] total-2[info.json,pid] -> after one reap: total-1[]
+PIDLESS iteration 7 delay 128us: mutation-1[info.json,pid] total-1[info.json] total-2[info.json,pid] -> after one reap: total-1[info.json]
+PIDLESS iteration 21 delay 350us: mutation-1[info.json,pid] total-2[] -> after one reap: total-2[]
+PIDLESS iteration 31 delay 146us: mutation-1[info.json,pid] total-1[info.json] total-2[info.json,pid] -> after one reap: total-1[info.json]
+PIDLESS iteration 34 delay 178us: mutation-1[info.json,pid] total-1[] total-2[info.json,pid] -> after one reap: total-1[]
+PIDLESS iteration 37 delay 319us: mutation-1[info.json,pid] total-2[] -> after one reap: total-2[]
+PIDLESS iteration 44 delay 393us: mutation-1[info.json,pid] total-2[] -> after one reap: total-2[]
+PIDLESS iteration 88 delay 220us: mutation-1[info.json,pid] total-1[] total-2[info.json,pid] -> after one reap: total-1[]
+RESULT pidless_slot_after_kill=22 pidless_slot_after_one_reap=22 entries_left_after_one_reap=22

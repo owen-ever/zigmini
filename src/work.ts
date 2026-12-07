@@ -19,6 +19,7 @@ import { isMergeNotice } from "./merge/notice.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
+import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -73,11 +74,14 @@ export interface WorkSessionOwner {
 	readonly sessionId: string;
 	readonly sessionPath: string;
 }
-type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean };
+type Binding = {
+	sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean;
+	retryPhase: "idle" | "running" | "settling" | "reading_idle"; retryRevision: number;
+};
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -91,6 +95,8 @@ export interface WorkRouterOptions {
 	onUpdate?(work: WorkItem): void;
 	/** Improvement 349: a new model row was recorded for the work (its card shows the model). */
 	onModelChanged?(work: WorkItem): void;
+	/** Improvement 504: main changed the work's display title; only displays refresh, nothing is sent to the work. */
+	onRetitled?(work: WorkItem): void;
 	onError?(error: unknown): void;
 	/** Synchronous: bind acknowledged authority, then sync this snapshot before replayed UI is forwarded. */
 	onBound?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[]): void;
@@ -113,6 +119,7 @@ export interface WorkRouterOptions {
 	onWorkEvent?(workId: string, event: OmoEvent): void;
 	/** A reconciliation read the work session's native isStreaming. */
 	onRuntime?(workId: string, streaming: boolean): void;
+	onProviderRetry?(workId: string, value: ProviderRetryDisplay): void;
 	/** The Hub's incremental main ledger. Without it, a main report is checked against one whole-session read. */
 	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
@@ -138,6 +145,14 @@ class RoutingError extends Error {
 function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
 function required(value: unknown): string { if (!text(value)) throw new RoutingError("invalid_work_request", 400); return value; }
+
+/** Improvement 504: a work's display title, as zgw_work_retitle sets it, is one line of at most this many characters. */
+export const WORK_TITLE_MAX = 200;
+export function workTitle(value: unknown): string {
+	const title = typeof value === "string" ? value.trim() : "";
+	if (!title || title.length > WORK_TITLE_MAX || /[\r\n]/.test(title)) throw new RoutingError("invalid_title", 400);
+	return title;
+}
 function errorText(error: unknown): string {
 	// Admission refusals are typed, not inferred from model output or a prose substring.
 	if (error instanceof OmoCommandError) return error.code;
@@ -296,6 +311,7 @@ export class WorkRouter {
 	// Bug 335: one stall re-check timer per work, and the last stall keep written to the audit log per work.
 	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly stallKept = new Map<string, string>();
+	private readonly providerRetries = new ProviderRetryQueue((id, at) => this.options.onProviderRetry?.(id, at));
 	private wholeReads: Promise<unknown> = Promise.resolve();
 	private readonly merges: MergeQueue;
 	private readonly branches: WorkBranches;
@@ -367,6 +383,8 @@ export class WorkRouter {
 		const binding = this.bindings.get(workId);
 		if (!binding) return;
 		this.bindings.delete(workId);
+		this.providerRetries.clear(workId);
+		this.options.onProviderRetry?.(workId, null);
 		// A parked or closed session's last state is not evidence about the work any more.
 		this.lastState.delete(workId);
 		this.pendingUi.delete(binding.sessionId);
@@ -383,7 +401,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -608,6 +626,15 @@ export class WorkRouter {
 		}
 		const work = this.work(required(p.work_id));
 		if (work.ownerConv !== owner.conv) throw new RoutingError("work_owner_mismatch", 403);
+		if (request.operation === "retitle") {
+			// Improvement 504: only the display title changes. No command, wake, status change or session change follows.
+			const title = workTitle(p.title);
+			if (title === work.title) return { work_id: work.id, title, previous_title: work.title, changed: false };
+			const renamed = this.store.retitleWork(work.id, title);
+			console.log(`work ${work.id} retitled: ${JSON.stringify(work.title)} -> ${JSON.stringify(title)}`);
+			this.options.onRetitled?.(renamed);
+			return { work_id: work.id, title, previous_title: work.title, changed: true };
+		}
 		if (request.operation === "get") {
 			let reconciliationError: string | null = null;
 			try { await this.reconcile(work.id); } catch (error) { reconciliationError = errorText(error); }
@@ -902,7 +929,8 @@ export class WorkRouter {
 				conv: work.ownerConv, scope: `work:${work.id}`,
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
 			};
-			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
+			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner,
+				retryPhase: opened.state?.isStreaming === true ? "running" : "idle", retryRevision: 0 };
 			binding.originalInput = originalInputProtected(opened.state);
 			this.bindings.set(work.id, binding);
 			this.observeModel(work.id, ticket, opened.state, [], starting);
@@ -1039,6 +1067,7 @@ export class WorkRouter {
 		const binding = await this.ensure(work);
 		let replyRevision = this.options.replies?.revision();
 		const ticket = this.modelRead(workId);
+		const retryRevision = binding.retryRevision;
 		const [entries, state] = await Promise.all([
 			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => {
 				replyRevision = this.options.replies?.revision();
@@ -1050,7 +1079,6 @@ export class WorkRouter {
 		if (!entries || !this.current(workId, binding)) return;
 		this.observeModel(workId, ticket, state, entries, false);
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
-		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
 		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
@@ -1099,7 +1127,69 @@ export class WorkRouter {
 			}
 		}
 		// Absence, idle, and queue emptiness never authorize a replay.
+		if (binding.retryRevision === retryRevision && binding.retryPhase === "idle") this.observeProviderRetry(workId, binding, idleProviderRetry(state));
+		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		this.notify(workId);
+	}
+
+	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
+		const work = this.store.getWork(workId);
+		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
+		const latest = this.store.listWorkCommands(workId).filter(command => !isMergeNotice(command.payload)).at(-1);
+		if (latest?.kind === "cancel") return "ended";
+		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
+			latest?.delivery !== "accepted") return "held";
+		return "allowed";
+	}
+
+	private observeProviderRetry(workId: string, binding: Binding, candidate: ProviderRetry | null): void {
+		this.providerRetries.observe(workId, candidate && this.providerRetryGate(workId) === "allowed" ? candidate : null,
+			retry => this.retryProvider(workId, binding, retry));
+	}
+
+	private mayRetryProvider(workId: string, binding: Binding, gate = this.providerRetryGate(workId)): boolean {
+		return this.current(workId, binding) && !this.turning.has(workId) && !this.flights.has(workId) && gate === "allowed";
+	}
+
+	private async readProviderRetryAtIdle(workId: string, binding: Binding): Promise<void> {
+		const revision = binding.retryRevision;
+		const current = () => this.current(workId, binding) && binding.retryRevision === revision;
+		try {
+			const state = await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+			if (current()) this.observeProviderRetry(workId, binding, idleProviderRetry(state));
+		} finally {
+			if (current()) {
+				binding.retryPhase = "idle";
+				this.options.onProviderRetry?.(workId, this.providerRetries.at(workId));
+			}
+		}
+	}
+
+	private async retryProvider(workId: string, binding: Binding, retry: ProviderRetry): Promise<void> {
+		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
+		const before = this.providerRetryGate(workId);
+		if (before === "ended") return this.providerRetries.clear(workId);
+		if (!this.mayRetryProvider(workId, binding, before)) return;
+		const state = await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+		if (!this.current(workId, binding) || !this.providerRetries.current(workId, retry)) return;
+		const current = idleProviderRetry(state);
+		if (current && sameProviderRetry(current, retry)) {
+			const after = this.providerRetryGate(workId);
+			if (after === "ended") return this.providerRetries.clear(workId);
+			if (this.mayRetryProvider(workId, binding, after) && this.providerRetries.claimDispatch(workId, retry)) {
+				const revision = binding.retryRevision;
+				const result = await this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: PROVIDER_RETRY_RPC, data: retry });
+				if (this.current(workId, binding) && binding.retryRevision === revision && this.providerRetries.current(workId, retry) &&
+					record(result) && result.kind === "started") this.options.onProviderRetry?.(workId, "started");
+			}
+			return;
+		}
+		if (current) return this.observeProviderRetry(workId, binding, current);
+		// Clear only when the idle durable failure itself is gone; let agent_start handle an already-streaming turn.
+		if (state.isStreaming === false) {
+			const durable = providerRetry(state.lifecycle);
+			if (!durable || !sameProviderRetry(durable, retry)) this.providerRetries.clear(workId);
+		}
 	}
 
 	onEvent(event: OmoEvent): boolean {
@@ -1118,6 +1208,23 @@ export class WorkRouter {
 		}
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
+		// Native sends agent_settled before the idle boundary that commits failure/retry facts.
+		// Keep an error provisional until a state read started at idle; normal dispatch still uses agent_settled.
+		if (event.type === "agent_start") {
+			binding.retryPhase = "running";
+			binding.retryRevision++;
+			this.providerRetries.clear(workId);
+			this.options.onProviderRetry?.(workId, null);
+		} else if (event.type === "agent_end" && binding.retryPhase === "idle") {
+			binding.retryPhase = "running";
+			binding.retryRevision++;
+		} else if (event.type === "agent_settled" && event.reason !== "session_closed" && binding.retryPhase === "running") {
+			binding.retryPhase = "settling";
+			this.options.onProviderRetry?.(workId, "settling");
+		} else if (event.type === "agent_idle" && binding.retryPhase === "settling") {
+			binding.retryPhase = "reading_idle";
+			void this.readProviderRetryAtIdle(workId, binding).catch(error => this.fail(error));
+		}
 		this.options.onWorkEvent?.(workId, event);
 		// Improvement 349: the engine applied a model switch. It sends model_changed only after every admission hook accepted
 		// the switch, with the model and thinking level now in force. Its thinking_level_changed is not used: a switch sends
@@ -1329,7 +1436,7 @@ export class WorkRouter {
 			const evidence = this.collect(workId, generation);
 			if (!evidence) return;
 			const verdict = classify(evidence);
-			if (stallCandidate(verdict, evidence)) await this.stallCheck(workId, generation, evidence, verdict);
+			if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);
 			else this.applyVerdict(workId, evidence, verdict);
 		} catch (error) { this.fail(error); }
 	}

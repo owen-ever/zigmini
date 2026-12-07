@@ -1,0 +1,66 @@
+{
+  "target": "main agent list (src/agent/list.ts)",
+  "seed": 565148111,
+  "count": 12,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 546,
+  "results": [
+    {
+      "id": "src/agent/list.ts#agent-id-source-swap#0#entries.push({ id, name: String(definition.fields.name), description: String(definition.fields.description), convId: conv.id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "file": "src/agent/list.ts",
+      "line": 18,
+      "operator": "agent-id-source-swap",
+      "before": "\t\tentries.push({ id, name: String(definition.fields.name), description: String(definition.fields.description), convId: conv.id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "after": "\t\tentries.push({ id: conv.id, name: String(definition.fields.name), description: String(definition.fields.description), convId: conv.id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "killedBy": "two agents include stable agent and conversation identifiers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/list.ts#conversation-id-source-swap#0#entries.push({ id, name: String(definition.fields.name), description: String(definition.fields.description), convId: conv.id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "file": "src/agent/list.ts",
+      "line": 18,
+      "operator": "conversation-id-source-swap",
+      "before": "\t\tentries.push({ id, name: String(definition.fields.name), description: String(definition.fields.description), convId: conv.id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "after": "\t\tentries.push({ id, name: String(definition.fields.name), description: String(definition.fields.description), convId: id, link: `/#conv=${encodeURIComponent(conv.id)}` });",
+      "killedBy": "two agents include stable agent and conversation identifiers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/list.ts#negation-removal#0#if (!conv) continue;",
+      "file": "src/agent/list.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv) continue;",
+      "after": "\t\tif (conv) continue;",
+      "killedBy": "two agents include stable agent and conversation identifiers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/list.ts#equality-flip#0#const conv = visible.find((row) => row.agentId === id);",
+      "file": "src/agent/list.ts",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\t\tconst conv = visible.find((row) => row.agentId === id);",
+      "after": "\t\tconst conv = visible.find((row) => row.agentId !== id);",
+      "killedBy": "two agents include stable agent and conversation identifiers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/list.ts#statement-deletion#0#return entries;",
+      "file": "src/agent/list.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn entries;",
+      "after": "",
+      "killedBy": "two agents include stable agent and conversation identifiers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

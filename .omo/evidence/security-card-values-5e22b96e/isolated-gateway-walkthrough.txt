@@ -1,0 +1,8 @@
+E2E_CARD {"title":"Git security check: commit refused","options":["Fix and try again","Proceed this time","Allow and proceed"],"detailHasValue":true,"detailHasLine":true,"detailHasMarks":true,"detailHasAllowLine":false,"committed":false}
+E2E_CARD_API {"status":"pending","detailHasValue":true,"options":["Fix and try again","Proceed this time","Allow and proceed"]}
+E2E_ALLOW {"answerStatus":200,"workSaid":"ZGW_GIT_GUARD_WORK_DONE committed accepted","committed":"e2e","kept":true,"scopes":["transport","repo"]}
+E2E_OTHER_FILE {"exit":0,"committed":"other","stderrHasValue":false}
+E2E_DELETED {"deleteStatus":200,"exit":1,"committed":"other","stderrNamesRule":true,"stderrHasValue":false}
+E2E_TRACES {"gatewayLogHasValue":false,"mainAgentSawValue":false}
+E2E_CLEANUP {"gatewayHomeRemoved":true,"tempRemoved":true}
+E2E_EXIT=0

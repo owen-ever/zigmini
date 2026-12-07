@@ -1,0 +1,16 @@
+# fix tree (uncommitted, base origin/dev 0c277c16), 2026-12-04T01:17:01.200Z
+REPRO script=~/Developer/zgw-wt/fix-heavy-slot-orphan-2e120493/host/heavy-slot.ts iterations=300
+STATE 225	(empty)
+STATE 11	mutation-1[info.json,pid]
+STATE 10	.gone-total-2-<pid>[info.json,pid] mutation-1[info.json,pid]
+STATE 9	mutation-1[info.json,pid] total-2[info.json,pid]
+STATE 9	.gone-mutation-1-<pid>[info.json,pid]
+STATE 7	.gone-total-1-<pid>[info.json,pid] mutation-1[info.json,pid] total-2[info.json,pid]
+STATE 7	mutation-1[info.json,pid] total-1[info.json,pid] total-2[info.json,pid]
+STATE 5	.gone-mutation-1-<pid>[info.json]
+STATE 4	.gone-total-1-<pid>[info.json] mutation-1[info.json,pid] total-2[info.json,pid]
+STATE 4	.gone-total-2-<pid>[info.json] mutation-1[info.json,pid]
+STATE 3	.gone-total-1-<pid>[] mutation-1[info.json,pid] total-2[info.json,pid]
+STATE 3	.gone-mutation-1-<pid>[]
+STATE 3	.gone-total-2-<pid>[] mutation-1[info.json,pid]
+RESULT pidless_slot_after_kill=0 pidless_slot_after_one_reap=0 entries_left_after_one_reap=0

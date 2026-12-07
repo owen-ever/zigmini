@@ -1,0 +1,233 @@
+{
+  "target": "usage-leak fix: zgw_work_list and zgw_work_get bounds",
+  "seed": 1727757382,
+  "count": 20,
+  "candidates": 92,
+  "excluded": {
+    "src/work.ts#logical-flip#0#const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;": "no work id is undefined or null, so findIndex(...) + 1 is 0, the same as the guarded branch"
+  },
+  "ms": 4055,
+  "results": [
+    {
+      "id": "src/work.ts#logical-flip#0#if (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "file": "src/work.ts",
+      "line": 583,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "after": "\t\t\tif (filter !== \"all\" || filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: invalid_filter",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "file": "src/work.ts",
+      "line": 431,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "after": "\t\t\tdecision.createdAt >= since && decision.supersededBy === null || !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/main-goal-setting.ts#number-shift#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/main-goal-setting.ts",
+      "line": 21,
+      "operator": "number-shift",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 401 });",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "file": "src/work.ts",
+      "line": 431,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "after": "\t\t\tdecision.createdAt >= since || decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "file": "src/work.ts",
+      "line": 587,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "after": "\t\t\t\tconst from = p.cursor !== undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: invalid_cursor",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.sendNotices(merges.notices);",
+      "file": "src/work.ts",
+      "line": 595,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.sendNotices(merges.notices);",
+      "after": "",
+      "killedBy": "listing a finished holder delivers one turn-free command to the waiting work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#return typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "file": "src/work.ts",
+      "line": 257,
+      "operator": "logical-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;",
+      "after": "\treturn typeof value === \"number\" && Number.isInteger(value) || value > 0 ? Math.min(value, max) : fallback;",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError(\"invalid_cursor\", 400);",
+      "file": "src/work.ts",
+      "line": 588,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError(\"invalid_cursor\", 400);",
+      "after": "",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/work.ts#number-shift#0#const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "file": "src/work.ts",
+      "line": 587,
+      "operator": "number-shift",
+      "before": "\t\t\t\tconst from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "after": "\t\t\t\tconst from = p.cursor === undefined || p.cursor === null ? 1 : newest.findIndex((w) => w.id === p.cursor) + 1;",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#if (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "file": "src/work.ts",
+      "line": 583,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "after": "\t\t\tif (filter !== \"all\" && filter !== \"active\" && filter === \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: invalid_filter",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const updates = this.store.listWorkUpdates(work.id).filter((u) => p.include_observations === true || u.kind !== \"observation\");",
+      "file": "src/work.ts",
+      "line": 637,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst updates = this.store.listWorkUpdates(work.id).filter((u) => p.include_observations === true || u.kind !== \"observation\");",
+      "after": "\t\t\tconst updates = this.store.listWorkUpdates(work.id).filter((u) => p.include_observations === true && u.kind !== \"observation\");",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "file": "src/work.ts",
+      "line": 583,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (filter !== \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "after": "\t\t\tif (filter === \"all\" && filter !== \"active\" && filter !== \"unreported\") throw new RoutingError(\"invalid_filter\", 400);",
+      "killedBy": "list-default-is-active-short-rows-and-unreported-is-narrow: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError(\"invalid_cursor\", 400);",
+      "file": "src/work.ts",
+      "line": 588,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError(\"invalid_cursor\", 400);",
+      "after": "\t\t\t\tif (from === 0 && p.cursor !== undefined || p.cursor !== null) throw new RoutingError(\"invalid_cursor\", 400);",
+      "killedBy": "list-all-pages-newest-first-with-cursor-and-limits: invalid_cursor",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/main-goal-setting.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/work.ts#relational-flip#0#decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "file": "src/work.ts",
+      "line": 431,
+      "operator": "relational-flip",
+      "before": "\t\t\tdecision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "after": "\t\t\tdecision.createdAt > since && decision.supersededBy === null && !decision.sourceRequestId.startsWith(\"legacy:\"));",
+      "killedBy": "list-decisions-are-open-or-newer-than-the-oldest-open: a decision as new as the awaited one stays",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/work.ts#page-unbounded#0#return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,",
+      "file": "src/work.ts",
+      "line": 641,
+      "operator": "page-unbounded",
+      "before": "\t\t\treturn { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,",
+      "after": "\t\t\treturn { work: this.work(work.id), commands: commands, commands_total: commands.length,",
+      "killedBy": "get-pages-latest-reports-and-hides-observations: the latest 20 commands",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/work.ts#number-shift#0#const since = awaiting[0]?.createdAt;",
+      "file": "src/work.ts",
+      "line": 429,
+      "operator": "number-shift",
+      "before": "\t\tconst since = awaiting[0]?.createdAt;",
+      "after": "\t\tconst since = awaiting[1]?.createdAt;",
+      "killedBy": "a-request-permission-wait-keeps-the-newer-delivered-permission: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/main-goal-setting.ts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/main-goal-setting.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/main-goal-setting.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled === \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/main-goal-setting.ts#statement-deletion#0#return readVoiceSetting(file);",
+      "file": "src/main-goal-setting.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\treturn readVoiceSetting(file);",
+      "after": "",
+      "killedBy": "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools: missing file: on",
+      "verdict": "killed",
+      "ms": 109
+    }
+  ],
+  "survivors": []
+}

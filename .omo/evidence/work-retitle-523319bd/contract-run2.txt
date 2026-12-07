@@ -1,0 +1,75 @@
+$ bun host/heavy-slot.ts run test -- sh -c "E=\$(bun test/fixtures/contract-engine.ts | sed -n \"s/^CONTRACT_ENGINE //p\" | sed \"s#^~#\$HOME#\"); ZGW_OMO_BIN=\"\$E\" bun test test/contract/work-retitle.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/work-retitle.contract.test.ts:
+135 | 		expect(finished.updates.at(-1)).toMatchObject({ kind: "completed", commandSeq: 1 });
+136 | 		expect(finished.work.title).toBe("504 제목 변경 실증");
+137 | 		console.log(`WORK_RETITLE_EVIDENCE ${JSON.stringify({ before, retitled, frame: { type: frame.type, rev: (frame.data as { rev: number }).rev,
+138 | 			card: workItems(frame.data).find((item) => item.id === workId) }, after, refusal, finished: { status: finished.work.status, last: finished.updates.at(-1) } })}`);
+139 | 	} catch (error) {
+140 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-6000)}`);
+                  ^
+error: Error: expect(received).toEqual(expected)
+
+- Set {
+-   false,
+- }
++ Set {}
+
+- Expected  - 3
++ Received  + 1
+
+    at toEqual (unknown)
+    at <anonymous> (~/Developer/zgw-wt/feat-work-retitle-523319bd/test/contract/work-retitle.contract.test.ts:121:49)
+--- logs ---
+[gateway] zgw.native_lifecycle {"v":1,"gatewayId":"45c186fe-051b-4018-8610-e719995f3f08","pid":66847,"connectionGeneration":1,"seq":1,"at":1796313565765,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway] zigmini-gateway listening on http://127.0.0.1:54026 and device-login LAN http://127.0.0.1:54027 (omo ws://127.0.0.1:54029)
+[gateway] zgw.recovery_receipt {"v":1,"gatewayId":"d180061c-ca47-4e2b-8bf0-6535bbead4d6","pid":66847,"connectionGeneration":1,"seq":1,"at":1796313565783,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"111a29260e67e51da0ccccfa8d1083cf6f7d0c241c19f4ec807a57df3c50e6bc"},"bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+[gateway] zgw.native_lifecycle {"v":1,"gatewayId":"45c186fe-051b-4018-8610-e719995f3f08","pid":66847,"connectionGeneration":1,"seq":2,"at":1796313565783,"event":"ready","bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0}
+[gateway] zgw.recovery_receipt {"v":1,"gatewayId":"d180061c-ca47-4e2b-8bf0-6535bbead4d6","pid":66847,"connectionGeneration":1,"seq":2,"at":1796313565789,"event":"open_session","outcome":"requested","reason":null,"requestId":"g09e08c18-e25e-4375-a568-6b468159047f:6","requester":{"state":"identified","uuidSha256":"111a29260e67e51da0ccccfa8d1083cf6f7d0c241c19f4ec807a57df3c50e6bc"},"bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"34e4dacddef59cdbdee3e3a55f6236a9f74f91043d3052bfec584692285ab99d","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+[gateway] zgw.recovery_receipt {"v":1,"gatewayId":"d180061c-ca47-4e2b-8bf0-6535bbead4d6","pid":66847,"connectionGeneration":1,"seq":3,"at":1796313569177,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g09e08c18-e25e-4375-a568-6b468159047f:6","requester":{"state":"identified","uuidSha256":"111a29260e67e51da0ccccfa8d1083cf6f7d0c241c19f4ec807a57df3c50e6bc"},"bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"34e4dacddef59cdbdee3e3a55f6236a9f74f91043d3052bfec584692285ab99d","requestedDurableId":null,"attached":null,"returnedPathSha256":"34e4dacddef59cdbdee3e3a55f6236a9f74f91043d3052bfec584692285ab99d","returnedRoutingId":"rpc-1","returnedDurableId":"01a23ca1-ca61-7911-a61d-853fa86a4e68"},"failureSha256":null}
+[gateway] omo history read {"conv":"main","kind":"full","entries":16}
+[gateway] zgw.recovery_receipt {"v":1,"gatewayId":"d180061c-ca47-4e2b-8bf0-6535bbead4d6","pid":66847,"connectionGeneration":1,"seq":4,"at":1796313569493,"event":"open_session","outcome":"requested","reason":null,"requestId":"g09e08c18-e25e-4375-a568-6b468159047f:18","requester":{"state":"identified","uuidSha256":"111a29260e67e51da0ccccfa8d1083cf6f7d0c241c19f4ec807a57df3c50e6bc"},"bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"7e85842f5caaedb7576333f09c785531edf0cb9b84e2df83a92b871481b7ac37","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+[gateway] omo history read {"conv":"main","kind":"since","entries":5}
+[gateway] omo history read {"conv":"main","kind":"since","entries":2}
+[gateway] zgw.recovery_receipt {"v":1,"gatewayId":"d180061c-ca47-4e2b-8bf0-6535bbead4d6","pid":66847,"connectionGeneration":1,"seq":5,"at":1796313569875,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g09e08c18-e25e-4375-a568-6b468159047f:18","requester":{"state":"identified","uuidSha256":"111a29260e67e51da0ccccfa8d1083cf6f7d0c241c19f4ec807a57df3c50e6bc"},"bridgeEpoch":"bbc5bcaa-22c0-4d09-a936-568891d69725","nativeInstanceId":"16d3588b-bb2b-4cbb-857d-4b7b0e2cf157","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"7e85842f5caaedb7576333f09c785531edf0cb9b84e2df83a92b871481b7ac37","requestedDurableId":null,"attached":null,"returnedPathSha256":"7e85842f5caaedb7576333f09c785531edf0cb9b84e2df83a92b871481b7ac37","returnedRoutingId":"rpc-2","returnedDurableId":"01a23ca1-d8e6-72bf-a3a9-d93d36f3f241"},"failureSha256":null}
+[gateway] omo history read {"conv":"main","kind":"since","entries":6}
+[gateway] omo history read {"conv":"main","kind":"since","entries":3}
+[gateway] omo history read {"conv":"main","kind":"since","entries":2}
+[gateway] omo history read {"conv":"main","kind":"since","entries":6}
+[gateway] work 204ce72f-58d6-4e7f-b6f2-083aabd73cd7 retitled: "fixture-0" -> "504 제목 변경 실증"
+[gateway] omo history read {"conv":"main","kind":"since","entries":3}
+[gateway] omo history read {"conv":"main","kind":"since","entries":2}
+[gateway] omo history read {"conv":"main","kind":"since","entries":6}
+[gateway] omo history read {"conv":"main","kind":"since","entries":3}
+[gateway] omo history read {"conv":"main","kind":"since","entries":2}
+
+[fake-model] fake model listening on 54028
+[bridge] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix:///private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-5Mq8K9/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:54029 -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-5Mq8K9/gateway/run/omo-rpc.sock (slot a, agent dir /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-5Mq8K9/explicit-agent)
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/feat-work-retitle-523319bd/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/feat-work-retitle-523319bd/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+
+      at <anonymous> (~/Developer/zgw-wt/feat-work-retitle-523319bd/test/contract/work-retitle.contract.test.ts:140:13)
+(fail) main retitles a running work: only the card title changes and the work goes on with its original command [18583.74ms]
+
+ 0 pass
+ 1 fail
+ 10 expect() calls
+Ran 1 test across 1 file. [18.62s]
+error: script "heavy" exited with code 1
+exit=1

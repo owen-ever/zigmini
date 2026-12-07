@@ -1,0 +1,127 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 820255594,
+  "count": 10,
+  "candidates": 363,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+    "src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];": "claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499"
+  },
+  "ms": 2512,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { kind: \"found\", total: counts.total, byRule: counts.byRule ?? {}, locations };",
+      "file": "src/security/git-guard.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"found\", total: counts.total, byRule: counts.byRule ?? {}, locations };",
+      "after": "",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#2#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined && remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: --scope staged --base b",
+      "verdict": "killed",
+      "ms": 313
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { ...gitEnv, ...(home ? { ZIGMINI_HOME: home } : {}), ...(port ? { ZGW_PORT: port } : {}) };",
+      "file": "src/security/git-guard.ts",
+      "line": 947,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...gitEnv, ...(home ? { ZIGMINI_HOME: home } : {}), ...(port ? { ZGW_PORT: port } : {}) };",
+      "after": "",
+      "killedBy": "bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 625,
+      "operator": "equality-flip",
+      "before": "\t\tif (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "after": "\t\tif (call.sub !== \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return this.claim<GuardCard>(\"cards\", 0, (card) => card.sessionFile === sessionFile &&",
+      "file": "src/security/git-guard.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\t\treturn this.claim<GuardCard>(\"cards\", 0, (card) => card.sessionFile === sessionFile &&",
+      "after": "\t\treturn this.claim<GuardCard>(\"cards\", 0, (card) => card.sessionFile === sessionFile ||",
+      "killedBy": "bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/security/git-guard.ts#return-change#0#return null;",
+      "file": "src/security/git-guard.ts",
+      "line": 629,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "ordinary-commands-pass: git commit -am 'fix: x'",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!name.endsWith(\".json\") || Number(name.split(\"-\")[0]) < since) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 238,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!name.endsWith(\".json\") || Number(name.split(\"-\")[0]) < since) continue;",
+      "after": "\t\t\tif (name.endsWith(\".json\") || Number(name.split(\"-\")[0]) < since) continue;",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 333
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (segment.includes(\">\") || segment.some((word) => READER_ACTIONS.test(word))) return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 598,
+      "operator": "statement-deletion",
+      "before": "\t\tif (segment.includes(\">\") || segment.some((word) => READER_ACTIONS.test(word))) return false;",
+      "after": "",
+      "killedBy": "bug-397-ways-around-the-guard-in-eval-cells-stay-refused: await Bun.$`grep core.hooksPath notes.txt > out.txt`",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null };",
+      "file": "src/security/git-guard.ts",
+      "line": 429,
+      "operator": "negation-removal",
+      "before": "\tif (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null };",
+      "after": "\tif (at < 0 || title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null };",
+      "killedBy": "allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 346
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 701,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "after": "\t\t\tif (py && code.startsWith(\"/*\", i)) { const close = code.indexOf(\"*/\", i + 2); i = comment(i, close < 0 ? code.length : close + 2); continue; }",
+      "killedBy": "bug-397-harmless-eval-cells-pass: /* core.hooksPath */ const x = 1;",
+      "verdict": "killed",
+      "ms": 74
+    }
+  ],
+  "survivors": []
+}

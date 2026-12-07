@@ -1,0 +1,10 @@
+# New bug 555/556 queue guards run against two trees (2026-12-06 KST)
+# pre-fix: `git archive 9a638962 src host/omo-bridge` in a temp folder (removed after the run); neon run1: the worktree with the Neon run 1 diff.
+FAIL pre-fix 9a638962 (bug 555) a due attempt blocked before the native send does not use up the failed run Expected values to be strictly equal:
+provider_retry_delivery_failed Error
+FAIL pre-fix 9a638962 (bug 555) a due state read that fails does not use up the failed run Expected values to be strictly equal:
+FAIL pre-fix 9a638962 (bug 556) a Stop while the engine is disconnected uses up the run that was pending, not a later one Expected values to be strictly equal:
+PASS neon run1 (bug 555) a due attempt blocked before the native send does not use up the failed run
+provider_retry_delivery_failed Error
+PASS neon run1 (bug 555) a due state read that fails does not use up the failed run
+PASS neon run1 (bug 556) a Stop while the engine is disconnected uses up the run that was pending, not a later one

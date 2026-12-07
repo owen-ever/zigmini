@@ -1,0 +1,23 @@
+MUTATION_SEED seed=1900474393 sample=10 candidates=18 excluded=0
+MUTATION_RESULT seed=1900474393 killed=10/10 ms=2156
+(pass) bug 453 guards kill a fresh seeded sample of dialog reopen mutants [2158.33ms]
+MUTATION_SEED seed=1663225571 sample=3 candidates=19
+(pass) 5179 git-guard-env sentinel 1/3 kills a seeded mutant of the daemon guard entry [252.53ms]
+(pass) 5179 git-guard-env sentinel 2/3 kills a seeded mutant of the daemon guard entry [247.28ms]
+(pass) 5179 git-guard-env sentinel 3/3 kills a seeded mutant of the daemon guard entry [244.84ms]
+MUTATION_RESULT seed=1663225571 killed=3/3
+MUTATION_SEED seed=1721824191 sample=10 candidates=17 excluded=0
+MUTANT {"file":"src/hub.ts","line":3364,"operator":"logical-flip","before":"if (method === \"select\" && allow !== null && request.options.includes(allow.option)) this.guardAllows.set(request.actionId, allow);","after":"if (method === \"select\" && allow !== null || request.options.includes(allow.option)) this.guardAllows.set(request.actionId, allow);","killedBy":null}
+MUTANT {"file":"src/hub.ts","line":3386,"operator":"statement-deletion","before":"this.guardAllows.delete(resolution.actionId);","after":"","killedBy":null}
+MUTATION_RESULT seed=1721824191 killed=8/10 ms=2171
+(fail) work 5e22b96e guards kill a fresh seeded sample of git security card allow mutants [2173.23ms]
+MUTATION_FILE_FAILED file=git-guard-allow.test.ts seed=1721824191
+MUTATION_SEED seed=820255594 sample=10 candidates=363 excluded=5
+MUTATION_RESULT seed=820255594 killed=10/10 ms=2512
+(pass) the git guard guard tests kill a seeded sample of code mutants of the git security guard [2516.75ms]
+MUTATION_SEED seed=1202084407 sample=16 candidates=277 excluded=13
+MUTATION_RESULT seed=1202084407 killed=16/16 ms=23370
+(pass) improvement 165 guard tests kill a seeded sample of code mutants of the message security check [23374.02ms]
+MUTATION_SEED seed=481884282 sample=32 candidates=308 excluded=1
+MUTATION_RESULT seed=481884282 killed=32/32 ms=11470
+(pass) scan CLI guards kill a fresh seeded sample of argument and exit-code mutations [11472.53ms]

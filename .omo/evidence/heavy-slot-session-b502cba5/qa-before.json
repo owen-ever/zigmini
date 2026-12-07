@@ -1,0 +1,58 @@
+{
+  "tree": "origin/dev 693ebcbe (before the fix)",
+  "at": "2026-12-06T11:41:18.294Z",
+  "mode": "before",
+  "webUrl": "http://127.0.0.1:55449",
+  "works": {
+    "p": "e1262988-7cf7-45f9-ab98-16996c8d7d36",
+    "q": "b8dec636-b0a5-43bf-9941-06fd4050be47",
+    "r": "5314c3ac-3067-41a7-a393-2fe2c12d8ef9"
+  },
+  "counts": {
+    "p": {
+      "holding": 0,
+      "waiting": 0
+    },
+    "q": {
+      "holding": 0,
+      "waiting": 0
+    },
+    "r": {
+      "holding": 0,
+      "waiting": 0
+    },
+    "main": {
+      "holding": 0,
+      "waiting": 1
+    }
+  },
+  "marks": {
+    "p": null,
+    "q": null,
+    "r": null,
+    "main": {
+      "holding": [],
+      "waiting": [
+        {
+          "kind": "test",
+          "command": "sleep 1800",
+          "startedAt": "2026-12-06T11:41:10.502Z"
+        }
+      ]
+    }
+  },
+  "records": [
+    {
+      "kind": "test",
+      "session": "2026-12-06T00-00-00.000Z_rqa-child.jsonl"
+    },
+    {
+      "kind": "test",
+      "session": null
+    },
+    {
+      "kind": "test",
+      "session": "zgw-main.jsonl"
+    }
+  ]
+}

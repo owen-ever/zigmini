@@ -5,7 +5,7 @@ import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
-import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding, type ScanPass } from "../security/repo-scan.ts";
+import { accountTerms, applyRepoAllow, loadPrivateSet, parseList, repoAllowable, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding, type ScanPass } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
 import type { RevisionResult, RevisionTrace } from "../security/revision-probe.ts";
 import type { Language } from "./messages.ts";
@@ -21,6 +21,11 @@ export interface ScanOptions {
 	readonly remote?: string;
 	/** Write SCAN_PROGRESS <done>/<total> lines to stderr so a caller can tell a slow scan from a stalled one. */
 	readonly progress?: boolean;
+	/**
+	 * The git guard's card: each JSON finding row also carries its located values, whether the repository allow list can
+	 * pass it, and the lines around it. Only with --json and a guard scope (staged, range).
+	 */
+	readonly reveal?: boolean;
 	readonly devRef?: string;
 	readonly gitDir?: string;
 	readonly baseline?: string;
@@ -35,7 +40,7 @@ export interface ScanOptions {
 export class ScanError extends Error {
 	constructor(readonly code: string, readonly exitCode: 2 | 3 = 2) { super(code); }
 }
-const USAGE = "zigmini scan [<repo>] [--scope all|tracked|git|staged|range] [--tip <rev> (--base <rev>|--remote <name>)] [--progress] [--dev-ref <ref>] [--git-dir <path>] [--baseline <file>] [--json] [--out <file>] [--sync-hashes] [--prune] [--exceptions <file>] [--quiet] [--help]";
+const USAGE = "zigmini scan [<repo>] [--scope all|tracked|git|staged|range] [--tip <rev> (--base <rev>|--remote <name>)] [--progress] [--reveal] [--dev-ref <ref>] [--git-dir <path>] [--baseline <file>] [--json] [--out <file>] [--sync-hashes] [--prune] [--exceptions <file>] [--quiet] [--help]";
 const TEXT = {
 	en: { usage: "Usage", invalid: "Invalid argument or combination", error: "Scan error", output: "Report output failed",
 		legacy: "Warning: using the legacy private list; import it into the security baseline." },
@@ -56,7 +61,7 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 	let repo: string | undefined;
 	for (let i = 0; i < argv.length; i++) {
 		const flag = argv[i] ?? "";
-		if (["--json", "--quiet", "--sync-hashes", "--prune", "--progress"].includes(flag)) {
+		if (["--json", "--quiet", "--sync-hashes", "--prune", "--progress", "--reveal"].includes(flag)) {
 			if (switches.has(flag)) return fail(flag);
 			switches.add(flag);
 		} else if (["--scope", "--dev-ref", "--git-dir", "--baseline", "--out", "--exceptions", "--tip", "--base", "--remote"].includes(flag)) {
@@ -78,6 +83,7 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 	}
 	const guardScope = scope === "staged" || scope === "range";
 	if (guardScope && (values.has("--dev-ref") || values.has("--exceptions") || switches.has("--sync-hashes"))) return fail(`--scope ${scope}`);
+	if (switches.has("--reveal") && (!guardScope || !switches.has("--json") || switches.has("--quiet"))) return fail("--reveal --json --scope staged|range");
 	const devRef = values.get("--dev-ref");
 	if (devRef !== undefined && !["dev", "refs/heads/dev", "origin/dev", "refs/remotes/origin/dev"].includes(devRef)) return fail("--dev-ref");
 	const syncHashes = switches.has("--sync-hashes"), prune = switches.has("--prune");
@@ -91,6 +97,7 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 	return { ...defaults, repo: repo ?? defaults.repo, scope, devRef, gitDir: path("--git-dir"),
 		...(tip === undefined ? {} : { tip }), ...(base === undefined ? {} : { base }), ...(remote === undefined ? {} : { remote }),
 		...(switches.has("--progress") ? { progress: true } : {}),
+		...(switches.has("--reveal") ? { reveal: true } : {}),
 		baseline: path("--baseline"), out: path("--out"), exceptions: path("--exceptions"),
 		json: switches.has("--json"), quiet: switches.has("--quiet"), syncHashes, prune };
 }
@@ -214,7 +221,7 @@ export function resolveScanBaseline(options: ScanOptions, deps: ScanBaselineDeps
 }
 export interface ScanResult {
 	readonly counts: { readonly total: number };
-	readonly findings?: readonly PrivateFinding[];
+	readonly findings?: readonly ScanFinding[];
 	readonly allowedRepo?: number;
 	readonly hashes?: number | "absent";
 	/** Internal snapshot only. Never serialize a result or a finding directly. */
@@ -293,8 +300,10 @@ export async function syncHashes(options: ScanOptions, target: ScanTarget, basel
 		excluded, exportedHashes: hashes.size, changed,
 	} };
 }
+/** A finding of a reveal scan: whether the repository allow list can pass it (repoAllowable). */
+export type ScanFinding = PrivateFinding & { readonly allowable?: boolean };
 export interface RepositoryScanResult extends ScanResult {
-	readonly findings: readonly PrivateFinding[];
+	readonly findings: readonly ScanFinding[];
 	readonly allowedRepo: number;
 	readonly hashes: number | "absent";
 	readonly redaction: { readonly home: string; readonly set: PrivateSet };
@@ -318,8 +327,9 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 		if (done === 0) process.stderr.write(`SCAN_PHASE ${phase} ${total}\n`);
 		progress(done, total);
 	} }) };
-	const findings = options.scope === "staged" ? scanBlobs(target.root, stagedEntries(target.root), set, progress)
-		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
+	const reveal = options.reveal === true;
+	const findings = options.scope === "staged" ? scanBlobs(target.root, stagedEntries(target.root), set, progress, process.env, reveal)
+		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress, process.env, reveal)
 		: [
 			...(options.scope === "git" ? [] : scanTracked(target.root, set, pass)),
 			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions, undefined, cache === undefined ? undefined : {
@@ -329,7 +339,9 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 			}, pass)),
 		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
-	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
+	const accounts = reveal ? accountTerms(machine) : null;
+	return { findings: accounts === null ? kept : kept.map((hit) => ({ ...hit, allowable: repoAllowable(hit, accounts) })),
+		counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
 		redaction: { home: baseline.home, set: { hashes: set.hashes,
 			terms: [...baseline.terms, ...(baseline.file?.allow.map(({ value }) => value) ?? [])] } } };
 }
@@ -359,7 +371,10 @@ export function redactScanLocation(file: string, redaction: NonNullable<ScanResu
 		(value) => `\\u${value.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
-/** Project trusted metadata and safe locations, never values, tokens or baseline contents. */
+/**
+ * Project trusted metadata and safe locations, never values, tokens or baseline contents. The one exception is --reveal
+ * (the git guard's card for the user): its rows add the finding's located values (the allow units), allowable and excerpt.
+ */
 export function renderScanReport(report: ScanReport, options: ScanOptions, result: ScanResult | null): string {
 	const findings = result?.findings ?? [];
 	const byRule: Record<string, number> = {};
@@ -370,7 +385,10 @@ export function renderScanReport(report: ScanReport, options: ScanOptions, resul
 		...(result?.sync === undefined ? {} : { sync: result.sync }) };
 	const locations = options.quiet ? [] : findings.slice(0, options.json ? findings.length : 50).map((finding) => {
 		if (result?.redaction === undefined) throw new ScanError("report_redaction_missing");
-		return { type: "finding", rule: finding.rule, file: redactScanLocation(finding.file, result.redaction), line: finding.line ?? null };
+		const row = { type: "finding", rule: finding.rule, file: redactScanLocation(finding.file, result.redaction), line: finding.line ?? null };
+		if (!options.reveal) return row;
+		return { ...row, values: [...new Set((finding.occurrences ?? []).map((occurrence) => occurrence.token))], allowable: finding.allowable === true,
+			...(finding.excerpt === undefined ? {} : { excerpt: finding.excerpt }) };
 	});
 	if (options.json) return `${[...locations, summary].map((row) => JSON.stringify(row)).join("\n")}\n`;
 	const lines = [`SECURITY_FINDING_COUNTS ${JSON.stringify(summary.counts)}`,

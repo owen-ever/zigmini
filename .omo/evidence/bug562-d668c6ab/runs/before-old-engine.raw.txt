@@ -1,0 +1,137 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "900" env "TMPDIR=/tmp/zgw-i562" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo" bun test ./test/contract/reopened-rotation.contract.test.ts
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+슬롯 대기: test (사용 중: 92970)
+bun test v1.4.2 (744846f84)
+
+test/contract/reopened-rotation.contract.test.ts:
+REOPENED_ROTATION_FAILURE Error: expect(received).not.toContain(expected)
+
+Expected to not contain: "gave up reopening parked session"
+Received: "[fake-model] fake model listening on 52590\n[bridge] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock\n[bridge] omo bridge: ws://127.0.0.1:52591 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {\n  component: \"init-deep-advisor\",\n  source: \"at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)\",\n  previewSafe: false,\n}\n[bridge] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing\n[bridge] OmO Native: model profile \"daily-normal\" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer\n[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing\n[bridge] senpi rpc host: draining for a generation handoff\n[bridge] 2026-12-07T00:09:06.742Z omo bridge: requester 8b8ddcb1-29b6-4679-a23f-94720ca155e9 lost: omo_requester_disconnected\n[bridge] 2026-12-07T00:09:07.746Z omo bridge: requester 9ed065fe-8dbd-4af3-a9ad-a3512bf933ea lost: omo_requester_unavailable\n[bridge] 2026-12-07T00:09:08.105Z omo rpc host exited with 0 after a generation drain; not restarting\n[bridge-b] 2026-12-07T00:09:08.153Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')\n[bridge-b] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge-b] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock\n[bridge-b] omo bridge: ws://127.0.0.1:52595 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {\n  component: \"init-deep-advisor\",\n  source: \"at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)\",\n  previewSafe: false,\n}\n[bridge-b] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing\n[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing\n[bridge] 2026-12-07T00:09:09.748Z omo bridge: requester add7a26a-5d41-4d6d-a403-8d6b274beed9 lost: omo_requester_unavailable\n[bridge-a-next] 2026-12-07T00:09:10.590Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')\n[bridge-a-next] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge-a-next] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] omo bridge: ws://127.0.0.1:52608 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor gave up reopening parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl after 8 attempts: RpcSessionRegistryError: open_failed: session_held\n"
+
+viewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge] 2026-12-07T00:09:06.742Z omo bridge: requester 8b8ddcb1-29b6-4679-a23f-94720ca155e9 lost: omo_requester_disconnected
+[bridge] 2026-12-07T00:09:07.746Z omo bridge: requester 9ed065fe-8dbd-4af3-a9ad-a3512bf933ea lost: omo_requester_unavailable
+[bridge] 2026-12-07T00:09:08.105Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge-b] 2026-12-07T00:09:08.153Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+[bridge-b] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock
+[bridge-b] omo bridge: ws://127.0.0.1:52595 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)",
+  previewSafe: false,
+}
+[bridge-b] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing
+[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] 2026-12-07T00:09:09.748Z omo bridge: requester add7a26a-5d41-4d6d-a403-8d6b274beed9 lost: omo_requester_unavailable
+[bridge-a-next] 2026-12-07T00:09:10.590Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-a-next] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+[bridge-a-next] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] omo bridge: ws://127.0.0.1:52608 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held
+[bridge-a-next] senpi rpc successor gave up reopening parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl after 8 attempts: RpcSessionRegistryError: open_failed: session_held
+
+121 | 		const pastCap = active.waitForOutput(/waiting on the holder:[^\n]*session_held[\s\S]*waiting on the holder:[^\n]*session_held|gave up reopening parked session/,
+122 | 			"slot a still waiting on slot b past the old attempt cap", 120_000);
+123 | 		const nextA = await active.spawnBridge({ ZGW_RUNTIME_SLOT: "a", ZGW_OMO_PORT: String(nextAPort) }, "bridge-a-next");
+124 | 		await held;
+125 | 		await pastCap;
+126 | 		expect(active.processLog()).not.toContain("gave up reopening parked session");
+                                        ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "gave up reopening parked session"
+Received: "[fake-model] fake model listening on 52590\n[bridge] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock\n[bridge] omo bridge: ws://127.0.0.1:52591 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {\n  component: \"init-deep-advisor\",\n  source: \"at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)\",\n  previewSafe: false,\n}\n[bridge] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing\n[bridge] OmO Native: model profile \"daily-normal\" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer\n[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing\n[bridge] senpi rpc host: draining for a generation handoff\n[bridge] 2026-12-07T00:09:06.742Z omo bridge: requester 8b8ddcb1-29b6-4679-a23f-94720ca155e9 lost: omo_requester_disconnected\n[bridge] 2026-12-07T00:09:07.746Z omo bridge: requester 9ed065fe-8dbd-4af3-a9ad-a3512bf933ea lost: omo_requester_unavailable\n[bridge] 2026-12-07T00:09:08.105Z omo rpc host exited with 0 after a generation drain; not restarting\n[bridge-b] 2026-12-07T00:09:08.153Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')\n[bridge-b] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge-b] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock\n[bridge-b] omo bridge: ws://127.0.0.1:52595 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {\n  component: \"init-deep-advisor\",\n  source: \"at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-3be88f96dda4a94a.gen-ry9KJu%2Fomo%2F5.1.79-zgw.10%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22241:5)\",\n  previewSafe: false,\n}\n[bridge-b] agent rules: package=used(~/Developer/zgw-wt/fix-reopen-session-held-562/assets/agent/gateway-rules.md) install=missing\n[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing\n[bridge] 2026-12-07T00:09:09.748Z omo bridge: requester add7a26a-5d41-4d6d-a403-8d6b274beed9 lost: omo_requester_unavailable\n[bridge-a-next] 2026-12-07T00:09:10.590Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')\n[bridge-a-next] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo\n[bridge-a-next] senpi rpc listening on unix:///private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] omo bridge: ws://127.0.0.1:52608 -> /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/run/omo-rpc.sock (slot a, agent dir /private/tmp/zgw-i562/zgw-contract-esKTYZ/explicit-agent)\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor reopen parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl failed: RpcSessionRegistryError: open_failed: session_held\n[bridge-a-next] senpi rpc successor gave up reopening parked session /private/tmp/zgw-i562/zgw-contract-esKTYZ/gateway/omo-agent/sessions/zgw-main.jsonl after 8 attempts: RpcSessionRegistryError: open_failed: session_held\n"
+
+      at <anonymous> (~/Developer/zgw-wt/fix-reopen-session-held-562/test/contract/reopened-rotation.contract.test.ts:126:35)
+(fail) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [14720.75ms]
+(pass) a session the successor reopened with no connection is gone after its owner's one close_session [10374.37ms]
+
+ 1 pass
+ 1 fail
+ 10 expect() calls
+Ran 2 tests across 1 file. [25.12s]
+error: script "heavy" exited with code 1
+EXIT 1

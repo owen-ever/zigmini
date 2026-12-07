@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -13,12 +13,13 @@ export const SCRIPT_FILE = "host/heavy-slot.ts";
 export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS", "export const EXCLUSIVE_KINDS"]
+	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS", "export const LEFTOVER_MS", "export const EXCLUSIVE_KINDS"]
 		.map((anchor) => ({ file: SCRIPT_FILE, anchor, lines: 1 })),
 	...[
 		"export function isBypassed", "export function isExclusive", "export function needsSlot", "export function slotDir",
-		"function slotNames", "function totalNames", "export function claim", "export function reap", "export function holders",
-		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs",
+		"function slotNames", "function totalNames", "export function claim", "function discard", "function isLeftover", "export function reap",
+		"export function holders",
+		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs", "export function cleanEnv",
 		"export function exitStatus", "export async function runHeavy",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
@@ -35,6 +36,15 @@ function held(dir: string, name: string, pid: number): void {
 	mkdirSync(join(dir, name), { recursive: true });
 	writeFileSync(join(dir, name, "pid"), `${pid}\n`);
 }
+
+/** The incident state of bug 520: the slot folder keeps info.json, but a kill during the delete took its pid file. */
+function leftover(dir: string, name: string, changedAt: number): void {
+	mkdirSync(join(dir, name), { recursive: true });
+	writeFileSync(join(dir, name, "info.json"), JSON.stringify(INFO));
+	utimesSync(join(dir, name), changedAt / 1000, changedAt / 1000);
+}
+
+const LONG_AGO = Date.parse("2026-01-01T00:00:00.000Z");
 
 function deadPid(): number {
 	return Bun.spawnSync(["true"]).pid;
@@ -70,7 +80,7 @@ const PURE: readonly Guard<Modules>[] = [
 		}, INFO);
 		for (const name of slot.names) deepStrictEqual(JSON.parse(readFileSync(join(dir, name, "info.json"), "utf8")), INFO);
 		deepStrictEqual(readHeavySlots(dir, ALIVE).holders, [{ pid: 942, kind: "mutation", slots: ["mutation-1", "total-1", "total-2"],
-			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session }]);
+			command: INFO.command, startedAt: INFO.startedAt, session: INFO.session, root: null }]);
 		strictEqual(existsSync(join(dir, ".wait-942.json")), false);
 		strictEqual(polls, 2);
 	}) },
@@ -84,6 +94,37 @@ const PURE: readonly Guard<Modules>[] = [
 			},
 		}, INFO), { message: "injected sleep failure" });
 		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"]);
+	}) },
+	{ name: "reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile", run: ({ hs }) => withDir((dir) => {
+		for (const pid of [1061, 1062]) writeFileSync(join(dir, `.wait-${pid}.json`), "{}");
+		const gone = (pid: number) => {
+			if (pid === 1062) rmSync(join(dir, ".wait-1062.json"));
+			return false;
+		};
+		deepStrictEqual(hs.reap(dir, gone), []);
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "acquire-tolerates-its-wait-record-removed-by-someone-else", run: ({ hs }) => withDir(async (dir) => {
+		const first = hs.tryAcquire(dir, "test", 1071, ALIVE)!;
+		ok(hs.tryAcquire(dir, "test", 1072, ALIVE));
+		const slot = await hs.acquire(dir, "test", {
+			pid: 1073, alive: ALIVE, now: () => 0, notice: () => {},
+			sleep: async () => {
+				rmSync(join(dir, ".wait-1073.json"));
+				first.release();
+			},
+		}, INFO);
+		deepStrictEqual(slot.names, ["total-1", "test-1"]);
+		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "test-2", "total-1", "total-2"]);
+	}) },
+	{ name: "a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter", run: ({ hs }) => withDir(async (dir) => {
+		held(dir, hs.EXCLUSIVE_WAIT, 1051);
+		await rejects(hs.acquire(dir, "mutation", {
+			pid: 1052, alive: ALIVE, now: () => 0, notice: () => {},
+			sleep: async () => { throw new Error("injected sleep failure"); },
+		}, INFO), { message: "injected sleep failure" });
+		deepStrictEqual(readdirSync(dir), [hs.EXCLUSIVE_WAIT]);
+		strictEqual(readFileSync(join(dir, hs.EXCLUSIVE_WAIT, "pid"), "utf8"), "1051\n");
 	}) },
 	{ name: "reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders", run: ({ hs }) => withDir((dir) => {
 		for (const pid of [961, 962]) for (const ext of ["json", "tmp"]) writeFileSync(join(dir, `.wait-${pid}.${ext}`), "{}");
@@ -213,9 +254,13 @@ const PURE: readonly Guard<Modules>[] = [
 		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
 	} },
 	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
-		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"] });
-		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"] });
-		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], []]) {
+		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"], clean: false });
+		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"], clean: false });
+		// Bug 558: the clean environment option comes before the command, with or without `--`.
+		deepStrictEqual(hs.parseArgs(["run", "test", "--clean-env", "--", "bun", "--clean-env"]), { kind: "test", command: ["bun", "--clean-env"], clean: true });
+		deepStrictEqual(hs.parseArgs(["run", "mutation", "--clean-env", "bun"]), { kind: "mutation", command: ["bun"], clean: true });
+		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], [], ["run", "test", "--clean-env"],
+			["run", "test", "--clean-env", "--"]]) {
 			ok("error" in hs.parseArgs(args), JSON.stringify(args));
 		}
 		const unknown = hs.parseArgs(["run", "gpu", "--", "x"]);
@@ -303,6 +348,57 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.reap(dir, gone), [903]);
 		deepStrictEqual(readdirSync(dir), []);
 	}) },
+	{ name: "bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid", run: ({ hs }) => withDir((dir) => {
+		leftover(dir, "total-1", LONG_AGO);
+		const slot = hs.tryAcquire(dir, "mutation", 1001, ALIVE, INFO);
+		deepStrictEqual(slot?.names, ["total-1", "total-2", "mutation-1"], "the leftover kept the mutation waiting");
+		strictEqual(readFileSync(join(dir, "total-1", "pid"), "utf8"), "1001\n");
+		slot!.release();
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "bug-520-reclaims-a-leftover-only-after-it-stayed-unchanged-for-leftover-ms", run: ({ hs }) => withDir((dir) => {
+		strictEqual(hs.LEFTOVER_MS, 10_000);
+		leftover(dir, "total-1", LONG_AGO);
+		deepStrictEqual(hs.reap(dir, ALIVE, LONG_AGO + hs.LEFTOVER_MS - 1), []);
+		deepStrictEqual(readdirSync(dir), ["total-1"], "a folder that changed just now was reclaimed");
+		deepStrictEqual(hs.reap(dir, ALIVE, LONG_AGO + hs.LEFTOVER_MS), [], "a leftover has no owner to report");
+		deepStrictEqual(readdirSync(dir), [], "the leftover or its private copy stayed");
+	}) },
+	{ name: "bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it", run: ({ hs }) => withDir((dir) => {
+		mkdirSync(join(dir, "total-1"));
+		utimesSync(join(dir, "total-1"), LONG_AGO / 1000, LONG_AGO / 1000);
+		deepStrictEqual(hs.reap(dir, ALIVE, LONG_AGO + 3_600_000), []);
+		deepStrictEqual(readdirSync(dir), ["total-1"], "an empty folder, which a claim can take at any moment, was reclaimed");
+		strictEqual(hs.claim(dir, "total-1", 1011), true, "a claim did not rename over an empty folder");
+		strictEqual(readFileSync(join(dir, "total-1", "pid"), "utf8"), "1011\n");
+		leftover(dir, "total-2", Date.now());
+		strictEqual(hs.claim(dir, "total-2", 1012), false, "a claim replaced a folder that still has files");
+		deepStrictEqual(readdirSync(join(dir, "total-2")), ["info.json"]);
+	}) },
+	{ name: "bug-520-a-private-folder-of-a-dead-releaser-is-reclaimed-and-a-live-one-is-kept", run: ({ hs }) => withDir((dir) => {
+		const dead = deadPid();
+		leftover(dir, `.gone-total-1-${dead}`, Date.now());
+		leftover(dir, ".gone-total-2-1021", Date.now());
+		deepStrictEqual(hs.reap(dir, (pid) => pid === 1021), []);
+		deepStrictEqual(readdirSync(dir), [".gone-total-2-1021"]);
+	}) },
+	{ name: "bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid", run: ({ hs }) => withDir((dir) => {
+		leftover(dir, ".gone-total-1-1031", Date.now());
+		const slot = hs.tryAcquire(dir, "test", 1031, ALIVE)!;
+		deepStrictEqual(readdirSync(dir).sort(), [".gone-total-1-1031", "test-1", "total-1"]);
+		slot.release();
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "bug-520-reap-keeps-a-slot-claimed-again-between-its-check-and-its-guard", run: ({ hs }) => withDir((dir) => {
+		held(dir, "total-1", 1041);
+		const alive = (pid: number) => {
+			if (pid === 1041) writeFileSync(join(dir, "total-1", "pid"), "1042\n");
+			return pid === 1042;
+		};
+		deepStrictEqual(hs.reap(dir, alive), []);
+		deepStrictEqual(readdirSync(dir), ["total-1"]);
+		deepStrictEqual(hs.holders(dir), [1042]);
+	}) },
 	{ name: "exit-status-keeps-codes-and-signals", run: ({ hs }) => {
 		strictEqual(hs.exitStatus(0, null), 0);
 		strictEqual(hs.exitStatus(3, null), 3);
@@ -334,6 +430,30 @@ const PROCESS: readonly Guard<Modules>[] = [
 		deepStrictEqual(JSON.parse(readFileSync(out, "utf8")), {
 			v: 1, kind: "test", command: 'sh -c cat "$INFO" > "$OUT"', startedAt: "1970-01-01T00:00:00.000Z", session: "test.jsonl",
 		});
+	}) },
+	{ name: "bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const out = join(dir, "out");
+		const session = join(dir, "work.jsonl");
+		writeFileSync(session, `${JSON.stringify({ type: "session", id: "w1" })}\n`);
+		const caller = {
+			HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "C", PI_SESSION_FILE: session,
+			ZGW_HOME: join(dir, "leak"), ZIGMINI_HOME: join(dir, "leak"), ZGW_PORT: "1", OUT: out,
+		};
+		deepStrictEqual(hs.cleanEnv(caller), { HOME: dir, PATH: process.env.PATH, USER: "qa", LOGNAME: "qa", SHELL: "/bin/sh", TMPDIR: dir, LANG: "en_US.UTF-8" });
+		deepStrictEqual(hs.cleanEnv({}), { LANG: "en_US.UTF-8" });
+		const info = join(slots, "test-1", "info.json");
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `{ env | sort; cat "${info}"; } > "${out}"`], { env: caller, dir: slots, clean: true }),
+			10_000, "clean runHeavy did not finish"), 0);
+		const [envText = "", infoText = ""] = readFileSync(out, "utf8").split(/\n(?=\{)/);
+		const lines = envText.trim().split("\n");
+		const seen = lines.map((line) => line.slice(0, line.indexOf("="))).filter((key) => !["PWD", "SHLVL", "_", "OLDPWD"].includes(key));
+		deepStrictEqual(seen, ["HOME", "LANG", "LOGNAME", "PATH", "SHELL", "TMPDIR", "USER", "ZGW_HEAVY_SLOT"]);
+		ok(lines.includes("ZGW_HEAVY_SLOT=test") && lines.includes("LANG=en_US.UTF-8") && lines.includes("USER=qa"), envText);
+		strictEqual(JSON.parse(infoText).session, "work.jsonl");
+		const plain = join(dir, "plain");
+		strictEqual(await within(hs.runHeavy("test", ["sh", "-c", `env > "${plain}"`], { env: caller, dir: slots }), 10_000, "plain runHeavy did not finish"), 0);
+		ok(readFileSync(plain, "utf8").includes("ZGW_PORT=1\n"), "without the option the caller environment passes through");
 	}) },
 	{ name: "bypass-runs-without-touching-the-slot-dir", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");

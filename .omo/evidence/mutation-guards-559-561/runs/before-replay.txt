@@ -1,0 +1,51 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "900" env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/release-2.3.0-beta/.omo/evidence/mutation-guards-559-561/before" "ZGW_MUTATION_SEED=1107643021" bun run test:mutation update-handoff-health.test.ts
+$ bun scripts/mutation-run.ts update-handoff-health.test.ts
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=15429
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-3be88f96dda4a94a/omo/5.1.79-zgw.10/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/update-handoff-health.test.ts:
+MUTATION_SEED seed=1107643021 sample=12 candidates=18 excluded=0
+MUTATION_CONTROL ms=3618 limit=60000
+MUTANT {"file":"src/update/handoff-system.ts","line":100,"operator":"equality-flip","before":"if (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);","after":"if (typeof opened?.sessionId === \"string\") return say(NO_TEMP_SESSION);","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":86,"operator":"boolean-flip","before":"const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });","after":"const expired = new Promise<boolean>((resolve) => { expire = () => resolve(true); });","killedBy":"timeout: no verdict in 60000 ms (SIGKILL)"}
+MUTANT {"file":"src/update/handoff-system.ts","line":89,"operator":"equality-flip","before":"onStatus: (status: OmoStatus) => { if (status === \"ready\") wake(); },","after":"onStatus: (status: OmoStatus) => { if (status !== \"ready\") wake(); },","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":108,"operator":"statement-deletion","before":"return error instanceof Error ? error.message : String(error);","after":"","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: undefined is not an object (evaluating 'result.includes')"}
+MUTANT {"file":"src/update/handoff-system.ts","line":100,"operator":"statement-deletion","before":"if (typeof opened?.sessionId !== \"string\") return say(NO_TEMP_SESSION);","after":"","killedBy":null}
+MUTANT {"file":"src/update/handoff-system.ts","line":84,"operator":"boolean-flip","before":"let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(true); });","after":"let nextReady = new Promise<boolean>((resolve) => { wake = () => resolve(false); });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"negation-removal","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"if ((error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"logical-flip","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"if (!(error instanceof Error) && !LINK_LOST.has(error.message)) throw error;","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다"}
+MUTANT {"file":"src/update/handoff-system.ts","line":102,"operator":"return-change","before":"return null;","after":"return \"context_changed\";","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":99,"operator":"boolean-flip","before":"const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });","after":"const opened = await client.command<{ sessionId?: unknown }>(\"open_session\", { sessionPath, cwd, retain_on_disconnect: false, auto_title: true });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: a throwaway session that is not kept"}
+MUTANT {"file":"src/update/handoff-system.ts","line":96,"operator":"negation-removal","before":"if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });","after":"if (await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });","killedBy":"bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops: Expected values to be strictly equal:"}
+MUTANT {"file":"src/update/handoff-system.ts","line":104,"operator":"statement-deletion","before":"if (!(error instanceof Error) || !LINK_LOST.has(error.message)) throw error;","after":"","killedBy":"bug-512-a-link-lost-at-open-session-opens-again-but-a-refused-open-fails-at-once: 슬롯 a에 연결하지 못했습니다"}
+MUTATION_RESULT seed=1107643021 killed=11/12 ms=104718
+MUTATION_EVIDENCE ~/Developer/zgw-wt/release-2.3.0-beta/.omo/evidence/mutation-guards-559-561/before/2026-12-06T192112.708Z-update-handoff-health-seed1107643021.json
+35 | 	mkdirSync(dir, { recursive: true });
+36 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-update-handoff-health-seed${seed}.json`);
+37 | 	writeFileSync(file, `${JSON.stringify({ target: "bug 512 generationHealth (src/update/handoff-system.ts)", seed, count,
+38 | 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+39 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+40 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/update/handoff-system.ts#statement-deletion#0#if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zgw-wt/release-2.3.0-beta/test/mutation/update-handoff-health.test.ts:40:51)
+(fail) bug 512 guard tests kill a seeded sample of code mutants of the update's new-generation check [104720.07ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [104.75s]
+MUTATION_FILE_FAILED file=update-handoff-health.test.ts seed=1107643021
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=105
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

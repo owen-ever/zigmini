@@ -39,7 +39,9 @@ import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow,
 import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
+import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -100,6 +102,11 @@ export interface HubOptions {
 	documents?: AttachmentService;
 	/** 294: agent session binding for /internal/agent-tools/*; `ready` runs after a bind so held grants are delivered. */
 	agentTools?: { readonly bindings: AgentToolBindings; readonly ready?: (convId: string) => void };
+	/**
+	 * The user picked "allow and proceed" on a git security card: keep its values in the allow list for the repository check.
+	 * Runs before the answer goes to the engine, so the retried git already reads them.
+	 */
+	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -303,6 +310,8 @@ export const HUB_TEXT = {
 	compactionCompleted: { en: "Finished summarizing the conversation. Continuing in the same session.", ko: "대화 요약을 완료했습니다. 같은 세션에서 계속합니다." },
 	turnEnded: { en: "The task finished.", ko: "작업이 끝났습니다." },
 	permissionTitle: { en: "Permission request: {tool}", ko: "권한 요청: {tool}" },
+	gitGuardAllowFailed: { en: "Could not keep the allowed values of the git security card in the allow list. The command proceeds this time only.",
+		ko: "Git 보안검사 카드에서 허용한 값을 허용 목록에 넣지 못했습니다. 이번 명령만 진행합니다." },
 	endedWhileOff: { en: "This question ended while the gateway was off.", ko: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." },
 	reattached: { en: "The gateway reconnected and continues to receive the work in progress.{recovered}", ko: "게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.{recovered}" },
 	sendReceiptUnknown: { en: "Could not confirm that the message was received after it was sent. To avoid running it twice, it will not be sent again automatically.",
@@ -595,6 +604,14 @@ export class Hub {
 	private readonly collaborationGeneration = crypto.randomUUID();
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
+	private reconnectProviderRetry = false;
+	private mainProviderRetryStopped = false;
+	private readonly providerRetries = new ProviderRetryQueue((_conv, at) => {
+		if (at === null || at <= this.now()) return;
+		const retryAt = new Date(at).toISOString();
+		this.emit("main", "notice", { kind: "provider-retry", level: "info", retryAt,
+			message: say({ en: "Provider limit. Retry at {time}", ko: "공급자 한도. {time}에 다시 시도" }, { time: retryAt }) });
+	});
 	private readonly deletingAgents = new Set<string>();
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
@@ -1499,6 +1516,8 @@ export class Hub {
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
 		this.eventCount += 1;
 		if (status !== "ready") {
+			this.reconnectProviderRetry ||= this.providerRetries.at("main") !== null;
+			this.providerRetries.disconnect();
 			this.collaboration?.retire();
 			this.collaborationIncarnations.clear();
 			this.generation += 1;
@@ -1570,6 +1589,13 @@ export class Hub {
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
+				if (conv.id === "main" && this.reconnectProviderRetry && current.threadId) {
+					const { sessionId } = await this.ensureSession(current);
+					const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
+					if (generation !== this.generation || this.rt("main").sessionId !== sessionId) return;
+					this.reconnectProviderRetry = false;
+					this.observeMainProviderRetry(sessionId, idleProviderRetry(state));
+				}
 				if (this.options.replies?.settings().mode === "all-replies" && current.threadId) {
 					if (this.rt(conv.id).sessionId) await this.syncLedger(conv.id);
 					else {
@@ -2923,7 +2949,12 @@ export class Hub {
 	async interrupt(convId: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
-		if (!rt.sessionId || !rt.running) return;
+		if (convId === "main") this.providerRetries.cancel(convId);
+		if (!rt.sessionId || !rt.running) {
+			// No abort reached the engine; consume the next observed main provider retry until a new turn starts.
+			if (convId === "main") this.mainProviderRetryStopped = true;
+			return;
+		}
 		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
 		// so the aborted run settles once on the cancel path and the requester gets one result-less final reply.
 		const activationId = this.store.agentBinding(convId)?.activationId ?? null;
@@ -3065,6 +3096,9 @@ export class Hub {
 		}
 		const rt = this.rt(conv);
 		switch (event.type) {
+			case "session_lifecycle":
+				if (conv === "main") this.observeMainProviderRetry(sessionId, providerRetry(event.lifecycle));
+				return;
 			case "extension_event": {
 				if (event.name === TURN_STARTED_EVENT) {
 					rt.statsTurnId = nativeTurnStarted(event.data);
@@ -3088,6 +3122,10 @@ export class Hub {
 				return this.options.replies ? this.syncLedger(conv) : undefined;
 			}
 			case "agent_start":
+				if (conv === "main") {
+					this.mainProviderRetryStopped = false;
+					this.providerRetries.clear(conv);
+				}
 				rt.run++;
 				rt.running = true;
 				this.publishActivity(conv);
@@ -3270,6 +3308,7 @@ export class Hub {
 				return;
 			case "session_closed":
 			case "session_parked":
+				if (conv === "main") this.providerRetries.clear(conv);
 				this.collaboration?.retire(conv);
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
@@ -3290,6 +3329,44 @@ export class Hub {
 				return;
 		}
 	}
+
+	private observeMainProviderRetry(sessionId: string, retry: ProviderRetry | null): void {
+		if (retry && this.mainProviderRetryStopped) {
+			this.mainProviderRetryStopped = false;
+			this.providerRetries.cancel("main", retry.runId);
+			return;
+		}
+		const generation = this.generation;
+		const current = () => this.omoStatus === "ready" && this.generation === generation && this.rt("main").sessionId === sessionId;
+		this.providerRetries.observe("main", retry, async (failed) => {
+			const blocked = () => !current() || !this.providerRetries.current("main", failed) ||
+				this.maintenanceId !== null || this.rt("main").running || this.rt("main").rotating ||
+				this.rt("main").admitting > 0 || this.rt("main").promptAdmissions.size > 0 || this.rt("main").wake !== null ||
+				this.store.pendingMainUsers("main").length > 0 ||
+				this.openQuestionCards("main", this.conversationScope("main")).size > 0 ||
+				this.dialogs.listScope(this.conversationScope("main")).length > 0 ||
+				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
+			if (blocked()) return;
+			const rpc = this.requireOmo();
+			const state = await rpc.command<unknown>("get_state", { sessionId });
+			if (!current() || !this.providerRetries.current("main", failed)) return;
+			const live = idleProviderRetry(state);
+			if (live && sameProviderRetry(live, failed)) {
+				if (!blocked() && this.providerRetries.claimDispatch("main", failed)) {
+					await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
+				}
+				return;
+			}
+			if (live) return this.observeMainProviderRetry(sessionId, live);
+			// Clear only when the idle durable failure itself is gone, not during transient compaction/streaming.
+			if (typeof state === "object" && state !== null && "isStreaming" in state && state.isStreaming === false) {
+				const durable = providerRetry("lifecycle" in state ? state.lifecycle : undefined);
+				if (!durable || !sameProviderRetry(durable, failed)) this.providerRetries.clear("main");
+			}
+		});
+	}
+
+	stopProviderRetries(): void { this.providerRetries.disconnect(); }
 
 	/** Bug 419: close the git guard cards a pass of their session settled, and end any dialog of them still open. */
 	guardCardsCleared(owner: DecisionOwner, value: unknown): void {
@@ -3328,7 +3405,7 @@ export class Hub {
 		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
 		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
-		const rawTitle = typeof event.title === "string" ? event.title : "";
+		const { title: rawTitle, allow } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
 		const [firstLine, ...rest] = rawTitle.split("\n");
@@ -3349,7 +3426,8 @@ export class Hub {
 				detail: detailParts.filter(Boolean).join("\n\n"),
 				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
 			},
-			(resolution) => this.onDialogResolved(owner, requestId, resolution),
+			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
+			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
 		);
 		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
@@ -3369,8 +3447,16 @@ export class Hub {
 	 * card's submission (`answerId`). The engine's reply comes after the extension's dialog took the answer; that reply is
 	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
 	 */
-	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
+	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution, allow: GuardAllow | null = null): void {
 		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
+		if (allow !== null && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
+			try { this.options.gitGuardAllow?.(allow.values, resolution.actionId); }
+			catch (error) {
+				// The values are the user's findings: the log names the failure kind only.
+				console.error(`git guard allow ${sourceRequestId}: ${error instanceof Error ? error.name : "failed"}`);
+				this.emit(owner.conv, "notice", { message: say(HUB_TEXT.gitGuardAllowFailed), level: "error" });
+			}
+		}
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		const omo = this.omo;
 		if (current && omo) {
@@ -3620,6 +3706,17 @@ export class Hub {
 		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 		if (!ledger) throw new Error("session_history_unavailable");
+		if (conv.id === "main" && !streaming) {
+			const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
+			if (generation !== this.generation || rt.sessionId !== sessionId) return;
+			const retry = idleProviderRetry(state);
+			if (retry) {
+				// This was a settled provider failure, not a turn interrupted by the disconnect.
+				this.observeMainProviderRetry(sessionId, retry);
+				await this.settleMainTurn(conv.id, sessionId);
+				return;
+			}
+		}
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
 		switch (turn.source.origin) {
@@ -3951,6 +4048,7 @@ export class Hub {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
+			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
 			sessionPath,
 			// Native ignores creation defaults when the session file already exists.
@@ -4020,11 +4118,32 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const revision = this.modelRevision;
+		let revision = this.modelRevision;
 		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+				// Bug 412: a cold empty main has no message history from which native can restore a model.
+				// Restore the saved global choice before publishing the handle or accepting a prompt.
+				const state = data.state;
+				if (conv.id === "main" && resumed && data.attached !== true && state?.messageCount === 0 &&
+					state.isStreaming === false && state.pendingModelSwitch == null) {
+					let wanted = this.savedModel();
+					if (wanted?.provider === state.model?.provider && wanted?.modelId === state.model?.id) wanted = null;
+					while (wanted) {
+						try {
+							await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
+						} catch (error) {
+							console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
+						}
+						if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+						// A selection saved while the RPC was in flight takes precedence over its open-time snapshot.
+						const latest = this.savedModel();
+						if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;
+						wanted = latest;
+					}
+					revision = this.modelRevision;
+				}
 				rt.sessionId = data.sessionId;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;

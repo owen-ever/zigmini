@@ -1,0 +1,5 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "600" bun "/tmp/zgw-release-230/stall-1439.ts" "~/Developer/zgw-wt/fix-mutation-guards-559"
+MUTATION_CONTROL ms=683 limit=10000
+STALL_1439 {"id":"src/work.ts#equality-flip#0#if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+STALL_1439 {"id":"src/work.ts#logical-flip#0#if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","killedBy":"router-a-non-candidate-past-the-stall-time-reads-no-session-and-arms-no-timer: a streaming session is no stall candidate"}
+STALL_1439_RESULT mutants=2 survived=0

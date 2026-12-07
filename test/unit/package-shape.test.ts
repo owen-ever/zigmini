@@ -41,7 +41,9 @@ test("packDryRun fails loudly when npm cannot pack the directory", () => {
 });
 
 test("the shipped license files exist and name the right terms", () => {
-	expect(readFileSync(join(ROOT, "LICENSE.md"), "utf8")).toContain("Sustainable Use License");
+	// LICENSE is the unchanged text of https://www.apache.org/licenses/LICENSE-2.0.txt, so GitHub detects Apache-2.0.
+	expect(new Bun.CryptoHasher("sha256").update(readFileSync(join(ROOT, "LICENSE"))).digest("hex"))
+		.toBe("cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30");
 	const notices = readFileSync(join(ROOT, "THIRD_PARTY_NOTICES.md"), "utf8");
 	for (const name of ["omo-ai", "senpi", "marked", "DOMPurify", "onnxruntime-web", "Silero VAD", "vad-web", "three"]) expect(notices).toContain(name);
 });

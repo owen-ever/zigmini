@@ -5,11 +5,15 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import * as guard from "../../src/security/git-guard.ts";
 import * as scan from "../../src/cli/scan.ts";
+import * as repoScan from "../../src/security/repo-scan.ts";
 import { writeVoiceSetting } from "../../src/voice-setting.ts";
+import { Store } from "../../src/store.ts";
+import { SecurityBaseline } from "../../src/security-baseline.ts";
+import { ruleKind } from "../../src/security-check.ts";
 import gitGuardExtension from "../../host/omo-bridge/git-guard.ts";
 import { GUARDS } from "./git-guard.guards.ts";
 
-for (const g of GUARDS) test(`git guard guard: ${g.name}`, () => g.run({ guard, scan }));
+for (const g of GUARDS) test(`git guard guard: ${g.name}`, () => g.run({ guard, scan, repo: repoScan }));
 
 // Work 4e1eada5: each refusal, pass, failed check and way around reproduced with real git commands, the real scan CLI
 // and the real session hooks, in temporary repositories and a temporary install home.
@@ -207,16 +211,17 @@ test("the real scan CLI reports progress lines for the staged scope", () => {
 	expect(result.stderr).toContain("SCAN_PROGRESS 1/1");
 }, 30_000);
 
-/** Set the fixture env keys on the live process.env and restore exactly those keys; never replace the process.env object. */
-async function withBaseEnv(body: () => Promise<void>): Promise<void> {
-	const previous = Object.fromEntries(Object.keys(baseEnv).map((key) => [key, process.env[key]]));
+/** Set the fixture env keys (and `extra`) on the live process.env and restore exactly those keys; never replace the process.env object. */
+async function withBaseEnv(body: () => Promise<void>, extra: NodeJS.ProcessEnv = {}): Promise<void> {
+	const values = { ...baseEnv, ...extra };
+	const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
 	const apply = (values: Record<string, string | undefined>) => {
 		for (const [key, value] of Object.entries(values)) {
 			if (value === undefined) delete process.env[key];
 			else process.env[key] = value;
 		}
 	};
-	apply(baseEnv);
+	apply(values);
 	try { await body(); }
 	finally { apply(previous); }
 }
@@ -292,6 +297,77 @@ test("PreToolUse scans a work commit: refusal shows the card, a proceed answer a
 		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: "/s/w1.jsonl" })).status).toBe(0);
 	});
 }, 60_000);
+
+// Work 5e22b96e: the card shows the found text, and "allow and proceed" keeps its values in the allow list (the gateway's
+// part, store and baseline export, runs here for real; the hub's part has its own guards). Found values are built at run time.
+const CREDENTIAL = ["Fixture", "Value", "01"].join("");
+const KINDS = [
+	{ rule: "private-list", value: TERM, line: (v: string) => `note ${v}` },
+	{ rule: "credential-assignment", value: CREDENTIAL, line: (v: string) => `${["pass", "word"].join("")} = "${v}"` },
+	{ rule: "email", value: ["dev", "corp-fixture.io"].join("@"), line: (v: string) => `mail ${v}` },
+	{ rule: "ipv4", value: ["10", "20", "30", "40"].join("."), line: (v: string) => `host ${v}` },
+] as const;
+
+test("the real scan CLI reveals the found values, their lines and whether they can be allowed only with --reveal", () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "a.txt"), `one\nvalue ${TERM}\nthree\n`);
+	plainGit(dir, "add", "a.txt");
+	const rows = (args: string[]) => {
+		const command = [process.execPath, join(ROOT, "src", "cli", "main.ts"), "scan", dir, "--scope", "staged", "--json", ...args];
+		const result = spawnSync(command[0]!, command.slice(1), { cwd: dir, env: baseEnv, encoding: "utf8" });
+		expect(result.status).toBe(1);
+		return result.stdout.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Record<string, unknown>);
+	};
+	const column = "value ".length;
+	expect(rows(["--reveal"]).find((row) => row.type === "finding")).toEqual({ type: "finding", rule: "private-list", file: "a.txt", line: 2, values: [TERM],
+		allowable: true, excerpt: { first: 1, lines: ["one", `value ${TERM}`, "three"], marks: [{ line: 2, start: column, end: column + TERM.length }] } });
+	const plain = JSON.stringify(rows([]));
+	expect(plain).not.toContain(TERM);
+	expect(plain).not.toContain("values");
+}, 30_000);
+
+test("work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding", async () => {
+	const store = new Store(join(temp, "allow-store"));
+	const gateway = new SecurityBaseline(store, { secrets: join(temp, "allow-secrets"), gatewayVersion: "0.0.0-fixture" }, { home: "/var/empty/fixture-owner", user: "fixture-owner" });
+	gateway.addTerm(TERM);
+	const exported = { ZGW_SECURITY_BASELINE_FILE: join(temp, "allow-secrets", "security-baseline.json") };
+	try {
+		for (const kind of KINDS) {
+			const session = `/s/allow-${kind.rule}.jsonl`;
+			const first = repo(false);
+			writeFileSync(join(first, "a.txt"), `before\n${kind.line(kind.value)}\nafter\n`);
+			plainGit(first, "add", "a.txt");
+			const work = extension("work", "Allow and proceed", session);
+			await withBaseEnv(async () => {
+				expect(await work.handlers.get("tool_call")!({ toolName: "bash", toolCallId: `allow-${kind.rule}`, input: { command: "git commit -m a" } }, work.ctx(first))).toBeUndefined();
+			}, exported);
+			const { title, allow } = guard.takeGuardAllow(work.asked[0]!);
+			const line = kind.line(kind.value);
+			const column = line.indexOf(kind.value);
+			expect(title).toContain(`+ 2 | ${line}\n${" ".repeat("+ 2 | ".length + column)}${"^".repeat(kind.value.length)}\n`);
+			expect(title).toContain(`**a.txt:2** · ${kind.rule}`);
+			expect(allow).toEqual({ option: "Allow and proceed", values: [{ value: kind.value, rule: kind.rule }] });
+			// The gateway's answer path: keep the card's values for the repository check and export the baseline (src/main.ts).
+			const kept = store.addSecurityRepoValues(allow!.values.map(({ value, rule }) => ({ value, ...ruleKind(rule) })), { client: "web", deviceId: null }, "git-guard:test");
+			expect(kept.changed).toBe(1);
+			gateway.export();
+			expect(run(first, ["commit", "-q", "-m", "a"], guarded({ ...exported, PI_SESSION_FILE: session })).status).toBe(0);
+			const other = repo(false);
+			writeFileSync(join(other, "elsewhere.md"), `# other\n\n- ${kind.line(kind.value)}\n`);
+			plainGit(other, "add", "elsewhere.md");
+			expect(run(other, ["commit", "-q", "-m", "b"], guarded({ ...exported, PI_SESSION_FILE: "/s/another.jsonl" })).status).toBe(0);
+			const entry = store.securityAllowedValues().values.find((value) => value.value === kind.value)!;
+			store.deleteSecurityAllowedValues(store.securityAllowedValues().revision, entry.id);
+			gateway.export();
+			writeFileSync(join(other, "again.md"), `${kind.line(kind.value)}\n`);
+			plainGit(other, "add", "again.md");
+			const refused = run(other, ["commit", "-q", "-m", "c"], guarded({ ...exported, PI_SESSION_FILE: "/s/another.jsonl" }));
+			expect(refused.status).not.toBe(0);
+			expect(refused.stderr).toContain(`${kind.rule} again.md:1`);
+			expect(refused.stderr).not.toContain(kind.value);
+		}
+	} finally { store.close(); }
+}, 120_000);
 
 test("main is refused at once; its card answer arrives later as a follow-up message", async () => {
 	const dir = repo(false);

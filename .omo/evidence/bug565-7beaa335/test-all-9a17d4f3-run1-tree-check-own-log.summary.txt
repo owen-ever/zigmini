@@ -1,0 +1,68 @@
+TREE_CHECK before rows=1
+ 5944 pass
+ 0 fail
+Ran 5944 tests across 370 files. [340.93s]
+TEST_SPLIT shared files=370 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.50s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.74s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [763.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [131.23s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [54.22s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=370 alone=5 failed=none
+TEST_SPLIT temp removed
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [9.52s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [9.13s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.50s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.65s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.86s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.97s]
+GG499_PROCESS_EVIDENCE {"direct":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/tmp/zgw-test-JSe9Re/zgw-contract-HvVyKH/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)","head":"init","denials":1},"clean":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/tmp/zgw-test-JSe9Re/zgw-contract-HvVyKH/gateway/git-guard/hooks GUARD_ENV true EXIT 0","head":"gg499","passes":1},"bash":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/tmp/zgw-test-JSe9Re/zgw-contract-HvVyKH/gateway/git-guard/hooks GUARD_ENV true RAN {\"text\":\"Git security check: commit refused\\nRepository: leak-bash\\nFindings by rule: private-list 1 (1)\\nLocations:\\n- private-list file.txt:1\\nDo not print or copy the found values. The user decides in the inbox card.\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"init","denials":1},"push":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/tmp/zgw-test-JSe9Re/zgw-contract-HvVyKH/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: push refused | Repository: pushed | Findings by rule: private-list 1 (1)","remoteRefs":"","denials":1}}
+ 336 pass
+ 0 fail
+Ran 337 tests across 114 files. [2405.47s]
+TEST_SPLIT shared files=114 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [39.27s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [47.95s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [104.10s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=114 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK changed .omo/evidence/bug565-7beaa335/test-all-9a17d4f3.raw.txt before=?? after=??
+TREE_CHECK result changed=1
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1

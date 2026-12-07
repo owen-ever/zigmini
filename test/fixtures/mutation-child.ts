@@ -1,4 +1,6 @@
-import { ERROR_PREFIX, VERDICT_PREFIX, type Guard } from "./mutation.ts";
+import { AssertionError } from "node:assert/strict";
+import type { Guard } from "./mutation.ts";
+import { ERROR_PREFIX, LEAF_CHILD_ENV, LEAF_READY, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 // Child of runMutant (bug 121): runs one mutant tree's guards in this process so the parent can SIGKILL a spinning
 // mutant. Prints one verdict line; a harness problem (guards module or export missing) prints an error line instead.
@@ -6,6 +8,7 @@ import { ERROR_PREFIX, VERDICT_PREFIX, type Guard } from "./mutation.ts";
 interface Input { module: string; guards: string[]; only: string | null; src: string; root: string }
 
 const input = JSON.parse(process.argv[2]!) as Input;
+const leaf = process.env[LEAF_CHILD_ENV] === "1";
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).split("\n")[0];
 const finish = (killedBy: string | null): never => {
 	console.log(`\n${VERDICT_PREFIX}${JSON.stringify({ killedBy })}`);
@@ -30,12 +33,15 @@ let modules: unknown;
 try {
 	modules = await spec.load!(input.src, input.root);
 } catch (error) {
+	if (leaf) fail(`mutation_leaf_load: ${reason(error)}`);
 	finish(`load: ${reason(error)}`);
 }
+if (leaf) console.log(LEAF_READY);
 for (const guard of guards) {
 	try {
 		await guard.run(modules);
 	} catch (error) {
+		if (leaf && !(error instanceof AssertionError)) fail(`mutation_leaf_guard: ${guard.name}: ${reason(error)}`);
 		finish(`${guard.name}: ${reason(error)}`);
 	}
 }
