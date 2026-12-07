@@ -1,0 +1,8 @@
+# Bug 569 before the fix: engine 5.1.79-zgw.12 (manifest revision 12), worktree HEAD 66dcf0fa + new test only
+# Command: bun run heavy test --clean-env -- bun test test/contract/git-master-attribution.contract.test.ts
+GM569_EVIDENCE {"mode":"process","gitMaster":null,"read":"attribution=true trailer=true footer=false prefix=true original=true","child":{"status":"completed","mode":"process","verdict":"attribution=true trailer=true footer=false prefix=true original=true"}}
+(fail) 569 default omo.json: a work's git-master read and its process child's load_skills get the original skill without attribution [12160.35ms]
+GM569_EVIDENCE {"mode":"in-process","gitMaster":{"include_co_authored_by":true,"commit_footer":true},"read":"attribution=true trailer=true footer=true prefix=true original=true","child":{"status":"completed","mode":"in-process","verdict":"attribution=true trailer=true footer=true prefix=true original=true"}}
+(fail) 569 omo.json asks for the trailer and the footer: the gateway engine still gives the original skill, also to an in-process child [4177.71ms]
+ 0 pass
+ 2 fail

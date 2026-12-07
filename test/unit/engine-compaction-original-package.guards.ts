@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 12,
+	revision: 13,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -54,6 +54,7 @@ const PINNED = {
 		"omo-5.1.79-git-guard-env.patch": "6e08717d33d18164d2a76ae7473728a40b5d272eed4aaa617c5fc9554bc042a8",
 		"omo-5.1.79-required-question-safe-point.patch": "6d92a15717c8ca03c25eafadef11795b64aa48d53ba04c569557826063794f2e",
 		"omo-5.1.79-session-held-reopen.patch": "07879f99a633e52e9ba14b0ec6513de698624b05d132af29f9baaa380eb16d8a",
+		"omo-5.1.79-git-master-original.patch": "b0d572f308bcc1c3c297bdf8bce7d0c67cdcff97a67f8d37e7be344265a7ff10",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [

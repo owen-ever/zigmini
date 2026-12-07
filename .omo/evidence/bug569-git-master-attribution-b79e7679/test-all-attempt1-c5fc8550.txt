@@ -1,0 +1,12 @@
+# test:all attempt 1 on c5fc8550 (stopped by the work after the unit shared run: the memory-receipts fixture still pinned the revision 12 omo.js hash)
+TREE_CHECK before rows=0
+(fail) 5179 memory receipts patch changes only the estimate and binds the pristine plugin [0.31ms]
+(fail) 5179 memory receipts patch changes only the estimate and binds the pristine plugin [0.31ms]
+ 5923 pass
+ 2 fail
+ 8 pass
+ 0 fail
+ 35 pass
+ 0 fail
+ 9 pass
+ 0 fail

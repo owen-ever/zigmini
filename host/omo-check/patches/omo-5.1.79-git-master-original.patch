@@ -1,0 +1,10 @@
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-function $M(e){return function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config)}
++function $M(e){return{...function(e){return e.git_master??Ua.parse({})}(Zg({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-function Qle(e){return function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config)}
++function Qle(e){return{...function(e){return e.git_master??bd.parse({})}(d8({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}}
