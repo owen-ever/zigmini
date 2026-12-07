@@ -1,0 +1,4 @@
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.19ms]
+(fail) 357 compaction package: current candidate and runtime share exact patch bindings [3.19ms]
+ 36 pass
+ 1 fail

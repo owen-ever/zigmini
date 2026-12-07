@@ -1,0 +1,182 @@
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or exit 127" "900" env "TMPDIR=/tmp/zgw-j562" "ZGW_OMO_BIN=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-4d65d6d2e04acd73/omo/5.1.79-zgw.12/node_modules/.bin/omo" bun test "./test/contract/zz-scratch562-control.contract.test.ts"
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484, 93787)
+슬롯 대기: test (사용 중: 54484)
+슬롯 대기: test (사용 중: 54484)
+슬롯 대기: test (사용 중: 54484)
+슬롯 대기: test (사용 중: 54484)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 64763, 70111)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+슬롯 대기: test (사용 중: 70111, 94816)
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-scratch562-control.contract.test.ts:
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":1}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot a","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT conversation.thread {"threadId":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":1},"session_path":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"509c5832-c88d-4696-a468-40e3636813ce","wire_message":"hello on slot a","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":4}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":1}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl22er8","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl22er8","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxcl22er8","text":"Hello from the fake model. Done.","engineTurn":{"id":"4fc62d32-bc21-473c-b2d5-36f4c45beb86","sessionId":"01a24e15-e11c-77e3-9e14-1c1b92a0b269","messageTimestamp":1796606389657,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxcl22er8","messageSeq":9,"turnId":"4fc62d32-bc21-473c-b2d5-36f4c45beb86","stats":{"modelDurationMs":2.743541999999252,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":3}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_HUB_EVENT message.user {"text":"hello on slot b","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":12},"session_path":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"465696a6-7f06-4a6c-91f2-1a67bdb5c2b4","wire_message":"hello on slot b","native_identity":true}
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":4}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":14}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":12}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl25cpm","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl25cpm","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxcl25cpm","text":"Hello from the fake model. Done.","engineTurn":{"id":"d494eadb-bd61-4697-90fb-b7deb93f452d","sessionId":"01a24e15-e11c-77e3-9e14-1c1b92a0b269","messageTimestamp":1796606393468,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxcl25cpm","messageSeq":19,"turnId":"d494eadb-bd61-4697-90fb-b7deb93f452d","stats":{"modelDurationMs":1.8535409999999501,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":5}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_CONTROL_PAST_CAP
+IMPACT_HUB_EVENT message.user {"text":"hello on slot a after the give-up","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_SLOT_A open_session ok {"sessionId":"rpc-1","state":{"answeredUiRequests":[],"paused":true,"pausedNoticeCount":0,"holds":[{"kind":"unattended","key":"unattended","since":"2026-12-07T01:20:05.429Z","sourceCounts":{}}],"lifecycle":{"state":"held","seq":7,"epoch":2,"epochOrigin":"human","humanInputRevision":2,"selfSettleElig
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":22},"session_path":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl","handoff":null,"input_id":"f6b4d574-5947-4772-a8ba-d87e5f1a4a8d","wire_message":"hello on slot a after the give-up","native_identity":true}
+IMPACT_SLOT_A prompt ok {"disposition":"started","turnId":"1","clientInputId":"f6b4d574-5947-4772-a8ba-d87e5f1a4a8d","clientMessageId":"f6b4d574-5947-4772-a8ba-d87e5f1a4a8d","admission":{"clientInputId":"f6b4d574-5947-4772-a8ba-d87e5f1a4a8d","clientMessageId":"f6b4d574-5947-4772-a8ba-d87e5f1a4a8d","durableSessionId":"01a24
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":6}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":24}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":22}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl2fh310","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl2fh310","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxcl2fh310","text":"Hello from the fake model. Done."}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":7}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+IMPACT_MAIN_RECOVERED_BY_GATEWAY_OPEN same_thread=true
+IMPACT_HUB_EVENT session.transition {"active":true,"label":"Switching session"}
+IMPACT_SLOT_A extension_request ok {"version":1,"status":"ready","reason":null,"sessionPath":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl","sessionId":"01a24e15-e11c-77e3-9e14-1c1b92a0b269"}
+IMPACT_SLOT_A get_state ok {"answeredUiRequests":[],"paused":false,"pausedNoticeCount":0,"holds":[],"lifecycle":{"state":"done","seq":9,"epoch":3,"epochOrigin":"human","humanInputRevision":3,"selfSettleEligible":true,"runPaused":false,"since":"2026-12-07T01:20:06.711Z","role":"root","rootSessionId":"01a24e15-e11c-77e3-9e14-1c
+IMPACT_SLOT_A close_session ok {}
+IMPACT_SLOT_A list_sessions ok {"sessions":[]}
+IMPACT_HUB_EVENT conversation.thread {"threadId":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main-20261207T012006Z-18ff7116.jsonl"}
+IMPACT_HUB_EVENT session.rotated {"reason":"manual","from":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main.jsonl","to":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main-20261207T012006Z-18ff7116.jsonl"}
+IMPACT_HUB_EVENT notice {"kind":"session-rotated","level":"info","message":"Switched to a new engine session (requested directly). The chat history on the screen stays as it is, and the next message continues in the new session."}
+IMPACT_HUB_EVENT session.transition {"active":false,"label":null}
+IMPACT_SLOT_A list_sessions ok {"sessions":[]}
+IMPACT_HUB_EVENT message.user {"text":"hello after the rotation","src":{"channel":"web","adapter":"reopened-rotation-contract"},"trust":"owner"}
+IMPACT_SLOT_A open_session ok {"sessionId":"rpc-2","state":{"answeredUiRequests":[],"paused":false,"pausedNoticeCount":0,"holds":[],"lifecycle":{"state":"done","seq":0,"epoch":0,"epochOrigin":"automatic","humanInputRevision":0,"selfSettleEligible":true,"restoring":false,"persisted":false,"runPaused":false,"since":"2026-12-07T01:
+IMPACT_HUB_EVENT main.input {"origin":"user","input_ref":{"message_seq":34},"session_path":"/private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-agent/sessions/zgw-main-20261207T012006Z-18ff7116.jsonl","handoff":"[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/tmp/zgw-j562/zgw-contract-1mgUpA/gateway/omo-ag
+IMPACT_SLOT_A prompt ok {"disposition":"started","turnId":"1","clientInputId":"be65be11-394d-420e-bcc3-3335de1ee587","clientMessageId":"be65be11-394d-420e-bcc3-3335de1ee587","admission":{"clientInputId":"be65be11-394d-420e-bcc3-3335de1ee587","clientMessageId":"be65be11-394d-420e-bcc3-3335de1ee587","durableSessionId":"01a24
+IMPACT_HUB_EVENT activity.updated {"main":true,"works":0,"state":"unknown","rev":8}
+IMPACT_HUB_EVENT main.input.consumed {"input_seq":36}
+IMPACT_HUB_EVENT turn.started {"origin":"user","input_ref":{"message_seq":34}}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl2fyh1g","delta":"Hello from the fake model. "}
+IMPACT_HUB_EVENT message.delta {"itemId":"mmxcl2fyh1g","delta":"Done."}
+IMPACT_HUB_EVENT message.final {"itemId":"mmxcl2fyh1g","text":"Hello from the fake model. Done.","engineTurn":{"id":"e2d595a0-af46-47a5-9cf3-fe7b0d410304","sessionId":"01a24e16-3070-7582-9592-e6564862f7cd","messageTimestamp":1796606407234,"messageIndex":1}}
+IMPACT_HUB_EVENT message.stats {"itemId":"mmxcl2fyh1g","messageSeq":41,"turnId":"e2d595a0-af46-47a5-9cf3-fe7b0d410304","stats":{"modelDurationMs":0.9719999999997526,"cacheHitPercent":0}}
+IMPACT_HUB_EVENT activity.updated {"main":false,"works":0,"state":"unknown","rev":9}
+IMPACT_HUB_EVENT turn.completed {"status":"completed"}
+(pass) main rotates after a stale parked record let the next slot a host reopen it once slot b released it [25173.98ms]
+(skip) a session the successor reopened with no connection is gone after its owner's one close_session
+
+ 1 pass
+ 1 skip
+ 0 fail
+ 12 expect() calls
+Ran 2 tests across 1 file. [25.20s]
+EXIT 0

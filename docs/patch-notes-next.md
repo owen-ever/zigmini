@@ -276,7 +276,11 @@
 | 559 | [private-strings 변이 시험이 518·519 뒤 감시 패턴 2개를 찾지 못해 변이를 만들기 전에 실패함](#559-private-strings-변이-시험이-518519-뒤-감시-패턴-2개를-찾지-못해-변이를-만들기-전에-실패함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 560 | [reconcile-stall 변이 시험이 421 뒤 감시 기준 줄을 찾지 못해 실패함(mutation_anchor_missing)](#560-reconcile-stall-변이-시험이-421-뒤-감시-기준-줄을-찾지-못해-실패함mutation_anchor_missing) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
 | 561 | [update-handoff-health 변이 시험이 시드 1107643021에서 handoff-system.ts:100 세션 id 확인 삭제 변이를 잡지 못함](#561-update-handoff-health-변이-시험이-시드-1107643021에서-handoff-systemts100-세션-id-확인-삭제-변이를-잡지-못함) | 수정 완료·배포 대기 | 2.3.0-beta | 작업 db1fa07d |
-| 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 미착수 | 미정 | 미배정 |
+| 562 | [업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)](#562-업데이트-세대-교체에서-새-슬롯이-main-다시-열기를-session_held-거절-8번약-2초-만에-포기함reopened-rotation-계약-시험-실패) | 수정 완료·배포 대기 | 다음 배포 | 작업 d668c6ab |
+| 563 | [게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음](#563-게이트웨이-작업-세션에서-bun-test를-바로-돌리면-시험의-임시-저장소-커밋이-운영-git-보안검사-훅을-타고-운영-git-guardstate에-기록이-남음) | 미착수 | 미정 | 미배정 |
+| 565 | [엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤](#565-엔진-시험check-omosh이-npm-경고-한-줄을-버전으로-읽어-engine_version_invalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 566 | [임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함](#566-임시-폴더가-wheel-그룹이면-보안-기준-시험의-setgid-모드2600가-사라져-read-requires-exact-0600-시험이-실패함) | 미착수 | 미정 | 미배정 |
+| 567 | [security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함](#567-security-import-계약-시험이-게이트웨이를-끈-뒤-가짜-모델에-빈-요청-1건이-들어와-가끔-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -1140,14 +1144,83 @@
 
 ### 562. 업데이트 세대 교체에서 새 슬롯이 main 다시 열기를 session_held 거절 8번(약 2초) 만에 포기함(reopened-rotation 계약 시험 실패)
 
-- **발견:** 2026-12-07 05:28 KST. 배포 작업 `db1fa07d`의 fix 브랜치 `c06687ed`(dev `f57dcd50` + 시험·문서만) `test:all`에서 `test/contract/reopened-rotation.contract.test.ts` 하나만 실패했습니다. 같은 제품 코드·엔진의 `a8849114` `test:all`에서는 통과했습니다(16518ms).
-- **증상(확인됨, 시험 로그):** "main rotates after a stale parked record let the next slot a host reopen it once slot b released it"가 `expect(processLog).not.toContain("gave up reopening parked session")`에서 실패합니다. 새 슬롯 a 엔진이 main 세션을 `open_failed: session_held`로 7번 거절받고 "gave up reopening parked session ... after 8 attempts"를 쓴 뒤 다시 열기 기록을 지웁니다.
-- **원인(확인됨, 엔진 코드 흐름과 결정적 재현):** 엔진 `@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js:131-180`(엔진 `5.1.79-zgw.10`)의 `reopenOne`은 `session_path_in_use`만 "앞 세대가 아직 쥐고 있음"으로 보고 시도 수에서 뺍니다. `session_held`는 진짜 실패로 세고, 0.25초 간격(`HANDOVER_PARKED_REOPEN_POLL_MS`)으로 8번(`HANDOVER_PARKED_REOPEN_MAX_ATTEMPTS`)이 되면 포기합니다. 그래서 첫 거절 뒤 약 2초 안에 앞 슬롯이 세션을 놓지 않으면 새 슬롯은 main을 다시 열지 않습니다. 재현: 시험 사본에서 첫 거절 뒤 슬롯 b 드레인 요청을 0ms·1000ms 늦추면 통과하고, 3000ms 늦추면 같은 모양(거절 7번 + 포기)으로 실패했습니다(사본은 증거로만 두고 커밋한 시험에는 넣지 않음).
-- **이번 실패에서 2초를 넘긴 이유(추정):** 실패 로그에 슬롯 b의 event loop blocked 687ms가 있고, 그 무렵 다른 작업의 무거운 명령이 돌고 있었습니다. 맥 부하로 슬롯 b 드레인이 늦어진 것으로 봅니다. 같은 트리에서 이 파일만 다시 돌리면 통과했습니다(13391ms).
-- **영향 범위:** 운영 엔진도 같은 판(`5.1.79-zgw.10`)이라 운영의 업데이트 세대 교체에도 같은 흐름이 있습니다. 앞 슬롯이 2초 넘게 main을 놓지 않으면 새 슬롯은 main을 다시 열지 않습니다. 그 뒤 게이트웨이의 세션 열기(버그 131의 60초 다시 시도)가 main을 이어 받는지, 실제로 main이 끊기는지는 확인하지 않았습니다. `test:all`은 부하에 따라 이 시험이 실패할 수 있습니다(시간 한도 시험 목록 `test/timing-sensitive.json`에 이미 있음, 버그 270).
-- **고칠 방향 후보(정하지 않음):** 엔진 패치에서 `session_held`도 앞 세대 점유로 보고 시도 수에서 빼거나, 앞 세대가 살아 있는 동안은 포기하지 않게 합니다. 엔진 판이 바뀌므로 compat 개정과 운영 업데이트 때 새 엔진 사본 빌드가 따릅니다.
+- **발견:** 2026-12-07 05:28 KST. 배포 작업 `db1fa07d`의 fix 브랜치 `c06687ed` `test:all`에서 `test/contract/reopened-rotation.contract.test.ts`만 실패했습니다(기록 커밋 `88e360eb`, 증거 `.omo/evidence/bug562-reopened-rotation/`).
+- **증상(확인됨, 시험 로그):** 새 슬롯 a 엔진이 main을 `open_failed: session_held`로 7번 거절받고 "gave up reopening parked session ... after 8 attempts"를 쓴 뒤 다시 열기 기록(park)을 지웁니다. 첫 거절 뒤 슬롯 b 드레인을 0ms·1000ms 늦추면 통과, 3000ms 늦추면 같은 모양으로 실패했습니다.
+- **원인(확인됨, 엔진 코드 흐름과 재현, 작업 d668c6ab):**
+  1. 업데이트 중에는 게이트웨이의 다른 슬롯이 main을 쥐고 있습니다. 엔진은 이 호스트 밖의 살아 있는 프로세스가 세션 파일을 쥐고 있을 때만 `session_held`로 거절합니다(`dist/modes/rpc/session-held.js:88-125`).
+  2. `dist/modes/rpc/multi-session-host.js:129-139`(엔진 `5.1.79-zgw.10`)의 다시 열기 콜백은 `session_path_in_use`가 아닌 거절을 모두 `open_failed: <코드>`로 바꾸고 errorData를 버렸습니다.
+  3. `dist/modes/rpc/host-handover-reopen.js:162`의 `reopenOne`은 `session_path_in_use`만 "쥔 쪽 기다림"으로 봅니다. 그래서 `session_held`가 시도 1회씩을 쓰고, 0.25초 간격 8회(약 2초)에 포기했습니다. 엔진 주석(M1)은 쥔 쪽 기다림을 세지 말라고 합니다.
+- **운영 영향:**
+  - 확인됨(계약 시험 하네스, 옛 엔진): 포기 뒤 기록이 지워지고, 슬롯 b가 드레인 중일 때 게이트웨이의 첫 `open_session`도 `session_held`(쥔 프로세스 1개)로 거절됐습니다. 이 하네스는 재시도 없는 클라이언트를 써서 main 메시지가 60초 안에 끝나지 않았습니다. 같은 순서를 고친 엔진(revision 12)에서 돌리면 엔진이 슬롯 b 해제 뒤 main을 다시 열고 메시지가 끝났습니다.
+  - 추정: 운영 게이트웨이는 세대 라우터로 열고 `session_held`를 60초까지 다시 시도합니다(`src/omo/generations.ts:301-316`, 버그 131·134). 그래서 슬롯 b가 60초 안에 끝나면 main은 이어질 것으로 봅니다. 이 경로는 이번에 돌리지 않았습니다.
+- **수정:** 엔진 패치 `omo-5.1.79-session-held-reopen.patch`(manifest revision 12, `5.1.79-zgw.12`). `parkedReopenRefusal`이 `session_path_in_use`와 `session_held`의 코드와 errorData를 그대로 넘기고, `reopenOne`은 두 코드를 쥔 쪽 기다림으로 봅니다. 전체 기한은 기존 감시 기한 120초입니다. 시간 한도와 시도 횟수는 바꾸지 않았습니다. 진짜 실패는 그대로 8번째에 포기합니다. revision 11은 8a5b5044가 쓰고 있어 건너뛰었습니다(`host/omo-check/patches/README.md`).
+- **검증:** 계약 시험 `reopened-rotation`은 슬롯 b를 새 슬롯의 40번째 보유 거절 뒤에만 드레인합니다(고정 대기 없이 로그 줄을 기다림). revision 10에서 실패(포기), revision 12에서 통과했습니다. 단위 guards(`test/unit/engine-5179-session-held-reopen.guards.ts`) 4개 통과, 뮤테이션 감시(`test/mutation/engine-5179-session-held-reopen.test.ts`) 시드 902266226에서 6/6을 잡았습니다. 격리 홈 `./check-omo.sh 5.1.79`는 연동 29 통과, 단위 5963 통과·3 실패였습니다. 3 실패(개선 470 worktree 시험, 작업 대기 guard)는 이 수정과 관계없는 파일이고 따로 돌리면 통과합니다(원인 확인하지 않음).
+- **담당 / 예정 버전 / 상태:** 작업 d668c6ab / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug562-reopened-rotation/`, `.omo/evidence/bug562-d668c6ab/`.
+
+### 563. 게이트웨이 작업 세션에서 `bun test`를 바로 돌리면 시험의 임시 저장소 커밋이 운영 Git 보안검사 훅을 타고, 운영 `git-guard/state`에 기록이 남음
+
+- **발견:** 2026-12-06 KST, 작업 cd63d038(버그 555·556)이 네온 2회차 실행의 부작용으로 찾았습니다(`.omo/evidence/fix-421-defects-cd63d038/neon/side-effect-run2.md`). 운영자 답(「git-guard 기록」 카드): "원인 확인 뒤 노트에 기록". 원인 확인과 기록은 작업 d805fb6d가 했습니다. 코드는 고치지 않았습니다.
+- **증상:** 게이트웨이 main·작업 세션(또는 그 세션이 띄운 다른 에이전트)에서 `bun test …`나 `bun run test`(`package.json:60`, `bun test test/unit`)를 바로 돌리면, 시험이 임시 저장소에서 하는 `git commit`·`git push`마다 운영 Git 보안검사 훅이 돕니다.
+  - 운영 홈 `~/.zigmini/git-guard/state`의 `pass/`, `passed/`, `denials/`에 기록이 생깁니다.
+  - 일부러 개인정보 모양의 값을 커밋하는 시험은 "Git 보안검사: 커밋 거부"로 실패합니다.
+  - 2026-12-06 19:10~19:21 KST 네온 실행(`bun test test/unit`, `env -i` 없음) 때 이 폴더에서 202개 항목이 바뀌었고, 시험 5개가 커밋 거부로 실패했습니다.
+- **원인(확인됨, 코드 흐름):**
+  1. 브리지는 엔진 환경에 보안검사 변수를 넣습니다: `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`(훅 폴더 지정)과 `ZGW_GIT_GUARD_STATE`(운영 홈의 `git-guard/state`) 등(`host/omo-bridge/bridge.ts:64,93-95`, `src/security/git-guard.ts:914-923`). 엔진의 bash 도구와 그 자식은 이 변수를 그대로 받습니다.
+  2. 시험 실행기 두 곳은 시험 프로세스에 넘기기 전에 이 변수를 지웁니다. `bun run test:all`의 `scripts/test-split.ts:125-126,146`(`runEnv` → `withoutProductionInstall` → `withoutGuardEnv`, `test/fixtures/production-env.ts:16-17`)과 `bun run test:mutation`의 `scripts/mutation-run.ts:118`입니다. `bun run heavy <종류> --clean-env`도 최소 환경만 넘깁니다(`host/heavy-slot.ts:47,64-68,308`).
+  3. `bun test`를 바로 부르면 이 두 실행기를 거치지 않습니다. 모든 시험 파일 앞에 도는 `test/preload.ts:11`은 운영 설치 변수(`PRODUCTION_INSTALL_ENV`)만 지우고, 보안검사 변수는 지우지 않습니다.
+  4. 그래서 시험이 임시 저장소에서 `git commit`을 하면 운영 훅이 돌고, `runHook()`이 `ZGW_GIT_GUARD_STATE` 폴더에 통과 기록(`pass/`, `src/security/git-guard.ts:1020`), 세션별 통과 기록(`passed/`, `:1022`, `PI_SESSION_FILE`이 있을 때), 거부 기록(`denials/`, `:1003`)을 씁니다(`:995`).
+- **재현(확인됨):** 고치기 전 코드에서, 보안검사 변수를 작업이 만든 임시 폴더로 가리켜 `merge-turn.test.ts`, `secret-scan.test.ts`를 돌렸습니다(`.omo/evidence/bug563-git-guard-test-state-d805fb6d/repro.md`).
+  - 변수를 그대로 받은 `bun test`: 임시 state에 `pass/` 10, `passed/` 10, `denials/` 2개가 생기고, 시험 2개가 커밋 거부로 실패했습니다.
+  - 같은 변수를 `heavy --clean-env`의 `cleanEnv`나 `test:all`의 `runEnv`로 거른 경우: 기록 0개, 48개 모두 통과했습니다.
+  - 재현 기록의 모양(저장소 경로·mode·개수)은 같은 두 시험이 운영 폴더에 남긴 몸과 같습니다.
+  - 탐침: `test/preload.ts`가 지운 변수는 시험 프로세스와 기본 환경으로 띄운 자식(`Bun.spawnSync`, `node:child_process`)에서 모두 없고, 보안검사 변수는 셋 다 남습니다.
+- **202개 변화와의 관계:** 운영 폴더를 읽기만 해서 비교했습니다(`.omo/evidence/bug563-git-guard-test-state-d805fb6d/prod-state-compare.md`).
+  - 19:09~19:23 KST 범위의 `denials/` 5개와 `passed/` 99개는 모두 작업 cd63d038의 세션 파일과 시험 임시 저장소 경로(`zgw-secret-scan-test-*`, `zgw-merge-turn-*`, `zgw-repo-allow-*` 등)를 담고 있습니다. 확인됨.
+  - `pass/` 95개는 내용 키와 시각만 담아, 시각으로만 연결됩니다. 추정.
+  - 범위 안 개수는 199개이고, 기록의 202개와 3개 다릅니다. 이유는 모릅니다.
+- **영향 범위:**
+  - 운영 `git-guard/state`에 시험 기록이 쌓입니다. `pass/` 기록은 같은 내용 키의 다음 검사를 건너뛰게 합니다(`src/security/git-guard.ts:1013`, 키는 시험 임시 저장소의 내용이라 실제 저장소와 겹칠 가능성은 낮음, 추정).
+  - 거부 기록은 확장이 같은 세션의 Git 보안검사 카드로 띄울 수 있습니다. 이번 네온 실행에서는 카드가 생기지 않았습니다(cd63d038 기록의 main 확인).
+  - 시험 결과가 세션 환경에 따라 달라집니다(커밋 거부 실패).
+  - `bun run test:all`, `bun run test:mutation`, `bun run heavy … --clean-env`로 돌린 시험은 해당하지 않습니다.
+- **고칠 방향 후보(정하지 않음):**
+  1. `test/preload.ts`가 운영 설치 변수와 함께 보안검사 변수도 지웁니다(`withoutGuardEnv`와 같은 키). 탐침으로 보면 preload의 삭제는 기본 환경 자식에도 전해집니다. `bun test`를 어떻게 불러도 막는 유일한 후보입니다.
+  2. `package.json`의 `test`, `test:e2e` 스크립트를 `scripts/test-split.ts`처럼 변수를 지우는 실행기로 바꿉니다. 이 방법은 `bun test <파일>`을 바로 부르는 경우를 막지 못합니다.
+  3. 보안검사 훅(`host/git-guard/hook.ts`)이 시험 임시 저장소를 알아보고 기록하지 않습니다. 시험만을 위한 예외가 제품 코드에 들어가므로 권하지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/bug562-reopened-rotation/`(실패한 `test:all` 부분, 단독 재실행, 지연 0·1000·3000ms 재현 로그, 재현 시험 사본).
+- **근거:** origin/dev `f57dcd50`의 위 파일:줄; 운영 폴더 비교 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/prod-state-compare.md`; 재현 기록 `.omo/evidence/bug563-git-guard-test-state-d805fb6d/`.
+
+### 565. 엔진 시험(check-omo.sh)이 npm 경고 한 줄을 버전으로 읽어 engine_version_invalid로 멈춤
+
+- **발견:** 2026-12-07 08:56 KST, 작업 d668c6ab(버그 562)의 격리 홈 `./check-omo.sh 5.1.79`. 운영자는 아직 모릅니다.
+- **증상(확인됨, 실행 기록):** 시험이 설치 전에 `engine_version_invalid`로 끝납니다. 로그의 버전 자리에 `npm warn Unknown user config "allow-scripts". ...` 문장이 찍힙니다.
+- **원인(확인됨, 코드와 직접 실행):** `host/omo-check/check.ts:186`의 `run`은 표준 출력과 표준 오류를 이어 붙입니다. `:208`의 `resolveVersion`은 그 마지막 줄을 버전으로 씁니다. 이 맥의 npm 사용자 설정에는 npm이 모르는 `allow-scripts` 항목이 있습니다. 그래서 `npm view omo-ai@5.1.79 version`은 표준 출력에 `5.1.79`, 표준 오류에 경고 한 줄을 냅니다. 마지막 줄은 경고이므로 `src/engine/install.ts:64`의 버전 형식 검사에서 멈춥니다.
+- **영향 범위:** npm이 경고를 내는 맥에서 `./check-omo.sh`(엔진 사전 검증, 엔진 패치 작업의 엔진 시험)가 시험을 시작하지 못합니다. 운영 게이트웨이와 `zigmini update`는 이 함수를 부르지 않습니다(`resolveVersion`은 check.ts 안에서만 부름).
+- **고칠 방향 후보(정하지 않음):** `resolveVersion`이 표준 출력만 읽게 합니다(`npm view --json`도 후보). 고치기 전 실패·고친 뒤 통과 시험을 넣습니다.
+- **임시 우회(이번 작업에서만 씀):** 격리 실행에 `NPM_CONFIG_USERCONFIG`로 빈 설정 파일을 줘서 경고를 없앴습니다. 코드는 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt1-npm-warn.raw.txt`, 위 파일:줄.
+
+### 566. 임시 폴더가 wheel 그룹이면 보안 기준 시험의 setgid 모드(2600)가 사라져 read-requires-exact-0600 시험이 실패함
+
+- **발견:** 2026-12-07 10:12 KST, 작업 d668c6ab(버그 562)의 격리 홈 `./check-omo.sh 5.1.79`(TMPDIR `/tmp/zgw-oc562`). 운영자는 아직 모릅니다.
+- **증상(확인됨):** `test/unit/security-baseline.test.ts`의 "read-requires-exact-0600-mode-and-a-regular-owned-file"가 `{ ok: false, error: "insecure" }` 대신 `{ ok: true, ... }`를 받습니다. 같은 파일을 기본 TMPDIR(`/var/folders/...`)로 돌리면 통과합니다.
+- **원인(확인됨, 직접 실행):** macOS에서 새 파일은 폴더의 그룹을 받습니다. `/tmp` 아래 폴더는 `wheel` 그룹이고, 이 맥 사용자는 `wheel`에 속하지 않습니다. 그래서 `chmod 2600`이 setgid 비트를 말없이 지워 `-rw-------`(0600)이 되고, 검사기는 안전한 파일로 봅니다. 기본 TMPDIR(그룹 `staff`)에서는 `-rw---S---`로 남습니다. 시험(`test/unit/security-baseline.guards.ts:304-308`)은 chmod가 setgid를 항상 남긴다고 가정합니다. 검사기 코드의 결함은 확인하지 않았습니다(추정: 검사기 자체는 정상).
+- **영향 범위:** 시험만입니다. TMPDIR이 `/tmp` 아래인 실행(예: `/tmp`를 쓰는 격리 실행, `ZGW_MUTATION_TMP_BASE` 기본값 `/tmp`를 쓰는 뮤테이션 실행은 확인하지 않음)에서 실패합니다. 운영 동작 영향은 없습니다.
+- **고칠 방향 후보(정하지 않음):** 시험이 chmod 뒤 실제 모드를 읽어 setgid가 남은 경우만 기대하거나, 시험 폴더의 그룹을 사용자 그룹으로 정합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/omo-check-two-failures-*.raw.txt`, `.omo/evidence/bug562-d668c6ab/runs/omo-check-attempt2-357-pin-and-wheel-tmp.raw.txt`.
+
+### 567. security-import 계약 시험이 게이트웨이를 끈 뒤 가짜 모델에 빈 요청 1건이 들어와 가끔 실패함
+
+- **발견:** 2026-12-07 13:0x KST, 작업 d668c6ab(버그 562)의 두 번째 최종 `test:all`(커밋 `bc8141c2`). 운영자는 아직 모릅니다.
+- **증상(확인됨, 시험 기록):** `test/contract/security-import.contract.test.ts:114`의 `expect(harness.fakeModelRequests()).toEqual([])`가 실패했습니다. 가짜 모델은 메시지 0개, 시스템 문장 없음, 도구 없음인 요청 1건(`count: 0`)을 받았습니다. 같은 커밋의 첫 `test:all`(약 1시간 전)에서는 이 시험이 통과했습니다.
+- **원인(확인하지 않음):** 누가 이 빈 요청을 보냈는지 찾지 못했습니다. 이 시험은 실제 게이트웨이를 띄우고 가져오기 CLI를 돌린 뒤 게이트웨이를 끕니다. 그 사이 게이트웨이나 엔진의 배경 요청이 가짜 모델에 닿은 것으로 추정합니다. 버그 562 수정(엔진 `reopenOne`)과는 관계없다고 봅니다: 이 시험의 하네스 홈에는 드레인이 없어 다시 열기 기록(park)이 없고, 그래서 바뀐 코드 경로가 돌지 않습니다(코드 흐름).
+- **영향 범위:** 시험만입니다. 시드나 부하에 따라 dev 머지 전 `test:all`이 실패할 수 있습니다.
+- **고칠 방향 후보(정하지 않음):** 빈 요청을 보낸 주체를 가짜 모델의 요청 경로·헤더 기록으로 먼저 찾습니다. 그 뒤 원인을 고치거나, 시험이 이 시험의 동작이 보낸 요청만 세게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt2.excerpt.txt`(실패 줄), `.omo/evidence/bug562-d668c6ab/runs/test-all-bc8141c2-attempt1-tree-check.excerpt.txt`(같은 시험 통과).
 
 ### 479. 계약 시험이 공용 엔진 캐시를 복사하는 동안 다른 시험이 그 안에 임시 폴더를 만들고 지워 복사가 실패함(engine_clone_failed)
 
@@ -2246,6 +2319,7 @@
 | 514 | [무거운 명령 슬롯 수를 하드웨어 자원 측정으로 늘리고 줄이기 (게이트웨이 공식 기능)](#514-무거운-명령-슬롯-수를-하드웨어-자원-측정으로-늘리고-줄이기-게이트웨이-공식-기능) | 미착수 | 미정(2.2.0-beta 배포 뒤 착수 예정) | 미배정 |
 | 521 | [게이트웨이 설치와 사용된 세션 통계를 커맨드센터에 보내기](#521-게이트웨이-설치와-사용된-세션-통계를-커맨드센터에-보내기) | 미착수 | 미정 | 미배정 |
 | 557 | [게이트웨이 라이선스를 Apache-2.0으로 바꾸고 엔진은 별도 라이선스로 구분](#557-게이트웨이-라이선스를-apache-20으로-바꾸고-엔진은-별도-라이선스로-구분) | 수정 완료·배포 대기 | 다음 배포 | 작업 cf4fefeb |
+| 564 | [작업 카드를 눌러 작업 ID 복사·상세 보기, 사용자 안내 투어에 작업 카드 안내 추가](#564-작업-카드를-눌러-작업-id-복사상세-보기-사용자-안내-투어에-작업-카드-안내-추가) | 미착수, **우선순위: 높음** | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -3190,6 +3264,38 @@
 - **영향:** 다음 배포 버전부터 게이트웨이는 Apache-2.0입니다. 이미 배포한 버전은 SUL 1.0으로 남습니다. 설치·업데이트 절차와 엔진 동의는 바뀌지 않습니다.
 - **담당 / 예정 버전 / 상태:** 작업 cf4fefeb / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `NOTICE`, `LICENSE`, `host/omo-check/patches/LICENSE.md`, `scripts/package-shape.ts`(`REQUIRED_FILES`, `findManifestViolations`).
+
+### 564. 작업 카드를 눌러 작업 ID 복사·상세 보기, 사용자 안내 투어에 작업 카드 안내 추가
+
+- **우선순위:** 높음 (운영자 지정, 2026-12-07 KST).
+- **요청(2026-12-07 KST, 운영자 원문):** "사용자 안내 튜어에 작업 카드 누르면 id 복사되거나, 상세 내용 볼수 있는거 추가하는거 작업 예정으로 기록하고 우선순위 높음으로 할당해"
+- **요약:** 작업 카드를 누르면 작업 ID를 복사하거나 작업 상세를 볼 수 있게 합니다. 사용자 안내 투어에서 이 동작을 알려 줍니다. 지금은 누름으로 ID를 복사하거나 상세를 여는 동작이 없고, 투어에 작업 카드 단계도 없습니다. 그래서 "투어에 안내 추가"만으로는 안 되고, 카드 누름 동작 추가와 투어 안내가 함께 필요합니다.
+- **현재 동작(확인됨, 코드, origin/dev `f57dcd50` 기준):**
+  1. 작업 카드가 보이는 곳은 작업 상태 화면(웹 사이드바·폰 너비 작업 상태 화면, 앱 작업 상태 화면)뿐입니다. 웹 채팅과 확인함에는 작업 카드를 그리는 코드가 없습니다(`web/` 검색 기준). 확인함 질문 카드는 연결된 작업의 상태 글만 보입니다(`web/decisions.js:610-637`).
+  2. 웹, 끝난 카드: 누르거나 초점을 두고 Enter·Space를 누르면 칸을 바로 비웁니다(`web/workstatus.js:712-718`, `onDismiss` → `web/app.js:360`의 `dismissWorkSlot` → `POST /api/work-status/dismiss`, `web/app.js:368`). 확인 단계는 없습니다. 화면 읽기 이름에도 "칸 비우기"가 붙습니다(`web/workstatus.js:692-697`).
+  3. 웹, 끝나지 않은 카드: 클릭 처리가 없습니다. 누르면 아무 일도 없습니다(`web/workstatus.js:712`의 조건이 `node.finished`).
+  4. 웹, 마우스를 올리거나 초점을 두면 작은 상세(`.ws-tip`)가 보입니다(`web/workstatus.js:572-577` `tipOn`, `:494-503` `showTip`). 내용은 제목 전체, 상태 사유(`note`), 맡긴 모델 줄, 무거운 명령 줄입니다. 작업 ID, 목표, 최근 보고, 명령 이력은 없습니다.
+  5. 웹, 작업 ID 복사: 카드를 오른쪽 클릭하거나 ContextMenu 키·Shift+F10을 누르면 전체 작업 ID를 복사합니다(개선 76, `web/workid.js:4-5,72-76,85-103`, 연결 `web/app.js:521`). 매뉴얼의 웹 작업 상태 절(`docs/manual.ko.md:245-262`, `docs/manual.md:245-262`)에는 이 동작 설명이 없습니다.
+  6. 앱, 끝난 카드를 짧게 누르면 칸을 비웁니다. 끝나지 않은 카드를 짧게 누르면 열린 말풍선만 닫습니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:405`, 접근성 이름 `:602`).
+  7. 앱, 카드를 길게 누르면 말풍선이 열립니다(`WorkStatus.kt:406`, `:693` `NameBubble`). 말풍선에는 제목 전체, "ID 복사" 버튼(`:667-689` `CopyIdButton`, 사용 `:719`), 상태 사유(`:721`), 모델 줄, 무거운 명령 줄이 있습니다. 매뉴얼에 "ID 복사" 설명이 있습니다(`docs/manual.ko.md:561-562`).
+  8. 작업 상세 화면(목표, 상태 이유, 최근 보고, 명령)은 웹과 앱 모두 없습니다. 작업 상태 API(`GET /api/work-status`, `src/main.ts:1068`)는 표시용 칸만 보내고 목표·세션 경로·대화 원문은 보내지 않습니다(`src/work-status.ts:6-10` 설계 주석, 필드 `:16-47`). 작업 하나의 상세를 주는 화면용 API도 없습니다(`src/`·`web/`·`android/` 검색 기준).
+  9. 웹 안내 투어(`web/tour.js:36-45` `TOUR_STEPS`)는 입력창, 사이드바, 프로필, 새 세션, 확인함, 에이전트, + 에이전트, 설정의 8단계입니다. 작업 상태 영역이나 작업 카드 단계는 없습니다. 투어 문구(`web/i18n/tour.js:15-22`, `:34-41`)에도 작업 카드 설명이 없습니다. 설정의 투어 설명은 "8단계"라고 적습니다(`web/i18n/main.js:472`). 매뉴얼의 투어 설명도 같은 8곳만 적습니다(`docs/manual.ko.md:433`, `docs/manual.md:432`).
+  10. 앱에는 안내 투어가 없습니다(`android/app/src/main` 검색 기준).
+- **추정:** 터치만 있는 기기(폰의 웹)에서는 마우스 올림 상세가 잘 열리지 않고, 오른쪽 클릭 복사도 쓰기 어렵습니다. 실제 기기에서 확인하지 않았습니다.
+- **끝난 카드의 지우기 동작과 겹치는 점:**
+  - 웹과 앱 모두 끝난 카드의 누름(웹은 Enter·Space 포함)이 이미 "칸 비우기"입니다. 누름에 상세 열기나 ID 복사를 붙이면 끝난 카드에서 두 동작이 부딪힙니다.
+  - 지금 칸 비우기는 확인 없이 바로 실행됩니다. 누름의 뜻을 바꾸면, 기존 습관대로 누른 사용자가 칸을 실수로 비우거나 비우지 못할 수 있습니다.
+  - 웹의 오른쪽 클릭 복사(개선 76)와 앱의 길게 누름 말풍선은 그대로 둘지 함께 정해야 합니다.
+- **고칠 방향 후보(미정, 구현 때 정함):**
+  1. 누름 = 상세 열기. 상세 안에 "ID 복사" 단추와 "칸 비우기" 단추(끝난 작업만)를 둡니다. 끝난 카드의 바로 비우기는 상세 안 단추로 옮깁니다.
+  2. 누름 = 상세 열기, 끝난 카드에는 카드 위에 작은 비우기(×) 단추를 따로 둡니다. ID 복사는 상세 안 단추입니다.
+  3. 누름 = ID 복사(짧은 알림), 상세는 지금처럼 웹은 마우스 올림, 앱은 길게 누름으로 엽니다. 끝난 카드의 비우기는 별도 단추로 옮깁니다.
+  - 상세에 무엇을 보일지(목표, 상태 이유, 최근 보고, 명령 이력)와 어디서 가져올지(새 API 여부)도 정해야 합니다. 작업 상태 정보에 목표·경로·대화 원문을 넣지 않는다는 설계(`src/work-status.ts:6-10`)와 부딪히므로, 상세는 별도 API로 받는 쪽이 맞다고 봅니다(추정).
+  - 투어: 작업 상태 영역(또는 작업 카드)을 비추는 단계를 더하고, 카드를 누르면 무엇이 되는지 한 줄로 알립니다. 작업 카드가 없을 때와 폰 너비(사이드바가 숨겨짐)에서 단계를 어떻게 보일지 정해야 합니다. 단계 수가 바뀌면 설정 설명의 "8단계"(`web/i18n/main.js:472`)와 매뉴얼의 투어 설명도 함께 고칩니다. 앱은 투어가 없으므로 매뉴얼 안내만 할지, 앱 투어를 새로 만들지 정해야 합니다.
+- **관련 항목:** 개선 76(출하, 웹 오른쪽 클릭 복사와 앱 "ID 복사"), [개선 145](#145-작업-상태-화면-카드-hover-상세의-말줄임-없애기-최대-4줄-높이와-세로-스크롤)·[개선 372](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시)(상세의 말줄임 없애기), [개선 373](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시)(작업 ID를 카드나 상세에 보이기). 상세 화면을 만들면 145·372·373이 다루는 상자와 같은 곳이 되므로 함께 구현하는 것을 권장합니다. 항목을 합칠지는 미정입니다.
+- **영향 범위:** 웹(`web/workstatus.js`, `web/workid.js`, `web/app.js`, `web/style.css`, `web/i18n/workstatus.js`), 투어(`web/tour.js`, `web/i18n/tour.js`, `web/i18n/main.js`의 투어 설명), 앱(`android/app/.../ui/WorkStatus.kt`와 문자열 사전), 상세를 새 API로 받으면 서버(`src/main.ts`, `src/work-status.ts` 또는 새 모듈), 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`의 작업 상태 절과 투어 설명).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(origin/dev `f57dcd50`), 작업 fd1f2f81.
 
 ## 운영 메모 (제품 버그 아님)
 
