@@ -1,0 +1,84 @@
+{
+  "gate": "F3 Real manual QA, round 2 (CC-10 and the F3-N8 fix)",
+  "work": "8a5b5044",
+  "supersedes": "nothing; round 1 stays in final/F3.md and final/F3.json (verdict pass on a9efac34, finalAcceptance blocked on CC-10)",
+  "tree": {
+    "branch": "feat/agent-isolation-8a5b5044",
+    "head": "466b9881d20b0861d77e61eb4cb576f8d8484835",
+    "headTree": "acd3d1fa8ff810a34ca9844ac421ce5140a8a1c3",
+    "uncommittedAtRuns": "0 files for G0-G3; 2 files from G4 on (final/F1-r2.md, final/F1-r2.json, written by the F1 reviewer; evidence only, no code)",
+    "engine": { "manifestRevision": 15, "build": "5.1.79-zgw.15", "isolationBase": "5.1.79-zgw.14", "patches": 39, "files": 170, "cacheKey": "5.1.79-e4dc7aef8e73e767", "builtBy": "omo-check slot, this tree's buildContractTree from a local stock 5.1.79 copy (no npm); same key as round 1 and the merge worker, so the manifest bytes are unchanged" }
+  },
+  "verdict": "pass",
+  "verdictNote": "CC-10 passes on the B1-fix tree 466b9881: the six todo 8/13/14/16 engine contracts 52/0 and the engine mutation suites t08 10/10, t13 14/14, t14 24/24, t16 33/33 killed with fresh seeds, 0 survivors, every mutant in an engine patch or production src. F2-B1's grep finds no AgentToolAdapters duplicate. The merge worker's records agree. F3-N8 is fixed on the real UI. With round 1 (CC-1..CC-9, all F3 flows and named cases), F3 has no open item of its own. Open items outside this lane: the three pending operator decisions G19, P09 and X01.",
+  "finalAcceptance": { "state": "pass", "by": [], "note": "F3's part of final acceptance; F1, F2 and F4 are separate records" },
+  "ruleB": {
+    "records": ".omo/evidence/agent-isolation/8a5b5044/final-fix/merge/records.jsonl",
+    "confirmed": [
+      "cc10-contracts: command names the six files; log shows 52 pass, 0 fail across 6 files (agent-tool-engine 22, authority-boundary 9, restricted-exec 11, network 8, provider 6 inside the engine wrapper; terminal-handles 8, native-children 8, code-tools 5, thread-ownership 16, process-children 10), exit 0",
+      "mutation json files: t08 seed 2090078540 killed 10; t13 seed 434023785 killed 14; t14 seed 402611079 killed 21 + timeout 3; t16 seed 1376337841 killed 33 (catalog 5 src/agent/tool-catalog.ts, hub 8 src/hub.ts, engine 20); survivors [] in every file; every mutated file is an engine patch or production src",
+      "mut-t13/t14/t16 '-t engine' runs matched 0 tests (recorded as such) and were replaced by whole-file runs; t16 whole-file includes catalog and hub suites, all production code",
+      "committed diff 3a9804fe..466b9881 touches no file under src, host, test/contract, test/mutation, test/fixtures, scripts, android or the t08/t13/t14/t16 units (only web/agents.js, web/i18n/agents.js, t26/agent-web unit tests, docs, CHANGELOG, evidence)"
+    ],
+    "notConfirmable": "records give HEAD 3a9804fe with a full working-tree hash 31484636 and an uncommitted-diff hash 3b58d498. Neither can be rebuilt from git objects (3a9804fe's tree is c4fb730e; the diff hash matches no diff between 3a9804fe, 695851c3 and 466b9881), so what was uncommitted during those runs is unknown.",
+    "decision": "reran the CC-10 set once on the clean HEAD 466b9881 (G1, G2, G4, G5, G6), with fresh mutation seeds; the merge records serve as the reference and agree"
+  },
+  "runs": {
+    "G0_build_engine": { "slot": "omo-check", "command": "bun <f3-root>/scripts/seed-engine.ts <INT> <cache> <stock 5.1.79>", "exit": 0, "lines": ["MANIFEST revision 15 patches 39 files 170", "CONTRACT_ENGINE <f3-root>/engines/zgw-contract-engine/5.1.79-e4dc7aef8e73e767/omo/5.1.79-zgw.15/node_modules/.bin/omo", "ISOLATION_BASE .../5.1.79-zgw.14"], "note": "a first attempt was cut off by the tool's call timeout after 0.9 s (timeout given in seconds instead of ms); its partial generation and stale lock in my own scratch cache were removed before the rebuild" },
+    "G1_cc10_contracts": { "slot": "test", "command": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/agent-terminal-handles.contract.test.ts test/contract/agent-native-children.contract.test.ts test/contract/agent-code-tools.contract.test.ts test/contract/agent-thread-ownership.contract.test.ts test/contract/agent-process-children.contract.test.ts", "env": "ZGW_CONTRACT_ENGINE_CACHE=<f3-root cache>, ZGW_OMO_BIN=<5.1.79-zgw.15 omo>", "exit": 0, "result": "52 pass, 0 fail, Ran 52 tests across 6 files [435.71s]" },
+    "G2_mut_t08": { "slot": "mutation", "command": "bun test test/mutation/agent-isolation-t08.test.ts -t engine", "exit": 0, "seed": 868246221, "candidates": 126, "sample": 10, "verdicts": { "killed": 10 }, "survivors": 0, "files": { "host/omo-check/patches/omo-5.1.79-agent-isolation-t08.patch": 10 } },
+    "G4_mut_t13": { "slot": "mutation", "command": "bun test test/mutation/agent-isolation-t13.test.ts", "exit": 0, "seed": 1067826277, "candidates": 35, "excluded": 1, "sample": 14, "verdicts": { "killed": 14 }, "survivors": 0, "files": { "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch": 14 } },
+    "G5_mut_t14": { "slot": "mutation", "command": "bun test test/mutation/agent-isolation-t14.test.ts", "exit": 0, "seed": 1544924065, "candidates": 158, "sample": 24, "verdicts": { "killed": 24 }, "survivors": 0, "files": { "host/omo-check/patches/omo-5.1.79-agent-isolation-t14.patch": 24 } },
+    "G6_mut_t16": { "slot": "mutation", "command": "bun test test/mutation/agent-isolation-t16.test.ts", "exit": 0, "seed": 539122005, "counts": { "catalog": { "candidates": 5, "sample": 5 }, "hub": { "candidates": 35, "sample": 8 }, "engine": { "candidates": 103, "sample": 20 } }, "verdicts": { "killed": 33 }, "survivors": 0, "files": { "src/agent/tool-catalog.ts": 5, "src/hub.ts": 8, "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch": 20 } },
+    "G3_skills_line_ui": {
+      "slot": "test",
+      "command": "bun <f3-root>/scripts/skill-ui-qa.ts <INT> <out> <5.1.79-zgw.15 omo>",
+      "surface": "isolated gateway (inbox-server fixture: real gateway, real bridge, rev-15 engine, scripted local model), web UI via Aside CLI repl in one own tab (target id recorded, closed by it, viewport and colour scheme restored: RESTORED 1440x900, OPEN 0)",
+      "exit": 0,
+      "runtimeBefore": { "session": "none", "skills": null },
+      "runtimeAfter": { "session": "open", "skills": { "state": "applied", "appliedSha": "= definitionSha", "items": [{ "name": "ulw-plan", "state": "ready" }], "menu": ["ulw-plan"] } },
+      "checks": [
+        { "name": "no session: the line says the skills come with the next session", "pass": true, "text": "In the / menu when the next session opens (1): ulw-plan", "column": "CAN" },
+        { "name": "no session (mobile 390x844): same words without a hover", "pass": true },
+        { "name": "applied: the line says the skills are in the / menu now", "pass": true, "text": "In the / menu now (1): ulw-plan", "column": "CAN" },
+        { "name": "the two states read differently", "pass": true },
+        { "name": "applied (mobile 390x844, light): same words without a hover", "pass": true }
+      ],
+      "screens": ["final/F3-screens/r2-web-G3-skills-next-desktop-dark.png", "final/F3-screens/r2-web-G3-skills-next-mobile-dark.png", "final/F3-screens/r2-web-G3-skills-applied-desktop-dark.png", "final/F3-screens/r2-web-G3-skills-applied-mobile-light.png"]
+    },
+    "envelope": { "disk": "75-77 GiB free before/after every run (minimum 28)", "fseventsd": "11-15 MB RSS (limit 500 MB)", "tabs": { "before": "24 total, 0 localhost", "after": "24 total, 0 localhost" } }
+  },
+  "crossChecks": {
+    "CC-10": {
+      "f2": 10,
+      "check": "after the B1 fix: the todo 8/13/14/16 engine-side contracts and mutation pass on the fixed tree",
+      "verdict": "pass",
+      "evidence": ["runs.G1_cc10_contracts", "runs.G2_mut_t08", "runs.G4_mut_t13", "runs.G5_mut_t14", "runs.G6_mut_t16", "ruleB.confirmed", "f2B1Recheck"],
+      "f2B1Recheck": "git grep 'AgentToolAdapters|protectedHost|unnamedCovers|rpcTarget|ownedThread|modelCeiling|intersectGrants|execOwnerKey' HEAD -- src host test web scripts (excluding host/omo-check/patches) finds nothing",
+      "judgedThrough": "real engine and gateway only; no mutant and no test targets the removed adapter class"
+    },
+    "CC-1..CC-9": "pass, unchanged from round 1 (final/F3.json crossChecks). Rule B: 3a9804fe..466b9881 changes only the web skills line, its tests, docs and evidence; the web change is checked in G3."
+  },
+  "findings": [
+    { "id": "F3-N8", "status": "fixed", "was": "skills line identical with and without an applied session (round 1)", "now": "no session -> 'In the / menu when the next session opens (1): ulw-plan'; applied -> 'In the / menu now (1): ulw-plan'; visible on desktop and mobile without a hover", "fix": "695851c3 web/agents.js, web/i18n/agents.js", "evidence": "runs.G3_skills_line_ui" },
+    { "id": "F3-N1..N7", "status": "as in round 1 (non-blocking); not rechecked here" },
+    { "id": "F3-R2-1", "severity": "info", "blocking": false, "what": "The merge records' tree hash (31484636) is a working-tree hash with an uncommitted diff (3b58d498) that cannot be rebuilt from git objects, so later reviewers cannot match them to a commit. Recording the commit tree too (git rev-parse HEAD^{tree}) and the uncommitted file list would make rule B checkable.", "owner": "merge worker / heavy-run recorder (follow-up)" },
+    { "id": "F3-R2-2", "severity": "info", "blocking": false, "what": "A heavy-slot wait counts toward the perl alarm and the tool deadline; my first engine build was cut off by a timeout given in the wrong unit. No product effect.", "owner": "none (this QA)" }
+  ],
+  "openOperatorDecisions": [
+    { "id": "G19", "what": "source_copy entry: importSource has no production caller", "ledger": "lines 1061, 1063 (asked 2026-12-07, recommended (가) wire source copy), 1064 (no answer within 30 min; pending)", "judgedAsDefectOfThisLane": false },
+    { "id": "P09", "what": "native bash advertised in codemode sessions where bash is eval-only", "ledger": "lines 1063, 1064", "judgedAsDefectOfThisLane": false },
+    { "id": "X01", "what": "x_search send fence has no plugin fixture; live send needs a credential and network (F3 round 1: live send blocked, deterministic part pass)", "ledger": "lines 1063, 1064", "judgedAsDefectOfThisLane": false }
+  ],
+  "cleanup": {
+    "processes": 0,
+    "ownedListeningPorts": 0,
+    "heavySlotRecordsOfMine": 0,
+    "heavySlotFolder": "only other lanes' test-1/total-1 (listed: ~/.zigmini/heavy-slots only)",
+    "browserTabs": "24/0 localhost before and after; own tab closed by its recorded target id",
+    "downloadsLeft": 0,
+    "scratch": "~/Developer/zigmini-gateway-wt/f3-root removed after an absolute-path check (see F3-r2.md)",
+    "intWrites": "final/F3-r2.md, final/F3-r2.json (write tool), final/F3-screens/r2-web-G3-*.png (4 new files, git-ignored by .omo/**/*.png); round-1 files untouched; no product/test/doc edit, no commit",
+    "production": "GET http://127.0.0.1:8700/api/health only (200)"
+  }
+}
