@@ -15,6 +15,8 @@ const TEMPLATED = /\$(workspace|planPath)\b/;
 let script: Record<string, readonly Step[]> = {};
 const ordinals = new Map<string, number>();
 const observations: { actor: string; phase: string; ordinal: number; requestId: string | null; toolResults: string[]; roles: string; reply?: unknown }[] = [];
+// F1-B1: the tools (name and parameter schema) the engine offered in each actor's latest request, so a case can show a granted tool is exposed.
+const offered = new Map<string, unknown[]>();
 type Gate = ReturnType<typeof Promise.withResolvers<void>>;
 const parked = new Map<string, { entered: Gate; release: Gate }>();
 const park = (label: string) => {
@@ -50,6 +52,7 @@ Bun.serve({
 			return Response.json({ configured: Object.keys(script).length });
 		}
 		if (path === "/__observations") return Response.json({ observations });
+		if (path === "/__tools") return Response.json(Object.fromEntries(offered));
 		if (path.startsWith("/__parked/")) { await park(path.slice(10)).entered.promise; return Response.json({ parked: true }); }
 		if (path.startsWith("/__unpark/")) { park(path.slice(10)).release.resolve(); return Response.json({ released: true }); }
 		if (path === "/__release-all") { for (const slot of parked.values()) slot.release.resolve(); return Response.json({ released: true }); }
@@ -72,6 +75,10 @@ Bun.serve({
 			toolResults.unshift(parts(message.content).join(""));
 		}
 		const context: Record<string, string | undefined> = {};
+		// F1-B1: the latest team run and team task this conversation's tools created, for the team task tools that name them.
+		const toolTexts = body.messages.flatMap(message => record(message) && message.role === "tool" ? parts(message.content) : []).join("\n");
+		context.teamRunId = [...toolTexts.matchAll(/Created team '[^']*' \(([0-9a-f-]{36})\)/g)].at(-1)?.[1];
+		context.teamTaskId = [...toolTexts.matchAll(/Created task (\d+):/g)].at(-1)?.[1];
 		const workspace = /Skill workspace: (outputs\/\.skill-workspaces\/[a-f0-9-]+)/.exec(system)?.[1];
 		context.workspace = workspace ?? "outputs/.skill-workspaces/no-workspace-issued";
 		let phase: string, key: string, reply: unknown, scripted = actor;
@@ -122,6 +129,7 @@ Bun.serve({
 			catch (error) { if (error instanceof SyntaxError) return []; throw error; }
 		}).at(-1);
 		if (staged) context.staged = staged;
+		if (Array.isArray(body.tools)) offered.set(scripted === "*" ? `*:${phase}` : actor, body.tools);
 		const ordinal = ordinals.get(key) ?? 0;
 		ordinals.set(key, ordinal + 1);
 		observations.push({ actor, phase, ordinal, requestId: context.requestId ?? null, toolResults,

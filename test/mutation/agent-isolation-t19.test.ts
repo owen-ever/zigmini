@@ -7,7 +7,8 @@ import { MUTATION_REGIONS } from "../unit/agent-isolation-t19.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Mutants change one line of the todo 19 skill workspace rule and binding (agent-skill-workspace.ts), the skill launch of the restricted
 // executor (agent-execution.ts), agent-control's wiring (package script graph and its import resolution, binding issue, write rule, prompt
-// block, launch, PV-12 fingerprint, approved SDK roots) and the derived skill requirement (src/agent/skill-requirements.ts); GUARDS import
+// block, launch, PV-12 fingerprint, approved SDK roots), the derived skill requirement (src/agent/skill-requirements.ts) and the catalog's
+// grant classes the F1-B1 per-skill flows grant from (src/agent/tool-catalog.ts); GUARDS import
 // them from the mutant tree. No guard starts an engine; the engine side (QuickJS SDK gate, reviewer broker launch) is covered by
 // agent-skill-workspace.contract.test.ts and the real-registry QA-S cases by agent-skill-registry.contract.test.ts.
 const MODULE = join(import.meta.dir, "../unit/agent-isolation-t19.guards.ts");
@@ -40,7 +41,7 @@ test("agent isolation todo 19 guards kill a seeded sample of code mutants of the
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-isolation-t19-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 19: agent-skill-workspace.ts resolveWorkspace, workspaceWriteDenial, makeWorkspace; agent-execution.ts prepareSkillLaunch, the skill profile and the launch's skill wiring; agent-control.ts scriptImports, the skill-root references and import graph of bindSkill, workspaceBlock, issueWorkspace, the write rule in pathDenial and the executor's workspace",
+	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 19: agent-skill-workspace.ts resolveWorkspace, workspaceWriteDenial, makeWorkspace; agent-execution.ts prepareSkillLaunch, the skill profile and the launch's skill wiring; agent-control.ts scriptImports, the skill-root references and import graph of bindSkill, workspaceBlock, issueWorkspace, the write rule in pathDenial and the executor's workspace; tool-catalog.ts entry defaults and CATALOG grant classes (F1-B1 flows)",
 		seed, candidates: candidates.length, sample: sample.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
