@@ -1,0 +1,10 @@
+# Mutation attempt 1 on 932f6f90 (seed 1846711748): stopped by the suite's own site check before any mutant ran.
+# Cause: operators trailer-kept, prefix-kept and prefix-default had no loader anchor, so each matched both patch lines
+# (named sites 18 for 12 operators). Fixed by anchoring them on "<loader>({cwd:e}).config),"; recount: every named operator 1 site.
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zgw-wt/fix-git-master-prefix-43e30c37/.omo/evidence/bug569-git-master-prefix-43e30c37" bun test "test/mutation/engine-5179-git-master-original.test.ts"
+25 | 	if (named.length !== MUTATION_OPERATORS.length) throw new Error(`engine_5179_git_master_mutation_sites:${named.length}/${MUTATION_OPERATORS.length}`);
+error: engine_5179_git_master_mutation_sites:18/12
+MUTATION_RESULT seed=1846711748 killed=0/0
+ 0 pass
+ 1 fail
+EXIT 1

@@ -127,11 +127,12 @@ const swap = (name: string, from: string, to: string): MutationOperator => ({ na
 const operators = (file: string, loader: string, schemaName: string): MutationOperator[] => {
 	const settings = `function(e){return e.git_master??${schemaName}.parse({})}(${loader}({cwd:e}).config)`;
 	const overrides = `commit_footer:!1,include_co_authored_by:!1,git_env_prefix:""`;
+	const tail = `${loader}({cwd:e}).config),${overrides}}`;
 	return [
 		swap(`${file}-footer-kept`, `${loader}({cwd:e}).config),commit_footer:!1,`, `${loader}({cwd:e}).config),`),
-		swap(`${file}-trailer-kept`, `commit_footer:!1,include_co_authored_by:!1,git_env_prefix`, `commit_footer:!1,git_env_prefix`),
-		swap(`${file}-prefix-kept`, `include_co_authored_by:!1,git_env_prefix:""}`, `include_co_authored_by:!1}`),
-		swap(`${file}-prefix-default`, `git_env_prefix:""}`, `git_env_prefix:"GIT_MASTER=1"}`),
+		swap(`${file}-trailer-kept`, tail, `${loader}({cwd:e}).config),commit_footer:!1,git_env_prefix:""}`),
+		swap(`${file}-prefix-kept`, tail, `${loader}({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1}`),
+		swap(`${file}-prefix-default`, tail, `${loader}({cwd:e}).config),commit_footer:!1,include_co_authored_by:!1,git_env_prefix:"GIT_MASTER=1"}`),
 		swap(`${file}-settings-win`, `{...${settings},${overrides}}`, `{${overrides},...${settings}}`),
 		swap(`${file}-stock-restored`, `return{...${settings},${overrides}}`, `return ${settings}`),
 	];
