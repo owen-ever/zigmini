@@ -286,9 +286,12 @@ export interface SkillsRuntime {
 	readonly session: "open" | "none" | "unknown";
 	readonly state: "applied" | "not_ready" | "unknown" | "none";
 	readonly applied: readonly string[];
+	/** F4-B3: applied answers only; the skills the session reports missing_sdk. */
+	readonly missingSdk?: readonly string[];
 }
 export function capabilities(merged: Record<string, unknown>, access?: ToolAccess | null | unknown, runtime?: SkillsRuntime | unknown): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
 export function skillsRuntime(body: unknown): SkillsRuntime;
+export function agentWarningText(data: unknown): string | null;
 export function newAgentToolAccess(): ToolAccess;
 export function toolGrantMark(page: unknown, toolName: string): { readonly state: string; readonly label: string } | null;
 

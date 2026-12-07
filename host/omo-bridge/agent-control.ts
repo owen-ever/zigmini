@@ -29,7 +29,7 @@ import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUES
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
 import { makeWorkspace, resolveWorkspace, UNBOUND, WORKSPACE_ENTRY, workspaceParts, workspacePath, workspaceWriteDenial, type WorkspaceBinding } from "./agent-skill-workspace.ts";
-import { skillRequirement, type SkillRequirement } from "../../src/agent/skill-requirements.ts";
+import { skillRequirement, type SkillRequirement, unapprovedSdkRoots } from "../../src/agent/skill-requirements.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
@@ -125,10 +125,11 @@ export const SKILL_LIMITS = { files: 256, bytes: 16 * 1024 * 1024 } as const;
 /**
  * The state of one allowed skill in the applied manifest. ready and missing_resource are usable (missing_resource names the declared
  * files that did not exist when bound); changed (bytes on disk differ from the bound ones), rebound (the name is now registered to
- * another file), unavailable (no registration), untrusted (a project/knowledge registration or a body outside its package), over_cap
- * and pending (no registry with locations yet) are not.
+ * another file), unavailable (no registration), untrusted (a project/knowledge registration or a body outside its package), over_cap,
+ * pending (no registry with locations yet) and missing_sdk (F4-B3: its bound texts import an SDK root a registered agent is never
+ * given, so its own workflow cannot run) are not.
  */
-export type SkillState = "ready" | "missing_resource" | "changed" | "rebound" | "unavailable" | "untrusted" | "over_cap" | "pending";
+export type SkillState = "ready" | "missing_resource" | "missing_sdk" | "changed" | "rebound" | "unavailable" | "untrusted" | "over_cap" | "pending";
 /** A skill registration as the engine reports it (getCommands sourceInfo or before_agent_start systemPromptOptions.skills). */
 export interface SkillRegistration { readonly name: string; readonly filePath: string; readonly baseDir?: string; readonly source?: string; readonly scope?: string }
 /** One declared file of a bound skill: its path in the package, the canonical original, its digest and the read-only snapshot copy. */
@@ -278,6 +279,7 @@ export function skillState(binding: SkillBinding, registration: SkillRegistratio
 	}
 	if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, "mcp.json")) !== binding.sidecar ||
 		binding.resources.some((resource) => current(resource.source) !== resource.digest)) return "changed";
+	if (unapprovedSdkRoots(binding.requirement).length > 0) return "missing_sdk";
 	return binding.missing.length > 0 ? "missing_resource" : "ready";
 }
 /**
@@ -900,7 +902,6 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const managedAuthority = pi.sessionContext.zgw_tool_authority === "managed" || typeof pi.sessionContext.zgw_tool_binding === "string";
 	let memoryIndex = -1;
 	let memoryCall: string | undefined;
-	let ui: Context["ui"] | undefined;
 	let startupWarnings: { code: string; message: string }[] = [];
 	let appliedSha: string | null = null;
 	// Daily-note reminder: the dates this session wrote, whether the current turn has user input, and a pending reminder date.
@@ -948,8 +949,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
 		if (!ready) startupWarnings.push({ code, message });
 		pi.appendEntry("zgw.agent_warning", data);
-		pi.rpc.emit("zgw.agent_warning", data);
-		ui?.notify(message, "warning");
+		// F4-B3: the Hub shows a warning of a running session as a coded notice (src/hub.ts AGENT_WARNING_EVENT), the same shape as the
+		// startup list it reads at open (zgw.agent_warnings), so the web and the app can name it in plain words; startup ones come from that list.
+		pi.rpc.emit("zgw.agent_warning", { ...data, message, startup: !ready });
 	};
 	/** The engine's skill registrations with their locations (getCommands sourceInfo); null when the registry names no locations. */
 	const commandSkills = (): SkillRegistration[] | null => {
@@ -988,6 +990,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (final || skills.every((name) => registrations.some((entry) => entry.name === name))) issueWorkspace();
 		for (const [name, state] of skillManifest.unbound) warn(`skill_${state}:${name}`);
 		for (const binding of skillManifest.bindings.values()) {
+			if (unapprovedSdkRoots(binding.requirement).length > 0) warn(`skill_missing_sdk:${binding.name}`);
 			if (binding.missing.length > 0) warn(`skill_missing_resource:${binding.name}`);
 			if (binding.refused.length > 0) warn(`skill_resource_refused:${binding.name}`);
 		}
@@ -1191,7 +1194,6 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		dailyCalls.clear();
 		userInput = false;
 		remind = undefined;
-		ui = ctx.ui;
 		retireActiveTools?.();
 		retireActiveTools = installActiveTools(ctx.sessionManager, () => ready ? activeTools() : []);
 		pi.setActiveTools([]);
@@ -1333,7 +1335,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		refreshFingerprint();
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
-		const selected = [...[...skillManifest?.bindings.values() ?? []].map(skillBlock), workspaceBlock(workspace)].filter(Boolean).join("\n\n");
+		// F4-B3: a skill whose SDK root the agent never gets is not offered to the model, so it is never run half-way.
+		const selected = [...[...skillManifest?.bindings.values() ?? []].filter((binding) => unapprovedSdkRoots(binding.requirement).length === 0).map(skillBlock),
+			workspaceBlock(workspace)].filter(Boolean).join("\n\n");
 		// PV-13: the knowledge listing and MEMORY are shown only under the read authority (knowledgeDisclosureAllowed).
 		const disclose = knowledgeDisclosureAllowed(grantedState(), managedAuthority);
 		let files = "";

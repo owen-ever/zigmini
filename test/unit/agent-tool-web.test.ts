@@ -871,7 +871,7 @@ test("T26 attempt 2 (N1): the editor reads GET /api/agents/:id/runtime for the s
 	pending.shift()!(null);
 	await first;
 	expect(calls).toEqual(["/api/agents/abcdef01/runtime"]);
-	expect(fns.editorSkillRuntime()).toEqual({ session: "open", state: "applied", applied: ["alpha"] });
+	expect(fns.editorSkillRuntime()).toEqual({ session: "open", state: "applied", applied: ["alpha"], missingSdk: [] });
 	expect(refresh.calls.length).toBe(1);
 	answers.push(Object.assign(new Error("down"), { network: true }));
 	await fns.loadAgentRuntime("abcdef01");

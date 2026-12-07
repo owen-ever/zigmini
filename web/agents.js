@@ -701,8 +701,11 @@ export function capabilities(merged, access = null, runtime) {
 		if (runtime.session === "none") return can.push(item("skills", named("agents.cap.skills.next", names), t("agents.cap.skills.next.tip")));
 		const pending = runtime.state === "not_ready" ? "notready" : "unknown";
 		if (runtime.state !== "applied") return cannot.push(item("skills", named(`agents.cap.skills.${pending}`, names), t(`agents.cap.skills.${pending}.tip`)));
-		const waiting = names.filter((name) => !runtime.applied.includes(name));
+		// F4-B3: a skill the session reports missing_sdk can never run for an agent; it is said so, not left waiting for a next session.
+		const sdk = names.filter((name) => runtime.missingSdk.includes(name));
+		const waiting = names.filter((name) => !runtime.applied.includes(name) && !sdk.includes(name));
 		if (runtime.applied.length > 0) can.push(item("skills", named("agents.cap.skills.menu", runtime.applied), t("agents.cap.skills.menu.tip")));
+		if (sdk.length > 0) cannot.push(item("skills.sdk", named("agents.cap.skills.sdk", sdk), t("agents.cap.skills.sdk.tip")));
 		if (waiting.length > 0) cannot.push(item("skills.waiting", named("agents.cap.skills.waiting", waiting), t("agents.cap.skills.waiting.tip")));
 	};
 	skillItems();
@@ -1705,7 +1708,8 @@ export function toolGrantMark(page, toolName) {
 const SKILL_REPORT_STATES = ["applied", "not_ready", "unknown"];
 /**
  * The skills the agent's open session applied, from GET /api/agents/:id/runtime (agent isolation todo 25): no session, or the session's
- * report state with the hub's / menu list (`skills.menu`). An answer that cannot be read is unknown, never applied.
+ * report state with the hub's / menu list (`skills.menu`). An answer that cannot be read is unknown, never applied. An applied answer
+ * also names the skills the session reports missing_sdk (F4-B3: they need an SDK root agents never get, so they never run).
  */
 export function skillsRuntime(body) {
 	if (!isObject(body) || (body.session !== "open" && body.session !== "none")) return { session: "unknown", state: "unknown", applied: [] };
@@ -1715,7 +1719,18 @@ export function skillsRuntime(body) {
 	if (skills.state !== "applied") return { session: "open", state: skills.state, applied: [] };
 	// `menu` is the hub's own / menu list (src/hub.ts menuSkillNames); the editor never derives it from the items again.
 	const menu = stringList(skills.menu);
-	return menu ? { session: "open", state: "applied", applied: menu } : { session: "unknown", state: "unknown", applied: [] };
+	const missingSdk = skills.items.filter((entry) => isObject(entry) && entry.state === "missing_sdk" && typeof entry.name === "string").map((entry) => entry.name);
+	return menu ? { session: "open", state: "applied", applied: menu, missingSdk } : { session: "unknown", state: "unknown", applied: [] };
+}
+
+/**
+ * F4-B3: an agent warning notice (src/hub.ts agentWarningNotice and the startup list) in plain words when its code is one the editor
+ * explains; null keeps the notice's own message.
+ */
+export function agentWarningText(data) {
+	if (!isObject(data) || data.kind !== "agent-warning" || typeof data.code !== "string") return null;
+	const sdk = /^skill_missing_sdk:(.+)$/.exec(data.code);
+	return sdk ? t("agents.warning.skillMissingSdk", { name: sdk[1] }) : null;
 }
 
 export function grantStateLabel(state) {

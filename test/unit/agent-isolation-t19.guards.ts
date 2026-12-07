@@ -72,10 +72,10 @@ const parts = (path: string) => path.split("/");
 const sha = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 
 /** A package skill named ulw-plan whose body names a script by its skill root; the script imports a sibling module. */
-function skillPackage(): { readonly filePath: string; readonly root: string } {
+function skillPackage(extra = ""): { readonly filePath: string; readonly root: string } {
 	const root = join(temp("pkg"), "ulw-plan");
 	mkdirSync(join(root, "scripts"), { recursive: true });
-	writeFileSync(join(root, "SKILL.md"), "---\nname: ulw-plan\ndescription: t19 guard\n---\nRun `node \"<skill-root>/scripts/run.mjs\" <slug>` first. See [how](references/how.md).\n");
+	writeFileSync(join(root, "SKILL.md"), `---\nname: ulw-plan\ndescription: t19 guard\n---\nRun \`node "<skill-root>/scripts/run.mjs" <slug>\` first. See [how](references/how.md).\n${extra}`);
 	mkdirSync(join(root, "references"));
 	writeFileSync(join(root, "references", "how.md"), "Then run \"$SKILL_DIR/scripts/deep.mjs\".\n");
 	writeFileSync(join(root, "scripts", "deep.mjs"), "export {};\n");
@@ -88,8 +88,8 @@ type Session = { readonly api: { readonly context: { readonly sessionManager: ob
 	readonly emitted: { name: string; data: unknown }[];
 	readonly rpcHandlers: Map<string, (data?: unknown) => unknown>; emit(name: string, data?: unknown): Promise<unknown> }; readonly knowledge: string };
 /** A session of the agent-control fixture, with the guard's own execution host (its launch roots are removed, never trashed). */
-async function boundSession<T>(m: Modules, skills: boolean, run: (session: Session, prompt: string, pkg: { readonly root: string }) => Promise<T>): Promise<T> {
-	const pkg = skillPackage();
+async function boundSession<T>(m: Modules, skills: boolean, run: (session: Session, prompt: string, pkg: { readonly root: string }) => Promise<T>, extra = ""): Promise<T> {
+	const pkg = skillPackage(extra);
 	const restore = m.exec.installExecutionHost({ sandboxExec: "/usr/bin/sandbox-exec", trash: async (root) => removeOwnedTemp(root) });
 	try {
 		return await withAgent(m.control, async (f) => {
@@ -313,6 +313,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await changed.release({ exitCode: 0 });
 		});
 	} },
+	{ name: "F4-B3 launch: a bound skill that imports an SDK root agents never get gives the shell no package and the model no body", run: async (m) => {
+		const toolkit = "```js\nconst { agentToolkit } = await import(`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}/sdk.js`)\n```\n";
+		await boundSession(m, true, async (session, prompt) => {
+			ok(!prompt.includes("scripts/run.mjs"), "the skill body is not in the prompt");
+			const state = await session.api.rpcHandlers.get("zgw.agent_skills")?.() as { skills: { name: string; state: string }[] };
+			deepStrictEqual(state.skills.map((entry) => [entry.name, entry.state]), [["ulw-plan", "missing_sdk"]]);
+			const launch = await launchOf(session);
+			deepStrictEqual(readdirSync(launch.env.ZGW_SKILL_PACKAGES!), []);
+			ok(session.api.emitted.some((event) => event.name === "zgw.agent_warning" && (event.data as { code: string }).code === "skill_missing_sdk:ulw-plan"));
+			await launch.release({ exitCode: 0 });
+		}, toolkit);
+	} },
 	{ name: "T19 unbound: a session that binds no skill has no workspace, refuses writes under .skill-workspaces, and gets the same tools as one with a skill", run: async (m) => {
 		const active: string[][] = [];
 		await boundSession(m, true, async (session) => { active.push([...session.api.active]); });
@@ -343,6 +355,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const ids = Object.values(m.requirements.SKILL_ENTRIES).map((entry) => entry.id);
 		deepStrictEqual(ids.sort(), Array.from({ length: 32 }, (_, index) => `S${String(index + 1).padStart(2, "0")}`));
 		deepStrictEqual([m.requirements.SKILL_ENTRIES.bun?.id, m.requirements.SKILL_ENTRIES["bun-1-4"]], ["S29", undefined]);
+	} },
+	{ name: "F4-B3 requirements: an SDK root named as a code span counts like env(); only the roots agents never get are unapproved", run: (m) => {
+		// init-deep's form: the DAG SDK named only as a code span; the session must get its root (runtime sdk) and the workflow tool every
+		// DAG SDK call goes through (sorted in with the tools the text names).
+		deepStrictEqual(m.requirements.skillRequirement("init-deep", ["Build and start the run in one eval JS cell with the dag SDK (`OMO_DAG_SDK_ROOT`). Track it with `todo`."], 0, 0),
+			{ id: "S05", resources: "body", tools: ["todo", "workflow"], outputs: ["outputs"], children: [], sdk: [{ root: "OMO_DAG_SDK_ROOT", approved: true }], runtime: "sdk" });
+		// A code span of another OMO_ name that is not an SDK root, and an SDK root in plain prose, are not requirements.
+		deepStrictEqual(m.requirements.skillRequirement("t19-user-skill", ["Set `OMO_HOME` first. The OMO_AGENT_TOOLKIT_SDK_ROOT is described in prose."], 0, 0).sdk, []);
+		const both = m.requirements.skillRequirement("ulw-research", ["The SDK at `OMO_AGENT_TOOLKIT_SDK_ROOT`; then `${env(\"OMO_DAG_SDK_ROOT\")}/sdk.js`."], 0, 0);
+		deepStrictEqual(both.sdk, [{ root: "OMO_AGENT_TOOLKIT_SDK_ROOT", approved: false }, { root: "OMO_DAG_SDK_ROOT", approved: true }]);
+		// Only the DAG SDK maps to a tool; the toolkit root adds none, and a tool the text already names is not repeated.
+		deepStrictEqual(both.tools, ["workflow"]);
+		deepStrictEqual(m.requirements.skillRequirement("mass-ulw", ["`${env(\"OMO_DAG_SDK_ROOT\")}` and tool.workflow({ nodes })"], 0, 0).tools, ["workflow"]);
+		deepStrictEqual(m.requirements.skillRequirement("ulw-loop", ["`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}` with `todo`"], 0, 0).tools, ["todo"]);
+		deepStrictEqual(m.requirements.unapprovedSdkRoots(both), ["OMO_AGENT_TOOLKIT_SDK_ROOT"]);
+		deepStrictEqual(m.requirements.unapprovedSdkRoots(m.requirements.skillRequirement("dag-library", ["`${env(\"OMO_DAG_SDK_ROOT\")}`"], 0, 0)), []);
 	} },
 	{ name: "T19 imports: a script's relative import is bound as Bun resolves it (exact file, with a module extension, a folder's index); a missing one is recorded", run: (m) => {
 		const root = join(temp("imp"), "frontend");

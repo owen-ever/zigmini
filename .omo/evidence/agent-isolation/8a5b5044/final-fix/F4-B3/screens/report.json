@@ -1,0 +1,141 @@
+{
+  "finding": "F4-B3",
+  "engine": "Aside CLI repl (browser order 1), own tabs",
+  "widths": [
+    1280,
+    390
+  ],
+  "steps": [
+    {
+      "name": "desktop-1280",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1280",
+          "pass": true,
+          "detail": [
+            1280,
+            900
+          ]
+        },
+        {
+          "name": "agent created",
+          "pass": true,
+          "detail": [
+            201,
+            "{\"id\":\"29471610\",\"name\":\"스킬확인\",\"description\":\"스킬 준비 상태 확인\",\"icon\":null,\"convId\":\"cmxdpsydj4\",\"definitionSha\":\"98c60f82296952555ec3678e6450317b1340d5e5a6209f7a8399b5b3fee701e7\",\"appliedSha\":null,\"stale\":false,\"source\":\"---\\nschema: 1\\nname: 스킬확인\\ndescription: 스킬 준비 상태 확인\\nskills: [ulw-loop, ulw-plan]\\n---\\n스킬 준비 상태 확인용 에이전트\\n\",\"fields\":{\"schema\":1,\"skills\":[\"ulw-loop\",\"ulw-plan\"],\"collaboration\":{\"targets\":[]},\"tools\":{\"web\":false},\"notify\":false,\"rules\":{\"gateway\":true,\"install\":true},\"memory\":{\"maxBytes\":8192},\"name\":\"스킬확인\",\"description\":\"스킬 준비 상태 확인\"},\"body\":\"스킬 준비 상태 확인용 에이전트\\n\",\"defaultsBody\":\"\",\"origins\":{\"schema\":\"agent\",\"skills\":\"agent\",\"collaboration\":\"package\",\"collaboration.targets\":\"package\",\"tools\":\"package\",\"tools.web\":\"package\",\"notify\":\"package\",\"rules\":\"package\",\"rules.gateway\":\"package\",\"rules.install\":\"package\",\"memory\":\"package\",\"memory.maxBytes\":\"package\",\"name\":\"agent\",\"description\":\"agent\"},\"sha\":\"98c60f82296952555ec3678e6450317b1340d5e5a6209f7a8399b5b3fee701e7\",\"defaultsFields\":{},\"registry\":[{\"name\":\"schema\",\"type\":\"integer\",\"default\":1,\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"number\",\"forbidden\":false,\"hidden\":true},{\"name\":\"name\",\"type\":\"string\",\"required\":true,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"description\",\"type\":\"string\",\"required\":true,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"textarea\",\"forbidden\":false},{\"name\":\"icon\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"model\",\"type\":\"object\",\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"model\",\"forbidden\":false},{\"name\":\"model.provider\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"model.modelId\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"text\",\"forbidden\":false},{\"name\":\"thinking\",\"type\":\"string\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"select\",\"forbidden\":false},{\"name\":\"skills\",\"type\":\"strings\",\"default\":[],\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"skills\",\"forbidden\":false},{\"name\":\"collaboration\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"gateway\",\"widget\":\"group\",\"forbidden\":false,\"hidden\":true},{\"name\":\"collaboration.targets\",\"type\":\"strings\",\"default\":[],\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"skills\",\"forbidden\":false,\"hidden\":true},{\"name\":\"tools\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"tools.web\",\"type\":\"boolean\",\"default\":false,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"tools.bash\",\"type\":\"boolean\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":true},{\"name\":\"tools.eval\",\"type\":\"boolean\",\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":true},{\"name\":\"notify\",\"type\":\"boolean\",\"default\":false,\"required\":false,\"merge\":\"replace\",\"applies\":\"gateway\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"rules\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"rules.gateway\",\"type\":\"boolean\",\"default\":true,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"rules.install\",\"type\":\"boolean\",\"default\":true,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"toggle\",\"forbidden\":false},{\"name\":\"memory\",\"type\":\"object\",\"default\":{},\"required\":false,\"merge\":\"keys\",\"applies\":\"extension\",\"widget\":\"group\",\"forbidden\":false},{\"name\":\"memory.maxBytes\",\"type\":\"integer\",\"default\":8192,\"required\":false,\"merge\":\"replace\",\"applies\":\"extension\",\"widget\":\"number\",\"forbidden\":false}],\"lastDaily\":null}"
+          ]
+        },
+        {
+          "name": "chat notice names the missing requirement in plain words",
+          "pass": true,
+          "detail": {
+            "systems": [
+              "알림: 에이전트 요청이 제한되었습니다: skill_unavailable:ulw-loop",
+              "알림: 에이전트 요청이 제한되었습니다: skill_unavailable:ulw-plan",
+              "알림: ulw-loop 스킬은 실행할 수 없습니다. 에이전트에게 주지 않는 엔진 도구 모음이 필요합니다.",
+              "스킬확인이 작업을 시작했습니다."
+            ],
+            "runtime": {
+              "convId": "cmxdpsydj4",
+              "definitionSha": "98c60f82296952555ec3678e6450317b1340d5e5a6209f7a8399b5b3fee701e7",
+              "recordedSha": "98c60f82296952555ec3678e6450317b1340d5e5a6209f7a8399b5b3fee701e7",
+              "session": "open",
+              "skills": {
+                "state": "applied",
+                "appliedSha": "98c60f82296952555ec3678e6450317b1340d5e5a6209f7a8399b5b3fee701e7",
+                "manifest": "290fe81aef8c4f449b3a02c3df07008f6105b2b85edffc3d060b7ff111106f3d",
+                "items": [
+                  {
+                    "name": "ulw-loop",
+                    "state": "missing_sdk"
+                  },
+                  {
+                    "name": "ulw-plan",
+                    "state": "ready"
+                  }
+                ],
+                "menu": [
+                  "ulw-plan"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "no raw code in the chat",
+          "pass": true
+        },
+        {
+          "name": "cannot column names ulw-loop as unable to run",
+          "pass": true,
+          "detail": "할 수 있는 일확인 질문지금 / 메뉴에 있는 스킬 1개: ulw-plan할 수 없는 일셸·코드 실행source/ 수정지식 폴더 밖 파일게이트웨이 작업 관리다른 에이전트·main 대화 보기지식 폴더의 파일 읽기outputs/·notes/·MEMORY.md 쓰기자기 대화 기록 검색웹 조사 (web_search, webfetch)에이전트가 실행할 수 없는 스킬 1개: ulw-loop"
+        },
+        {
+          "name": "menu line names only ulw-plan",
+          "pass": true,
+          "detail": "할 수 있는 일확인 질문지금 / 메뉴에 있는 스킬 1개: ulw-plan할 수 없는 일셸·코드 실행source/ 수정지식 폴더 밖 파일게이트웨이 작업 관리다른 에이전트·main 대화 보기지식 폴더의 파일 읽기outputs/·notes/·MEMORY.md 쓰기자기 대화 기록 검색웹 조사 (web_search, webfetch)에이전트가 실행할 수 없는 스킬 1개: ulw-loop"
+        },
+        {
+          "name": "ulw-loop is not called waiting for a session",
+          "pass": true,
+          "detail": "할 수 있는 일확인 질문지금 / 메뉴에 있는 스킬 1개: ulw-plan할 수 없는 일셸·코드 실행source/ 수정지식 폴더 밖 파일게이트웨이 작업 관리다른 에이전트·main 대화 보기지식 폴더의 파일 읽기outputs/·notes/·MEMORY.md 쓰기자기 대화 기록 검색웹 조사 (web_search, webfetch)에이전트가 실행할 수 없는 스킬 1개: ulw-loop"
+        },
+        {
+          "name": "/ menu lists ulw-plan and not ulw-loop",
+          "pass": true,
+          "detail": [
+            "skill:ulw-plan"
+          ]
+        }
+      ],
+      "shots": [
+        "f4b3-desktop-1280-chat-notice.png",
+        "f4b3-desktop-1280-editor-box.png"
+      ],
+      "tabs": [
+        "FD8E1432B97792323A1B0D1D2C72CB34",
+        "closed:FD8E1432B97792323A1B0D1D2C72CB34"
+      ],
+      "error": null
+    },
+    {
+      "name": "mobile-390",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390",
+          "pass": true,
+          "detail": [
+            390,
+            844
+          ]
+        },
+        {
+          "name": "phone chat shows the plain-words notice",
+          "pass": true
+        },
+        {
+          "name": "phone box fits the screen width",
+          "pass": true,
+          "detail": {
+            "left": 16,
+            "right": 374,
+            "width": 390,
+            "overflow": false
+          }
+        }
+      ],
+      "shots": [
+        "f4b3-mobile-390-chat-notice.png",
+        "f4b3-mobile-390-editor-box.png"
+      ],
+      "tabs": [
+        "8141FB00B2E64CE909D872C01F98F1C9",
+        "closed:8141FB00B2E64CE909D872C01F98F1C9"
+      ],
+      "error": null
+    }
+  ],
+  "at": "2026-12-07T20:20:32.756Z"
+}
