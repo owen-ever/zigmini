@@ -13,7 +13,7 @@ type Modules = Awaited<ReturnType<typeof load>>;
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "if (data.attached !== true) {", lines: 3 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (!ready) startupWarnings.push", lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (starting > 0) startupWarnings.push", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (fd === null) return false;", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const claimLock = (): boolean =>", lines: 1 },
 ];

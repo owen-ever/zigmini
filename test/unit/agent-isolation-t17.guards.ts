@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { buildEngineTree, GUARD_TEMPS, LINKED, load, PATCHED, type Modules } from "./agent-isolation-t13.guards.ts";
+import { within } from "../contract/question-notifications.harness.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 17 (goal, todo and schedule wakes of a registered agent admitted against its own
 // state). ENGINE_GUARDS import dispatch.js with every candidate patch applied (the todo 13 loader) and drive the t17 decisions without a
@@ -39,6 +40,11 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+    for (const listener of [...authorityListeners])", lines: 2 },
 	// F1-r4: a loop tick names who set its wake (scheduler.js), which picks its admission source.
 	{ file: PATCH, anchor: "+function wakeupSourceOf(entry) {" },
+	// F2 R4-r3: loop/index.js judges each tick by that source, holds a tick until the bind, re-dispatches it at the authority change and
+	// settles a refused one (ENGINE_GUARDS drive the real extension).
+	{ file: PATCH, anchor: "+            const source = tick.wakeupSource === ", lines: 11 },
+	{ file: PATCH, anchor: "+        async function settleRefusedTick(active, tick) {" },
+	{ file: PATCH, anchor: "+            unsubscribeAuthority = onAgentAuthorityChange(() => {" },
 ];
 
 type Entry = { type: string; customType?: string; data?: unknown; message?: { role: string } };
@@ -84,6 +90,58 @@ function loopScheduler(module: SchedulerModule, clock: { now: number }, initialS
 	const id = (prefix: string) => () => `${prefix}-${++next}`;
 	return module.createLoopScheduler({ sessionId: "t17", clock: { now: () => clock.now }, env: {}, timers: { arm() {}, cancel() {}, cancelAll() {} },
 		ids: { loopId: id("loop"), wakeupId: id("wakeup"), deliveryId: id("delivery") }, onFire() {}, ...(initialState === undefined ? {} : { initialState }) });
+}
+type LoopTree = { dispatch: EngineT17 & { AGENT_WAKE_REFUSED_ENTRY: string }; scheduler: SchedulerModule;
+	createLoopExtension(deps: Record<string, unknown>): (pi: unknown) => void };
+let loopModule: Promise<LoopTree> | undefined;
+/** loop/index.js and scheduler.js with every candidate patch applied, beside the candidate dispatch.js they import; the rest is linked to E2. */
+const loopExtension = (m: Modules) => loopModule ??= (async () => {
+	const applier = await import(join(m.root, "src/engine/apply-patch.ts")) as typeof ApplyPatch;
+	const linked = ["command-registration.js", "cron-planner.js", "loopfile.js", "session-hold.js", "status.js", "store.js", "tick-prompt.js", "tools.js", "types.js"]
+		.map((file) => `${LOOP}/${file}`);
+	const tree = buildEngineTree(m.root, applier, [...PATCHED, `${LOOP}/index.js`, `${LOOP}/scheduler.js`],
+		[...LINKED, ...linked, "@code-yeongyu/senpi/dist/core/extensions/notice/index.js", "@code-yeongyu/senpi/dist/config.js"], "node_modules");
+	const dispatch = await import(join(tree, "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js")) as LoopTree["dispatch"];
+	const loop = await import(join(tree, LOOP, "index.js")) as { createLoopExtension: LoopTree["createLoopExtension"] };
+	return { dispatch, scheduler: await import(join(tree, LOOP, "scheduler.js")) as SchedulerModule, createLoopExtension: loop.createLoopExtension };
+})();
+/**
+ * The loop extension of a managed session (the Hub's constraint; `grants` applies a policy, none leaves it pending), started on `saved`.
+ * Records the loops a tick was delivered for (its loop-tick entry, written right before sendUserMessage), the refusal entries and notices.
+ */
+async function loopSession(tree: LoopTree, clock: { now: number }, saved: unknown, grants?: unknown[]) {
+	const e = tree.dispatch;
+	const delivered: string[] = [], refused: Record<string, unknown>[] = [], notices: string[] = [];
+	const listeners: (() => void)[] = [];
+	const handlers = new Map<string, (event: unknown, ctx: unknown) => Promise<void>>();
+	const pi = {
+		on: (name: string, handler: (event: unknown, ctx: unknown) => Promise<void>) => { handlers.set(name, handler); },
+		registerEntryRenderer() {}, registerTool() {}, registerCommand() {}, getCommands: () => [], getActiveTools: () => [], setActiveTools() {},
+		appendEntry: (type: string, data: Record<string, unknown>) => {
+			if (type === "loop-tick") delivered.push(String(data.loopId));
+			if (type === e.AGENT_WAKE_REFUSED_ENTRY) refused.push(data);
+		},
+		sendUserMessage: () => { for (const listener of listeners) listener(); },
+	};
+	const manager = { getSessionId: () => "t17-loop", getSessionFile: () => undefined, getSessionDir: () => "/nonexistent", buildContextEntries: () => [], getBranch: () => [] };
+	e.requireExternalPermissionAuthority(manager, { role: "agent", agentId: "a", convId: "c" });
+	const bind = (applied: unknown[]) => e.registerExternalPermissionAuthority(manager, e.createPolicyPermissionAuthority({ revision: 1, grants: applied, missing: "hold" }));
+	if (grants !== undefined) bind(grants);
+	const ctx = { sessionManager: manager, cwd: "/nonexistent", ui: { notify: (message: string) => { notices.push(message); }, setStatus() {} },
+		isIdle: () => true, hasPendingMessages: () => false };
+	let next = 0;
+	const id = (prefix: string) => () => `${prefix}-r-${++next}`;
+	tree.createLoopExtension({ clock: { now: () => clock.now }, timers: () => ({ arm() {}, cancel() {}, cancelAll() {} }),
+		ids: { loopId: id("loop"), wakeupId: id("wakeup"), deliveryId: id("delivery") }, storeRef: () => ({ baseDir: "/nonexistent", sessionId: "t17-loop" }),
+		readState: async () => structuredClone(saved), writeState: async () => {}, resolveLoopFile: async () => ({ found: false }) })(pi);
+	await handlers.get("session_start")!({}, ctx);
+	/** Resolves once `count` ticks were delivered in all. */
+	const deliveredCount = (count: number) => new Promise<void>((resolve) => {
+		const check = () => { if (delivered.length >= count) resolve(); };
+		listeners.push(check);
+		check();
+	});
+	return { delivered, refused, notices, bind, deliveredCount, shutdown: () => handlers.get("session_shutdown")!({}, ctx) };
 }
 const dueTick = (s: Scheduler, loopId: string, now: number): Tick => {
 	const decision = s.onDue(loopId, now, false);
@@ -309,6 +367,47 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		ok(early?.startsWith("agent_goal_blocked_too_early: the same blocker has lasted 2 of 3 goal turns"), String(early));
 		strictEqual(e.agentGoalBlockedRefusal([], 3), undefined);
 		strictEqual(e.agentGoalBlockedRefusal([], 4), undefined);
+	} },
+	{ name: "T17 engine (F2 R4-r3): the loop extension admits a tick by who set its wake: the agent's schedule_wakeup needs that grant, the owner's loop only the bind, and a held tick runs once the bind applies", run: async (m) => {
+		const tree = await loopExtension(m);
+		// Given: two stored states, each re-delivered as one tick at restore: an agent-set wake (schedule_wakeup, overdue) and a running
+		// tick of the owner's loop (a crash remnant, set by nobody).
+		const clock = { now: 1_000_000 };
+		const a = loopScheduler(tree.scheduler, clock);
+		const wake = a.createDynamic({ originalArgs: "w", reentryPrompt: "/loop w", payload: { type: "prompt", prompt: "w" } });
+		const first = dueTick(a, wake.loopId, clock.now);
+		a.onTickSettled({ loopId: wake.loopId, deliveryId: first.deliveryId, outcome: "completed" });
+		strictEqual(a.onScheduleWakeup({ loopId: wake.loopId, delaySeconds: 60, requestedDelaySeconds: 60, reason: "r", prompt: "p", noop: false }).ok, true);
+		const b = loopScheduler(tree.scheduler, clock);
+		const owner = b.createDynamic({ originalArgs: "o", reentryPrompt: "/loop o", payload: { type: "prompt", prompt: "o" } });
+		dueTick(b, owner.loopId, clock.now);
+		const states = [structuredClone(a.getState()), structuredClone(b.getState())];
+		clock.now += 120_000;
+		deepStrictEqual(states.map((saved) => loopScheduler(tree.scheduler, clock, structuredClone(saved)).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource)),
+			[["model"], [null]]);
+		const sessions = async (grants?: unknown[]) => Promise.all(states.map((saved) => loopSession(tree, clock, saved, grants)));
+		const shut = async (both: Awaited<ReturnType<typeof sessions>>) => { for (const one of both) await one.shutdown(); };
+		// When the policy grants no schedule_wakeup: the agent's wake is refused with its source, and the owner's tick is delivered.
+		const none = await sessions([]);
+		try {
+			deepStrictEqual(none.map((one) => one.delivered), [[], [owner.loopId]]);
+			deepStrictEqual(none.map((one) => one.refused.map((data) => [data.source, data.id, data.action, data.reason])),
+				[[["loop_wakeup", wake.loopId, "deny", "agent_wake_not_granted:no_grant"]], []]);
+			deepStrictEqual(none.map((one) => one.notices), [[], []]);
+		} finally { await shut(none); }
+		// When it grants schedule_wakeup: both are delivered, nothing is refused.
+		const granted = await sessions([{ toolName: "schedule_wakeup" }]);
+		try {
+			deepStrictEqual(granted.map((one) => [one.delivered, one.refused, one.notices]), [[[wake.loopId], [], []], [[owner.loopId], [], []]]);
+		} finally { await shut(granted); }
+		// When the policy is still pending: both wait, and the bind's authority change delivers each once.
+		const pending = await sessions();
+		try {
+			deepStrictEqual(pending.map((one) => [one.delivered, one.refused]), [[[], []], [[], []]]);
+			for (const one of pending) one.bind([{ toolName: "schedule_wakeup" }]);
+			await within(Promise.all(pending.map((one) => one.deliveredCount(1))), "held loop ticks delivered after the bind", 5_000);
+			deepStrictEqual(pending.map((one) => [one.delivered, one.refused, one.notices]), [[[wake.loopId], [], []], [[owner.loopId], [], []]]);
+		} finally { await shut(pending); }
 	} },
 	{ name: "T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing", run: async (m) => {
 		const e = await engine(m);
