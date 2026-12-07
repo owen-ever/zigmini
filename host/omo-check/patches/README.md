@@ -30,7 +30,8 @@ built contract engine with the real `SKILL.md` and stand-ins only for the config
 `test/mutation/engine-5179-git-master-original.test.ts` kills seeded mutants of the two added lines, including one that
 restores the stock line. End to end: `test/contract/git-master-attribution.contract.test.ts` (a work session's read and
 its process and in-process children's `load_skills`, with default settings and with omo.json asking for the trailer and
-the footer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 13 and the new patch's bytes.
+the footer). `test/unit/engine-compaction-original-package.guards.ts` pins revision 13 and the new patch's bytes, and
+`test/fixtures/engine-5179-memory-receipts-pristine.json` pins the new patched hash of `omo.js`.
 
 ## OMO 5.1.79 revision 12: a successor waits out a session_held park (bug 562, work d668c6ab)
 
