@@ -44,6 +44,12 @@ function text(value: unknown, key: string): string | undefined {
 
 function digest(bytes: Uint8Array): string { return createHash("sha256").update(bytes).digest("hex"); }
 
+/** The manifest of a stored `agent.collaboration.materialized` record (its file identity stays in the record). */
+function recordedCopy(data: unknown): MaterializedArtifact {
+	const { fileIdentity: _identity, ...manifest } = data as MaterializedArtifact & { readonly fileIdentity: string };
+	return manifest;
+}
+
 /** A byte provider consumes a claimed server stage, never a model-supplied grant or host path. */
 export type StageBytes = (stage: AgentArtifactStage) => Promise<ArtifactBytes>;
 
@@ -187,19 +193,51 @@ export class AgentArtifacts {
 		return shown.value;
 	}
 
-	/** Only committed ordinary copies enter knowledge. Scoped files remain outside lists and clone inputs. */
+	/**
+	 * Only committed ordinary copies enter knowledge. Scoped files remain outside lists and clone inputs. G19: one copy per artifact and
+	 * receiving conversation. A repeat returns the recorded copy (even one the owner deleted since) and writes nothing; the bytes are read
+	 * under the receiver's own grant before the claim, so a refused read claims nothing. A taken name gets the next free number.
+	 */
 	importSource(input: ArtifactRead, binding: CollaborationBinding): MaterializedArtifact | null {
 		const artifact = this.artifact(input.artifactId);
 		if (artifact.requestId !== input.requestId || artifact.state !== "committed") throw new CollaborationStoreError("artifact_unbound");
 		if (artifact.storageClass === "scoped_document") return null;
 		if (binding.agentId === null) throw new CollaborationStoreError("source_recipient_required", 403);
+		const prior = this.store.agentMaterialization(binding.convId, artifact.id);
+		if (prior.state === "materialized") return recordedCopy(prior.data);
+		if (prior.state === "unfinished") return null;
 		const bytes = this.readGranted(input, binding);
+		if (!this.store.claimAgentMaterialization(binding.convId, artifact.id)) return null;
 		const saved = this.files.publish({ directory: [binding.agentId, "knowledge", "source"],
 			name: `${input.requestId.slice(0, 8)}--${artifact.originalName}`, bytes, immutable: false });
 		const manifest: MaterializedArtifact = { artifactId: artifact.id, requestId: input.requestId, path: `source/${saved.name}`,
 			name: saved.name, sha256: saved.sha256, bytes: saved.bytes, origin: "collaboration-copy" };
 		this.store.appendEvent(binding.convId, "agent.collaboration.materialized", { ...manifest, fileIdentity: saved.fileIdentity });
 		return manifest;
+	}
+
+	/**
+	 * G19: the result files of a reply the receiving agent's run has consumed, copied once into that agent's knowledge under the
+	 * reply's own binding. Main (no knowledge folder) and a reply whose consumption is not proven get nothing. A file the grant, the
+	 * descriptor checks or the sealed digest refuse is not copied; its refusal is recorded on the receiving conversation.
+	 */
+	materializeReply(activationId: string): MaterializedArtifact[] {
+		const activation = this.store.getAgentActivation(activationId);
+		const binding = activation?.binding;
+		if (!activation || !binding || activation.direction !== "reply" || activation.state !== "consumed" || binding.agentId === null) return [];
+		const request = this.store.getAgentRequest(activation.requestId);
+		const result = request?.resultId ? this.store.agentResult(request.resultId) : null;
+		if (!request || !result) return [];
+		return result.manifest.flatMap(item => {
+			try {
+				const copy = this.importSource({ requestId: request.id, artifactId: item.id, readOperationId: `materialize:${activation.id}:${item.id}` }, binding);
+				return copy ? [copy] : [];
+			} catch (error) {
+				if (!(error instanceof CollaborationStoreError) && !(error instanceof AgentContentError)) throw error;
+				this.store.appendEvent(binding.convId, "agent.collaboration.materialize_refused", { requestId: request.id, artifactId: item.id, activationId, code: error.code });
+				return [];
+			}
+		});
 	}
 
 	private list(parts: readonly string[]) {

@@ -1246,6 +1246,10 @@ export class Store {
 
 	private queueCollaborationEvent(event: StoredEvent): void {
 		this.collaborationOutbox.add(event.seq);
+		this.scheduleCollaborationFlush();
+	}
+
+	private scheduleCollaborationFlush(): void {
 		if (this.collaborationFlushPending) return;
 		this.collaborationFlushPending = true;
 		queueMicrotask(() => {
@@ -1278,6 +1282,37 @@ export class Store {
 	}
 
 	private finalReplyOutbox = new Set<number>();
+
+	/** G19: reply activations whose consumption was just proven; the Hub copies their result files into the receiving agent's knowledge. */
+	private readonly materializationOutbox = new Set<string>();
+
+	/** G19: the reply activations queued since the last call, each once. close() empties the queue. */
+	takeAgentMaterializations(): string[] {
+		const ids = [...this.materializationOutbox];
+		this.materializationOutbox.clear();
+		return ids;
+	}
+
+	/** G19: the copy record of one artifact in one receiving conversation: none, an unfinished claim, or the materialized copy. */
+	agentMaterialization(convId: string, artifactId: string): { readonly state: "none" | "unfinished" } | { readonly state: "materialized"; readonly data: unknown } {
+		const row = this.db.query<{ type: string; data: string }, [string, string]>(`SELECT type, data FROM events WHERE conv=? AND type IN ('agent.collaboration.materializing','agent.collaboration.materialized')
+			AND json_extract(data,'$.artifactId')=? ORDER BY seq DESC LIMIT 1`).get(convId, artifactId);
+		if (!row) return { state: "none" };
+		return row.type === "agent.collaboration.materialized" ? { state: "materialized", data: JSON.parse(row.data) } : { state: "unfinished" };
+	}
+
+	/**
+	 * G19: claims the one copy of an artifact for a receiving conversation before any file is written. False when a claim or copy
+	 * already exists, so a repeat never writes a second file; a claim whose copy never got its record (a crash between the write and
+	 * the record) stays unfinished and is never written again.
+	 */
+	claimAgentMaterialization(convId: string, artifactId: string): boolean {
+		return this.db.transaction(() => {
+			if (this.agentMaterialization(convId, artifactId).state !== "none") return false;
+			this.appendEvent(convId, "agent.collaboration.materializing", { artifactId });
+			return true;
+		}).immediate();
+	}
 
 	/** Todo 23 (F11): whether a result-less final reply waits for the Hub's wake. */
 	finalRepliesQueued(): boolean {
@@ -3232,6 +3267,10 @@ export class Store {
 					this.recordAgentActivationEvidence({ activationId: activation.id, expectedRevision: activation.revision,
 						state: "consumed", consumedEntry: native.entry.entryId }, activation.binding);
 					if (activation.direction === "owner_answer") this.deliverCollaborationAnswer(activation.id);
+					if (activation.direction === "reply") {
+						this.materializationOutbox.add(activation.id);
+						this.scheduleCollaborationFlush();
+					}
 					break;
 				}
 				case "collaboration_artifact_read": {
@@ -5139,6 +5178,7 @@ export class Store {
 	close(): void {
 		// A late reply wake or flush after close must not read this database: nothing is left to publish and nobody is called.
 		this.collaborationOutbox.clear();
+		this.materializationOutbox.clear();
 		this.onCollaborationEvents = null;
 		this.db.close();
 	}

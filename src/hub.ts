@@ -729,6 +729,22 @@ export class Hub {
 		store.onCollaborationEvents = () => store.finalRepliesQueued() ? this.wakeCollaborationReplies() : this.publishCollaborationEvents();
 	}
 
+	/**
+	 * G19: a reply whose consumption the Store just proved (consumeMainInput) puts its result files in the receiving agent's knowledge as
+	 * Collaboration copies, once, under that reply's own grant. Runs first in publishCollaborationEvents, which the Store's post-transaction
+	 * flush reaches on both of its branches. A refused file is recorded by the artifact service; any other error is logged here, since this
+	 * runs after the consuming transaction and must not stop the other collaboration events.
+	 */
+	private materializeCollaborationCopies(): void {
+		const activations = this.store.takeAgentMaterializations();
+		const lifecycle = this.collaboration;
+		if (!lifecycle) return;
+		for (const activationId of activations) {
+			try { lifecycle.materialize(activationId); }
+			catch (error) { console.error(`collaboration copy (${activationId}) failed: ${errorMessage(error)}`); }
+		}
+	}
+
 	attachOmo(omo: OmoRpc): void {
 		this.omo = omo;
 	}
@@ -842,6 +858,7 @@ export class Hub {
 	 * Called at the Hub's own points and by the Store one microtask after any other transaction that queued events.
 	 */
 	publishCollaborationEvents(): void {
+		this.materializeCollaborationCopies();
 		for (const event of this.store.takeCollaborationEvents()) {
 			this.publishStored(event);
 			if (event.type !== "agent.collaboration.status") continue;
