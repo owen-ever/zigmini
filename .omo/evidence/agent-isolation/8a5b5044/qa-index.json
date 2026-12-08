@@ -5687,7 +5687,10 @@
    "task": 9,
    "id": "P09",
    "scenario": "QA-T09/P09/{H,F,A} (Anthropic bash_20250124 only under bash; its calls are local dispatch through the todo-7 restricted executor)",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md"
+   ],
    "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
    "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts (provider inproc) + bun test test/contract/agent-tool-provider-process.contract.test.ts + bun test test/unit/agent-isolation-t09.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw)",
    "candidateEngine": "E2 5.1.79 revision 1 (91 hashes verified) + candidate t02, t03, t05, t07, t08, t09; candidate manifest sha256 fc88049cc07a98a5fb134309f4b43ae4caf1e555dfe8b7144867c42312c19a95; t09 patch sha256 43b6ea752ebfbaf7c2b7a6924eb81a310597a8879ba05d4b6eef50e3ae477168",
@@ -5695,8 +5698,12 @@
    "sourceDiffSha256": null,
    "inputHash": "ffab2808432cf9499fa94f0ab438ff9009db0278cde9e9ca1d926d6cf3e6a052",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md": "1c744f2ec4301cf9c347efeb890dab4c6e94ef33bf4b8b684d05d9ae02018f48"
-   }
+    ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md": "1c744f2ec4301cf9c347efeb890dab4c6e94ef33bf4b8b684d05d9ae02018f48",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md": "f381a72b54acd895b66a109a5f4a38028fb895102492516847b015112d0efde6"
+   },
+   "superseded": "P09 changed what this record asserted for P09: pass (\"QA-T09-H/F Anthropic Messages\" now expects no `bash_` declaration for a codemode bash grant; \"QA-P09 main and work stay stock\" keeps ungoverned sessions stock, bug 583; unit guard \"T09/P09 Anthropic bash\" rows granted/none/stock) (final-fix/P09/README.md).",
+   "supersededBy": "F1-links/P09",
+   "supersedingEvidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md"
   },
   {
    "task": 9,
@@ -5995,7 +6002,10 @@
    "task": 9,
    "id": "P09",
    "scenario": "QA-T09/P09/{H,F,A} (Anthropic bash_20250124 only under bash; its calls are local dispatch through the todo-7 restricted executor)",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md"
+   ],
    "worktreeHead": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
    "qaCommand": "Clean environment and heavy slot: task-9 unit/real-process/registered contracts; full call-path suites; see attempt-2/runs.md",
    "candidateEngine": "E2 5.1.79 revision 1, owned APFS clone; t02,t03,t05,t07,t08,t09; manifest 4d53e1e5b470978e107fc5cc21cebe405dbbcba755cabfe457792cba97d8fe9f; t09 patch 6d46d65f61017e8cba700dd4e0ec08e312ec2b6f8abfaba77994468d76ab0e79",
@@ -6004,8 +6014,12 @@
    "sourceDiffSha256": null,
    "inputHash": "00f5647049f086f31c005056b63fe7265ecf7338df144fc26d681f642276f10d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md": "182c013642b3d472fdb7ce0d05a05e909002a19d874b8989dc5316c4f68ed203"
-   }
+    ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md": "182c013642b3d472fdb7ce0d05a05e909002a19d874b8989dc5316c4f68ed203",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md": "f381a72b54acd895b66a109a5f4a38028fb895102492516847b015112d0efde6"
+   },
+   "superseded": "P09 changed what this record asserted for P09: pass (\"QA-T09-H/F Anthropic Messages\" now expects no `bash_` declaration for a codemode bash grant; \"QA-P09 main and work stay stock\" keeps ungoverned sessions stock, bug 583; unit guard \"T09/P09 Anthropic bash\" rows granted/none/stock) (final-fix/P09/README.md).",
+   "supersededBy": "F1-links/P09",
+   "supersedingEvidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md"
   },
   {
    "task": 9,
@@ -12100,7 +12114,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12155,7 +12169,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12198,7 +12212,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12233,7 +12247,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12272,7 +12286,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12315,7 +12329,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12358,7 +12372,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12409,7 +12423,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12456,7 +12470,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12499,7 +12513,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12546,7 +12560,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12589,7 +12603,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12624,7 +12638,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12659,7 +12673,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12722,7 +12736,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12765,7 +12779,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12804,7 +12818,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12859,7 +12873,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12899,7 +12913,7 @@
    "sourceDiffSha256": null,
    "inputHash": "7b77eb2fc505c43ca715b473f0bb02b53eb0353b8b2e7a1655c03f4670dbe86c",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12934,7 +12948,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -12985,7 +12999,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13024,7 +13038,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13063,7 +13077,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13114,7 +13128,7 @@
    "sourceDiffSha256": null,
    "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13156,83 +13170,7 @@
    "sourceDiffSha256": null,
    "inputHash": "36a6526f328e85281b1befadc429b906fadb538fb754b3c92e7899941afa3aca",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
-   }
-  },
-  {
-   "task": 22,
-   "id": "collaboration:G19",
-   "scenario": "QA-T22/collaboration:G19/{H,F,A} (F1-links: partial (scoped half linked; source_copy entry unmet))",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g19-t22",
-   "worktreeHead": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "qaCommand": "bun test <34 unit files: agent-isolation-f1-rows, agent-collaboration-{store,terminal,api,extension,admission,results,cancel,recovery,owner-api,gaps-http,gaps-race,read,artifacts,lineage,lineage-files,web,tool-permission,final-reply,baseline}, agent-isolation-t{22,23,18,17,08,09,12}, work, work-watch, agent-tool-{request,migration,resume,permissions}, agent-files> ; bun test test/contract/agent-collaboration-{api,results,tool-permission,read-engine,stop,gaps-engine,chain,gaps-restart,final-reply,baseline,gaps-race,extension,admission}.contract.test.ts",
-   "candidateEngine": "contract engine 5.1.79-zgw.15 (manifest key 5.1.79-e4dc7aef8e73e767); agent-tool contracts clone its isolation base 5.1.79-zgw.14 and apply the candidate manifest",
-   "status": "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)",
-   "tests": [
-    {
-     "file": "test/unit/agent-collaboration-artifacts.test.ts",
-     "name": "scoped stage waits for authority and never creates a source copy"
-    },
-    {
-     "file": "test/contract/agent-collaboration-api.contract.test.ts",
-     "name": "T22-H: attachment, scoped artifact and path stages reach the exporter only after the owner's allow and seal the exact bytes"
-    }
-   ],
-   "runs": [
-    "unit-final-1",
-    "contract-collab-1"
-   ],
-   "addedBy": "F1-links",
-   "sourceSha": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "sourceDiffSha256": null,
-   "inputHash": "5bbe235845be377fbb6c5d0582fb4b900361c29856f4a740233b156a31735b9d",
-   "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
-   }
-  },
-  {
-   "task": 23,
-   "id": "collaboration:G19",
-   "scenario": "QA-T23/collaboration:G19/{H,F,A} (F1-links: partial (scoped half linked; source_copy entry unmet))",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g19-t23",
-   "worktreeHead": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "qaCommand": "bun test <34 unit files: agent-isolation-f1-rows, agent-collaboration-{store,terminal,api,extension,admission,results,cancel,recovery,owner-api,gaps-http,gaps-race,read,artifacts,lineage,lineage-files,web,tool-permission,final-reply,baseline}, agent-isolation-t{22,23,18,17,08,09,12}, work, work-watch, agent-tool-{request,migration,resume,permissions}, agent-files>",
-   "candidateEngine": "contract engine 5.1.79-zgw.15 (manifest key 5.1.79-e4dc7aef8e73e767); agent-tool contracts clone its isolation base 5.1.79-zgw.14 and apply the candidate manifest",
-   "status": "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)",
-   "tests": [
-    {
-     "file": "test/unit/agent-collaboration-artifacts.test.ts",
-     "name": "scoped stage waits for authority and never creates a source copy"
-    }
-   ],
-   "runs": [
-    "unit-final-1"
-   ],
-   "addedBy": "F1-links",
-   "sourceSha": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "sourceDiffSha256": null,
-   "inputHash": "36a6526f328e85281b1befadc429b906fadb538fb754b3c92e7899941afa3aca",
-   "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
-   }
-  },
-  {
-   "task": 29,
-   "id": "collaboration:G19",
-   "scenario": "QA-T29/collaboration:G19/{H,F,A} (F1-links: unmet)",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#g19-t29",
-   "worktreeHead": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "qaCommand": null,
-   "candidateEngine": null,
-   "status": "not covered: the docs describe a Collaboration copy that no product path creates",
-   "tests": [],
-   "runs": [],
-   "addedBy": "F1-links",
-   "sourceSha": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "sourceDiffSha256": null,
-   "inputHash": "01fcbb9fbf8a371653d383b6f9d3b43607d059dc3047d35552d2359d3759e811",
-   "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13271,7 +13209,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a06d2db8ba47ec56fc77b2b16b5738435becce18220d4642f6bf852fb52c951a",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13306,7 +13244,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a06d2db8ba47ec56fc77b2b16b5738435becce18220d4642f6bf852fb52c951a",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13345,7 +13283,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a06d2db8ba47ec56fc77b2b16b5738435becce18220d4642f6bf852fb52c951a",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13380,7 +13318,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a06d2db8ba47ec56fc77b2b16b5738435becce18220d4642f6bf852fb52c951a",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13414,7 +13352,7 @@
    "sourceDiffSha256": null,
    "inputHash": "36a6526f328e85281b1befadc429b906fadb538fb754b3c92e7899941afa3aca",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13444,29 +13382,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a7f215f83bfe0dc960d76d5da853230e29cac7e8dab745990a8d7f34988e3a14",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
-   }
-  },
-  {
-   "task": 7,
-   "id": "P09",
-   "scenario": "QA-T07/P09/{H,F,A} (F1-links: unmet (finding))",
-   "evidence": ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md#p09-t7",
-   "worktreeHead": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "qaCommand": "bun test ./test/contract/agent-tool-provider.contract.inproc.ts ; bun test ./test/contract/agent-tool-provider.contract.inproc.ts -t QA-T07/P09",
-   "candidateEngine": "contract engine 5.1.79-zgw.15 (manifest key 5.1.79-e4dc7aef8e73e767); agent-tool contracts clone its isolation base 5.1.79-zgw.14 and apply the candidate manifest",
-   "status": "not covered: a native bash call does not reach the restricted executor in a codemode session (nothing runs)",
-   "tests": [],
-   "runs": [
-    "provider-contract-1",
-    "provider-p09-2"
-   ],
-   "addedBy": "F1-links",
-   "sourceSha": "72c4414e952bd37140bc67750fa8d8839913d6b7",
-   "sourceDiffSha256": null,
-   "inputHash": "076742da15e4f54ade78af179da5e298ad6fc8a9daa98131f416ff4c495714e6",
-   "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13506,7 +13422,7 @@
    "sourceDiffSha256": null,
    "inputHash": "62192d42e25b954016285baa755a101067cb5364b55969729a9763d3c89232d5",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13517,7 +13433,7 @@
    "worktreeHead": "72c4414e952bd37140bc67750fa8d8839913d6b7",
    "qaCommand": "bun test ./test/contract/agent-tool-provider.contract.inproc.ts",
    "candidateEngine": "contract engine 5.1.79-zgw.15 (manifest key 5.1.79-e4dc7aef8e73e767); agent-tool contracts clone its isolation base 5.1.79-zgw.14 and apply the candidate manifest",
-   "status": "not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness",
+   "status": "not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness (operator decision 2026-12-08 (가): follow-up improvement 585, an omo-ai plugin test fixture)",
    "tests": [],
    "runs": [
     "provider-contract-1"
@@ -13527,7 +13443,7 @@
    "sourceDiffSha256": null,
    "inputHash": "a7f215f83bfe0dc960d76d5da853230e29cac7e8dab745990a8d7f34988e3a14",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -13587,7 +13503,7 @@
    "sourceDiffSha256": null,
    "inputHash": "793da6801832948a670ed5327b9c8435b609dd32be60061a98c0b2f2d35a7616",
    "evidenceSha256": {
-    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "c02babb67aaced3643bdcc2d60b96f2e5a80d29ee6add8d3cece880eb052c6b3"
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/F1-links/rows.md": "d64b57581825f6186e5efb04bdf62ab2b0da3316fd20adafea4614e2cdb85a88"
    }
   },
   {
@@ -15119,6 +15035,141 @@
     ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-r3/runs.jsonl": "95047e050dd911a79f95dc3b9862a79d6f3d89b704ab2e1c06ea02bf9ad8d36b",
     ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-r3/mutation/2026-12-07T212736.421Z-agent-isolation-t17-seed1969417371.json": "e2d431a322413184fb11f33b0a795b98dac070fa2653909ce1dbe96aad86c400",
     ".omo/evidence/agent-isolation/8a5b5044/final-fix/F2-r3/mutation/2026-12-07T213210.558Z-agent-isolation-t17-seed111788451.json": "fb68c5971c2e55b2b50ee92abaaa7c2aabebe3629012acbe2c94e2fe2ccd1710"
+   }
+  },
+  {
+   "task": 22,
+   "id": "collaboration:G19",
+   "scenario": "QA-T22/G19 (G19 (가)): an ordinary result file reaches the receiving agent's knowledge once as a Collaboration copy; a scoped document never does",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json"
+   ],
+   "worktreeHead": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "qaCommand": "bun test test/contract/agent-collaboration-copy.contract.test.ts ; ZGW_OMO_BIN=$(getconf DARWIN_USER_CACHE_DIR)/ffix-g19-8a5b5044/zigmini-contract/zgw-contract-engine/5.1.79-fb16ea40801f06a2/omo/5.1.79-zgw.16/node_modules/.bin/omo bun test test/unit/agent-isolation-f1-rows.test.ts test/unit/agent-collaboration-store.test.ts test/unit/agent-collaboration-terminal.test.ts test/unit/agent-collaboration-api.test.ts test/unit/agent-collaboration-extension.test.ts test/unit/agent-collaboration-admission.test.ts test/unit/agent-collaboration-results.test.ts test/unit/agent-collaboration-cancel.test.ts test/unit/agent-collaboration-recovery.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-gaps-http.test.ts test/unit/agent-collaboration-gaps-race.test.ts test/unit/agent-collaboration-read.test.ts test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-lineage-files.test.ts test/unit/agent-collaboration-web.test.ts test/unit/agent-collaboration-tool-permission.test.ts test/unit/agent-collaboration-final-reply.test.ts test/unit/agent-collaboration-baseline.test.ts test/unit/agent-collaboration-copy.test.ts test/unit/agent-collaboration-f3.test.ts test/unit/agent-collaboration-f4.test.ts test/unit/agent-collaboration-notice.test.ts test/unit/agent-collaboration-questions.test.ts test/unit/agent-collaboration-stop.test.ts test/unit/agent-collaboration-fixture.test.ts test/unit/agent-collaboration-hold-web.test.ts test/unit/agent-collaboration-mutable-core.test.ts test/unit/agent-collaboration-cleanup.test.ts test/unit/agent-isolation-t22.test.ts test/unit/agent-isolation-t23.test.ts test/unit/agent-isolation-t18.test.ts test/unit/agent-isolation-t17.test.ts test/unit/agent-isolation-t08.test.ts test/unit/agent-isolation-t09.test.ts test/unit/agent-isolation-t12.test.ts test/unit/work.test.ts test/unit/work-watch.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-files.test.ts test/unit/hub-collaboration-closed.test.ts ; bun test test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-chain.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-gaps-race.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-collaboration-admission.contract.test.ts test/contract/agent-collaboration-copy.contract.test.ts test/contract/agent-isolation-chain.contract.test.ts ; ZGW_MUTATION_SEED=3547023382 bun scripts/mutation-run.ts agent-collaboration-copy ; bun scripts/mutation-run.ts agent-collaboration-copy agent-collaboration-artifacts agent-collaboration-api agent-collaboration-read agent-collaboration-gaps-http agent-collaboration-f3 agent-collaboration-f4 agent-collaboration-gaps-counterexample agent-collaboration-gaps-race agent-collaboration-gaps-restart agent-collaboration-notice agent-collaboration-stop agent-collaboration-tool-permission agent-isolation-t23 ; node_modules/.bin/tsc --noEmit -p .",
+   "candidateEngine": null,
+   "status": "pass (test/contract/agent-collaboration-copy.contract.test.ts G19-H: exactly one `<req8>--peer.txt` with B's bytes and one agent.collaboration.materialized record, B's knowledge unchanged; G19-F-main: main gets no copy; the 8 guards of test/unit/agent-collaboration-copy.guards.ts (repeat, repeat after delete, taken name, revoked grant, scoped document, unconsumed reply and staged artifact, linked knowledge/source, main); mutation spec agent-collaboration-copy 0 survivors)",
+   "runs": [
+    "G19/pass-after-contract-1",
+    "G19/unit-g19-2",
+    "G19/contract-collab-g19-2",
+    "G19/mutation-g19-2-sameseed",
+    "G19/mutation-g19-6",
+    "G19/tsc"
+   ],
+   "addedBy": "F1-links",
+   "sourceSha": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "sourceDiffSha256": null,
+   "inputHash": "ca04815670f9acf8ecd644126020cc3f6348e0ee4dd4ea3936c2fbd006e39540",
+   "evidenceSha256": {
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md": "0752d367f0638d18b660e34df4ab6635adaf234111857b10cd5299f37a8d2f94",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json": "bd76959dfa32df2389050ca9e36830512e169da66caea86eb3c73b2d2857c5df",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json": "00c8b37280d9c4cb8ed7c7f6abbd14533ebc2bc989261258d2e3c645a708a7f4"
+   }
+  },
+  {
+   "task": 23,
+   "id": "collaboration:G19",
+   "scenario": "QA-T23/G19 (G19 (가)): the dispatcher hands each consumed reply to the copy once, under the reply's own binding",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json"
+   ],
+   "worktreeHead": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "qaCommand": "bun test test/contract/agent-collaboration-copy.contract.test.ts ; ZGW_OMO_BIN=$(getconf DARWIN_USER_CACHE_DIR)/ffix-g19-8a5b5044/zigmini-contract/zgw-contract-engine/5.1.79-fb16ea40801f06a2/omo/5.1.79-zgw.16/node_modules/.bin/omo bun test test/unit/agent-isolation-f1-rows.test.ts test/unit/agent-collaboration-store.test.ts test/unit/agent-collaboration-terminal.test.ts test/unit/agent-collaboration-api.test.ts test/unit/agent-collaboration-extension.test.ts test/unit/agent-collaboration-admission.test.ts test/unit/agent-collaboration-results.test.ts test/unit/agent-collaboration-cancel.test.ts test/unit/agent-collaboration-recovery.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-gaps-http.test.ts test/unit/agent-collaboration-gaps-race.test.ts test/unit/agent-collaboration-read.test.ts test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-lineage-files.test.ts test/unit/agent-collaboration-web.test.ts test/unit/agent-collaboration-tool-permission.test.ts test/unit/agent-collaboration-final-reply.test.ts test/unit/agent-collaboration-baseline.test.ts test/unit/agent-collaboration-copy.test.ts test/unit/agent-collaboration-f3.test.ts test/unit/agent-collaboration-f4.test.ts test/unit/agent-collaboration-notice.test.ts test/unit/agent-collaboration-questions.test.ts test/unit/agent-collaboration-stop.test.ts test/unit/agent-collaboration-fixture.test.ts test/unit/agent-collaboration-hold-web.test.ts test/unit/agent-collaboration-mutable-core.test.ts test/unit/agent-collaboration-cleanup.test.ts test/unit/agent-isolation-t22.test.ts test/unit/agent-isolation-t23.test.ts test/unit/agent-isolation-t18.test.ts test/unit/agent-isolation-t17.test.ts test/unit/agent-isolation-t08.test.ts test/unit/agent-isolation-t09.test.ts test/unit/agent-isolation-t12.test.ts test/unit/work.test.ts test/unit/work-watch.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-files.test.ts test/unit/hub-collaboration-closed.test.ts ; bun test test/contract/agent-collaboration-api.contract.test.ts test/contract/agent-collaboration-results.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-chain.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-gaps-race.contract.test.ts test/contract/agent-collaboration-extension.contract.test.ts test/contract/agent-collaboration-admission.contract.test.ts test/contract/agent-collaboration-copy.contract.test.ts test/contract/agent-isolation-chain.contract.test.ts ; ZGW_MUTATION_SEED=3547023382 bun scripts/mutation-run.ts agent-collaboration-copy ; bun scripts/mutation-run.ts agent-collaboration-copy agent-collaboration-artifacts agent-collaboration-api agent-collaboration-read agent-collaboration-gaps-http agent-collaboration-f3 agent-collaboration-f4 agent-collaboration-gaps-counterexample agent-collaboration-gaps-race agent-collaboration-gaps-restart agent-collaboration-notice agent-collaboration-stop agent-collaboration-tool-permission agent-isolation-t23",
+   "candidateEngine": null,
+   "status": "pass (Store.consumeMainInput queues the reply, Hub.materializeCollaborationCopies dispatches it; same contract cases G19-H and G19-F-main, the 8 guards of test/unit/agent-collaboration-copy.guards.ts and mutation spec agent-collaboration-copy, whose `reply-only` mutant is killed)",
+   "runs": [
+    "G19/pass-after-contract-1",
+    "G19/unit-g19-2",
+    "G19/contract-collab-g19-2",
+    "G19/mutation-g19-2-sameseed",
+    "G19/mutation-g19-6"
+   ],
+   "addedBy": "F1-links",
+   "sourceSha": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "sourceDiffSha256": null,
+   "inputHash": "35bd5b25f68545d774c117ab1d144ab5214e44771f96fb4dc72f4bd150dadf8b",
+   "evidenceSha256": {
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md": "0752d367f0638d18b660e34df4ab6635adaf234111857b10cd5299f37a8d2f94",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json": "bd76959dfa32df2389050ca9e36830512e169da66caea86eb3c73b2d2857c5df",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json": "00c8b37280d9c4cb8ed7c7f6abbd14533ebc2bc989261258d2e3c645a708a7f4"
+   }
+  },
+  {
+   "task": 29,
+   "id": "collaboration:G19",
+   "scenario": "QA-T29/G19 (G19 (가)): the manual's Collaboration copy paragraph describes what the product makes",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md"
+   ],
+   "worktreeHead": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "qaCommand": "bun test test/contract/agent-collaboration-copy.contract.test.ts",
+   "candidateEngine": null,
+   "status": "pass (docs/manual.md:482 and docs/manual.ko.md:482 describe the copy the G19-H contract case observes; labels match web/i18n/agents.js `agents.file.origin.copy`)",
+   "runs": [
+    "G19/pass-after-contract-1"
+   ],
+   "addedBy": "F1-links",
+   "sourceSha": "a93bcd423daf337e1df5f20c946852a687a90a02",
+   "sourceDiffSha256": null,
+   "inputHash": "04e8a62d02179469f46ac7c3ca573ce597add5298f55b57355899a9f830832ed",
+   "evidenceSha256": {
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md": "0752d367f0638d18b660e34df4ab6635adaf234111857b10cd5299f37a8d2f94"
+   }
+  },
+  {
+   "task": 7,
+   "id": "P09",
+   "scenario": "QA-T07/P09 (P09 (가)): a registered agent's bash runs only in the restricted executor; a codemode agent is not offered a native bash it cannot run",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl"
+   ],
+   "worktreeHead": "e4db06a50d286edd70d6b404fd504b53b14d5dff",
+   "qaCommand": "heavy-slot run test --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine P09_ENGINE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine/5.1.79-e552e78c1429dc5d /bin/sh ~/Developer/zigmini-gateway-wt/ffix-p09-root/scripts/steps.sh ~/.bun/bin/bun smoke tsc unit-engine ; heavy-slot run mutation --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09/.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/mutation ~/.bun/bin/bun scripts/mutation-run.ts agent-isolation-t02 agent-isolation-t05 agent-isolation-t06 agent-isolation-t07 agent-isolation-t08 agent-isolation-t09 agent-isolation-t11 agent-isolation-t12 agent-isolation-t13 agent-isolation-t14 agent-isolation-t15 agent-isolation-t16 agent-isolation-t17 agent-isolation-t18 contract-engine engine-5179-failover agent-tool-packaging engine-5179-memory-receipts engine-5179-git-master-original engine-5179-session-held-reopen engine-5179-required-question ; heavy-slot run mutation --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine ZGW_OMO_BIN=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo P09_WT=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09 ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09/.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/mutation ~/.bun/bin/bun test ~/Developer/zigmini-gateway-wt/ffix-p09-root/scripts/p09-mutants.test.ts",
+   "candidateEngine": null,
+   "status": "pass (test/contract/agent-tool-provider.contract.inproc.ts \"QA-T07/P09 codemode agent\": no schema or section, eval's tools.bash released once in the restricted executor, refused without the grant; \"QA-T07/P09 agent without codemode\": the native call released once in the restricted executor, held without the grant; unit guard \"T09/P09 Anthropic bash\" in test/unit/agent-isolation-t09.guards.ts; all 8 mutants of the new anthropic-bash regions killed)",
+   "runs": [
+    "P09/pass-after-rev17-b",
+    "P09/mutation-rev17",
+    "P09/mutation-p09-all-b"
+   ],
+   "addedBy": "F1-links",
+   "sourceSha": "e4db06a50d286edd70d6b404fd504b53b14d5dff",
+   "sourceDiffSha256": null,
+   "inputHash": "ac461c9158f6b1ee32cdb2b519dd9205d2bd4fbe711bf33ff4db2d9b8c0627e1",
+   "evidenceSha256": {
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md": "f381a72b54acd895b66a109a5f4a38028fb895102492516847b015112d0efde6",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl": "d506dc29cb69697215882b4a9554f4864a1680451c1291cf574a1dfcfe6c8953"
+   }
+  },
+  {
+   "task": 9,
+   "id": "P09",
+   "scenario": "QA-T09/P09 (P09 (가)): Anthropic bash_20250124 only under the bash grant and only without codemode",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl"
+   ],
+   "worktreeHead": "e4db06a50d286edd70d6b404fd504b53b14d5dff",
+   "qaCommand": "heavy-slot run test --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine P09_ENGINE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine/5.1.79-e552e78c1429dc5d /bin/sh ~/Developer/zigmini-gateway-wt/ffix-p09-root/scripts/steps.sh ~/.bun/bin/bun smoke tsc unit-engine ; heavy-slot run mutation --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09/.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/mutation ~/.bun/bin/bun scripts/mutation-run.ts agent-isolation-t02 agent-isolation-t05 agent-isolation-t06 agent-isolation-t07 agent-isolation-t08 agent-isolation-t09 agent-isolation-t11 agent-isolation-t12 agent-isolation-t13 agent-isolation-t14 agent-isolation-t15 agent-isolation-t16 agent-isolation-t17 agent-isolation-t18 contract-engine engine-5179-failover agent-tool-packaging engine-5179-memory-receipts engine-5179-git-master-original engine-5179-session-held-reopen engine-5179-required-question ; heavy-slot run mutation --clean-env -- env -i HOME=$HOME PATH=$PATH USER=$USER LOGNAME=$LOGNAME SHELL=$SHELL TMPDIR=$TMPDIR LANG=en_US.UTF-8 PI_SESSION_FILE=$PI_SESSION_FILE ZGW_CONTRACT_ENGINE_CACHE=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine ZGW_OMO_BIN=$(getconf DARWIN_USER_CACHE_DIR)ffix-p09/zigmini-contract/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo P09_WT=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09 ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-ffix-p09/.omo/evidence/agent-isolation/8a5b5044/final-fix/P09/mutation ~/.bun/bin/bun test ~/Developer/zigmini-gateway-wt/ffix-p09-root/scripts/p09-mutants.test.ts",
+   "candidateEngine": null,
+   "status": "pass (\"QA-T09-H/F Anthropic Messages\" now expects no `bash_` declaration for a codemode bash grant; \"QA-P09 main and work stay stock\" keeps ungoverned sessions stock, bug 583; unit guard \"T09/P09 Anthropic bash\" rows granted/none/stock)",
+   "runs": [
+    "P09/pass-after-rev17-b",
+    "P09/mutation-rev17",
+    "P09/mutation-p09-all-b"
+   ],
+   "addedBy": "F1-links",
+   "sourceSha": "e4db06a50d286edd70d6b404fd504b53b14d5dff",
+   "sourceDiffSha256": null,
+   "inputHash": "ac461c9158f6b1ee32cdb2b519dd9205d2bd4fbe711bf33ff4db2d9b8c0627e1",
+   "evidenceSha256": {
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md": "f381a72b54acd895b66a109a5f4a38028fb895102492516847b015112d0efde6",
+    ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl": "d506dc29cb69697215882b4a9554f4864a1680451c1291cf574a1dfcfe6c8953"
    }
   }
  ],

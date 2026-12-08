@@ -29,8 +29,8 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 
 | Section | Rows | Covered | Partial | Not covered | Links via a superseding record | Links with no derived need |
 | --- | --- | --- | --- | --- | --- | --- |
-| audit | 136 | 135 | 0 | 1 | 30 | 0 |
-| added | 12 | 10 | 2 | 0 | 0 | 0 |
+| audit | 136 | 136 | 0 | 0 | 30 | 0 |
+| added | 12 | 11 | 1 | 0 | 0 | 0 |
 | tools | 96 | 87 | 9 | 0 | 61 | 0 |
 | skills | 31 | 24 | 7 | 0 | 0 | 10 |
 
@@ -49,9 +49,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 
 | Section | Row | Verdict | Per assigned task |
 | --- | --- | --- | --- |
-| audit | collaboration:G19 | not covered | T22: NOT COVERED (not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)); T23: NOT COVERED (not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)); T29: NOT COVERED (not covered: the docs describe a Collaboration copy that no product path creates) |
-| added | P09 | partial | T7: NOT COVERED (not covered: a native bash call does not reach the restricted executor in a codemode session (nothing runs)); T9: evidence `task-9/H.md` |
-| added | X01 | partial | T1: evidence `task-1/H.md#L27`; T5: evidence `task-5/attempt-2/A.md`; T8: NOT COVERED (not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness) |
+| added | X01 | partial | T1: evidence `task-1/H.md#L27`; T5: evidence `task-5/attempt-2/A.md`; T8: NOT COVERED (not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness (operator decision 2026-12-08 (가): follow-up improvement 585, an ) |
 | tools | T024 lsp_diagnostics | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T025 lsp_goto_definition | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
 | tools | T026 lsp_find_references | partial | T4: NOT COVERED (not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)); T10: evidence `task-10/attempt-2/H.md` |
@@ -191,6 +189,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | audit | collaboration:G16 | T4: evidence `task-4/H.md`; T23: evidence `final-fix/F1-links/rows.md#g16-t23` |
 | audit | collaboration:G17 | T27: evidence `task-27/F.md` |
 | audit | collaboration:G18 | T24: evidence `task-24/H.md#L1` |
+| audit | collaboration:G19 | T22: evidence `final-fix/G19/README.md`; T23: evidence `final-fix/G19/README.md`; T29: evidence `final-fix/G19/README.md` |
 | audit | collaboration:G20 | T5: evidence `task-5/attempt-2/H.md`; T25: evidence `task-25/H.md#L27`; T30: evidence `task-30/F.md` (its part only) |
 | audit | collaboration:G21 | T14: superseded record, superseding evidence `final-fix/F2-B1/README.md`; T15: evidence `task-15/H.md` |
 | audit | operator-contracts:H-G01 | T25: evidence `task-25/H.md`; T26: evidence `task-26/H.md#L37` |
@@ -216,6 +215,7 @@ Attempt 1 counted any qa-index entry as a link whatever its status, and counted 
 | added | P06 | T9: evidence `task-9/H.md` |
 | added | P07 | T9: evidence `task-9/F.md` |
 | added | P08 | T9: evidence `task-9/H.md`; T12: evidence `final-fix/F1-links/rows.md#p08-t12` |
+| added | P09 | T7: evidence `final-fix/P09/README.md`; T9: evidence `final-fix/P09/README.md` (also superseded records) |
 | added | P10 | T1: evidence `task-1/H.md#L27`; T8: evidence `final-fix/F1-links/rows.md#p10-t8`; T9: evidence `task-9/A.md` |
 | added | H-P01 | T28: evidence `task-28/verify-attempt-2/manual-qa.md` |
 | tools | T001 | T4: evidence `task-4/H.md`; T10: evidence `task-10/attempt-2/callpath.md` |

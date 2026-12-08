@@ -17,15 +17,14 @@
  "summary": {
   "audit": {
    "rows": 136,
-   "covered": 135,
-   "not covered": 1,
+   "covered": 136,
    "linksViaSuperseding": 30,
    "linksNoNeed": 0
   },
   "added": {
    "rows": 12,
-   "covered": 10,
-   "partial": 2,
+   "covered": 11,
+   "partial": 1,
    "linksViaSuperseding": 0,
    "linksNoNeed": 0
   },
@@ -2809,25 +2808,29 @@
    "scenario": "QA-T22/collaboration:G19/{H,F,A}; QA-T23/collaboration:G19/{H,F,A}; QA-T29/collaboration:G19/{H,F,A}",
    "links": {
     "22": {
-     "state": "negative",
-     "reason": [
-      "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json"
      ]
     },
     "23": {
-     "state": "negative",
-     "reason": [
-      "not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/mutation.json",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/records.json"
      ]
     },
     "29": {
-     "state": "negative",
-     "reason": [
-      "not covered: the docs describe a Collaboration copy that no product path creates"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md"
      ]
     }
    },
-   "verdict": "not covered"
+   "verdict": "covered"
   },
   {
    "id": "collaboration:G20",
@@ -3418,20 +3421,29 @@
    "scenario": "Q1/P09-H: enable+grant에서 schema 1개, tool call은 제한 실행기로 전달. P09-F: no-grant·off에서 실행 0. P09-A: native schema로 raw RPC/host shell·환경 상속을 우회하지 못함. 명령: bun test test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts; 계획 7/9번.",
    "links": {
     "7": {
-     "state": "negative",
-     "reason": [
-      "not covered: a native bash call does not reach the restricted executor in a codemode session (nothing runs)"
+     "state": "evidence",
+     "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl"
      ]
     },
     "9": {
      "state": "evidence",
      "evidence": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md",
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/records.jsonl"
+     ],
+     "superseded": [
       ".omo/evidence/agent-isolation/8a5b5044/task-9/H.md",
       ".omo/evidence/agent-isolation/8a5b5044/task-9/attempt-2/H.md"
+     ],
+     "supersededOnly": false,
+     "superseding": [
+      ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/README.md"
      ]
     }
    },
-   "verdict": "partial"
+   "verdict": "covered"
   },
   {
    "id": "P10",
@@ -3488,7 +3500,7 @@
     "8": {
      "state": "negative",
      "reason": [
-      "not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness"
+      "not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness (operator decision 2026-12-08 (가): follow-up improvement 585, an omo-ai plugin test fixture)"
      ]
     }
    },

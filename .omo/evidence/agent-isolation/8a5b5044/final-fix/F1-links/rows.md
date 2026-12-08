@@ -320,7 +320,11 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
   - `test/unit/agent-collaboration-owner-api.test.ts` :: T11/294 joint: owner actions accept only the 294 caller helper proof (client cookie and page nonce)
 - Note: The trusted listing and the owner's cancel, download and review are separate authorities; deleting an agent with pending collaboration is refused.
 
-## G19 T22 (collaboration:G19)
+## History: G19 T22 (collaboration:G19), before operator decision G19 (가)
+
+Kept as the record of the finding. Since merge4 this link is the todo-22 row of "Rows from the G19 lane" below; this section no longer makes an
+entry.
+
 - Verdict: partial (scoped half linked; source_copy entry unmet)
 - Status: not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)
 - Runs: unit-final-1, contract-collab-1
@@ -329,7 +333,10 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
   - `test/contract/agent-collaboration-api.contract.test.ts` :: T22-H: attachment, scoped artifact and path stages reach the exporter only after the owner's allow and seal the exact bytes
 - Note: A scoped document is never copied into knowledge (tests above). The row's other half, the operational entry of an ordinary source_copy into knowledge with its origin, is not reachable: AgentArtifacts.importSource (src/agent/artifacts.ts:191) has no production caller (confirmed by code search over src/ and host/; its only callers are unit guards), so no agent.collaboration.materialized event and no "Collaboration copy" file is ever made, while docs/manual.md:482 and the same paragraph of docs/manual.ko.md say such a copy appears. Wiring the copy or documenting it as unsupported is a product decision for the plan owner (bug candidate, reported to main). Recorded unmet for that half; owner: todo 22.
 
-## G19 T23 (collaboration:G19)
+## History: G19 T23 (collaboration:G19), before operator decision G19 (가)
+
+Since merge4 this link is the todo-23 row of "Rows from the G19 lane" below.
+
 - Verdict: partial (scoped half linked; source_copy entry unmet)
 - Status: not covered: the source_copy-to-knowledge entry has no production caller (scoped half linked)
 - Runs: unit-final-1
@@ -337,7 +344,10 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
   - `test/unit/agent-collaboration-artifacts.test.ts` :: scoped stage waits for authority and never creates a source copy
 - Note: Same finding as todo 22's entry; owner: todo 23 for the dispatcher side of the copy, if the plan owner decides to wire it.
 
-## G19 T29 (collaboration:G19)
+## History: G19 T29 (collaboration:G19), before operator decision G19 (가)
+
+Since merge4 this link is the todo-29 row of "Rows from the G19 lane" below (the docs now describe a copy the product makes).
+
 - Verdict: unmet
 - Status: not covered: the docs describe a Collaboration copy that no product path creates
 - Runs:
@@ -404,7 +414,11 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
   - `test/contract/agent-tool-provider.contract.inproc.ts` :: QA-T09-F native image: no write grant, or generate_image revoked before the reply, publishes nothing and keeps no bytes
 - Note: Todo 12's part: the native image is saved only through the host's output owner (restricted launch kind image, published under outputs/generated-images through the file adapter's write authority, never by path); no write grant, or a revoke before the answer, saves nothing and keeps no bytes. provider-contract-1 also carried two probe cases that were removed again (see P09 and X01); the two cited cases are byte-identical to the committed file.
 
-## P09 T7 (P09)
+## History: P09 T7 (P09), before operator decision P09 (가)
+
+Kept as the record of the finding. Since merge4 this link is the todo-7 row of "Rows from the P09 lane" below; this section no longer makes an
+entry.
+
 - Verdict: unmet (finding)
 - Status: not covered: a native bash call does not reach the restricted executor in a codemode session (nothing runs)
 - Runs: provider-contract-1, provider-p09-2
@@ -423,7 +437,7 @@ that nothing proves is recorded unmet with the reason and owner, never as covere
 
 ## X01 T8 (X01)
 - Verdict: unmet (H not deliverable by design; F/A not provable with the current harness)
-- Status: not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness
+- Status: not covered: no x_search-specific run; x_search cannot be registered in the agent-tool harness (operator decision 2026-12-08 (가): follow-up improvement 585, an omo-ai plugin test fixture)
 - Runs: provider-contract-1
 - Note: x_search is registered only by the omo-ai plugin when an xAI credential exists. It is not in the gateway catalog and no grant can name it (src/agent/tool-catalog.ts:110-112 CONDITIONAL_TOOLS; OWNER_GRANT_TOOLS), so X01-H (grant, then one fixture send) cannot happen by design (ledger cmd 318 keeps x-search to F/A). For todo 8's F/A part I tried a real-engine case with a synthetic credential (provider-contract-1): the agent-tool engine harness loads the senpi builtins without the omo-ai plugin, so x_search was never registered and the case failed on that precondition (removed again). No x_search-specific send-fence record exists; the generic hold of ungranted tools is todos 1 and 2's. Owner: todo 8, or a follow-up with an omo-ai plugin fixture.
 
@@ -650,6 +664,33 @@ refused, so the expected fail-before run `fail-before-t05-b1r3` is cited through
 | --- | --- | --- | --- | --- | --- | --- |
 | `B1-r3/F2-r3` | 25 | F2-r3 B1-r3: a warning a not-ready agent session raises after the Hub's open-time read (agent_not_ready on the owner's input after a failed definition fetch) reaches the owner as one coded notice | `final-fix/F2-r3/README.md`, `final-fix/F2-r3/runs.jsonl`, `final-fix/F2-r3/mutation/2026-12-07T212745.532Z-agent-skill-sdk-readiness-seed822816213.json` | pass (a warning is a startup warning only while session_start runs; guard "F4-B3 B1-r3" in test/unit/agent-isolation-t05.guards.ts failed before the fix with startup true and passes after; the agent-skill-sdk-readiness spec runs it and its list-push mutant is killed) | `mutation-1`, `tsc-2` | - |
 | `R4-r3/F2-r3` | 17 | F2-r3 R4-r3: the loop tick wiring (source choice and admission in dispatchTick, settleRefusedTick, the authority-change re-dispatch) has t17 mutation regions and a unit guard | `final-fix/F2-r3/README.md`, `final-fix/F2-r3/runs.jsonl`, `final-fix/F2-r3/mutation/2026-12-07T212736.421Z-agent-isolation-t17-seed1969417371.json`, `final-fix/F2-r3/mutation/2026-12-07T213210.558Z-agent-isolation-t17-seed111788451.json` | pass (guard "T17 engine (F2 R4-r3)" kills the reviewer's mutant M2 `const source = "loop"`; t17 spec 40/40 and 43/43 killed; contract T17-A T066 revoked passes on revision 16) | `unit-t17-2`, `m2-hand`, `mutation-1`, `mutation-t17-all`, `contract-t066-revoked` | - |
+
+## Rows from the G19 lane (ffix-g19)
+
+Operator decision G19 (가), 2026-12-08: the Collaboration copy is made. Commit a93bcd42 on feat/agent-isolation-8a5b5044-ffix-g19, merged into
+the integration branch (merge4). Evidence `final-fix/G19/README.md`; run records `final-fix/G19/records.json` (read as for the F4-B3 table; the
+expected fail-before runs `fail-before-contract-3` and `fail-before-unit-2` are cited through the README). The three sections "History: G19
+..." above keep the finding.
+
+| Row | Todo | Scenario | Evidence | Status | Runs | Supersedes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `collaboration:G19` | 22 | QA-T22/G19 (G19 (가)): an ordinary result file reaches the receiving agent's knowledge once as a Collaboration copy; a scoped document never does | `final-fix/G19/README.md`, `final-fix/G19/records.json`, `final-fix/G19/mutation.json` | pass (test/contract/agent-collaboration-copy.contract.test.ts G19-H: exactly one `<req8>--peer.txt` with B's bytes and one agent.collaboration.materialized record, B's knowledge unchanged; G19-F-main: main gets no copy; the 8 guards of test/unit/agent-collaboration-copy.guards.ts (repeat, repeat after delete, taken name, revoked grant, scoped document, unconsumed reply and staged artifact, linked knowledge/source, main); mutation spec agent-collaboration-copy 0 survivors) | `pass-after-contract-1`, `unit-g19-2`, `contract-collab-g19-2`, `mutation-g19-2-sameseed`, `mutation-g19-6`, `tsc` | - |
+| `collaboration:G19` | 23 | QA-T23/G19 (G19 (가)): the dispatcher hands each consumed reply to the copy once, under the reply's own binding | `final-fix/G19/README.md`, `final-fix/G19/records.json`, `final-fix/G19/mutation.json` | pass (Store.consumeMainInput queues the reply, Hub.materializeCollaborationCopies dispatches it; same contract cases G19-H and G19-F-main, the 8 guards of test/unit/agent-collaboration-copy.guards.ts and mutation spec agent-collaboration-copy, whose `reply-only` mutant is killed) | `pass-after-contract-1`, `unit-g19-2`, `contract-collab-g19-2`, `mutation-g19-2-sameseed`, `mutation-g19-6` | - |
+| `collaboration:G19` | 29 | QA-T29/G19 (G19 (가)): the manual's Collaboration copy paragraph describes what the product makes | `final-fix/G19/README.md` | pass (docs/manual.md:482 and docs/manual.ko.md:482 describe the copy the G19-H contract case observes; labels match web/i18n/agents.js `agents.file.origin.copy`) | `pass-after-contract-1` | - |
+
+## Rows from the P09 lane (ffix-p09)
+
+Operator decision P09 (가), 2026-12-08: a codemode agent gets no native bash schema (engine revision 17, `5.1.79-zgw.17`). Commit e4db06a5 on
+feat/agent-isolation-8a5b5044-ffix-p09, merged into the integration branch (merge4). Evidence `final-fix/P09/README.md`; run records
+`final-fix/P09/records.jsonl` (read as for the F4-B3 table). The provider contract pass-after (9 pass, 0 fail) is in run `pass-after-rev17`, whose
+exit 2 comes from three void steps the README explains, so it is cited through the README; merge4 reruns the provider contract on the merged
+tree. Todo 9's two P09 records asserted `bash_20250124` under the bash grant in every session; that now holds only without codemode, so the
+todo-9 row supersedes them.
+
+| Row | Todo | Scenario | Evidence | Status | Runs | Supersedes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `P09` | 7 | QA-T07/P09 (P09 (가)): a registered agent's bash runs only in the restricted executor; a codemode agent is not offered a native bash it cannot run | `final-fix/P09/README.md`, `final-fix/P09/records.jsonl` | pass (test/contract/agent-tool-provider.contract.inproc.ts "QA-T07/P09 codemode agent": no schema or section, eval's tools.bash released once in the restricted executor, refused without the grant; "QA-T07/P09 agent without codemode": the native call released once in the restricted executor, held without the grant; unit guard "T09/P09 Anthropic bash" in test/unit/agent-isolation-t09.guards.ts; all 8 mutants of the new anthropic-bash regions killed) | `pass-after-rev17-b`, `mutation-rev17`, `mutation-p09-all-b` | - |
+| `P09` | 9 | QA-T09/P09 (P09 (가)): Anthropic bash_20250124 only under the bash grant and only without codemode | `final-fix/P09/README.md`, `final-fix/P09/records.jsonl` | pass ("QA-T09-H/F Anthropic Messages" now expects no `bash_` declaration for a codemode bash grant; "QA-P09 main and work stay stock" keeps ungoverned sessions stock, bug 583; unit guard "T09/P09 Anthropic bash" rows granted/none/stock) | `pass-after-rev17-b`, `mutation-rev17`, `mutation-p09-all-b` | `P09` |
 
 ## Superseded adapter-suite evidence (F2-B1)
 

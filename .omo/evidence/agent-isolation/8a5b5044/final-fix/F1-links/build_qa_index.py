@@ -21,6 +21,9 @@
    F4-B3 record (supersedingEvidence).
 7. Adds the rows of the F2-r3 lane (table "Rows from the F2-r3 lane" in rows.md; evidence final-fix/F2-r3/, run commands from its
    runs.jsonl), read like the F4-B3 table (merge3).
+8. Adds the rows of the G19 and P09 lanes (tables "Rows from the G19 lane" and "Rows from the P09 lane" in rows.md; operator decisions
+   G19 (가) and P09 (가), merge4), read like the F4-B3 table. Their run records keep the lanes' own formats: G19's records.json maps
+   each run id to its record, P09's records.jsonl names each run under "run".
 A superseded entry names the record that supersedes it in supersedingEvidence (F2-B1 for the adapter suite, F4-B3 for readiness).
 Entries this script added carry addedBy "F1-links"; a rerun replaces them and keeps every other entry.
 Usage: python3 -I build_qa_index.py <commit of the code the F1-links runs used> <commit of the code the F1-r2 H flow run used>
@@ -54,7 +57,19 @@ LANES = {
                                            "runs": READINESS_RUNS},
     "Rows from the F2-r3 lane": {"name": "F2-r3", "label": "F1-links/F2-r3", "source": "c130091700fddf43e160c6b87d83fcf16b9e68fb",
                                  "evidence": f"{BASE}/final-fix/F2-r3/README.md", "runs": os.path.join(W, BASE, "final-fix", "F2-r3", "runs.jsonl")},
+    "Rows from the G19 lane": {"name": "G19", "label": "F1-links/G19", "source": "a93bcd423daf337e1df5f20c946852a687a90a02",
+                               "evidence": f"{BASE}/final-fix/G19/README.md", "runs": os.path.join(W, BASE, "final-fix", "G19", "records.json")},
+    "Rows from the P09 lane": {"name": "P09", "label": "F1-links/P09", "source": "e4db06a50d286edd70d6b404fd504b53b14d5dff",
+                               "evidence": f"{BASE}/final-fix/P09/README.md", "runs": os.path.join(W, BASE, "final-fix", "P09", "records.jsonl")},
 }
+
+
+def lane_records(path):
+    """Run name -> run record of a lane: a .jsonl file names each run under "name" (F4-B3, F2-r3) or "run" (P09); a .json file maps names."""
+    if path.endswith(".jsonl"):
+        records = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+        return {record.get("name") or record["run"]: record for record in records}
+    return json.load(open(path, encoding="utf-8"))
 
 
 def git(*args):
@@ -260,13 +275,12 @@ def main():
                  "candidateEngine": None, "status": skill_status(skill["status"], flow, skill["task"], owners),
                  "tests": [{"file": "test/contract/agent-skill-registry.contract.test.ts", "name": f"QA-S-{flow['skill']}-H flow"}], "addedBy": ADDED}
         added.append(hashed(entry, FLOW_SOURCE, None))
-    lane_runs = {lane["name"]: {json.loads(line)["name"]: json.loads(line) for line in open(lane["runs"], encoding="utf-8") if line.strip()}
-                 for lane in LANES.values()}
+    lane_runs = {lane["name"]: lane_records(lane["runs"]) for lane in LANES.values()}
     for row in readiness:
         lane = row["lane"]
         used = [lane_runs[lane["name"]][name] for name in row["runs"]]
         if any(run["exit"] != 0 for run in used):
-            raise SystemExit(f"{lane['name']} row {row['id']} cites a run that did not pass: {[run['name'] for run in used if run['exit'] != 0]}")
+            raise SystemExit(f"{lane['name']} row {row['id']} cites a run that did not pass: {[name for name, run in zip(row['runs'], used) if run['exit'] != 0]}")
         entry = {"task": row["task"], "id": row["id"], "scenario": row["scenario"], "evidence": [f"{BASE}/{p}" for p in row["evidence"]],
                  "worktreeHead": lane["source"], "qaCommand": " ; ".join(run["command"] for run in used), "candidateEngine": None,
                  "status": row["status"], "runs": [f"{lane['name']}/{name}" for name in row["runs"]], "addedBy": ADDED}
