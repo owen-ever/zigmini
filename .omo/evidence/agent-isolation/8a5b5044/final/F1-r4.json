@@ -1,0 +1,85 @@
+{
+ "audit": "F1 plan compliance audit, round 4 (scoped): G19 (T22, T23, T29), P09, X01, the T09 rows P09 superseded, qa-index 725, crosswalk, revision-17 manifest, notes 582-586 and the bug 275 addition, scope of lanes ffix-mut, ffix-p09, ffix-g19 (+62c2bf71)",
+ "verdict": "pass",
+ "verdictNote": "No blocking finding in scope. Full test:all, test:mutation and Android on the final tree: pending final gate (orchestrator). X01 stays unmet by operator decision 2026-12-08 (가) as improvement 585 (not a defect). Bug 580 remains an open operator question.",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int", "head": "efbff96d", "treeClean": true,
+  "reusedRunTree": {"head": "df1495fe", "tree": "71ea38d8897852ccbf91728330daf2346c70eeb1", "uncommitted": [], "check": "git rev-parse df1495fe^{tree} = 71ea38d8; df1495fe..efbff96d changes only final-fix/merge4 records and mutation files"},
+  "engine": "deploy manifest revision 17, 5.1.79-zgw.17, manifest sha256 e552e78c1429dc5d343590908249cf2550c3b871b53b0bc1d3b7d256f8278f54"
+ },
+ "mergeRunRecords": {
+  "file": "final-fix/merge4/records.jsonl (logs in ~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/merge4-logs/)",
+  "runs": {"engine-check": "exit 0, revision 17 cache ready", "tsc": "exit 0", "unit": "259 pass, 0 fail, 8 files", "contracts": "55 pass, 0 fail, 17 files", "smoke": "SMOKE_OK zgw.17; zgw.14 refused engine_capability_missing:agent_tool_authority_binding", "mutation": "MUTATION_RUN files=5 passed=5, 0 survivors"},
+  "logsChecked": "logs exist and match the records; 0 '(fail)' lines in unit and contracts; G19-H, G19-F, QA-T07/P09 codemode agent, QA-T07/P09 agent without codemode, QA-P09 main and work stay stock, QA-T09-H/F Anthropic Messages pass by name"
+ },
+ "laneBytes": {
+  "ffix-mut dcae5690": {"files": 3, "equalAtRunTree": 3},
+  "ffix-p09 e4db06a5": {"files": 10, "equalAtRunTree": 10},
+  "ffix-g19 a93bcd42": {"files": 10, "equalAtRunTree": 10},
+  "note": "every file a lane changed has the same blob at the lane commit and at df1495fe, so the lanes' fail-before/pass-after records apply to the final bytes; merge4 reran the interacting suites on the final bytes"
+ },
+ "rows": [
+  {"row": "collaboration:G19", "todos": [22, 23, 29], "status": "covered",
+   "basis": "Operator decision G19 (가). Fail-before on aa372c2e (G19/records.json fail-before-contract-3 exit 1: A's knowledge/source empty; fail-before-unit-2 exit 1: 8/8 fail). Pass-after: pass-after-contract-1 2/0, and on the final bytes merge4 contracts G19-H and G19-F pass. T29: docs/manual.md:482 and docs/manual.ko.md:482 describe 'Collaboration copy' / '협업 사본', matching web/i18n/agents.js agents.file.origin.copy and the behaviour the contract observes. Mutation: copy spec 0 survivors on fresh seeds (G19 mutation-g19-6 14/14 files; merge4 agent-collaboration-copy seed 945973123 6/6); watched 4-6 of 10 new tests.",
+   "evidence": ["final-fix/G19/README.md", "final-fix/G19/records.json", "final-fix/G19/mutation.json"]},
+  {"row": "P09", "todos": [7, 9], "status": "covered",
+   "basis": "Operator decision P09 (가). Fail-before on revision 16 (P09/records.jsonl fail-before-rev16-provider exit 1: 7 pass / 2 fail; the codemode agent got bash_20250124 and the call ran nothing). Pass-after on revision 17 (pass-after-rev17 provider 9/0; pass-after-rev17-b smoke, tsc, unit 1090/0), and on the final bytes merge4 contracts pass the four P09/T09 cases. Ungoverned main and work stay stock (bug 583). Mutation: 1 of 4 new tests watched (25%); all 8 mutants of the three new regions killed (mutation-p09-all-b); 21 specs 0 survivors (mutation-rev17).",
+   "supersededT09": "todo 9's two P09 records (task-9/H.md, task-9/attempt-2/H.md: native schema under the grant in every session) are marked superseded with supersedingEvidence final-fix/P09/README.md; the new todo-9 P09 entry is pass ('QA-T09-H/F Anthropic Messages' now expects no bash_ declaration for a codemode bash grant)",
+   "evidence": ["final-fix/P09/README.md", "final-fix/P09/records.jsonl", "final-fix/P09/mutation/"]},
+  {"row": "X01", "todos": [1, 5, 8], "status": "partial_by_decision",
+   "basis": "Operator decision X01 (가): follow-up improvement 585. The todo-8 entry is 'not covered' and names the decision and 585. Todo 1 (task-1/H.md#L27) and todo 5 records stand. Todo 1's combined 'X01 x_search; P01-P10' records are superseded by F2-B1. Not a defect."}
+ ],
+ "qaIndex": {
+  "entries": 725, "todos": 30,
+  "integrity": {"hashFieldsMissing": 0, "evidenceHashesOk": 925, "mismatch": 0, "missing": 0, "inputHashMismatch": 0, "sourceShaDistinct": 35, "sourceShaNotAncestor": 0, "contradictoryNonSuperseded": 0, "duplicates": 0, "supersededWithoutSupersedingEvidence": 0},
+  "superseded": {"F2-B1": 165, "F4-B3": 3, "P09": 2},
+  "rebuild": "build_qa_index.py rerun on a scratch copy with the recorded arguments (72c4414e..., 795241a5...): kept 536, links 90, rows 34, skills 54, lane rows F4-B3 4 / F2-r3 2 / G19 3 / P09 2, 725 entries, every todo 1-30; byte-identical to the committed qa-index.json"
+ },
+ "crosswalk": {
+  "rerun": "crosswalk_gen.py into a scratch folder: crosswalk.json and crosswalk.md byte-identical",
+  "counts": {"audit": {"covered": 136, "partial": 0, "notCovered": 0}, "added": {"covered": 11, "partial": 1, "notCovered": 0}, "tools": {"covered": 87, "partial": 9, "notCovered": 0}, "skills": {"covered": 24, "partial": 7, "notCovered": 0}},
+  "remainingPartials": [
+   {"rows": "X01 (8)", "class": "operator decision (가), improvement 585"},
+   {"rows": "T024-T029, T084-T086 (4)", "class": "handed off to todo 10 (indexed), unchanged since round 1"},
+   {"rows": "S01/T8, S03/T12, S11/T8, S28/T12, S30/T20", "class": "accepted limits: real network origin, image provider credential, web_search_exa and computer never grantable (bug 549)"},
+   {"rows": "S27 (1, 8), S31 (11)", "class": "ledger command_seq 318: F/A only under todo 19"}
+  ],
+  "roundThreeNote": "R3-N1 is closed: S02, S05, S24 and S29 now read covered."
+ },
+ "revision17Manifest": {
+  "status": "re-derived",
+  "method": "A scratch bun script imports INT's src/engine/apply-patch.ts and applies the manifest's 39 patches in order, in memory, to the stock omo-ai 5.1.79 tree of contract-engine cache 5.1.79-e4dc7aef8e73e767 (read only, under $(getconf DARWIN_USER_CACHE_DIR), outside the home folder; no build, no registry).",
+  "result": {"revision": 17, "patches": 39, "files": 172, "originalSha256Match": "172/172", "patchedSha256Match": "172/172", "touchedNotListed": 0, "listedNotTouched": 0, "omoAiFilesVsBunPackageCache": "7/7"},
+  "vsRevision16": "Same patch list and order, same file set, all originals unchanged; only the patched hash of anthropic-bash/index.js changed",
+  "compat": "src/engine/compat.json unchanged",
+  "origin": "the local origin/dev ref has no revision-17 manifest (no fetch this round)"
+ },
+ "notes": {
+  "582": "matches P09 README (symptom, cause, fix scope agents-only, revision 17, commit e4db06a5)",
+  "583": "matches P09 README 'Stock main and work' and run fail-before-rev16-provider case 'QA-P09 main and work stay stock'",
+  "584": "matches G19 README (no production caller of importSource; consumeMainInput; once; naming; no overwrite; scoped/main/request files excluded; commit a93bcd42; fail-before-contract-3)",
+  "585": "matches the X01 decision and F1-links rows.md X01 T8 (x_search only via the omo-ai plugin; harness loads no plugin)",
+  "586": "matches G19 README Rules, last item (request input files are not copied); operator-judgement candidate",
+  "275": "added observation for seed 577395203, same on origin/dev 6d14d9cb, with the causal hypothesis marked as estimated; matches mut README section 3 and runs dev-/before-formal-verification-seed577395203 (exit 1 both)",
+  "changelog": "62c2bf71 CHANGELOG lines (revision 17, bug 582/584 fixed, 583/585/586 recorded, unsafe_path web line) consistent with the evidence"
+ },
+ "scope": {
+  "lanes": {
+   "ffix-mut": "src/agent/files.ts (one redundant lstat check removed in restoreAs; the folder move refuses the same inputs as unsafe_path) + 2 guard files",
+   "ffix-p09": "t09 patch (anthropic-bash section), deploy manifest revision 17, patches README, 2 candidate fixtures, provider capture fixture, 4 test files",
+   "ffix-g19": "src/agent/artifacts.ts, collaboration-session.ts, collaboration.ts, src/hub.ts, src/store.ts (102 lines added, 1 removed) + new copy contract, guards, unit and mutation spec",
+   "62c2bf71": "web/agents.js maps unsafe_path to the existing invalid_path line; agent-web guard; CHANGELOG; patch notes"
+  },
+  "outOfScope": 0, "deletions": 0, "sensitivePaths": 0,
+  "production": {"health": "GET /api/health 200", "engineLink": "5.1.79-zgw.12 (unchanged)", "remoteContainsHead": false}
+ },
+ "blockingFindings": [],
+ "nonBlocking": [
+  {"id": "R4-N1", "severity": "low", "owner": "patch notes (orchestrator)", "text": "Typo in note 584: '바뀜지 않았습니다' should be '바뀌지 않았습니다' (the same typo F2-r2 R1 fixed in Android). Prose only."},
+  {"id": "R4-N2", "severity": "info", "owner": "-", "text": "merge4 reran a targeted set on the final bytes (8 unit files, 17 contracts, 5 mutation specs). The lanes' wider runs were on lane trees whose changed files are byte-identical at df1495fe. The full suites are the pending final gate."}
+ ],
+ "pendingFinalGate": ["full test:all on the final tree", "full test:mutation on the final tree", "./android/build.sh test on the final tree"],
+ "openOperatorQuestions": ["bug 580: a crash-remnant /loop tick is re-sent once as an owner loop tick without a permission check"],
+ "decisionsApplied": {"G19": "(가) wire the source copy: done (bug 584)", "P09": "(가) do not advertise native bash where bash is eval-only: done for registered agents (bug 582); main/work stock recorded as bug 583", "X01": "(가) follow-up improvement 585; X01 stays unmet by decision"},
+ "method": "Verify only. No product, test or doc edits, no commits, no gate reruns (rule B), no engine build, no registry, no npx or bun x. The only commands run were reruns of the generators and the manifest re-derivation in scratch ~/Developer/zigmini-gateway-wt/f1r4-root, removed at the end. Under ~/.zigmini: one readlink of omo/current."
+}
