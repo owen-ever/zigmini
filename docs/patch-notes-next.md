@@ -1255,9 +1255,46 @@
 - **증상(확인됨, 재현):** 에이전트 A가 B에게 요청하고 B가 결과 파일로 답해도, A의 지식 파일(`knowledge/source/`)에 아무 파일도 생기지 않았습니다. 설명서(`docs/manual.md`, `docs/manual.ko.md`)는 1.1.0-beta.1부터 이 파일이 **협업 사본**(Collaboration copy)으로 보인다고 적었습니다.
 - **원인(확인됨, 코드):** 사본을 만드는 `AgentArtifacts.importSource`(`src/agent/artifacts.ts`)를 부르는 제품 코드가 없었습니다.
 - **수정:** 요청한 에이전트의 실행이 답을 받는 순간(`Store.consumeMainInput`), 그 에이전트 자신의 읽기 허가로 결과 파일마다 사본을 한 번만 만듭니다. 이름은 `<요청 id 앞 8자>--<파일 이름>`이고, 이름이 겹치면 다음 빈 번호를 붙이며 덮어쓰지 않습니다. 다시 받아도(주인이 사본을 지운 뒤에도) 다시 쓰지 않습니다. 거절된 파일은 대화에 기록합니다. 범위 문서, 요청에 붙은 파일(개선 586), main(Zig)은 사본을 받지 않습니다.
-- **영향 범위:** 에이전트 사이 협업의 결과 파일입니다. 다른 길(결과 읽기, 범위 문서)은 바뀜지 않았습니다.
+- **영향 범위:** 에이전트 사이 협업의 결과 파일입니다. 다른 길(결과 읽기, 범위 문서)은 바뀌지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 작업 8a5b5044(a93bcd42) / 이 작업과 같은 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/agent-isolation/8a5b5044/final-fix/G19/README.md`, 실패 재현 실행 `fail-before-contract-3`(`final-fix/G19/records.json`).
+
+### 587. 게이트웨이가 답을 받은 직후 멈추면 그 답의 협업 사본이 만들어지지 않고 기록도 남지 않음
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r5(R10-r5)와 F4-r3(N1). 운영자는 아직 모릅니다.
+- **증상(추정, 재현 안 함):** 요청한 에이전트의 실행이 답을 받은 뒤, 사본을 만들기 전에 게이트웨이 프로세스가 멈추면 그 답의 결과 파일은 협업 사본(버그 584)이 되지 않습니다. 다시 뜬 뒤에도 만들지 않고, 빠졌다는 기록도 없습니다.
+- **원인(코드 흐름은 확인됨, 영향은 추정):** 사본 대기열 `Store.materializationOutbox`(`src/store.ts:1287`)는 메모리의 `Set`입니다. `consumeMainInput`이 답을 받는 거래 안에서 채우고(`src/store.ts:3271`), Hub가 거래 뒤 한 번의 flush에서 비웁니다(`src/hub.ts:738`, `:861`). 시작할 때 받은 답 중 사본 기록이 없는 것을 다시 찾는 경로가 없습니다. 틈은 마이크로태스크 하나입니다.
+- **영향 범위:** 낮음. 결과 자체는 허가 아래 그대로 읽을 수 있고, 지식 파일의 사본만 빠집니다.
+- **고칠 방향 후보(정하지 않음):** 대기열을 DB에 두거나, 시작할 때 사본 기록이 없는 받은 답을 다시 처리합니다. 또는 이 한계를 설명서에 적습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R10-r5), `.omo/evidence/agent-isolation/8a5b5044/final/F4-r3.md`(N1).
+
+### 588. 협업 사본이 거절되어도 웹과 앱에 보이지 않음
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r5(R9-r5). 운영자는 아직 모릅니다.
+- **증상(확인됨, 코드):** 협업 사본이 거절되면(`agent.collaboration.materialize_refused`) 주인은 그 사실과 이유를 볼 수 없습니다. Hub 단계의 사본 오류는 로그에만 남습니다. 답 자체는 전달되고, 지식 파일의 사본만 이유 없이 빠집니다.
+- **원인(확인됨, 코드):** 거절은 `store.appendEvent`로 받는 대화에 기록만 합니다(`src/agent/artifacts.ts:237`). 이 이벤트는 실시간으로 보내지 않고, 웹(`web/`)과 Android(`android/`)에는 이 이벤트를 읽는 화면이 없습니다(코드 검색 0건). Hub의 오류는 `console.error`만 부릅니다(`src/hub.ts:744`).
+- **영향 범위:** 낮음. 허가 회수로 생긴 거절은 예상된 동작입니다. digest나 descriptor 거절은 예상 밖인데도 보이지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R9-r5).
+
+### 589. 협업 사본 연결(Store 대기열, Hub 호출)을 단위·뮤테이션 시험이 잡지 못함
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r5(R8-r5). 운영자는 아직 모릅니다.
+- **증상(확인됨, 손 변이):** `consumeMainInput`의 사본 대기열 조건을 바꾸는 변이(G3)와 Hub의 `materializeCollaborationCopies()` 호출을 지우는 변이(H5)가 단위 시험 101개를 모두 통과했습니다.
+- **원인(확인됨, 코드):** 제품 연결(`src/store.ts:3271`, `src/hub.ts:861`)에 단위 감시나 뮤테이션 영역이 없습니다. `agent-collaboration-copy` 뮤테이션 정의는 `src/agent/artifacts.ts`만 바꿉니다. 이 연결은 엔진 계약 시험 G19-H(`test/contract/agent-collaboration-copy.contract.test.ts`)만 잡습니다.
+- **영향 범위:** 낮음. 계약 시험은 `test:all`에서 돌기 때문에 연결이 끊기면 거기서 실패합니다. 다만 빠른 단위 시험과 뮤테이션 실행은 이를 놓칩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R8-r5, 변이 G3·H5 표).
+
+### 590. 참고: restoreAs의 중복 경로 검사와 getAllTools가 없을 때의 isEvalOnlyRouting
+
+- **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r5(R12-r5, R13-r5, 정보 수준). 운영자는 아직 모릅니다.
+- **내용 1(확인됨, 변이 M5):** `restoreAs`의 `this.checked(join(".trash", entry))`(`src/agent/files.ts:301`)를 지워도 agent-api 단위 시험 37개가 모두 통과합니다. 항목 이름은 정규식으로 구분자를 막고, 옮기기는 `O_NOFOLLOW` descriptor로 하므로 이 검사는 이미 지운 lstat 검사처럼 중복으로 보입니다(추정). 지우고 이유를 적거나 감시를 붙일지 정해야 합니다.
+- **내용 2(확인됨, 코드):** 버그 582 수정(t09 패치 `agentWithholdsNativeBash`, `host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch:669`)은 stock `isEvalOnlyRouting`에 기댑니다. 이 함수는 호스트에 `pi.getAllTools`가 없으면 false를 냅니다. 그러면 허가된 등록 에이전트에 네이티브 bash 스키마가 다시 실립니다. bash 허가와 provider 차단은 그대로 적용됩니다.
+- **영향 범위:** 낮음(정보). 지금 동작에 보이는 결함은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r5.md`(R12-r5, R13-r5, 변이 M5).
 
 ### 568. Docker가 꺼져 있어도 `android/build.sh`가 "빌드 도구 이미지가 없습니다"로 알려 잘못된 조치(이미지 재빌드)로 이끔
 
