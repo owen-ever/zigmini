@@ -109,6 +109,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: "evaluate" }).operation, "read");
 		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: "close_owned" }).operation, "close");
 		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: "list_tabs" }).operation, "list");
+		// Only a string Aside operation maps: ["click"] is not the name click, and a call without arguments keeps the first operation.
+		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: ["click"] }).operation, "read");
+		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, null).operation, "read");
 		// Todo 30: another registration under the name zgw_aside never takes an Aside operation it does not have; it keeps its own first one.
 		const other = { name: "zgw_aside", parameters: {}, sourceInfo: { source: "cli:other.ts", path: "/other/aside.ts", scope: "project" } } as const;
 		const own = m.describeTool(m.registrationOf(other));
@@ -116,6 +119,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.heldToolRequest(other, { operation: "click" }), { toolKey: own.key, operation: own.operations[0] });
 		const read = m.heldToolRequest({ name: "read", parameters: {}, sourceKind: "extension" }, { operation: "click" });
 		deepStrictEqual([read.toolKey.sourceKind, read.toolKey.ownerId, read.operation], ["builtin", "engine", "read"]);
+		// The Aside names map only for zgw_aside: list_tabs on read stays read although read has a list operation of its own.
+		strictEqual(m.describeTool(builtin("read")).operations.includes("list"), true);
+		strictEqual(m.heldToolRequest({ name: "read", parameters: {}, sourceKind: "extension" }, { operation: "list_tabs" }).operation, "read");
 		const unknown = m.heldToolRequest({ name: "brand_new", parameters: {}, sourceKind: "builtin" }, {});
 		deepStrictEqual([unknown.toolKey.sourceKind, unknown.toolKey.ownerId, unknown.operation], ["builtin", "unknown", "invoke_exact"]);
 		const mcpName = m.heldToolRequest({ name: "mcp_context7_query-docs", parameters: {} }, {});

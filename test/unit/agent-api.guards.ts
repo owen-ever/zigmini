@@ -151,10 +151,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(store.listConversations(false).filter((row) => row.agentId !== null).map((row) => [row.id, row.agentId]), [[conv.id, id], [detail.convId, detail.id]]);
 			strictEqual(existsSync(join(files.root, ".trash", second)), false);
 			strictEqual(store.toolPermissions.mode(detail.id), "managed", "a restore under a new id starts managed with zero grants (C9)");
-			// And an archive entry that is a plain file, not a folder, is refused without creating an agent.
+			// And an archive entry that is a plain file, not a folder, is refused without creating an agent: the folder move opens it
+			// with O_DIRECTORY | O_NOFOLLOW, so a file (or a link) fails there as unsafe_path, the same refusal a same-id restore gives.
 			const plain = `${id}-2026-01-03T00:00:00.000Z`;
 			writeFileSync(join(files.root, ".trash", plain), "not a folder");
-			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(plain)}/restore`, "POST", { newId: true }), true)).status, 400);
+			const refused = await api.handle(request(`/trash/${encodeURIComponent(plain)}/restore`, "POST", { newId: true }), true);
+			deepStrictEqual([refused.status, await refused.json()], [400, { error: "unsafe_path" }]);
 			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
 			strictEqual(existsSync(join(files.root, ".trash", plain)), true);
 			// And a folder whose name has no archive time is not an archive entry.
