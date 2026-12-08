@@ -649,19 +649,27 @@
              return failure(`Error: complexity is supported only on GPT Image 2.6 models, not ${modelId}.`, "invalid_params", context);
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js
-@@ -1,4 +1,5 @@
-+import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
+@@ -1,4 +1,6 @@
++import { isEvalOnlyRouting } from "../eval-only-routing.js";
++import { agentProviderNative } from "../permission-system/dispatch.js";
  const ANTHROPIC_BASH_ENV = "PI_ANTHROPIC_BASH";
  const ANTHROPIC_NATIVE_BASH_TOOL = {
      type: "bash_20250124",
      name: "bash",
-@@ -61,15 +62,18 @@
+@@ -61,15 +63,25 @@
  guardrails still apply.
  `;
  export default function anthropicBashExtension(pi) {
++    // Agent isolation todo 9 and P09: a governed session without a current bash grant keeps the client bash tool (its calls are held).
++    // With the grant it still gets no native schema or section while codemode routes bash through eval (isEvalOnlyRouting, the routing's
++    // own condition): the session answers a native bash call there with "Tool bash not found", and the agent's shell is eval's
++    // tools.bash in the todo 7 restricted executor. Ungoverned sessions (CLI, main, work) keep the stock behaviour.
++    const agentWithholdsNativeBash = (ctx) => {
++        const granted = agentProviderNative(ctx.sessionManager, "bash");
++        return granted === false || (granted === true && isEvalOnlyRouting(pi));
++    };
      pi.on("before_provider_request", (event, ctx) => {
-+        // Agent isolation todo 9: a governed session without a current bash grant keeps the client bash tool (its calls are held).
-+        if (agentProviderNativeDenied(ctx.sessionManager, "bash"))
++        if (agentWithholdsNativeBash(ctx))
 +            return event.payload;
          return addAnthropicBashToPayload(ctx.model?.api, event.payload);
      });
@@ -670,7 +678,7 @@
              return undefined;
          }
 -        if (!isAnthropicBashEnabled()) {
-+        if (!isAnthropicBashEnabled() || agentProviderNativeDenied(ctx.sessionManager, "bash")) {
++        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {
              return undefined;
          }
          return {

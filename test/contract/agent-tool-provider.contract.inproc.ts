@@ -5,11 +5,12 @@
  * reach the engine through the Hub's push (pushSessionPolicy over the bound engine command). Two local provider endpoints of
  * test/fixtures/provider-capture.ts record the final wire payload of the engine's real OpenAI Responses and Anthropic Messages adapters;
  * no paid or subscription model and no other network is used. A native image is saved only through the session's restricted executor,
- * which runs through the fixture's execution host as in todo 7.
+ * which runs through the fixture's execution host as in todo 7. P09 (operator decision): while codemode makes bash eval-only, a governed
+ * session gets no native bash schema; its shell is eval's tools.bash in the todo-7 restricted executor.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
 import { boundEngineCommand, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
@@ -102,6 +103,28 @@ function lateHook(handler: (event: Json) => unknown): () => void {
 	ext.handlers.set("before_provider_request", [...(had ?? []), handler]);
 	return () => { if (had) ext.handlers.set("before_provider_request", had); else ext.handlers.delete("before_provider_request"); };
 }
+/**
+ * Codemode on (the default) or off for the next open: the engine's eval-only routing withholds bash from direct calls while codemode's
+ * eval is registered (as in agent-tool-restricted-exec.contract.inproc.ts).
+ */
+function codemode(enabled: boolean): void {
+	const path = join(h.temp, "agent/settings.json");
+	const settings = JSON.parse(readFileSync(path, "utf8")) as { disabledBuiltinExtensions: string[] };
+	settings.disabledBuiltinExtensions = enabled ? ["mcp"] : ["mcp", "codemode"];
+	writeFileSync(path, JSON.stringify(settings));
+}
+/** P09: a shell command that prints its HOME and the names of its environment, each between brackets. */
+const P09_COMMAND = "printf 'p09-home=[%s]\\n' \"$HOME\"; printf 'p09-env=[%s]\\n' \"$(env | cut -d= -f1 | sort | tr '\\n' ' ')\"";
+const P09_SECTION = "The native bash tool is available in this session";
+const bashSchemas = (body: Json) => nativeEntries(body).filter((type) => type.startsWith("bash_"));
+const systemText = (body: Json) => JSON.stringify(body.system ?? "");
+/** The text of the tool result answering the model's call `id`. */
+function resultText(id: string): string {
+	const entry = h.toolResults().map(object).find((result: Json) => result.toolCallId === id);
+	return Array.isArray(entry?.content) ? entry.content.map(object).map((part: Json) => String(part.text ?? "")).join("\n") : "";
+}
+const envNames = (text: string) => (/p09-env=\[([^\]]*)\]/.exec(text)?.[1] ?? "").trim().split(/\s+/).filter(Boolean);
+const leakedNames = (names: readonly string[]) => names.filter((name) => /^(ZGW_|ZIGMINI_|PI_|OMO_)/.test(name) || /TOKEN|KEY|SECRET/.test(name));
 const replyText = (reply: Json) => (Array.isArray(reply.content) ? reply.content.map(object).map((part) => String(part.text ?? "")).join("\n") : "");
 /** The session's own turn-retry and fallback classifiers (agent-session.js) on a reply. */
 const retried = (reply: Json) => ({ retry: h.session._isRetryableError(reply), fallback: h.session._isHardErrorFallbackEligible(reply) });
@@ -198,7 +221,8 @@ test("QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants f
 		expect(all.sent).toHaveLength(1);
 		const declared = nativeEntries(all.sent[0]!);
 		expect(declared.filter((type) => type.startsWith("web_search_"))).toEqual(["web_search_20250305"]);
-		expect(declared.filter((type) => type.startsWith("bash_"))).toEqual(["bash_20250124"]);
+		// P09: codemode is on, so bash is eval-only and its native schema is withheld even under the bash grant (the case below runs it).
+		expect(declared.filter((type) => type.startsWith("bash_"))).toEqual([]);
 		expect(declared.filter((type) => type.startsWith("tool_search_tool_"))).toEqual(["tool_search_tool_bm25_20251119"]);
 		// Discovery is not execution: a deferred schema the native search can find still runs only under its own grant (todo 9 acceptance:
 		// metadata discovery creates no execution authority). Without the grant, lazy activation is refused before any execution: by the
@@ -228,6 +252,97 @@ test("QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants f
 		await push();
 		expect(nativeEntries((await turn()).sent[0]!)).toEqual([]);
 		evidence.push({ id: "QA-T09-H/F/P02-P09-P10", granted: declared, deferred: name, deferredRun: discovered.split(":")[0], grantedDeferredRun: "ran", afterRevoke: [] });
+	} finally { delete process.env.PI_ANTHROPIC_BASH; }
+}, 180_000);
+
+test("QA-T07/P09 codemode agent: under the bash grant no native bash schema is sent; eval's tools.bash runs once in the restricted executor, and a native bash call runs nothing", async () => {
+	process.env.PI_ANTHROPIC_BASH = "1";
+	try {
+		await open(["bash", "eval"], MESSAGES);
+		// A model that calls native bash anyway (as it would with the schema): the engine answers it with the eval hint and runs nothing.
+		capture.toolUse({ id: "toolu_p09_native", name: "bash", input: { command: P09_COMMAND } });
+		const native = await turn("run the command");
+		const answer = resultText("toolu_p09_native");
+		evidence.push({ id: "QA-T07/P09-codemode-native", schema: bashSchemas(native.sent[0]!), section: systemText(native.sent[0]!).includes(P09_SECTION),
+			answer: answer.slice(0, 160) });
+		expect(native.sent).toHaveLength(2);
+		for (const body of native.sent) expect([bashSchemas(body), systemText(body).includes(P09_SECTION)]).toEqual([[], false]);
+		expect(answer).toContain("inside an eval cell");
+		expect(answer).not.toMatch(/p09-home=\[\//);
+		// The agent's shell in codemode: eval's tools.bash, through the todo-7 restricted executor (an owned root as HOME, allowed names only).
+		const exec = h.waitFor((event) => event.type === "extension_event" && event.name === "zgw.agent_exec" && object(event.data).phase === "released", "eval bash release");
+		capture.toolUse({ id: "toolu_p09_eval", name: "eval", input: { language: "js", summary: "p09 shell",
+			code: `const r = await tools.bash({ command: ${JSON.stringify(P09_COMMAND)} }); print(JSON.stringify(r));` } });
+		let ran: Awaited<ReturnType<typeof turn>>;
+		let event: Json;
+		try { ran = await turn("run it in eval"); event = object((await exec.promise).data); } finally { exec.cancel(); }
+		const text = resultText("toolu_p09_eval");
+		const names = envNames(text);
+		for (const body of ran.sent) expect(bashSchemas(body)).toEqual([]);
+		expect([event.kind, event.phase]).toEqual(["bash", "released"]);
+		expect(text).toContain(`p09-home=[${String(event.root)}]`);
+		expect(String(event.root)).toContain("zgw-agent-exec-");
+		expect(names).toEqual(expect.arrayContaining(["HOME", "PATH"]));
+		expect(leakedNames(names)).toEqual([]);
+		// Without the bash grant the cell's tools.bash runs nothing and no schema is sent either.
+		await open(["eval"], MESSAGES);
+		capture.toolUse({ id: "toolu_p09_eval_ungranted", name: "eval", input: { language: "js", summary: "p09 shell",
+			code: `try { await tools.bash({ command: ${JSON.stringify(P09_COMMAND)} }); print("p09-ran"); } catch (e) { print("p09-refused " + String(e && e.message || e)); }` } });
+		const ungranted = await turn("run it again");
+		const refused = resultText("toolu_p09_eval_ungranted");
+		expect(bashSchemas(ungranted.sent[0]!)).toEqual([]);
+		expect(refused).toContain("p09-refused");
+		expect(refused).not.toMatch(/p09-home=\[\/|p09-ran/);
+		evidence.push({ id: "QA-T07/P09-codemode-eval", granted: { kind: event.kind, phase: event.phase, ownedRoot: true, envNames: names.length },
+			ungranted: refused.slice(0, 160) });
+	} finally { delete process.env.PI_ANTHROPIC_BASH; }
+}, 180_000);
+
+test("QA-T07/P09 agent without codemode: the bash grant sends the native schema and a native bash call runs once in the restricted executor; without the grant nothing is sent or run", async () => {
+	process.env.PI_ANTHROPIC_BASH = "1";
+	codemode(false);
+	try {
+		await open(["bash"], MESSAGES);
+		const exec = h.waitFor((event) => event.type === "extension_event" && event.name === "zgw.agent_exec" && object(event.data).phase === "released", "native bash release");
+		capture.toolUse({ id: "toolu_p09_direct", name: "bash", input: { command: P09_COMMAND } });
+		let granted: Awaited<ReturnType<typeof turn>>;
+		let event: Json;
+		try { granted = await turn("run the command"); event = object((await exec.promise).data); } finally { exec.cancel(); }
+		const text = resultText("toolu_p09_direct");
+		const names = envNames(text);
+		expect(granted.sent).toHaveLength(2);
+		expect([bashSchemas(granted.sent[0]!), systemText(granted.sent[0]!).includes(P09_SECTION)]).toEqual([["bash_20250124"], true]);
+		expect([event.kind, event.phase]).toEqual(["bash", "released"]);
+		expect(text).toContain(`p09-home=[${String(event.root)}]`);
+		expect(names).toEqual(expect.arrayContaining(["HOME", "PATH"]));
+		expect(leakedNames(names)).toEqual([]);
+		await open([], MESSAGES);
+		capture.toolUse({ id: "toolu_p09_direct_ungranted", name: "bash", input: { command: P09_COMMAND } });
+		const ungranted = await turn("run it again");
+		const held = resultText("toolu_p09_direct_ungranted");
+		expect([bashSchemas(ungranted.sent[0]!), systemText(ungranted.sent[0]!).includes(P09_SECTION)]).toEqual([[], false]);
+		expect(held).not.toMatch(/p09-home=\[\//);
+		evidence.push({ id: "QA-T07/P09-direct", granted: { kind: event.kind, phase: event.phase, envNames: names.length }, ungranted: held.slice(0, 160) });
+	} finally { codemode(true); delete process.env.PI_ANTHROPIC_BASH; }
+}, 180_000);
+
+test("QA-P09 main and work stay stock: an ungoverned codemode session still gets the native bash schema, and its native call runs nothing", async () => {
+	process.env.PI_ANTHROPIC_BASH = "1";
+	try {
+		for (const role of ["main", "work"]) {
+			await h.restartEngine({ fresh: true, sessionContext: { zgw_role: role } });
+			await registerProviders();
+			await h.ok("set_model", { provider: MESSAGES.provider, modelId: MESSAGES.id });
+			expect(h.session.hasExternalPermissionAuthority()).toBe(false);
+			const id = `toolu_p09_${role}`;
+			capture.toolUse({ id, name: "bash", input: { command: P09_COMMAND } });
+			const stock = await turn("run the command");
+			const answer = resultText(id);
+			evidence.push({ id: `QA-P09/${role}-stock`, schema: bashSchemas(stock.sent[0]!), section: systemText(stock.sent[0]!).includes(P09_SECTION),
+				answer: answer.slice(0, 160) });
+			expect([bashSchemas(stock.sent[0]!), systemText(stock.sent[0]!).includes(P09_SECTION)]).toEqual([["bash_20250124"], true]);
+			expect(answer).not.toMatch(/p09-home=\[\//);
+		}
 	} finally { delete process.env.PI_ANTHROPIC_BASH; }
 }, 180_000);
 

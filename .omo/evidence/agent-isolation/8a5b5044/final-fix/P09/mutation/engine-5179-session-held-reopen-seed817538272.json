@@ -1,0 +1,79 @@
+{
+  "seed": 817538272,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#held-code-dropped#0#+const HELD_REFUSALS = new Set([\"session_path_in_use\", \"session_held\"]);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#in-use-code-dropped#0#+const HELD_REFUSALS = new Set([\"session_path_in_use\", \"session_held\"]);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#negation-removal#0#+    if (!HELD_REFUSALS.has(refused.error))",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#held-check-negated#0#+    if (!HELD_REFUSALS.has(refused.error))",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#failure-code-kept#0#+        return new RpcSessionRegistryError(\"open_failed\", refused.error);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#equality-flip#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#equality-flip#1#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#logical-flip#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#logical-flip#1#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#negation-removal#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#array-check-flipped#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#statement-dropped#0#+    return new RpcSessionRegistryError(refused.error, undefined, detail);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#detail-dropped#0#+    return new RpcSessionRegistryError(refused.error, undefined, detail);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#logical-flip#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#statement-dropped#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#held-check-negated#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);",
+    "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#held-check-restored#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#in-use-code-dropped#0#+const HELD_REFUSALS = new Set([\"session_path_in_use\", \"session_held\"]);",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 8,
+      "operator": "in-use-code-dropped",
+      "killedBy": "5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 685
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#negation-removal#0#+    if (!HELD_REFUSALS.has(refused.error))",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 14,
+      "operator": "negation-removal",
+      "killedBy": "5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 689
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#failure-code-kept#0#+        return new RpcSessionRegistryError(\"open_failed\", refused.error);",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 15,
+      "operator": "failure-code-kept",
+      "killedBy": "5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 694
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#negation-removal#0#+    const detail = typeof refused.errorData === \"object\" && refused.errorData !== null && !Array.isArray(refused.errorData)",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 16,
+      "operator": "negation-removal",
+      "killedBy": "5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 724
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#detail-dropped#0#+    return new RpcSessionRegistryError(refused.error, undefined, detail);",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 19,
+      "operator": "detail-dropped",
+      "killedBy": "5179 a held refusal keeps its code and errorData, any other refusal is an open failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 707
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch#statement-dropped#0#+        const heldByPredecessor = cause instanceof RpcSessionRegistryError && HELD_REFUSALS.has(cause.code);",
+      "file": "host/omo-check/patches/omo-5.1.79-session-held-reopen.patch",
+      "line": 32,
+      "operator": "statement-dropped",
+      "killedBy": "5179 a successor waits on session_held past the 8-attempt cap and reopens once the holder lets go: heldByPredecessor is not defined",
+      "verdict": "killed",
+      "ms": 687
+    }
+  ],
+  "survivors": []
+}

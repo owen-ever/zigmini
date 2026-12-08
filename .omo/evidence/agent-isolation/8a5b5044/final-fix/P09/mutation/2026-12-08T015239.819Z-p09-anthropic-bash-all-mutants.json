@@ -1,0 +1,95 @@
+{
+  "target": "P09 anthropic-bash regions of omo-5.1.79-agent-isolation-t09.patch (all mutants, no sampling)",
+  "candidates": 8,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#0#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "equality-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted !== false || (granted === true && isEvalOnlyRouting(pi));",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3262
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#equality-flip#1#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "equality-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted === false || (granted !== true && isEvalOnlyRouting(pi));",
+      "killedBy": "T09/P09 Anthropic bash: a governed session gets the native schema and its prompt section only under the bash grant and only while bash is a direct tool; codemode withholds both; an ungoverned session stays stock: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3247
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "logical-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted === false && (granted === true && isEvalOnlyRouting(pi));",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3295
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#1#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "logical-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted === false || (granted === true || isEvalOnlyRouting(pi));",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3248
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#boolean-flip#0#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "boolean-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted === true || (granted === true && isEvalOnlyRouting(pi));",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3259
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#boolean-flip#1#+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 669,
+      "operator": "boolean-flip",
+      "before": "+        return granted === false || (granted === true && isEvalOnlyRouting(pi));",
+      "after": "+        return granted === false || (granted === false && isEvalOnlyRouting(pi));",
+      "killedBy": "T09/P09 Anthropic bash: a governed session gets the native schema and its prompt section only under the bash grant and only while bash is a direct tool; codemode withholds both; an ungoverned session stays stock: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3239
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#logical-flip#0#+        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 681,
+      "operator": "logical-flip",
+      "before": "+        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {",
+      "after": "+        if (!isAnthropicBashEnabled() && agentWithholdsNativeBash(ctx)) {",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3221
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch#negation-removal#0#+        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "line": 681,
+      "operator": "negation-removal",
+      "before": "+        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {",
+      "after": "+        if (isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {",
+      "killedBy": "T09 image, bash and tool search hooks: each variant only under its own grant; the image bypass is per session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3207
+    }
+  ],
+  "survivors": []
+}
