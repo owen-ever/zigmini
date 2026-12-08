@@ -1,0 +1,146 @@
+{
+  "target": "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu",
+  "seed": 1475584763,
+  "suite": "gateway",
+  "candidates": 141,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];": "Only the type annotation of bindSkill's queue changes (`script?: true` to `script?: false`); Bun erases type annotations, so the code that runs is byte-identical and the pushed `script: true` values are unchanged."
+  },
+  "ms": 4065,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (registration === undefined) return \"unavailable\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\tif (registration === undefined) return \"unavailable\";",
+      "after": "",
+      "killedBy": "QA-T05-F a missing declared file and a rebound skill name report their exact state: an uninstalled registration",
+      "verdict": "killed",
+      "ms": 357
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (found) return found;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1034,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (found) return found;",
+      "after": "",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 315
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { kind: \"agent-warning\", level: \"warning\", code, message };",
+      "file": "src/hub.ts",
+      "line": 431,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"agent-warning\", level: \"warning\", code, message };",
+      "after": "",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 360
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const selected = [...[...skillManifest?.bindings.values() ?? []].filter((binding) => unapprovedSdkRoots(binding.requirement).length === 0).map(skillBlock),",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1346,
+      "operator": "equality-flip",
+      "before": "\t\tconst selected = [...[...skillManifest?.bindings.values() ?? []].filter((binding) => unapprovedSdkRoots(binding.requirement).length === 0).map(skillBlock),",
+      "after": "\t\tconst selected = [...[...skillManifest?.bindings.values() ?? []].filter((binding) => unapprovedSdkRoots(binding.requirement).length !== 0).map(skillBlock),",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 280,
+      "operator": "equality-flip",
+      "before": "\tif (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "after": "\tif (current(binding.filePath) === binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#return skillState(binding, registrations === null ? null : registrations.find((entry) => entry.name === name));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 1028,
+      "operator": "equality-flip",
+      "before": "\t\treturn skillState(binding, registrations === null ? null : registrations.find((entry) => entry.name === name));",
+      "after": "\t\treturn skillState(binding, registrations !== null ? null : registrations.find((entry) => entry.name === name));",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: null is not an object (evaluating 'registrations.find')",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return found;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\treturn found;",
+      "after": "",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 280,
+      "operator": "logical-flip",
+      "before": "\tif (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar ||",
+      "after": "\tif (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, \"mcp.json\")) !== binding.sidecar &&",
+      "killedBy": "QA-T05-H a declared file reads the bound snapshot repeatedly without a card, and later edits on disk do not change it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 325
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (typeof data !== \"object\" || data === null) return null;",
+      "file": "src/hub.ts",
+      "line": 428,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data !== \"object\" || data === null) return null;",
+      "after": "\tif (typeof data === \"object\" || data === null) return null;",
+      "killedBy": "F4-B3 QA-T05-F a skill that imports an SDK root agents never get is missing_sdk: no menu entry, no prompt body, a refused invocation, a coded warning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 345
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return binding.missing.length > 0 ? \"missing_resource\" : \"ready\";",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 283,
+      "operator": "statement-deletion",
+      "before": "\treturn binding.missing.length > 0 ? \"missing_resource\" : \"ready\";",
+      "after": "",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (typeof binding === \"string\") unbound.set(name, binding);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 257,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof binding === \"string\") unbound.set(name, binding);",
+      "after": "\t\t\tif (typeof binding !== \"string\") unbound.set(name, binding);",
+      "killedBy": "QA-T05-H a restarted session of the same extension injects only the newly applied definition's skills: false == true",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "file": "src/hub.ts",
+      "line": 418,
+      "operator": "equality-flip",
+      "before": "\treturn report.state === \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "after": "\treturn report.state !== \"applied\" ? report.items.filter((entry) => entry.state === \"ready\" || entry.state === \"missing_resource\").map((entry) => entry.name) : [];",
+      "killedBy": "QA-T05-H the command menu follows the open session's applied skills, not the saved definition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 203
+    }
+  ],
+  "survivors": []
+}

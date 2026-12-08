@@ -1,5 +1,26 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 17: no native bash schema for a registered agent whose bash is eval-only (work 8a5b5044, P09)
+
+Revision 17 builds `5.1.79-zgw.17` from the same pins and the same 39 patches in the same order. Only
+`omo-5.1.79-agent-isolation-t09.patch` changes. The manifest still lists 172 files; every `originalSha256` is the stock 5.1.79 file
+and every `patchedSha256` the file after all 39 patches, re-derived from stock with the repository's own `applyPatch` (the same
+replay reproduces revision 16 byte for byte). Only the patched hash of `anthropic-bash/index.js` differs from revision 16.
+
+- Cause (CONFIRMED by code flow and a real-engine run, final-wave P09): with the bash grant and `PI_ANTHROPIC_BASH=1`, the t09
+  hook added the native `bash_20250124` schema and the native bash prompt section to a registered agent's Anthropic request. In a
+  codemode session (an `eval` tool is registered) the engine routes bash through eval only (`runtime/active-tools.js`
+  `armedEvalOnlyToolNames`), so it answers the model's native bash call with "Tool bash not found. Run bash inside an eval cell
+  ..." (`agent-session.js` `_publishEvalOnlyToolHints`). Nothing ran, but the model was offered a tool it could not use.
+- Fix (operator decision P09): the hook withholds the native schema and its section from a governed session while the engine's
+  own eval-only condition holds (`eval-only-routing.js` `isEvalOnlyRouting`, the one `terminal` and `bash-timeout` already use).
+  The agent's shell stays eval's `tools.bash`, which runs in the todo 7 restricted executor. Without the bash grant nothing
+  changes (no schema, the client bash tool's calls are held). A governed session without codemode keeps the native schema under
+  the grant, and its native call runs in the restricted executor. Main, work and CLI sessions (no external authority) are
+  unchanged.
+- Fixtures: both candidate fixtures and `test/unit/engine-compaction-original-package.guards.ts` take the derived values;
+  `test/fixtures/engine-5179-memory-receipts-pristine.json` keeps its `omo.js` hash (the patch does not touch `omo.js`).
+
 ## OMO 5.1.79 revision 16: /loop ticks of a registered agent go through the todo 17 wake admission (work 8a5b5044, F1-r4)
 
 Revision 16 builds `5.1.79-zgw.16` from the same pins and the same 39 patches in the same order. Only

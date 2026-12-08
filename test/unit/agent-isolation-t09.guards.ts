@@ -165,12 +165,16 @@ function governed(engine: Engine, grants: readonly Json[], authority?: Json): ob
 	engine.dispatch.registerExternalPermissionAuthority(session, authority ?? engine.dispatch.createPolicyPermissionAuthority({ revision: 1, grants, missing: "hold" }));
 	return session;
 }
-/** One builtin extension instance with a stand-in of its pi API; `emit` runs its handlers of an event in order. */
-function extension(factory: (pi: Json) => void) {
+/**
+ * One builtin extension instance with a stand-in of its pi API; `emit` runs its handlers of an event in order. `tools` are the registered
+ * tool names `getAllTools` reports (absent: a host without that call, as before).
+ */
+function extension(factory: (pi: Json) => void, tools?: readonly string[]) {
 	const handlers = new Map<string, ((event: Json, ctx: Json) => unknown)[]>();
 	let active: string[] = [];
 	factory({ on: (name: string, handler: (event: Json, ctx: Json) => unknown) => handlers.set(name, [...(handlers.get(name) ?? []), handler]), registerTool() {},
-		registerCommand() {}, getActiveTools: () => active, setActiveTools: (names: string[]) => { active = names; }, appendEntry() {}, sendMessage() {} });
+		registerCommand() {}, getActiveTools: () => active, setActiveTools: (names: string[]) => { active = names; }, appendEntry() {}, sendMessage() {},
+		...(tools === undefined ? {} : { getAllTools: () => tools.map((name) => ({ name })) }) });
 	return async (name: string, event: Json, ctx: Json) => {
 		let out: unknown;
 		for (const handler of handlers.get(name) ?? []) out = await handler(event, ctx);
@@ -527,6 +531,30 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "T09/P09 Anthropic bash: a governed session gets the native schema and its prompt section only under the bash grant and only while bash is a direct tool; codemode withholds both; an ungoverned session stays stock",
+		async run(m) {
+			const engine = await m.engine();
+			const sessions = { granted: governed(engine, [{ toolName: "bash" }]), none: governed(engine, []), stock: {} };
+			const saved = process.env.PI_ANTHROPIC_BASH;
+			process.env.PI_ANTHROPIC_BASH = "1";
+			try {
+				// Each session's native schema and prompt section, with these registered tools ("eval": codemode routes bash through eval).
+				const outcome = async (tools: readonly string[]) => {
+					const bash = extension(engine.bash.default, tools);
+					const row: Record<string, string> = {};
+					for (const [name, sessionManager] of Object.entries(sessions)) {
+						const sent = types(await bash("before_provider_request", { payload: { tools: [] } }, { sessionManager, model: MESSAGES }));
+						const told = (await bash("before_agent_start", { systemPrompt: "BASE" }, { sessionManager, model: MESSAGES })) !== undefined;
+						row[name] = `${sent.join(",") || "none"}/${told ? "section" : "no-section"}`;
+					}
+					return row;
+				};
+				deepStrictEqual(await outcome(["read", "bash"]), { granted: "bash_20250124/section", none: "none/no-section", stock: "bash_20250124/section" });
+				deepStrictEqual(await outcome(["read", "bash", "eval"]), { granted: "none/no-section", none: "none/no-section", stock: "bash_20250124/section" });
+			} finally { if (saved === undefined) delete process.env.PI_ANTHROPIC_BASH; else process.env.PI_ANTHROPIC_BASH = saved; }
+		},
+	},
+	{
 		name: "T09 native image saving: a governed session's image goes only through its output owner under the current grant; an ungoverned one keeps its path",
 		async run(m) {
 			const engine = await m.engine();
@@ -703,7 +731,9 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+        if (requestModel?.api === \"claude-sdk-oauth\")", lines: 1 },
 	{ file: PATCH, anchor: "+const serverSearchAllowed = (model, ctx) =>", lines: 1 },
 	{ file: PATCH, anchor: "+        if (!serverSearchAllowed(ctx.model, ctx))", lines: 1 },
-	{ file: PATCH, anchor: "+        if (!isAnthropicBashEnabled() || agentProviderNativeDenied(", lines: 1 },
+	{ file: PATCH, anchor: "+    const agentWithholdsNativeBash = (ctx) => {" },
+	{ file: PATCH, anchor: "+        if (agentWithholdsNativeBash(ctx))", lines: 1 },
+	{ file: PATCH, anchor: "+        if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx))", lines: 1 },
 	{ file: PATCH, anchor: "+        if (this.#disabled || !allowed || !this.#deps.enabled())", lines: 1 },
 	{ file: PATCH, anchor: "+        setNativeBypass(contextSession(ctx), state.kind === \"native\");", lines: 1 },
 	{ file: PATCH, anchor: "+        const kind = state.kind === \"native\" && agentProviderNativeDenied(", lines: 1 },

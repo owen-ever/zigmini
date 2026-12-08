@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 16,
+  "revision": 17,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.16",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.17",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -664,7 +664,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
       "originalSha256": "c1f61cbcbca4863cfe49cec2c9f11a5571050a0f6ba695ad7e106966b403779a",
-      "patchedSha256": "72b8f4ff0614e6e730e260a41d9e5c4f6494fc7842eafc15db58cc7e198554ee"
+      "patchedSha256": "773d4e65df8216f9502bd41d03023149d70bef968ff184918213a932e863a86e"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
