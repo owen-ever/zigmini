@@ -116,6 +116,10 @@ export class AgentCollaboration {
 			retire: (conv, inputs) => this.sessions.retire(conv, inputs), gate: request => this.admission.gate(request),
 			permission: outcome => this.admission.permission(outcome),
 			stage: transferId => this.admission.stage(transferId),
+			materialize: activationId => {
+				using core = new AgentContentFiles(host.files.root);
+				new AgentArtifacts(core, host.store, this.admission.gate()).materializeReply(activationId);
+			},
 			artifactRead: hold => {
 				if (host.artifactReadAdmission) return host.artifactReadAdmission(hold);
 				if (hold.representation.view !== "raw" && !host.documentReader) throw new CollaborationStoreError("document_representations_unavailable", 503);

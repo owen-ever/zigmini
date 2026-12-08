@@ -20,6 +20,8 @@ export type CollaborationLifecycle = {
 	readonly stage: (transferId: string) => { readonly conv: string; readonly activation: AgentActivation | null } | null;
 	/** Supplied only by the actual registered document/owner adapter; absence is not authority. */
 	readonly artifactRead: (hold: ArtifactSecurityHold) => CollaborationGate;
+	/** G19: copies the result files of a consumed reply into the receiving agent's knowledge, once (AgentArtifacts.materializeReply). */
+	readonly materialize: (activationId: string) => void;
 	/** With `inputs`, only a session bound for one of those inputs is retired (a newer input's session stays). */
 	readonly retire: (conv?: string, inputs?: ReadonlySet<string>) => void;
 };
