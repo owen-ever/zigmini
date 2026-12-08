@@ -1,0 +1,185 @@
+{
+ "source": "mutation.log line AGENT_API_MUTATION_JSON",
+ "seed": 628353035,
+ "killed": 16,
+ "survived": 0,
+ "excluded": {},
+ "results": [
+  {
+   "id": "src/agent/api.ts#logical-flip#0#const opened = this.hub.hasSession(conv.id) || applied !== undefined;",
+   "file": "src/agent/api.ts",
+   "line": 108,
+   "operator": "logical-flip",
+   "before": "\t\tconst opened = this.hub.hasSession(conv.id) || applied !== undefined;",
+   "after": "\t\tconst opened = this.hub.hasSession(conv.id) && applied !== undefined;",
+   "killedBy": "stale-four-branches-respect-the-last-rotation-and-return-applied-sha: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 163
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#if (req.method !== \"POST\") throw new AgentApiError(405, \"method_not_allowed\");",
+   "file": "src/agent/api.ts",
+   "line": 422,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\tif (req.method !== \"POST\") throw new AgentApiError(405, \"method_not_allowed\");",
+   "after": "",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 455
+  },
+  {
+   "id": "src/agent/api.ts#boolean-flip#0#const hidden = this.store.listConversations(true).find((row) => row.agentId === oldId && !visible.some((shown) => shown.id === row.id));",
+   "file": "src/agent/api.ts",
+   "line": 382,
+   "operator": "boolean-flip",
+   "before": "\t\tconst hidden = this.store.listConversations(true).find((row) => row.agentId === oldId && !visible.some((shown) => shown.id === row.id));",
+   "after": "\t\tconst hidden = this.store.listConversations(false).find((row) => row.agentId === oldId && !visible.some((shown) => shown.id === row.id));",
+   "killedBy": "restore-conflict-never-overwrites-the-live-agent: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 192
+  },
+  {
+   "id": "src/agent/api.ts#equality-flip#1#return top === \"source\" || top === \"outputs\" || top === \"notes\" ? top : \"other\";",
+   "file": "src/agent/api.ts",
+   "line": 64,
+   "operator": "equality-flip",
+   "before": "\treturn top === \"source\" || top === \"outputs\" || top === \"notes\" ? top : \"other\";",
+   "after": "\treturn top === \"source\" || top !== \"outputs\" || top === \"notes\" ? top : \"other\";",
+   "killedBy": "file-delete-allows-only-regular-files-in-source-and-outputs: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 231
+  },
+  {
+   "id": "src/agent/file-core.ts#statement-deletion#0#return dot > 0 ? `${name.slice(0, dot)} (${ordinal})${name.slice(dot)}` : `${name} (${ordinal})`;",
+   "file": "src/agent/file-core.ts",
+   "line": 129,
+   "operator": "statement-deletion",
+   "before": "\treturn dot > 0 ? `${name.slice(0, dot)} (${ordinal})${name.slice(dot)}` : `${name} (${ordinal})`;",
+   "after": "",
+   "killedBy": "same-name-upload-and-restore-take-the-next-free-number: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 268
+  },
+  {
+   "id": "src/agent/api.ts#equality-flip#0#const stale = opened && appliedSha !== merged.sha;",
+   "file": "src/agent/api.ts",
+   "line": 109,
+   "operator": "equality-flip",
+   "before": "\t\tconst stale = opened && appliedSha !== merged.sha;",
+   "after": "\t\tconst stale = opened && appliedSha === merged.sha;",
+   "killedBy": "stale-four-branches-respect-the-last-rotation-and-return-applied-sha: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 154
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#return { source: value.source, kind: value.kind === \"new\" ? \"new\" : \"agent\" };",
+   "file": "src/agent/api.ts",
+   "line": 86,
+   "operator": "statement-deletion",
+   "before": "\treturn { source: value.source, kind: value.kind === \"new\" ? \"new\" : \"agent\" };",
+   "after": "",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 453
+  },
+  {
+   "id": "src/agent/files.ts#negation-removal#0#.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" && !fields[name].trim()));",
+   "file": "src/agent/files.ts",
+   "line": 213,
+   "operator": "negation-removal",
+   "before": "\t\t\t.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" && !fields[name].trim()));",
+   "after": "\t\t\t.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" && fields[name].trim()));",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: name: N",
+   "verdict": "killed",
+   "ms": 454
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#if (!object(body) || body.name !== this.files.read(id).fields.name) throw new AgentApiError(400, \"name_mismatch\");",
+   "file": "src/agent/api.ts",
+   "line": 513,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\tif (!object(body) || body.name !== this.files.read(id).fields.name) throw new AgentApiError(400, \"name_mismatch\");",
+   "after": "",
+   "killedBy": "delete-requires-exact-current-name: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 377
+  },
+  {
+   "id": "src/agent/api.ts#equality-flip#1#if (value.kind !== undefined && value.kind !== \"agent\" && value.kind !== \"new\") throw new AgentApiError(400, \"invalid_kind\");",
+   "file": "src/agent/api.ts",
+   "line": 84,
+   "operator": "equality-flip",
+   "before": "\tif (value.kind !== undefined && value.kind !== \"agent\" && value.kind !== \"new\") throw new AgentApiError(400, \"invalid_kind\");",
+   "after": "\tif (value.kind !== undefined && value.kind === \"agent\" && value.kind !== \"new\") throw new AgentApiError(400, \"invalid_kind\");",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 448
+  },
+  {
+   "id": "src/agent/files.ts#logical-flip#1#.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" && !fields[name].trim()));",
+   "file": "src/agent/files.ts",
+   "line": 213,
+   "operator": "logical-flip",
+   "before": "\t\t\t.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" && !fields[name].trim()));",
+   "after": "\t\t\t.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === \"string\" || !fields[name].trim()));",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: name: N",
+   "verdict": "killed",
+   "ms": 449
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#this.regularFile(target.file, \"file_not_deletable\");",
+   "file": "src/agent/api.ts",
+   "line": 271,
+   "operator": "statement-deletion",
+   "before": "\t\t\tthis.regularFile(target.file, \"file_not_deletable\");",
+   "after": "",
+   "killedBy": "file-delete-allows-only-regular-files-in-source-and-outputs: source/sub",
+   "verdict": "killed",
+   "ms": 226
+  },
+  {
+   "id": "src/agent/api.ts#equality-flip#0#if ((target.area !== \"source\" && target.area !== \"outputs\") || target.parts.at(-1)?.endsWith(\".lock\")) throw new AgentApiError(400, \"file_not_deletable\");",
+   "file": "src/agent/api.ts",
+   "line": 270,
+   "operator": "equality-flip",
+   "before": "\t\t\tif ((target.area !== \"source\" && target.area !== \"outputs\") || target.parts.at(-1)?.endsWith(\".lock\")) throw new AgentApiError(400, \"file_not_deletable\");",
+   "after": "\t\t\tif ((target.area === \"source\" && target.area !== \"outputs\") || target.parts.at(-1)?.endsWith(\".lock\")) throw new AgentApiError(400, \"file_not_deletable\");",
+   "killedBy": "file-delete-allows-only-regular-files-in-source-and-outputs: MEMORY.md",
+   "verdict": "killed",
+   "ms": 233
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#if (!/^[a-z0-9]{12}$/.test(value)) throw new AgentApiError(400, \"invalid_draft_id\");",
+   "file": "src/agent/api.ts",
+   "line": 28,
+   "operator": "statement-deletion",
+   "before": "\tif (!/^[a-z0-9]{12}$/.test(value)) throw new AgentApiError(400, \"invalid_draft_id\");",
+   "after": "",
+   "killedBy": "draft-id-must-be-twelve-lowercase-letters-or-digits: GET ABCDEFGHIJKL",
+   "verdict": "killed",
+   "ms": 200
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#this.store.setConversationHidden(hidden.id, false);",
+   "file": "src/agent/api.ts",
+   "line": 388,
+   "operator": "statement-deletion",
+   "before": "\t\t\tthis.store.setConversationHidden(hidden.id, false);",
+   "after": "",
+   "killedBy": "restore-conflict-never-overwrites-the-live-agent: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 193
+  },
+  {
+   "id": "src/agent/api.ts#statement-deletion#0#if (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, \"too_large\");",
+   "file": "src/agent/api.ts",
+   "line": 85,
+   "operator": "statement-deletion",
+   "before": "\tif (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, \"too_large\");",
+   "after": "",
+   "killedBy": "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 446
+  }
+ ]
+}
