@@ -3080,6 +3080,46 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(origin/dev `f57dcd50`), 작업 fd1f2f81.
 
+### 581. 세션의 컨텍스트 윈도우 사용량(얼마나 찼는지)을 보여 주는 화면
+
+- **요청(2026-12-08 KST, 운영자 원문):** "컨텍스트 윈도우가 얼마나 차있는지 확인할 수 있는 UI가 필요할것 같다 작업 예정이 기록해."
+  - 앞선 대화: 운영자가 "지그미니에 현재 세션의 컨텍스트 윈도우가 얼마나 찼는지 조회하는 기능이 있음?"이라고 물었습니다. 채팅에 `/status`를 보내 봤지만 값이 나오지 않았습니다.
+- **요약:** main 세션과 작업 세션이 지금 컨텍스트 윈도우를 얼마나 쓰는지(토큰 수, 한도, 비율)를 웹과 앱에서 보이게 합니다. 엔진은 이 값을 이미 계산합니다. 게이트웨이는 이 값을 받지 않고, 화면에도 보이지 않습니다. 모든 설치에 들어가는 일반 기능입니다.
+- **현재 동작(확인됨, origin/dev `6d14d9cb`와 설치된 엔진 5.1.79-zgw.12의 senpi `dist` 기준):**
+  1. 게이트웨이에는 컨텍스트 사용량을 주는 API와 화면이 없습니다. `src/`·`web/`·`android/`에서 `contextUsage`·`contextWindow`를 찾으면 엔진 패치 파일(`host/omo-check/patches/`)만 나옵니다. 게이트웨이가 엔진 모델 정보에서 쓰는 필드는 `provider`, `id`, `name`뿐입니다(`src/hub.ts:522-527` `OmoModel`).
+  2. 비슷한 표시는 턴 통계뿐입니다. 게이트웨이 확장이 답마다 초당 토큰, 모델 처리 시간, 캐시 적중률을 보냅니다(`host/omo-bridge/turn-stats.ts:122-149`, 받는 쪽 `src/turn-stats.ts:33`). 웹(`web/turn-stats.js:9-11`)과 앱(`android/core/src/main/kotlin/dev/zigmini/core/TurnStats.kt:15,40-44,74`)이 이 값만 그립니다. 컨텍스트 값은 없습니다.
+  3. 컨텍스트 토큰 수가 나오는 곳은 압축 실패 기록뿐입니다(`src/hub.ts:180-199` `compactionFailureLog`의 `inputTokens`). 모델 전환 때 "컨텍스트를 줄여야 합니다" 안내는 있지만 수치는 없습니다(`web/i18n/main.js:117-119`).
+  4. 엔진은 세션의 현재 사용량을 계산합니다. `getContextUsage()`가 `{ tokens, contextWindow, percent }`를 돌려줍니다(`dist/core/agent-session.js:12457-12495`). 한도는 지금 모델의 `contextWindow`입니다. 한도가 0 이하이거나 모델이 없으면 값이 없습니다(`:12483-12487`). 압축 직후 아직 답이 없으면 토큰 수는 메시지 크기 추정값입니다(`:12498-12500` 주석).
+  5. 엔진은 이 값을 두 길로 내보냅니다.
+     - RPC `get_session_stats`: 응답의 `contextUsage`(`dist/modes/rpc/connection-handler.js:1617-1619`, `dist/core/agent-session.js:12370`, `:12426`). 게이트웨이는 이 RPC를 부르지 않습니다(`src/`·`host/omo-bridge/` 검색 기준). 유지보수 중 허용 RPC 목록에도 없습니다(`host/omo-bridge/maintenance.ts:34`).
+     - 확장 문맥 `ctx.getContextUsage()`(`dist/core/agent-session.js:10594`). 게이트웨이 확장 `turn-stats.ts`도 같은 `ctx`를 받지만 이 값을 읽지 않습니다.
+  6. 엔진 세션 기록(jsonl)의 assistant 메시지 `usage.contextUsage`에 답마다 `input`·`output` 토큰이 남습니다(이 작업의 세션 기록 한 줄로 확인). 엔진의 압축 계산도 이 두 값을 더해 씁니다(`dist/core/compaction/compaction.js:121-122`).
+  7. 압축 기준은 고정 비율 하나가 아닙니다.
+     - 강제 기준: 토큰 수가 `한도 − 예약 토큰`을 넘으면 압축합니다(`dist/core/compaction/compaction.js:255-258`). 예약 토큰 기본값은 16384이고, 한도에 비례해 커질 수 있습니다(`dist/core/compaction/compaction-settings.js:4`, `dist/core/extensions/builtin/compaction/policy.js:62-76`).
+     - 미리 압축 기준: 한도 크기별 비율(`policy.js:41-`)에 지난 압축 결과를 반영한 기준(`policy.js:116`)과, 그 기준의 0.75배에서 시작하는 미리 압축(`policy.js:11`, `:107`)이 있습니다.
+     - 사용자 설정(`compaction` 설정)으로 값이 바뀔 수 있습니다(`policy.js:72-76`의 `reserveScalingEnabled`, `compaction.js:256`의 `enabled`).
+  8. `/status`는 엔진에도 게이트웨이에도 없는 명령입니다. 엔진 내장 명령 목록(`dist/core/slash-commands.js`)에 `status`가 없습니다. 게이트웨이는 `/`로 시작하는 글을 엔진 명령 목록(`get_commands`)과 게이트웨이 명령(`/version`, `/usage`, `/compact`)에 있을 때만 명령으로 다룹니다(`src/hub.ts:2786-2788`, `:3038-3046`). 그 밖의 글은 보통 메시지로 모델에 갑니다. 그래서 `/status`는 값을 주지 않았습니다. `/usage`는 모델 계정의 사용 한도를 보여 주는 명령이고, 컨텍스트 사용량은 보이지 않습니다(`src/usage.ts:9-19`).
+- **추정:**
+  - 엔진 TUI의 세션 정보 명령(`dist/modes/interactive/interactive-mode.js:8467`의 `getSessionStats()`)은 TUI 전용이라 RPC 명령 목록에 나오지 않는다고 봅니다. RPC `get_commands` 응답으로 확인하지 않았습니다.
+  - 큰 세션은 평소에도 한도에 가깝게 돕니다. main 보고에 따르면 작업 43e30c37 세션의 답당 입력 토큰 평균이 약 27만 5천입니다. 이 작업은 이 값을 다시 재지 않았습니다.
+- **모름:** 엔진 `get_state` 응답에 모델의 `contextWindow`가 들어 있는지 확인하지 않았습니다. `policy.js`의 예약 토큰 비율·상한 상수와 한도별 비율 전체도 읽지 않았습니다.
+- **고칠 방향 후보(제안, 구현 때 정함):**
+  1. 값을 얻는 곳:
+     - (가) 게이트웨이 확장 `turn-stats.ts`가 답이 끝날 때 `ctx.getContextUsage()`를 읽어 턴 통계와 함께 보냅니다. 새 RPC 호출이 없고, 답마다 값이 갱신됩니다. 압축 직후처럼 답 사이에 바뀐 값은 다음 답까지 늦습니다.
+     - (나) 화면이 열릴 때나 압축 이벤트 뒤에 게이트웨이가 RPC `get_session_stats`를 부릅니다. 언제든 지금 값을 얻습니다. 쉬는 세션을 깨우지 않는지, 세션 연결·유지보수 제한(`maintenance.ts:34`)에 걸리지 않는지 확인해야 합니다.
+     - 권장(추정): (가)를 기본으로 하고, 압축 완료 때만 (나)로 다시 읽습니다. 한도와 비율은 엔진 값을 그대로 쓰고 게이트웨이가 따로 계산하지 않습니다.
+  2. 보이는 값: 쓴 토큰 / 한도 토큰과 비율(%). 압축 기준선을 함께 보입니다. 기준은 위 7처럼 바뀌므로, 게이트웨이가 상수를 베끼지 말고 엔진이 계산한 기준값을 받게 합니다(엔진 확장 또는 패치 필요 여부 확인). 값이 추정이면 "약"을 붙입니다.
+  3. 보이는 곳:
+     - main 대화: 채팅 머리글이나 모델 선택 옆에 작은 막대와 비율을 둡니다. 마지막 답의 턴 통계 줄에 붙이는 방법도 있습니다.
+     - 작업 세션: 작업 상태 카드의 상세(웹 마우스 올림, 앱 길게 누름 말풍선)에 한 줄을 더합니다. 개선 564의 작업 상세 화면을 만들면 그곳에 둡니다.
+     - 등록 에이전트 대화도 같은 표시를 씁니다.
+  4. 게이트웨이 명령으로도 볼 수 있게 `/context`(이름 미정) 같은 게이트웨이 명령을 더하는 방법도 있습니다(`/usage`처럼 게이트웨이가 바로 답함).
+  5. 기준선에 가까워지면 색을 바꾸는 정도만 하고, 새 알림은 만들지 않는 것을 권장합니다(추정).
+- **관련 항목:** 개선 183(턴 통계: 초당 토큰·모델 처리 시간·캐시 적중률, 같은 확장과 화면 줄을 씀), 개선 144(main 세션 교체 기준), 개선 564(작업 카드 상세 화면).
+- **영향 범위:** main 세션, 작업 세션, 등록 에이전트 대화. 서버(`host/omo-bridge/turn-stats.ts`, `src/turn-stats.ts`, `src/protocol.ts`의 `TurnStats`, 필요하면 `src/hub.ts`), 웹(`web/turn-stats.js`, 채팅 머리글, `web/workstatus.js`, 문자열 사전), Android 앱(`android/core/.../TurnStats.kt`, `android/app/.../ui/WorkStatus.kt`, 문자열 사전), 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(게이트웨이 origin/dev `6d14d9cb`, 엔진은 설치된 5.1.79-zgw.12의 `@code-yeongyu/senpi/dist`), 작업 50b12acb.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
