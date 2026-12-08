@@ -976,6 +976,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.errorLine({ error: "name_mismatch" }, 400), "이름이 다릅니다. 에이전트 이름을 똑같이 입력하세요");
 		strictEqual(m.errorLine({ error: "invalid_agent_definition", field: "tools.bash" }, 400), "정의가 올바르지 않습니다: tools.bash");
 		strictEqual(m.errorLine({ error: "zzz" }, 400), "요청이 거절됐습니다 (zzz)");
+		// ffix-mut: an archive entry that is a file or a link is refused by the folder move as unsafe_path; the row says it in words.
+		strictEqual(m.errorLine({ error: "unsafe_path" }, 400), "이 경로는 쓸 수 없습니다");
 		strictEqual(m.errorLine(null, 503), "요청이 거절됐습니다 (HTTP 503)");
 		strictEqual(m.errorLine({ error: "agent_busy", field: "" }, 409), "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요");
 	} },

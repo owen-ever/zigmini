@@ -1344,6 +1344,7 @@ const ERROR_LINES = Object.freeze({
 	file_not_deletable: "agents.error.file_not_deletable",
 	file_not_found: "agents.error.file_not_found",
 	invalid_path: "agents.error.invalid_path",
+	unsafe_path: "agents.error.invalid_path",
 	forbidden: "agents.error.forbidden",
 	method_not_allowed: "agents.error.method_not_allowed",
 });
