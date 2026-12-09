@@ -128,7 +128,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
 ## Todos
 > Implementation + Test = ONE todo. Never separate.
 <!-- APPEND TASK BATCHES BELOW THIS LINE WITH edit/apply_patch - never rewrite the headers above. -->
-- [ ] 1. Prove engine auth RPC behavior with fake providers and record the method facts
+- [x] 1. Prove engine auth RPC behavior with fake providers and record the method facts
   Recommended task executor category: deep-low - reads engine code and settles facts by running the isolated harness.
   What to do / Must NOT do:
   - Add `test/fixtures/fake-oauth-provider.ts`, an engine extension loaded through the harness `extensions` option (`test/contract/harness.ts:80,207-224`; precedent of an extension OAuth provider: engine `core/extensions/builtin/cursor-cli-oauth/oauth-login.js:137`). It registers `zgw-fake-oauth` whose login (a) emits an auth URL `https://example.com/fake-login?state=<n>`, (b) one progress line, (c) a `select` prompt with `browser` and `manual`, (d) for `manual` an `input` prompt for a pasted code, (e) a name prompt on re-login shaped like Claude's (engine `anthropic-subscription/oauth-login.js:41-57`), (f) supports `slotId` re-login like ChatGPT (`connection-handler.js:964-994`), and (g) stores a credential only when the pasted code equals `zgw-test-code-55aa`. Add `zgw-fake-key` whose verification accepts only `zgw-test-secret-7f3a91`. Harness option `fakeAuth: true` loads it and starts with no usable provider at all (no `FAKE_PROVIDER` key either; write empty providers and auth as the existing `q03` branch does, `test/contract/harness.ts:228`); both `zgw-fake-*` providers serve the fake model that answers chat turns once signed in; and drops provider credential environment variables from the bridge environment (`test/contract/harness.ts:105-110`, `test/fixtures/production-env.ts:7-12`). If an extension cannot emit these shapes, build the same behavior as a harness-only engine fixture and record why.
@@ -165,7 +165,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - fake OAuth login reaches `done`, accounts list shows it; the starting surface switches provider and the first login is cancelled; failure - a login from another surface while one runs -> 409, non-https URL `failed/unsafe_url`, fake clock past 15 minutes -> `failed/deadline` and `login_cancel` sent, gateway restart mid-prompt -> `interrupted` then a fresh login works. Evidence `.omo/evidence/web-onboarding-login/task-2-web-onboarding-login.md`.
   Commit: Y | feat(accounts): drive engine login and accounts from a dedicated session
 
-- [ ] 3. Add the Mac-only rule on top of the existing owner guard
+- [x] 3. Add the Mac-only rule on top of the existing owner guard
   Recommended task executor category: deep-low - security boundary added at the route layer without moving existing guard code.
   What to do / Must NOT do:
   - Keep the owner checks where they are (`src/agent/tool-permissions.ts:1457-1521`, private `webRefusal` and `AgentToolClients.principal`; `src/attachments/api.ts:20-94` untouched) so their mutation anchors (`test/unit/agent-tool-client-origin.guards.ts:13`) stay valid. Add one public method `AgentToolClients.ownerRefusal(req, context)` that returns the existing `webRefusal` result or the `principal` failure, without changing either.
@@ -198,7 +198,7 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   QA scenarios: happy - curl Mac full login; phone manual login; on two `zgw-fake-oauth` accounts run pin, order, reset and remove, re-reading `GET /api/accounts` after each and checking the change; `test` on a non-Claude account answers 409 `test_unsupported`; failure - front host POST `/api/accounts/login` -> 403, phone DELETE-style `remove` -> 404 (no route), device-code-only provider -> 409 `device_code_unsupported`. Evidence `.omo/evidence/web-onboarding-login/task-4-web-onboarding-login.txt`.
   Commit: Y | feat(accounts): add account routes for Mac web, phone app and status
 
-- [ ] 5. Add the auth_rpc engine capability probe
+- [x] 5. Add the auth_rpc engine capability probe
   Recommended task executor category: quick - one probe following the existing pattern.
   What to do / Must NOT do:
   - Add `"auth_rpc"` to `capabilities` in `src/engine/compat.json` and a probe in `CAPABILITY_PROBES` (`src/engine/install.ts:204-250`): `get_auth_providers` on the smoke session returns an array `providers`; `login_cancel {provider: "zgw-probe-none"}` succeeds (`connection-handler.js:1958-1961`). Never call `login_start`.
@@ -327,6 +327,14 @@ Your next move: 계획을 확인한 뒤 구현을 시작하려면 `/ulw-execute 
   Acceptance criteria: operator results recorded for the four methods; cleanup listing shows the isolated folder gone and production auth.json mtime unchanged.
   QA scenarios: happy - each method reaches `done` and a chat turn uses that model; failure - a method fails -> engine error text (no secrets) recorded and a new fix todo appended. Evidence `.omo/evidence/web-onboarding-login/task-13-web-onboarding-login.md`.
   Commit: Y | test(accounts): record operator real-account checks
+
+- [ ] 14. Follow-up from todo 1 (main decision, work command_seq 17): first usable account reaches already-open sessions, and the accounts session never blocks maintenance
+  Recommended task executor category: unspecified-high - done in the todo 2 lane (same files).
+  What to do / Must NOT do:
+  - Fact 4 (first-key case FAIL, `task-1-web-onboarding-login.md` "Fact 4"): when the first usable account appears, send the engine's existing `set_model` only to open main and work sessions whose model is unknown; sessions with a model are untouched; no engine patch, no session reopen (option A, main decision).
+  - Fact 1d (FAIL): an open accounts session makes `nativeMaintenanceBlocker` (`src/maintenance.ts:185-191`) answer `native_owner_unverified`; close the accounts session when no login runs and before maintenance and update.
+  Acceptance criteria: contract test fails before (first account, next turn refused "No API key found for the selected model.") and passes after for a main and a work session; a session with a model keeps it; maintenance is not blocked after a finished or cancelled login.
+  Parallelization: Wave 2 (inside todo 2) | Blocked by: 1 | Blocks: 4, 8
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
