@@ -1185,7 +1185,7 @@
   - 검증: 고친 뒤 같은 계약 시험 5/5 통과. 80 MiB 세션의 보고 확인은 읽기 1번, 11,550바이트입니다(고치기 전에는 약 84 MB 전체 읽기가 거절됨).
 - **영향 범위:** 기록이 상한을 넘은 긴 작업은 더 보고하거나 끝낼 수 없었습니다. 감시자가 보고 없음으로 보고 상태 요청을 거듭 보내 작업 모델이 헛도는 차례를 돌았습니다(8a5b5044 명령 508, 510, 511). 운영 게이트웨이에서 생겼고, 조사 중 운영 게이트웨이는 건드리지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 작업 bddb2dc5 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 오케스트레이터 관찰(2026-12-07, 두 번 모두 같은 응답), 브랜치 `fix/work-report-tail-read-573-bddb2dc5`, `.omo/evidence/bug573-work-report-tail-bddb2dc5/`(repro-before.log, repro-after.log), `test/unit/session-entries.guards.ts`.
+- **근거:** 오케스트레이터 관찰(2026-12-07, 두 번 모두 같은 응답), 수정 커밋 0b44d26c(뮤테이션 증거 fb208717), 브랜치 `fix/work-report-tail-read-573-bddb2dc5-v2`(test:all 통과 3c3ba379), `.omo/evidence/bug573-work-report-tail-bddb2dc5/`(repro-before.log, repro-after.log), `test/unit/session-entries.guards.ts`.
 
 ### 574. agent-tool-registry 계약 시험이 정책 게이트 시험을 깨뜨린 것과 같은 방법으로 엔진을 고름
 
