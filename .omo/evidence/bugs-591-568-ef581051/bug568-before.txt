@@ -1,0 +1,8 @@
+# bug 568 before (unfixed build.sh, HEAD 5e52050e)
+$ DOCKER_HOST=unix:///tmp/zgw-no-docker-568.sock ZGW_HEAVY_SLOTS=off bash android/build.sh test
+빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.
+exit=1
+
+$ docker image inspect zigmini-android-toolchain (same DOCKER_HOST, stderr shown)
+[]
+failed to connect to the docker API at unix:///tmp/zgw-no-docker-568.sock; check if the path is correct and if the daemon is running: dial unix /tmp/zgw-no-docker-568.sock: connect: no such file or directory
