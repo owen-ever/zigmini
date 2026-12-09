@@ -133,7 +133,7 @@ async function world(run: (w: {
 	let gateway: GatewayProcess | null = null;
 	let socket: SocketClient | null = null;
 	try {
-		gateway = await startQuestionGateway(home, port, lan, engine.url);
+		gateway = await startQuestionGateway(home, port, lan, engine.url, { agentsOpen: true });
 		socket = await connectSocket(`ws://127.0.0.1:${port}/ws`);
 		socket.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "test" } }));
 		await socket.wait("native ready", (event) =>

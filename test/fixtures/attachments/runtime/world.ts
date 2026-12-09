@@ -106,6 +106,7 @@ export interface StartOptions {
 	readonly readerBarrier?: boolean;
 	readonly barrierStage?: string;
 	readonly gatewayEntry?: () => string;
+	readonly agentsOpen?: boolean;
 	readonly env?: Record<string, string>;
 	readonly omoBin?: string;
 	readonly q03?: HarnessOptions["q03"];
@@ -173,6 +174,7 @@ export class RuntimeWorld {
 			modelFixture: options.q03 ? undefined : join(import.meta.dir, "model.ts"),
 			q03: options.q03,
 			gatewayEntry: options.gatewayEntry,
+			agentsOpen: options.agentsOpen,
 			env: { ZGW_DOCUMENT_READER_DIR: dir, HOST_SELECTOR_TEST_HOME: files.home, HOST_SELECTOR_TEST_COMPUTER: files.computer, ...env },
 			prepare: harness => { log = harness.fakeModelLog; },
 		}).catch((error: unknown) => {

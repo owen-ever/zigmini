@@ -323,7 +323,7 @@ async function fixture(run: (t: {
 		...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
 	});
 	try {
-		gateway = await startQuestionGateway(home, port, appPort, rpc.url);
+		gateway = await startQuestionGateway(home, port, appPort, rpc.url, { agentsOpen: true });
 		await run({ home, base, app, appPort, rpc, api,
 			async create(extra = "") {
 				const response = await api("/api/agents", "POST", { source: definition(extra) });
@@ -350,7 +350,7 @@ async function fixture(run: (t: {
 				await stopQuestionGateway(gateway);
 				gateway = null;
 				change();
-				gateway = await startQuestionGateway(home, port, appPort, rpc.url);
+				gateway = await startQuestionGateway(home, port, appPort, rpc.url, { agentsOpen: true });
 			},
 		});
 	} finally {
