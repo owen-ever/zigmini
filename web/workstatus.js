@@ -40,8 +40,11 @@ onLanguageChange(() => {
 });
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
-/** Finished works and works the gateway's watcher judged broken are the only ones the user can clear from their slot. */
-const FINISHED = new Set(["completed", "failed", "cancelled", "broken"]);
+/**
+ * Finished works are the only ones the user can clear from their slot. A broken card stays (bug 597): the gateway asks the
+ * operator what to do through its inbox card, and the card leaves when the work moves on.
+ */
+const FINISHED = new Set(["completed", "failed", "cancelled"]);
 /** The watcher's reason line is short by contract; anything longer is cut here. */
 const NOTE_MAX = 160;
 const KIND_LABELS = { session: "workstatus.kind.session", work: "workstatus.kind.work" };

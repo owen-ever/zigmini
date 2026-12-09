@@ -1,0 +1,10 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh "/tmp/zgw-597-contract.sh"
+bun test v1.4.2 (744846f84)
+
+test/contract/work-broken-card.contract.test.ts:
+(pass) real gateway: a broken work keeps its card, the gateway asks the operator, and the answer reaches main as a decision command [13936.78ms]
+
+ 1 pass
+ 0 fail
+ 13 expect() calls
+Ran 1 test across 1 file. [13.97s]

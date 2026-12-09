@@ -628,7 +628,8 @@ export function waitReason(decision) {
 			? t("decisions.wait.permission_expired")
 			: t("decisions.wait.expired"));
 	} else if (decision.bindingState === "closed" && decision.reason === "report_only") {
-		parts.push(t("decisions.wait.report_only"));
+		// Bug 597: the gateway itself asks about a broken work; no owner asked again.
+		parts.push(t(decision.payload?.kind === "work_broken" ? "decisions.wait.work_broken" : "decisions.wait.report_only"));
 	} else if (decision.bindingState === "closed" && decision.reason === "main_released") {
 		parts.push(t("decisions.wait.main_released"));
 	} else {

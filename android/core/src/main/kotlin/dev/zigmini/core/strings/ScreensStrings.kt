@@ -335,6 +335,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
         "The deadline passed, but a decision is still needed. If you answer, it goes on to the work as it is now." to
             "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
         ),
+    "screens.wait.workBroken" to (
+        "The gateway asks this because a work is broken. Main gets your answer and does it." to
+            "작업이 고장 나서 게이트웨이가 묻는 질문입니다. 답하면 main이 그대로 처리합니다."
+        ),
     "screens.wait.reportOnly" to (
         "The current owner asked this question again. If you answer, it is passed on as it is." to
             "현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다."

@@ -1845,6 +1845,7 @@ private fun waitReason(d: DecisionInfo, lang: UiLanguage): String {
         d.bindingState == "live" -> sl(lang, "screens.wait.live")
         d.bindingState == "expired" && d.permission -> sl(lang, "screens.wait.permissionExpired")
         d.bindingState == "expired" -> sl(lang, "screens.wait.expired")
+        d.bindingState == "closed" && d.reason == "report_only" && d.workBroken -> sl(lang, "screens.wait.workBroken")
         d.bindingState == "closed" && d.reason == "report_only" -> sl(lang, "screens.wait.reportOnly")
         d.bindingState == "closed" && d.reason == "main_released" -> sl(lang, "screens.wait.mainReleased")
         else -> sl(lang, "screens.wait.checkCurrent", "reason" to reason("screens.wait.unknownFallback"))

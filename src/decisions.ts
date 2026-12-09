@@ -6,6 +6,7 @@ import { collaborationStageDecision } from "./agent/collaboration-types.ts";
 import { AgentToolPermissionError, parseToolGrantAnswer, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
+import { brokenCardRef, WORK_BROKEN_CLOSED } from "./work-broken-card.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
@@ -251,7 +252,10 @@ export class DecisionService {
 		if (unresolved(decision) && !["completed", "failed", "cancelled"].includes(work?.status ?? "") &&
 			decision.status !== "submitted") {
 			const context = this.store.decisionContextReason(decision);
-			if (context || decision.submissionId !== null || decision.bindingState === "unknown") {
+			if (brokenCardRef(decision)) {
+				// Bug 597: the gateway asked this, so no session can recheck or replace it; only the operator's answer goes.
+				allowedActions = context || decision.submissionId !== null ? [] : ["resume"];
+			} else if (context || decision.submissionId !== null || decision.bindingState === "unknown") {
 				allowedActions = ["recheck"];
 			} else if (decision.bindingState === "live") {
 				allowedActions = ["answer"];
@@ -691,7 +695,7 @@ export class DecisionService {
 				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
-				if (context === "work_failed" || context === "work_cancelled") {
+				if (context === "work_failed" || context === "work_cancelled" || (context === "work_completed" && brokenCardRef(decision))) {
 					this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: context });
 					continue;
 				}
@@ -755,7 +759,8 @@ export class DecisionService {
 								// A deleted item the user had answered keeps showing that answer; otherwise it reads as cancelled.
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
-									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED) : decision.reason, supersededBy: decision.supersededBy }
+									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED)
+										: Object.hasOwn(WORK_BROKEN_CLOSED, decision.reason ?? "") ? say(WORK_BROKEN_CLOSED[decision.reason ?? ""]!) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
 						this.options.onHistory?.(event);

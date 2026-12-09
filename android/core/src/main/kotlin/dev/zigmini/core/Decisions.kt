@@ -104,6 +104,9 @@ data class DecisionInfo(
 ) {
     val securityCheck: Boolean get() = (payload as? JsonObject)?.str("kind") == "security-check"
 
+    /** Bug 597: the gateway's own card about a work its watcher judged broken (gateway src/work-broken-card.ts). */
+    val workBroken: Boolean get() = (payload as? JsonObject)?.str("kind") == "work_broken"
+
     /** agent_tool_grant and the other tool purposes; null for every other decision. */
     val toolPurpose: String? get() = (payload as? JsonObject)?.str("purpose")?.takeIf { it in TOOL_PURPOSES }
     /** pending, submitted and needs_review are listed; delivered and closed remain only in the conversation history. */
