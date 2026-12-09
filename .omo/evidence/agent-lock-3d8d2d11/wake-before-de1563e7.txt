@@ -1,0 +1,8 @@
+# test/contract/agent-lock-wake.contract.test.ts on de1563e7 (before the Hub wake stop), heavy test slot
+AGENT_LOCK_WAKE_EVIDENCE {"case": "592 engine wake under the agent lock"}
+error: timeout waiting for the locked gateway stopped B's woken turn: {"requests":[],"blocked":[],"errors":[]}
+(fail) a locked gateway stops an agent's own scheduled wake, later wakes stay refused, and the owner's message after reopening resumes them [156753.27ms]
+ 0 pass
+ 1 fail
+error: script "heavy" exited with code 1
+EXIT 1

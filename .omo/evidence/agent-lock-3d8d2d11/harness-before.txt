@@ -1,0 +1,38 @@
+# Harness fix, before: test:all on 001f803d (stopped early), test/contract/agent-api.contract.test.ts
+# startQuestionGateway spawned `bun src/main.ts` (locked) -> agent API answered 423
+
+Expected: 201
+Received: 423
+(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [200.32ms]
+Expected: 201
+Received: 423
+(fail) agent session opens when startup warnings response is rejected [112.32ms]
+Expected: 201
+Received: 423
+(fail) agent session opens when startup warnings response is missing [109.15ms]
+Expected: 201
+Received: 423
+(fail) agent session opens when startup warnings response is non-array [107.57ms]
+Expected: 201
+Received: 423
+(fail) agent session opens when startup warnings response is null [106.37ms]
+Expected: 201
+Received: 423
+(fail) delete with a mismatched current name returns 400 without hiding the conversation [106.36ms]
+Expected: 201
+Received: 423
+(fail) delete during a running turn returns 409 and preserves the agent [106.28ms]
+Expected: 201
+Received: 423
+(fail) delete with an open native question returns 409 even without user input [106.17ms]
+Expected: 201
+Received: 423
+(fail) native close refusal preserves visibility and the source folder [106.48ms]
+Expected: 201
+Received: 423
+(fail) deletion admission rejects concurrent input, mutation and duplicate deletion [105.06ms]
+Expected: 201
+Received: 423
+(fail) upload rejects raw multipart path traversal and the app port denies even an enrolled device [104.92ms]
+Received: 423
+(fail) a draft archived by its create request stays closed to a late autosave over HTTP [106.14ms]

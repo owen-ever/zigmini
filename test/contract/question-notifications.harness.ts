@@ -233,7 +233,9 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	writeFileSync(tokenFile, "question-contract-token");
 	// Preserve the toolchain environment, not settings, paths or credential overrides from another gateway.
 	const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("ZGW_") && key !== "ZIGMINI_HOME"));
-	const child = Bun.spawn(["bun", "src/main.ts"], {
+	// Improvement 592: the agent API, agent session and agent tool cases on this gateway check the unlocked agent behaviour, so it
+	// starts through the test-only open entry; test/contract/agent-lock.contract.test.ts covers the shipped locked entry.
+	const child = Bun.spawn(["bun", "test/fixtures/agent-open-gateway.ts", "src/main.ts"], {
 		cwd: QUESTION_ROOT,
 		env: {
 			...inherited,
