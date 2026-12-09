@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
@@ -264,6 +265,8 @@ const attachmentService = new AttachmentService({
 attachmentService.recover();
 // 294: agent session secrets for /internal/agent-tools/*; the Hub rotates them on every agent session open.
 const agentToolBindings = new AgentToolBindings();
+// Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
+const agentsLocked = agentFeatureLocked();
 const hub = new Hub(
 	store,
 	dialogs,
@@ -287,6 +290,7 @@ const hub = new Hub(
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
+		agentsLocked,
 		// A git security card's "allow and proceed": the card never offers it for a home path or an account name; checked again here.
 		gitGuardAllow: (values, actionId) => {
 			const kept = values.filter(({ value }) => !securityBaseline.isAutomaticValue(value)).map(({ value, rule }) => ({ value, ...ruleKind(rule) }));
@@ -329,7 +333,7 @@ const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 // Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
 // after agentToolClients below is initialised.
 const agentCollaboration = new AgentCollaboration({
-	hub, store, files: agentFiles, documentReader: documentHelperBuild,
+	hub, store, files: agentFiles, documentReader: documentHelperBuild, agentsLocked,
 	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
 	authority: { mode: "authority", provider: {
 		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
@@ -720,7 +724,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				return;
 			}
 			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
+				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE)
+					: e instanceof Error && e.message === AGENTS_LOCKED ? AGENTS_LOCKED : String(e);
 				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
 				const held = e instanceof Error && e.message === "turn_running";
 				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
@@ -799,6 +804,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
+	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}

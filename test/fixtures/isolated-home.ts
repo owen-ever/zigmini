@@ -10,7 +10,7 @@ import { tailscaleBin } from "../../src/cli/access.ts";
  * breaks the security check of test:all. test/preload.ts wraps Bun.spawn and Bun.spawnSync with guardSpawn for every
  * `bun test` run, so such a spawn throws before the child starts.
  */
-export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts"] as const;
+export const GUARDED_ENTRIES = ["src/main.ts", "host/omo-bridge/bridge.ts", "test/fixtures/maintenance-gateway.ts", "test/fixtures/agent-open-gateway.ts"] as const;
 const BRIDGE_ENTRY = "host/omo-bridge/bridge.ts";
 
 /** The account's home from the user database, which a test's HOME variable cannot change. */

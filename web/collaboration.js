@@ -193,16 +193,19 @@ function agentName(agents, id) {
 
 /**
  * What one card shows. `ctx`: the agent list (names by id), the open conversation's agent id (null in main), main's
- * name. The sender of an incoming request is its actor; an outgoing request's recipient is not in the stored event, so
- * it reads as the other agent until the owner listing names it (F3 D5).
+ * name, and `unnamedAgent`: how to name an agent the list does not carry (without it, as a deleted agent; the page gives
+ * the neutral name while agents are locked and it has no list). The sender of an incoming request is its actor; an
+ * outgoing request's recipient is not in the stored event, so it reads as the other agent until the owner listing names
+ * it (F3 D5).
  */
 export function cardView(card, ctx) {
-	const self = ctx.agentId === null ? ctx.mainName : agentName(ctx.agents, ctx.agentId) ?? t("collab.party.deleted");
+	const unnamed = ctx.unnamedAgent ?? t("collab.party.deleted");
+	const self = ctx.agentId === null ? ctx.mainName : agentName(ctx.agents, ctx.agentId) ?? unnamed;
 	const actor = card.actor;
-	const actorName = actor === null ? null : actor.kind === "main" ? ctx.mainName : agentName(ctx.agents, actor.id) ?? t("collab.party.deleted");
+	const actorName = actor === null ? null : actor.kind === "main" ? ctx.mainName : agentName(ctx.agents, actor.id) ?? unnamed;
 	const outgoing = card.outgoing === true;
 	const from = outgoing ? self : actorName ?? t("collab.party.other");
-	const targetName = card.targetAgent === null ? null : agentName(ctx.agents, card.targetAgent) ?? t("collab.party.deleted");
+	const targetName = card.targetAgent === null ? null : agentName(ctx.agents, card.targetAgent) ?? unnamed;
 	const to = outgoing ? targetName ?? t("collab.party.other") : self;
 	const state = card.state;
 	const uncertain = state === null || UNCERTAIN_STATES.includes(state) || card.deliveryUnknown;

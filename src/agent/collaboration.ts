@@ -15,6 +15,7 @@ import type { AttachmentService } from "../attachments/service.ts";
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 import { testCrashPoint } from "../test-crash.ts";
+import { agentsLockedResponse, collaborationLocked } from "./lock.ts";
 import type { NativeDocumentBuild } from "../attachments/document-reader.ts";
 import type { ArtifactReviewSummary, ArtifactSecurityHold } from "../security-allow.ts";
 import { presentArtifactRead, type ArtifactReadArguments, type PresentedRead } from "./collaboration-read.ts";
@@ -104,6 +105,8 @@ export class AgentCollaboration {
 		readonly artifactReadAdmission?: (hold: ArtifactSecurityHold) => CollaborationGate;
 		/** The 293 native document reader for text/pages views. Absent or null: those views answer native_reader_unavailable. */
 		readonly documentReader?: NativeDocumentBuild | null;
+		/** Improvement 592 (src/agent/lock.ts): new requests are refused; requests already accepted run to their end. */
+		readonly agentsLocked?: boolean;
 		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
 		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
 		/** The 293 attachment exporter. Absent: an attachment stage answers 503 and stages nothing. */
@@ -230,6 +233,7 @@ export class AgentCollaboration {
 				envelope = keys(JSON.parse(description), ["operation", "payload", "sourceSessionPath", "toolCallId", "context"]);
 			} else envelope = keys(await new Response(body).json(), ["operation", "payload", "sourceSessionPath", "toolCallId", "context"]);
 			const payload = parse(envelope.operation, envelope.payload);
+			if (this.host.agentsLocked && collaborationLocked(payload.operation)) return agentsLockedResponse();
 			if ("text" in payload && Buffer.byteLength(payload.text) > 65536) throw new CollaborationStoreError("request_too_large", 413);
 			if (upload && payload.operation !== "files.stage") return invalid();
 			const proof: unknown = JSON.parse(req.headers.get("x-zgw-managed-proof") ?? "null");

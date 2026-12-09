@@ -1,0 +1,6 @@
+# same test on the fixed branch (001f803d working tree)
+AGENT_LOCK_WAKE_EVIDENCE {"case": "592 engine wake under the agent lock", "firstWake": {"delivered": 1, "refused": []}, "stopMarkers": 1, "secondWake": {"delivered": 0, "refused": ["agent_wake_stopped_by_user"]}, "promptsWhileLocked": 0, "reopenedWake": {"delivered": 1, "refused": []}, "releases": 1, "errors": []}
+(pass) a locked gateway stops an agent's own scheduled wake, later wakes stay refused, and the owner's message after reopening resumes them [105151.31ms]
+ 1 pass
+ 0 fail
+EXIT 0

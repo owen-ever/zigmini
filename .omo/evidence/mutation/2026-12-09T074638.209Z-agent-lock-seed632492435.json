@@ -1,0 +1,187 @@
+{
+  "target": "improvement 592 src/agent/lock.ts + Hub refusals + collaboration refusal",
+  "seed": 632492435,
+  "count": 16,
+  "candidates": 20,
+  "excluded": {},
+  "ms": 3001,
+  "results": [
+    {
+      "id": "src/agent/collaboration.ts#logical-flip#0#if (this.host.agentsLocked && collaborationLocked(payload.operation)) return agentsLockedResponse();",
+      "file": "src/agent/collaboration.ts",
+      "line": 214,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (this.host.agentsLocked && collaborationLocked(payload.operation)) return agentsLockedResponse();",
+      "after": "\t\t\tif (this.host.agentsLocked || collaborationLocked(payload.operation)) return agentsLockedResponse();",
+      "killedBy": "a-locked-collaboration-refuses-a-new-request-before-authentication-and-keeps-the-rest: Expected \"actual\" to be strictly unequal to: 423",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "src/agent/lock.ts#equality-flip#1#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname !== \"/internal/agent-list\";",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "",
+      "killedBy": "the-shipped-lock-is-on-and-no-environment-value-opens-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/lock.ts#boolean-flip#0#openForTests = true;",
+      "file": "src/agent/lock.ts",
+      "line": 22,
+      "operator": "boolean-flip",
+      "before": "\topenForTests = true;",
+      "after": "\topenForTests = false;",
+      "killedBy": "the-test-entry-open-call-opens-the-lock-of-its-own-process: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 235
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#0#return operation === \"request\" || operation === \"files.stage\";",
+      "file": "src/agent/lock.ts",
+      "line": 42,
+      "operator": "logical-flip",
+      "before": "\treturn operation === \"request\" || operation === \"files.stage\";",
+      "after": "\treturn operation === \"request\" && operation === \"files.stage\";",
+      "killedBy": "only-a-new-request-and-its-staged-file-are-locked-collaboration-operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/lock.ts#negation-removal#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 27,
+      "operator": "negation-removal",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "\treturn AGENT_FEATURE_LOCKED && openForTests;",
+      "killedBy": "the-shipped-lock-is-on-and-no-environment-value-opens-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#0#return AGENT_FEATURE_LOCKED && !openForTests;",
+      "file": "src/agent/lock.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\treturn AGENT_FEATURE_LOCKED && !openForTests;",
+      "after": "\treturn AGENT_FEATURE_LOCKED || !openForTests;",
+      "killedBy": "the-test-entry-open-call-opens-the-lock-of-its-own-process: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#1#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") && pathname === \"/internal/agent-list\";",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/lock.ts#boolean-flip#0#export const AGENT_FEATURE_LOCKED = true;",
+      "file": "src/agent/lock.ts",
+      "line": 11,
+      "operator": "boolean-flip",
+      "before": "export const AGENT_FEATURE_LOCKED = true;",
+      "after": "export const AGENT_FEATURE_LOCKED = false;",
+      "killedBy": "the-shipped-lock-is-on-and-no-environment-value-opens-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/lock.ts#statement-deletion#0#return Response.json({ error: AGENTS_LOCKED }, { status: 423 });",
+      "file": "src/agent/lock.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ error: AGENTS_LOCKED }, { status: 423 });",
+      "after": "",
+      "killedBy": "the-refusal-is-http-423-with-the-agents-locked-code: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/agent/lock.ts#equality-flip#0#return operation === \"request\" || operation === \"files.stage\";",
+      "file": "src/agent/lock.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\treturn operation === \"request\" || operation === \"files.stage\";",
+      "after": "\treturn operation !== \"request\" || operation === \"files.stage\";",
+      "killedBy": "only-a-new-request-and-its-staged-file-are-locked-collaboration-operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/agent/lock.ts#equality-flip#1#return operation === \"request\" || operation === \"files.stage\";",
+      "file": "src/agent/lock.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\treturn operation === \"request\" || operation === \"files.stage\";",
+      "after": "\treturn operation === \"request\" || operation !== \"files.stage\";",
+      "killedBy": "only-a-new-request-and-its-staged-file-are-locked-collaboration-operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/agent/lock.ts#logical-flip#0#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "\treturn pathname === \"/api/agents\" && pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/agent/lock.ts#equality-flip#0#return pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "file": "src/agent/lock.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn pathname === \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "after": "\treturn pathname !== \"/api/agents\" || pathname.startsWith(\"/api/agents/\") || pathname === \"/internal/agent-list\";",
+      "killedBy": "the-locked-routes-are-the-agent-api-and-the-main-agent-list-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);",
+      "file": "src/hub.ts",
+      "line": 3848,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);",
+      "after": "",
+      "killedBy": "a-locked-hub-refuses-messages-to-an-agent-conversation-and-stores-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    }
+  ],
+  "survivors": []
+}

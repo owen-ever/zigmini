@@ -28,6 +28,7 @@ import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition 
 import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import { AGENTS_LOCKED } from "./agent/lock.ts";
 import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
@@ -112,6 +113,8 @@ export interface HubOptions {
 	 * Runs before the answer goes to the engine, so the retried git already reads them.
 	 */
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
+	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
+	agentsLocked?: boolean;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -1817,6 +1820,7 @@ export class Hub {
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
@@ -1891,6 +1895,7 @@ export class Hub {
 	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const documents = this.options.documents;
 		if (!documents) throw new AttachmentStoreError("attachment_provider_invalid", 503);
@@ -2346,6 +2351,8 @@ export class Hub {
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		// The size, age and compaction rotations of an agent session that is still finishing its work stay as they were.
+		if (reason === "manual") this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
@@ -3508,6 +3515,7 @@ export class Hub {
 				rt.running = true;
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
+				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
 				return;
 			case "message_start": {
 				const message = event.message as { role?: string } | undefined;
@@ -4219,6 +4227,32 @@ export class Hub {
 
 	private hasUnfinishedTurn(conv: string): boolean {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
+	}
+
+	private refuseLockedAgent(convId: string): void {
+		if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);
+	}
+
+	/**
+	 * Improvement 592: a locked agent turn the gateway did not start is the engine's own wake (goal continuation, scheduled prompt,
+	 * /loop). Every turn the gateway starts holds a prompt admission until the engine settles it or leaves a dispatched input.
+	 */
+	private engineStartedLockedAgentTurn(convId: string): boolean {
+		return Boolean(this.options.agentsLocked) && Boolean(this.store.getConversation(convId)?.agentId) && this.rt(convId).promptAdmissions.size === 0 &&
+			this.store.mainTurn(convId) === null && this.store.pendingMainUsers(convId).length === 0;
+	}
+
+	/**
+	 * Stops that run only (`background: "stop"`): turns and background work of requests accepted before the lock keep running. The
+	 * engine records the user abort as the agent's wake stop, so its later wakes are refused until the owner's own next message.
+	 */
+	private async stopLockedAgentTurn(convId: string, sessionId: string): Promise<void> {
+		try {
+			await this.stopSession(convId, sessionId, "run");
+			console.error("agent_locked_wake_stopped", JSON.stringify({ conv: convId }));
+		} catch (error) {
+			console.error("agent_locked_wake_stop_failed", JSON.stringify({ conv: convId, error: errorMessage(error) }));
+		}
 	}
 
 	private requireVisibleAgent(convId: string): void {
