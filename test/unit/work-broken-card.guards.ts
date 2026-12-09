@@ -46,12 +46,15 @@ function setup(m: Modules) {
 		return created;
 	};
 	const { work } = newWork("stuck build", WORK_PATH);
+	// What clients get: every decision.updated the service publishes.
+	const published: { id: string; status: string }[] = [];
 	const service = new m.DecisionService(store, {
 		liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
-	}, () => {});
+	}, (data) => published.push({ id: data.decision.id, status: data.decision.status }));
 	let now = Date.now();
+	let refreshes = 0;
 	const watcher = new m.WorkWatcher(store, {
-		requestStatus: () => {}, alerted: () => {}, changed: () => {}, cardsChanged: () => service.refresh(),
+		requestStatus: () => {}, alerted: () => {}, changed: () => {}, cardsChanged: () => { refreshes += 1; service.refresh(); },
 	}, { ...m.DEFAULT_WATCH, unresponsiveMs: 1000, toolQuietMs: 1000, brokenAfterMs: 1000 }, () => now);
 	watcher.resume();
 	const event = (type: string, workId = work.id) => watcher.observe(workId, { type, sessionId: "s" } as OmoEvent);
@@ -73,7 +76,7 @@ function setup(m: Modules) {
 			? [JSON.parse(text.slice("ZGW_DECISION_COMMAND ".length)) as Record<string, unknown>] : [];
 	});
 	const close = () => { watcher.stop(); service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, service, watcher, work, newWork, event, advance, breakWork, revive, cards, state, answer, mainCommands, close, now: () => now };
+	return { store, service, watcher, work, newWork, event, advance, breakWork, revive, cards, state, answer, mainCommands, published, close, now: () => now, refreshes: () => refreshes };
 }
 
 function withSetup(m: Modules, body: (t: ReturnType<typeof setup>) => void): void {
@@ -90,6 +93,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const slotOf = (id: string) => feed.refresh().slots.findIndex((item) => item?.id === id);
 			t.event("agent_start");
 			ok(slotOf(t.work.id) >= 0, "the running work has a slot");
+			throws(() => feed.dismiss(t.work.id), (error: unknown) => error instanceof m.WorkSlotError && error.code === "not_finished");
 			t.advance(BREAK_MS);
 			strictEqual(t.state(), "broken");
 			throws(() => feed.dismiss(t.work.id), (error: unknown) => error instanceof m.WorkSlotError && error.code === "broken");
@@ -118,6 +122,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([payload.kind, payload.workId, payload.commandSeq, payload.reason], ["work_broken", t.work.id, 1, "no_activity"]);
 			deepStrictEqual(payload.questions[0]!.options.map((option) => option.label), [payload.choices.cancel, payload.choices.instruct, payload.choices.wait]);
 			deepStrictEqual(t.service.get(card.id).allowedActions, ["resume"]);
+			// Main's own reported question in the same conversation is not a broken-work card and keeps its recheck.
+			const ordinary = t.store.createDecision({ ownerConv: "main", scope: "conv:main", sourceSessionPath: MAIN_PATH, sourceRequestId: "main-question",
+				method: "question", payload: { title: "Q", questions: [{ id: "q", question: "Q?", options: [{ label: "A" }] }] }, bindingState: "closed" });
+			strictEqual(m.brokenCardRef(ordinary), null);
+			// Only the gateway's own card (no work, no session) is one, whatever its request id says.
+			const id = `watch:broken:${t.work.id}:1:1`;
+			strictEqual(m.brokenCardRef({ workId: t.work.id, sourceSessionPath: null, sourceRequestId: id }), null);
+			strictEqual(m.brokenCardRef({ workId: null, sourceSessionPath: MAIN_PATH, sourceRequestId: id }), null);
+			deepStrictEqual(m.brokenCardRef({ workId: null, sourceSessionPath: null, sourceRequestId: id }), { workId: t.work.id, commandSeq: 1, number: 1 });
+			deepStrictEqual(t.service.get(ordinary.id).allowedActions, ["resume", "recheck"]);
 			strictEqual(t.state(), "broken", "the card does not turn the work into waiting_input");
 			t.advance(1000);
 			t.advance(1000);
@@ -145,6 +159,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(command.response, { answers: { action: { selected: [(card.payload as { choices: Record<Answer, string> }).choices.instruct], text: "Restart the build from step 3" } } });
 			const instructions = String(command.instructions);
 			ok(instructions.includes("zgw_work_cancel") && instructions.includes("zgw_work_send") && instructions.includes("question.choices.wait"));
+			// An answer whose receipt is unknown is not taken again.
+			const sent = t.store.getDecision(card.id)!;
+			t.store.transitionDecision(card.id, sent.revision, { status: "needs_review", reason: "receipt_unknown" });
+			deepStrictEqual(t.service.get(card.id).allowedActions, []);
 		}),
 	},
 	{
@@ -173,10 +191,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "a work that shows life again closes its open card, and breaking again on the same command opens a new one",
 		run: (m) => withSetup(m, (t) => {
+			t.event("agent_start");
+			t.watcher.evaluate();
+			strictEqual(t.refreshes(), 0, "a healthy work with no card refreshes no decisions");
 			t.breakWork();
 			const first = t.cards()[0]!;
 			t.revive();
 			deepStrictEqual([t.store.getDecision(first.id)!.status, t.store.getDecision(first.id)!.reason], ["closed", "work_broken_recovered"]);
+			ok(t.published.some((update) => update.id === first.id && update.status === "closed"), "clients learn that the card closed");
 			t.advance(BREAK_MS);
 			const second = t.cards()[1];
 			ok(second);

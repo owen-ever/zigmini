@@ -9,7 +9,11 @@ import { MUTATION_REGIONS } from "../unit/work-broken-card.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-broken-card.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/work-watch.ts#statement-deletion#0#if (open.length === 0) return false;":
+		"An early return: without it the method filters the empty list, both closeCards calls get [] and return false, so the result " +
+		"and every state stay the same; only one more read of the command list happens.",
+};
 
 test("broken work card guards (bug 597) kill a seeded sample of code mutants of the card and board rules", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
