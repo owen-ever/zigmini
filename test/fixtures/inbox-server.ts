@@ -157,6 +157,8 @@ export async function startInboxServer(options: {
 	approvalTimeoutMs?: number;
 	/** Select a test gateway generation without replacing its native host or data. */
 	gatewayEntry?: () => string;
+	/** Improvement 592: start this tree's gateway through the test-only open entry, for cases that check unlocked agent behaviour. */
+	agentsOpen?: boolean;
 	/** Raw process stdout only, never the fixture's owning RPC proxy. */
 	gatewayLog?: { write(text: string): void; end(): void };
 	/** Test-owned resources or historical DB fixtures, before the gateway opens them. */
@@ -355,7 +357,9 @@ export async function startInboxServer(options: {
 		}
 		const observedOmoUrl = `ws://127.0.0.1:${rpcObserver.port}`;
 		const startGateway = async () => {
-			gateway = Bun.spawn(["bun", options.gatewayEntry?.() ?? join(ROOT, "src/main.ts")], {
+			const entry = options.gatewayEntry ? [options.gatewayEntry()]
+				: [...(options.agentsOpen ? [join(ROOT, "test/fixtures/agent-open-gateway.ts")] : []), join(ROOT, "src/main.ts")];
+			gateway = Bun.spawn(["bun", ...entry], {
 				cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 				env: {
 					...inboxGatewayInheritedEnvironment(process.env, options.q03 !== undefined),

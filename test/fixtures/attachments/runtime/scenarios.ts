@@ -22,7 +22,7 @@ let shared: ScenarioOptions = {};
 export const configure = (options: ScenarioOptions) => { shared = options; };
 
 async function withWorld(run: (world: RuntimeWorld) => Promise<Outcome>, route: Route = "ocr", options: StartOptions = {}): Promise<Outcome> {
-	const world = await RuntimeWorld.start(route, { ...options, ...shared });
+	const world = await RuntimeWorld.start(route, { agentsOpen: true, ...options, ...shared });
 	try { return await run(world); }
 	finally { await world.stop(); }
 }

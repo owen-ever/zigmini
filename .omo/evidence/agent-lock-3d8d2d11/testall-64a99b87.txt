@@ -1,0 +1,6 @@
+# test:all on 64a99b87 (env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all)
+7328 pass, 0 fail
+TEST_SPLIT result shared=402 alone=5 failed=none
+TEST_SPLIT result shared=142 alone=3 failed=none
+TREE_CHECK result clean
+EXIT 0

@@ -116,7 +116,7 @@ export async function startCollaborationRig(manifest: unknown) {
 		return stopPromise;
 	};
 	try {
-		gateway = await startQuestionGateway(home, port, appPort, rpc.url);
+		gateway = await startQuestionGateway(home, port, appPort, rpc.url, { agentsOpen: true });
 		const web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
 		clients.push(web);
 		const readySignal = web.wait("collaboration fixture ready", event =>

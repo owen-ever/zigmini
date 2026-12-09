@@ -234,7 +234,7 @@ async function runQa(): Promise<void> {
 			process.env.ZGW_QA_ASIDE_URL = targetUrl;
 			process.env.ZGW_QA_BUTTON = publicFallback ? "Add Element" : "QA click";
 			process.env.ZGW_QA_CLICK_MARKER = clickMarker;
-			server = await startInboxServer({
+			server = await startInboxServer({ agentsOpen: true,
 				omoBin, modelFixture: import.meta.path, cleanupRoot: trash,
 				prepare(harness) {
 					const bridgeHome = join(dirname(harness.home), "home");

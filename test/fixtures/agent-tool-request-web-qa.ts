@@ -225,7 +225,7 @@ console.log("CLOSED " + JSON.stringify({ closed: !present, how })); } catch (err
 		writeFileSync(modelLogPath, "");
 		process.env.ZGW_QA_PAGE_ORIGIN = PAGE_ORIGIN;
 		// The production preset: `zigmini setup` writes full-access (docs/operator.md), so a legacy session runs like the operator's.
-		server = await startInboxServer({ omoBin, modelFixture: import.meta.path, cleanupRoot: trash, env: { ZGW_OMO_PERMISSION_PRESET: "full-access" }, prepare: (harness) => {
+		server = await startInboxServer({ agentsOpen: true, omoBin, modelFixture: import.meta.path, cleanupRoot: trash, env: { ZGW_OMO_PERMISSION_PRESET: "full-access" }, prepare: (harness) => {
 			gatewayHome = harness.home;
 			const bridgeHome = join(dirname(harness.home), "home");
 			mkdirSync(join(bridgeHome, ".local", "bin"), { recursive: true });

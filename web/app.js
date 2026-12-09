@@ -63,6 +63,7 @@ import {
 import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
+import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
@@ -153,7 +154,8 @@ const state = {
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
 // `writes` stamps every write to the list (writeAgents); a list answer lands only at the stamp it was sent at (T21W-B2).
-const agentState = { list: [], loaded: false, writes: 0 };
+// `locked` is the gateway's agent lock as the last list request answered it (improvement 592, setAgentsLocked).
+const agentState = { list: [], loaded: false, writes: 0, locked: false };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
@@ -1134,8 +1136,9 @@ function collaborationCardEl(requestId) {
 	return sink?.querySelector(selector) ?? els.messages.querySelector(selector);
 }
 
+// While agents are locked the page has no agent list (improvement 592): a card names an agent it cannot find by the neutral name, not as a deleted agent.
 function collaborationContext() {
-	return { agents: agentState.list, agentId: currentConversation()?.agentId ?? null, mainName: agentName };
+	return { agents: agentState.list, agentId: currentConversation()?.agentId ?? null, mainName: agentName, unnamedAgent: agentState.locked ? t("agents.locked.name") : null };
 }
 
 function renderCollaborationEvent(e, fromHistory) {
@@ -1471,7 +1474,7 @@ function renderEvent(e, fromHistory = false) {
 			renderCollaborationEvent(e, fromHistory);
 			break;
 		case "error":
-			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : t("chat.error", { message: e.data.message }), true);
+			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : lockedErrorLine(e.data, t) ?? t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
 			// The C-4 collaboration fallback repeats a message this page already draws as its card.
@@ -1564,6 +1567,7 @@ function clearMessages(conv) {
 
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
 function selectConversation(requested, resume = false) {
+	if (agentState.locked && !selectableWhileLocked(state.conversations.find((c) => c.id === requested))) return selectConversation("main", resume);
 	// Improvement 262: a hidden conversation (old "+" conversation, a decision or link that names one) opens main.
 	const id = shownConversation(state.conversations, requested);
 	const changing = id !== state.current;
@@ -4371,8 +4375,9 @@ function renderSourceContext(payload) {
 	return box;
 }
 
+/** An agent's name on an inbox card. One the list does not carry reads as its id, or as the neutral name while agents are locked and the page has no list (improvement 592). */
 function agentDisplayName(id) {
-	return agentState.list.find((agent) => agent.id === id)?.name ?? id;
+	return agentState.list.find((agent) => agent.id === id)?.name ?? (agentState.locked ? t("agents.locked.name") : id);
 }
 
 /**
@@ -5885,11 +5890,13 @@ function writeAgents(list) {
 /**
  * Reads the gateway's agent list. The answer lands only when nothing was written to the list after the request went
  * out (freshListAnswer); an overtaken answer is dropped and asked once more, and that answer follows the same rule.
+ * The same request is how the page learns the agent lock (improvement 592): HTTP 423 agents_locked locks, a list unlocks.
  */
 async function loadAgents(again = true) {
 	const sent = agentState.writes;
 	try {
 		const list = await agentApi({ method: "GET", path: AGENTS_PATH });
+		if (agentState.locked) setAgentsLocked(false);
 		if (!Array.isArray(list)) return;
 		if (!freshListAnswer(sent, agentState.writes)) {
 			if (again) await loadAgents(false);
@@ -5906,8 +5913,35 @@ async function loadAgents(again = true) {
 		if (agentView.open && agentView.view === "list") renderAgentList();
 		refreshTargetRows();
 	} catch (error) {
-		console.warn("agents load:", error);
+		if (lockedFailure(error)) setAgentsLocked(true);
+		else console.warn("agents load:", error);
 	}
+}
+
+/**
+ * Improvement 592: the gateway's agent lock as the agent list request answered it (web/agent-lock.js). While locked the
+ * sidebar group is one line, only main opens, and the agents dialog stays on its locked panel without the view buttons.
+ * The two buttons that open the dialog stay: their titles and the tour's Agents step (web/tour.js TOUR_TEXT_ATTR) say the
+ * short locked line instead of what the dialog offers on a gateway that is not locked.
+ */
+function setAgentsLocked(locked) {
+	if (agentState.locked === locked) return;
+	agentState.locked = locked;
+	agentView.view = locked ? "locked" : "list";
+	for (const button of Object.values(agentEls.nav)) button.hidden = locked;
+	for (const [button, tip] of [[agentEls.manage, "side.agentManage.tip"], [agentEls.toggle, "head.agents.tip"]]) {
+		const key = locked ? "agents.locked.side" : tip;
+		button.dataset.i18nAttr = `title:${key}`;
+		button.title = t(key);
+	}
+	if (locked) agentEls.toggle.dataset.tourText = "agents.locked.side";
+	else delete agentEls.toggle.dataset.tourText;
+	// Leaving an agent's conversation redraws the sidebar group with the rest of the page; otherwise it is drawn here.
+	if (locked && !selectableWhileLocked(currentConversation())) selectConversation("main");
+	else renderAgentGroup();
+	if (!agentView.open) return;
+	showAgentStatus("");
+	void showAgentView("list");
 }
 
 function agentSidebarView() {
@@ -5953,6 +5987,10 @@ function peSection(title, note) {
 }
 
 function renderAgentGroup() {
+	if (agentState.locked) {
+		agentEls.list.replaceChildren(lockedRow(document, t));
+		return;
+	}
 	const items = sidebarItems(state.conversations, agentState.list, agentSidebarView());
 	agentEls.list.replaceChildren();
 	if (items.length === 0) {
@@ -6062,7 +6100,7 @@ function showAgentStatus(text, kind = "", apply = null) {
 }
 
 function renderApplyNow() {
-	agentEls.applyNow.hidden = !applyNowShown(agentView.applyNow, agentState.list);
+	agentEls.applyNow.hidden = agentState.locked || !applyNowShown(agentView.applyNow, agentState.list);
 }
 
 /**
@@ -6134,6 +6172,13 @@ function closeAgents() {
 async function showAgentView(view, target = null, draft = null) {
 	draftAutosave.flush();
 	capabilityPreview.discard();
+	// Improvement 592: setAgentsLocked holds the dialog on this view, so every way in (list, editor, defaults, archive) shows the locked panel.
+	if (agentView.view === "locked") {
+		agentView.load += 1;
+		agentView.editor = null;
+		agentEls.body.replaceChildren(lockedPanel(document, t));
+		return;
+	}
 	agentView.view = view;
 	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
 	const load = ++agentView.load;
