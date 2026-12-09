@@ -1,0 +1,125 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/work-report-large-session.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-report-large-session.contract.test.ts:
+READ {"scenario":"no-cursor","mib":80,"cursorAtReport":null,"status":503,"error":"work_unavailable","calls":0,"bytes":0,"params":[]}
+154 | 		rmSync(sessionPath, { force: true });
+155 | 	}
+156 | }
+157 | 
+158 | async function expectReported(result: Awaited<ReturnType<typeof scenario>>) {
+159 | 	expect({ status: result.answer.status, error: result.answer.body.error ?? null }).toEqual({ status: 200, error: null });
+                                                                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": null,
+-   "status": 200,
++   "error": "work_unavailable",
++   "status": 503,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at expectReported (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:159:84)
+      at <anonymous> (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:164:8)
+(fail) a report is accepted on a history over 48 MiB when the work has no cursor yet (about 80 MiB, as work 8a5b5044) [735.86ms]
+READ {"scenario":"old-cursor","mib":52,"cursorAtReport":"history-0","status":503,"error":"work_unavailable","calls":0,"bytes":0,"params":[]}
+154 | 		rmSync(sessionPath, { force: true });
+155 | 	}
+156 | }
+157 | 
+158 | async function expectReported(result: Awaited<ReturnType<typeof scenario>>) {
+159 | 	expect({ status: result.answer.status, error: result.answer.body.error ?? null }).toEqual({ status: 200, error: null });
+                                                                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": null,
+-   "status": 200,
++   "error": "work_unavailable",
++   "status": 503,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at expectReported (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:159:84)
+      at <anonymous> (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:168:8)
+(fail) a report is accepted when the entries after the cursor are larger than one answer [417.03ms]
+READ {"scenario":"lost-cursor","mib":52,"cursorAtReport":"zgw-missing-entry","status":503,"error":"work_unavailable","calls":0,"bytes":0,"params":[]}
+154 | 		rmSync(sessionPath, { force: true });
+155 | 	}
+156 | }
+157 | 
+158 | async function expectReported(result: Awaited<ReturnType<typeof scenario>>) {
+159 | 	expect({ status: result.answer.status, error: result.answer.body.error ?? null }).toEqual({ status: 200, error: null });
+                                                                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": null,
+-   "status": 200,
++   "error": "work_unavailable",
++   "status": 503,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at expectReported (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:159:84)
+      at <anonymous> (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:172:8)
+(fail) a report is accepted when the engine no longer knows the cursor [420.04ms]
+READ {"scenario":"report-before-cursor","mib":52,"cursorAtReport":"198ba8d7","status":503,"error":"work_unavailable","calls":2,"bytes":11566,"params":[{"since":"history-51"},{"since":"198ba8d7"}]}
+154 | 		rmSync(sessionPath, { force: true });
+155 | 	}
+156 | }
+157 | 
+158 | async function expectReported(result: Awaited<ReturnType<typeof scenario>>) {
+159 | 	expect({ status: result.answer.status, error: result.answer.body.error ?? null }).toEqual({ status: 200, error: null });
+                                                                                         ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": null,
+-   "status": 200,
++   "error": "work_unavailable",
++   "status": 503,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at expectReported (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:159:84)
+      at <anonymous> (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:176:8)
+(fail) a report is accepted when evidence recovery already read past it [2119.09ms]
+176 | 	await expectReported(await scenario("report-before-cursor", 52, (last) => last, true));
+177 | });
+178 | 
+179 | test("evidence recovery reads a history over 48 MiB without a refusal", () => {
+180 | 	const refused = errors.filter((error) => String(error).includes("larger than one answer"));
+181 | 	expect(refused.map(String)).toEqual([]);
+                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "Error: get_entries: The session history is larger than one answer can carry (50331648 bytes). Read it in pages: pass limit or maxBytes, then since: nextSince until hasMore is false.",
++   "Error: get_entries: The session history is larger than one answer can carry (50331648 bytes). Read it in pages: pass limit or maxBytes, then since: nextSince until hasMore is false.",
++   "Error: get_entries: The session history is larger than one answer can carry (50331648 bytes). Read it in pages: pass limit or maxBytes, then since: nextSince until hasMore is false.",
++   "Error: get_entries: The session history is larger than one answer can carry (50331648 bytes). Read it in pages: pass limit or maxBytes, then since: nextSince until hasMore is false.",
++ ]
+
+- Expected  - 1
++ Received  + 6
+
+      at <anonymous> (~/Developer/zgw-wt/repro-base-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:181:30)
+(fail) evidence recovery reads a history over 48 MiB without a refusal [0.10ms]
+
+ 0 pass
+ 5 fail
+ 21 expect() calls
+Ran 5 tests across 1 file. [14.91s]
+error: script "heavy" exited with code 1
+EXIT 1

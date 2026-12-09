@@ -1,0 +1,95 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation session-entries reconcile-stall
+$ bun scripts/mutation-run.ts session-entries reconcile-stall
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=33337
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/reconcile-stall.test.ts:
+MUTATION_SEED seed=1447325455 sample=20 candidates=76 excluded=2
+MUTATION_CONTROL ms=777 limit=10000
+MUTANT {"file":"src/work.ts","line":1456,"operator":"statement-deletion","before":"this.stallTimers.clear();","after":"","killedBy":"router-a-running-session-is-kept-and-logged-once-per-reason: a lost engine connection clears the timers"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":50,"operator":"logical-flip","before":"latest.delivery === \"accepted\" && e.session.kind === \"readable\" && !e.session.isStreaming;","after":"latest.delivery === \"accepted\" && e.session.kind === \"readable\" || !e.session.isStreaming;","killedBy":"candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: streaming"}
+MUTANT {"file":"src/work.ts","line":1543,"operator":"statement-deletion","before":"if (!stallCandidate(base, fresh)) return this.applyVerdict(workId, fresh, base);","after":"","killedBy":"router-a-change-during-the-session-read-decides-nothing-stale: a session that runs again is no stall candidate"}
+MUTANT {"file":"src/work.ts","line":1538,"operator":"logical-flip","before":"if (!this.ready || generation !== this.generation) return;","after":"if (!this.ready && generation !== this.generation) return;","killedBy":"router-unknown-children-ask-main-once: a read that ends after the client left changes nothing held"}
+MUTANT {"file":"src/work.ts","line":1579,"operator":"boolean-flip","before":"this.audit({ id: `reconcile:stall_keep:${latest.id}`, target: workId, verdict: \"keep\", method: null, ok: true, ...(error === null ? {} : { error }),","after":"this.audit({ id: `reconcile:stall_keep:${latest.id}`, target: workId, verdict: \"keep\", method: null, ok: false, ...(error === null ? {} : { error }),","killedBy":"router-a-running-session-is-kept-and-logged-once-per-reason: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1547,"operator":"statement-deletion","before":"this.applyVerdict(workId, fresh, result.verdict);","after":"","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1563,"operator":"negation-removal","before":"if (!this.ready) return;","after":"if (this.ready) return;","killedBy":"router-a-timer-re-runs-the-check-when-the-stall-time-ends: no_audit_line"}
+MUTANT {"file":"src/work.ts","line":1511,"operator":"logical-flip","before":"if (stallCandidate(verdict, evidence) && this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","after":"if (stallCandidate(verdict, evidence) || this.providerRetries.at(workId) === null) await this.stallCheck(workId, generation, evidence, verdict);","killedBy":"router-a-non-candidate-past-the-stall-time-reads-no-session-and-arms-no-timer: a streaming session is no stall candidate"}
+MUTANT {"file":"src/work.ts","line":1552,"operator":"number-shift","before":"const latest = this.store.listWorkCommands(workId).at(-1);","after":"const latest = this.store.listWorkCommands(workId).at(-2);","killedBy":"router-store-activity-is-the-latest-commands-acceptance: a command received now is activity"}
+MUTANT {"file":"src/work.ts","line":1565,"operator":"statement-deletion","before":"this.refuse(workId, error);","after":"","killedBy":"router-a-timer-whose-read-is-refused-records-the-refusal-and-evaluates: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1562,"operator":"statement-deletion","before":"this.stallTimers.delete(workId);","after":"","killedBy":"router-a-timer-re-runs-the-check-when-the-stall-time-ends: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":120,"operator":"statement-deletion","before":"if (record.lifecycle !== null && LIFECYCLE_ACTIVE.has(record.lifecycle)) return { verdict: keep(\"stall_still_running\"), recheckAt: null };","after":"","killedBy":"s1-closes-with-full-evidence-and-s2-asks-for-each-ambiguity: running"}
+MUTANT {"file":"src/work.ts","line":1535,"operator":"equality-flip","before":"if (stop === \"limit\") readError = \"session_read_limit\";","after":"if (stop !== \"limit\") readError = \"session_read_limit\";","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":123,"operator":"logical-flip","before":": record.todo !== null && record.todo.open === 0 && record.todo.done > 0 ? \"todo_done_without_report\"","after":": record.todo !== null && record.todo.open === 0 || record.todo.done > 0 ? \"todo_done_without_report\"","killedBy":"stall-time-boundary-and-recent-session-activity: exactly the stall time is stalled"}
+MUTANT {"file":"src/work.ts","line":1525,"operator":"statement-deletion","before":"this.armStall(workId, due);","after":"","killedBy":"router-own-reports-are-activity-and-watcher-alerts-are-not: not due: no session read, one timer"}
+MUTANT {"file":"src/work.ts","line":1538,"operator":"equality-flip","before":"if (!this.ready || generation !== this.generation) return;","after":"if (!this.ready || generation === this.generation) return;","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":99,"operator":"logical-flip","before":"if (!object(phase) || !Array.isArray(phase.tasks)) continue;","after":"if (!object(phase) && !Array.isArray(phase.tasks)) continue;","killedBy":"session-record-reads-activity-lifecycle-todo-and-own-report: undefined is not an object (evaluating 'task of phase.tasks')"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":49,"operator":"equality-flip","before":"return verdict.kind === \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind !== \"cancel\" &&","after":"return verdict.kind !== \"keep\" && TAKEOVER.has(verdict.why) && latest !== null && latest.kind !== \"cancel\" &&","killedBy":"candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":1546,"operator":"equality-flip","before":"if (result.verdict.kind === \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);","after":"if (result.verdict.kind !== \"keep\") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);","killedBy":"router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":122,"operator":"negation-removal","before":": record.lifecycle === null || !LIFECYCLE_ENDED.has(record.lifecycle) ? \"lifecycle_unknown\"","after":": record.lifecycle === null || LIFECYCLE_ENDED.has(record.lifecycle) ? \"lifecycle_unknown\"","killedBy":"stall-time-boundary-and-recent-session-activity: exactly the stall time is stalled"}
+MUTATION_RESULT seed=1447325455 killed=20/20 ms=12265
+MUTATION_EVIDENCE ~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/.omo/evidence/mutation/2026-12-09T112727.964Z-reconcile-stall-seed1447325455.json
+(pass) bug 335 stall guard tests kill a seeded sample of stall check and router mutants [12269.47ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.33s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/session-entries.test.ts:
+MUTATION_SEED seed=1114586661 sample=20 candidates=102 excluded=0
+MUTATION_CONTROL ms=286 limit=10000
+MUTANT {"file":"src/work.ts","line":1535,"operator":"equality-flip","before":"if (stop === \"limit\") readError = \"session_read_limit\";","after":"if (stop !== \"limit\") readError = \"session_read_limit\";","killedBy":"router-the-stall-check-decides-from-the-end-of-a-history-over-the-bound: the S1 row from the end"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":89,"operator":"logical-flip","before":"return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;","after":"return lastActivityAt !== null && lifecycle !== null && todo !== null || lastReport !== null;","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: round 0: pages from the end give the forward record"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":85,"operator":"equality-flip","before":"if (lastReport === null && report && data.work_id === workId && typeof data.kind === \"string\" && Number.isSafeInteger(data.command_seq)) {","after":"if (lastReport === null && report && data.work_id === workId && typeof data.kind !== \"string\" && Number.isSafeInteger(data.command_seq)) {","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: Expected values to be strictly equal:"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":81,"operator":"relational-flip","before":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) >= at(lastActivityAt))) lastActivityAt = time;","after":"if ((entry.type === \"message\" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: of equal times the earlier entry wins, read whole or from the end"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":78,"operator":"logical-flip","before":"const time = typeof entry.timestamp === \"string\" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;","after":"const time = typeof entry.timestamp === \"string\" || Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;","killedBy":null}
+MUTANT {"file":"src/work.ts","line":1059,"operator":"logical-flip","before":"if (!ledger || ledger.sessionPath !== sessionPath) return null;","after":"if (!ledger && ledger.sessionPath !== sessionPath) return null;","killedBy":null}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":84,"operator":"logical-flip","before":"if (todo === null && entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);","after":"if (todo === null && entry.customType === TODO_ENTRY || Array.isArray(data.phases)) todo = countTodo(data.phases);","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: round 1: pages from the end give the forward record"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":83,"operator":"equality-flip","before":"if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;","after":"if (lifecycle !== null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":564,"operator":"negation-removal","before":"if (!read || !live()) throw new RoutingError(\"source_session_not_current\", 403);","after":"if (read || !live()) throw new RoutingError(\"source_session_not_current\", 403);","killedBy":"router-a-report-after-a-history-over-the-bound-is-accepted-on-every-cursor-path: source_session_not_current"}
+MUTANT {"file":"src/work.ts","line":1002,"operator":"equality-flip","before":"if (since !== null) {","after":"if (since === null) {","killedBy":"router-the-stall-check-decides-from-the-end-of-a-history-over-the-bound: invalid_work_report"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":80,"operator":"equality-flip","before":"const report = entry.type === \"custom\" && entry.customType === \"zgw.work_report\";","after":"const report = entry.type !== \"custom\" && entry.customType === \"zgw.work_report\";","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":1006,"operator":"statement-deletion","before":"if (!entryNotFound(error)) throw error;","after":"","killedBy":null}
+MUTANT {"file":"src/omo/session-entries.ts","line":28,"operator":"return-change","before":"if (!live()) return null;","after":"if (!live()) return \"context_changed\";","killedBy":"forward-read-pages-a-history-over-the-bound-from-a-cursor-or-the-start: a read that is no longer live stops"}
+MUTANT {"file":"src/housekeeping/reconcile/stall.ts","line":89,"operator":"logical-flip","before":"return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;","after":"return lastActivityAt !== null && lifecycle !== null || todo !== null && lastReport !== null;","killedBy":"a-record-read-from-the-end-equals-the-whole-forward-record: round 0: pages from the end give the forward record"}
+MUTANT {"file":"src/work.ts","line":1006,"operator":"negation-removal","before":"if (!entryNotFound(error)) throw error;","after":"if (entryNotFound(error)) throw error;","killedBy":"router-evidence-recovery-reads-a-history-over-the-bound-in-pages: get_entries: Entry not found: lost"}
+MUTANT {"file":"src/work.ts","line":1044,"operator":"equality-flip","before":"const operation = typeof commandId === \"string\" ? this.store.decisionOperation(commandId) : null;","after":"const operation = typeof commandId !== \"string\" ? this.store.decisionOperation(commandId) : null;","killedBy":"router-a-main-report-without-a-ledger-reads-back-to-its-command-only: read back to the command only (33551470 bytes)"}
+MUTANT {"file":"src/omo/session-entries.ts","line":28,"operator":"negation-removal","before":"if (!live()) return null;","after":"if (live()) return null;","killedBy":"forward-read-pages-a-history-over-the-bound-from-a-cursor-or-the-start: null is not an object (evaluating '(await read(null)).map')"}
+MUTANT {"file":"src/work.ts","line":1024,"operator":"equality-flip","before":"if (cursor !== null) {","after":"if (cursor === null) {","killedBy":"router-a-short-session-report-reads-only-the-page-after-the-cursor: one read after the cursor, as before"}
+MUTANT {"file":"src/omo/session-entries.ts","line":54,"operator":"boolean-flip","before":"if (page.hasMore !== true || !page.next_before) return \"start\";","after":"if (page.hasMore !== false || !page.next_before) return \"start\";","killedBy":"backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":1004,"operator":"statement-deletion","before":"return await readForward<Entry>(this.omo, sessionId, since, live);","after":"","killedBy":"router-the-stall-check-decides-from-the-end-of-a-history-over-the-bound: invalid_work_report"}
+MUTATION_RESULT seed=1114586661 killed=17/20 ms=4951
+MUTATION_EVIDENCE ~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/.omo/evidence/mutation/2026-12-09T112733.028Z-session-entries-seed1114586661.json
+36 | 	mkdirSync(dir, { recursive: true });
+37 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-session-entries-seed${seed}.json`);
+38 | 	writeFileSync(file, `${JSON.stringify({ target: "bug 573 paged session reads (session-entries, stall record reader, WorkRouter report/evidence/main/stall reads)",
+39 | 		seed, count, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+40 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+41 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/housekeeping/reconcile/stall.ts#logical-flip#0#const time = typeof entry.timestamp === "string" && Number.isFinite(at(entry.timestamp)) ? entry.timestamp : null;",
++   "src/work.ts#logical-flip#0#if (!ledger || ledger.sessionPath !== sessionPath) return null;",
++   "src/work.ts#statement-deletion#0#if (!entryNotFound(error)) throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/mutation/session-entries.test.ts:41:51)
+(fail) bug 573 guard tests kill a seeded sample of paged session read mutants [4953.90ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.01s]
+MUTATION_FILE_FAILED file=session-entries.test.ts seed=1114586661
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=17
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+EXIT 1

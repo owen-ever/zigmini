@@ -1,0 +1,56 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/work-report-large-session.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-report-large-session.contract.test.ts:
+28 | 
+29 | const server = Bun.serve({
+30 | 	hostname: "127.0.0.1", port: 0,
+31 | 	async fetch(req) {
+32 | 		if (!router || !h) return new Response("fixture starting", { status: 503 });
+33 | 		const request = await req.clone().json() as WorkRequest;
+                                         ^
+SyntaxError: Unexpected end of JSON input
+      at fetch (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:33:37)
+(fail) a report is accepted on a history over 48 MiB when the work has no cursor yet (about 80 MiB, as work 8a5b5044) [609.35ms]
+GET - /api/profile failed
+28 | 
+29 | const server = Bun.serve({
+30 | 	hostname: "127.0.0.1", port: 0,
+31 | 	async fetch(req) {
+32 | 		if (!router || !h) return new Response("fixture starting", { status: 503 });
+33 | 		const request = await req.clone().json() as WorkRequest;
+                                         ^
+SyntaxError: Unexpected end of JSON input
+      at fetch (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:33:37)
+(fail) a report is accepted when the entries after the cursor are larger than one answer [529.41ms]
+GET - /api/profile failed
+28 | 
+29 | const server = Bun.serve({
+30 | 	hostname: "127.0.0.1", port: 0,
+31 | 	async fetch(req) {
+32 | 		if (!router || !h) return new Response("fixture starting", { status: 503 });
+33 | 		const request = await req.clone().json() as WorkRequest;
+                                         ^
+SyntaxError: Unexpected end of JSON input
+      at fetch (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:33:37)
+(fail) a report is accepted when the engine no longer knows the cursor [406.75ms]
+GET - /api/profile failed
+28 | 
+29 | const server = Bun.serve({
+30 | 	hostname: "127.0.0.1", port: 0,
+31 | 	async fetch(req) {
+32 | 		if (!router || !h) return new Response("fixture starting", { status: 503 });
+33 | 		const request = await req.clone().json() as WorkRequest;
+                                         ^
+SyntaxError: Unexpected end of JSON input
+      at fetch (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:33:37)
+(fail) a report is accepted when evidence recovery already read past it [554.75ms]
+(pass) evidence recovery reads a history over 48 MiB without a refusal [0.05ms]
+GET - /api/profile failed
+
+ 1 pass
+ 4 fail
+ 15 expect() calls
+Ran 5 tests across 1 file. [17.83s]
+error: script "heavy" exited with code 1
+EXIT 1

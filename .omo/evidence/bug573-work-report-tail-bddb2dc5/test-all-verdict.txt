@@ -1,0 +1,87 @@
+test:all on 3c3ba37930d357129485f5c30a21551a96e0517f (fix/work-report-tail-read-573-bddb2dc5-v2 = origin/dev 8bb236ff + 573 + 580 9873b5e8; agent lock 99eb1dfa not included)
+command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all
+TREE_CHECK before rows=0
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+ 6510 pass
+ 0 fail
+Ran 6510 tests across 400 files. [464.20s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.55s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [15.92s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [837.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [166.89s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [50.58s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=400 alone=5 failed=none
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.96s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [50.20s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [7.65s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [22.93s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [7.83s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [12.48s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [6.77s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [8.54s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.23s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [7.45s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [8.12s]
+ 560 pass
+ 0 fail
+Ran 561 tests across 140 files. [3831.19s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [34.82s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.48s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [72.93s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=140 alone=3 failed=none
+TREE_CHECK result clean
+EXIT 0
+(fail) lines: 0
+test/contract/work-report-large-session.contract.test.ts:
+(pass) a report is accepted on a history over 48 MiB when the work has no cursor yet (about 80 MiB, as work 8a5b5044) [669.70ms]
+(pass) a report is accepted when the entries after the cursor are larger than one answer [761.26ms]
+(pass) a report is accepted when the engine no longer knows the cursor [2253.14ms]
+(pass) a report is accepted when evidence recovery already read past it [454.84ms]
+(pass) evidence recovery reads a history over 48 MiB without a refusal [0.04ms]
