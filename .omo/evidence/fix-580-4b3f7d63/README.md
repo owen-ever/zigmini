@@ -89,3 +89,16 @@ every new case is a mutation guard (100 percent, rule: 20 percent or more).
   (`work-stop-evidence`, all of its cases pass). This is bug 572 exactly (patch notes: the preload's global afterAll passes Bun's
   5 s hook limit after the last shared contract file; first seen at 5649 ms). No named test failed. This work does not touch
   `test/preload.ts` or the compile cache. Bug 572 is not fixed here (out of scope); a second run decides the gate.
+
+## Final gate and dev merge
+
+- Runs 2 to 4 of this branch were cancelled before a result, each because other works' merges (ef581051 code, 4e45045c docs
+  with a CHANGELOG conflict, then bddb2dc5) made the tested tree stale while it waited for a test slot. Run 4 had just started;
+  its log shows 7 `t08_engine_clone_failed` lines (`cp -cR` ending with empty stderr) printed right before the cancel's SIGHUP.
+  Cause estimated: the cancel signal stopped the `cp` children. Run 1 passed every unit file on 658f7bc9.
+- Work bddb2dc5 (bug 573) merged this branch at 9873b5e8 (658f7bc9 fix, 4923b1f5 evidence) into its branch and ran
+  `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` on 3c3ba379: contract engine `5.1.79-zgw.18`,
+  unit shared 400 and alone 5 `failed=none`, contract shared 140 and alone 3 `failed=none`, `TREE_CHECK result clean`, exit 0,
+  0 fail lines (`.omo/evidence/bug573-work-report-tail-bddb2dc5/test-all-verdict.txt`). Bug 572 did not appear there.
+- bddb2dc5 merged to dev at 753d2c37, so the 580 code reached dev with it. This branch then merged origin/dev 753d2c37
+  (472722ac, CHANGELOG takes dev's text); its tree equals origin/dev. The last commit adds only this evidence section.
