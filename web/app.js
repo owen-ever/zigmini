@@ -5140,12 +5140,23 @@ function askUpdate(message, { text = null, input = false, go, onGo }) {
 	updateFlow.onGo = onGo;
 }
 
+// Plan web-onboarding-login todo 3: the update consent, the schema confirmation and the access form are Mac-only on the server
+// (src/owner-guard.ts); they carry this page's owner proof (ensureAgentToolClient). A refusal for an expired session changed
+// nothing on the server, so it is sent once more with a new session.
+async function macOwnerFetch(send, retried = false) {
+	const client = await ensureAgentToolClient();
+	const res = await send(client ? ownerHeaders(client) : {});
+	if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;
+	agentToolClient = null;
+	return macOwnerFetch(send, true);
+}
+
 async function requestUpdate() {
 	$("update-ask").hidden = true;
 	if (updateFlow.latest === null) return;
 	const version = updateFlow.latest;
-	const res = await fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json" },
-		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) }).catch(() => null);
+	const res = await macOwnerFetch((owner) => fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json", ...owner },
+		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) })).catch(() => null);
 	const step = updateStep(res?.status ?? 0, res === null ? null : await res.json().catch(() => null));
 	if (step.kind === "started") {
 		updateFlow.force = false;
@@ -5154,8 +5165,8 @@ async function requestUpdate() {
 	} else if (step.kind === "consent") {
 		askUpdate(step.message, { text: step.notice.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
 			const answer = $("update-ask-input").value;
-			const sent = await fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json" },
-				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) }).catch(() => null);
+			const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json", ...owner },
+				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) })).catch(() => null);
 			const body = sent === null ? null : await sent.json().catch(() => null);
 			if (sent?.status === 200) return requestUpdate();
 			$("update-ask-message").textContent = body?.message ?? t("settings.update.consentFailed");
@@ -5237,7 +5248,7 @@ accessEls.form.onsubmit = async (ev) => {
 	accessEls.save.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
-		const res = await fetch("/api/access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
