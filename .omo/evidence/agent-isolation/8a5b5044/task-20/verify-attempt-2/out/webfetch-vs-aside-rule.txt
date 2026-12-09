@@ -1,0 +1,18 @@
+== a1
+{"http://127.0.0.1:3000/":{"webfetchRefused":true,"asideProtected":true},
+"http://localhost:5173/":{"webfetchRefused":true,"asideProtected":true},
+"http://[::1]:3000/":{"webfetchRefused":true,"asideProtected":true},
+"http://127.0.0.1:8700/":{"webfetchRefused":true,"asideProtected":true},
+"http://<private-ipv4>:3000/":{"webfetchRefused":true,"asideProtected":false},
+"https://example.com/login.html":{"webfetchRefused":false,"asideProtected":false},
+"https://example.com/a#/login":{"webfetchRefused":false,"asideProtected":false},
+"https://example.com/post":{"webfetchRefused":false,"asideProtected":false}}
+== fin
+{"http://127.0.0.1:3000/":{"webfetchRefused":true,"asideProtected":false},
+"http://localhost:5173/":{"webfetchRefused":true,"asideProtected":false},
+"http://[::1]:3000/":{"webfetchRefused":true,"asideProtected":false},
+"http://127.0.0.1:8700/":{"webfetchRefused":true,"asideProtected":true},
+"http://<private-ipv4>:3000/":{"webfetchRefused":true,"asideProtected":false},
+"https://example.com/login.html":{"webfetchRefused":true,"asideProtected":true},
+"https://example.com/a#/login":{"webfetchRefused":true,"asideProtected":true},
+"https://example.com/post":{"webfetchRefused":false,"asideProtected":false}}

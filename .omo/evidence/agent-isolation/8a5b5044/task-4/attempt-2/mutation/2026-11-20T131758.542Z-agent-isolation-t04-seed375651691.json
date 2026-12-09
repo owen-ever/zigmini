@@ -1,0 +1,151 @@
+{
+  "target": "agent isolation todo 4: host/omo-bridge/agent-control.ts knowledge file I/O, apply_patch targets, MEMORY bootstrap and the grep/find/glob/ls descriptor copy; src/agent/file-core.ts move and list; src/agent/files.ts read, save and clone copy; src/agent/api.ts download, delete and restore",
+  "seed": 375651691,
+  "candidates": 157,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!read) throw new Error(\"native_read_definition_missing\");": "createReadOnlyTools of the native SDK always returns its read tool (the negation mutant of this line is killed because read is found), so the branch only names an impossible state; without it the same call still rejects, with a TypeError instead.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return false;": "scanCopy's seen() then returns undefined instead of false; its only caller tests the result with `if (seen(parts)) return;`, where undefined and false take the same branch.",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of startScan; an arrow function that ends without a return statement also returns undefined.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; `copy` was created by mkdtempSync in the same call and nothing else removes it before this line.",
+    "host/omo-bridge/agent-control.ts#boolean-flip#1#rmSync(scan.copy, { recursive: true, force: true });": "force only changes what happens when the path is missing; endScan deletes the map entry before removing the copy, so each copy is removed exactly once, and only endScan removes it.",
+    "src/agent/file-core.ts#statement-deletion#0#if (fresh < 0) throw new AgentContentError(\"unsafe_path\", 400, errno());": "openat(fd, \".\") on the folder descriptor directory() just opened and checked cannot fail short of descriptor exhaustion, which no test (and no guard) can cause without breaking the runner itself.",
+    "src/agent/file-core.ts#statement-deletion#0#if (code !== 0) throw new AgentContentError(\"list_failed\", 503, code);": "readdir(3) fails only with EBADF on an invalid stream or on an I/O error of the device; the stream comes from a successful fdopendir and no test can inject a device error, so the branch is unreachable in a run.",
+    "src/agent/file-core.ts#statement-deletion#0#if (!(error instanceof AgentContentError)) throw error;": "In list() the guarded call is this.open, which throws only AgentContentError (component() and the openat failure both throw it), so the rethrow of any other error is unreachable."
+  },
+  "ms": 9915,
+  "results": [
+    {
+      "id": "src/agent/file-core.ts#boolean-flip#0#return this.directory(parts, false, parent => {",
+      "file": "src/agent/file-core.ts",
+      "line": 342,
+      "operator": "boolean-flip",
+      "before": "\t\treturn this.directory(parts, false, parent => {",
+      "after": "\t\treturn this.directory(parts, true, parent => {",
+      "killedBy": "T04 D09: a folder listing names each entry by its own descriptor and never follows a link: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 947
+    },
+    {
+      "id": "src/agent/file-core.ts#negation-removal#0#if (!(error instanceof AgentContentError)) throw error;",
+      "file": "src/agent/file-core.ts",
+      "line": 372,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!(error instanceof AgentContentError)) throw error;",
+      "after": "\t\t\t\t\tif ((error instanceof AgentContentError)) throw error;",
+      "killedBy": "T04 F: a scan copy over its entry or byte budget is refused and leaves nothing; copies keep only checked bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 996
+    },
+    {
+      "id": "src/agent/file-core.ts#statement-deletion#0#if (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/file-core.ts",
+      "line": 416,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "",
+      "killedBy": "T04 D09: a move never replaces its destination, creates no missing source folder and refuses an entry swapped before the rename: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 521
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#2#: grep && Array.isArray(given) && given.length > 0 && given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 618,
+      "operator": "logical-flip",
+      "before": "\t\t\t: grep && Array.isArray(given) && given.length > 0 && given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "after": "\t\t\t: grep && Array.isArray(given) && given.length > 0 || given.every((path): path is string => typeof path === \"string\" && path !== \"\") ? given : null;",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 719
+    },
+    {
+      "id": "src/agent/api.ts#statement-deletion#0#return Response.json({ entry });",
+      "file": "src/agent/api.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ entry });",
+      "after": "",
+      "killedBy": "T04 D08: owner upload, download, delete and restore keep the bytes; a hardlinked file is neither downloaded nor moved: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1052
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (text === null || !text.includes(\"*** Begin Patch\")) return null;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (text === null || !text.includes(\"*** Begin Patch\")) return null;",
+      "after": "\tif (text !== null || !text.includes(\"*** Begin Patch\")) return null;",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 538
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!raw) return blocked(\"agent_path_required\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 619,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!raw) return blocked(\"agent_path_required\");",
+      "after": "",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 698
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return core.readWithIdentity(parts(path));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 119,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn core.readWithIdentity(parts(path));",
+      "after": "",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 457
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!loaded.has(path)) loaded.set(path, read(path));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 128,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!loaded.has(path)) loaded.set(path, read(path));",
+      "after": "\t\t\tif (loaded.has(path)) loaded.set(path, read(path));",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 449
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#const regular = (entry: ContentEntry): boolean => entry.kind === \"file\" && entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 201,
+      "operator": "logical-flip",
+      "before": "\tconst regular = (entry: ContentEntry): boolean => entry.kind === \"file\" && entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "after": "\tconst regular = (entry: ContentEntry): boolean => entry.kind === \"file\" || entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);",
+      "killedBy": "T04 F: grep over a folder holding a hardlink of an outside file returns none of its bytes and reports the skip: ",
+      "verdict": "killed",
+      "ms": 731
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (depth === parts.length - 1) break;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 228,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (depth === parts.length - 1) break;",
+      "after": "\t\t\tif (depth !== parts.length - 1) break;",
+      "killedBy": "T04 H: granted grep, find, glob and ls search the knowledge folder and show knowledge paths; no copy outlives the call: ",
+      "verdict": "killed",
+      "ms": 604
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (target.includes(\"\\0\")) return blocked(\"agent_patch_invalid\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 810,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (target.includes(\"\\0\")) return blocked(\"agent_patch_invalid\");",
+      "after": "",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 501
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,285 @@
+{
+  "target": "agent isolation todo 13: host/omo-bridge/agent-tool-adapters.ts owned handles and rpc targets (GUARDS); omo-5.1.79-agent-isolation-t13.patch dispatch.js owner registry, handle ownership, restore, rpc target and watch path decisions (ENGINE_GUARDS)",
+  "seed": 893615707,
+  "counts": {
+    "gateway": {
+      "candidates": 24,
+      "sample": 8
+    },
+    "engine": {
+      "candidates": 31,
+      "sample": 14
+    }
+  },
+  "excluded": {
+    "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#boolean-flip#0#+        signal?.addEventListener(\"abort\", onAbort, { once: true });": "An AbortSignal dispatches its abort event at most once (it never leaves the aborted state), and done() removes the listener first when the owner arrives, so once: true and once: false call onAbort the same number of times for every input."
+  },
+  "ms": 34942,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (id === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 469,
+      "operator": "statement-deletion",
+      "before": "\t\tif (id === null) return { deny: \"invalid_target\" };",
+      "after": "",
+      "killedBy": "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#2#return owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 471,
+      "operator": "equality-flip",
+      "before": "\t\treturn owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "after": "\t\treturn owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner !== owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "killedBy": "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return { resources: owner === undefined ? [] : ctx.owned.execs.filter((handle) => handle.owner === owner).map((handle) => `exec-handle:${handle.id}`) };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 477,
+      "operator": "equality-flip",
+      "before": "\t\treturn { resources: owner === undefined ? [] : ctx.owned.execs.filter((handle) => handle.owner === owner).map((handle) => `exec-handle:${handle.id}`) };",
+      "after": "\t\treturn { resources: owner !== undefined ? [] : ctx.owned.execs.filter((handle) => handle.owner === owner).map((handle) => `exec-handle:${handle.id}`) };",
+      "killedBy": "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#1#if (target === \"all\" || target.startsWith(\"st_\") || target.includes(\"/\")) return { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 490,
+      "operator": "logical-flip",
+      "before": "\t\tif (target === \"all\" || target.startsWith(\"st_\") || target.includes(\"/\")) return { deny: \"not_owned\" };",
+      "after": "\t\tif (target === \"all\" || target.startsWith(\"st_\") && target.includes(\"/\")) return { deny: \"not_owned\" };",
+      "killedBy": "T13 adapter: a monitor rpc target resolves before subscribing (self, children, owned, named) and refuses all, a task and a remote; a rearm is a handle check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { resources: [`session:${target}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 491,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { resources: [`session:${target}`] };",
+      "after": "",
+      "killedBy": "T13 adapter: a monitor rpc target resolves before subscribing (self, children, owned, named) and refuses all, a task and a remote; a rearm is a handle check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 471,
+      "operator": "statement-deletion",
+      "before": "\t\treturn owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "after": "",
+      "killedBy": "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those: resolved is not an Object. (evaluating '\"deny\" in resolved')",
+      "verdict": "killed",
+      "ms": 61,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#return owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 471,
+      "operator": "logical-flip",
+      "before": "\t\treturn owner !== undefined && ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "after": "\t\treturn owner !== undefined || ctx.owned.execs.some((handle) => handle.id === id && handle.owner === owner) ? { resources: [`exec-handle:${id}`] } : { deny: \"not_owned\" };",
+      "killedBy": "T13 adapter: a handle tool reaches only a handle of the current binding's owner key; kill all lists only those: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (target === ctx.sessionId || ctx.owned.sessions.includes(target)) return { resources: [`session:${target}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 488,
+      "operator": "logical-flip",
+      "before": "\t\tif (target === ctx.sessionId || ctx.owned.sessions.includes(target)) return { resources: [`session:${target}`] };",
+      "after": "\t\tif (target === ctx.sessionId && ctx.owned.sessions.includes(target)) return { resources: [`session:${target}`] };",
+      "killedBy": "T13 adapter: a monitor rpc target resolves before subscribing (self, children, owned, named) and refuses all, a task and a remote; a rearm is a handle check: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63,
+      "suite": "gateway"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#logical-flip#0#+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "after": "+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId || a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: {\"durableSessionId\":\"durable-1\",\"sessionIncarnation\":\"inc-b\",\"gatewayGeneration\":\"gen-1\"}",
+      "verdict": "killed",
+      "ms": 228,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (target.kind === \"children\" || (target.kind === \"id\" && target.id === selfId))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "+    if (target.kind === \"children\" || (target.kind === \"id\" && target.id === selfId))",
+      "after": "+    if (target.kind !== \"children\" || (target.kind === \"id\" && target.id === selfId))",
+      "killedBy": "T13 engine: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#1#+    if (target.kind === \"children\" || (target.kind === \"id\" && target.id === selfId))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "+    if (target.kind === \"children\" || (target.kind === \"id\" && target.id === selfId))",
+      "after": "+    if (target.kind === \"children\" || (target.kind !== \"id\" && target.id === selfId))",
+      "killedBy": "T13 engine: an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (handles === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "+    if (handles === undefined)",
+      "after": "+    if (handles !== undefined)",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: undefined is not an object (evaluating 'handles.set')",
+      "verdict": "killed",
+      "ms": 222,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "after": "+    return owner === null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (owner !== null)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "+    if (owner !== null)",
+      "after": "+    if (owner === null)",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30036,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#logical-flip#0#+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "after": "+    return owner !== null || entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#logical-flip#1#+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "after": "+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation || a.gatewayGeneration === b.gatewayGeneration;",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: {\"durableSessionId\":\"durable-1\",\"sessionIncarnation\":\"inc-b\",\"gatewayGeneration\":\"gen-1\"}",
+      "verdict": "killed",
+      "ms": 220,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#negation-removal#0#+    if (!requiredAuthorities.has(session))",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "+    if (!requiredAuthorities.has(session))",
+      "after": "+    if (requiredAuthorities.has(session))",
+      "killedBy": "T13 engine: an ordinary session has no owner; a managed one has none until the host activates a binding, and loses it at the next install: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "verdict": "killed",
+      "ms": 68,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (owner === null)",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "+    if (owner === null)",
+      "after": "+    if (owner !== null)",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 223,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "+const sameOwner = (a, b) => a.durableSessionId === b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "after": "+const sameOwner = (a, b) => a.durableSessionId !== b.durableSessionId && a.sessionIncarnation === b.sessionIncarnation && a.gatewayGeneration === b.gatewayGeneration;",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#0#+    if (typeof policy !== \"function\")",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "+    if (typeof policy !== \"function\")",
+      "after": "+    if (typeof policy === \"function\")",
+      "killedBy": "T13 engine: a managed session watches a file only when its filesystem policy lets it read the canonical path; no policy, a refusal or a fault refuse: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 229,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#equality-flip#2#+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "+    return owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+      "after": "+    return owner !== null && entry !== undefined && entry.handle !== handle && sameOwner(entry.owner, owner);",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 230,
+      "suite": "engine"
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch#boolean-flip#0#+        return true;",
+      "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch",
+      "line": 76,
+      "operator": "boolean-flip",
+      "before": "+        return true;",
+      "after": "+        return false;",
+      "killedBy": "T13 engine: a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: false == true",
+      "verdict": "killed",
+      "ms": 226,
+      "suite": "engine"
+    }
+  ],
+  "survivors": []
+}

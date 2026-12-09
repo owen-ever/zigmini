@@ -1,0 +1,48 @@
+{
+  "variant": "tailscale-serve",
+  "results": [
+    {
+      "ok": true,
+      "targetHandle": "ash_ec7f968f-d59d-4350-b5d8-a3e1e3b5d5a6",
+      "origin": "https://<name>",
+      "background": "unverified_cli_default"
+    },
+    {
+      "ok": true,
+      "targetHandle": "ash_ec7f968f-d59d-4350-b5d8-a3e1e3b5d5a6",
+      "url": "https://<name>/",
+      "title": "Gateway",
+      "text": "GATEWAY ADMIN MARKER",
+      "complete": true,
+      "range": {
+        "start": 0,
+        "end": 20,
+        "total": 20
+      },
+      "excludedFrames": 0,
+      "elements": [
+        {
+          "ref": "e0",
+          "tag": "button",
+          "role": "",
+          "name": "Create enrollment code"
+        }
+      ],
+      "snapshotRevision": "9782019aaa785810"
+    },
+    {
+      "ok": true,
+      "targetHandle": "ash_ec71c985-8be2-4a1b-82d4-781d11031112",
+      "origin": "https://<name>:8443",
+      "background": "unverified_cli_default"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    },
+    {
+      "ok": false,
+      "refused": "protected_target"
+    }
+  ]
+}

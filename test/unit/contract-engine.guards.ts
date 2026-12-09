@@ -1,5 +1,6 @@
-import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import type { PatchManifest } from "../../src/engine/install.ts";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type * as EngineModule from "../fixtures/contract-engine.ts";
@@ -33,6 +34,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "function builderAlive" },
 	{ file: ENGINE, anchor: "export function pruneContractEngines" },
 	{ file: ENGINE, anchor: "function pruneCache" },
+	{ file: ENGINE, anchor: "export function isolationBaseManifest" },
+	{ file: ENGINE, anchor: "export function isolationBaseRoot" },
 ];
 
 export interface Modules {
@@ -124,7 +127,61 @@ function generation(root: string, name: string, marks: Record<string, number>): 
 	return folder;
 }
 
+// Agent isolation todo 30: the base of a shipped manifest that carries the agent isolation patches, from in-memory fixtures.
+const ISO_BASE = { upstream: { omo: "2.0.0" }, revision: 4, patchRoot: "node_modules", patches: ["a.patch", "b.patch"],
+	files: [{ path: "node_modules/x.js", originalSha256: sha("x0"), patchedSha256: sha("x1") }] };
+const ISO_CANDIDATE = { revision: 5, patchRoot: "node_modules", patches: ["c.patch"],
+	files: [{ path: "node_modules/x.js", originalSha256: sha("x1"), patchedSha256: sha("x2") }, { path: "node_modules/y.js", originalSha256: sha("y0"), patchedSha256: sha("y1") }] };
+const ISO_SHIPPED = { revision: 5, patchRoot: "node_modules", patches: ["a.patch", "b.patch", "c.patch"],
+	files: [{ path: "node_modules/x.js", originalSha256: sha("x0"), patchedSha256: sha("x2") }, { path: "node_modules/y.js", originalSha256: sha("y0"), patchedSha256: sha("y1") }] };
+const isoRead = (base: unknown = ISO_BASE, candidate: unknown = ISO_CANDIDATE) =>
+	(path: string) => JSON.stringify(path.endsWith("agent-isolation-baseline.manifest.json") ? base : candidate);
+const SHIPPED_TEXT = readFileSync(join(import.meta.dir, "../../host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json"), "utf8");
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none", run: (m) => {
+		const shipped = ISO_SHIPPED as unknown as PatchManifest;
+		deepStrictEqual(m.engine.isolationBaseManifest("2.0.0", shipped, isoRead()), ISO_BASE);
+		strictEqual(m.engine.isolationBaseManifest("2.0.1", shipped, isoRead()), null);
+		strictEqual(m.engine.isolationBaseManifest("2.0.0", null, isoRead()), null);
+		for (const patches of [["a.patch", "b.patch"], ["a.patch", "c.patch", "b.patch"], ["a.patch", "b.patch", "c.patch", "d.patch"]]) {
+			strictEqual(m.engine.isolationBaseManifest("2.0.0", { ...shipped, patches }, isoRead()), null, patches.join(","));
+		}
+	} },
+	{ name: "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name", run: (m) => {
+		const shipped = ISO_SHIPPED as unknown as PatchManifest;
+		const refused = (manifest: unknown, label: string, read = isoRead()) =>
+			throws(() => m.engine.isolationBaseManifest("2.0.0", manifest as PatchManifest, read), /^Error: contract_engine_isolation_base_mismatch:/, label);
+		const [x, y] = ISO_SHIPPED.files;
+		refused({ ...shipped, files: [{ ...x, patchedSha256: sha("x1") }, y] }, "patched hash of a candidate file");
+		refused({ ...shipped, files: [{ ...x, originalSha256: sha("x9") }, y] }, "original hash of a base file");
+		refused({ ...shipped, files: [x] }, "a missing file");
+		refused({ ...shipped, files: [x, y, { path: "node_modules/z.js", originalSha256: sha("z0"), patchedSha256: sha("z1") }] }, "an extra file");
+		refused({ ...shipped, revision: 4 }, "the base revision");
+		refused(shipped, "a candidate whose original is not the base's patched", isoRead(ISO_BASE, { ...ISO_CANDIDATE, files: [{ ...ISO_CANDIDATE.files[0]!, originalSha256: sha("x0") }, ISO_CANDIDATE.files[1]] }));
+		deepStrictEqual(m.engine.isolationBaseManifest("2.0.0", shipped, isoRead())?.revision, 4);
+	} },
+	{ name: "todo 30: the isolation base root is AGENT_TOOL_ENGINE_SOURCE, else the base built next to the engine under test, else that engine", run: (m) => {
+		const omo = "/engines/omo/5.1.79-zgw.15/node_modules/.bin/omo";
+		const shipped = { version: "5.1.79", manifestText: SHIPPED_TEXT };
+		const revision = (JSON.parse(readFileSync(join(import.meta.dir, "../fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { revision: number }).revision;
+		const base = `/engines/omo/5.1.79-zgw.${revision}`;
+		strictEqual(m.engine.isolationBaseRoot({ AGENT_TOOL_ENGINE_SOURCE: "/own", ZGW_OMO_BIN: omo }, shipped, () => false), "/own");
+		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, (path) => path === `${base}/node_modules`), base);
+		throws(() => m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, () => false), /^Error: isolation_base_engine_missing: /);
+		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, { version: "5.1.79", manifestText: null }, () => true), "/engines/omo/5.1.79-zgw.15");
+	} },
+	{ name: "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too", run: (m) => withCache(async (c) => {
+		const base = { revision: 3, patchRoot: "node_modules", patches: ["p0.patch"], files: [{ path: FILE, originalSha256: sha("old\n"), patchedSha256: sha("base\n") }] };
+		await m.engine.ensureContractEngine(c.dir, "1.0.0", MANIFEST, c.build);
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, null), true);
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), false);
+		mkdirSync(dirname(join(c.dir, "omo/1.0.0-zgw.3", FILE)), { recursive: true });
+		writeFileSync(join(c.dir, "omo/1.0.0-zgw.3", FILE), "base\n");
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), true);
+		writeFileSync(join(c.dir, "omo/1.0.0-zgw.3", FILE), "changed\n");
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), false);
+	}) },
 	{ name: "reads the compat version and its manifest text", run: (m) => {
 		deepStrictEqual(inputs(m, "9.8.7", "abc"), { version: "9.8.7", manifestText: "abc" });
 		deepStrictEqual(inputs(m, "9.8.7", null), { version: "9.8.7", manifestText: null });

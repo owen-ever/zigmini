@@ -1,0 +1,10 @@
+{
+  "base": "d9c36fbc495d16c6dc2a356064031a07650c3e47",
+  "files": {
+    "web/collaboration.js": "0ddb556d22e86236801e3b9ac192243fdfe35eca3b1871af72365599c5411d9b",
+    "web/collaboration.d.ts": "d9bdda73d5284468c4f91df4e79cb5eaf6b55375a0cff9ff5680dc4cec4b04a1",
+    "web/app.js": "c97e8a1134043f86c53051cb3b1a054a795ee026fce7f44d2ff873b56fc1bc56",
+    "test/unit/agent-collaboration-web.guards.ts": "691d9c9e2913b5dee3a9ace5319b640fc657d9c482ac06704ea6640033da4f32",
+    "test/unit/agent-collaboration-web.test.ts": "0ab750f9ab114e45dd7e4183cdfaaa78d637a671a71a3518e8a90c46733dc258"
+  }
+}

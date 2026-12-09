@@ -1,0 +1,15 @@
+#!/bin/sh
+# todo-20 verifier attempt 4: remaining final-bytes gates; every command in the deny-exec sandbox
+R=~/Developer/zigmini-gateway-wt/t20-verify4-root; WT=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20; . $R/scripts/env.sh; export T20_PATH; H=$R/scripts/heavy4.sh; S=$R/logs/laneD.txt; c=test/contract
+s() { echo "$1: $(grep -E '^ +[0-9]+ (pass|fail)$|^ *[0-9]+ errors?$|^Ran |^exit=|^DENIED' $R/logs/$1.log | tail -7 | tr '\n' ' ') $(grep -E '^\(fail\)' $R/logs/$1.log | sort -u | cut -c1-130 | tr '\n' ';')" >> $S; }
+fresh() { d=$1; git clone -q --shared --no-checkout $WT $d && git -C $d checkout -q 3d7344f8a53888430da19f3ea8987065ab784b05 && ln -s $WT/node_modules $d/node_modules && (cd $WT && git ls-files -mo --exclude-standard -z | rsync -a --from0 --files-from=- ./ $d/); }
+$H $R/finp test 600 probe-fin2 bun test test/probe/t20v4-probe.test.ts >/dev/null 2>&1; s probe-fin2
+$H $R/fin test 900 gitguard-fin bun test test/unit/git-guard.test.ts >/dev/null 2>&1; s gitguard-fin
+$H $R/a3 test 900 gitguard-a3 bun test test/unit/git-guard.test.ts >/dev/null 2>&1; s gitguard-a3
+fresh $R/qa; EXTRA="ZGW_AGENT_TOOL_EVIDENCE_DIR=$R/ev/planqa" $H $R/qa test 1800 planqa bun test test/unit/agent-tool-aside.test.ts $c/agent-tool-aside-hold.contract.test.ts >/dev/null 2>&1; s planqa
+V5=$WT/.omo/evidence/agent-isolation/8a5b5044/task-16/verify-attempt-5; fresh $R/t16p; cp $V5/agent-thread-verify5.contract.test.ts.txt $R/t16p/$c/agent-thread-verify5.contract.test.ts; cp $V5/t16z-hub.test.ts.txt $R/t16p/test/unit/t16z-hub.test.ts
+$H $R/t16p test 1200 t16-probes bun test $c/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts >/dev/null 2>&1; s t16-probes
+$H $R/fin test 1800 ownership-x3 bun test --rerun-each 3 $c/agent-thread-ownership.contract.test.ts >/dev/null 2>&1; s ownership-x3
+AGENT_SRC=$R/zgw-contract-engine/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7 $H $R/fin test 1200 rev7 bun test $c/agent-tool-policy-gate.contract.test.ts $c/agent-tool-registry.contract.test.ts >/dev/null 2>&1; s rev7
+$H $R/fin test 900 rederive bun $R/scripts/rederive.ts $R/fin $R/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 $R/rederive >/dev/null 2>&1; echo "rederive: $(grep -E '^\{|^exit=|^DENIED' $R/logs/rederive.log | tr '\n' ' ')" >> $S
+echo LANED-DONE >> $S

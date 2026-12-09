@@ -1,0 +1,5 @@
+266c266,267
+<         val twoPagesOneWithout = findToolGrant("t1", proposal) { c -> if (c == null) page(listOf(g("r1")), next = "c1", policy = null) else page(listOf(g("r2"))) }
+---
+>         val twoPagesOneWithout = runCatching { findToolGrant("t1", proposal) { c -> if (c == null) page(listOf(g("r1")), next = "c1", policy = null) else page(listOf(g("r2"))) } }
+>             .fold({ "returned $it" }, { "threw ${(it as? dev.zigmini.core.GatewayException)?.error ?: it}" })

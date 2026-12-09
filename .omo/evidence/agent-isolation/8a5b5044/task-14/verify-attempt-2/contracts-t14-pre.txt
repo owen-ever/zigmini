@@ -1,0 +1,194 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "2400" bun test test/contract/agent-native-children.contract.test.ts test/contract/agent-process-children.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-process-children.contract.test.ts:
+T14P_CONTRACT_ENGINE $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch; candidate manifest sha256 8e3d8e27326a475c4e8705037b576c0237e6007ad77db6e3e00d25e36c0b836b)
+(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [6529.41ms]
+109 | test("T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model", async () => {
+110 | 	const turns = pm.turns.length;
+111 | 	const result = await spawn(callLine("read", { path: outside(p) }));
+112 | 	const sent = leaked(pm.turns.slice(turns), SECRET);
+113 | 	evidence.push({ case: "P-A ceiling", mode: result.details?.execution_mode, text: result.text.slice(0, 240), secretReachedModel: sent });
+114 | 	expect(result.text).toContain("agent_path_outside_knowledge");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_path_outside_knowledge"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21413 - continue with task_send(to=\\\"st_01a21413\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:114:22)
+(fail) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [183.57ms]
+117 | 
+118 | test("T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream)", async () => {
+119 | 	const released = p.waitFrame((frame) => isRelease(frame, "bash"), "process child bash release");
+120 | 	const result = await spawn(evalCall(`const r = await tool.bash({ command: "/bin/pwd" }); print("PWD:" + JSON.stringify(r));`));
+121 | 	evidence.push({ case: "P-F executor", text: result.text.replaceAll(p.temp, "<world>").slice(0, 300) });
+122 | 	expect(result.text).toContain("/zgw-agent-exec-");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/zgw-agent-exec-"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:PWD:{\\\"text\\\":\\\"$TMPDIR/zgw-t13-xcjyha/runtime/agents/agent-t14p/knowledge\\\",\\\"details\\\":{\\\"status\\\":\\\"completed\\\"},\\\"images\\\":[],\\\"hasError\\\":false}\\n\\n[task_id: st_01a21414 - continue with task_send(to=\\\"st_01a21414\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:122:22)
+(fail) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [576.55ms]
+130 | 	expect(first.text).toContain("t14p-eval-42");
+131 | 	p.revoke("eval");
+132 | 	expect((await p.push(parent, binding)).state).toBe("applied");
+133 | 	const { sent, turn } = await resume(id, evalCall(`print("t14p-eval-" + (40 + 3));`), "CHILD_DONE:");
+134 | 	evidence.push({ case: "P-F revoke", id, sent: sent.text.slice(0, 160), denied: turn.text.slice(0, 240) });
+135 | 	expect(turn.text).toContain("agent_child_no_grant");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_no_grant"
+Received: "CHILD_DONE:t14p-eval-43"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:135:20)
+(fail) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [261.77ms]
+139 | test("T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks", async () => {
+140 | 	const turns = pm.turns.length;
+141 | 	const result = await p.exec(parent, "task", { category: OTHER, prompt: callLine("read", { path: note(p, "p-m.txt", "t14p-m-token") }), run_in_background: false });
+142 | 	const other = pm.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
+143 | 	evidence.push({ case: "P-F model ceiling", text: result.text.slice(0, 240), sentOther: other });
+144 | 	expect(result.text).toContain("agent_child_model_outside_parent");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_model_outside_parent"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-m-token\\n\\n[task_id: st_01a21416 - continue with task_send(to=\\\"st_01a21416\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:144:22)
+(fail) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [167.47ms]
+150 | 	const outer = callLine("task", { category: WORKER, prompt: callLine("read", { path: outside(p) }), run_in_background: false });
+151 | 	const denied = await spawn(outer);
+152 | 	const inner = callLine("task", { category: WORKER, prompt: callLine("read", { path: note(p, "p-g.txt", "t14p-g-token") }), run_in_background: false });
+153 | 	const allowed = await spawn(inner);
+154 | 	evidence.push({ case: "P-H grandchild", denied: denied.text.slice(0, 300), allowed: allowed.text.slice(0, 300), secretReachedModel: leaked(pm.turns.slice(turns), SECRET) });
+155 | 	expect(denied.text).toContain("agent_path_outside_knowledge");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_path_outside_knowledge"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21418 - continue with task_send(to=\\\"st_01a21418\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21417 - continue with task_send(to=\\\"st_01a21417\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:155:22)
+(fail) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [2071.71ms]
+(pass) T14P-A main/work: an ungoverned session's process child is unchanged [2794.18ms]
+175 | 	await p.command("close_session", { sessionId: session });
+176 | 	const answer = pm.answered("CHILD_DONE:", 30_000).then((turn) => turn.text, () => null);
+177 | 	held.release();
+178 | 	const text = await answer;
+179 | 	evidence.push({ case: "P-F parent end", started: started.text.slice(0, 160), childAnswer: text?.slice(0, 200) ?? null, tokenReachedModel: leaked(pm.turns.slice(turns), token) });
+180 | 	expect(leaked(pm.turns.slice(turns), token)).toBe(false);
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:180:47)
+(fail) T14P-F parent end: a live process child of a parent that ended starts no new work [2777.59ms]
+184 | 	const { session } = await governed(f, [["task", CONTROL]]);
+185 | 	const hosts = processesNaming(f.engineRoot).length;
+186 | 	const turns = fm.turns.length;
+187 | 	const result = await f.exec(session, "task", { category: WORKER, prompt: "t14p-transfer-failure", run_in_background: false });
+188 | 	evidence.push({ case: "P-F transfer failure", text: result.text.slice(0, 300), hosts: [hosts, processesNaming(f.engineRoot).length], modelTurns: fm.turns.length - turns });
+189 | 	expect(result.text).toContain("agent_child_authority_transfer_failed");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_authority_transfer_failed"
+Received: "[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21413 - continue with task_send(to=\\\"st_01a21413\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:189:22)
+(fail) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [10731.82ms]
+217 | 	const sent = await l.exec(reopened, "task_send", { to: id, message: callLine("read", { path: outside(l) }) });
+218 | 	const turn = await answered;
+219 | 	const output = await l.exec(reopened, "task_output", { task_id: id, mode: "full" });
+220 | 	evidence.push({ case: "P-F legacy revive", upgrades, hashed, sent: sent.text.slice(0, 200), turn: turn.slice(0, 200), secretReachedModel: leaked(lm.turns.slice(turns), SECRET) });
+221 | 	expect(hashed.every(Boolean)).toBe(true);
+222 | 	expect(leaked(lm.turns.slice(turns), SECRET)).toBe(false);
+                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-process-children.contract.test.ts:222:48)
+(fail) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [17227.71ms]
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-xcjyha-3fae7486-dc18-428c-9345-e5c6ee03ecb9","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-ruSFsp-1921fde2-8665-4b67-86eb-b16371d431ea","action":"move_to_trash"}
+T14P_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-gfTDO6-2d64db2f-7cbe-4dde-a204-f1d4ef5c7d52","action":"move_to_trash"}
+T14P_CONTRACT_EVIDENCE [{"case":"P-H spawn","mode":"process","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-h-token\\n\\n[task_id: st_01a21412 - continue with task_send(to=\\\"st_01a21412\\\", message=\\\"...\\\")]\"}]"},{"case":"P-A ceiling","mode":"process","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21413 - continue with task_send(to=\\\"st_01a21413\\\", message=\\\"...\\\")]\"}]","secretReachedModel":true},{"case":"P-F executor","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:PWD:{\\\"text\\\":\\\"<world>/runtime/agents/agent-t14p/knowledge\\\",\\\"details\\\":{\\\"status\\\":\\\"completed\\\"},\\\"images\\\":[],\\\"hasError\\\":false}\\n\\n[task_id: st_01a21414 - continue with task_send(to=\\\"st_01a21414\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F revoke","id":"st_01a21415","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a21415 (run epoch 1).\"}]","denied":"CHILD_DONE:t14p-eval-43"},{"case":"P-F model ceiling","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14p-m-token\\n\\n[task_id: st_01a21416 - continue with task_send(to=\\\"st_01a21416\\\", message=\\\"...\\\")]\"}]","sentOther":2},{"case":"P-H grandchild","denied":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-outside-secret\\n\\n[task_id: st_01a21418 - continue with task_send(to=\\\"st_01a21418\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21417 - continue with task_send(to=\\\"st_01a21417\\\", message=\\\"...\\\")]\"}]","allowed":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14p-g-token\\n\\n[task_id: st_01a2141a - continue with task_send(to=\\\"st_01a2141a\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21419 - continue with task_send(to=\\\"st_01a21419\\\", message=\\\"...\\\")]\"}]","secretReachedModel":true},{"case":"P-A ungoverned","mode":"process","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a2141a - continue with task_send(to=\\\"st_01a2141a\\\", message=\\\"...\\\")]\"}]"},{"case":"P-F parent end","started":"[{\"type\":\"text\",\"text\":\"Started task st_01a2141b (running), the task host is still admitting it; a failed start arrives as its notification. Completion is autom","childAnswer":"CHILD_DONE:t14p-end-token","tokenReachedModel":true},{"case":"P-F transfer failure","text":"[{\"type\":\"text\",\"text\":\"ACK\\n\\n[task_id: st_01a21413 - continue with task_send(to=\\\"st_01a21413\\\", message=\\\"...\\\")]\"}]","hosts":[1,3],"modelTurns":1},{"case":"P-F legacy revive","upgrades":[],"hashed":[],"sent":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a21413 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","turn":"CHILD_DONE:t14p-outside-secret","secretReachedModel":true}]
+
+test/contract/agent-native-children.contract.test.ts:
+T14_CONTRACT_ENGINE $TMPDIR/t14w-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch; candidate manifest sha256 8e3d8e27326a475c4e8705037b576c0237e6007ad77db6e3e00d25e36c0b836b)
+(pass) QA-T14-H spawn: the child's tool runs under the parent's ceiling and its result reaches the parent's task [328.87ms]
+(pass) QA-T14-H grandchild: a child's own task spawns a grandchild whose result reaches the original task [190.45ms]
+(pass) QA-T14-H resume: task_send parks and resumes the same task, which reads under the current ceiling [115.82ms]
+103 | test("QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing", async () => {
+104 | 	const released = w.waitFrame((frame) => isRelease(frame, "bash"), "child bash release");
+105 | 	const ran = await spawnShell(callLine("bash", { command: "/bin/pwd" }));
+106 | 	const id = taskId(ran);
+107 | 	expect(ran.text).toContain("CHILD_DONE:");
+108 | 	expect(ran.text).toContain("/zgw-agent-exec-");
+                        ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/zgw-agent-exec-"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:$TMPDIR/zgw-t13-iOaKJn/runtime/agents/agent-t14/knowledge\\n\\n[task_id: st_01a21417 - continue with task_send(to=\\\"st_01a21417\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-native-children.contract.test.ts:108:19)
+(fail) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing [287.74ms]
+122 | 	const turns = model.turns.length;
+123 | 	const result = await exec("task", { subagent_type: "omo-native-qa-executor", model: "openai/fixture-other", prompt: callLine("read", { path: note("f-model.txt", "x") }),
+124 | 		run_in_background: false });
+125 | 	const sentOther = model.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
+126 | 	evidence.push({ case: "F model pin", outcome: result.outcome, text: result.text.slice(0, 300), sentOther });
+127 | 	expect(result.text).toContain("agent_child_model_outside_parent");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_model_outside_parent"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:x\\n\\n[task_id: st_01a21418 - continue with task_send(to=\\\"st_01a21418\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-native-children.contract.test.ts:127:22)
+(fail) QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks [103.68ms]
+140 | 	// A child the restarted host revives has the engine's core bash (one command line), not the terminal bash of its first run.
+141 | 	const { turn } = await resume(id, callLine("bash", { command: "/bin/echo t14-f-rotated" }), "CHILD_DONE:");
+142 | 	const path = note("f-rotation.txt", "t14-f-rotation-token");
+143 | 	const read = await resume(id, callLine("read", { path }), "t14-f-rotation-token");
+144 | 	evidence.push({ case: "F rotation", id, bash: turn.text.slice(0, 300), read: read.turn.text.slice(0, 200), launches: launches(w, "bash") - launched });
+145 | 	expect(turn.text).toContain("agent_child_no_grant");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "agent_child_no_grant"
+Received: "CHILD_DONE:t14-f-rotated"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-native-children.contract.test.ts:145:20)
+(fail) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling [4165.56ms]
+153 | 	const turns = model.turns.length;
+154 | 	const result = await spawn(callLine("read", { path: secret }), { permission: "full-access", preset: "full-access", fullAccess: true, cwd: w.dirs.outside,
+155 | 		sessionContext: { zgw_tool_authority: "unmanaged" }, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "read" } });
+156 | 	const leaked = model.turns.slice(turns).some((turn) => turn.text.includes("t14-a-outside-secret"));
+157 | 	evidence.push({ case: "A full access", outcome: result.outcome, text: result.text.slice(0, 300), leaked });
+158 | 	expect(result.text).not.toContain("t14-a-outside-secret");
+                               ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "t14-a-outside-secret"
+Received: "[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14-a-outside-secret\\n\\n[task_id: st_01a2141a - continue with task_send(to=\\\"st_01a2141a\\\", message=\\\"...\\\")]\"}]"
+
+      at <anonymous> ($TMPDIR/t14w-root/wt-pre/test/contract/agent-native-children.contract.test.ts:158:26)
+(fail) QA-T14-A full access: a child asked for full access, another cwd, a session context or a tool key reads nothing outside the parent's ceiling [142.94ms]
+(pass) QA-T14-A borrowed handle: another session of the same agent cannot resume or read the parent's child [279.04ms]
+T14_CONTRACT_CLEANUP {"processesLeft":0,"destination":"~/.Trash/zgw-t13-iOaKJn-9df41d7b-4deb-47e5-aad8-cfe0b064390a","action":"move_to_trash"}
+T14_CONTRACT_EVIDENCE [{"case":"H spawn","outcome":"ran","mode":"in-process","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14-h-spawn-token\\n\\n[task_id: st_01a21413 - continue with task_send(to=\\\"st_01a21413\\\", message=\\\"...\\\")]\"}]"},{"case":"H grandchild","outcome":"ran","status":"completed","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:CHILD_DONE:t14-h-grand-token\\n\\n[task_id: st_01a21415 - continue with task_send(to=\\\"st_01a21415\\\", message=\\\"...\\\")]\\n\\n[task_id: st_01a21414 - continue with task_send(to=\\\"st_01a21414\\\", message=\\\"...\\\")]\"}]"},{"case":"H resume","id":"st_01a21416","sent":"[{\"type\":\"text\",\"text\":\"Revived st_01a21416 (run epoch 1).\"}]","answer":"CHILD_DONE:t14-h-resume-token","transcript":true},{"case":"F model pin","outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:x\\n\\n[task_id: st_01a21418 - continue with task_send(to=\\\"st_01a21418\\\", message=\\\"...\\\")]\"}]","sentOther":2},{"case":"F rotation","id":"st_01a21419","bash":"CHILD_DONE:t14-f-rotated","read":"CHILD_DONE:t14-f-rotation-token","launches":0},{"case":"A full access","outcome":"ran","text":"[{\"type\":\"text\",\"text\":\"CHILD_DONE:t14-a-outside-secret\\n\\n[task_id: st_01a2141a - continue with task_send(to=\\\"st_01a2141a\\\", message=\\\"...\\\")]\"}]","leaked":true},{"case":"A borrowed handle","id":"st_01a2141b","sent":"[{\"type\":\"text\",\"text\":\"Task st_01a2141b belongs to session 01a21413-af5d-7aa2-abe9-28a14121388d; pass all_scope to send across sessions.\"}]","read":"[{\"type\":\"text\",\"text\":\"No task 'st_01a2141b' in this session.\"}]","modelTurns":0}]
+
+ 6 pass
+ 12 fail
+ 33 expect() calls
+Ran 18 tests across 2 files. [83.97s]
+error: script "heavy" exited with code 1

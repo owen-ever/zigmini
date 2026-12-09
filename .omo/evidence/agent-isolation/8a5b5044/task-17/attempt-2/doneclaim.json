@@ -1,0 +1,78 @@
+{
+ "DoneClaim": {
+  "task": "17 attempt 2: only the owner's own message releases a user stop and restarts the blocked audit (verifier F1)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t17",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t17",
+  "head": "e475e13dae250abae38ccb8fb017b120b8aa4410 + uncommitted todo 17",
+  "committed": false,
+  "model": "claude-opus-5-5",
+  "changed_files": {
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch": "sha256 39e160bad5758dbd73bd90a191e06cce373e91aafecce351401191a26ddccc34",
+   "test/fixtures/agent-isolation-candidate.manifest.json": "sha256 d1258399710cf31f5884ef8c736be15cd82983dd1bf3cd01add6b15a529f6223",
+   "test/contract/agent-goal-wake.contract.test.ts": "sha256 a5e39cef8d4c4299c754eba376830f232347a814ec10bc85515db7f36e964b87",
+   "test/contract/agent-goal-wake-hub.contract.test.ts": "sha256 2109dee641e7b4633d67fc87414d4e94566fc5269b1fe2d6249ae3efb2f0885d",
+   "test/unit/agent-isolation-t17.guards.ts": "sha256 ab2e7adfdb2cc43cc3da660e7c2fa4e13033585f4569ac4dfc6146d639b55514",
+   "test/unit/agent-isolation-t17.test.ts": "sha256 59b40b7b9088e26b28cb6e5dac9fa7eea86381ae79914815e1d583453333491a",
+   "test/mutation/agent-isolation-t17.test.ts": "sha256 e89237831cd93cbf83a5dc43a4e928793707202c49a331b3359a61466d941f22",
+   "test/unit/agent-isolation-t13.guards.ts": "sha256 de274f0f970a7dfa03b0b603c98f1a0e7450e5c508dd3faf3bcc1dbaee8070fe"
+  },
+  "engine_files_in_t17_patch": [
+   "permission-system/dispatch.js",
+   "goal/index.js",
+   "goal/tool-registration.js",
+   "goal/lifecycle-helpers.js",
+   "goal/direct-input-lifecycle.js",
+   "schedule/live-delivery.js",
+   "core/agent-session.js (new in attempt 2)",
+   "core/extensions/runner.js (new in attempt 2)"
+  ],
+  "shared_file_edits": [
+   "candidate manifest: patchedSha256 updated for dispatch.js, direct-input-lifecycle.js, agent-session.js, runner.js; no new row; shipped manifest and compat.json unchanged"
+  ],
+  "root_cause": {
+   "confirmed": [
+    "src/hub.ts prompt: owner message = clientInputId + originalInput origin human; peer request = clientInputId only",
+    "engine input event had no origin of the receipt (input-origin.js labels gateway RPC input agent); attempt 1 released on every non-extension input (run: peer input wrote agent-wake-release, next wake delivered)"
+   ],
+   "inferred": []
+  },
+  "fix": "runner.js input event originalOrigin; agent-session.js passes options.originalInput?.origin on the prompt and queued paths; dispatch.js agentOwnerInput (origin human only, fail closed); direct-input-lifecycle.js releases only for an admitted owner input",
+  "tests": [
+   "fail-first attempt-1 tree: Hub contract 0/1 (peer released the stop, wake delivered), engine contract 9/3 (owner/peer blocked count, stopped schedule after a peer input) (logs/a2-fail-first-hub.log, a2-fail-first.log)",
+   "post-fix: agent-goal-wake 11/0 + agent-goal-wake-hub 1/0 (logs/a2-post-fix.log)",
+   "units 20 files incl. agent-tool-execution.test.ts: 431/0 (logs/a2-units-final.log)",
+   "call-path contracts 16 files: 72/1; the 1 = agent-tool-provider-process.contract.test.ts:255, an extra plain main-stream Claude SDK send in a turn window, the same pre-existing intermittent failure the verifier confirmed on the pre-fix tree (point5_provider_process) (logs/a2-contracts-final.log)",
+   "engine-compaction-preservation unit (pins naming emitInput) 87/0",
+   "rev-7 policy-gate + registry 2/0",
+   "ownership contract --rerun-each 3: 48/0",
+   "plan QA on a home scratch copy 37/0",
+   "bunx tsc --noEmit exit 0",
+   "known failures 11/19, the same 19 names (logs/a2-known-failures-names.txt)",
+   "manifest re-derive 13 patches, 72 files, 72/72, 0 mismatches (logs/a2-rederive.log)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-2/F1.md"
+  ],
+  "mutation": {
+   "new_cases": 22,
+   "sentinels": 10,
+   "sentinel_ratio": "45%",
+   "seed": 556257167,
+   "mutants": 27,
+   "survivors": 0,
+   "equivalent": 0,
+   "wiring_mutants_killed": 4
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-17/attempt-2/cleanup.md"
+  ],
+  "scan": "temp-index zigmini scan --scope tracked including untracked files runs after this file is written; result in the completion report",
+  "risks": [
+   "An owner's native command (/goal resume etc.) carries no original-input receipt, so it does not release a user stop; the owner's next ordinary message does (fail closed)",
+   "Whether a peer request may run a turn after an owner Stop at all is todo 18 (verifier scope note); this fix only keeps the stop on the agent's own wakes",
+   "Hub Stop before the Hub handled agent_start is a silent no-op (verifier F2, todo 18); the Hub contract waits for Hub.activity(conv).main before Stop",
+   "Carried from attempt 1: compiled bundle not patched, out-of-process schedule runner and loop ticks not gated, t17 ships with todo 30",
+   "Pre-existing intermittent provider-process failure (extra main-stream SDK send): bug candidate for the orchestrator's patch notes"
+  ]
+ }
+}

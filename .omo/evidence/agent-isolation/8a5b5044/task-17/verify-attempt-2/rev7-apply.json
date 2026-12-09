@@ -1,0 +1,15 @@
+{
+ "omo-5.1.79-agent-isolation-t02.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+ "omo-5.1.79-agent-isolation-t03.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+ "omo-5.1.79-agent-isolation-t05.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+ "omo-5.1.79-agent-isolation-t07.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t08.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t09.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+ "omo-5.1.79-agent-isolation-t11.patch": "applied",
+ "omo-5.1.79-agent-isolation-t10.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t13.patch": "failed: Error: patch_hunk_position:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t12.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t14.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t16.patch": "failed: Error: patch_hunk_position:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+ "omo-5.1.79-agent-isolation-t17.patch": "failed: Error: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js"
+}

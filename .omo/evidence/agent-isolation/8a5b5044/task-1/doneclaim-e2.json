@@ -1,0 +1,218 @@
+{
+ "DoneClaim": {
+  "task": "1. 실제 등록 identity와 93개 도구 계약 연결 (E2 = OMO 5.1.79, operator decision 2026-11-21 command_seq 64, option B)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2",
+  "branch": "feat/agent-isolation-8a5b5044-t01e2",
+  "head": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+  "committed": false,
+  "engine": {
+   "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+   "manifest": "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+   "revision": 1,
+   "filesVerified": 91,
+   "mismatches": 0
+  },
+  "changed_files": [
+   "host/omo-bridge/agent-tool-adapters.ts",
+   "src/agent/tool-catalog.ts",
+   "src/agent/tool-permission-types.ts",
+   "test/contract/agent-tool-registry.contract.test.ts",
+   "test/mutation/agent-isolation-t01.test.ts",
+   "test/unit/agent-isolation-t01.guards.ts",
+   "test/unit/agent-isolation-t01.registry.json",
+   "test/unit/agent-tool-adapters.guards.ts",
+   "test/unit/agent-tool-catalog.test.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json"
+  ],
+  "sha256": {
+   "host/omo-bridge/agent-tool-adapters.ts": "2b3390e7d8dc4cbe9df4b11ffffa7bfeb97dbec5c78e535c81ccb7ce68d7164b",
+   "src/agent/tool-catalog.ts": "398c00413f52ac5ba1c92bdd1bd86b843b72c8498ea34df1a9b74710672a7852",
+   "src/agent/tool-permission-types.ts": "583bdcdd2631a04f083a7c984215a568f6e47701546ca46fe11f0a2f4bd4a5c9",
+   "test/contract/agent-tool-registry.contract.test.ts": "6ae6869a14db20f08fd29ead7934d70e07af5d459f233a25c0a560d62bd5bff6",
+   "test/mutation/agent-isolation-t01.test.ts": "36df0aa7af949a9e6ac53c667b19ab7e833a85caa548205cea5a1eebd3ca78c1",
+   "test/unit/agent-isolation-t01.guards.ts": "6793fd72f2752aae292e624878ac561c749a72f441efb764c25be486c868cf51",
+   "test/unit/agent-isolation-t01.registry.json": "9465c27559d2d63cd6961f2d1ee5a9af1b7d5dbe7febcca7f432abe9cc3b6897",
+   "test/unit/agent-tool-adapters.guards.ts": "e8e73a6e97bcb3884286ca738d624ac27d3f15eb2f9ba1ddf804a1c8eb4bb63a",
+   "test/unit/agent-tool-catalog.test.ts": "4f92d42e27e0efdcb1d4fb8911dc8735c8d43572adf9fc354e1bdb1a012f3b22"
+  },
+  "decision": {
+   "T054-T057": "availability not_provided, grantable false, adapterReady false, route not_grantable; rows kept with the audited class",
+   "T094-T095": "catalog row session/control/control_owned with restriction adapter owned_thread; grantable (grant route open), adapterReady false until todo 16; a granted call runs 0 times",
+   "T096": "js_kernel_guard catalog row exec/execution/execute, role_only (roleOnly work): denied for registered agents with or without a grant, 0 effects, not requestable",
+   "exposure": "26 exposure changes recorded in test/unit/agent-isolation-t01.registry.json (E2)",
+   "toolInfoKeys": "renderCall, renderResult, evalOnly accepted explicitly per tool (displayKeys, keyOrder); any other key still fails"
+  },
+  "tests": [
+   {
+    "name": "r0-failfirst-registry-407ee70a",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-registry.contract.test.ts",
+    "exit": 1,
+    "seconds": 9,
+    "freeGiBBefore": 83.1,
+    "log": "logs/r0-failfirst-registry-407ee70a.log"
+   },
+   {
+    "name": "r1-record-e2-registry",
+    "kind": "test",
+    "command": "bun test test/contract/zz-scratch-t01e2-record.contract.test.ts",
+    "exit": 0,
+    "seconds": 8,
+    "freeGiBBefore": 83.0,
+    "log": "logs/r1-record-e2-registry.log"
+   },
+   {
+    "name": "r2-tsc",
+    "kind": "test",
+    "command": "bunx tsc --noEmit",
+    "exit": 0,
+    "seconds": 1,
+    "freeGiBBefore": 82.9,
+    "log": "logs/r2-tsc.log"
+   },
+   {
+    "name": "r3-plan-qa-t01",
+    "kind": "test",
+    "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+    "exit": 0,
+    "seconds": 0,
+    "freeGiBBefore": 82.9,
+    "log": "logs/r3-plan-qa-t01.log"
+   },
+   {
+    "name": "r4-registry-contract-e2",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-registry.contract.test.ts",
+    "exit": 0,
+    "seconds": 8,
+    "freeGiBBefore": 82.9,
+    "log": "logs/r4-registry-contract-e2.log"
+   },
+   {
+    "name": "r5-failfirst-new-guards-old-product",
+    "kind": "test",
+    "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+    "exit": 1,
+    "seconds": 0,
+    "freeGiBBefore": 82.8,
+    "log": "logs/r5-failfirst-new-guards-old-product.log"
+   },
+   {
+    "name": "r6-call-path-units",
+    "kind": "test",
+    "command": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-control.test.ts",
+    "exit": 0,
+    "seconds": 1,
+    "freeGiBBefore": 82.8,
+    "log": "logs/r6-call-path-units.log"
+   },
+   {
+    "name": "r7-call-path-contracts",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-engine.contract.test.ts",
+    "exit": 0,
+    "seconds": 106,
+    "freeGiBBefore": 82.8,
+    "log": "logs/r7-call-path-contracts.log"
+   },
+   {
+    "name": "r8-known-failures-19",
+    "kind": "test",
+    "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+    "exit": 1,
+    "seconds": 983,
+    "freeGiBBefore": 82.3,
+    "log": "logs/r8-known-failures-19.log"
+   },
+   {
+    "name": "r9-mutation-t01",
+    "kind": "mutation",
+    "command": "bun run test:mutation agent-isolation-t01",
+    "exit": 0,
+    "seconds": 2,
+    "freeGiBBefore": 81.6,
+    "log": "logs/r9-mutation-t01.log"
+   }
+  ],
+  "failFirst": {
+   "registryContractOnHead": "r0 exit 1 (ToolInfo keys renderCall/renderResult)",
+   "registryContractNew": "r4 exit 0, 1 pass",
+   "newGuardsOldProduct": "r5 exit 1, 82 pass / 7 fail",
+   "newGuardsNewProduct": "r3 exit 0, 89 pass / 0 fail"
+  },
+  "knownUnrelated": {
+   "run": "r8",
+   "pass": 8,
+   "fail": 19,
+   "agentAuthorityUnsupportedLines": 22,
+   "sameAs": "e2-port/verify.md section A (agent-api 8, gaps-restart Q-10 x4, maintenance 1, session-resume 1, attachment-flow 5)",
+   "fixed": false
+  },
+  "mutation": {
+   "command": "bun run test:mutation agent-isolation-t01",
+   "seed": 1221841455,
+   "sample": 20,
+   "candidates": 138,
+   "killed": 20,
+   "survivors": 0,
+   "excluded": 0,
+   "ms": 1706,
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/mutation-runs/2026-11-21T125353.123Z-agent-isolation-t01-seed1221841455.json",
+   "newTests": 4,
+   "sentinels": 3,
+   "sentinelShare": "75%"
+  },
+  "scan": {
+   "first": {
+    "exit": 0,
+    "paths": 16,
+    "realIndexUnchanged": true,
+    "lines": [
+     "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+     "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+    ],
+    "tempIndexTrash": "~/.Trash/zgw-t01e2-scan-index-1-1f49d799",
+    "tail": ""
+   },
+   "final": {
+    "exit": 0,
+    "paths": 18,
+    "realIndexUnchanged": true,
+    "lines": [
+     "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+     "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+    ],
+    "tempIndexTrash": "~/.Trash/zgw-t01e2-scan-index-2-2a8c6b70",
+    "tail": ""
+   }
+  },
+  "cleanup": {
+   "trashed": [
+    "~/.Trash/zz-scratch-t01e2-record.contract.test.ts-1ff45e0b",
+    "~/.Trash/model-logs-83446898",
+    "~/.Trash/node_modules-e55fd67d",
+    "~/.Trash/zgw-t01e2-cache-404762bb",
+    "~/.Trash/zgw-t01e2-record-fb367d0e",
+    "~/.Trash/zgw-t01e2-scan-index-1-1f49d799",
+    "~/.Trash/zgw-t01e2-scan-index-2-2a8c6b70"
+   ],
+   "processesLeft": 0,
+   "labelsLeft": 0,
+   "tempLeft": 0
+  },
+  "evidence": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/mutation.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/cleanup.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/runs.json"
+  ],
+  "assumptions": [
+   "js_kernel_guard uses the catalog role mechanism (roleOnly work, route role_only) like zgw_work_report rather than not_grantable: the decision says role prohibition for registered agents; the work role is not gated by this authority.",
+   "owned_thread is a new restriction adapter value (the crosswalk names an owned_thread adapter for T094/T095); its adapter case denies adapter_not_ready like relocation_target until todo 16.",
+   "No gateway label was added for thread_close/thread_archive: no thread tool has a gateway label (AGENT_TOOLS covers 7 requestable tools; permission list labels are todo 26); the engine labels Close session / Archive session are recorded and checked.",
+   "A granted close/archive running 0 times is proven at the gateway adapter boundary (AgentToolAdapters.run), the same boundary as the existing NOT_READY tools; engine-side effect fencing stays with the later todos."
+  ]
+ }
+}

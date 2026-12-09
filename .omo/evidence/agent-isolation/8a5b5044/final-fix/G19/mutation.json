@@ -1,0 +1,279 @@
+{
+ "spec": "test/mutation/agent-collaboration-copy.test.ts",
+ "guards": "test/unit/agent-collaboration-copy.guards.ts (COPY_GUARDS, 8)",
+ "newTests": {
+  "unitGuards": 8,
+  "engineContracts": 2,
+  "watchersRequired": "20%"
+ },
+ "runs": {
+  "mutation-g19-1": {
+   "seed": 3547023382,
+   "candidates": 9,
+   "selected": [
+    "scoped-never-copied",
+    "repeat-returns-record",
+    "origin-record",
+    "reply-only",
+    "refusal-recorded",
+    "receiver-source-folder"
+   ],
+   "mutants": [
+    {
+     "id": "scoped-never-copied",
+     "line": 204,
+     "before": "if (artifact.storageClass === \"scoped_document\") return null;",
+     "after": "if (false) return null;",
+     "verdict": "killed",
+     "killedBy": "G19 a scoped document in a result is never copied"
+    },
+    {
+     "id": "repeat-returns-record",
+     "line": 207,
+     "before": "if (prior.state === \"materialized\") return recordedCopy(prior.data);",
+     "after": "if (false) return recordedCopy(prior.data);",
+     "verdict": "killed",
+     "killedBy": "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted"
+    },
+    {
+     "id": "origin-record",
+     "line": 215,
+     "before": "this.store.appendEvent(binding.convId, \"agent.collaboration.materialized\", { ...manifest, fileIdentity: saved.fileIdentity });",
+     "after": "this.store.appendEvent(binding.convId, \"agent.collaboration.copied\", { ...manifest, fileIdentity: saved.fileIdentity });",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    },
+    {
+     "id": "reply-only",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" && false || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "verdict": "survived",
+     "killedBy": null
+    }
+   ],
+   "survivors": [
+    "reply-only"
+   ],
+   "equivalent": [],
+   "watchers": null,
+   "ratio": null
+  },
+  "mutation-g19-2-sameseed": {
+   "seed": 3547023382,
+   "candidates": 9,
+   "selected": [
+    "scoped-never-copied",
+    "repeat-returns-record",
+    "origin-record",
+    "reply-only",
+    "refusal-recorded",
+    "receiver-source-folder"
+   ],
+   "mutants": [
+    {
+     "id": "scoped-never-copied",
+     "line": 204,
+     "before": "if (artifact.storageClass === \"scoped_document\") return null;",
+     "after": "if (false) return null;",
+     "verdict": "killed",
+     "killedBy": "G19 a scoped document in a result is never copied"
+    },
+    {
+     "id": "repeat-returns-record",
+     "line": 207,
+     "before": "if (prior.state === \"materialized\") return recordedCopy(prior.data);",
+     "after": "if (false) return recordedCopy(prior.data);",
+     "verdict": "killed",
+     "killedBy": "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted"
+    },
+    {
+     "id": "origin-record",
+     "line": 215,
+     "before": "this.store.appendEvent(binding.convId, \"agent.collaboration.materialized\", { ...manifest, fileIdentity: saved.fileIdentity });",
+     "after": "this.store.appendEvent(binding.convId, \"agent.collaboration.copied\", { ...manifest, fileIdentity: saved.fileIdentity });",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    },
+    {
+     "id": "reply-only",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" && false || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    },
+    {
+     "id": "refusal-recorded",
+     "line": 237,
+     "before": "this.store.appendEvent(binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "after": "void (binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "verdict": "killed",
+     "killedBy": "G19 a revoked grant creates nothing and records the refusal"
+    },
+    {
+     "id": "receiver-source-folder",
+     "line": 211,
+     "before": "const saved = this.files.publish({ directory: [binding.agentId, \"knowledge\", \"source\"],",
+     "after": "const saved = this.files.publish({ directory: [binding.agentId, \"knowledge\", \"outputs\"],",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    }
+   ],
+   "survivors": [],
+   "equivalent": [],
+   "watchers": [
+    "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge",
+    "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted",
+    "G19 a revoked grant creates nothing and records the refusal",
+    "G19 a scoped document in a result is never copied"
+   ],
+   "ratio": 0.4
+  },
+  "mutation-g19-3": {
+   "seed": 3349667568,
+   "candidates": 9,
+   "selected": [
+    "refusal-recorded",
+    "scoped-never-copied",
+    "main-skipped",
+    "consumed-only",
+    "repeat-returns-record",
+    "reply-only"
+   ],
+   "mutants": [
+    {
+     "id": "refusal-recorded",
+     "line": 237,
+     "before": "this.store.appendEvent(binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "after": "void (binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "verdict": "killed",
+     "killedBy": "G19 a revoked grant creates nothing and records the refusal"
+    },
+    {
+     "id": "scoped-never-copied",
+     "line": 204,
+     "before": "if (artifact.storageClass === \"scoped_document\") return null;",
+     "after": "if (false) return null;",
+     "verdict": "killed",
+     "killedBy": "G19 a scoped document in a result is never copied"
+    },
+    {
+     "id": "main-skipped",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || false) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 main receiving a result gets no copy and no record"
+    },
+    {
+     "id": "consumed-only",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" || false || binding.agentId === null) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 an unsealed result file and an unconsumed reply create nothing"
+    },
+    {
+     "id": "repeat-returns-record",
+     "line": 207,
+     "before": "if (prior.state === \"materialized\") return recordedCopy(prior.data);",
+     "after": "if (false) return recordedCopy(prior.data);",
+     "verdict": "killed",
+     "killedBy": "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted"
+    },
+    {
+     "id": "reply-only",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" && false || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    }
+   ],
+   "survivors": [],
+   "equivalent": [],
+   "watchers": [
+    "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge",
+    "G19 a repeated delivery returns the first copy and writes nothing, even after the copy was deleted",
+    "G19 a revoked grant creates nothing and records the refusal",
+    "G19 a scoped document in a result is never copied",
+    "G19 an unsealed result file and an unconsumed reply create nothing",
+    "G19 main receiving a result gets no copy and no record"
+   ],
+   "ratio": 0.6
+  },
+  "mutation-g19-6": {
+   "seed": 2282540160,
+   "candidates": 9,
+   "selected": [
+    "main-skipped",
+    "reply-only",
+    "numbered-not-exact",
+    "scoped-never-copied",
+    "receiver-source-folder",
+    "refusal-recorded"
+   ],
+   "mutants": [
+    {
+     "id": "main-skipped",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || false) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 main receiving a result gets no copy and no record"
+    },
+    {
+     "id": "reply-only",
+     "line": 227,
+     "before": "if (!activation || !binding || activation.direction !== \"reply\" || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "after": "if (!activation || !binding || activation.direction !== \"reply\" && false || activation.state !== \"consumed\" || binding.agentId === null) return [];",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    },
+    {
+     "id": "numbered-not-exact",
+     "line": 212,
+     "before": "name: `${input.requestId.slice(0, 8)}--${artifact.originalName}`, bytes, immutable: false });",
+     "after": "name: `${input.requestId.slice(0, 8)}--${artifact.originalName}`, bytes, immutable: false, exact: true });",
+     "verdict": "killed",
+     "killedBy": "G19 a name taken by the owner's own file gets a numbered copy and the owner's file stays unchanged"
+    },
+    {
+     "id": "scoped-never-copied",
+     "line": 204,
+     "before": "if (artifact.storageClass === \"scoped_document\") return null;",
+     "after": "if (false) return null;",
+     "verdict": "killed",
+     "killedBy": "G19 a scoped document in a result is never copied"
+    },
+    {
+     "id": "receiver-source-folder",
+     "line": 211,
+     "before": "const saved = this.files.publish({ directory: [binding.agentId, \"knowledge\", \"source\"],",
+     "after": "const saved = this.files.publish({ directory: [binding.agentId, \"knowledge\", \"outputs\"],",
+     "verdict": "killed",
+     "killedBy": "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge"
+    },
+    {
+     "id": "refusal-recorded",
+     "line": 237,
+     "before": "this.store.appendEvent(binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "after": "void (binding.convId, \"agent.collaboration.materialize_refused\", { requestId: request.id, artifactId: item.id, activationId, code: error.code });",
+     "verdict": "killed",
+     "killedBy": "G19 a revoked grant creates nothing and records the refusal"
+    }
+   ],
+   "survivors": [],
+   "equivalent": [],
+   "watchers": [
+    "G19 a consumed reply puts one Collaboration copy of the sealed result bytes in the receiving agent's knowledge",
+    "G19 a name taken by the owner's own file gets a numbered copy and the owner's file stays unchanged",
+    "G19 a revoked grant creates nothing and records the refusal",
+    "G19 a scoped document in a result is never copied",
+    "G19 main receiving a result gets no copy and no record"
+   ],
+   "ratio": 0.5
+  }
+ }
+}

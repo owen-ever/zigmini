@@ -1,0 +1,6 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; W=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22; F=$R/final2; H=$R/probes/heavy.sh; export LOGDIR=logs2
+$H $F test 7800 g-att-engine "bun test test/contract/attachment-engine.contract.test.ts"; echo "att-engine $?"
+AGENT_SRC=$R/engines/contract/5.1.79-a08207ad32a97e5e/omo/5.1.79-zgw.7 $H $F test 7800 g-rev7 "bun test test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-registry.contract.test.ts"; echo "rev7 $?"
+$H $F test 7800 g-ownership-x3 "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts"; echo "ownership $?"
+$H $R/post2 test 7800 g-t16 "bun test test/contract/agent-thread-verify5.contract.test.ts test/unit/t16z-hub.test.ts"; echo "t16 $?"

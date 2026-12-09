@@ -1,0 +1,37 @@
+/**
+ * Agent isolation todo 18: the engine's per-session registry of owned executions (the candidate engine's run-background-jobs.js puts it on
+ * globalThis). A gateway extension that owns executions in the engine process registers one source per session; a user Stop of the session
+ * (`interrupt { background: "session" }`) asks every source and returns one receipt per execution. Absent on an engine without it.
+ */
+import { OmoCommandError, type OmoClient } from "../omo/client.ts";
+
+export interface OwnedStopReceipt {
+	readonly stopped: readonly { readonly id: string }[];
+	readonly failed: readonly { readonly id: string; readonly reason: string }[];
+}
+interface OwnedExecutionRegistry {
+	register(sessionId: string, kind: string, stop: () => Promise<OwnedStopReceipt>): () => void;
+}
+
+/** Registers `stop` as the session's `kind` source; the returned function unregisters it. undefined: the engine has no registry. */
+export function registerOwnedExecution(sessionId: string, kind: string, stop: () => Promise<OwnedStopReceipt>): (() => void) | undefined {
+	return (globalThis as Record<symbol, OwnedExecutionRegistry | undefined>)[Symbol.for("senpi.ownedExecution")]?.register(sessionId, kind, stop);
+}
+
+/** The failed item of a Stop sent to an engine that has no session Stop (the shipped engine before the candidate t18 patch). */
+export const SESSION_STOP_UNSUPPORTED = "engine_without_session_stop";
+
+/**
+ * The engine's Stop of a session: `background: "session"` (the owner's Stop: the turn and every owned execution) or `"stop"` (the running turn
+ * and the background jobs it started). An engine that refuses the field gets the old turn abort; its answer is a receipt with one failed item
+ * naming the gap, so nothing reads that Stop as proof that owned execution ended.
+ */
+export async function stopSession(omo: Pick<OmoClient, "command">, sessionId: string, background: "session" | "stop"): Promise<unknown> {
+	try {
+		return await omo.command<unknown>("interrupt", { sessionId, background });
+	} catch (error) {
+		if (!(error instanceof OmoCommandError) || !error.code.startsWith("background must be ")) throw error;
+		await omo.command("abort", { sessionId });
+		return { interrupted: null, background: { stopped: [], failed: [{ kind: "engine", id: "session-stop", reason: SESSION_STOP_UNSUPPORTED }] } };
+	}
+}

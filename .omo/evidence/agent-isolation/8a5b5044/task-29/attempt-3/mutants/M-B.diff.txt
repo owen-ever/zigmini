@@ -1,0 +1,3 @@
+web/app.js:7235
+- if (page.policy?.accessState !== "blocked") {
++ if (true) {

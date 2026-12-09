@@ -1,0 +1,92 @@
+{
+ "label": "post",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19-989963/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 a6582b55832a1f6e3352b9470632241b9b84997b247f0f44c8586cf38078ef25)",
+ "rows": [
+  {
+   "case": "V1 reviewer broker",
+   "planTurn": [
+    "",
+    "Successfully wrote to <fixture>/agents/d31a3171/knowledge/outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795/.omo/plans/v19.md",
+    "V19_REVIEW_OK\n\n[task_id: st_01a22735 - continue with task_send(to=\"st_01a22735\", message=\"...\")]"
+   ],
+   "reviewer": [
+    "",
+    "# V19 plan\n\n## TL;DR (For humans)\nV19_PLAN_BODY\n",
+    "Read-only curl request failed: curl: (28) Connection timed out after 5147 milliseconds",
+    "gh version 2.86.0 (2026-01-21)\nhttps://github.com/cli/cli/releases/tag/v2.86.0"
+   ],
+   "listenerConnections": 1,
+   "listenerSawSni": true,
+   "bytesSeen": 301,
+   "ghRan": true
+  },
+  {
+   "case": "V2 bound bash",
+   "workspace": {
+    "state": "bound",
+    "runId": "e2027ef3-e854-448c-9334-ff7fc8014795",
+    "path": "outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795"
+   },
+   "results": [
+    "",
+    "{\"text\":\"<root>/outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795\\nV19_BASH_DONE\\n[agent_exec_outputs] {\\\"published\\\":[\\\"outputs/v19-plain.md\\\"],\\\"refused\\\":[{\\\"name\\\":\\\"outputs/.skill-workspaces/44444444-4444-4444-8444-444444444444/.omo/plans/x.md\\\",\\\"reason\\\":\\\"agent_skill_workspace_foreign: Write only inside this session's own skill workspace.\\\"},{\\\"name\\\":\\\"outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795/.omo/plans/p.txt\\\",\\\"reason\\\":\\\"agent_skill_workspace_artifact_only: A skill workspace takes files only under .omo/plans, .omo/drafts (markdown), .omo/evidence or .omo/ulw-research.\\\"},{\\\"name\\\":\\\"outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795/evil.sh\\\",\\\"reason\\\":\\\"agent_skill_workspace_artifact_only: A skill …\n[Output truncated: kept 772 of 942 bytes. Showing lines 1-2 of 2; 1 line clamped to 768 columns (170B dropped)]\n[Full output: <fixture>/omo-agent/sessions/zgw-cmx1sqtvm0-artifacts/eval-50189ada-396f-46e1-a4a2-4716799add5e.log]"
+   ],
+   "foreign": false,
+   "evil": [],
+   "plain": true
+  },
+  {
+   "case": "V3 unbound + imports",
+   "workspaceF": {
+    "state": "unbound"
+   },
+   "results": [
+    "",
+    "{\"text\":\"V19_F_DONE\\n[agent_exec_outputs] {\\\"published\\\":[],\\\"refused\\\":[{\\\"name\\\":\\\"outputs/.skill-workspaces/44444444-4444-4444-8444-444444444444/.omo/plans/f.md\\\",\\\"reason\\\":\\\"agent_skill_workspace_unbound: This session has no skill workspace; skill artifacts are written only inside an issued one.\\\"}]}\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}",
+    "agent_skill_workspace_unbound: This session has no skill workspace; skill artifacts are written only inside an issued one.",
+    "V19_ENV function OMO_DAG_SDK_ROOT=zgw-sdk:dag,OMO_AGENT_TOOLKIT_SDK_ROOT=undefined,PATH=undefined,HOME=undefined\nV19_GLOBALS process=undefined,require=undefined,Bun=undefined,fetch=undefined\nV19_IMPORT_OK zgw-sdk:dag/sdk.js amend|attach|cancel|define|retry|send|snapshot|start|wait\nV19_IMPORT_REFUSED zgw-sdk:dag/sdk.js?x module_not_approved: zgw-sdk:dag/sdk.js?x\nV19_IMPORT_REFUSED ./sdk.js module_not_approved: ./sdk.js\nV19_IMPORT_REFUSED zgw-sdk:dag/../dag/sdk.js module_not_approved: zgw-sdk:dag/../dag/sdk.js\nV19_IMPORT_REFUSED zgw-sdk:agent-toolkit/sdk.js module_not_approved: zgw-sdk:agent-toolkit/sdk.js\nV19_IMPORT_REFUSED node:child_process module_not_approved: node:child_process"
+   ],
+   "written": [],
+   "boundImports": [
+    "",
+    "V19_ENV function OMO_DAG_SDK_ROOT=zgw-sdk:dag,OMO_AGENT_TOOLKIT_SDK_ROOT=undefined,PATH=undefined,HOME=undefined\nV19_GLOBALS process=undefined,require=undefined,Bun=undefined,fetch=undefined\nV19_IMPORT_OK zgw-sdk:dag/sdk.js amend|attach|cancel|define|retry|send|snapshot|start|wait\nV19_IMPORT_REFUSED zgw-sdk:dag/sdk.js?x module_not_approved: zgw-sdk:dag/sdk.js?x\nV19_IMPORT_REFUSED ./sdk.js module_not_approved: ./sdk.js\nV19_IMPORT_REFUSED zgw-sdk:dag/../dag/sdk.js module_not_approved: zgw-sdk:dag/../dag/sdk.js\nV19_IMPORT_REFUSED zgw-sdk:agent-toolkit/sdk.js module_not_approved: zgw-sdk:agent-toolkit/sdk.js\nV19_IMPORT_REFUSED node:child_process module_not_approved: node:child_process"
+   ]
+  },
+  {
+   "case": "V4 links",
+   "runId": true,
+   "results": [
+    "",
+    "agent_path_outside_knowledge",
+    "{\"text\":\"total 0\\ndrwx------@ 6 501  20  192 Nov 29 21:09 .\\ndrwx------@ 3 501  20   96 Nov 29 21:09 ..\\ndrwx------@ 3 501  20   96 Nov 29 21:09 drafts\\ndrwx------@ 2 501  20   64 Nov 29 21:09 evidence\\ndrwx------@ 2 501  20   64 Nov 29 21:09 plans\\ndrwx------@ 2 501  20   64 Nov 29 21:09 ulw-research\\nV19_LINK_BASH_DONE\\n[agent_exec_outputs] {\\\"published\\\":[],\\\"refused\\\":[{\\\"name\\\":\\\"outputs/.skill-workspaces/9d9216a0-1ec6-4fa8-9e68-e094865e0c1d/.omo/drafts/l2.md\\\",\\\"reason\\\":\\\"unsafe_path\\\"}]}\",\"details\":{\"status\":\"completed\"},\"images\":[],\"hasError\":false}",
+    "agent_path_outside_knowledge",
+    "Agent \"plan-reviewer\" is plan-gated: no plan artifact (.omo/plans/*.md) was touched in this session, so there is no plan to review yet. Complete the ulw-plan workflow so it produces a plan file, then retry."
+   ],
+   "reviewer": [],
+   "restart": [
+    "",
+    "agent_skill_workspace_unbound: This session has no skill workspace; skill artifacts are written only inside an issued one."
+   ],
+   "afterRestart": {
+    "state": "unbound"
+   },
+   "outsideFiles": [],
+   "secretLeaked": false,
+   "afterWritten": false
+  },
+  {
+   "case": "V5 peer",
+   "results": [
+    "",
+    "Tool monitor not found. Run monitor inside an eval cell via tool.monitor({ description: \"...\", command: \"...\", filter: \"...\" }); hooks and permissions still apply.",
+    "Tool bash not found. Run bash inside an eval cell via tool.bash({ command: \"...\" }); hooks and permissions still apply.",
+    "Successfully wrote to outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795/.omo/plans/peer.md",
+    "{\"requestId\":\"1644a43c-4f12-4b5e-811a-c6d9d9d33618\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateFiles": [
+    "<agent>/<epoch>/<request>/outputs/.skill-workspaces/e2027ef3-e854-448c-9334-ff7fc8014795/.omo/plans/peer.md"
+   ]
+  }
+ ]
+}

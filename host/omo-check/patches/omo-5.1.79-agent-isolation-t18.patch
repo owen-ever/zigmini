@@ -1,0 +1,403 @@
+--- a/@code-yeongyu/senpi/dist/core/run-background-jobs.js
++++ b/@code-yeongyu/senpi/dist/core/run-background-jobs.js
+@@ -7,6 +7,47 @@
+ function named(job) {
+     return { kind: job.kind, id: job.id, ...(job.description === undefined ? {} : { description: job.description }) };
+ }
++/**
++ * zigmini agent isolation todo 18: the session's own executions that run apart from any turn (terminal sessions and watches, detached
++ * eval cells, child tasks, browser work). Each producer registers one source per session; a user Stop of the whole session
++ * (`interrupt { background: "session" }`) asks every source to stop what it owns and gets one receipt per execution: `stopped` only
++ * once that execution really ended, `failed` (with the reason) otherwise. A source that throws is one failed receipt, never a success.
++ */
++function ownedExecutionRegistry() {
++    const sources = new Map();
++    return {
++        register(sessionId, kind, stop) {
++            const key = Symbol(kind);
++            const owned = sources.get(sessionId) ?? new Map();
++            sources.set(sessionId, owned);
++            owned.set(key, { kind, stop });
++            return () => {
++                const current = sources.get(sessionId);
++                if (current?.delete(key) && current.size === 0)
++                    sources.delete(sessionId);
++            };
++        },
++        async stop(sessionId) {
++            const stopped = [];
++            const failed = [];
++            for (const { kind, stop } of [...(sources.get(sessionId)?.values() ?? [])]) {
++                try {
++                    const receipt = await stop();
++                    for (const item of receipt.stopped)
++                        stopped.push({ kind, ...item });
++                    for (const item of receipt.failed)
++                        failed.push({ kind, ...item });
++                }
++                catch (error) {
++                    failed.push({ kind, id: kind, reason: error instanceof Error ? error.message : String(error) });
++                }
++            }
++            return { stopped, failed };
++        },
++    };
++}
++const OWNED_EXECUTION = Symbol.for("senpi.ownedExecution");
++export const ownedExecution = (globalThis[OWNED_EXECUTION] ??= ownedExecutionRegistry());
+ export class RunBackgroundJobs {
+     #byTurn = new Map();
+     /** Record `job` under `turnId`; the returned release drops it once it ended on its own. */
+@@ -19,6 +60,17 @@
+         jobs.add(job);
+         return () => this.#drop(turnId, job);
+     }
++    /** zigmini agent isolation todo 18: stop the background jobs of every turn (a user Stop of the whole session). */
++    async stopAll() {
++        const stopped = [];
++        const failed = [];
++        for (const turnId of [...this.#byTurn.keys()]) {
++            const receipt = await this.stop(turnId);
++            stopped.push(...receipt.stopped);
++            failed.push(...receipt.failed);
++        }
++        return { stopped, failed };
++    }
+     async stop(turnId) {
+         const jobs = [...(this.#byTurn.get(turnId) ?? [])];
+         this.#byTurn.delete(turnId);
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -159,7 +159,7 @@
+ import { recordRungFailure } from "./retry-fallback/exhaustion.js";
+ import { limitResetAt } from "./retry-fallback/limit-reset.js";
+ import { validateFallbackChains } from "./retry-fallback/validate.js";
+-import { RunBackgroundJobs, } from "./run-background-jobs.js";
++import { ownedExecution, RunBackgroundJobs, } from "./run-background-jobs.js";
+ import { RunHolds } from "./run-holds.js";
+ import { startRunResumeTurn } from "./run-resume-turn.js";
+ import { SecurityNoticeSnapshot } from "./security-notices.js";
+@@ -4164,6 +4164,35 @@
+     stopRunBackgroundJobs(turnId) {
+         return this._runBackgroundJobs.stop(turnId);
+     }
++    /**
++     * zigmini agent isolation todo 18: the start of a user Stop of the whole session (`interrupt { background: "session" }`), before its turn
++     * stops. Every session's automatic turns hold as after stop() (operator decision q1: one Stop state), so the exit notices of what the Stop
++     * ends stay held notices; every input queued before the Stop is cancelled as an unstarted effect, and the client ids of those
++     * inputs are returned so the Stop's answer names them by client id (the client that sent them settles each as cancelled, never as unknown). The
++     * gateway lifts the hold (resume_session) only right before the session owner's own next input.
++     */
++    holdForUserStop() {
++        this._runHolds.stamp();
++        this.refreshLifecycle();
++        return this.clearQueue().ordered;
++    }
++    async stopOwnedExecution(idle) {
++        // The rest of a session Stop (holdForUserStop came first): an idle session gets the session_abort a Stop of a running turn emits;
++        // then every background job of every turn and every execution an owned-execution source names stops, one receipt each. A
++        // session_abort that cannot be delivered is a failed receipt, never a silent success.
++        const failed = [];
++        if (idle) {
++            try {
++                await this._emitSessionAbort();
++            }
++            catch (error) {
++                failed.push({ kind: "session", id: "session_abort", reason: error instanceof Error ? error.message : String(error) });
++            }
++        }
++        const jobs = await this._runBackgroundJobs.stopAll();
++        const owned = await ownedExecution.stop(this.sessionManager.getSessionId());
++        return { stopped: [...jobs.stopped, ...owned.stopped], failed: [...failed, ...jobs.failed, ...owned.failed] };
++    }
+     /** True while a provider retry is in flight; the deadline lease treats it as turn progress. */
+     get isRetryInFlight() {
+         return this._retryPromise !== undefined;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js
+@@ -38,16 +38,26 @@
+  * "stop"` the background jobs that turn started are stopped after it, and the answer names them.
+  */
+ export async function interruptRunningTurn(session, requestedTurnId, stop, background) {
+-    const stopsBackground = background === "stop";
++    // zigmini agent isolation todo 18: `background: "session"` is a user Stop of the whole session: after the running turn (if any)
++    // every owned execution of the session stops, also when no turn runs, and the answer names each with its receipt.
++    const wholeSession = background === "session";
++    const stopsBackground = background === "stop" || wholeSession;
+     const nothing = stopsBackground ? { background: NOTHING_STOPPED } : {};
++    // A user Stop of the whole session holds the session and cancels every input queued before it (an unstarted effect) first, as the
++    // engine's own stop() holds first: nothing the abort below sets free (an exit notice, a queued steer) can start a turn of its own.
++    const held = wholeSession && (requestedTurnId === undefined || requestedTurnId === String(session.externalAdmission.turnEpoch));
++    const cancelled = held
++        ? { cancelledInputs: session.holdForUserStop().flatMap((input) => (input.clientMessageId === undefined ? [] : [input.clientMessageId])) } : {};
+     if (!session.isStreaming && session.retryAttempt === 0)
+-        return { interrupted: false, ...nothing };
++        return wholeSession && requestedTurnId === undefined
++            ? { interrupted: false, background: await session.stopOwnedExecution(true), ...cancelled }
++            : { interrupted: false, ...nothing, ...cancelled };
+     const turnId = String(session.externalAdmission.turnEpoch);
+     if (typeof requestedTurnId === "string" && requestedTurnId !== turnId)
+         return { interrupted: false, turnId, ...nothing };
+     await stop();
+     if (!stopsBackground)
+         return { interrupted: true, turnId };
+-    return { interrupted: true, turnId, background: await session.stopRunBackgroundJobs(turnId) };
++    return { interrupted: true, turnId, background: wholeSession ? await session.stopOwnedExecution(false) : await session.stopRunBackgroundJobs(turnId), ...cancelled };
+ }
+ //# sourceMappingURL=session-control-actions-data.js.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js
+@@ -69,7 +69,7 @@
+     interrupt: session("interrupt", {
+         turnId: OptId,
+         intent: Opt(literals("stop", "abort")),
+-        background: Opt(literals("stop")),
++        background: Opt(literals("stop", "session")),
+     }),
+     hold_input: session("hold_input", {
+         inputId: Id,
+--- a/@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js
+@@ -12,8 +12,8 @@
+         if (value.intent !== "stop" && value.intent !== "abort")
+             return 'intent must be "stop" or "abort".';
+     }
+-    if (value.type === "interrupt" && value.background !== undefined && value.background !== "stop")
+-        return 'background must be "stop".';
++    if (value.type === "interrupt" && value.background !== undefined && value.background !== "stop" && value.background !== "session")
++        return 'background must be "stop" or "session".';
+     if (value.type === "resume_session") {
+         if (value.expectedSeq !== undefined && !seq(value.expectedSeq))
+             return "expectedSeq must be a non-negative integer.";
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
+@@ -43,6 +43,47 @@
+     return bundle.monitors.snapshot().map((entry) => entry.id).filter((id) => agentHandleOwned(session, bundle.manager, id, bundle.manager.get(id) ?? null));
+ }
+ /**
++ * zigmini agent isolation todo 18: a user Stop of the whole session stops this session's live terminal sessions and watches (a managed
++ * session: only its current owner's, as kill_bash all does). A receipt says `stopped` only once the session's process exited or the
++ * watch is gone; a process still alive after TERM then KILL, or one that runs on the tool child this stop does not reach, is `failed`.
++ * Sessions that already ended are not this Stop's to report.
++ */
++async function stopOwnedTerminals(state) {
++    const bundle = state.bundle;
++    const stopped = [];
++    const failed = [];
++    if (bundle === null)
++        return { stopped, failed };
++    const session = state.ctx?.sessionManager;
++    const governed = agentExecOwner(session) !== undefined;
++    const ids = [...new Set([...bundle.manager.list().map((entry) => entry.id), ...bundle.monitors.snapshot().map((entry) => entry.id)])]
++        .filter((id) => !governed || agentHandleOwned(session, bundle.manager, id, bundle.manager.get(id) ?? null));
++    for (const id of ids) {
++        try {
++            if ((await bundle.monitors.stopFile(id)) || bundle.monitors.stopRpc(id)) {
++                stopped.push({ id, description: "watch" });
++                continue;
++            }
++            const runtime = bundle.manager.get(id);
++            if (runtime === null || runtime === undefined) {
++                failed.push({ id, reason: `${id} runs on the session's tool child, which this stop does not reach` });
++                continue;
++            }
++            if (runtime.exited)
++                continue;
++            const ended = await bundle.manager.stop(id);
++            if (ended && runtime.exited)
++                stopped.push({ id });
++            else
++                failed.push({ id, reason: `${id} was still running after the stop (TERM, then KILL)` });
++        }
++        catch (error) {
++            failed.push({ id, reason: error instanceof Error ? error.message : String(error) });
++        }
++    }
++    return { stopped, failed };
++}
++/**
+  * Only paced (persistent command) watches of a session with a durable state dir get an overflow file.
+  * A failing file is reported once per monitor, not once per spilled chunk.
+  */
+@@ -194,6 +235,8 @@
+         state.bundle ??= createBundle(state);
+         state.bundle.monitors.setRunawayGuard(state.settings.monitorRunaway);
+         state.bundle.bind(bundleSinks(pi, state));
++        state.ownedStop?.();
++        state.ownedStop = globalThis[Symbol.for("senpi.ownedExecution")]?.register(ctx.sessionManager.getSessionId(), "terminal", () => stopOwnedTerminals(state));
+         const holdsLease = sessionKey !== undefined && currentLeaseToken(encodedSessionId(sessionKey)) !== undefined;
+         if (event.reason === "reload" && holdsLease) {
+             // Park/claim and the lease stay untouched: the same pid keeps holding it. The
+@@ -258,6 +301,8 @@
+         };
+     }, { previewSafe: true });
+     pi.on("session_shutdown", async (event, ctx) => {
++        state.ownedStop?.();
++        state.ownedStop = undefined;
+         state.monitorNotifier?.dispose();
+         state.monitorNotifier = null;
+         state.notifier = null;
+--- a/@code-yeongyu/senpi-codemode/src/index.ts
++++ b/@code-yeongyu/senpi-codemode/src/index.ts
+@@ -33,6 +33,7 @@
+ import { HandleRegistry } from "./handles/handle-registry.ts";
+ import type { KernelToolsCapability } from "./kernels/js/kernel-tools-types.ts";
+ import { EvalDetachedCellManager, type EvalDetachedCellStatusEntry } from "./tool/detached-cell-manager.ts";
++import { detachedCellIsActive } from "./tool/detached-cell-state.ts";
+ import {
+ 	EVAL_EXECUTION_EVENT,
+ 	type EvalExecutionEventPayload,
+@@ -48,6 +49,31 @@
+ 
+ type SessionLifecycleEvent = (typeof SESSION_LIFECYCLE_EVENTS)[number];
+ 
++type OwnedReceipt = { stopped: { id: string; description?: string }[]; failed: { id: string; reason: string }[] };
++type OwnedExecutionRegistry = { register(sessionId: string, kind: string, stop: () => Promise<OwnedReceipt>): () => void };
++/** zigmini agent isolation todo 18: the engine's owned-execution registry (senpi core run-background-jobs.js). */
++function ownedExecutionRegistry(): OwnedExecutionRegistry | undefined {
++	return (globalThis as Record<symbol, OwnedExecutionRegistry | undefined>)[Symbol.for("senpi.ownedExecution")];
++}
++/**
++ * A user Stop of the session stops every live cell of its managers; a cell is `stopped` only once it left the active states and its kernel did
++ * not have to abandon a worker still blocked in a synchronous call (that call keeps running, so it is `failed`).
++ */
++async function stopDetachedCells(managers: readonly (EvalDetachedCellManager | undefined)[]): Promise<OwnedReceipt> {
++	const receipt: OwnedReceipt = { stopped: [], failed: [] };
++	for (const cells of new Set(managers.filter((manager): manager is EvalDetachedCellManager => manager !== undefined))) for (const cell of cells.liveCells()) {
++		try {
++			const after = await cells.stop(cell.cellId, "Stopped by the user");
++			if (detachedCellIsActive(after.state)) receipt.failed.push({ id: cell.cellId, reason: `eval cell ${cell.cellId} is still ${after.state} after the stop` });
++			else if (after.interruptNote?.includes("did not stop")) receipt.failed.push({ id: cell.cellId, reason: after.interruptNote.trim() });
++			else receipt.stopped.push({ id: cell.cellId });
++		} catch (error) {
++			receipt.failed.push({ id: cell.cellId, reason: error instanceof Error ? error.message : String(error) });
++		}
++	}
++	return receipt;
++}
++
+ type CodemodeEvent = SessionLifecycleEvent | "model_select" | "turn_start";
+ 
+ export interface CodemodeExtensionAPI {
+@@ -156,6 +182,8 @@
+ 		pi.rpc?.emit(WAKE_SOURCE_STATE_EVENT, state);
+ 		pi.events?.emit(WAKE_SOURCE_STATE_EVENT, state);
+ 	};
++	// zigmini agent isolation todo 18: this session generation's detached cells as one owned-execution source of a user Stop.
++	let ownedStop: (() => void) | undefined;
+ 	const recovery = new StartRecovery(async (event, ctx) => await startSession(event, ctx));
+ 	const registerEvalForRuntime = (
+ 		runtime: SessionRuntime,
+@@ -213,6 +241,8 @@
+ 		);
+ 	};
+ 	const dropRuntime = async (): Promise<void> => {
++		ownedStop?.();
++		ownedStop = undefined;
+ 		const cells = activeCells;
+ 		const handles = activeHandles;
+ 		activeRuntime = undefined;
+@@ -226,6 +256,16 @@
+ 		activeContext = undefined;
+ 		await manager.dispose();
+ 	};
++	const baselineCells = new EvalDetachedCellManager({
++		notifier,
++		maxDetachedCells: resolveMaxDetachedCells(defaultCodemodeSettings),
++		retainedResultsBytes: resolveRetainedResultsBytes(defaultCodemodeSettings),
++		hardLimitSeconds: resolveHardLimitSeconds(defaultCodemodeSettings),
++		runBudgetSeconds: resolveRunBudgetSeconds(defaultCodemodeSettings),
++		onStatusChange: showDetachedCells,
++		onWakeSourceState: emitWakeSourceState,
++		...(options.now === undefined ? {} : { now: options.now }),
++	});
+ 	pi.registerTool(
+ 		withStartRecovery(
+ 			recovery,
+@@ -240,16 +280,7 @@
+ 				listTools: () => pi.getAllTools(),
+ 				complete,
+ 				settings: defaultCodemodeSettings,
+-				cellManager: new EvalDetachedCellManager({
+-					notifier,
+-					maxDetachedCells: resolveMaxDetachedCells(defaultCodemodeSettings),
+-					retainedResultsBytes: resolveRetainedResultsBytes(defaultCodemodeSettings),
+-					hardLimitSeconds: resolveHardLimitSeconds(defaultCodemodeSettings),
+-					runBudgetSeconds: resolveRunBudgetSeconds(defaultCodemodeSettings),
+-					onStatusChange: showDetachedCells,
+-					onWakeSourceState: emitWakeSourceState,
+-					...(options.now === undefined ? {} : { now: options.now }),
+-				}),
++				cellManager: baselineCells,
+ 				executionTracker: manager,
+ 				renderers,
+ 				// The baseline tool is registered before extensions such as monitor load.
+@@ -264,6 +295,9 @@
+ 	registerBunSkillContribution(pi);
+ 
+ 	const startSession = async (event: unknown, ctx: ExtensionContext): Promise<void> => {
++		ownedStop?.();
++		// Registered before the runtime is created: a session whose runtime could not be created runs its cells on the baseline tool's manager.
++		ownedStop = ownedExecutionRegistry()?.register(ctx.sessionManager.getSessionId(), "eval", async () => await stopDetachedCells([activeCells, baselineCells]));
+ 		const previousCells = activeCells;
+ 		const previousHandles = activeHandles;
+ 		activeCells = undefined;
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-var nce="omo-task";
++/* zigmini agent isolation todo 18: per extension instance, the unregister of its child-task owned-execution source. */var zgwTaskOwnedStops=new WeakMap;/* A user Stop of the whole session cancels every pending, running or paused (held by its parent's Stop) child task of that session; a child is stopped only when the task host reports it cancelled or already ended, and failed when the cancel is still pending or the task is not found. */async function zgwStopOwnedTasks(e,t){let n=[],r=[];for(let{record:i}of e.list({scope:"parent-session",session_id:t})){if("running"!==i.status&&"pending"!==i.status&&"paused"!==i.status)continue;try{let t=await e.cancelTask(i.task_id,"stopped by the user");"cancelled"===t.kind||"released"===t.kind||"noop"===t.kind||"stale"===t.kind?n.push({id:i.task_id}):r.push({id:i.task_id,reason:`task ${i.task_id} cancel ${t.kind}${void 0===t.reason?"":`: ${t.reason}`}`})}catch(e){r.push({id:i.task_id,reason:e instanceof Error?e.message:String(e)})}}return{stopped:n,failed:r}}var nce="omo-task";
+@@ replace @@
+-e.on("session_shutdown",async(s,d)=>{a?.abort();let l=kse(d);
++e.on("session_start",(s,d)=>{zgwTaskOwnedStops.get(n)?.();n.runtime.captureFrom(kse(d));let c=n.runtime.sessionId();zgwTaskOwnedStops.set(n,void 0===c?void 0:globalThis[Symbol.for("senpi.ownedExecution")]?.register(c,"task",()=>zgwStopOwnedTasks(n.manager,c)))}),e.on("session_shutdown",async(s,d)=>{zgwTaskOwnedStops.get(n)?.(),zgwTaskOwnedStops.delete(n),a?.abort();let l=kse(d);
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -46,7 +46,7 @@
+ import { subscriptionLimits } from "../../core/subscription-limits/limit-store.js";
+ import { storedKeyHint, verifyApiKey } from "../../core/verify-api-key.js";
+ import { theme } from "../interactive/theme/theme.js";
+-import { automaticInputWouldBeHeld, holdAutomaticInput } from "./automatic-input-gate.js";
++import { automaticInputWouldBeHeld, holdAutomaticInput, stoppedAgentInputRefusal } from "./automatic-input-gate.js";
+ import { DURABLE_CLIENT_MESSAGE_ID_CAPABILITY } from "./client-admission-record.js";
+ import { ClientAdmissions } from "./client-admissions.js";
+ import { admitInputChain } from "./chain-admission.js";
+@@ -1105,6 +1105,9 @@
+                 const chain = admitInputChain(command.chainCount, session.settingsManager);
+                 if (chain.kind === "refused")
+                     return error(id, "prompt", chain.refusal.message, chain.refusal.errorCode, chain.refusal.errorData);
++                const stoppedAgent = stoppedAgentInputRefusal(session, command, hasRole(INTERACTIVE_USER_CAPABILITY));
++                if (stoppedAgent !== undefined)
++                    return error(id, "prompt", stoppedAgent, "agent_session_stopped");
+                 if (holdAutomaticInput(session, command, hasRole(INTERACTIVE_USER_CAPABILITY)))
+                     return success(id, "prompt", { disposition: "handled", heldAsNotice: true });
+                 turnRequested = true;
+@@ -1175,6 +1178,9 @@
+                 const chain = admitInputChain(command.chainCount, session.settingsManager);
+                 if (chain.kind === "refused")
+                     return error(id, command.type, chain.refusal.message, chain.refusal.errorCode, chain.refusal.errorData);
++                const stoppedAgent = stoppedAgentInputRefusal(session, command, hasRole(INTERACTIVE_USER_CAPABILITY));
++                if (stoppedAgent !== undefined)
++                    return error(id, command.type, stoppedAgent, "agent_session_stopped");
+                 if (holdAutomaticInput(session, command, hasRole(INTERACTIVE_USER_CAPABILITY)))
+                     return success(id, command.type, { disposition: "handled", heldAsNotice: true });
+                 turnRequested = true;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js
+@@ -9,6 +9,16 @@
+         return false;
+     return session.noteAutomaticInput(command.message);
+ }
++/**
++ * zigmini agent isolation todo 18 (operator decision q1): a registered agent's session that a user Stop holds takes no input from a
++ * client that is not the interactive user: the gateway lifts the hold right before the owner's own input, so an input that still meets it
++ * is not the owner's and is refused (it is never kept as a notice, which the owner's next input would deliver as if it were theirs).
++ */
++export function stoppedAgentInputRefusal(session, command, interactiveUser) {
++    if (interactiveUser || command.expectedTurnId !== undefined || !session.hasExternalPermissionAuthority() || !session.automaticInputHoldLive())
++        return undefined;
++    return "agent_session_stopped: the session owner stopped this agent; only the owner's own input resumes it";
++}
+ /** Whether `holdAutomaticInput` would keep this connection's input as a notice right now, without storing anything. */
+ export function automaticInputWouldBeHeld(session, interactiveUser) {
+     return !interactiveUser && session.automaticInputHoldLive();

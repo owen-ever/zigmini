@@ -1,0 +1,183 @@
+{
+ "cb2-a3": {
+  "pass": 86,
+  "fail": 21,
+  "errors": 0,
+  "denied": 53,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+   "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit",
+   "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+   "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+   "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+   "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+   "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace",
+   "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refusal",
+   "(fail) agent session opens when startup warnings response is missing",
+   "(fail) agent session opens when startup warnings response is non-array",
+   "(fail) agent session opens when startup warnings response is null",
+   "(fail) agent session opens when startup warnings response is rejected",
+   "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+   "(fail) delete with an open native question returns 409 even without user input",
+   "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+   "(fail) native close refusal preserves visibility and the source folder",
+   "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+   "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+   "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation",
+   "(fail) web off: the same fake-model call is blocked with no fetch or note",
+   "(fail) web on: fake-model webfetch and native write create a sourced company note"
+  ],
+  "failFiles": {
+   "test/contract/agent-skill-workspace.contract.test.ts": [
+    "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+    "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+    "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+    "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+    "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace"
+   ],
+   "test/contract/agent-tool-provider-process.contract.test.ts": [
+    "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refusal"
+   ],
+   "test/contract/agent-api.contract.test.ts": [
+    "(fail) agent session opens when startup warnings response is missing",
+    "(fail) agent session opens when startup warnings response is non-array",
+    "(fail) agent session opens when startup warnings response is null",
+    "(fail) agent session opens when startup warnings response is rejected",
+    "(fail) delete with an open native question returns 409 even without user input",
+    "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+    "(fail) native close refusal preserves visibility and the source folder",
+    "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation"
+   ],
+   "test/contract/init-deep-work.contract.test.ts": [
+    "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused"
+   ],
+   "test/contract/session-held-open.contract.test.ts": [
+    "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held"
+   ],
+   "test/contract/attachment-engine.contract.test.ts": [
+    "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+    "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit"
+   ],
+   "test/contract/agent-research.contract.test.ts": [
+    "(fail) web off: the same fake-model call is blocked with no fetch or note",
+    "(fail) web on: fake-model webfetch and native write create a sourced company note"
+   ],
+   "test/contract/turn-stats-live-boundary.contract.test.ts": [
+    "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call"
+   ],
+   "test/contract/continuity-ownership.contract.test.ts": [
+    "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+    "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit",
+    "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+    "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+    "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+    "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+    "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace",
+    "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refusal",
+    "(fail) agent session opens when startup warnings response is missing",
+    "(fail) agent session opens when startup warnings response is non-array",
+    "(fail) agent session opens when startup warnings response is null",
+    "(fail) agent session opens when startup warnings response is rejected",
+    "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+    "(fail) delete with an open native question returns 409 even without user input",
+    "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+    "(fail) native close refusal preserves visibility and the source folder",
+    "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+    "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+    "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation",
+    "(fail) web off: the same fake-model call is blocked with no fetch or note",
+    "(fail) web on: fake-model webfetch and native write create a sourced company note"
+   ]
+  }
+ },
+ "cb2-fin": {
+  "pass": 87,
+  "fail": 20,
+  "errors": 0,
+  "denied": 0,
+  "dupLines": 0,
+  "exit": 1,
+  "fails": [
+   "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+   "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit",
+   "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+   "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+   "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+   "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+   "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace",
+   "(fail) agent session opens when startup warnings response is missing",
+   "(fail) agent session opens when startup warnings response is non-array",
+   "(fail) agent session opens when startup warnings response is null",
+   "(fail) agent session opens when startup warnings response is rejected",
+   "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+   "(fail) delete with an open native question returns 409 even without user input",
+   "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+   "(fail) native close refusal preserves visibility and the source folder",
+   "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+   "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+   "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation",
+   "(fail) web off: the same fake-model call is blocked with no fetch or note",
+   "(fail) web on: fake-model webfetch and native write create a sourced company note"
+  ],
+  "failFiles": {
+   "test/contract/agent-skill-workspace.contract.test.ts": [
+    "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+    "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+    "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+    "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+    "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace"
+   ],
+   "test/contract/agent-api.contract.test.ts": [
+    "(fail) agent session opens when startup warnings response is missing",
+    "(fail) agent session opens when startup warnings response is non-array",
+    "(fail) agent session opens when startup warnings response is null",
+    "(fail) agent session opens when startup warnings response is rejected",
+    "(fail) delete with an open native question returns 409 even without user input",
+    "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+    "(fail) native close refusal preserves visibility and the source folder",
+    "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation"
+   ],
+   "test/contract/init-deep-work.contract.test.ts": [
+    "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused"
+   ],
+   "test/contract/session-held-open.contract.test.ts": [
+    "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held"
+   ],
+   "test/contract/attachment-engine.contract.test.ts": [
+    "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+    "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit"
+   ],
+   "test/contract/agent-research.contract.test.ts": [
+    "(fail) web off: the same fake-model call is blocked with no fetch or note",
+    "(fail) web on: fake-model webfetch and native write create a sourced company note"
+   ],
+   "test/contract/turn-stats-live-boundary.contract.test.ts": [
+    "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call"
+   ],
+   "test/contract/continuity-ownership.contract.test.ts": [
+    "(fail) F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation",
+    "(fail) F16 real RPC host falls back to the page reader before dispatch when the native document does not fit",
+    "(fail) T19-A peer shell: a request turn's eval + tool.bash publishes its workspace artifact and plain output into request-private outputs, never public ones",
+    "(fail) T19-A reviewer broker: a governed reviewer's gh/curl broker runs in its parent's restricted launch, so it reaches no host network and no host gh",
+    "(fail) T19-F missing resource, changed digest and a failing script: no script runs outside its package, nothing outside the workspace",
+    "(fail) T19-H ulw-plan: scaffold script in the workspace, native plan gate, read-only reviewer, resume keeps the workspace and bytes",
+    "(fail) T19-H ulw-research: a QuickJS cell imports the approved DAG SDK, runs a node and a report script writes the report into the workspace",
+    "(fail) agent session opens when startup warnings response is missing",
+    "(fail) agent session opens when startup warnings response is non-array",
+    "(fail) agent session opens when startup warnings response is null",
+    "(fail) agent session opens when startup warnings response is rejected",
+    "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+    "(fail) delete with an open native question returns 409 even without user input",
+    "(fail) deletion admission rejects concurrent input, mutation and duplicate deletion",
+    "(fail) native close refusal preserves visibility and the source folder",
+    "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+    "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+    "(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation",
+    "(fail) web off: the same fake-model call is blocked with no fetch or note",
+    "(fail) web on: fake-model webfetch and native write create a sourced company note"
+   ]
+  }
+ }
+}

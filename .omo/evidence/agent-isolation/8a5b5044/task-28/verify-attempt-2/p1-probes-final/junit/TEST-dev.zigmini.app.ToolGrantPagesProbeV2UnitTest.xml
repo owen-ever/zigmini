@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-04T11:47:48.276Z" hostname="85944e33b11d" time="0.031">
+  <properties/>
+  <testcase name="otherAgentWithMatchingEpochsIsNeverTheCardsGrant" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.023"/>
+  <testcase name="policylessPage" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.007"/>
+  <testcase name="lifecycleSplitInsideOneRevision" classname="dev.zigmini.app.ToolGrantPagesProbeV2UnitTest" time="0.001"/>
+  <system-out><![CDATA[PROBE other-agent reused=NoGrant(policyRevision=7) ownDecisionOfOtherAgent=NoGrant(policyRevision=7)
+PROBE policyless reused=NoGrant(policyRevision=0) own=Found(grant=AgentToolGrant(id=o, agentId=agent-a, incarnation=1, authorityEpoch=1, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=t1, state=active, revision=1), policyRevision=0) secondPageWithPolicy=threw cursor_stale
+PROBE lifecycle-split page1Lc1page2Lc2=Found(grant=AgentToolGrant(id=old, agentId=agent-a, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=builtin, ownerId=omo, originalName=read, registrationDigest=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd), operations=[read], scope={"paths":"x/"}, originDecisionId=d-old, state=active, revision=1), policyRevision=7) page1Lc2page2Lc3=NoGrant(policyRevision=7)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

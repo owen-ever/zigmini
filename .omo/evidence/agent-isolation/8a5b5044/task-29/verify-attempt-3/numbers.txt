@@ -1,0 +1,10 @@
+# Number 554 unused (verify attempt 3)
+git fetch origin: exit 0; origin/dev 693ebcbe (2026-12-05 12:07:56 +0900)
+refs: 994, unique objects: 744
+pattern: ^### 55[4-9]\. | ^\| 55[4-9] \| | (버그|개선|bugs?|improvements?) 55[4-9] in docs/patch-notes-next.md, CHANGELOG.md, docs/open-issues.md
+hits on all refs: 0
+positive control: '^### 521\.' found on 3 ref objects; highest heading on any ref: 521
+worktrees: 40 (git worktree list), hits outside the t29 worktree: 0; the only worktree whose highest heading is above 521 is agent-isolation-8a5b5044-w5-t29 (554)
+positive control on the t29 copy:
+301:| 554 | [agent-collaboration-f3 뮤테이션 시험이 h
+1875:### 554. agent-collaboration-f3 뮤테이션 시험이 

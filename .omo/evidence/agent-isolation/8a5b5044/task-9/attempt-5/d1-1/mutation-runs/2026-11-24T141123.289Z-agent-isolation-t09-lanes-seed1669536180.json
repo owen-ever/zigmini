@@ -1,0 +1,117 @@
+{
+  "seed": 1669536180,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "src/hub.ts#return-change#0#if (model === null || model === undefined) return null;",
+      "file": "src/hub.ts",
+      "line": 1455,
+      "operator": "return-change",
+      "before": "\t\tif (model === null || model === undefined) return null;",
+      "after": "\t\tif (model === null || model === undefined) return \"context_changed\";",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "file": "src/hub.ts",
+      "line": 1327,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "after": "\t\t\t\tif (conv !== \"main\" && refusedForAgents || this.store.getConversation(conv)?.agentId) continue;",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (en/ko), and agent switches refuse it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "file": "src/hub.ts",
+      "line": 1327,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "after": "\t\t\t\tif (conv !== \"main\" || refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (en/ko), and agent switches refuse it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#2#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "src/agent/model-lanes.ts",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api !== \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/agent/model-lanes.ts#statement-deletion#0#if (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "after": "",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#0#if (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "after": "\tif (typeof model !== \"object\" && model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#this.modelRegistry = stored === null ? [] : JSON.parse(stored) as RegisteredModel[];",
+      "file": "src/hub.ts",
+      "line": 1463,
+      "operator": "equality-flip",
+      "before": "\t\t\tthis.modelRegistry = stored === null ? [] : JSON.parse(stored) as RegisteredModel[];",
+      "after": "\t\t\tthis.modelRegistry = stored !== null ? [] : JSON.parse(stored) as RegisteredModel[];",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and the editor; main keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#1#const listed = registry.find((entry) => entry.provider === model.provider && entry.id === id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tconst listed = registry.find((entry) => entry.provider === model.provider && entry.id === id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "after": "\tconst listed = registry.find((entry) => entry.provider === model.provider && entry.id !== id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/agent/model-lanes.ts#statement-deletion#0#return agentModelLaneError(listed === undefined ? model : { provider: model.provider, api: listed.api });",
+      "file": "src/agent/model-lanes.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn agentModelLaneError(listed === undefined ? model : { provider: model.provider, api: listed.api });",
+      "after": "",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 10,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,165 @@
+{
+ "todo": 26,
+ "work": "8a5b5044",
+ "verifier": "senpi-task st_01a2411e (Claude Opus 5.5)",
+ "attempt": 1,
+ "verdict": "needs-fix",
+ "confidence": 0.85,
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t26",
+  "head": "474dcca5",
+  "doneclaimMatch": "21/21 sha256 equal; changed-file set equal",
+  "verifierTrees": "pristine clone at 474dcca5 + final copy (diff -rq against worktree empty), node_modules APFS clone of the int worktree"
+ },
+ "summary": "The API change holds: there are exactly 9 owner-grantable tools, the 4 excluded tools are refused, the agent request side still lists 7, and thread ownership holds on the real engine. On the real surface, most of QA-T26-H/F/A holds, including ACK states from a wire-level engine double. Three user-visible defects remain on the same editor screen: the saved vs applied skills split (H-G02) is missing, and two places call an unapplied grant usable (the search chip says Allowed; the can/cannot box says can). Two test defects were introduced by this todo: the agentToolKey mutation regions yield no mutant (the re-anchor does not target the same rule), and the new owner-grant contract asserts a random grant order.",
+ "findings": [
+  {
+   "id": "N1",
+   "severity": "high",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "H-G02 not done: the editor shows saved skills as the / menu while the session runs another applied set; /runtime is never read",
+   "evidence": "qa/qa.json 'H-G02 skills in the editor': saved [alpha,beta], GET /api/agents/:id/runtime skills.items [alpha] (applied), editor CAN line '2 allowed skills: alpha, beta' with the tip 'Only the checked skills appear in this agent's / menu', page requests to /runtime: 0; qa/s-ack-failed-capabilities-desktop.png",
+   "fix": "Read GET /api/agents/:id/runtime in the editor. Show saved vs applied skills (applied / not_ready / unknown / no session). Do not say the saved list is the / menu while they differ. Run QA-T26/operator-contracts:H-G02/{H,F,A}."
+  },
+  {
+   "id": "N2",
+   "severity": "medium",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "The permission search marks a saved, unapplied grant 'Allowed' (same chip-allowed as an applied grant), and the add note says 'applies at once'",
+   "evidence": "qa/qa.json 'H-G04 pending (activate held)': grant row chip 'Applying', API application pending, search row chip 'Allowed' class chip-allowed; qa/s-pending-desktop.png shows both. The executor's qa-run-final.log (no_session) shows the row 'Saved' with the note 'Access to Close session was added and applies at once.' Code: web/app.js renderToolSearchRow (row.granted -> chip-allowed), web/decisions.js:931, web/i18n/agents.js agents.tool.search.added.",
+   "fix": "Derive the search mark from the grant's state chip (or a neutral 'Added'). Reword the add note by application state."
+  },
+  {
+   "id": "N3",
+   "severity": "medium",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "The can/cannot box puts a tool under CAN for any active grant, even while the sessions have not applied it or the engine refused the activate",
+   "evidence": "qa/qa.json: 'H 51 listed' (edit grants Applying, CAN 'Write to outputs/...'); 'H-G04 pending' (read Applying, CAN 'Read files in its knowledge folder'); 'F ACK refused' (history search Applying with the activate refused, CAN 'Search its own conversation history'); qa/s-ack-failed-capabilities-desktop.png. Code: web/agents.js toolAccess counts state==='active' only.",
+   "fix": "Feed the application state into toolAccess/capabilities: a grant that is not applied shows as pending or unconfirmed, not can (H-G01, H-G04)."
+  },
+  {
+   "id": "N4",
+   "severity": "medium",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "The agentToolKey mutation regions yield 0 mutants: the re-anchored agent-tool-request region does not target the same rule, and the todo-26 spec's claimed agentToolKey region is empty",
+   "evidence": "logs/p-region-pristine.json: pristine anchor 9 mutants (lines 407-412). logs/p-region-final.json: new anchor 0. Candidates 48 -> 39 (p-regions-pristine-request.jsonl vs p-regions-final.jsonl). The todo-26 regions agentToolKey( and OWNER_GRANT_TOOLS: give 0, so the 91 candidates contain none of them. Cause: test/fixtures/mutation.ts region() ends at the first line where the braces balance, and the new signature line opens and closes '{ readonly name: string }'. The guards themselves are strong: hand mutants of the owner-list check are all killed (logs/a-hand-mutants.log).",
+   "fix": "Give both regions an explicit `lines:` span, or anchor on the body line `if (!tools.some((tool) => tool.name === name)) return null;`. Rerun both specs and correct mutation.md."
+  },
+  {
+   "id": "N5",
+   "severity": "medium",
+   "blocking": true,
+   "owner": "todo 26",
+   "title": "The new contract test agent-thread-owner-grant asserts the order of two grants created in the same millisecond; grants() orders by created_at, id (random UUID), so it fails about half the time",
+   "evidence": "logs/g3-planqa-t26.log: 71/1. Received [thread_archive, thread_close], expected [thread_close, thread_archive]. Every behaviour assertion held (T26_CONTRACT_EVIDENCE: not_owned x2, self_refused x2, own archived+closed). The executor's g3 run passed. src/agent/tool-permissions.ts:809 ORDER BY created_at, id.",
+   "fix": "Compare as a set (sort both sides). Test nondeterminism blocks test:all."
+  },
+  {
+   "id": "N6",
+   "severity": "low",
+   "blocking": false,
+   "owner": "todo 26 or 27",
+   "title": "An open editor never learns of an ACK: it stays 'Applying' until it is reopened",
+   "evidence": "qa/qa.json 'H-G04 applied': API applied, open page still 'Applying' and 'Waiting for the open sessions'; reopened, it shows 'Allowed'. It is conservative (never shows applied early)."
+  },
+  {
+   "id": "N7",
+   "severity": "low",
+   "blocking": false,
+   "owner": "todo 26",
+   "title": "Unverified risk: revoke/narrow patch the page locally and keep the earlier `application`. If the policy event lands after the POST answer, no reload happens and the old applied line stays",
+   "evidence": "Code only (web/app.js revokeGrant/submitScopeEdit, applyRevoke, policyEventStale). In the real run the event came first and the page reloaded (qa.json 'D1 ...': line 'Saved as policy revision 3. Waiting ...'), so this was not observed."
+  },
+  {
+   "id": "V1",
+   "severity": "low",
+   "blocking": false,
+   "owner": "todo 26 (one CSS rule)",
+   "title": "The disabled revoke-all keeps the full danger fill (bg rgb(218,55,60), opacity 1, cursor pointer); in the blocked view it looks usable",
+   "evidence": "qa/qa.json 'H-G06 empty list blocked' disabledRevokeAllStyle; qa/h-empty-blocked-desktop.png; style.css:839 does not match .pe-tool-all"
+  },
+  {
+   "id": "V2",
+   "severity": "low",
+   "blocking": false,
+   "owner": "todo 26 or 29",
+   "title": "A fresh agent says 'Saved as policy revision 0. No session is open, so it applies when the next one opens.' when nothing was saved",
+   "evidence": "qa/qa.json 'H-G06 empty list before'"
+  },
+  {
+   "id": "V3",
+   "severity": "low",
+   "blocking": false,
+   "owner": "layout predates todo 26",
+   "title": "The internal name 'edit' wraps into 'edi'/'t' (23 px wide at 1280 px, 19 px at 390 px)",
+   "evidence": "qa/qa.json 'visual internal name desktop/mobile'; qa/h-51-desktop-light.png"
+  },
+  {
+   "id": "B-t26-1",
+   "severity": "high",
+   "blocking": false,
+   "releaseBlocking": true,
+   "owner": "integration / todo 30 (pre-existing since todo 9)",
+   "title": "Confirmed on pristine 474dcca5: agent-tool-web, agent-tool-web-names and agent-web (with model-select) die at control on './agent-model-lanes.js'",
+   "evidence": "logs/m-B1-pristine-webspecs.log (deterministic, 4 control failures)",
+   "gateImpact": "`bun run test:mutation` fails on every run until the three tree lists copy web/agent-model-lanes.js: it blocks the final gate. It also leaves the pre-existing mutation watch over the web/agents.js permission editor that todo 26 changed non-functional."
+  },
+  {
+   "id": "B-t26-2",
+   "severity": "medium",
+   "blocking": false,
+   "releaseBlocking": true,
+   "owner": "todo 1/16 or integration (pre-existing)",
+   "title": "Confirmed on pristine with seed 76068730: the survivor is host/omo-bridge/agent-tool-adapters.ts:441 equality-flip (relocation target)",
+   "evidence": "logs/m-t01-pristine-seed76068730.log, mutation-runs/*agent-isolation-t01-seed76068730.json (20 of 163 sampled)",
+   "gateImpact": "It fails only when sampled, about 12% of `test:mutation` runs from this mutant alone, so the gate is unreliable until it is guarded or declared equivalent."
+  },
+  {
+   "id": "S1",
+   "severity": "info",
+   "blocking": false,
+   "owner": "todo 26 executor",
+   "title": "A scan of every evidence file, ignored ones included, flags credential-assignment in the gitignored executor log gates/g6-touched-contracts.log:269; the proposed-file scan is clean",
+   "evidence": "logs/scan-1-forced-all.log, logs/scan-2.log"
+  }
+ ],
+ "hG02Scope": {
+  "answer": "required by todo 26 (blocking)",
+  "reason": "plan-crosswalk.md:139 assigns operator-contracts:H-G02 to todos 5, 25 and 26 with the named subcase QA-T26/operator-contracts:H-G02/{H,F,A}. Todo 26 must cover every T26 crosswalk row and show 'capability/grant/applied' from the API state. Todo 5 fixed the menu and todo 25 supplied GET /api/agents/:id/runtime for todos 26 and 28. Todo 26 is the only web todo (28 is Android, 29 is docs), so the web display of saved vs applied skills, and its H/F/A, belong to todo 26. Todo 29 only documents it.",
+  "realSurface": "N1"
+ },
+ "judge1Api": {
+  "ownerGrantable": "9 (7 agent tools + thread_close + thread_archive); catalog all[]: thread tools addable, js_kernel_guard blocked, computer/omo_browser_bridge/omo_desktop_toolkit not_offered",
+  "excludedRefused": "404 tool_not_found x4, 0 grants, revision unchanged",
+  "agentRequestSide": "AGENT_TOOLS 7; agentToolKey('thread_close') null without the owner list",
+  "threadOwnershipRealEngine": "another session's thread agent_thread_not_owned x2; own session agent_thread_self_refused x2; created thread archived and closed (owner-grant contract evidence); ownership contract x3 48/0"
+ },
+ "gates": {
+  "tsc": "exit 0 (tsc 7.0.2)",
+  "units": "shared 6409 pass / 2 fail: T12 generate_image (alone 8/0, logs/g2b-t12-alone.log) and bug-418 lab (same failure on pristine, logs/g2b-418-pristine.log); 5 timing files alone exit 0",
+  "planQa": "71 pass / 1 fail (N5); agent-tool-web.test.ts, agent-isolation-t26.test.ts, agent-thread-owner-grant contract",
+  "todo25": "22/0",
+  "todo16": "t16 unit 21/0 (E2r3); policy-gate + registry 2/0 (own zgw.10 contract engine)",
+  "ownershipX3": "48/0",
+  "known": "12 pass / 19 fail on final and on pristine 474dcca5; the 19 names are identical to each other and to the executor g8-known-names.txt (logs/g8-known-*.fails.txt)",
+  "mutation": "agent-isolation-t26: seed 87195696 20/20, seed 2048730299 all 91/91, 0 survivors (but agentToolKey regions empty, N4); agent-tool-request: seed 1337769618 38/38 (without agentToolKey, N4); sentinels 12/21 = 57%",
+  "scan": {
+   "command": "GIT_INDEX_FILE=<temporary index> ~/.bun/bin/zigmini scan <scan copy of the final tree> --scope tracked (probes/scan.sh.txt)",
+   "proposed": "scan-2: the 21 changed/new product and test files + every non-ignored file of task-26 evidence incl. verify-attempt-1 (65 staged): exit 0, didScan true, source baseline revision 6, freshness verified, total 0; worktree index unchanged",
+   "forcedAll": "scan-1 (info): with git add -f (gitignored *.log/logs/ and PNGs too, 182 staged): 1 credential-assignment hit in the executor log gates/g6-touched-contracts.log:269 (a T5_CLAUDE_SDK_PROMPT contract transcript line). The file is gitignored (*.log) and is not a proposed file, so it is not a gate failure; do not force-add it."
+  }
+ },
+ "manualQa": "verify-attempt-1/task-26-manual-qa.md",
+ "notes": "verify-attempt-1/notes.md",
+ "cleanup": {
+  "processes": "no process of this verifier left (no gateway, engine double, aside repl, slot launcher); /tmp has no zgw-mutant-run-* left",
+  "browser": "one Aside tab opened by the QA run and closed (OPEN 0), viewport back to 1440x900, color-scheme emulation cleared",
+  "productionHome": "only the slot launcher wrote ~/.zigmini/heavy-slots; ~/.zigmini/data never opened; production gateway only asked by zigmini scan for its baseline revision",
+  "scratch": "~/Developer/zigmini-gateway-wt/t26-verify1-root (trees with node_modules clones, own engines, qa homes, scan copies) is removed after the final scan; the removal is reported to the orchestrator (not written here, so the scanned bytes stay final)",
+  "diskAndFseventsd": "free space stayed between 57097728 and 60011220 KiB (about 54.5-57.2 GiB, >= 28 GiB); fseventsd RSS 9-16 MB, the longest CPU wait 45 s, never RSS > 500 MB; per-command readings in every logs/*.log"
+ }
+}

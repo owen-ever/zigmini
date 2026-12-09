@@ -15,7 +15,7 @@ describe("294 D8: the web editor list GET without an Origin header", () => {
 			{ trusted: true, device: null }, { ledger: t.store.toolPermissions, clients, changed: () => t.service.refresh() });
 		const ok = await handle({ ...signals, "sec-fetch-site": "same-origin" });
 		expect(ok.status).toBe(200);
-		expect(Object.keys(await ok.json() as object).sort()).toEqual(["items", "nextCursor", "pending", "policy"]);
+		expect(Object.keys(await ok.json() as object).sort()).toEqual(["baseline", "items", "mode", "nextCursor", "pending", "policy"]);
 		const crossSite = await handle({ ...signals, "sec-fetch-site": "cross-site" });
 		expect([crossSite.status, (await crossSite.json() as { error: string }).error]).toEqual([403, "forbidden_origin"]);
 	}));

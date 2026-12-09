@@ -13,6 +13,7 @@ import { startHarness, type Harness } from "../contract/harness.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
+import type { AttachmentService } from "../../src/attachments/service.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import type { NativeReplyObserver } from "../../src/reply-notifications.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
@@ -39,6 +40,18 @@ type Hooks = {
 	readonly omoBin?: string;
 	/** 294 wiring as src/main.ts has it: session binds, /internal/agent-tools routes, the authority provider, owner answers and delivery. */
 	readonly agentTools?: boolean;
+	/** Todo 19: the engine's omo.json (agent and category models of native children) and agent-folder files (user-scope skills). */
+	readonly omoConfig?: Readonly<Record<string, unknown>>;
+	readonly agentFiles?: Readonly<Record<string, string>>;
+	/** F1-B1: extra engine extensions (a fixture code-tool host) and MCP servers (bundled network servers shadowed by local ones). */
+	readonly extensions?: readonly string[];
+	/** F1-B1: the scripted models' input kinds (image input lets look_at reach the scripted model). */
+	readonly modelInput?: readonly ("text" | "image")[];
+	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
+	/** Todo 19: extra bridge environment (a test TMPDIR and the tests' trash stand-in for restricted launch roots). */
+	readonly env?: Readonly<Record<string, string>>;
+	/** Todo 22: the 293 attachment service as main.ts wires it (Hub documents and the collaboration exporter), over the rig Store and home. */
+	readonly documents?: (store: Store, home: string) => AttachmentService;
 };
 const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
@@ -69,6 +82,10 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	} });
 	const h: Harness = await startHarness({
 		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin, ...(hooks.omoBin ? { omoBin: hooks.omoBin } : {}),
+		...(hooks.omoConfig ? { omoConfig: hooks.omoConfig } : {}), ...(hooks.agentFiles ? { agentFiles: hooks.agentFiles } : {}),
+		...(hooks.extensions ? { extensions: hooks.extensions } : {}), ...(hooks.mcpServers ? { mcpServers: hooks.mcpServers } : {}),
+		...(hooks.modelInput ? { modelInput: hooks.modelInput } : {}),
+		...(hooks.env ? { inheritedEnv: { ...process.env, ...hooks.env } } : {}),
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent: event => route(event),
 		async cleanupRoot(root) {
@@ -108,18 +125,20 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const agentFiles = files;
 	const reader = hooks.documentReader?.(h.home);
 	const replies = hooks.replies?.(store);
+	const documents = hooks.documents?.(store, h.home);
 	const build = () => {
 		const bindings = hooks.agentTools ? new AgentToolBindings() : undefined;
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
-			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}),
+			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}), ...(documents ? { documents } : {}),
 		}, frame => { hooks.broadcast?.(frame); queueMicrotask(poke); });
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
 			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
 		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
-		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}),
+		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader } : {}),
+			...(reader || documents ? { owner: () => ({ ownerRef: "owner" }) } : {}), ...(documents ? { attachments: documents } : {}),
 			...(bindings ? { authority: { mode: "authority" as const, provider: { mode: "authority" as const, access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
 				assertAccess: () => undefined } } } : {}) }, token);
 		if (bindings) {
@@ -186,6 +205,10 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		async observations(): Promise<Observation[]> {
 			const value: unknown = await (await fetch(`${h.fakeModelUrl}/__observations`)).json();
 			return record(value) && Array.isArray(value.observations) ? value.observations as Observation[] : [];
+		},
+		/** F1-B1: the tools the engine offered in each actor's latest model request (key: actor label, or `*:<phase>` for a native child). */
+		async tools(): Promise<Record<string, { type?: string; function?: { name?: string; parameters?: unknown } }[]>> {
+			return await (await fetch(`${h.fakeModelUrl}/__tools`)).json() as Record<string, { type?: string; function?: { name?: string; parameters?: unknown } }[]>;
 		},
 		async parked(name: string) { expect((await fetch(`${h.fakeModelUrl}/__parked/${name}`, { signal: AbortSignal.timeout(60000) })).ok).toBe(true); },
 		async unpark(name: string) { expect((await fetch(`${h.fakeModelUrl}/__unpark/${name}`, { method: "POST" })).ok).toBe(true); },

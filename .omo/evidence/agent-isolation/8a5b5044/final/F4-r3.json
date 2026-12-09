@@ -1,0 +1,114 @@
+{
+  "gate": "F4",
+  "round": 3,
+  "work": "8a5b5044",
+  "reviewer": "senpi-task st_01a251a5 (Claude Opus 5.5), verify-only",
+  "verdict": "pass",
+  "f4AcceptanceMetApartFromFinalGate": true,
+  "pending": ["final gate: full test:all, test:mutation and ./android/build.sh test on the final tree (orchestrator)"],
+  "openOperatorQuestions": [{"id": "bug 580", "what": "a /loop tick left while the host was down is resent once as an owner loop tick without a grant check"}],
+  "deferredByOperator": [{"id": "bug 436", "ledger": "cmd 126"}],
+  "decidedLimits": [{"id": "X01", "decision": "operator (가), cmd 497, 2026-12-08", "followUp": "improvement 585 (omo-ai plugin fixture)", "crosswalk": "added 11/1/0, X01 the partial"}],
+  "tree": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+    "head": "efbff96d",
+    "commitTree": "47d4f97442d00a4062d289b136613f83dbc4ebba",
+    "manifestRevision": 17,
+    "engine": "5.1.79-zgw.17",
+    "onRemote": false,
+    "clean": true
+  },
+  "ruleB": {
+    "records": "final-fix/merge4/records.jsonl",
+    "recordHead": "df1495fe",
+    "recordTree": "71ea38d8897852ccbf91728330daf2346c70eeb1",
+    "recordUncommitted": [],
+    "headVsRecordOutsideOmo": "git diff --stat df1495fe HEAD -- . ':!.omo' -> empty",
+    "reran": "nothing",
+    "logs": "~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/merge4-logs/",
+    "runs": {
+      "engine": "rev 17, cache 5.1.79-e552e78c1429dc5d under $(getconf DARWIN_USER_CACHE_DIR)merge4/ (outside the home), hashes verified",
+      "tsc": "exit 0",
+      "unit": "259 pass, 0 fail, 8 files (agent-api, agent-collaboration-artifacts, agent-collaboration-copy, agent-isolation-t09, agent-tool-catalog, agent-web, engine-5151-failover, engine-compaction-original-package)",
+      "contracts": "55 pass, 0 fail, 17 files (13 collaboration contracts, agent-collaboration-copy, agent-isolation-chain, agent-tool-isolation, agent-tool-provider inproc)",
+      "smoke": "SMOKE_OK 5.1.79-zgw.17 [agent_tool_authority, agent_tool_authority_binding]; SMOKE_REFUSED 5.1.79-zgw.14 (expected)",
+      "mutation": "MUTATION_RUN files=5 passed=5 failed=0; copy 6/6, t09 engine 14/14, t09 lanes 10/10, agent-api 16/16, agent-tool-catalog 20/20, agent-web 24/24, model-select 12/12",
+      "failBeforeAgentWeb": "100 pass, 1 fail (old unsafe_path mapping)"
+    },
+    "engineDelta": "rev 16 -> 17: only the patched hash of anthropic-bash/index.js (72b8f4ff... -> 773d4e65...); acts only with PI_ANTHROPIC_BASH on and anthropic-messages",
+    "gatewayDeltaSinceRound2": {
+      "ffix-r5": "agent-control.ts warning timing, tool-catalog.ts 2 lines, guards; covered by F2-r4 PASS (code tree f39ae209) and merge3 records (rev 16)",
+      "ffix-mut": "src/agent/files.ts restoreAs lstat check removed; folder move refuses with unsafe_path before any change",
+      "web": "web/agents.js unsafe_path -> agents.error.invalid_path",
+      "ffix-p09": "t09 patch anthropic-bash section",
+      "ffix-g19": "src/store.ts reply-only outbox branch + claim/record lookup; src/hub.ts materializeCollaborationCopies before the flush; src/agent/artifacts.ts materializeReply; collaboration lifecycle port"
+    }
+  },
+  "isRows": [
+    {"is": "IS-1", "result": "met", "evidence": ["rounds 1-2", "merge4 chain QA-T30-H on rev 17", "QA-P09 main and work stay stock; G19-F main gets no copy"]},
+    {"is": "IS-2", "result": "met", "note": "X01 unmet by operator decision (improvement 585), not a defect",
+     "evidence": ["merge4 contracts: QA-T07/P09 codemode agent, QA-T07/P09 agent without codemode, QA-P09 main and work stay stock, QA-T09-H/F Anthropic Messages (P02, P09, P10)", "merge4 unit: T09/P09 Anthropic bash", "final-fix/P09/README.md fail-before on rev 16 (codemode case and QA-T09-H/F failed)", "P09 lane: 8/8 mutants of the new regions", "crosswalk tools 87/9/0 (9 handed off to todo 10 with records)"]},
+    {"is": "IS-3", "result": "met", "evidence": ["final/F4-r2.md IS-3", "final/F1-r3.md PASS", "crosswalk skills 24/7/0 (7 partial = recorded limits with owners)"]},
+    {"is": "IS-4", "result": "met", "override": "plan Must NOT 'automatic source copy' overridden for collaboration result files by operator decision G19 (가), cmd 497",
+     "evidence": ["merge4 contracts: G19-H (one <req8>--peer.txt with B's bytes, one materialized record, B unchanged), G19-F main", "merge4 unit: repeat/after delete, name taken (2), revoked (artifact_revoked), scoped never, unsealed/unconsumed nothing, linked source refused", "final-fix/G19/README.md fail-before-contract-3 (knowledge/source empty on aa372c2e)", "copy mutation 6/6", "docs/manual.md:482 now true", "agent-api unsafe_path guard + mutation 16/16"],
+     "nonBlocking": ["N1"]},
+    {"is": "IS-5", "result": "met", "evidence": ["F2-r4 PASS and merge3 records for ffix-r5", "store change is reply-only (code flow)", "round-2 goal-wake/T066/stop evidence on rev 16; engine paths unchanged in rev 17"], "nonBlocking": ["N1"]},
+    {"is": "IS-6", "result": "met", "evidence": ["merge4 13 collaboration contracts + copy on rev 17", "copy reads under the receiver's own grant (readGranted), never the producer's"]},
+    {"is": "IS-7", "result": "met", "evidence": ["F2-r4 PASS (warning notice)", "merge4 agent-web fail-before then pass (unsafe_path in plain words)", "round-2 IS-7 evidence"]},
+    {"is": "IS-8", "result": "met apart from the pending final gate", "evidence": ["final-fix/merge4/README.md: qa-index 725; crosswalk audit 136/0/0, added 11/1/0, tools 87/9/0, skills 24/7/0", "docs/patch-notes-next.md 582 P09 fixed, 583 main/work candidate, 584 G19 fixed, 585 X01 improvement, 586 request files candidate"]}
+  ],
+  "nonBlocking": [
+    {"id": "N1", "severity": "low", "is": "IS-4/IS-5", "status": "confirmed by code flow; impact estimated",
+     "what": "Store.materializationOutbox is an in-memory Set (src/store.ts:1287, filled at :3271 inside consumeMainInput, drained by Hub.materializeCollaborationCopies src/hub.ts:738/861); no startup replay exists, so a process death between the consuming commit and the flush loses that reply's Collaboration copy with no record. The result itself stays readable under the grant.",
+     "owner": "todos 22/23 (G19 lane)", "recheck": "durable queue or startup replay of consumed replies with no copy record, or a stated limit"},
+    {"id": "N2", "severity": "info", "what": "main/work with PI_ANTHROPIC_BASH=1 still advertise native bash that does not run (stock; patch-note 583 candidate)"},
+    {"id": "N3", "severity": "info", "what": "F2 r4 reviewed code tree f39ae209; the later lanes (ffix-mut, ffix-p09, ffix-g19) and the web unsafe_path line have had no F2 code review; checked here only for IS fidelity"}
+  ],
+  "statusReport": {
+    "codeReview": "F2 round 4 PASS on code tree f39ae209; the later lane code has no F2 review (N3)",
+    "tests": "targeted sets pass on the final bytes (merge4); full test:all / test:mutation / Android pending final gate",
+    "devIntegration": "not done by this work (HEAD on no remote)",
+    "productionDeployment": "not done (production /api/health 200)",
+    "omoReplacement": "not done (production engine link 5.1.79-zgw.12)",
+    "appInstall": "not done"
+  },
+  "checks": {
+    "productionHealth": "200",
+    "productionEngineLink": "5.1.79-zgw.12",
+    "remoteContainsHead": 0,
+    "recordTree": "df1495fe^{tree} = 71ea38d8",
+    "worktreeClean": true
+  },
+  "manualQa": {
+    "surfaceEvidence": [
+      {"scenario": "R3-S1", "criterion": "rule B", "surface": "git CLI", "invocation": "git diff --stat df1495fe HEAD -- . ':!.omo'", "verdict": "pass", "artifactRefs": ["C1"]},
+      {"scenario": "R3-S2", "criterion": "IS-2 P09", "surface": "CLI test runner, real engine rev 17, local Anthropic capture provider", "invocation": "merge4 contracts: bun test ./test/contract/agent-tool-provider.contract.inproc.ts ...", "verdict": "pass", "artifactRefs": ["C2"]},
+      {"scenario": "R3-S3", "criterion": "IS-4 G19", "surface": "CLI test runner, real engine rev 17", "invocation": "merge4 contracts/unit: agent-collaboration-copy", "verdict": "pass", "artifactRefs": ["C2", "C3"]},
+      {"scenario": "R3-S4", "criterion": "IS-6", "surface": "same", "invocation": "13 collaboration contracts", "verdict": "pass", "artifactRefs": ["C2"]},
+      {"scenario": "R3-S5", "criterion": "IS-4/IS-7 restore refusal", "surface": "unit", "invocation": "agent-api, agent-web", "verdict": "pass", "artifactRefs": ["C2", "C4"]},
+      {"scenario": "R3-S6", "criterion": "engine delta", "surface": "manifest diff", "invocation": "git diff f39ae209 df1495fe -- host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json", "verdict": "pass", "artifactRefs": ["C5"]},
+      {"scenario": "R3-S7", "criterion": "status", "surface": "HTTP", "invocation": "curl /api/health; readlink ~/.zigmini/omo/current", "verdict": "pass", "artifactRefs": ["C6"]}
+    ],
+    "adversarialCases": [
+      {"scenario": "R3-X1", "criterion": "IS-2", "class": "advertised but not runnable", "expected": "not advertised", "verdict": "pass", "artifactRefs": ["C2"]},
+      {"scenario": "R3-X2", "criterion": "IS-2", "class": "grant removed", "expected": "no schema, nothing runs", "verdict": "pass", "artifactRefs": ["C2"]},
+      {"scenario": "R3-X3", "criterion": "IS-1", "class": "ungoverned session changed", "expected": "stock", "verdict": "pass", "artifactRefs": ["C2"]},
+      {"scenario": "R3-X4", "criterion": "IS-4", "class": "copy after revoke", "expected": "nothing, refusal recorded", "verdict": "pass", "artifactRefs": ["C3"]},
+      {"scenario": "R3-X5", "criterion": "IS-4", "class": "repeat delivery", "expected": "one copy only, even after delete", "verdict": "pass", "artifactRefs": ["C3"]},
+      {"scenario": "R3-X6", "criterion": "IS-4", "class": "linked knowledge/source", "expected": "refused, nothing outside", "verdict": "pass", "artifactRefs": ["C3"]},
+      {"scenario": "R3-X7", "criterion": "IS-4", "class": "scoped document laundered into knowledge", "expected": "never copied", "verdict": "pass", "artifactRefs": ["C3"]},
+      {"scenario": "R3-X8", "criterion": "IS-4", "class": "owner file overwritten", "expected": "owner bytes kept, numbered copy", "verdict": "pass", "artifactRefs": ["C3"]},
+      {"scenario": "R3-X9", "criterion": "IS-5", "class": "crash between consume and copy", "expected": "copy made or recorded missing", "verdict": "not_covered (N1, low, non-blocking)", "artifactRefs": ["C7"]}
+    ],
+    "artifactRefs": [
+      {"id": "C1", "kind": "jsonl", "description": "merge4 run records", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/merge4/records.jsonl"},
+      {"id": "C2", "kind": "md + logs", "description": "merge4 README and logs", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/merge4/README.md; ~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/merge4-logs/"},
+      {"id": "C3", "kind": "md, json", "description": "G19 lane", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/G19/"},
+      {"id": "C4", "kind": "md, json", "description": "ffix-mut lane", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/mut/"},
+      {"id": "C5", "kind": "md, jsonl", "description": "P09 lane", "path": ".omo/evidence/agent-isolation/8a5b5044/final-fix/P09/"},
+      {"id": "C6", "kind": "json", "description": "this round's checks", "path": "final/F4-r3.json checks"},
+      {"id": "C7", "kind": "source", "description": "in-memory copy queue", "path": "src/store.ts:1287,3271; src/hub.ts:738,861"}
+    ]
+  },
+  "cleanup": {"testsRun": 0, "scratch": "none", "zigminiHome": "one readlink of omo/current", "production": "GET /api/health only", "intWrites": ["final/F4-r3.md", "final/F4-r3.json"]}
+}

@@ -1,0 +1,192 @@
+{
+  "target": "agent isolation todo 21: src/attachments/service.ts current (294 authority of an agent recipient), src/attachments/store.ts modelAccess",
+  "seed": 78619588,
+  "candidates": 19,
+  "excluded": {},
+  "ms": 3058,
+  "results": [
+    {
+      "id": "src/attachments/store.ts#logical-flip#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) && !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 171
+    },
+    {
+      "id": "src/attachments/service.ts#logical-flip#2#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "\t\tif (!row || (row.agent_id && (row.hidden === 1 && !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 168
+    },
+    {
+      "id": "src/attachments/service.ts#logical-flip#1#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "\t\tif (!row || (row.agent_id || (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/attachments/store.ts#equality-flip#0#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch === undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: authority_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#1#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) && current.authority.policyRevision < 0 ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 169
+    },
+    {
+      "id": "src/attachments/store.ts#negation-removal#1#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/attachments/service.ts#negation-removal#0#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "\t\tif (row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/attachments/service.ts#statement-deletion#0#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 169
+    },
+    {
+      "id": "src/attachments/service.ts#negation-removal#1#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#2#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 &&",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 170
+    },
+    {
+      "id": "src/attachments/store.ts#negation-removal#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/attachments/store.ts#logical-flip#0#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch !== undefined || epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: authority_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/attachments/service.ts#equality-flip#0#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "file": "src/attachments/service.ts",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "\t\tif (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "after": "\t\tif (!row || (row.agent_id && (row.hidden !== 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/attachments/store.ts#relational-flip#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "file": "src/attachments/store.ts",
+      "line": 150,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+      "after": "\t\t\tif (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision <= 0 ||",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: attachment_provider_invalid",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/attachments/service.ts#negation-removal#0#if (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "file": "src/attachments/service.ts",
+      "line": 122,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "after": "\t\tif (row.agent_id) return { convEpoch: 1, recipient: { kind: \"main\", id: \"main\", epoch: 1 }, ownerActive };",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"attachment_scope_mismatch\"}",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/attachments/store.ts#equality-flip#1#if (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\tif (epoch !== undefined && epoch !== (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "after": "\t\tif (epoch !== undefined && epoch === (current.authority?.epoch ?? null)) fail(\"authority_epoch_mismatch\");",
+      "killedBy": "T21-H: the agent reads its own Send-bound attachment with no persistent grant, and main keeps reading without a 294 ledger: {\"error\":\"authority_epoch_mismatch\"}",
+      "verdict": "killed",
+      "ms": 129
+    }
+  ],
+  "survivors": [
+    "src/attachments/store.ts#logical-flip#0#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+    "src/attachments/service.ts#logical-flip#2#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+    "src/attachments/store.ts#logical-flip#1#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||",
+    "src/attachments/service.ts#statement-deletion#0#if (!row || (row.agent_id && (row.hidden === 1 || !this.o.agentExists(row.agent_id)))) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+    "src/attachments/store.ts#logical-flip#2#if (!positive(current.authority.epoch) || !Number.isSafeInteger(current.authority.policyRevision) || current.authority.policyRevision < 0 ||"
+  ]
+}

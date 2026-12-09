@@ -8,6 +8,7 @@ import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError, seria
 import { registryMetadata } from "./fields.ts";
 import { agentFileTrashName, AgentFileError, AgentFileStore, parseAgentFileTrashName, unreadableAgent } from "./files.ts";
 import { AgentContentError, AgentContentFiles, contentIdentity, numberedName, sourceName } from "./file-core.ts";
+import { AgentModelLaneError, agentModelLaneMessage } from "./model-lanes.ts";
 
 class AgentApiError extends Error {
 	constructor(readonly status: number, readonly code: string) {
@@ -144,13 +145,20 @@ export class AgentApi {
 	 * answers `valid: false` with the save's field-level code, so the editor shows no guess for it. A new agent's text without
 	 * its name or description yet is evaluated with a placeholder for them (agent-ux int); the answer leaves those fields out.
 	 */
-	private preview({ source, kind }: { readonly source: string; readonly kind: "agent" | "new" }) {
+	/** D1-1: the Hub's lane decision for an agent model (by its connection kind in the engine registry), as a refusal before any write. */
+	private async assertModelLane(model: unknown): Promise<void> {
+		if (await this.hub.agentModelLane(model) !== null) throw new AgentModelLaneError();
+	}
+
+	private async preview({ source, kind }: { readonly source: string; readonly kind: "agent" | "new" }) {
 		try {
 			const { definition, filled } = kind === "new" ? this.files.parseNew(source) : { definition: this.files.parse(source), filled: [] };
 			const merged = mergeAgentDefinition(definition, this.files.readDefaults());
+			await this.assertModelLane(merged.fields.model);
 			const own = (entries: object) => Object.fromEntries(Object.entries(entries).filter(([name]) => !filled.includes(name)));
 			return { valid: true, fields: own(merged.fields), origins: own(merged.origins) };
 		} catch (error) {
+			if (error instanceof AgentModelLaneError) return { valid: false, error: error.code, field: "model", message: agentModelLaneMessage() };
 			if (error instanceof AgentDefinitionError) return { valid: false, error: "invalid_agent_definition", field: error.field };
 			throw error;
 		}
@@ -240,7 +248,8 @@ export class AgentApi {
 			const target = this.knowledge(id, new URL(req.url).searchParams.get("path"));
 			if (target.area === "other") throw new AgentApiError(400, "file_not_readable");
 			this.regularFile(target.file, "not_a_file");
-			return new Response(readFileSync(target.file), {
+			using content = new AgentContentFiles(this.files.root);
+			return new Response(new Uint8Array(content.read([id, "knowledge", ...target.parts])), {
 				headers: { "Content-Type": "application/octet-stream", "Content-Disposition": attachment(target.parts.at(-1) ?? "file") },
 			});
 		}
@@ -265,9 +274,9 @@ export class AgentApi {
 			if (Buffer.byteLength(entry) > 255) throw new AgentApiError(400, "path_too_long");
 			this.conversation(id);
 			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
-			mkdirSync(folder, { recursive: true });
 			while (existsSync(this.path([".file-trash", id, entry]))) entry = agentFileTrashName(target.parts.join("/"), this.timestamp());
-			renameSync(target.file, this.path([".file-trash", id, entry]));
+			using content = new AgentContentFiles(this.files.root);
+			content.move({ from: [id, "knowledge", ...target.parts], to: [".file-trash", id, entry], kind: "file" });
 			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
 			return Response.json({ entry });
 		}
@@ -282,9 +291,9 @@ export class AgentApi {
 			this.conversation(id);
 			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
 			const parent = target.parts.slice(0, -1);
-			mkdirSync(this.path([id, "knowledge", ...parent]), { recursive: true });
 			const free = this.freePath([id, "knowledge", ...parent], target.parts.at(-1) ?? "");
-			renameSync(archived, free.file);
+			using content = new AgentContentFiles(this.files.root);
+			content.move({ from: [".file-trash", id, entry], to: [id, "knowledge", ...parent, free.name], kind: "file" });
 			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
 			return Response.json({ path: [...parent, free.name].join("/") });
 		}
@@ -400,6 +409,7 @@ export class AgentApi {
 				if (!object(body) || typeof body.source !== "string") throw new AgentApiError(400, "source_required");
 				if (body.draftId !== undefined && typeof body.draftId !== "string") throw new AgentApiError(400, "invalid_draft_id");
 				const fromDraft = body.draftId === undefined ? null : draftId(body.draftId);
+				await this.assertModelLane(mergeAgentDefinition(this.files.parseNew(body.source).definition, this.files.readDefaults()).fields.model);
 				const id = this.files.create(body.source);
 				// New agents start managed with zero grants; tools.web in the file or in defaults.md grants nothing (C9).
 				this.store.toolPermissions.startManaged(id);
@@ -411,7 +421,7 @@ export class AgentApi {
 			if (path === "/api/agents/preview") {
 				if (req.method !== "POST") throw new AgentApiError(405, "method_not_allowed");
 				if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
-				return Response.json(this.preview(previewSource(await req.json())));
+				return Response.json(await this.preview(previewSource(await req.json())));
 			}
 			if (path === "/api/agents/drafts") {
 				if (req.method !== "GET") throw new AgentApiError(405, "method_not_allowed");
@@ -422,7 +432,9 @@ export class AgentApi {
 			if (path === "/api/agents/defaults") {
 				if (req.method === "GET") return Response.json(this.defaults());
 				if (req.method !== "PUT") throw new AgentApiError(405, "method_not_allowed");
-				this.files.saveDefaults(await source(req));
+				const value = await source(req);
+				await this.assertModelLane(parseAgentDefinition(value, "defaults").fields.model);
+				this.files.saveDefaults(value);
 				for (const summary of this.list()) this.hub.agentUpdated(summary);
 				return Response.json(this.defaults());
 			}
@@ -467,7 +479,7 @@ export class AgentApi {
 				if (this.deleting.has(fileRoute[1])) throw new AgentApiError(409, "agent_busy");
 				return await this.fileAction(req, fileRoute[1], fileRoute[2], fileRoute[3]);
 			}
-			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source))?$/.exec(path);
+			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source|runtime))?$/.exec(path);
 			const id = match?.[1];
 			if (!id) throw new AgentApiError(404, "not_found");
 			this.conversation(id);
@@ -478,10 +490,16 @@ export class AgentApi {
 				const value = await source(req);
 				this.conversation(id);
 				if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
+				await this.assertModelLane(mergeAgentDefinition(this.files.parse(value), this.files.readDefaults()).fields.model);
 				this.files.save(id, value);
 				return this.changed(id);
 			}
 			if (action === "files" && req.method === "GET") return Response.json(this.tree(id));
+			if (action === "runtime" && req.method === "GET") {
+				// Todo 25: the saved definition SHA, the SHA recorded at the session's open and what that open session applied; never opens one.
+				const { convId, definitionSha, appliedSha } = this.summary(id, this.files.read(id));
+				return Response.json({ convId, definitionSha, recordedSha: appliedSha, ...(await this.hub.agentRuntime(convId)) });
+			}
 			if (action === "clone" && req.method === "POST") {
 				const cloned = this.files.clone(id);
 				// A clone never copies the source agent's grants or legacy scope (C9, Q09).
@@ -524,6 +542,7 @@ export class AgentApi {
 			}
 			throw new AgentApiError(405, "method_not_allowed");
 		} catch (error) {
+			if (error instanceof AgentModelLaneError) return Response.json({ error: error.code, field: "model", message: agentModelLaneMessage() }, { status: 400 });
 			if (error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof AgentApiError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof AgentDefinitionError) return Response.json({ error: "invalid_agent_definition", field: error.field }, { status: 400 });

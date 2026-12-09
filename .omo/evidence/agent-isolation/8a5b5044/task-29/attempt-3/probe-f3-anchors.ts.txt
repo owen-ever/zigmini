@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { F3_MUTANTS } from "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t29/test/unit/agent-collaboration-f3.guards.ts";
+for (const item of F3_MUTANTS) {
+  const lines = readFileSync(join("~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t29", item.file), "utf8").split("\n");
+  const anchored = lines.findIndex((line) => line.includes(item.anchor));
+  const index = anchored < 0 ? -1 : anchored + (item.offset ?? 0), before = lines[index];
+  const ok = !(index < 0 || before === undefined || !before.includes(item.remove));
+  console.log(ok ? "OK" : "MISSING", item.id, item.file + ":" + (index + 1), ok ? "" : JSON.stringify({ anchored: anchored + 1, before: before?.trim().slice(0, 120), remove: item.remove.slice(0, 120) }));
+}

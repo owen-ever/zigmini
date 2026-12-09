@@ -73,13 +73,16 @@ export function isTerminal(state: unknown): boolean;
 export function emptyCards(): Cards;
 export function applyCollaborationEvent(cards: Cards, event: StoredEventLike): EventOutcome;
 export function mergeRequestListing(cards: Cards, listing: unknown): { readonly cards: Cards; readonly changed: string[] };
+/** A cancel receipt cancelOutcome accepted, applied through the request revision fence: an older receipt changes nothing. */
+export function applyRequestReceipt(cards: Cards, requestId: string, receipt: unknown): { readonly cards: Cards; readonly changed: boolean };
 export function stateTone(state: string | null): StateTone;
 export function stateLabel(state: string | null): string;
 export function cardView(card: Card, ctx: CardContext): CardView;
 export function cancelRequest(card: Card | null | undefined): ApiRequest | null;
 export function listingRequest(conv: string): ApiRequest;
 export function artifactPath(artifactId: string): string;
-export function cancelOutcome(status: number, body: unknown): CancelOutcome;
+/** `requestId` is the card the cancel was sent for; a receipt naming another request is a refusal for that card. */
+export function cancelOutcome(status: number, body: unknown, requestId?: string | null): CancelOutcome;
 export function downloadOutcome(name: string, status: number, body: unknown, digests: { readonly expected: string | null; readonly header: string | null; readonly computed: string | null }): Outcome;
 export function listingOutcome(status: number, body: unknown): Outcome;
 export function targetOptions(agents: unknown, selfId: string | null, saved: unknown): { readonly loaded: boolean; readonly options: TargetOption[] };

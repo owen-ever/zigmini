@@ -1,0 +1,16 @@
+test/contract/agent-collaboration-results.contract.test.ts
+test/contract/account-hold-recovery.contract.test.ts
+test/contract/work-routing.contract.test.ts
+test/contract/agent-collaboration-stop.contract.test.ts
+test/contract/agent-collaboration-flow.contract.test.ts
+test/contract/main-question-nonblocking.contract.test.ts
+test/contract/agent-research.contract.test.ts
+test/contract/reopened-rotation.contract.test.ts
+test/contract/main-rotation.contract.test.ts
+test/contract/security-baseline.contract.test.ts
+test/contract/agent-tool-registry.contract.test.ts
+test/contract/agent-native-children.contract.test.ts
+test/contract/usage-leak-bounds.contract.test.ts
+test/contract/agent-collaboration-gaps-race.contract.test.ts
+test/contract/agent-collaboration-gaps-engine.contract.test.ts
+test/contract/agent-goal-wake.contract.test.ts

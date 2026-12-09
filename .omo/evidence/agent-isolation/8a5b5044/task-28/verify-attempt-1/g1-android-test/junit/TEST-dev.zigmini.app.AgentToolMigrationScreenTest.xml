@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AgentToolMigrationScreenTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T09:57:32.043Z" hostname="333177cc2d79" time="3.007">
+  <properties/>
+  <testcase name="aRecordedGrantAndItsManagementSheetShowTheToolWithoutOperations" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.563"/>
+  <testcase name="theMigrationCardListsEveryItemReadablyAndSendsOneChoicePerItem" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.867"/>
+  <testcase name="aRecordedMigrationAnswerShowsOnTheChatCardWithEveryChoiceLockedAndAnUnreadableCardPointsToTheWeb" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.764"/>
+  <testcase name="aDoubleTapOnRevokeSendsOneRequest" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.285"/>
+  <testcase name="aGrantCardShowsTheToolWithoutItsHeldOperationAndStillSendsItsAnswer" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.28"/>
+  <testcase name="aFailedReloadShowsTheFailureAndNeitherTheOldGrantNorNoAccess" classname="dev.zigmini.app.AgentToolMigrationScreenTest" time="0.246"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

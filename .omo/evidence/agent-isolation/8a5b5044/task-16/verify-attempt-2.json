@@ -1,0 +1,127 @@
+{
+ "AdversarialVerify": {
+  "task": "16. thread·이동의 소유 범위와 모델 출처 보존 (agent isolation 8a5b5044, E2 OMO 5.1.79), attempt 2",
+  "attempt": 2,
+  "status": "complete with owed checks (not_run below; deferred to the next round by the orchestrator)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": 0.85,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w3-t16",
+  "branch": "feat/agent-isolation-8a5b5044-w3-t16",
+  "head": "fb53d08f75565ca46205047868cc39a9834823d3 (+ uncommitted attempts 1-2: 17 modified, 6 untracked)",
+  "model": "claude-opus-5-5",
+  "summary": "Attempt 2 closes the attempt-1 defects as they were stated. The appended session-file forge grants nothing. Self close and archive are refused in every address form, and an in-turn refusal keeps the turn and the session. The F3 contract is stable (39/0 over 3 runs). The omo.js wiring and omo-thread-client hunks now have sentinels, and bindings and handoff ran on the real engine. F1 is not closed in its threat class, though. Ownership is keyed by the caller's durable session id, and that id is the session file's header id. An agent session file whose header id is edited to main's id, opened managed and Hub-bound, becomes main and reads the secret of main's created thread (W8). A swapped file acts as the session it came from (W7). The production Hub takes that id from the file and binds with it without a comparison (inferred from code).",
+  "findings": [
+   {
+    "id": "F1b",
+    "severity": "high",
+    "kind": "product (same threat class as attempt-1 F1)",
+    "title": "A session file's header id decides the governed session's identity, so an edited or swapped file takes another session's ownership",
+    "where": [
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch omo.js helper zgwT16 (HELPER_LINE, '+var zgwT16=...'): created threads are `threadCreationsOf({creator_durable_id: c})` with c = the caller's session id",
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch dispatch.js agentThreadOwned / agentThreadRefusal: 'self' = session.getSessionId(), the id the engine reads from the session file header",
+     "src/hub.ts:4118 `rt.durableId = typeof data.state?.sessionId === \"string\" ? data.state.sessionId : null` (the id reported by the engine for the opened file)",
+     "src/hub.ts:4330-4332 the agent binding is issued with `durableSessionId: rt.durableId`; no comparison with the stored ledger id (src/store.ts ledger durableId) at bind"
+    ],
+    "evidence": {
+     "W8_header_edit": "Confirmed by run (POST, v16-round2-post.evidence.json): agent A's file copied with header `id` set to main's durable id (header keys type, version, id, timestamp, cwd), opened managed and bound by the fixture's Hub bind. identity = MAIN; thread_list = {MAIN, TM}; thread_read of TM (main's created thread) returns TM's secret; TA (A's thread) refused. PRE (HEAD) leaks everything, so this is not a fail-first case but a remaining hole after the fix.",
+     "W7_file_swap": "Confirmed by run: a copy of the sibling B's file opened managed in A's place is B: lists {B, TB}, reads TB's secret, closes TB; A's TA refused. Ownership moves with the file.",
+     "production_path": "Inferred, not run: the production Hub opens `<home>/sessions/zgw-<conv>.jsonl` and binds with the engine-reported id (src/hub.ts:4118, :4330), so the same file edit would take effect there."
+    },
+    "scope": "Agent session files are outside the agent's knowledge folder (the agent's own write is refused, attempt-1 V8). Any writer with home access (main, work sessions, another local process, a restored or migrated file) can edit the header id. Executor risk note ('a writer that edits the session header id is out of scope; the governed identity comes from the Hub binding') does not hold: the Hub binding takes the identity from the file.",
+    "suggested_direction": "Make the Hub the source of the governed identity: bind with the durable id it stored for that conversation (the ledger row), and refuse a session whose engine-reported id differs; or have the engine compare the file's header id with the Hub-issued binding identity at bind. Add the header-edit and swap cases to the contract test."
+   },
+   {
+    "id": "F9",
+    "severity": "info",
+    "kind": "expected trust anchor (not a defect)",
+    "title": "The engine store's thread_creations row is the ownership anchor",
+    "evidence": "W9: with the host stopped, rewriting the row in `<world>/agent/gateway/gateway.sqlite` to name A as TM's creator makes TM readable by A. The store is the anchor the decision chose; it is not the session file."
+   },
+   {
+    "id": "F10",
+    "severity": "low",
+    "kind": "gateway mirror divergence (no production caller)",
+    "title": "The gateway mirror reads `thread_id`; the engine reads only `thread`",
+    "where": [
+     "host/omo-bridge/agent-tool-adapters.ts:447 `return this.ownedThread(ctx, a.thread ?? a.thread_id ?? \"self\")`",
+     "host/omo-bridge/agent-tool-adapters.ts:466-467 ownedThread: `raw === \"self\" || raw === ctx.sessionId` -> self_refused",
+     "host/omo-check/patches/omo-5.1.79-agent-isolation-t16.patch:29 agentSelfThreadOwned(toolName) (the one engine decision point); agentThreadRefusal target = `input.thread ?? \"self\"`"
+    ],
+    "evidence": "Both refuse every self form (agree on the decision). For `{thread_id:<own id>}` the engine refused with agent_thread_self_refused (W2 close.thread_id, run). For `{thread_id:<owned other>}` the gateway mirror allows (t01 guard runs 4 include `{thread_id:\"thr-1\"}`), while the engine treats the omitted `thread` as self and refuses (inferred from code, not run)."
+   },
+   {
+    "id": "F4",
+    "severity": "ship-together",
+    "kind": "release coupling (carried from attempt 1, unchanged)",
+    "title": "The gateway changes need the t16 engine patch in the same release (todo 30)"
+   },
+   {
+    "id": "F6",
+    "severity": "review",
+    "kind": "plan-conformance (carried from attempt 1, for the plan owner)",
+    "title": "Relocation gates the destination name; the engine carries no ceiling or workspace to the destination"
+   },
+   {
+    "id": "F11",
+    "severity": "info",
+    "kind": "item 7 (judgment; HEAD vs tree comparison not run)",
+    "title": "Descendant-drain timeouts: not reproduced on this tree in my run",
+    "evidence": "The message is the owned-process descendant drain in test/contract/harness.ts:336 (30 s), not changed by todo 16. Both affected files build the candidate engine (buildEngineClone; agent-collaboration-baseline.contract.test.ts:21, agent-tool-aside-hold.contract.test.ts:31/55/224), so the t16 engine patch is in their path on this tree. In my 18-file contract run on POST (498.97 s): baseline 1/1, aside-hold 5/5, 0 drain timeouts. The executor saw aside-hold pass on clean HEAD (5/0) and on this tree (5/0) and fail intermittently on both kinds of runs under load. Judgment: no evidence that todo 16 is involved; the HEAD-vs-tree repeat comparison is owed (not_run)."
+   }
+  ],
+  "holds": {
+   "F1_appended_forge": "Closed. W6 (two lines naming main and TB appended, restart, managed reopen + bind): same id, TA still owned, main/TB not listed, agent_thread_not_owned, 0 leaks. Round-1 V8 refused. PRE: secrets read.",
+   "F1_per_session": "W1: A lists only {A, TA}; 18 foreign calls (TB, TM, main, B; B on TA) agent_thread_not_owned; 0 leaks. PRE: all listed and read.",
+   "F2_decision": "Applied at one engine decision point (t16 patch :29 agentSelfThreadOwned), gateway mirror ownedThread :466 agrees. W2: close/archive with {}, self, own id, force, self+force -> agent_thread_self_refused; upper/padded/SELF -> agent_thread_not_owned; none ran; self-rename ran; archive+close of a created thread ran (closed true); session live. W3: in-turn cell close+archive -> both self_refused, the turn answered; a later held turn aborted by the operator (ok); session live. W4: a created thread cannot close/archive its creator or itself, nor read main. PRE: held for consent / no answer.",
+   "F3": "Executor ownership contract `--rerun-each 3`: 39/0; every run sentInTranscript 1, F-same delivered 1, handoffIn 1, F2 self_refused + abort ok. received() is subscribe-before-trigger bounded; settledRead uses thread_read wait_ms (engine agent_settled); no sleep or poll.",
+   "F5": "Mutation regions now include the omo.js helper line, 13 omo.js wiring lines, both relocate-session bodies and the omo-thread-client line (test/unit/agent-isolation-t16.guards.ts ENGINE_MUTATION_REGIONS). The store-worker SQL line has no operator the runner can flip (covered by real-engine cases).",
+   "F7": "W5 on the real engine: own report (cursor 1), outbox, ack (acked_cursor 1); the sibling's and the created thread's bindings refused 6/6 (agent_thread_binding_not_owned); own handoff delivered once (settled); handoff to main refused.",
+   "t01_guard_change": "Follows decision 3755c9bf, weakens nothing (verify-attempt-2/t01-guard-change.md): runs 8 -> 4 exactly by the refused self forms; 3 self forms per tool newly asserted refused; foreign forms unchanged.",
+   "round1_attacks": "Round-1 probe on POST 10/0.",
+   "main_work_ungoverned": "Round-1 V4 PASS (ungoverned main lists, reads, renames the agent).",
+   "manifests": "Candidate re-derived on my own clone: 12 patches, t16 after t14, 67/67 original + patched, 0 mismatches, 0 unlisted (rederive.json). Shipped manifest revision 3 and src/engine/compat.json unchanged (git diff --quiet HEAD).",
+   "shared_engine": "Revision-1 manifest 91/91 patched + 91/91 original, ZIGMINI-MODIFIED.md e2d89492..., before and after; 0 entries newer than my marker (shared-before.json, shared-after.json)."
+  },
+  "tests": [
+   "prefix: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=$TMPDIR/t16w-*/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 ZGW_CONTRACT_ENGINE_CACHE=$TMPDIR/t16w-*/zgw-contract-engine (own cache; bug 449) env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl -e 'alarm shift; exec @ARGV' <N> <cmd>, foreground, from the home scratch POST/PRE trees; df -k ~ and fseventsd RSS before each",
+   "round-2 probe test/contract/agent-thread-verify2.contract.test.ts: POST 9/0 (logs/v2-post.log); PRE W1-W7 fail, W8/W9 observation pass (logs/v2-pre.log)",
+   "round-1 probe test/contract/agent-thread-verify.contract.test.ts: POST 10/0 (logs/v1-post.log)",
+   "bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts: 39/0 in 231 s (logs/ownership-x3.log)",
+   "bun run test:mutation agent-isolation-t16: fresh seed 1274217944, gateway 10 of 42, engine 20 of 103, 30/30 killed, 0 survivors, EQUIVALENT empty (logs/mutation.log); sweep ZGW_MUTATION_COUNT=500 seed 1903554961: 145/145 killed (logs/mutation-sweep.log); artifacts in mutation-runs/",
+   "bunx tsc --noEmit: exit 0 (logs/tsc.log)",
+   "bun test <36 call-path unit files incl. engine-boundary, agent-isolation-t16 and the 2 F8 files (units36.txt)>: 729 pass / 0 fail in 123.8 s (logs/units36.log). A first attempt was killed by a 7.2 s tool deadline before any test ran (logs/units36-killed-7s.log); not counted",
+   "bun test <18 call-path contract files (contracts18.txt)>: 66 pass / 0 fail in 499.0 s (logs/contracts18.log)"
+  ],
+  "not_run": [
+   {
+    "check": "plan QA from the home scratch",
+    "reason": "disk gate: 24.4 GiB free < 25 GiB at 05:48Z; then deferred to the next round by the orchestrator (attempt 3 will change the tree)",
+    "command": "heavy.sh <scratch>/post test 1500 plan-qa bun test test/unit/agent-tool-adapters.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts"
+   },
+   {
+    "check": "known-failure group (expect the same 19 names as task-12/verify-attempt-1/known-failure-names.txt)",
+    "reason": "deferred (same)",
+    "command": "heavy.sh <scratch>/post test 2400 known-failures bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-control-native.contract.test.ts"
+   },
+   {
+    "check": "item 7 drain timeout, clean HEAD vs this tree",
+    "reason": "deferred (same)",
+    "command": "heavy.sh <scratch>/headpure test 2400 drain-head bun test --rerun-each 2 test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts; then the same on <scratch>/post (log drain-post)"
+   }
+  ],
+  "counts": {
+   "probe_cases": "round-2 9, round-1 10",
+   "round2": { "post": "9/0", "pre": "2/7 (W1-W7 fail)" },
+   "round1_post": "10/0",
+   "ownership_contract_x3": "39/0",
+   "units": "729/0 across 36 files",
+   "contracts": "66/0 across 18 files",
+   "tsc": "exit 0",
+   "mutation": { "seed": 1274217944, "mutants": 30, "killed": 30, "survivors": 0, "sweep_seed": 1903554961, "sweep": "145/145", "equivalent": 0 },
+   "sentinel_share": "18 sentinel guards of 32 cases (13 contract + 18 guards + 1 mutation test) = 56% >= 20% (executor count, checked against the guards file: 18 'T16 ...' guards, all in the mutation suites); EQUIVALENT empty",
+   "candidate_manifest": { "patches": 12, "files": 67, "original_ok": 67, "patched_ok": 67, "mismatches": 0 }
+  },
+  "cleanup": "see the verifier's final report (zigmini newer-than-marker names, temp-index scan, Trash of the temp root and home scratch run after this file)"
+ }
+}

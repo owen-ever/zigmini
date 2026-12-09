@@ -1,0 +1,212 @@
+{
+ "todo": 19,
+ "attempt": 3,
+ "work": "8a5b5044",
+ "plan": ".omo/plans/agent-isolation-review-20261114.md",
+ "input": "task-19/verify-attempt-2.json (needs-fix, high): F6, F2-R; operator decision card 648013d8",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t19",
+ "head": "39bcd9d2f6a9d9cec619a73af578b21aaf1819c8",
+ "todo19Committed": false,
+ "model": {
+  "PI_PROVIDER": "anthropic-subscription",
+  "PI_MODEL": "claude-opus-5-5",
+  "expected": "claude-opus-5-5"
+ },
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration-files.ts": "3010c00f955b8a95f50d84527d8210b81ac4b063ba776c4c47916f7baf3d1ab0",
+  "host/omo-bridge/agent-control.ts": "7f6163854efea3b77e7b6e9c8d83cf3b5a771ecf9e180d7168dcc859e0a52a91",
+  "host/omo-bridge/agent-execution.ts": "db853a354d3f90bf1612e7766363252fec6f73f8a762882f34992cc67f5ba694",
+  "host/omo-bridge/agent-skill-workspace.ts": "2a859c6be7823d2ed95d343809935d90ceb6b0bc155ba700c32a3b191cf952fc",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t19.patch": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
+  "src/agent/skill-requirements.ts": "cc0685b20c239aea890241e84df92f991857fbee366710f175542d5ba171316b",
+  "src/engine/restricted-execution.ts": "1de67fe38dbb56efd5d690b5fbefe9dcc50cad27103e76e4110db43aecee3e0f",
+  "test/contract/agent-code-tools.contract.test.ts": "db8a7960839d0bad19e8c805f8eb83e97a2a9835ef6dea93f9f3395c72f40820",
+  "test/contract/agent-skill-registry.contract.test.ts": "283cfcf1dad6ca805e3ea635cea74f039685a28063cb9222adbedca97078558a",
+  "test/contract/agent-skill-workspace.contract.test.ts": "883ca6a6c5488d3f58813f13735ba5eafe1c198c4f082c111e4c36b1fb27aa00",
+  "test/fixtures/agent-collaboration-gaps-model.ts": "8c49b3d5b93a0d8b79dc07e0e85b005e6ff030a403b9bbb6f2be56aa007c5099",
+  "test/fixtures/agent-collaboration-gaps-rig.ts": "afbb7b8c53dfe8442b50d20833d9926af80f232684e250b76c742b2097ee8a5f",
+  "test/fixtures/agent-isolation-candidate.manifest.json": "06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880",
+  "test/mutation/agent-isolation-t19.test.ts": "31f492b9f4b8b9007ce569f01bf1f97408d92cdb589f830ef0e6f25dcc5fe0fd",
+  "test/unit/agent-isolation-t05.guards.ts": "c90125f8fefbbce3d2d5fd60df9873fcbd9d12e0cd87730bd1a13cb08d393171",
+  "test/unit/agent-isolation-t19.guards.ts": "0e34ae4526bf36cb910af15d317ebe8acbab35aec771c89274a4cf6a78736266",
+  "test/unit/agent-isolation-t19.test.ts": "e8b3fa9f29b79fa67af3c26264bc10c97407178923a7a7e6005801a7273e996b"
+ },
+ "patch": {
+  "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t19.patch",
+  "sha256": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
+  "files": 11,
+  "attempt3Added": "dispatch.js agentChildFileOperations (nearest live governed ancestor's provider), bootstrap.js passes its read/write/edit operations to a governed task child's built-in file tools"
+ },
+ "candidateManifest": {
+  "sha256": "06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880",
+  "files": 83,
+  "unlisted": 0,
+  "rederivedEqual": true,
+  "shippedManifestAndCompatUnchanged": true
+ },
+ "findings": {
+  "F6": {
+   "status": "fixed",
+   "cause": "only the peer's write/edit/read tools mapped outputs/ to the request folder; the restricted executor copied and published public knowledge; task children's built-in file tools had only an allow/deny policy; code tools edited knowledge in place; task-control's bash/eval/task peer ban covers main only",
+   "fix": "one binding: CollaborationSnapshots.peerOutputs() (request folder + fenced writer, bound to the request current when taken, no public fallback) used by the executor's copyIn/publisher, the task-child file operations (engine hook) and the write tool; peer code-tool writes refused (agent_code_peer_write_refused)",
+   "failFirst": {
+    "shell": "public: .skill-workspaces/<run>/.omo/plans/peer-bash.md, t19-peer-plain.md; private: none",
+    "child": "public: t19-peer-child.md; private: none",
+    "codeTool": "lsp_rename applied 3 edits to 2 public files (clone without the check)"
+   },
+   "postFix": {
+    "shell": "public none; private both",
+    "child": "public none; private the file",
+    "codeTool": "refused agent_code_peer_write_refused, 0 files changed",
+    "writeTool": "private; another run refused foreign"
+   },
+   "evidence": "attempt-3/F6.md"
+  },
+  "F2-R": {
+   "status": "fixed",
+   "change": "registry contract expectations from vocabularies outside the requirement module (every subagent_type in bound texts, whole tool catalog)",
+   "proof": {
+    "M3_librarian_dropped": "fails",
+    "M5_show_html_page_dropped": "fails",
+    "realTree": "passes"
+   }
+  },
+  "F5": {
+   "status": "corrected",
+   "rows": [
+    "QA-T19/files-data:D10",
+    "QA-T19/collaboration:G11",
+    "QA-T19/S27:QA-S-x-search",
+    "QA-T19/S31:QA-S-memory-discipline"
+   ]
+  },
+  "conditionalSkills": {
+   "decision": "conditional skills: F/A only, operator decision 2026-11-30 (card 648013d8)",
+   "skills": [
+    "x-search",
+    "memory-discipline"
+   ],
+   "reason": "they register only with an xAI credential / the memory identity repository",
+   "evidence": "attempt-3/QA-S.md"
+  },
+  "lateFixes": [
+   "engine-boundary unit failed on my code (engine registry key outside src/engine): installChildFileOperations moved to src/engine/restricted-execution.ts",
+   "code-tool peer refusal had no test: agent-code-tools contract case added with fail-first"
+  ]
+ },
+ "gates": {
+  "tsc": {
+   "exit": 0
+  },
+  "units": {
+   "files": 371,
+   "pass": 6093,
+   "fail": 3,
+   "cause": "pre-existing handoff-hint StaleExtensionContextError (shipped rev-7 engine timer) charged to the bug-402 tests running then; merge-check.test.ts alone 17/0"
+  },
+  "unitsAfterLaterEdits": {
+   "engineBoundaryT19AgentControl": "58/0",
+   "t19": "16/0"
+  },
+  "timingUnits": {
+   "files": 5,
+   "fail": 0
+  },
+  "contractsC1": {
+   "files": 15,
+   "pass": 71,
+   "fail": 0
+  },
+  "codeToolsT10": {
+   "pass": 4,
+   "fail": 0,
+   "inputs": "ast-grep 0.45.0 sha256 92b5c91bad81864b..., TypeScript 6.0.3"
+  },
+  "contractsC2": {
+   "files": 14,
+   "pass": 104,
+   "fail": 0
+  },
+  "contractsC3": {
+   "files": 14,
+   "pass": 78,
+   "fail": 0,
+   "includes": "collaboration-292 contracts, skill workspace (shell, eval, task child, write tool), registry/QA-S"
+  },
+  "timingContracts": {
+   "files": 3,
+   "fail": 0
+  },
+  "rev7PolicyGateRegistry": {
+   "pass": 2,
+   "fail": 0
+  },
+  "ownershipX3": {
+   "pass": 48,
+   "fail": 0
+  },
+  "knownFailures": {
+   "pass": 11,
+   "fail": 19,
+   "sameNamesAsReference": true,
+   "new": 0,
+   "gone": 0
+  },
+  "planQaFreshCopy": {
+   "command": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts",
+   "pass": 46,
+   "fail": 0
+  },
+  "task16Probes": {
+   "pass": 16,
+   "fail": 0
+  },
+  "todo17And18Contracts": "pass in C1/C2 (goal-wake, goal-wake-hub, agent-stop-evidence, work-stop-evidence)",
+  "sharedEngine": "fe02032d9c0e04aa / 63344 before and after"
+ },
+ "tests": {
+  "newTestsTodo19": 61,
+  "unitGuards": 16,
+  "workspaceContract": 11,
+  "registryContract": 33,
+  "codeToolsPeer": 1,
+  "mutationSentinels": 16,
+  "sentinelRatio": "26.2%"
+ },
+ "mutation": {
+  "seed": 1480652442,
+  "candidates": 92,
+  "killed": 92,
+  "survivors": 0,
+  "equivalent": 0,
+  "localOnly": true,
+  "reached": {
+   "peerOutputs": 10,
+   "peerFileOperations": 7,
+   "installChildFileOperations": 2,
+   "executorPublisher": 0
+  },
+  "publisherLines": "no harness candidate; hand mutant fails guard T19 peer launch",
+  "engineHook": "not mutable by the harness (patched engine); covered by the real-engine peer-child contract"
+ },
+ "scan": {
+  "command": "GIT_INDEX_FILE=<temp> git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+  "exit": 0,
+  "didScan": true,
+  "total": 0,
+  "revision": 6,
+  "changedVsHead": 86,
+  "realIndexStaged": 0,
+  "note": "run before this file; the re-run after it is in the final report"
+ },
+ "cleanup": "attempt-3/cleanup.md",
+ "risks": [
+  "Peer code-tool writes are refused rather than mapped onto the request outputs (decision point reported; no reply yet).",
+  "A peer's scan tools (grep/find/ls) still read public outputs; F6 covers write paths only.",
+  "The engine hook (dispatch.js/bootstrap.js) has no mutation harness; real-engine contracts cover it.",
+  "The T10 ast-grep input was downloaded by the bundled install.sh from the public release (as in attempts 1-2), sha256 checked; no credential.",
+  "Pre-existing, not from todo 19: handoff-hint stale-context errors in the unit batch.",
+  "41 zgw-contract-*/zgw-t10-ast-* folders in $TMPDIR predate this attempt and were not removed."
+ ]
+}

@@ -1,0 +1,41 @@
+// gfix2 scratch: the t11 engine kill matrix. For mutant <index> (-1 = unmutated control) of <tree>'s ENGINE_MUTATION_REGIONS, builds the
+// mutant tree like runMutant (spec copy paths + import closure), then runs EVERY engine guard (not only up to the first failure) and
+// prints which guards failed.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+const [tree, rawIndex] = process.argv.slice(2) as [string, string];
+const index = Number(rawIndex);
+const { enumerateMutants, importClosure } = await import(join(tree, "test/fixtures/mutation.ts"));
+const guards = await import(join(tree, "test/unit/agent-isolation-t11.guards.ts"));
+const mutants = enumerateMutants(guards.ENGINE_MUTATION_REGIONS);
+const copy = ["src", "host/omo-check/patches", "test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json"];
+const dir = mkdtempSync(join(tmpdir(), "zgw-matrix-"));
+for (const path of [...copy, ...importClosure(tree, copy)]) {
+	mkdirSync(dirname(join(dir, path)), { recursive: true });
+	cpSync(join(tree, path), join(dir, path), { recursive: true });
+}
+const mutant = index >= 0 ? mutants[index] : null;
+if (mutant) {
+	const target = join(dir, mutant.file);
+	const lines = readFileSync(target, "utf8").split("\n");
+	if (lines[mutant.line - 1] !== mutant.before) throw new Error("line_moved");
+	lines[mutant.line - 1] = mutant.after;
+	writeFileSync(target, lines.join("\n"));
+}
+const modules = await guards.load(join(dir, "src"), dir);
+const failed: string[] = [];
+const started = performance.now();
+for (const guard of guards.ENGINE_GUARDS) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		await Promise.race([guard.run(modules), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("matrix_guard_timeout")), 90_000); })]);
+	} catch (error) {
+		failed.push(`${guard.name.slice(0, 48)} :: ${String(error).split("\n")[0]!.slice(0, 80)}`);
+	} finally { clearTimeout(timer); }
+}
+const ms = Math.round(performance.now() - started);
+await modules.disposeEngine().catch((error: unknown) => console.log(`MATRIX_DISPOSE_ERROR ${String(error).slice(0, 120)}`));
+Bun.spawnSync(["rm", "-rf", dir]);
+console.log(`MATRIX ${JSON.stringify({ index, candidates: mutants.length, line: mutant?.line ?? null, operator: mutant?.operator ?? "control", id: mutant?.id.slice(0, 140) ?? null, ms, failed })}`);
+process.exit(0);

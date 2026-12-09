@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.core.AgentToolPermissionTest" tests="31" skipped="0" failures="1" errors="0" timestamp="2026-12-04T10:35:35.850Z" hostname="d5e8f4943f4f" time="0.721">
+  <properties/>
+  <testcase name="aMigrationCardListsEveryItemWithItsToolsAndTargets()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.029"/>
+  <testcase name="aGrantAnswerIsNeverSentForAnOrdinaryDecision()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.016"/>
+  <testcase name="aMigrationAnswerMissingAnItemOrForAnotherDigestIsNeverSent()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.028"/>
+  <testcase name="aStaleCursorDropsTheReadPagesAndStartsFromTheFirstPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.038"/>
+  <testcase name="theChatCardNeverAnswersAToolPurposeOverTheSocket()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="aListThatStaysStaleFailsAfterTheRetries()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.01"/>
+  <testcase name="theToolCardTextsExistInBothLanguages()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="allowAndDenyBuildTheStructuredGrantAnswer()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="theGrantTheGatewayReusedCountsOnlyAfterTheWholeList()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="aGrantOfAnotherRegistrationScopeOrAgentIsNeverTheCardsGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="everyCatalogToolHasAReadableNameInBothLanguages()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.006"/>
+  <testcase name="anOldRevisionProposalIsBlocked()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.006"/>
+  <testcase name="aMalformedProposalIsReviewedOnTheWebOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="theGatewayClientFollowsTheCursorOfThePreviousPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.362"/>
+  <testcase name="theProposalCarriesItsWholeToolKey()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="anUnlistedOperationStillParsesWithoutBecomingDisplayText()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="resourcesShowFromTheKnowledgeFolderOnAndNeverTheHomePath()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="aFailureOnAnyPageThrowsAndIsNeverNoGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.009"/>
+  <testcase name="answersCarryTheFeatureMarkerAndRefusalsAreResults()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.058"/>
+  <testcase name="anActionCardConfirmsOneActionOnceAndAGrantCardLastsUntilRevoked()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="aMigrationAnswerCarriesOneChoicePerItemForTheShownDigest()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.005"/>
+  <testcase name="aRepeatedCursorStopsTheRead()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="noGrantIsConcludedOnlyAfterTheLastPage()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="anEditCardFindsItsGrantByIdOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.002"/>
+  <testcase name="theFiftyFirstGrantOnPageTwoIsTheCardsGrant()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="aToolPurposeDecisionShowsItsServerProposal()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.001"/>
+  <testcase name="pagesOfTwoPolicyRevisionsAreNeverMixed()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.003"/>
+  <testcase name="plainAnswersAreNeverSentForAToolPurpose()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.045">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;Found(grant=AgentToolGrant(id=current, agentId=agent-1, incarnation=2, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={&quot;tab&quot;:&quot;threads&quot;}, originDecisionId=newer, state=active, revision=1), policyRevision=7)&gt; but was: &lt;Found(grant=AgentToolGrant(id=restored, agentId=agent-1, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={&quot;tab&quot;:&quot;threads&quot;}, originDecisionId=older, state=active, revision=1), policyRevision=7)&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;Found(grant=AgentToolGrant(id=current, agentId=agent-1, incarnation=2, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={&quot;tab&quot;:&quot;threads&quot;}, originDecisionId=newer, state=active, revision=1), policyRevision=7)&gt; but was: &lt;Found(grant=AgentToolGrant(id=restored, agentId=agent-1, incarnation=1, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={&quot;tab&quot;:&quot;threads&quot;}, originDecisionId=older, state=active, revision=1), policyRevision=7)&gt;
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+	at app//kotlin.test.junit5.JUnit5Asserter.assertEquals(JUnitSupport.kt:32)
+	at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals(Assertions.kt:63)
+	at app//kotlin.test.AssertionsKt.assertEquals(Unknown Source)
+	at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals$default(Assertions.kt:62)
+	at app//kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+	at app//dev.zigmini.core.AgentToolPermissionTest.theReusedGrantIsOnlyOneOfTheCurrentIncarnationAndAuthorityEpoch(AgentToolPermissionTest.kt:255)
+	at java.base@<jdk-version>/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base@<jdk-version>/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base@<jdk-version>/java.util.ArrayList.forEach(ArrayList.java:1511)
+</failure>
+  </testcase>
+  <testcase name="aMalformedMigrationIsReviewedOnTheWebOnly()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.004"/>
+  <testcase name="revokeSendsTheShownRevisionAndReportsConflicts()" classname="dev.zigmini.core.AgentToolPermissionTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

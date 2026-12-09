@@ -1,0 +1,186 @@
+{
+ "seed": 1242879594,
+ "results": [
+  {
+   "id": "host/omo-bridge/agent-execution.ts#equality-flip#1#return { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver === \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 549,
+   "operator": "equality-flip",
+   "before": "\treturn { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver === \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "after": "\treturn { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver !== \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "killedBy": "T10 sentinel: one-call LSP initialization forces the semantic server and keeps other host options: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 1764
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return Promise.resolve(targets.map(target => target.path));",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 699,
+   "operator": "statement-deletion",
+   "before": "\t\t\treturn Promise.resolve(targets.map(target => target.path));",
+   "after": "",
+   "killedBy": "T10 sentinel: a reader never publishes changes and a writer publishes the complete allowed set: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 470
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#return probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 509,
+   "operator": "logical-flip",
+   "before": "\t\treturn probe.exitCode === 0 && probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "after": "\t\treturn probe.exitCode === 0 || probe.stdout.toString().toLowerCase().includes(\"ast-grep\");",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1339
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#boolean-flip#0#this.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 689,
+   "operator": "boolean-flip",
+   "before": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "after": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), false, next.bytes);",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 190
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#return { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver === \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 549,
+   "operator": "logical-flip",
+   "before": "\treturn { ...server.initialization, tsserver: { ...(tsserver !== null && typeof tsserver === \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "after": "\treturn { ...server.initialization, tsserver: { ...(tsserver !== null || typeof tsserver === \"object\" ? tsserver : {}), useSyntaxServer: \"never\" } };",
+   "killedBy": "T10 sentinel: one-call LSP initialization forces the semantic server and keeps other host options: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 1744
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#1#if (value !== null && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 598,
+   "operator": "equality-flip",
+   "before": "\t\tif (value !== null && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "after": "\t\tif (value !== null && typeof value !== \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "killedBy": "T10 sentinel: result keys name the knowledge folder or are withheld, never the copy: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 745
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (!sameVersion(old.identity, core.readWithIdentity(path.split(\"/\")).identity)) throw new AgentContentError(\"file_changed\", 409);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 690,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\t\tif (!sameVersion(old.identity, core.readWithIdentity(path.split(\"/\")).identity)) throw new AgentContentError(\"file_changed\", 409);",
+   "after": "",
+   "killedBy": "T10 sentinel: replacement of the second descriptor prevents the first write: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 351
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (typeof value === \"string\") {",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 590,
+   "operator": "equality-flip",
+   "before": "\t\tif (typeof value === \"string\") {",
+   "after": "\t\tif (typeof value !== \"string\") {",
+   "killedBy": "T10 sentinel: result keys name the knowledge folder or are withheld, never the copy: value.trim is not a function. (In 'value.trim()', 'value.trim' is undefined)",
+   "verdict": "killed",
+   "ms": 791
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return lock(0);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 701,
+   "operator": "statement-deletion",
+   "before": "\t\treturn lock(0);",
+   "after": "",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 202
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#const workdir = args.workdir === undefined ? scope.copy : intoCopy(args.workdir, scope.knowledge, scope);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 548,
+   "operator": "equality-flip",
+   "before": "\tconst workdir = args.workdir === undefined ? scope.copy : intoCopy(args.workdir, scope.knowledge, scope);",
+   "after": "\tconst workdir = args.workdir !== undefined ? scope.copy : intoCopy(args.workdir, scope.knowledge, scope);",
+   "killedBy": "T10 sentinel: copy mapping checks every AST path and rule file: The input did not match the regular expression /outside_knowledge/. Input:",
+   "verdict": "killed",
+   "ms": 746
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#this.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 689,
+   "operator": "statement-deletion",
+   "before": "\t\t\t\t\tthis.deps.check(join(this.deps.knowledge, path), true, next.bytes);",
+   "after": "",
+   "killedBy": "T10 sentinel: a forbidden second target leaves the first target untouched: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 193
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (kind !== \"lsp\") return server.initialization;",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 547,
+   "operator": "statement-deletion",
+   "before": "\tif (kind !== \"lsp\") return server.initialization;",
+   "after": "",
+   "killedBy": "T10 sentinel: one-call LSP initialization forces the semantic server and keeps other host options: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 1806
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (value !== null && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 598,
+   "operator": "equality-flip",
+   "before": "\t\tif (value !== null && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "after": "\t\tif (value === null && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), walk(item)]));",
+   "killedBy": "T10 sentinel: result keys name the knowledge folder or are withheld, never the copy: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 765
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 676,
+   "operator": "statement-deletion",
+   "before": "\t\tif (!write && changes.length > 0) throw new CodeScopeError(\"agent_code_readonly_changed\");",
+   "after": "",
+   "killedBy": "T10 sentinel: a reader never publishes changes and a writer publishes the complete allowed set: Missing expected rejection.",
+   "verdict": "killed",
+   "ms": 472
+  },
+  {
+   "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (Array.isArray(value)) return value.map(walk);",
+   "file": "host/omo-bridge/agent-tool-adapters.ts",
+   "line": 597,
+   "operator": "statement-deletion",
+   "before": "\t\tif (Array.isArray(value)) return value.map(walk);",
+   "after": "",
+   "killedBy": "T10 sentinel: result keys name the knowledge folder or are withheld, never the copy: Expected values to be strictly deep-equal:",
+   "verdict": "killed",
+   "ms": 762
+  },
+  {
+   "id": "host/omo-bridge/agent-execution.ts#boolean-flip#0#} catch { return false; }",
+   "file": "host/omo-bridge/agent-execution.ts",
+   "line": 510,
+   "operator": "boolean-flip",
+   "before": "\t} catch { return false; }",
+   "after": "\t} catch { return true; }",
+   "killedBy": "T10 sentinel: ast-grep resolves in the engine's candidate order and a binary must answer as ast-grep: Expected values to be strictly equal:",
+   "verdict": "killed",
+   "ms": 1562
+  }
+ ],
+ "survivors": [],
+ "equivalent": {
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an object-ending JSON text always starts with {",
+  "host/omo-bridge/agent-tool-adapters.ts#logical-flip#2#if ((trimmed.startsWith(\"{\") && trimmed.endsWith(\"}\")) || (trimmed.startsWith(\"[\") && trimmed.endsWith(\"]\"))) {": "an array-ending JSON text always starts with ["
+ }
+}

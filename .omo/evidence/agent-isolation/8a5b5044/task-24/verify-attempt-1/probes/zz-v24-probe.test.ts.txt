@@ -1,0 +1,513 @@
+// Todo-24 verifier attempt 1 scratch probe (never committed). Real KnowledgeLock / lockFile, real Store, AgentContentFiles,
+// AgentArtifacts, housekeeping engine and collector; separate processes for holders. Each case prints "V24 <id> <json>".
+import { afterAll, expect, spyOn, test } from "bun:test";
+import * as fs from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as control from "../../host/omo-bridge/agent-control.ts";
+import * as storage from "../../src/store.ts";
+import { AgentContentError, AgentContentFiles, lockFile } from "../../src/agent/file-core.ts";
+import { AgentArtifacts } from "../../src/agent/artifacts.ts";
+import { agentCollaborationCleanup } from "../../src/housekeeping/collectors/agent-collaboration.ts";
+import { createHousekeeping } from "../../src/housekeeping/engine.ts";
+import { bind } from "../../src/housekeeping/registry.ts";
+import { withAgent } from "../fixtures/agent-control.ts";
+import { admissionWorld } from "../fixtures/agent-collaboration-admission-world.ts";
+
+const ROOT = join(import.meta.dir, "../..");
+const out: Record<string, unknown> = {};
+const log = (id: string, value: unknown) => { out[id] = value; console.log(`V24 ${id} ${JSON.stringify(value)}`); };
+afterAll(() => console.log(`V24_ALL ${JSON.stringify(out)}`));
+const outcome = (fn: () => unknown): string => { try { const v = fn(); return `ok:${JSON.stringify(v)}`; } catch (e) { return `throw:${e instanceof AgentContentError ? e.code : e instanceof Error ? ((e as { code?: string }).code ?? e.message) : String(e)}`; } };
+const own: string[] = [];
+const scratch = (prefix: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix))); own.push(dir); return dir; };
+afterAll(() => { for (const dir of own) if (dir.startsWith(realpathSync(tmpdir())) && dir.includes("zz-v24-")) rmSync(dir, { recursive: true, force: true }); });
+const kept = (item: { keep: string | null } | undefined) => item === undefined ? "not_listed" : item.keep;
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+// Trash-bin tripwire: any use of a system trash program would write this marker.
+const trap = scratch("zz-v24-trap-");
+writeFileSync(join(trap, "trash"), `#!/bin/sh\necho "$@" >> ${join(trap, "CALLED")}\n`, { mode: 0o755 });
+process.env.ZGW_TRASH_BIN = join(trap, "trash");
+process.env.PATH = `${trap}:${process.env.PATH}`;
+
+type Proc = ReturnType<typeof Bun.spawn<"pipe", "pipe", "inherit">>;
+function child(args: string[]) {
+	const proc = Bun.spawn(args, { stdin: "pipe", stdout: "pipe", stderr: "inherit" }) as unknown as Proc;
+	const reader = proc.stdout.getReader();
+	let buffer = "";
+	const next = async (match: RegExp, ms = 30_000): Promise<string> => {
+		const signal = AbortSignal.timeout(ms);
+		for (;;) {
+			const at = buffer.split("\n").findIndex((line, i, all) => i < all.length - 1 && match.test(line));
+			if (at >= 0) { const lines = buffer.split("\n"); const line = lines[at]!; lines.splice(at, 1); buffer = lines.join("\n"); return line; }
+			const chunk = await Promise.race([reader.read(), new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new Error(`no line ${match}`)), { once: true }))]);
+			if (chunk.done) throw new Error(`exited before ${match}: ${buffer}`);
+			buffer += new TextDecoder().decode(chunk.value);
+		}
+	};
+	return { proc, next, send: (text: string) => { proc.stdin.write(`${text}\n`); proc.stdin.flush(); },
+		end: async () => { try { proc.stdin.end(); } catch {} await proc.exited; }, kill: async () => { proc.kill("SIGKILL"); await proc.exited; } };
+}
+async function until(check: () => boolean, ms = 10_000): Promise<boolean> {
+	const deadline = Date.now() + ms;
+	while (Date.now() < deadline) { if (check()) return true; await Bun.sleep(25); }
+	return check();
+}
+const knowledgeRoot = () => { const dir = scratch("zz-v24-knowledge-"); mkdirSync(join(dir, "k")); return join(dir, "k"); };
+
+// ---------------- Lock ----------------
+
+test("L-fd: after the holder crashes, its children (Bun.spawn, child_process.spawn, exec) do not keep the lock", async () => {
+	const k = knowledgeRoot();
+	const h = child(["bun", join(ROOT, "test/fixtures/zz-v24-holder.ts"), join(ROOT, "host/omo-bridge/agent-control.ts"), k, "holder", "children"]);
+	let pids: number[] = [];
+	try {
+		const claimed = await h.next(/^(CLAIMED|REFUSED)/);
+		pids = (await h.next(/^CHILDREN/)).slice(9).split(",").map(Number);
+		await h.kill();
+		const childrenAlive = pids.map(alive);
+		const probe = new control.KnowledgeLock(k, "probe");
+		const takenWhileChildrenLive = probe.claim();
+		probe.release();
+		log("L-fd", { claimed, childrenAlive, takenWhileChildrenLive });
+		expect(claimed).toBe("CLAIMED");
+		expect(childrenAlive).toEqual([true, true, true]);
+		expect(takenWhileChildrenLive).toBe(true);
+	} finally { for (const pid of pids) try { process.kill(pid, "SIGKILL"); } catch {} await h.end(); }
+}, 60_000);
+
+test("L-fd-control: a child explicitly handed the lock fd keeps the lock after the holder crashes (the probe can see a leak)", async () => {
+	const k = knowledgeRoot();
+	const h = child(["bun", join(ROOT, "test/fixtures/zz-v24-holder.ts"), join(ROOT, "host/omo-bridge/agent-control.ts"), k, "holder", "leak"]);
+	let pids: number[] = [];
+	try {
+		await h.next(/^CLAIMED/);
+		pids = (await h.next(/^CHILDREN/)).slice(9).split(",").map(Number);
+		await h.kill();
+		const leakedChildAlive = pids.map(alive);
+		const probe = new control.KnowledgeLock(k, "probe");
+		const takenWhileLeakedChildLives = probe.claim();
+		for (const pid of pids) try { process.kill(pid, "SIGKILL"); } catch {}
+		const takenAfterChildEnds = await until(() => probe.claim());
+		probe.release();
+		log("L-fd-control", { leakedChildAlive, takenWhileLeakedChildLives, takenAfterChildEnds });
+		expect(takenWhileLeakedChildLives).toBe(false);
+		expect(takenAfterChildEnds).toBe(true);
+	} finally { for (const pid of pids) try { process.kill(pid, "SIGKILL"); } catch {} await h.end(); }
+}, 60_000);
+
+test("L-inc: two incarnations of one session in one process", () => {
+	const k = knowledgeRoot();
+	const a = new control.KnowledgeLock(k, "s"), b = new control.KnowledgeLock(k, "s"), c = new control.KnowledgeLock(k, "other");
+	const r: Record<string, unknown> = {};
+	r.aClaim = a.claim(); r.bWhileA = b.claim(); r.cWhileA = c.claim(); r.aAgain = a.claim();
+	a.release(); r.bAfterA = b.claim();
+	const bRecord = JSON.parse(readFileSync(join(k, ".lock"), "utf8"));
+	a.release(); r.lockAfterStaleRelease = existsSync(join(k, ".lock"));
+	r.recordUnchanged = JSON.parse(readFileSync(join(k, ".lock"), "utf8")).incarnation === bRecord.incarnation;
+	r.aWhileB = a.claim(); r.bStill = b.claim();
+	b.release(); r.lockAfterB = existsSync(join(k, ".lock")); r.cAfterB = c.claim(); c.release();
+	log("L-inc", r);
+	expect(r).toEqual({ aClaim: true, bWhileA: false, cWhileA: false, aAgain: true, bAfterA: true, lockAfterStaleRelease: true, recordUnchanged: true, aWhileB: false, bStill: true, lockAfterB: false, cAfterB: true });
+});
+
+test("L-time-pid: a live kernel holder keeps the lock whatever age or PID its record shows; a legacy-shaped forgery cannot take it", async () => {
+	const k = knowledgeRoot();
+	const h = child(["bun", join(ROOT, "test/fixtures/agent-lock-holder.ts"), join(ROOT, "host/omo-bridge/agent-control.ts"), k, "holder"]);
+	const dead = Bun.spawn(["/usr/bin/true"]); await dead.exited;
+	try {
+		await h.next(/^CLAIMED/);
+		const lock = join(k, ".lock");
+		const probe = new control.KnowledgeLock(k, "probe");
+		const r: Record<string, unknown> = {};
+		utimesSync(lock, new Date(0), new Date(0)); r.epochMtime = probe.claim();
+		writeFileSync(lock, JSON.stringify({ sessionId: "holder", pid: dead.pid })); r.legacyDeadPid = probe.claim();
+		writeFileSync(lock, JSON.stringify({ sessionId: "holder", pid: dead.pid, incarnation: "x" })); r.deadPidWithIncarnation = probe.claim();
+		writeFileSync(lock, ""); r.emptyRecord = probe.claim();
+		await h.kill();
+		writeFileSync(lock, JSON.stringify({ sessionId: "holder", pid: dead.pid, incarnation: "x" }));
+		r.afterCrash = probe.claim();
+		r.recordNow = JSON.parse(readFileSync(lock, "utf8")).sessionId;
+		probe.release();
+		log("L-time-pid", r);
+		expect(r).toEqual({ epochMtime: false, legacyDeadPid: false, deadPidWithIncarnation: false, emptyRecord: false, afterCrash: true, recordNow: "probe" });
+	} finally { await h.kill(); }
+}, 60_000);
+
+test("L-legacy-reuse: an older bridge's PID-only record whose PID was reused keeps the lock until that process ends (no wrong takeover)", async () => {
+	const k = knowledgeRoot();
+	const sleeper = Bun.spawn(["/bin/sleep", "60"]);
+	try {
+		writeFileSync(join(k, ".lock"), JSON.stringify({ sessionId: "old-bridge-session", pid: sleeper.pid }));
+		const probe = new control.KnowledgeLock(k, "probe");
+		const whileReusedPidLives = probe.claim();
+		writeFileSync(join(k, ".lock"), JSON.stringify({ sessionId: "old-bridge-session", pid: 1 }));
+		const pidOne = outcome(() => probe.claim());
+		writeFileSync(join(k, ".lock"), JSON.stringify({ sessionId: "old-bridge-session", pid: sleeper.pid }));
+		sleeper.kill("SIGKILL"); await sleeper.exited;
+		const afterItEnds = probe.claim();
+		probe.release();
+		log("L-legacy-reuse", { whileReusedPidLives, pidOne, afterItEnds });
+		expect([whileReusedPidLives, afterItEnds]).toEqual([false, true]);
+		expect(pidOne).toStartWith("throw:");
+	} finally { sleeper.kill("SIGKILL"); await sleeper.exited; }
+}, 60_000);
+
+test("L-path: symlink, directory, FIFO and hard link at .lock; a rename race leaves one writer", () => {
+	const base = scratch("zz-v24-lockpath-"); const k = join(base, "k"); mkdirSync(k);
+	const decoy = join(base, "outside-decoy.json");
+	const r: Record<string, unknown> = {};
+	symlinkSync(decoy, join(k, ".lock"));
+	r.danglingSymlink = outcome(() => new control.KnowledgeLock(k, "p").claim()); r.decoyCreated = existsSync(decoy);
+	writeFileSync(decoy, JSON.stringify({ sessionId: "x", pid: 999999, incarnation: "y" }));
+	r.symlinkToRecord = outcome(() => new control.KnowledgeLock(k, "p").claim()); r.decoyAfter = readFileSync(decoy, "utf8").includes("\"x\"");
+	unlinkSync(join(k, ".lock"));
+	mkdirSync(join(k, ".lock")); r.directory = outcome(() => new control.KnowledgeLock(k, "p").claim()); rmSync(join(k, ".lock"), { recursive: true });
+	Bun.spawnSync(["/usr/bin/mkfifo", join(k, ".lock")]); r.fifo = outcome(() => new control.KnowledgeLock(k, "p").claim()); unlinkSync(join(k, ".lock"));
+	writeFileSync(join(base, "hard-target"), ""); linkSync(join(base, "hard-target"), join(k, ".lock"));
+	const hl = new control.KnowledgeLock(k, "p"); r.hardLink = outcome(() => hl.claim()); hl.release(); r.hardTargetAfter = existsSync(join(base, "hard-target"));
+	if (existsSync(join(k, ".lock"))) unlinkSync(join(k, ".lock"));
+	// rename race: A holds, the path is renamed away, B creates a new lock; A's next claim must fail, A's release must not remove B's.
+	const a = new control.KnowledgeLock(k, "A"), b = new control.KnowledgeLock(k, "B");
+	r.aClaim = a.claim(); renameSync(join(k, ".lock"), join(k, ".lock.moved"));
+	r.bAfterRename = b.claim(); r.aAfterRename = a.claim(); a.release();
+	r.bLockKept = existsSync(join(k, ".lock")) && JSON.parse(readFileSync(join(k, ".lock"), "utf8")).sessionId === "B";
+	r.bStill = b.claim(); b.release();
+	log("L-path", r);
+	expect(r.decoyCreated).toBe(false);
+	expect(String(r.danglingSymlink)).toStartWith("throw");
+	expect(String(r.symlinkToRecord)).toStartWith("throw");
+	expect(r.decoyAfter).toBe(true);
+	expect(String(r.directory)).toStartWith("throw");
+	expect(String(r.fifo)).toStartWith("throw");
+	expect([r.aClaim, r.bAfterRename, r.aAfterRename, r.bLockKept, r.bStill]).toEqual([true, true, false, true, true]);
+});
+
+test("L-ext-symlink: a .lock replaced by a symlink while a session runs: the write gate does not allow the write", () => withAgent(control, async (f) => {
+	const decoy = join(f.home, "decoy-outside.json");
+	unlinkSync(join(f.knowledge, ".lock"));
+	symlinkSync(decoy, join(f.knowledge, ".lock"));
+	let write: unknown; try { write = await f.call(f.api, "write", { path: "notes/s.md", content: "S" }); } catch (e) { write = `throw:${e instanceof Error ? e.message : String(e)}`; }
+	let started: unknown; try { const n = await f.start("session-n"); started = await f.call(n, "write", { path: "notes/n.md", content: "N" }); } catch (e) { started = `throw:${e instanceof Error ? e.message : String(e)}`; }
+	const r = { ownerWrite: write ?? "allowed", newSession: started ?? "allowed", decoyCreated: existsSync(decoy) };
+	unlinkSync(join(f.knowledge, ".lock"));
+	log("L-ext-symlink", r);
+	expect(r.ownerWrite).not.toBe("allowed");
+	expect(r.newSession).not.toBe("allowed");
+	expect(r.decoyCreated).toBe(false);
+}), 60_000);
+
+test("L-mixed: an older bridge (d7b96066/main lock code) and the new KnowledgeLock on one knowledge folder", async () => {
+	const k = knowledgeRoot();
+	const legacy = (session: string) => child(["bun", join(ROOT, "test/fixtures/zz-v24-legacy-lock.ts"), k, session]);
+	const r: Record<string, unknown> = {};
+	// a) old holds -> new refused; old releases -> new takes it
+	const o1 = legacy("S");
+	try {
+		r.a_old = await o1.next(/^(CLAIMED|REFUSED)/);
+		const n = new control.KnowledgeLock(k, "S");
+		r.a_newWhileOld = n.claim();
+		o1.send("release"); r.a_oldRelease = await o1.next(/^RELEASE/);
+		r.a_newAfter = n.claim();
+		// b) new holds -> old refused; old claim again refused; new releases -> old claims; new refused while old lives
+		o1.send("claim"); r.b_oldWhileNew = await o1.next(/^CLAIM/);
+		n.release();
+		o1.send("claim"); r.b_oldAfterNewRelease = await o1.next(/^CLAIM/);
+		r.b_newWhileOld = n.claim();
+		// c) old bridge dies without releasing (crash) -> new takes over (ESRCH)
+		await o1.kill();
+		r.c_newAfterOldCrash = n.claim();
+		r.c_record = JSON.parse(readFileSync(join(k, ".lock"), "utf8")).sessionId;
+		// d) new holder crashes (here: release without unlink is impossible, so drop the fd by a second process) - old takes over a dead new record
+		n.release();
+	} finally { await o1.kill(); }
+	log("L-mixed-abc", r);
+	const h = child(["bun", join(ROOT, "test/fixtures/agent-lock-holder.ts"), join(ROOT, "host/omo-bridge/agent-control.ts"), k, "S"]);
+	r.d_newHolder = await h.next(/^(CLAIMED|REFUSED)/);
+	const o2 = legacy("S");
+	try {
+		r.d_oldWhileNewProcessHolds = await o2.next(/^(CLAIMED|REFUSED)/);
+		await h.kill();
+		o2.send("claim"); r.d_oldAfterNewCrash = await o2.next(/^CLAIM/);
+		r.d_newWhileOld = new control.KnowledgeLock(k, "S2").claim();
+	} finally { await h.kill(); await o2.kill(); }
+	log("L-mixed", r);
+	expect(r).toMatchObject({ a_old: "CLAIMED", a_newWhileOld: false, a_oldRelease: "RELEASE true", a_newAfter: true, b_oldWhileNew: "CLAIM false",
+		b_oldAfterNewRelease: "CLAIM true", b_newWhileOld: false, c_newAfterOldCrash: true, c_record: "S", d_oldWhileNewProcessHolds: "REFUSED", d_oldAfterNewCrash: "CLAIM true", d_newWhileOld: false });
+}, 90_000);
+
+// ---------------- Cleanup ----------------
+
+function world() {
+	const w = admissionWorld(storage);
+	const root = realpathSync(w.root);
+	const core = new AgentContentFiles(root);
+	const artifacts = new AgentArtifacts(core, w.store, w.gate);
+	const deps = {
+		list: () => artifacts.cleanupItems().map((i) => ({ kind: i.kind, key: i.key, identity: i.identity, bytes: i.bytes, keep: i.keep, target: join(root, ...i.parts) })),
+		cleanup: async (key: string, identity: string) => artifacts.trashCleanup(key, identity),
+	};
+	const hk = createHousekeeping({ collectors: [bind(agentCollaborationCleanup, deps)], audit: { append: () => {} }, now: Date.now });
+	type Item = ReturnType<typeof w.enqueue>;
+	const running = (key: string) => { const item = w.enqueue(key); w.store.consumeMainInput(w.admit(item), w.entry(item.binding)); return item; };
+	const end = (item: Item) => {
+		const a = w.store.getAgentActivation(item.activation.id)!;
+		w.store.settleAgentActivation({ activationId: a.id, expectedRevision: a.revision, settlementId: a.id, ownedInFlight: 0, reconciled: true }, a.binding!);
+		w.store.finalizeAgentActivation(item.activation.id, () => w.gate);
+		w.store.appendEvent("target", "turn.completed", {});
+	};
+	const result = (item: Item, text: string) => {
+		const req = w.store.getAgentRequest(item.request.id)!;
+		return artifacts.prepareResult({ requestId: req.id, expectedRevision: req.revision, files: [{ bytes: Buffer.from(text), name: "f.txt", mediaType: "text/plain" }] }, item.binding)[0]!;
+	};
+	const workspace = (requestId: string, agent = "agent") => {
+		const dir = join(root, ".collaboration", "work", agent, "1", requestId);
+		mkdirSync(join(dir, "outputs"), { recursive: true }); writeFileSync(join(dir, "outputs", "d.txt"), `draft ${requestId}`);
+		return [".collaboration", "work", agent, "1", requestId];
+	};
+	const items = () => artifacts.cleanupItems();
+	const find = (kind: string, key: string) => items().find((i) => i.kind === kind && i.key === key);
+	const scan = async () => (await hk.scan("web_open"))[0]!;
+	const snapshot = () => { const files: string[] = []; const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else files.push(p.slice(root.length + 1)); } }; if (existsSync(join(root, ".collaboration"))) walk(join(root, ".collaboration")); return files.sort(); };
+	return { ...w, root, core, artifacts, hk, running, end, result, workspace, items, find, scan, snapshot, close() { core[Symbol.dispose](); w.close(); } };
+}
+
+test("C-roots: symlinked agent/request folders to another work root or an evidence folder are never listed or moved", async () => {
+	const w = world();
+	const other = scratch("zz-v24-other-root-"), evidence = scratch("zz-v24-evidence-"), outside = scratch("zz-v24-outside-");
+	try {
+		const done = w.running("done"); w.end(done);
+		mkdirSync(join(other, "1", done.request.id), { recursive: true }); writeFileSync(join(other, "1", done.request.id, "f.txt"), "OTHER ROOT");
+		writeFileSync(join(evidence, "evidence.md"), "EVIDENCE");
+		mkdirSync(join(w.root, ".collaboration", "work", "agent", "1"), { recursive: true });
+		symlinkSync(other, join(w.root, ".collaboration", "work", "agentX"));
+		symlinkSync(evidence, join(w.root, ".collaboration", "work", "agent", "1", done.request.id));
+		const listed = w.items().map((i) => i.key);
+		const cleaned = await w.hk.clean({ collectors: ["agent-collaboration"] }, "operator");
+		const direct = [outcome(() => w.artifacts.trashCleanup(`.collaboration/work/agent/1/${done.request.id}`, "1:2:3")), outcome(() => w.artifacts.trashCleanup(".collaboration/work/agentX/1/" + done.request.id, "1:2:3")),
+			outcome(() => w.artifacts.trashCleanup("../../x", "1:2:3")), outcome(() => w.artifacts.trashCleanup(other, "1:2:3"))];
+		const crafted = await w.hk.clean({ ids: [`agent-collaboration:workspace:.collaboration/work/agentX/1/${done.request.id}@1:2:3`, "agent-collaboration:../../x", `agent-collaboration:workspace:../${evidence}@1:2:3`] }, "operator");
+		const r = { listed, cleaned: cleaned.cleaned.map((c) => c.id), direct, craftedMissing: crafted.missing.length, craftedCleaned: crafted.cleaned.length,
+			otherIntact: readFileSync(join(other, "1", done.request.id, "f.txt"), "utf8"), evidenceIntact: readFileSync(join(evidence, "evidence.md"), "utf8"), trashExists: existsSync(join(w.root, ".collaboration", "trash")) };
+		log("C-roots", r);
+		expect(listed.filter((key) => key.includes("agentX") || key.includes(done.request.id))).toEqual([]);
+		expect(r.cleaned).toEqual([]);
+		expect(direct.every((d) => d.startsWith("throw:"))).toBe(true);
+		expect([r.craftedMissing, r.craftedCleaned, r.otherIntact, r.evidenceIntact]).toEqual([3, 0, "OTHER ROOT", "EVIDENCE"]);
+		// trash replaced by a symlink to an outside folder: the selected move fails and nothing lands outside.
+		unlinkSync(join(w.root, ".collaboration", "work", "agent", "1", done.request.id));
+		const work = w.workspace(done.request.id);
+		const item = w.find("workspace", work.join("/"))!;
+		symlinkSync(outside, join(w.root, ".collaboration", "trash"));
+		const moveIntoLinkedTrash = outcome(() => w.artifacts.trashCleanup(item.key, item.identity));
+		const r2 = { keep: item.keep, moveIntoLinkedTrash, outsideEntries: readdirSync(outside), workspaceStays: existsSync(join(w.root, ...work, "outputs", "d.txt")) };
+		unlinkSync(join(w.root, ".collaboration", "trash"));
+		// .collaboration itself a symlink to another root: the scan reports an error, clean moves nothing there.
+		renameSync(join(w.root, ".collaboration"), join(other, "collab-real"));
+		symlinkSync(join(other, "collab-real"), join(w.root, ".collaboration"));
+		const report = await w.scan();
+		const cleanedLinked = await w.hk.clean({ collectors: ["agent-collaboration"] }, "operator");
+		const r3 = { scanError: report.error, scanItems: report.items.length, cleanedLinked: cleanedLinked.cleaned.length, otherWorkspaceStays: existsSync(join(other, "collab-real", "work", "agent", "1", done.request.id, "outputs", "d.txt")) };
+		unlinkSync(join(w.root, ".collaboration")); renameSync(join(other, "collab-real"), join(w.root, ".collaboration"));
+		log("C-roots-2", { ...r2, ...r3 });
+		expect(r2.keep).toBe(null);
+		expect(moveIntoLinkedTrash.startsWith("throw:")).toBe(true);
+		expect(r2.outsideEntries).toEqual([]);
+		expect(r2.workspaceStays).toBe(true);
+		expect(r3.cleanedLinked).toBe(0);
+		expect(r3.otherWorkspaceStays).toBe(true);
+	} finally {
+		for (const link of [join(w.root, ".collaboration", "work", "agentX"), join(w.root, ".collaboration", "trash")]) try { if (fs.lstatSync(link).isSymbolicLink()) unlinkSync(link); } catch {}
+		w.close();
+	}
+}, 60_000);
+
+test("C-after-scan: a grant, reader, transfer or hold that appears after the scan keeps an artifact; unknown/running/open keep theirs", async () => {
+	const w = world();
+	try {
+		const done = w.running("done");
+		const req0 = w.store.getAgentRequest(done.request.id)!;
+		const arts = w.artifacts.prepareResult({ requestId: req0.id, expectedRevision: req0.revision, files: ["GRANT", "READER", "TRANSFER", "HOLD", "CONTROL"].map((t) => ({ bytes: Buffer.from(t), name: `${t}.txt`, mediaType: "text/plain" })) }, done.binding);
+		w.end(done);
+		const scanned = Object.fromEntries(arts.map((a) => [a.id, w.find("artifact", a.id)!]));
+		const keepsAtScan = arts.map((a) => scanned[a.id]!.keep);
+		const req = done.request.id;
+		const grant = (artifactId: string, revoked: boolean) => { const grantId = crypto.randomUUID(); w.db.query("INSERT INTO agent_artifact_grants(grant_id, data) VALUES (?, ?)").run(grantId, JSON.stringify({ grantId, artifactId, granteeConv: "target", requestId: req, permission: "read", revoked, revision: 1, granteeLifecycleEpoch: 1 })); return grantId; };
+		grant(arts[0]!.id, false);
+		const g2 = grant(arts[1]!.id, true); w.store.appendEvent("target", "agent.collaboration.reader", { readId: "late-reader", grant: { grantId: g2 } });
+		const sha = new Bun.CryptoHasher("sha256").update("x").digest("hex");
+		const stage = w.store.beginAgentStage({ operationKey: "v24-late-transfer", source: { kind: "agent_path", path: "source/x.txt", sha256: sha }, target: { agentId: "agent", convId: "target", lifecycleEpoch: 1 }, ownerPrincipalRef: "owner", authority: null }, w.main, w.gate);
+		w.db.query("UPDATE agent_artifact_stages SET data=json_set(data,'$.source.artifactId',?) WHERE transfer_id=?").run(arts[2]!.id, stage.transferId);
+		const stageState = w.store.agentStage(stage.transferId)?.state;
+		w.db.query("INSERT INTO security_holds(id, source_key, intent_submission, data) VALUES (?, ?, ?, ?)").run("hold-v24", "hold-v24-src", "hold-v24-int", JSON.stringify({ resourceRef: { artifactId: arts[3]!.id }, continuation: { state: "queued" } }));
+		const keepsAfter = arts.map((a) => kept(w.find("artifact", a.id)));
+		const direct = arts.map((a) => outcome(() => w.artifacts.trashCleanup(a.id, scanned[a.id]!.identity)));
+		const states = arts.map((a) => w.store.agentArtifact(a.id)?.state);
+		const filesStay = arts.slice(0, 4).map((a) => existsSync(join(w.root, ".collaboration", "artifacts", a.sealedName)));
+		const r = { keepsAtScan, stageState, keepsAfter, direct, states, filesStay, controlTrashed: existsSync(join(w.root, ".collaboration", "trash", arts[4]!.sealedName)) };
+		log("C-after-scan", r);
+		expect(keepsAtScan).toEqual([null, null, null, null, null]);
+		expect(direct.slice(0, 4)).toEqual(["throw:artifact_busy", "throw:reader_active", "throw:transfer_active", "throw:hold_active"]);
+		expect(states.slice(0, 4)).toEqual(["staged", "staged", "staged", "staged"]);
+		expect(filesStay).toEqual([true, true, true, true]);
+		expect(r.controlTrashed).toBe(true);
+	} finally { w.close(); }
+}, 60_000);
+
+test("C-unknown-running-open: running/unknown executions and an open request keep their leftovers, also under select-all", async () => {
+	const w = world(), v = world();
+	try {
+		const interrupted = w.enqueue("interrupted"); w.admit(interrupted);
+		const intWork = w.workspace(interrupted.request.id);
+		w.store.recordAgentBinding({ ...w.target, inputId: "owner:target:2", ownerInputRevision: 1 });
+		const running = w.find("workspace", intWork.join("/"))?.keep;
+		const runningMove = outcome(() => w.artifacts.trashCleanup(intWork.join("/"), w.core.list(intWork.slice(0, -1)).find((e) => e.name === interrupted.request.id)!.identity));
+		w.store.markUncertainAgentDeliveries();
+		const unknown = w.find("workspace", intWork.join("/"));
+		const unknownMove = outcome(() => w.artifacts.trashCleanup(unknown!.key, unknown!.identity));
+		const allW = await w.hk.clean({ collectors: ["agent-collaboration"] }, "operator");
+		const open = v.running("open");
+		const openArt = v.result(open, "OPEN");
+		const openWork = v.workspace(open.request.id);
+		const openListed = v.find("workspace", openWork.join("/")) ?? null;
+		const openArtifact = outcome(() => v.artifacts.trashCleanup(openArt.id, v.core.list([".collaboration", "artifacts"]).find((e) => e.name === openArt.sealedName)!.identity));
+		const openWorkMove = outcome(() => v.artifacts.trashCleanup(openWork.join("/"), v.core.list(openWork.slice(0, -1)).find((e) => e.name === open.request.id)!.identity));
+		const allV = await v.hk.clean({ collectors: ["agent-collaboration"] }, "operator");
+		const r2 = { interruptedState: w.store.getAgentRequest(interrupted.request.id)?.state, running, runningMove, unknown: unknown?.keep, unknownMove, selectAllW: { cleaned: allW.cleaned.length, kept: allW.kept.map((k) => k.why) },
+			openListed, openArtifact, openWorkMove, selectAllV: { cleaned: allV.cleaned.length, kept: allV.kept.map((k) => k.why) },
+			intWorkStays: existsSync(join(w.root, ...intWork, "outputs", "d.txt")), openWorkStays: existsSync(join(v.root, ...openWork, "outputs", "d.txt")), openArtStays: existsSync(join(v.root, ".collaboration", "artifacts", openArt.sealedName)) };
+		log("C-unknown-running-open", r2);
+		expect([r2.running, r2.unknown, r2.openListed]).toEqual(["activation_running", "activation_unknown", null]);
+		expect([runningMove, unknownMove]).toEqual(["throw:activation_running", "throw:activation_unknown"]);
+		expect(openArtifact).toBe("throw:artifact_busy");
+		expect(openWorkMove).toBe("throw:no_longer_a_candidate");
+		expect([r2.selectAllW.cleaned, r2.selectAllV.cleaned]).toEqual([0, 0]);
+		expect([r2.intWorkStays, r2.openWorkStays, r2.openArtStays]).toEqual([true, true, true]);
+	} finally { w.close(); v.close(); }
+}, 60_000);
+
+test("C-fail: failure at copy/publish/DB commit and a real crash leave observable leftovers; active and unknown stay", async () => {
+	const w = world();
+	const holders: ReturnType<typeof child>[] = [];
+	try {
+		const r: Record<string, unknown> = {};
+		// 1) publish fails while writing the bytes (disk error): the result fails and its pending file stays, unlocked.
+		const a = w.running("write-fails");
+		const spy = spyOn(fs, "writeFileSync").mockImplementationOnce(() => { throw Object.assign(new Error("EIO injected"), { code: "EIO" }); });
+		try { r.writeFail = outcome(() => w.result(a, "PARTIAL")); } finally { spy.mockRestore(); }
+		const pendings = readdirSync(join(w.root, ".collaboration", "artifacts")).filter((n) => n.startsWith(".pending-"));
+		r.pendingLeft = pendings.length;
+		r.pendingKeepWhileOpen = pendings.map((n) => kept(w.find("pending", `.collaboration/artifacts/${n}`)));
+		w.end(a);
+		r.pendingKeepAfterEnd = pendings.map((n) => kept(w.find("pending", `.collaboration/artifacts/${n}`)));
+		// 2) copy into a stage, then its DB commit fails: the stage becomes unknown and the sealed file has no row.
+		const sha = new Bun.CryptoHasher("sha256").update("stage-bytes").digest("hex");
+		const st = w.store.beginAgentStage({ operationKey: "v24-stage-fail", source: { kind: "agent_path", path: "source/s.txt", sha256: sha }, target: { agentId: "agent", convId: "target", lifecycleEpoch: 1 }, ownerPrincipalRef: "owner", authority: null }, w.main, w.gate);
+		const before = new Set(readdirSync(join(w.root, ".collaboration", "artifacts")));
+		const commit = spyOn(w.store, "sealAgentStage").mockImplementationOnce(() => { throw new Error("SQLITE_IOERR injected"); });
+		try { r.stageCommitFail = await w.artifacts.stage(st.transferId, async () => ({ bytes: Buffer.from("stage-bytes"), name: "s.txt", mediaType: "text/plain" })).then(() => "ok", (e: Error) => `throw:${e.message}`); } finally { commit.mockRestore(); }
+		const stageSeal = readdirSync(join(w.root, ".collaboration", "artifacts")).filter((n) => !before.has(n) && !n.startsWith("."));
+		r.stageState = w.store.agentStage(st.transferId)?.state;
+		r.stageSealKeep = stageSeal.map((n) => kept(w.find("seal", `.collaboration/artifacts/${n}`)));
+		// 3) result DB commit refused after sealing (stale revision)
+		const b = w.running("db-refuses");
+		const req = w.store.getAgentRequest(b.request.id)!;
+		const before2 = new Set(readdirSync(join(w.root, ".collaboration", "artifacts")));
+		r.dbRefused = outcome(() => w.artifacts.prepareResult({ requestId: req.id, expectedRevision: req.revision + 3, files: [{ bytes: Buffer.from("SEALED"), name: "s.txt", mediaType: "text/plain" }] }, b.binding));
+		const dbLess = readdirSync(join(w.root, ".collaboration", "artifacts")).filter((n) => !before2.has(n) && !n.startsWith("."));
+		r.dbLessKeepWhileOpen = dbLess.map((n) => kept(w.find("seal", `.collaboration/artifacts/${n}`)));
+		w.end(b);
+		r.dbLessKeepAfterEnd = dbLess.map((n) => kept(w.find("seal", `.collaboration/artifacts/${n}`)));
+		// 4) a real writer process holds a pending file's kernel lock and is SIGKILLed (crash)
+		const pending = join(w.root, ".collaboration", "artifacts", ".pending-crash");
+		writeFileSync(pending, "HALF");
+		const h = child(["bun", join(ROOT, "test/fixtures/file-lock-holder.ts"), join(ROOT, "src/agent/file-core.ts"), pending]); holders.push(h);
+		await h.next(/^LOCKED/);
+		r.crashKeepWhileAlive = w.find("pending", ".collaboration/artifacts/.pending-crash")?.keep;
+		const liveItem = w.find("pending", ".collaboration/artifacts/.pending-crash")!;
+		r.moveWhileAlive = outcome(() => w.core.move({ from: liveItem.parts, to: [".collaboration", "trash", ".pending-crash"], kind: "file", expected: liveItem.identity, unlocked: true }));
+		await h.kill();
+		r.crashKeepAfterKill = w.find("pending", ".collaboration/artifacts/.pending-crash")?.keep;
+		// 5) unknown and live leftovers next to these: an older-bridge receipt and a live writer, then the operator selects everything
+		w.core.publish({ directory: [".collaboration", "snapshots", "k-older"], name: "claim.json", bytes: Buffer.from(JSON.stringify({ payload: "p" })), immutable: true, exact: true });
+		const live = join(w.root, ".collaboration", "artifacts", ".pending-live");
+		writeFileSync(live, "WRITING");
+		const h2 = child(["bun", join(ROOT, "test/fixtures/file-lock-holder.ts"), join(ROOT, "src/agent/file-core.ts"), live]); holders.push(h2);
+		await h2.next(/^LOCKED/);
+		const beforeAll = w.snapshot();
+		const all = await w.hk.clean({ collectors: ["agent-collaboration"] }, "operator");
+		const afterAll = w.snapshot();
+		r.selectAllCleaned = all.cleaned.map((c) => `${c.details?.kind}`).sort();
+		r.selectAllKept = all.kept.map((k) => k.why).sort();
+		r.liveStays = existsSync(live); r.olderReceiptStays = existsSync(join(w.root, ".collaboration", "snapshots", "k-older", "claim.json"));
+		r.fileCount = [beforeAll.length, afterAll.length];
+		r.nothingLost = beforeAll.every((p) => afterAll.includes(p) || afterAll.includes(p.replace(/^\.collaboration\/(artifacts\/)?/, ".collaboration/trash/")));
+		log("C-fail", r);
+		expect(String(r.writeFail)).toStartWith("throw");
+		expect(r.pendingLeft).toBe(1);
+		expect(r.pendingKeepAfterEnd).toEqual([null]);
+		expect(r.dbLessKeepAfterEnd).toEqual([null]);
+		expect(r.crashKeepWhileAlive).toBe("publish_active");
+		expect(r.moveWhileAlive).toBe("throw:file_busy");
+		expect(r.crashKeepAfterKill).toBe(null);
+		expect([r.liveStays, r.olderReceiptStays, r.nothingLost]).toEqual([true, true, true]);
+		expect(r.fileCount).toEqual([beforeAll.length, beforeAll.length]);
+	} finally { for (const h of holders) await h.kill(); w.close(); }
+}, 90_000);
+
+test("C-artifact-copy-via-clean: through housekeeping clean an artifact's identity comes from the re-scan; a same-bytes replacement moves, a different-bytes one never", async () => {
+	const w = world();
+	try {
+		const done = w.running("done");
+		const req = w.store.getAgentRequest(done.request.id)!;
+		const [same, diff] = w.artifacts.prepareResult({ requestId: req.id, expectedRevision: req.revision, files: [{ bytes: Buffer.from("SAME"), name: "s.txt", mediaType: "text/plain" }, { bytes: Buffer.from("ORIG"), name: "d.txt", mediaType: "text/plain" }] }, done.binding);
+		w.end(done);
+		const items = (await w.scan()).items;
+		const id = (key: string) => items.find((i) => i.candidate.details?.key === key)!.candidate.id;
+		const ids = [id(same!.id), id(diff!.id)];
+		const scannedIdentity = String(items.find((i) => i.candidate.details?.key === same!.id)!.candidate.details?.identity);
+		for (const [a, bytes] of [[same!, "SAME"], [diff!, "EVIL"]] as const) { writeFileSync(join(w.root, "swap"), bytes); renameSync(join(w.root, "swap"), join(w.root, ".collaboration", "artifacts", a.sealedName)); }
+		const result = await w.hk.clean({ ids }, "operator");
+		const r = { cleaned: result.cleaned.map((c) => c.details?.key === same!.id ? "same" : "diff"), failed: result.failed.map((f) => f.error),
+			sameMovedIdentityDiffers: existsSync(join(w.root, ".collaboration", "trash", same!.sealedName)) ? scannedIdentity !== "" : null,
+			diffState: w.store.agentArtifact(diff!.id)?.state, diffStays: readFileSync(join(w.root, ".collaboration", "artifacts", diff!.sealedName), "utf8") };
+		log("C-artifact-copy-via-clean", r);
+		expect(r.failed).toEqual(["artifact_digest_conflict"]);
+		expect([r.diffState, r.diffStays]).toEqual(["staged", "EVIL"]);
+	} finally { w.close(); }
+}, 60_000);
+
+test("C-P4: an in-flight snapshot of an OLDER bridge (claim without requestId) does not protect its unreferenced seals; a new claim of an open request does", () => {
+	const w = world();
+	try {
+		const open = w.running("open");
+		const seal = (t: string) => w.core.publish({ directory: [".collaboration", "artifacts"], name: crypto.randomUUID(), bytes: Buffer.from(t), immutable: true, exact: true }).name;
+		const s1 = seal("IN FLIGHT OF OLDER BRIDGE");
+		w.core.publish({ directory: [".collaboration", "snapshots", "k-old"], name: "claim.json", bytes: Buffer.from(JSON.stringify({ payload: "p" })), immutable: true, exact: true });
+		const olderOnly = w.find("seal", `.collaboration/artifacts/${s1}`)?.keep;
+		w.core.publish({ directory: [".collaboration", "snapshots", "k-new"], name: "claim.json", bytes: Buffer.from(JSON.stringify({ payload: "p", requestId: open.request.id })), immutable: true, exact: true });
+		const withNewClaim = w.find("seal", `.collaboration/artifacts/${s1}`)?.keep;
+		log("C-P4", { olderOnly, withNewClaim });
+		expect(olderOnly).toBe(null);
+		expect(withNewClaim).toBe("snapshot_open");
+	} finally { w.close(); }
+});
+
+test("B-t24-1: a replayed exact publish leaves no pending file", () => {
+	const w = world();
+	try {
+		w.core.publish({ directory: [".collaboration", "snapshots", "k"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true });
+		const replays = [1, 2, 3].map(() => outcome(() => w.core.publish({ directory: [".collaboration", "snapshots", "k"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true })));
+		const entries = readdirSync(join(w.root, ".collaboration", "snapshots", "k"));
+		log("B-t24-1", { replays, entries });
+		expect(entries).toEqual(["claim.json"]);
+	} finally { w.close(); }
+});
+
+test("T-trash: no system trash program was ever called", () => {
+	const called = existsSync(join(trap, "CALLED"));
+	log("T-trash", { called });
+	expect(called).toBe(false);
+});

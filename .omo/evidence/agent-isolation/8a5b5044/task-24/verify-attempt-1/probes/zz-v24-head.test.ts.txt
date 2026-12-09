@@ -1,0 +1,40 @@
+// Todo-24 verifier attempt 1 scratch probe for the d7b96066 tree (never committed): fail-first of the classes my final probe
+// checks, on the old code. Prints "V24H <id> <json>".
+import { test } from "bun:test";
+import { existsSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
+import * as control from "../../host/omo-bridge/agent-control.ts";
+import * as storage from "../../src/store.ts";
+import { AgentContentFiles } from "../../src/agent/file-core.ts";
+import { withAgent } from "../fixtures/agent-control.ts";
+import { admissionWorld } from "../fixtures/agent-collaboration-admission-world.ts";
+
+const log = (id: string, value: unknown) => console.log(`V24H ${id} ${JSON.stringify(value)}`);
+
+test("H-B-t24-1: replayed exact publish on d7b96066", () => {
+	const w = admissionWorld(storage);
+	try {
+		using core = new AgentContentFiles(realpathSync(w.root));
+		core.publish({ directory: [".collaboration", "snapshots", "k"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true });
+		for (let i = 0; i < 3; i++) try { core.publish({ directory: [".collaboration", "snapshots", "k"], name: "claim.json", bytes: Buffer.from("{}"), immutable: true, exact: true }); } catch {}
+		log("H-B-t24-1", { entries: readdirSync(join(realpathSync(w.root), ".collaboration", "snapshots", "k")).length });
+	} finally { w.close(); }
+});
+
+test("H-L-ext-symlink: a .lock symlink on d7b96066", () => withAgent(control, async (f) => {
+	await f.api.emit("session_shutdown");
+	const decoy = join(f.home, "decoy-outside.json");
+	symlinkSync(decoy, join(f.knowledge, ".lock"));
+	let started: unknown; try { const n = await f.start("session-n"); started = await f.call(n, "write", { path: "notes/n.md", content: "N" }); } catch (e) { started = `throw:${e instanceof Error ? e.message : String(e)}`; }
+	const decoyText = existsSync(decoy) ? readFileSync(decoy, "utf8") : null;
+	unlinkSync(join(f.knowledge, ".lock"));
+	log("H-L-ext-symlink", { newSession: started ?? "allowed", decoyWrittenOutsideKnowledge: decoyText !== null });
+}));
+
+test("H-L-rename: a renamed .lock on d7b96066", () => withAgent(control, async (f) => {
+	renameSync(join(f.knowledge, ".lock"), join(f.knowledge, ".lock.moved"));
+	const other = await f.start("session-b");
+	const otherWrite = await f.call(other, "write", { path: "notes/b.md", content: "B" });
+	const ownerWrite = await f.call(f.api, "write", { path: "notes/a.md", content: "A" });
+	log("H-L-rename", { otherWrite: otherWrite ?? "allowed", ownerWrite: ownerWrite ?? "allowed" });
+}));

@@ -1,0 +1,124 @@
+{
+  "test": "test/contract/gateway-host.contract.test.ts",
+  "evidence": {
+    "tailscale": "hang-wrapper",
+    "startupMs": 3117,
+    "rows": [
+      {
+        "name": "gw-alias.example",
+        "port": "web",
+        "path": "/api/health",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "gw-alias.example",
+        "port": "web",
+        "path": "/",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "gw-alias.example",
+        "port": "web",
+        "path": "/ws",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "gw-alias.example",
+        "port": "app",
+        "path": "/api/enroll/ping",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "gw-alias.example",
+        "port": "app",
+        "path": "/ws",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "gw-alias.example.",
+        "port": "web",
+        "path": "/api/health",
+        "status": 403,
+        "page": false
+      },
+      {
+        "name": "127.0.0.1",
+        "port": "web",
+        "path": "/api/health",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "localhost",
+        "port": "web",
+        "path": "/api/health",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "127.0.0.1",
+        "port": "web",
+        "path": "/",
+        "status": 200,
+        "page": true
+      },
+      {
+        "name": "127.0.0.1",
+        "port": "app",
+        "path": "/api/enroll/ping",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "gw.example.net",
+        "port": "app",
+        "path": "/api/enroll/ping",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "gw.example.net:443",
+        "port": "app",
+        "path": "/api/enroll/ping",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "<lan-address>",
+        "port": "app",
+        "path": "/api/enroll/ping",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "<lan-address>",
+        "port": "web",
+        "path": "/api/health",
+        "status": 200,
+        "page": false
+      },
+      {
+        "name": "127.0.0.1",
+        "port": "web",
+        "path": "/ws",
+        "status": 101,
+        "page": false
+      },
+      {
+        "name": "<tailscale name>",
+        "port": "web",
+        "path": "/api/health",
+        "status": 403,
+        "page": false
+      }
+    ],
+    "lanChecked": true,
+    "enrolled": true,
+    "socketStatus": 101
+  }
+}

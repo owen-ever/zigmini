@@ -1,0 +1,13 @@
+PASS revokeRepliesMapToOneResult
+PASS aTargetShowsFromTheKnowledgeFolderOn
+PASS theReusedGrantCountsOnlyAfterTheWholeList
+PASS theCardNamesItsExactToolKeyAndEditedGrant
+FAIL theReusedGrantIsOnlyOfTheCurrentIncarnationAndEpoch :: java.lang.AssertionError: expected:<Found(grant=AgentToolGrant(id=current, agentId=agent-1, incarnation=2, authorityEpoch=3, toolKey=ToolKeyInfo(sourceKind=extension, ownerId=aside, originalName=aside_tab_read, registrationDigest=r1), operations=[read], scope={&quot;tab&quot;:&quot;threads&quot;}, originDecisionId=newer, state=active, revision=1), policyRevision=7)> but was:<Found(grant=A
+PASS migrationDisplayShowsOnlyDistinctToolsAndTargets
+PASS aMigrationCardIsReadExactlyAndAnsweredOnlyWhole
+PASS anAnswerForAnotherProposalIsNeverSent
+PASS aFailedReadThrowsAndIsNeverNoGrant
+PASS theLookupTakesOnlyTheCardsExactGrant
+PASS onlyALiveStructuredAnswerForTheShownProposalGoesOut
+PASS aStaleListIsReadAgainAndNeverMixed
+PASS theLookupReadsEveryPageWithItsOwnCursor

@@ -1,0 +1,148 @@
+{
+  "target": "agent isolation todo 4: host/omo-bridge/agent-control.ts knowledge file I/O, apply_patch targets and MEMORY bootstrap; src/agent/file-core.ts move; src/agent/files.ts read, save and clone copy; src/agent/api.ts download",
+  "seed": 621574327,
+  "candidates": 87,
+  "excluded": {},
+  "ms": 7678,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (reason) throw new Error(reason);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 604,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (reason) throw new Error(reason);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 555
+    },
+    {
+      "id": "src/agent/file-core.ts#boolean-flip#0#this.directory(input.to.slice(0, -1), true, (target, checkTarget) => {",
+      "file": "src/agent/file-core.ts",
+      "line": 330,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.directory(input.to.slice(0, -1), true, (target, checkTarget) => {",
+      "after": "\t\t\tthis.directory(input.to.slice(0, -1), false, (target, checkTarget) => {",
+      "killedBy": "T04 D06: trash and restore move only a real agent folder; a symlinked entry is refused at both ends: unsafe_path (errno 2)",
+      "verdict": "killed",
+      "ms": 527
+    },
+    {
+      "id": "src/agent/files.ts#equality-flip#0#const history = this.checked(join(dirname(file), file === join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "file": "src/agent/files.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\t\tconst history = this.checked(join(dirname(file), file === join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "after": "\t\tconst history = this.checked(join(dirname(file), file !== join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 562
+    },
+    {
+      "id": "src/agent/file-core.ts#statement-deletion#0#if (input.kind === \"file\" && (!before.isFile() || before.nlink !== 1n)) throw new AgentContentError(\"not_single_regular_file\");",
+      "file": "src/agent/file-core.ts",
+      "line": 334,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (input.kind === \"file\" && (!before.isFile() || before.nlink !== 1n)) throw new AgentContentError(\"not_single_regular_file\");",
+      "after": "",
+      "killedBy": "T04 D08: owner upload, download, delete and restore keep the bytes; a hardlinked file is neither downloaded nor moved: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 575
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return file;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn file;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 574
+    },
+    {
+      "id": "src/agent/files.ts#statement-deletion#0#if (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw error;",
+      "file": "src/agent/files.ts",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw error;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 582
+    },
+    {
+      "id": "src/agent/file-core.ts#boolean-flip#0#try { before = fstatSync(fd, { bigint: true }); } finally { closeSync(fd); }",
+      "file": "src/agent/file-core.ts",
+      "line": 333,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\ttry { before = fstatSync(fd, { bigint: true }); } finally { closeSync(fd); }",
+      "after": "\t\t\t\ttry { before = fstatSync(fd, { bigint: false }); } finally { closeSync(fd); }",
+      "killedBy": "T04 D06: trash and restore move only a real agent folder; a symlinked entry is refused at both ends: file_changed",
+      "verdict": "killed",
+      "ms": 525
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (collaboration?.isPeer()) return blocked(\"agent_patch_peer_unsupported\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 672,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (collaboration?.isPeer()) return blocked(\"agent_patch_peer_unsupported\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 571
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (target.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 678,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (target.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);",
+      "after": "",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 492
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (reason) return blocked(reason);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 682,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (reason) return blocked(reason);",
+      "after": "",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 516
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!read) throw new Error(\"native_read_definition_missing\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 158,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!read) throw new Error(\"native_read_definition_missing\");",
+      "after": "\t\t\t\tif (read) throw new Error(\"native_read_definition_missing\");",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 447
+    },
+    {
+      "id": "src/agent/file-core.ts#negation-removal#0#if (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "file": "src/agent/file-core.ts",
+      "line": 344,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\t\t\t\tif (identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "T04 D06: trash and restore move only a real agent folder; a symlinked entry is refused at both ends: file_changed",
+      "verdict": "killed",
+      "ms": 564
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (reason) throw new Error(reason);",
+    "src/agent/files.ts#equality-flip#0#const history = this.checked(join(dirname(file), file === join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return file;",
+    "src/agent/files.ts#statement-deletion#0#if (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw error;",
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (collaboration?.isPeer()) return blocked(\"agent_patch_peer_unsupported\");"
+  ]
+}

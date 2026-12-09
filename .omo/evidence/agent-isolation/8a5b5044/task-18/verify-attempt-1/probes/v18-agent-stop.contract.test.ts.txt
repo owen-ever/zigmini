@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { processesNaming, startTerminalWorld, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
+import { responseEvents } from "../fixtures/attachments/engine/runtime.ts";
+
+// Verifier probe (todo 18, verify-attempt-1): a registered (managed) agent session, run the way the production bridge runs the engine
+// (agent-control and the gateway extensions loaded, the agent's terminal tools through the restricted executor). Its background shell
+// and command watch are started; the owner's session Stop (`interrupt { background: "session" }`) is sent. Recorded: the receipt, which
+// processes ended, whether another session's (same agent) or an ordinary session's shell was touched, the lifecycle after the Stop,
+// and every agent_start of the stopped session after it (does an exit notice wake a turn?).
+const AGENT = "agent-v18";
+const CONV = "conv-v18";
+const CONTROL = ["control_owned"] as const;
+const GRANTS = [["bash", ["execute"]], ["bash_output", CONTROL], ["kill_bash", CONTROL], ["monitor", ["execute"]], ["read", ["list", "read"]]] as const;
+const out: Record<string, unknown> = {};
+/** The last session-file entries: type, role or custom type, and the first characters of the text (what started each turn). */
+const tail = (file: string) => readFileSync(file, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as { type?: string; customType?: string; message?: { role?: string; customType?: string; content?: unknown } })
+	.slice(-12).map((e) => e.type === "custom_message" ? JSON.stringify(e).slice(0, 400) : `${e.type}:${e.message?.role ?? e.customType ?? ""}:${e.message?.customType ?? ""}:${JSON.stringify(e.message?.content ?? "").slice(0, 120)}`);
+let w: TerminalWorld;
+let modelCalls = 0;
+let holdNext = false;
+let held: ReturnType<typeof Promise.withResolvers<void>> | null = null;
+const modelEntered = Promise.withResolvers<void>();
+
+beforeAll(async () => {
+	w = await startTerminalWorld(AGENT, CONV, { model: (body) => {
+		modelCalls += 1;
+		if (holdNext && JSON.stringify(body).includes("V18HOLD")) {
+			holdNext = false;
+			held = Promise.withResolvers<void>();
+			modelEntered.resolve();
+			return held.promise.then(() => responseEvents("openai-responses"));
+		}
+		return undefined as never;
+	} });
+	w.store.createConversation(CONV, "agent", AGENT);
+	w.store.toolPermissions.startManaged(AGENT);
+	w.grant(GRANTS);
+	// Placement check: record, in the process that answers RPC, every owned-execution source registered (kind, session, pid).
+	const probe = join(w.dirs.ext, "probe.mjs");
+	writeFileSync(probe, readFileSync(probe, "utf8").replace("export default function (pi) {", `export default function (pi) {
+	const reg = globalThis[Symbol.for("senpi.ownedExecution")];
+	if (reg && !reg.__v18) { const orig = reg.register.bind(reg); const seen = []; reg.__v18 = seen; reg.register = (sid, kind, stop) => { seen.push({ sid, kind, pid: process.pid }); return orig(sid, kind, stop); }; }
+	pi.rpc.handle("v18.registry", () => ({ registry: reg !== undefined, seen: reg?.__v18 ?? null, pid: process.pid }));`));
+	await w.startHost();
+}, 180_000);
+
+afterAll(async () => {
+	const receipt = w ? await w.dispose() : { processesLeft: 0 };
+	out.cleanup = receipt;
+	const text = `V18_AGENT_STOP ${JSON.stringify({ engine: w ? engineDescription() : null, ...out })}`.replaceAll(homedir(), "~");
+	console.log(text);
+	if (process.env.V18_OUT) writeFileSync(join(process.env.V18_OUT, `agent-stop-${process.env.V18_LABEL ?? "run"}.json`), text.slice("V18_AGENT_STOP ".length));
+	if (w) removeOwnedTemp(w.temp);
+}, 120_000);
+
+test("V18 probe: owner session Stop of a managed agent with a background shell and a command watch", async () => {
+	const s1 = await w.open({ managed: true, sessionPath: join(w.dirs.sessions, "agent-v18-one.jsonl") });
+	await w.bind(s1);
+	const s2 = await w.open({ managed: true, sessionPath: join(w.dirs.sessions, "agent-v18-two.jsonl") });
+	await w.bind(s2);
+	const s3 = await w.open({ managed: false });
+	const exec = (s: string, name: string, args: Record<string, unknown>) => w.exec(s, name, args);
+	const bg1 = await exec(s1, "bash", { command: "/bin/sleep 641.11", run_in_background: true });
+	const mon1 = await exec(s1, "monitor", { description: "v18 watch", command: "while :; do /bin/sleep 5.75; done # tick-v18w" });
+	const bg2 = await exec(s2, "bash", { command: "/bin/sleep 642.22", run_in_background: true });
+	const bg3 = await exec(s3, "bash", { command: "/bin/sleep 643.33", run_in_background: true });
+	out.started = { bg1: [bg1.outcome, bg1.isError, bg1.details?.bash_id], mon1: [mon1.outcome, mon1.isError, mon1.details?.monitor_id ?? mon1.text.slice(0, 200)],
+		bg2: [bg2.outcome, bg2.isError], bg3: [bg3.outcome, bg3.isError] };
+	const count = () => ({ s1Shell: processesNaming("641.11").length, s1Watch: processesNaming("tick-v18w").length,
+		s2Shell: processesNaming("642.22").length, s3Shell: processesNaming("643.33").length });
+	out.before = count();
+	const procs = (marker: string) => Bun.spawnSync(["ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,command="]).stdout.toString().split("\n").filter((l) => l.includes(marker) && !l.includes("ps -axww"))
+		.map((l) => l.trim().replaceAll(w.temp, "<world>").slice(0, 220));
+	out.watchProcsBefore = procs("tick-v18w");
+	const reg = await w.command("extension_request", { sessionId: s1, name: "v18.registry", data: {} }) as { registry: boolean; seen: { sid: string; kind: string; pid: number }[] | null; pid: number };
+	const [d1, d2, d3] = await Promise.all([s1, s2, s3].map(async (s) => String((await w.identity(s)).durableSessionId)));
+	out.ids = { s1IsDurable: s1 === d1 };
+	out.registry = { present: reg.registry, rpcPid: reg.pid, s1: (reg.seen ?? []).filter((x) => x.sid === d1).map((x) => `${x.kind}@${x.pid === reg.pid ? "rpc-process" : "other:" + x.pid}`),
+		all: (reg.seen ?? []).map((x) => `${x.sid === d1 ? "s1" : x.sid === d2 ? "s2" : x.sid === d3 ? "s3" : "?"}:${x.kind}`) };
+	out.lifecycleBefore = (await w.command("get_state", { sessionId: s1 })).lifecycle;
+	const from = w.frames.length;
+	let answer: unknown;
+	try {
+		answer = await w.command("interrupt", { sessionId: s1, background: "session" });
+	} catch (error) {
+		answer = { error: String((error as Error).message) };
+	}
+	out.answer = answer;
+	out.afterAnswer = count();
+	out.watchProcsAfter = procs("tick-v18w");
+	out.lifecycleAfter = (await w.command("get_state", { sessionId: s1 })).lifecycle;
+	// Bounded observation window for a wake caused by the stopped executions' exit notices (absence can only be observed over time).
+	const wake = w.waitFrame((frame) => frame.type === "agent_start" && frame.sessionId === s1, "wake after stop");
+	out.wokeAfterStop = await wake.promise.then(() => true, () => false);
+	out.framesAfterStop = w.frames.slice(from).filter((f) => f.sessionId === s1 || f.sessionId === undefined)
+		.map((f) => `${String(f.type)}${f.type === "extension_ui_request" ? `:${String(f.method)}:${String(f.message ?? "").slice(0, 80)}` : ""}`).slice(0, 40);
+	out.afterWindow = count();
+	out.watchProcsAfterWindow = procs("tick-v18w");
+	out.modelCalls = modelCalls;
+	out.lifecycleEnd = (await w.command("get_state", { sessionId: s1 })).lifecycle;
+	out.s1Entries = tail(String((await w.identity(s1)).sessionFile));
+	expect(out.before).toBeDefined();
+}, 300_000);
+
+test("V18 probe: owner session Stop of a managed agent while its turn runs (the Hub's Stop path), with a background shell from an earlier call", async () => {
+	const s4 = await w.open({ managed: true, sessionPath: join(w.dirs.sessions, "agent-v18-four.jsonl") });
+	await w.bind(s4);
+	const bg = await w.exec(s4, "bash", { command: "/bin/sleep 644.44", run_in_background: true });
+	const callsBefore = modelCalls;
+	holdNext = true;
+	await w.command("prompt", { sessionId: s4, message: "V18HOLD please wait" });
+	await modelEntered.promise;
+	const from = w.frames.length;
+	const answer = await w.command("interrupt", { sessionId: s4, background: "session" });
+	const afterAnswer = processesNaming("644.44").length;
+	held?.resolve();
+	const wake = w.waitFrame((frame) => frame.type === "agent_start" && frame.sessionId === s4, "wake after running stop");
+	const woke = await wake.promise.then(() => true, () => false);
+	const starts = w.frames.slice(from).filter((f) => f.sessionId === s4 && (f.type === "agent_start" || f.type === "agent_end")).map((f) => `${String(f.type)}${f.type === "agent_end" ? `:aborted=${String((f as { aborted?: unknown }).aborted)}` : ""}`);
+	out.running = { bg: [bg.outcome, bg.isError], answer, shellAliveAfterAnswer: afterAnswer, wokeAfterStop: woke, startsAndEndsAfterStop: starts,
+		entries: tail(String((await w.identity(s4)).sessionFile)), modelCallsAfterStop: modelCalls - callsBefore - 1, lifecycleEnd: ((await w.command("get_state", { sessionId: s4 })).lifecycle as { state?: string } | undefined)?.state };
+	expect(answer).toBeDefined();
+}, 300_000);

@@ -1,0 +1,201 @@
+{
+ "engine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+ "envPrefix": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> ZGW_CONTRACT_ENGINE_CACHE=<see verify.md> env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy <kind> --",
+ "runs": [
+  {
+   "label": "qa-t01",
+   "kind": "test",
+   "cmd": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "exit": 0,
+   "secs": 0,
+   "freeGiB": 81.8,
+   "log": "logs/qa-t01.log"
+  },
+  {
+   "label": "qa-t02",
+   "kind": "test",
+   "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "exit": 1,
+   "secs": 49,
+   "freeGiB": 81.8,
+   "log": "logs/qa-t02.log"
+  },
+  {
+   "label": "qa-t03",
+   "kind": "test",
+   "cmd": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "exit": 0,
+   "secs": 18,
+   "freeGiB": 81.6,
+   "log": "logs/qa-t03.log"
+  },
+  {
+   "label": "qa-t04",
+   "kind": "test",
+   "cmd": "bun test test/unit/agent-files.test.ts test/contract/agent-api.contract.test.ts test/contract/agent-control-native.contract.test.ts",
+   "exit": 1,
+   "secs": 2,
+   "freeGiB": 81.5,
+   "log": "logs/qa-t04.log"
+  },
+  {
+   "label": "qa-t05",
+   "kind": "test",
+   "cmd": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts",
+   "exit": 0,
+   "secs": 1,
+   "freeGiB": 81.5,
+   "log": "logs/qa-t05.log"
+  },
+  {
+   "label": "qa-t06",
+   "kind": "test",
+   "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "exit": 1,
+   "secs": 60,
+   "freeGiB": 81.5,
+   "log": "logs/qa-t06.log"
+  },
+  {
+   "label": "isolation-units",
+   "kind": "test",
+   "cmd": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+   "exit": 1,
+   "secs": 14,
+   "freeGiB": 81.3,
+   "log": "logs/isolation-units.log"
+  },
+  {
+   "label": "qa-t02-r2",
+   "kind": "test",
+   "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "exit": 0,
+   "secs": 46,
+   "freeGiB": 81.3,
+   "log": "logs/qa-t02-r2.log"
+  },
+  {
+   "label": "qa-t06-r2",
+   "kind": "test",
+   "cmd": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "exit": 0,
+   "secs": 54,
+   "freeGiB": 80.5,
+   "log": "logs/qa-t06-r2.log"
+  },
+  {
+   "label": "isolation-units-r2",
+   "kind": "test",
+   "cmd": "bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts",
+   "exit": 0,
+   "secs": 14,
+   "freeGiB": 80.3,
+   "log": "logs/isolation-units-r2.log"
+  },
+  {
+   "label": "cmp-dev-1562eb52-qa-t04",
+   "cwd": "$TMPDIR/zgw-e2verify-cmp-1562eb52",
+   "src": null,
+   "cmd": "bun test test/unit/agent-files.test.ts test/contract/agent-api.contract.test.ts test/contract/agent-control-native.contract.test.ts",
+   "exit": 0,
+   "secs": 2,
+   "freeGiB": 80.3,
+   "log": "logs/cmp-dev-1562eb52-qa-t04.log"
+  },
+  {
+   "label": "cmp-e1-6f449242-qa-t04",
+   "cwd": "$TMPDIR/zgw-e2verify-cmp-6f449242",
+   "src": "~/.zigmini/omo/5.1.51-zgw.8",
+   "cmd": "bun test test/unit/agent-files.test.ts test/contract/agent-api.contract.test.ts test/contract/agent-control-native.contract.test.ts",
+   "exit": 1,
+   "secs": 2,
+   "freeGiB": 80.3,
+   "log": "logs/cmp-e1-6f449242-qa-t04.log"
+  },
+  {
+   "label": "test-all",
+   "kind": "test",
+   "cmd": "bun run test:all",
+   "exit": 1,
+   "secs": 512,
+   "freeGiB": 80.3,
+   "log": "logs/test-all.log"
+  },
+  {
+   "label": "mutation-t02",
+   "kind": "mutation",
+   "cmd": "bun run test:mutation agent-isolation-t02",
+   "exit": 0,
+   "secs": 5,
+   "freeGiB": 78.8,
+   "log": "logs/mutation-t02.log"
+  },
+  {
+   "label": "mutation-t03",
+   "kind": "mutation",
+   "cmd": "bun run test:mutation agent-isolation-t03",
+   "exit": 0,
+   "secs": 32,
+   "freeGiB": 78.8,
+   "log": "logs/mutation-t03.log"
+  },
+  {
+   "label": "mutation-t05",
+   "kind": "mutation",
+   "cmd": "bun run test:mutation agent-isolation-t05",
+   "exit": 0,
+   "secs": 60,
+   "freeGiB": 78.8,
+   "log": "logs/mutation-t05.log"
+  },
+  {
+   "label": "test-all-r2",
+   "kind": "test",
+   "cmd": "bun run test:all",
+   "exit": 1,
+   "secs": 510,
+   "freeGiB": 78.8,
+   "log": "logs/test-all-r2.log"
+  },
+  {
+   "label": "test-contract",
+   "kind": "test",
+   "cmd": "bun scripts/test-split.ts contract",
+   "exit": 1,
+   "secs": 2365,
+   "freeGiB": 77.3,
+   "log": "logs/test-contract.log"
+  },
+  {
+   "label": "cmp-dev-1562eb52-contract6",
+   "cwd": "$TMPDIR/zgw-e2verify-cmp-1562eb52",
+   "src": null,
+   "omo": "$TMPDIR/zgw-e2verify-cache/zgw-contract-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw/node_modules/.bin/omo",
+   "cmd": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+   "exit": 0,
+   "secs": 143,
+   "freeGiB": 93.1,
+   "log": "logs/cmp-dev-1562eb52-contract6.log"
+  },
+  {
+   "label": "cmp-e1-6f449242-contract6",
+   "cwd": "$TMPDIR/zgw-e2verify-cmp-6f449242",
+   "src": "~/.zigmini/omo/5.1.51-zgw.8",
+   "omo": "~/.zigmini/omo/5.1.51-zgw.8/node_modules/.bin/omo",
+   "cmd": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts test/contract/agent-tool-registry.contract.test.ts",
+   "exit": 1,
+   "secs": 1004,
+   "freeGiB": 92.1,
+   "log": "logs/cmp-e1-6f449242-contract6.log"
+  },
+  {
+   "label": "tsc",
+   "kind": "test",
+   "cmd": "bunx tsc --noEmit",
+   "exit": 0,
+   "secs": 1,
+   "freeGiB": 91.3,
+   "log": "logs/tsc.log"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+import { join } from "node:path";
+const repo = process.argv[2]!;
+const ce = await import(join(repo, "test/fixtures/contract-engine.ts"));
+const inputs = ce.contractEngineInputs(repo);
+console.log(JSON.stringify({ version: inputs.version, root: ce.contractEngineRoot({ ZGW_CONTRACT_ENGINE_CACHE: "/CACHE" }, inputs) }));

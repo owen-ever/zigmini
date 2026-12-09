@@ -1,0 +1,49 @@
+{
+ "note": "fixed generator on the unchanged qa-index (536 entries, before any F1-links entry): the #anchor fix alone",
+ "before_t30": {
+  "audit": {
+   "covered": 54,
+   "partial": 34,
+   "not covered": 48
+  },
+  "added": {
+   "covered": 7,
+   "partial": 4,
+   "not covered": 1
+  },
+  "tools": {
+   "covered": 69,
+   "partial": 16,
+   "not covered": 11
+  },
+  "skills": {
+   "covered": 1,
+   "partial": 30
+  }
+ },
+ "after_anchor_fix": {
+  "audit": {
+   "rows": 136,
+   "covered": 58,
+   "partial": 39,
+   "not covered": 39
+  },
+  "added": {
+   "rows": 12,
+   "covered": 7,
+   "partial": 4,
+   "not covered": 1
+  },
+  "tools": {
+   "rows": 96,
+   "covered": 74,
+   "partial": 11,
+   "not covered": 11
+  },
+  "skills": {
+   "rows": 31,
+   "partial": 30,
+   "covered": 1
+  }
+ }
+}

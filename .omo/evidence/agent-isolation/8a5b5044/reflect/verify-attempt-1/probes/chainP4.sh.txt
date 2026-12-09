@@ -1,0 +1,6 @@
+#!/bin/sh
+# reflect verifier 1: probe v4 (agent compaction with the stub runtime, shutdown origin, main manual dream control) on 40e4af2f and final bytes.
+R=$HOME/Developer/zigmini-gateway-wt/reflect-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/probe-ff test 7200 probe4-shut-ff 'bun test test/contract/zz-rv1-shutdown-compact.test.ts'
+$H $T/probe-fin test 7200 probe4-shut-fin 'bun test test/contract/zz-rv1-shutdown-compact.test.ts'
+echo CHAIN_P4_DONE > $R/logs/chainP4.done

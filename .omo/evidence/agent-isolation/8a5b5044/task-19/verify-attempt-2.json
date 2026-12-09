@@ -1,0 +1,108 @@
+{
+ "verify": "todo 19 attempt 2 (of 3): independent adversarial verifier",
+ "model": "claude-opus-5-5",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19",
+ "head": "39bcd9d2 + uncommitted todo 19; all 15 files of attempt-2/doneclaim.json hash-equal",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "F1, F3 and F4 are fixed at their causes and fail first on the attempt-1 engine. I rebuilt that engine byte-exact: t19 patch 526049b2, manifest re-derived to a6582b55. F5 is done. F2's derived map agrees with the real 5.1.79 registry in my own independent check, and the QA-S cases are real per-skill boundary runs. Everything I confirmed in attempt 1 still holds, and every gate is green apart from documented pre-existing or environment failures. One new high finding blocks the verdict. F6: a collaboration peer's shell (eval + tool.bash) during a request publishes into the recipient's PUBLIC knowledge outputs, including the todo-19 skill workspace (outputs/.skill-workspaces/<run>/.omo/plans/...), and a peer's task child writes public outputs too. That is the 'peer public outputs fallback' class QA-T19-A must refuse, and it contradicts the plan's 'peer는 request-private outputs 아래 실제 디렉터리를 사용한다' and crosswalk D10/G11 (owners 19, 22, 23). The executor's peer case covers only the write tool. I also correct attempt 1: I said peers cannot use eval because task-control forbids it, but that rule applies only to main sessions, not registered agents.",
+ "item1_F1": {
+  "failFirst": "A1 (attempt-1 engine, final gateway): reviewer broker curl 1 TCP connection to my 127.0.0.1 listener (301-byte TLS ClientHello); host gh 2.86.0 ran; plan read",
+  "postFix": "FIN: 0 connections; curl refused by the sandbox ('Auto configuration failed', the same as the parent's shell); 'gh: command not found' (launch PATH /usr/bin:/bin); reviewer reads the plan",
+  "V6": "the parent's own shell to the same listener: 0 connections on both",
+  "wiringMutants": "E1 (omo-task.js broker block removed) and E2 (restrictedLaunch returns undefined): the contract 'T19-A reviewer broker' fails on both; the other 8 workspace cases still pass under E1",
+  "peer": "a peer can start task children (V5: the peer's plan-reviewer task ran), so its child's broker gets restrictedLaunch -> the peer session's own restricted executor: not wider than the peer's own shell. The broker cannot write files (argv validation). But that executor itself publishes publicly (F6)",
+  "extension": "restrictedLaunch is on the process-global lineage registry; any engine extension can call it, but extensions are trusted in-process host code that can already import dispatch.js restrictedExecutor/prepareRestrictedLaunch; it hands out only the session's own executor, never a wider one",
+  "ungoverned": "an ordinary (main/work/CLI) session has no executor and no required authority, so it keeps the host broker by design: the same as before, not wider than the caller",
+  "staleParent": "V9: a background reviewer parked mid-turn, parent session closed, then released: the child ends with its parent and never makes the broker call (0 connections on both trees). By code, liveAgentParent null -> REFUSING_EXECUTOR -> the launch is refused",
+  "failOpenNote": "restrictedLaunch(undefined) returns undefined, so a broker call without ctx.sessionManager would fall back to the host broker. The engine always passes ctx to execute; not observed (info)",
+  "otherHostPaths": "the curated child's other tools: read/find/grep/ls are the parent's shared instances under the parent's filesystem authority (V7: /etc/hosts read refused, ls/find/grep/lsp_diagnostics refused agent_child_no_grant); lsp tools go through the t10 l4 wrapper, which requires the session's code executor and otherwise throws (fail-closed); the other execFile/spawn sites in omo-task.js (worktree git, ps, taskkill, model catalog, PATH probe) are engine-internal with fixed argv, not model-reachable; WW (the broker) was the only model-argv host executor in curated children",
+  "readOnly": "unchanged: reviewer tool list read/find/grep/ls/bash broker/lsp read queries, no write tool, broker argv validation unchanged",
+  "verdict": "fixed"
+ },
+ "item2_F2": {
+  "registry": "the real registry lists 30 skills; SKILL_ENTRIES minus x-search and memory-discipline; bun and eval-integrity keyed correctly",
+  "independentCheck": "f2-compare (out/f2-compare.json): for all 30 SKILL.md bodies every subagent_type value, every category= worker, every tool.X( call and every env(OMO_*) root is in the derived requirement; no subagent type outside CHILD_TYPES; my attempt-1 facts (refactor explore+task, visual-qa category+task, ulw-loop task/team_create and unapproved toolkit SDK) hold",
+  "registryContractMutants": {
+   "M1 key bun->bun-1-4": "killed (registry contract, QA-S row, unit guard)",
+   "M2 id S05->S99": "killed only by the unit guard 'T19 requirements', not by the registry contract",
+   "M3 drop 'librarian' from CHILD_TYPES": "SURVIVES registry contract and unit guards",
+   "M4 APPROVED_SDK_ROOTS emptied": "killed (registry named facts, guard 'T19 SDK roots')",
+   "M5 drop 'show_html_page' from the tool list": "SURVIVES registry contract and unit guards"
+  },
+  "qaS": "real boundary exercises per skill through the real bridge and engine: the bound digest equals sha256 of the registry's SKILL.md; the launch's read-only package copy listing hash equals the registry's files; a changed body moves the skill to changed and the next launch has no copy, restored after; another skill's package is absent; another run's workspace is refused; the engine file of another skill is not readable; the first ungranted tool or child is refused with 0 child runs. The template is the same for every skill, and the H half is binding + an artifact write, not a skill-specific flow",
+  "verdict": "fixed, with F2-R (low): the contract does not catch a drift in the tool or child-type vocabulary"
+ },
+ "item3_conditionalSkills": {
+  "decision": "not decided (operator)",
+  "x-search": "feasible, about 1 h: omo.js registers x-search when agentDir/auth.json is absent and XAI_API_KEY is non-empty (or auth.json has an xai entry). gapsRig hooks.env reaches the bridge environment, so a fixture key built at runtime (string concatenation, so the private-string scan sees no key literal) registers the skill. An H case of the QA-S template (bind, package copy, artifact write) never calls x_search, so no network is touched; if a call is wanted, the tool's fetch must be pointed at a local listener (its endpoint override was not checked)",
+  "memory-discipline": "feasible, about 2-4 h: the memory extension seeds skills/memory-discipline/SKILL.md into the identity repo and resources_discover returns skillPaths [{path: <identityRepo>/skills, scope: user}] when the session resolves a memory identity context. The existing fixtures (test/fixtures memoryWorld/explicitIdentity used by agent-memory-identity.contract.test.ts) build a test identity repo in the isolated home; the work is combining that with gapsRig and confirming agent-control's binder accepts that user-scope root (untrusted roots are the agents folder only)"
+ },
+ "item4": {
+  "F3": "fixed: refreshFingerprint after session_start's and every turn's binding; hand mutant M6 (the turn's refresh removed) is killed by guard 'T19 fingerprint'",
+  "F4": "fixed: A1 agent F (no skill) env OMO_DAG_SDK_ROOT=zgw-sdk:dag and import OK; FIN env undefined and module_not_approved; FIN agent B (dag-library) env zgw-sdk:dag and import OK with the 9 pinned exports; the executor's ulw-research H case passes (batch b7)",
+  "F5": "47 todo-19 rows; every evidence path exists; all 11 crosswalk ids and S01-S32 present (ids are written 'QA-T19/<id>', unlike earlier rows' separate id/scenario fields: info). The D10 and G11 rows assert request-private peer writes, which F6 contradicts for the shell and child paths"
+ },
+ "item5_preExisting": {
+  "providerProcess": "agent-tool-provider-process fails on 39bcd9d2 too: PRE alone 3/0, 5/0, 1/2, 3/0 and in the executor's C1 batch 1/0 (2 of 15 fail). On FIN it failed in the batch and 4 of 8 alone. On final gateway + 39bcd9d2 engine 7 of 11, on A1 2 of 5 (final-gateway trees together 14 of 25). The test loads no changed module into its engine (a probe extension only; from the host it imports only awaitExits of agent-execution.ts, unchanged code), so I classify it as a pre-existing, load-sensitive flake, not caused by todo 19. The 'batch-only' wording is wrong: it also fails alone, and it is not a byte-identical diff (extra plain/hostAllowed sends, 1-5 lines). The observed rate was higher on the final trees (not explained, not proven to be code)",
+  "handoffHint": "the unhandled StaleExtensionContextError from the shipped revision-7 engine's handoff-hint timer appears on both: FIN 371 files 6052/0 with 3 errors; PRE 370 files 6061/1 with 2 errors (the 1 PRE fail is recovery-receipt-review RR-EXACT-REQUEST, PRE only, unrelated). Same error class, timing-dependent count and placement, so not identical but pre-existing"
+ },
+ "item6_stillHolds": "the 9 executor workspace cases + 33 registry/QA-S cases 42/0 (batch b7); V2 (shell release refuses another run, evil.sh, p.txt; plain output still published), V3 unbound, V4 links, V5 write tool to request-private outputs: same as attempt 1; ownership x3 48/0; task-16 probes 16/0; todo-17 goal-wake and goal-wake-hub and todo-18 agent-stop-evidence and work-stop-evidence in b3 32/0; main sessions (main-rotation, session-continuity, work-model, bridge-continuity, mcp-isolation) in b7, work-routing 13/0, reopened-rotation 2/0, update-restart-continuity 2/0",
+ "findings": [
+  {
+   "id": "F6",
+   "severity": "high",
+   "title": "a collaboration peer's shell publishes into the recipient's public knowledge outputs, including the todo-19 skill workspace; a peer's task child writes public outputs",
+   "evidence": "V10 (logs/peer-fin, peer-pre; out/v19-probe-peer-*.json): R asks B; B's request turn runs eval -> tool.bash in its workspace. FIN release published outputs/.skill-workspaces/<run>/.omo/plans/peer-bash.md and outputs/v19-peer-plain.md to B's PUBLIC outputs, nothing private. PRE (39bcd9d2) published outputs/v19-peer-plain.md publicly. V11: B's request turn starts a category worker; on both trees it wrote outputs/v19-peer-child.md publicly; on FIN its workspace write is refused (foreign). Cause by code: agent-control's restricted executor publish -> pathDenial -> AgentContentFiles.publish under knowledge/outputs with no peer redirect, its workspace() gives the knowledge-copy workspace for a peer too, and task-control's peer ban on bash/eval/task applies only to main sessions (collaboration = isMain ? ... : undefined)",
+   "plan": "todo 19 What to do 'peer는 request-private outputs 아래 실제 디렉터리를 사용한다'; QA-T19-A 'peer public outputs fallback ... 우회를 거부한다'; crosswalk files-data:D10 and collaboration:G11 (owners 19, 22, 23)",
+   "preExisting": "the plain-output part (shell and child) is on 39bcd9d2 too; the skill-workspace part is new in todo 19",
+   "correction": "attempt 1 said a peer cannot use eval/bash because task-control forbids it; that rule only covers main sessions"
+  },
+  {
+   "id": "F2-R",
+   "severity": "low",
+   "title": "the registry contract does not detect a drift in the child-type or tool vocabulary",
+   "evidence": "M3 (drop librarian from CHILD_TYPES) and M5 (drop show_html_page from the tool list) survive the registry contract and the t19 unit guards; the contract's raw-body check filters by the module's own CHILD_TYPES and compares the session's report with the same function's output; the only tool checks are the named facts"
+  },
+  {
+   "id": "F1-FO",
+   "severity": "info",
+   "title": "the broker falls back to the host when it cannot name its session",
+   "evidence": "restrictedLaunch(undefined) -> undefined -> host execFile; ctx is always passed today"
+  },
+  {
+   "id": "PP",
+   "severity": "info",
+   "title": "provider-process flake rate higher on the final trees",
+   "evidence": "PRE 2 of 15 runs fail; final-gateway trees 14 of 25 (FIN 5/9, final gateway + 39bcd9d2 engine 7/11, A1 2/5); the test loads no changed code into its engine; worth one look by the owner"
+  }
+ ],
+ "gates": {
+  "tsc": "bunx tsc --noEmit exit 0 (final bytes)",
+  "units": "all 371 unit files outside the timing list: 6052 pass / 0 fail, 3 unhandled StaleExtensionContextError (pre-existing class, item5); timing files alone: android-build-lock 8/0, decision-reconcile 9/0, private-strings 28/0 (git clone), attachment-api 35/0, voice-host 21/0",
+  "contracts": "b1 collaboration 12/0, b2 collaboration 18/0, b3 collaboration-stop/tool-permission/goal-wake-hub/goal-wake/agent-stop-evidence/work-stop-evidence 32/0, b4 media/memory/native-children/process-children/subtask-inheritance/terminal-handles/aside-hold 53/0, b5 tool-engine/isolation/races/resume/migration/authority-guard(-bridge) 18/0, b6 72/2 (the 2 are diagrams.contract, which needs an installed pinned engine; identical on 39bcd9d2 in attempt 1), b7 main-rotation/session-continuity/work-model/bridge-continuity/mcp-isolation + agent-skill-workspace (9) + agent-skill-registry (33) 59/0; executor C1 batch 70/1 (provider-process, item5) incl. agent-code-tools with its inputs (TypeScript 6.0.3, ast-grep 0.45.0 sha256 92b5c91b...); work-routing 13/0, reopened-rotation 2/0, update-restart-continuity 2/0",
+  "rev7PolicyGateRegistry": "2/0 with my revision-7 build as AGENT_TOOL_ENGINE_SOURCE",
+  "codeTools": "pass inside the C1 batch with T10 inputs",
+  "planQA": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts: 46/0 on the home scratch copy",
+  "knownFailures": "11 pass / 19 fail, the 19 names equal task-16/verify-attempt-5/known-names.txt",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "mutation": "fresh seed 1313376625: 73/73 killed, 0 survivors, 0 excluded; 12 sentinels of 54 new tests (22.2% >= 20%); new gateway wiring killed by the wiring/unbound/imports/requirements guards. restrictedLaunch and the broker are engine-side, outside the harness; my hand engine mutants E1/E2 are killed by the reviewer broker contract, and hand mutants M1/M2/M4/M6 are killed, M3/M5 survive (F2-R)",
+  "manifest": "re-derived from the 16 patches on my revision-3 build: 83 files, unlisted 0, sha256 73f58da2... equal to the worktree; attempt-1 patch rebuilt byte-exact (526049b2) re-derives to a6582b55 (attempt-1); shipped manifest and compat.json unchanged vs HEAD"
+ },
+ "cleanup": {
+  "scratchRoot": "~/Developer/zigmini-gateway-wt/.v19b-<id> (OWNER checked) removed with chmod -R u+w + rm -r: 243362 entries, 5.1G; gone",
+  "processesLeft": 0,
+  "sharedEngine": "8672cc4e1b46f927 / 70291 entries before and after (read only)",
+  "ownRevision3Build": "fb0b5e76416e197e / 35144 before and after",
+  "probeFixture": "the scratch-only park-then edit of the model fixture was removed before the gates; nothing in the worktree changed except my evidence",
+  "systemTemp": "77 empty zgw-agent-exec-* folders (71 at the executor's count), not attributable (todo 21 ran at the same time), not removed; no v19-*/t19-* folder left",
+  "zigminiHome": "only heavy-slot files written by my runs; ~/.zigmini/data not opened; ~/.zigmini/git-guard/state files 492 -> 494 during this session, from this shell's git calls under the production guard environment (estimate, as the executor noted); no production API call except the scan's read-only revision check"
+ },
+ "scan": {
+  "command": "GIT_INDEX_FILE=<temp> git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <worktree> --scope tracked (env -i)",
+  "result": "exit=0 changed=78 \"total\":0 \"didScan\":true \"revision\":6",
+  "realIndexStaged": 0,
+  "note": "run 1 before this field was written; run 2 after it is in the final report"
+ }
+}

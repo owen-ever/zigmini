@@ -279,6 +279,8 @@ export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pi
  */
 const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
 const SOURCE_FILE = /\.(?:ts|js|mjs)$/;
+/** A file a module reads next to itself: `join(import.meta.dir, "x")` or `new URL("./x", import.meta.url)` with one literal path. */
+const MODULE_ASSET = /\bjoin\(\s*import\.meta\.dir\s*,\s*["']([^"']+)["']\s*\)|\bnew URL\(\s*["'](\.{1,2}\/[^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
 
 function sourceFiles(root: string, path: string): string[] {
 	const full = join(root, path);
@@ -291,6 +293,8 @@ function sourceFiles(root: string, path: string): string[] {
  * Bug 308: the repository files a mutant copy needs besides `copy`: every file reached by a relative static import
  * from the copied sources, followed transitively. A hand-written copy list missed new imports (web/i18n.js,
  * src/security/repo-scan.ts) and the unmutated control then failed in the copy instead of testing the guards.
+ * Todo 30: also the files a module reads next to itself (MODULE_ASSET), such as the sandbox profile agent-execution.ts
+ * reads when it loads; without it every copy that imports that module failed its control with ENOENT.
  */
 export function importClosure(root: string, copy: readonly string[]): string[] {
 	const covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));
@@ -299,9 +303,11 @@ export function importClosure(root: string, copy: readonly string[]): string[] {
 	const seen = new Set(queue);
 	while (queue.length > 0) {
 		const file = queue.shift() as string;
-		for (const match of readFileSync(join(root, file), "utf8").matchAll(RELATIVE_IMPORT)) {
-			const target = normalize(join(dirname(file), match[1] as string));
-			if (target.startsWith("..") || seen.has(target) || !existsSync(join(root, target))) continue;
+		const text = readFileSync(join(root, file), "utf8");
+		for (const match of [...text.matchAll(RELATIVE_IMPORT), ...text.matchAll(MODULE_ASSET)]) {
+			const target = normalize(join(dirname(file), (match[1] ?? match[2]) as string));
+			// Only a file: a module that names its own folder or a parent (join(import.meta.dir, "..")) would copy the whole tree.
+			if (target.startsWith("..") || seen.has(target) || !existsSync(join(root, target)) || !statSync(join(root, target)).isFile()) continue;
 			seen.add(target);
 			if (covered(target)) continue;
 			added.push(target);

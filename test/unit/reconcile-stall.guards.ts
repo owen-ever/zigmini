@@ -47,7 +47,7 @@ type Patch = Omit<Partial<ReconcileEvidence>, "latest"> & { latest?: Partial<Lat
 function evidence(patch: Patch = {}): ReconcileEvidence {
 	const { latest, ...rest } = patch;
 	return {
-		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, isStreaming: false, stateReadAt: iso(NOW - HOUR) },
+		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", waiting: false, quiet: true, isStreaming: false, stateReadAt: iso(NOW - HOUR) },
 		lifecycle: null, children: 0, openDecisions: 0, inFlight: false, blockedBy: null, ...rest,
 		latest: latest === null ? null : { id: "cmd-9", seq: 9, kind: "instruct", delivery: "accepted", error: null, createdAt: ACCEPTED, acceptedAt: ACCEPTED,
 			admissionFailed: false, inSession: true, reported: true, ...latest },
@@ -195,7 +195,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(stallCandidate({ kind: "confirm", reason: "reconcile_confirm_no_report", evidence: {} }, evidence()), false);
 		strictEqual(stallCandidate(keep("no_row"), evidence({ latest: { kind: "cancel" } })), false);
 		for (const delivery of ["pending", "unknown", "rejected"] as const) strictEqual(stallCandidate(keep("no_row"), evidence({ latest: { delivery } })), false, delivery);
-		strictEqual(stallCandidate(keep("no_row"), evidence({ session: { kind: "readable", waiting: false, isStreaming: true, stateReadAt: ACCEPTED } })), false);
+		strictEqual(stallCandidate(keep("no_row"), evidence({ session: { kind: "readable", waiting: false, quiet: false, isStreaming: true, stateReadAt: ACCEPTED } })), false);
 		strictEqual(stallCandidate(keep("no_row"), evidence({ session: { kind: "unread" } })), false);
 		strictEqual(stallCandidate(keep("no_row"), evidence({ latest: null })), false);
 	} },
@@ -311,6 +311,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.recordWorkUpdate(t.workId, { sourceKey: "report-9", kind: "progress", commandSeq: 9, summary: "working", details: {} });
 		await t.again();
 		deepStrictEqual([t.router.reconcileItems(), t.own.stallTimers.has(t.workId)], [[], true], "the report answers the confirm; the stall timer waits");
+	}) },
+	// Todo 30 (fresh-seed survivor of the bug 421 line): only a stall candidate with no provider retry pending gets the stall check.
+	{ name: "router-a-non-candidate-without-a-provider-retry-runs-no-stall-check", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now() - 10 * DAY, false);
+		await t.ready();
+		deepStrictEqual([t.router.reconcileItems().map((i) => i.reason), t.own.stallTimers.has(t.workId), t.world.wholeReads, t.audit.map((l) => [l.verdict, l.evidence?.row])],
+			[["reconcile_confirm_no_report"], false, 0, [["confirm", "A2"]]]);
 	}) },
 	{ name: "router-store-activity-is-the-latest-commands-acceptance", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now() - 10 * DAY, false);

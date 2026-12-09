@@ -1,0 +1,5 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root; W=~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t22; F=$R/final2; H=$R/probes/heavy.sh; export LOGDIR=logs2
+$H $F test 8400 g-known "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts"; echo "known $?"
+$H $F test 8400 g-t19-21-qa "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts test/unit/agent-tool-aside.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/gateway-host.contract.test.ts test/unit/gateway-hosts.test.ts test/unit/isolated-home.test.ts test/contract/agent-tool-engine.contract.test.ts"; echo "t19-21 $?"
+T10_TYPESCRIPT_PACKAGE=$R/typescript6 $H $F test 7200 g-code-tools "bun test test/contract/agent-code-tools.contract.test.ts -t '^(?!.*_ast_grep)'"; echo "code-tools $?"

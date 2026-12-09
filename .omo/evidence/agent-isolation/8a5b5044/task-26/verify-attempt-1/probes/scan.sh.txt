@@ -1,0 +1,21 @@
+#!/bin/sh
+# usage: scan.sh <n> - copy of the final tree (no node_modules) + the worktree's task-26 evidence (incl. verify-attempt-1) and every
+# other untracked file, staged with every changed/untracked file in a temporary GIT_INDEX_FILE, then `zigmini scan --scope tracked`.
+# todo-26 verifier attempt 1 scratch (adapted from the todo-25 verifier's scan.sh). The worktree's own index is not touched.
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify1-root; W=$HOME/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t26; EV=.omo/evidence/agent-isolation/8a5b5044/task-26
+n=$1; S=$R/trees/scancopy-$n; log=$R/logs/scan-$n.log
+cp -c -R $R/trees/finalg $S && rm -rf "$S/node_modules"
+mkdir -p $S/$(dirname $EV) && rm -rf $S/$EV && cp -c -R $W/$EV $S/$(dirname $EV)/
+IDX=$R/scan-index-$n; cp $S/.git/index $IDX
+FILES=$(cd $W && GIT_MASTER=1 git -C $W status --porcelain --untracked-files=all | grep -v ' .omo/' | awk '{print $2}')
+(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -- $FILES && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git add -f -- $EV)
+staged=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only 474dcca5 | wc -l | tr -d ' ')
+ev=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only 474dcca5 -- $EV | wc -l | tr -d ' ')
+va=$(cd $S && GIT_MASTER=1 GIT_INDEX_FILE=$IDX git diff --cached --name-only 474dcca5 -- $EV/verify-attempt-1 $EV/verify-attempt-1.json | wc -l | tr -d ' ')
+gd=$(GIT_MASTER=1 git -C $W rev-parse --git-dir); case $gd in /*) ;; *) gd=$W/$gd;; esac
+realbefore=$(shasum -a 256 $gd/index | cut -c1-16)
+env -u ZIGMINI_HOME -u ZGW_HOME GIT_INDEX_FILE=$IDX $HOME/.bun/bin/zigmini scan $S --scope tracked > $log.raw 2>&1; code=$?
+realafter=$(shasum -a 256 $gd/index | cut -c1-16)
+sed "s|$HOME|~|g" $log.raw | tail -40 > $log
+echo "scan_exit=$code staged=$staged evidence_staged=$ev verify_attempt1_staged=$va worktree-index before=$realbefore after=$realafter" >> $log
+rm -f $log.raw; rm -rf "$S" "$IDX"; cat $log

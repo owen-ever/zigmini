@@ -1,0 +1,36 @@
+{
+  "task": "8a5b5044 q07-binding independent verification",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-q07",
+  "branch": "feat/agent-isolation-8a5b5044-q07",
+  "head": "5968833b183287d3cb6a588d025932d4b896824b",
+  "verifiedState": "HEAD + uncommitted test/unit/agent-collaboration-tool-permission.guards.ts (diff 40+/20-) + untracked q07-binding evidence",
+  "verdict": "confirmed",
+  "findings": [
+    { "id": 1, "status": "confirmed", "claim": "The diff keeps all 12 Q07 guards (T1-T12; 12 bun tests; 13 GUARDS entries counting the fake), with no skip/only/todo. Assertion calls rose from 68 to 71. Nothing was loosened: T11 changes 400 tool_request_invalid to 409 tool_request_origin_unknown and adds an agent_tool_requests count 0 check. In T8, the old origin_kind-only check becomes a deep-equal on origin_kind, origin_input_seq and origin_client_input_id, plus state permission_pending.", "evidence": "test/unit/agent-collaboration-tool-permission.guards.ts:274-284, :328-350" },
+    { "id": 2, "status": "confirmed", "claim": "The T8 200 case records the owner input through the production path. It calls Hub.sendText (src/hub.ts:1599), which emits main.input origin user with input_id and input_ref.message_seq (src/hub.ts:2970). That is the row ledger.inputSeqOf reads (src/agent/tool-permissions.ts:941-946). The test then signs the call with that recorded input_id, gets 200 permission_pending, and gets an owner card with origin_input_seq equal to the owner message seq. No ledger-bypassing helper is used.", "evidence": "test/unit/agent-collaboration-tool-permission.guards.ts:330-350" },
+    { "id": 3, "status": "confirmed", "claim": "The no-input case asserts 409 with body { error: \"tool_request_origin_unknown\" }. That matches production: src/hub.ts:4539 throws tool_request_origin_unknown, and src/agent/tool-permissions.ts:148 maps it to 409.", "evidence": "test/unit/agent-collaboration-tool-permission.guards.ts:281-283; src/hub.ts:4538-4540; src/agent/tool-permissions.ts:142,148" },
+    { "id": 4, "status": "confirmed", "claim": "Fail-first holds (my own runs). Old guards on the current src: T11 fails with 409 !== 400 and T8 fails with 409 !== 200; the other 10 pass. New guards on my own scratch copy of src with a3f9d8b2's three hub.ts origin lines reverted (lastSeq message.user / tool_request_invalid): T11 fails with 400 !== 409 at :282, and T8 fails on the origin row deep-equal at :347; the other 10 pass." },
+    { "id": 5, "status": "confirmed", "claim": "Consumers: none is correct. The only caller of POST /internal/agent-tools/request is the bridge (host/omo-bridge/agent-control.ts:632, :710; host/omo-bridge/agent-tool-request.ts:159). Its client throws new Error(<code>) for any non-2xx response, with no branch on status or code (host/omo-bridge/agent-tool-permissions.ts:42). The callers turn the code into free reason text or a log line (agent-tool-request.ts:162-165, agent-control.ts:634-637, :711-714). web/agents.js:1561 and web/decisions.js:649 map tool_request_invalid for owner-facing grant and answer routes, not this internal route. android/ has no hits. No 409 alignment is needed." },
+    { "id": 6, "status": "confirmed", "claim": "292 overlap: no conflict. origin/dev (1562eb52, contained in HEAD) changed the guard file only in 856b4765 and 891cec7d. a3f9d8b2 is not on origin/dev. Across 733 local and remote refs, nothing beyond origin/dev touches the guard file except main/origin/main b0f7f6ba, which is a release merge (git diff origin/dev origin/main on the file is empty). The owner-card lines (src/hub.ts) change only in a3f9d8b2, on the agent-isolation branches." },
+    { "id": 7, "status": "confirmed", "severity": "informational", "claim": "overlap-292.md lists 4 origin/dev commits for the owner-card range. With a 28-line -L range I also see 8c1d1fd7 and 57f363bf. Neither is a 292 commit, and neither touches the guard file. The verdict does not change." }
+  ],
+  "runs": [
+    { "cmd": "heavy test: env COLLAB_TOOL_SOURCE=<wt>/src bun test <temp>/oldtest/unit/agent-collaboration-tool-permission.test.ts (HEAD guards)", "exit": 1, "result": "10 pass, 2 fail (T11 409!==400, T8 409!==200) - expected fail-first" },
+    { "cmd": "heavy test: env COLLAB_TOOL_SOURCE=<temp>/rev/src bun test ./test/unit/agent-collaboration-tool-permission.test.ts (a3f9d8b2 origin lines reverted)", "exit": 1, "result": "10 pass, 2 fail (T11 400!==409 :282, T8 origin row :347) - expected fail-first" },
+    { "cmd": "heavy test: bun test ./test/unit/agent-collaboration-tool-permission.test.ts", "exit": 0, "result": "12 pass, 0 fail" },
+    { "cmd": "heavy test: bun test ./test/unit/agent-tool-request.test.ts", "exit": 0, "result": "38 pass, 0 fail" },
+    { "cmd": "heavy test: bun test ./test/contract/agent-tool-resume.contract.test.ts (runs agent-tool-origin.contract.inproc.ts and agent-tool-resume.contract.inproc.ts)", "exit": 0, "result": "resume 6 pass, origin 8 pass, wrapper 2 pass" },
+    { "cmd": "heavy test: bunx tsc --noEmit", "exit": 0 }
+  ],
+  "environment": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- <cmd>; foreground; perl alarm 1500; df -k ~ before: about 83.3 GiB free",
+  "scan": {
+    "command": "GIT_INDEX_FILE=<temp>/index: git read-tree HEAD; git add -A; ~/.bun/bin/zigmini scan <wt>",
+    "staged": 6,
+    "exit": 0,
+    "line": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}",
+    "realIndexTouched": false,
+    "note": "This scan ran before this verify.json existed. A second scan that includes this file is in the final report."
+  },
+  "productCodeOrTestsEdited": false,
+  "cleanup": "One temp root under $TMPDIR (q07-verify-*) moved to Trash after the final scan; 0 left; no processes left."
+}

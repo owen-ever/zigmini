@@ -1,0 +1,117 @@
+{
+  "seed": 1028907246,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#1#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" && api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#return typeof provider === \"string\" && typeof id === \"string\" && (api === undefined || typeof api === \"string\");",
+      "file": "src/hub.ts",
+      "line": 653,
+      "operator": "logical-flip",
+      "before": "\treturn typeof provider === \"string\" && typeof id === \"string\" && (api === undefined || typeof api === \"string\");",
+      "after": "\treturn typeof provider === \"string\" && typeof id === \"string\" || (api === undefined || typeof api === \"string\");",
+      "killedBy": "T09 D1-1: an unreadable or wrongly shaped kept registry counts as none kept (ids decide, as on a fresh install) until the next live read rewrites it: [{\"provider\":\"relay-a\",\"id\":\"relay-model\",\"api\":\"cursor-agent\"},{\"provider\":\"relay-b\",\"id\":1}]",
+      "verdict": "killed",
+      "ms": 332
+    },
+    {
+      "id": "src/agent/model-lanes.ts#statement-deletion#0#if (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "after": "",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "src/agent/model-lanes.ts",
+      "line": 10,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model === \"object\" || model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: model is not an Object. (evaluating '\"provider\" in model')",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "file": "src/hub.ts",
+      "line": 4506,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "after": "\t\tif (conv.agentId || !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 375
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "file": "src/hub.ts",
+      "line": 4506,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "after": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId || !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 377
+    },
+    {
+      "id": "src/agent/model-lanes.ts#logical-flip#2#if (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "after": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) && (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#0#if (typeof model !== \"object\" || model === null) return null;",
+      "file": "web/agent-model-lanes.js",
+      "line": 5,
+      "operator": "logical-flip",
+      "before": "\tif (typeof model !== \"object\" || model === null) return null;",
+      "after": "\tif (typeof model !== \"object\" && model === null) return null;",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Cannot destructure property 'provider' from null or undefined value",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (model === null || model === undefined) return null;",
+      "file": "src/hub.ts",
+      "line": 1596,
+      "operator": "logical-flip",
+      "before": "\t\tif (model === null || model === undefined) return null;",
+      "after": "\t\tif (model === null && model === undefined) return null;",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 389
+    },
+    {
+      "id": "src/agent/model-lanes.ts#negation-removal#0#if (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 28,
+      "operator": "negation-removal",
+      "before": "\tif (typeof model !== \"object\" || model === null || !(\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "after": "\tif (typeof model !== \"object\" || model === null || (\"provider\" in model) || (\"api\" in model && typeof model.api === \"string\")) return agentModelLaneError(model);",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    }
+  ],
+  "survivors": []
+}

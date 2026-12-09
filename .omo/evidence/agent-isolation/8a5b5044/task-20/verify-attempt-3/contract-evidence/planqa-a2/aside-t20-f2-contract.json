@@ -1,0 +1,59 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (t20-f2)",
+  "engine": "~/Developer/zigmini-gateway-wt/t20-verify3-root/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI running the adapter's scripts on a simulated browser (no real browser)",
+  "browser": {
+    "dom": [
+      "S2",
+      "S2"
+    ],
+    "actions": [],
+    "navigations": [],
+    "opened": [],
+    "closed": []
+  },
+  "evidence": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_a8b0c38a-7fa8-4346-a95a-bb9389376a6e",
+            "kind": "borrowed",
+            "title": "f2.example",
+            "url": "https://f2.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_a8b0c38a-7fa8-4346-a95a-bb9389376a6e",
+        "url": "https://f2.example/post",
+        "title": "f2.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "a",
+            "role": "",
+            "name": "Next"
+          }
+        ],
+        "snapshotRevision": "4e29db47767f3591"
+      },
+      {
+        "ok": false,
+        "refused": "stale_ref",
+        "targetHandle": "ash_a8b0c38a-7fa8-4346-a95a-bb9389376a6e"
+      }
+    ]
+  }
+}

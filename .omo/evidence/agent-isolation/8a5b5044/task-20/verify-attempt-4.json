@@ -1,0 +1,411 @@
+{
+ "todo": 20,
+ "attempt": 4,
+ "work": "8a5b5044",
+ "verifier": "omo senpi-task child st_01a22b7a (claude-opus-5-5)",
+ "date": "2026-12-02",
+ "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20",
+ "head": "3d7344f8a53888430da19f3ea8987065ab784b05",
+ "committed": false,
+ "finalBytes": "29 files of attempt-4/doneclaim.json: equal in the worktree before and after and in every copy",
+ "attempt3Bytes": "26 files of attempt-3/doneclaim.json: 3 of the 8 changed files are 3d7344f8 bytes; the other 5 rebuilt by reversing the executor's exact rep() pairs from its session log; all 26 hashes equal",
+ "verdict": "confirmed",
+ "confidence": 0.9,
+ "summary": "V3-1 is fixed at the cause: with ZGW_TAILSCALE_ROOT the lookup stays inside the root, the preload sets an empty owned root, and guardSpawn hands it to every child whatever env a test builds and refuses a gateway/bridge/maintenance child that could still reach a real CLI. Under a deny-exec sandbox with a developer PATH and the default test env, the attempt-3 bytes reach the real CLI 35 times in the affected files, 4 times in the unit set and 168 times in the contract set; the final bytes 0 times everywhere, with no per-file change needed. Production lookup order is unchanged without a root. V3-4 (PATH never changes) reproduces fail-first deterministically; V3-5 docs say the access.json host in both languages. Every attempt-1..3 confirmed case holds (no browser-facing byte changed). No contract failure is introduced by todo 20. All gates pass; findings are info/low and non-blocking.",
+ "sandbox": "every test, gateway, mutation, engine-build and tsc command ran inside sandbox-exec with exec of every real tailscale location denied and tagged per run; only /bin/ps has a no-sandbox exception (setuid); no exception for sandbox-exec or document-reader. Nothing was run outside the sandbox.",
+ "perCase": [
+  {
+   "case": "V3-1 affected files (enroll, app-download + 9 contracts that filter/whitelist/build the env), default test env, deny sandbox",
+   "attempt3": "59 pass / 4 fail, 35 denied tailscale execs",
+   "final": "59 pass / 4 fail (same 4: known Q-10), 0 denied"
+  },
+  {
+   "case": "V3-1 whole unit set (377 files)",
+   "attempt3": "6166 pass / 52 fail, 4 denied",
+   "final": "6166 pass / 55 fail, 0 denied; the 52 are identical (nested sandbox / document-reader refused by this profile); the 3 extra are git-guard engine-timer noise, git-guard alone 38/0 on both trees"
+  },
+  {
+   "case": "V3-1 whole contract set (129 files, 5 batches)",
+   "attempt3": "471 pass / 108 fail, 168 denied (22/53/40/13/40)",
+   "final": "472 pass / 107 fail, 0 denied in every batch; final failures are a subset of attempt-3's (no final-only failure)"
+  },
+  {
+   "case": "V3-1 product lookup under the default test env (probe)",
+   "attempt3": "no root; exec of /opt/homebrew/bin/tailscale attempted (kernel EPERM)",
+   "final": "preload root set; no exec attempted, result null"
+  },
+  {
+   "case": "V3-1 child env shapes: inherited, built from scratch, ZGW_* filtered, empty {}",
+   "attempt3": "root none in all four",
+   "final": "preload root in all four; a test's own root is kept"
+  },
+  {
+   "case": "V3-1 gateway child whose env could reach a real CLI (root removed, dev PATH)",
+   "attempt3": "started",
+   "final": "refused before start: test_real_tailscale"
+  },
+  {
+   "case": "V3-1 new guards (isolated-home x2, gateway-hosts lookup) + changed V2-3/V2-4 guard",
+   "attempt3": "19 pass / 4 fail, 1 denied exec",
+   "final": "23 pass / 0 fail, 0 denied"
+  },
+  {
+   "case": "V3-1 production order without a root (resolution only)",
+   "final": "dev PATH, launchd PATH and empty PATH all resolve /opt/homebrew/bin/tailscale (unchanged); an empty root resolves nothing"
+  },
+  {
+   "case": "V3-4 test process PATH/root while the CLI guard runs (1 ms sampling)",
+   "attempt3": "PATH and root changed",
+   "final": "unchanged"
+  },
+  {
+   "case": "V3-4 next test right after a 150 ms cut-short of the guard (same file)",
+   "attempt3": "PATH and root still changed (reproduced deterministically)",
+   "final": "unchanged"
+  },
+  {
+   "case": "V3-5 docs",
+   "final": "operator.md and operator.ko.md: another reverse proxy must use the access.json host, not the computer name or an address"
+  },
+  {
+   "case": "attempt-1..3 confirmed cases",
+   "final": "Aside, gateway-hosts, agent-control, aside-targets and main.ts bytes are identical to attempt 3 (only 8 files changed); plan QA 71/0 on a fresh copy; Host contract (5 Tailscale variants) passes in the contract set; new/changed guards 23/0. Real browser not rerun: no browser-facing byte changed"
+  },
+  {
+   "case": "bug 131 (session-held-open), executor 'others'",
+   "attempt3": "fails in batch 2 with inbox_fixture_stopped (a neighbour file's fixture)",
+   "final": "same in batch; alone 1/0 on final, attempt-3 and clean 3d7344f8"
+  }
+ ],
+ "findings": [
+  {
+   "id": "V4-1",
+   "severity": "info",
+   "blocking": false,
+   "title": "The executor's sandbox exempted more than ps",
+   "detail": "Its profile let /usr/bin/sandbox-exec and any executable whose path ends in /document-reader start outside the sandbox ((with no-sandbox), regex match), so its '0 denied' counts did not cover those subtrees. This verification used no such exception (only /bin/ps); those tests then fail on every tree with sandbox_apply refused, and the denied count is still 0 on the final bytes for the whole unit and contract sets."
+  },
+  {
+   "id": "V4-2",
+   "severity": "info",
+   "blocking": false,
+   "title": "ZGW_TAILSCALE_ROOT='/' defeats the confinement",
+   "detail": "With root '/' tailscaleBin returns //opt/homebrew/bin/tailscale and assertNoRealTailscale accepts it (it starts with '//'). The variable is a test-only seam that nothing sets to '/' (preload uses mkdtemp; no product code or plist sets it); recorded, not a defect of the fix."
+  },
+  {
+   "id": "V4-3",
+   "severity": "info",
+   "blocking": false,
+   "title": "Only Bun.spawn/spawnSync are wrapped",
+   "detail": "guardSpawn covers Bun.spawn and Bun.spawnSync; node:child_process children would not get the root. Today no test or product path starts a gateway, bridge or maintenance gateway through node:child_process (rotate-main starts the CLI only), and the whole-set kernel counts are 0."
+  },
+  {
+   "id": "V4-4",
+   "severity": "low",
+   "blocking": false,
+   "title": "Cross-file unhandled errors are charged to the next test (pre-existing harness hygiene)",
+   "detail": "git-guard x3 in the unit sweep (engine timer StaleExtensionContextError) and bug 131 in contract batch 2 (inbox_fixture_stopped) fail only after a neighbour file and pass alone on every tree. Not todo 20; follow-up."
+  },
+  {
+   "id": "V3-2/V3-3",
+   "severity": "low",
+   "blocking": false,
+   "title": "Recorded, not fixed (operator card q2)",
+   "detail": "Unchanged since attempt 3."
+  }
+ ],
+ "contracts": {
+  "wholeSet": {
+   "files": 129,
+   "attempt3": {
+    "pass": 471,
+    "fail": 108,
+    "denied": 168,
+    "deniedPerBatch": [
+     22,
+     53,
+     40,
+     13,
+     40
+    ]
+   },
+   "final": {
+    "pass": 472,
+    "fail": 107,
+    "denied": 0,
+    "deniedPerBatch": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "finalOnlyFailures": [],
+   "attempt3OnlyFailures": [
+    "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refu"
+   ]
+  },
+  "known19": "all 19 present on the final bytes, none new or gone",
+  "executor44": {
+   "failingHere": 43,
+   "notFailingHere": [
+    "(fail) a real engine process sends provider-native variants only under the current grant of their logical tool (P01, P03-P08) and never retries a refu"
+   ],
+   "note": "provider-process passed on the final bytes this time (it failed on attempt-3 bytes in batch 2: the load flake of attempts 1-3)"
+  },
+  "executorOthers": [
+   {
+    "test": "(fail) T06 guards, before this process applies its home guard > T06 guards: the clone's pre-copy refusals, the capability check, the network guard, th",
+    "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) T10 a granted MCP tool its server re-registers with another schema is suspended as tool_changed: never offered or run until the owner grants th",
+    "file": "test/contract/agent-code-tools.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "timeout"
+   },
+   {
+    "test": "(fail) T10 real registered engine answers every granted LSP tool from model turns over the confined copy and keeps other scopes out",
+    "file": "test/contract/agent-code-tools.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) T10 registered _ast_grep and MCP tools run from model turns only as granted, inside the knowledge scope, and ungranted ones never reach the mod",
+    "file": "test/contract/agent-code-tools.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) T19-A peer code write: a collaboration request's lsp_rename is refused and changes no knowledge file (F6: no write outside its private outputs)",
+    "file": "test/contract/agent-code-tools.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are push",
+    "file": "test/contract/agent-tool-policy-gate.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) agent-tool-engine.contract.inproc.ts passes in its own bun test process",
+    "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) bug 131: a main turn reaches the model when the first open is refused with session_held",
+    "file": "test/contract/session-held-open.contract.test.ts",
+    "class": "same on attempt-3, not on base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) bug 457: a tps shim another install left in the agent folder keeps one statistics row per answer",
+    "file": "test/contract/turn-stats.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) controlled diagrams through real native, bridge, gateway and authenticated clients > (unnamed)",
+    "file": "test/contract/diagrams.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer",
+    "file": "test/contract/turn-stats.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) every tool the real engine E2 registers maps to exactly one catalog route through registrationOf",
+    "file": "test/contract/agent-tool-registry.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction",
+    "file": "test/contract/agent-request-rules.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction",
+    "file": "test/contract/agent-request-rules.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) oversized original-user provenance rejects before summary dispatch and preserves records",
+    "file": "test/contract/agent-request-rules.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused",
+    "file": "test/contract/init-deep-work.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "timeout"
+   },
+   {
+    "test": "(fail) real gateway: an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result",
+    "file": "test/contract/init-deep-run-claim.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "timeout"
+   },
+   {
+    "test": "(fail) real gateway: an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result",
+    "file": "test/contract/init-deep-run-claim.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "timeout"
+   },
+   {
+    "test": "(fail) registered path: the shared candidate engine with the production bridge extensions > T06-A production home: a test process whose engine expands",
+    "file": "test/contract/agent-tool-engine.contract.inproc.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) reusable QA entrypoint announces loopback controls and cleans its native children on SIGTERM",
+    "file": "test/contract/diagrams.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) the TPS subscription probe caps the actual SDK boundary before any provider call",
+    "file": "test/contract/turn-stats-live-boundary.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none",
+    "file": "test/contract/turn-stats.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) web off: the same fake-model call is blocked with no fetch or note",
+    "file": "test/contract/agent-research.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   },
+   {
+    "test": "(fail) web on: fake-model webfetch and native write create a sourced company note",
+    "file": "test/contract/agent-research.contract.test.ts",
+    "class": "same on attempt-3 and base",
+    "causeHint": "other"
+   }
+  ],
+  "judgement": "No contract failure is introduced by todo 20. 23 of the executor's 25 'others' (incl. the rev-7 pair) fail identically on clean 3d7344f8 in the same sandbox; bug 131 is cross-file noise (alone 1/0 on final, attempt-3 and base); provider-process is the known load flake. Whether those 21 base-failing tests pass outside the sandbox was not checked (rule: nothing outside the sandbox).",
+  "beyondExecutor44": "64 more failures on both trees and base than the executor saw, from this profile's missing sandbox-exec/document-reader exception (30 show sandbox_apply refused in their own block) and environment requirements (T10 TypeScript package, pinned diagram engine)",
+  "baseRun": {
+   "files": 31,
+   "result": "100 pass / 92 fail, 0 denied (3d7344f8 has no tailscale read)"
+  }
+ },
+ "gates": {
+  "tsc": "exit 0, 0 errors (sandboxed)",
+  "units": "whole unit set 6166/55, 0 denied; failures = attempt-3 set (sandbox) + git-guard noise (alone 38/0)",
+  "contracts": "whole set 472/107, 0 denied; see contracts",
+  "affectedV31": "59/4 (known Q-10), 0 denied",
+  "newGuards": "23/0",
+  "planQaFreshCopy": "71/0",
+  "rev7PolicyGateRegistry": "2/0 (own 5.1.79-zgw.7)",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "t13t19AndAuthorityGuard": "in the whole contract set: every failing test there is one of the classified ones above",
+  "knownFailures": "same 19 names",
+  "mutation": {
+   "gateway-hosts": "seed 1032450743, 75/75",
+   "isolated-home": "seed 1821182281, 33/33",
+   "agent-tool-aside": "seed 845869777, 298/298",
+   "agent-tool-held": "seed 905134312, 56/56",
+   "t08": "gateway seed 1016593223 20/20, engine seed 1435527370 20/20",
+   "survivors": 0,
+   "sentinels": "new attempt-4 tests that are first killers: 'V3-1 with a root' x4, 'v3-1-a-gateway-or-bridge' x2 (2 of 3 new tests, 67%); changed V2-3/V2-4 guard x5",
+   "deniedExecs": 0
+  },
+  "manifestRederive": "16 patches, 83/83, sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; engine/manifests untouched",
+  "engines": "own rev-3 573cc742b3b2b259/70288 before and after; own rev-7 020d94c37a670090/70288 -> a9b57b14c1f855ff/70289 (the product's prepared marker, as in attempt 2); shared 8672cc4e1b46f927/70291 before and after",
+  "scan": {
+   "command": "temp copy of the worktree index + git add -N of every untracked file (evidence included); ~/.bun/bin/zigmini scan <worktree> --scope tracked in a clean env, ZGW_PORT unset",
+   "exit": 0,
+   "total": 0,
+   "untrackedLeft": 0,
+   "realIndexUnchanged": true,
+   "staged": 0,
+   "note": "rerun after this field was written: same result"
+  }
+ },
+ "productionConfinement": "unset root = attempt-3 order (PATH, /opt/homebrew/bin, /usr/local/bin, app bundle) confirmed by resolution-only probe; no product code, plist template or setup path sets ZGW_TAILSCALE_ROOT; a root can only narrow the lookup",
+ "unnamedCovers": "unchanged: the line is byte-identical to 3d7344f8; todo-16 code, non-blocking (judged in attempt 3)",
+ "realBrowser": "not used: none of the Aside/agent-control/aside-targets/gateway-hosts bytes changed since attempt 3, whose real-browser cases were confirmed",
+ "launchers": {
+  "treeBunRunHeavy (before main's command_seq 357 note; already started runs were not killed)": [
+   "aff-a3",
+   "aff-fin",
+   "cb1-a3",
+   "cb1-fin",
+   "cb2-a3",
+   "eng-r3",
+   "eng-r7",
+   "mut-agent-tool-aside",
+   "mut-agent-tool-held",
+   "mut-gateway-hosts",
+   "mut-isolated-home",
+   "mut-t08",
+   "probe-fin",
+   "units-a3",
+   "units-fin"
+  ],
+  "~/Developer/zigmini-gateway-wt/.8a5b5044-tmp/heavy-dev/host/heavy-slot.ts (origin/dev 1991df8f), every heavy command started after the note": [
+   "base-failfiles",
+   "cb2-fin",
+   "cb3-a3",
+   "cb3-fin",
+   "cb4-a3",
+   "cb4-fin",
+   "cb5-a3",
+   "cb5-fin",
+   "gitguard-a3",
+   "gitguard-fin",
+   "held-a3",
+   "held-base",
+   "held-fin",
+   "newguards-a3",
+   "newguards-fin",
+   "ownership-x3",
+   "planqa",
+   "probe-a3",
+   "probe-fin2",
+   "rederive",
+   "rev7",
+   "t16-probes",
+   "tsc"
+  ]
+ },
+ "resumePoints": [
+  "lane C hit its own 7000 s perl alarm at 16:03 while new-guards-final waited for a slot; new-guards-final and tsc were requeued unchanged (same tree, command and sandbox) and ran"
+ ],
+ "executorClaims": {
+  "failFirstAffected": "confirmed in direction (executor 29 -> 0, this run 35 -> 0)",
+  "wholeSets0Denied": "confirmed with a stricter profile",
+  "ruleSlip": "three diagnostic runs outside the sandbox on final bytes: not re-verifiable; with the final lookup and preload root the default test env makes no exec (probe), so they could not reach the real CLI",
+  "V34CutShort": "executor could not reproduce the next-file break; this run reproduces it in the same file on attempt-3 bytes and shows it gone on final bytes"
+ },
+ "cleanup": {
+  "removed": [
+   "~/Developer/zigmini-gateway-wt/t20-verify4-root (OWNER marker and absolute path checked, 0 processes naming it): 305846 entries, 6.1G (trees fin/a3/base/a3p/a3n/finp/qa/t16p, own engines, logs, scripts, sandbox profiles, calibration stub)",
+   "$TMPDIR/zgw-test-no-tailscale-cnHZb8 (empty, unused; created by the lane run stopped at 14:03)"
+  ],
+  "leftNotMine": "$TMPDIR/zgw-test-no-tailscale-u52OjO (empty, 2026-12-01 20:33, before this verification: an executor run)",
+  "tempDir": "201 new $TMPDIR entries during the window; none names the scratch root (bounded grep per folder); not attributed (other lanes)",
+  "processes": "0 left; the two first lanes were stopped by me at 14:03 (process tree, no orphans found); lane C ended at its own alarm (resume point recorded)",
+  "worktree": "29 final files byte-identical before and after; git status unchanged except this evidence; nothing staged; no commit",
+  "production": "no production gateway request except the scan's read-only revision check; ~/.zigmini written only by heavy-slot, data/ never opened; the real tailscale CLI never ran (every attempt was kernel-denied and counted); no tailscale serve or config change; no real browser"
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "todo": 26,
+ "work": "8a5b5044",
+ "verifier": "senpi-task st_01a2446d (Claude Opus 5.5)",
+ "attempt": 3,
+ "verdict": "confirmed",
+ "confidence": 0.92,
+ "bytes": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w5-t26",
+  "head": "474dcca5",
+  "doneclaimMatch": "27/27 sha256 equal to attempt-3/doneclaim.json; changed+untracked set outside .omo equal to its list; attempt-3/gates/gate-bytes.json equal",
+  "snapshotMatch": "attempt-3/fail-first/bytes: 24/24 equal to attempt-2/doneclaim.json; fail-first/sha256.json equals the attempt-2 doneclaim",
+  "verifierTrees": "headg (git clone at 474dcca5), finalg (= worktree bytes, diff -rq empty), a2g (attempt-2 snapshot), a2t (final tests + attempt-2 product), headfix (pristine + mutation tree-list fix); node_modules APFS clone of the int worktree (package.json, bun.lock equal)"
+ },
+ "summary": "Both blocking findings of attempt 2 are fixed, and both fail first on the hash-verified attempt-2 bytes. F1: newAgentToolAccess() gives a new agent a saved agent's access shape, and the create screen's can/cannot box renders on the real surface (attempt 2: stuck loading). F2: src/hub.ts menuSkillNames is the one ready-or-missing_resource rule, used by the / menu and returned as skills.menu by GET /runtime. The editor shows that list as is, and an answer whose menu is missing or malformed is unknown. On the real surface skills.menu, /api/commands and the rows of the real / menu agree with the box for three report shapes (all 8 SkillStates included); on attempt 2 the box contradicted the menu in each shape. The added field leaves the todo-25 keys and the attempt-2 web client intact, and Android does not read it. Every attempt-1/2 confirmation still holds. All gates are green, apart from pre-existing failures that are identical on pristine 474dcca5.",
+ "findings": [
+  {
+   "id": "F1",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "a2 real surface: data-state loading, aria-busy true, no items, also after a second preview (qa/a2/qa.json 'NEW agent box', qa/a2/new-agent-desktop.png); capabilities() throws 'list.some' on the attempt-2 access object (logs/p-newagent-capabilities.log); attempt-3 F1 unit/guard/DOM tests fail on a2t (logs/ff-unit-a2.log)",
+   "final": "box ready, aria-busy false, CAN ask; CANNOT shell/source/outside/works/others/read/write/history/web/skills with 'No permission yet' tips; stays ready after typing a name; desktop 1280x900 and mobile 390x844 (qa/final/new-agent-*.png). New and saved access have identical keys {baseline, blocked, granted, mode, waiting}; capabilities() reads exactly those; editorToolAccess has one caller (web/app.js:5669) and the saved-agent box works (N2/N3, 51 list)",
+   "evidence": "qa/final/qa.json, logs/qa-final.log, logs/p-newagent-capabilities.log, logs/static-checks.log"
+  },
+  {
+   "id": "F2",
+   "status": "fixed",
+   "blocking": false,
+   "failFirst": "a2 real surface: ready+missing_resource -> menu /skill:alpha,/skill:beta but box 'Saved, not in the open session yet (1): beta'; missing_resource+pending -> menu /skill:alpha but box says alpha not in the session; 8 states -> menu s-ready,s-missing_resource but box s-ready only (qa/a2/qa.json 'F2 *', qa/a2/f2-*.png); attempt-3 F2 guard, N1 guard and todo-25 runtime pins fail on a2t (logs/ff-unit-a2.log, logs/ff-contract-a2.log)",
+   "final": "for all three shapes skills.menu (curl -i) = /api/commands skills (curl -i) = real / menu rows (#slash-menu) = the box's 'In the / menu' list; saved-but-not-menu skills in CANNOT (qa/final/qa.json 'F2 *', qa/final/curl-*.txt, qa/final/f2-*.png). One rule: missing_resource appears only in menuSkillNames (src/hub.ts:417) across src/web/android main; appliedSkills and agentRuntime both call it; the web uses stringList(skills.menu) with no rule of its own. Old gateway without menu (oldserver run): unknown. Forged absent/non-list/non-string/null menu: unknown; forged beta-only menu shown as is",
+   "compat": "todo-25 top-level keys unchanged (convId, definitionSha, recordedSha, session, skills{state, appliedSha, manifest, items}) plus skills.menu only; attempt-2 web on the final server renders with no page errors (qa/oldweb); Android: no source reads /runtime or menu, Protocol.kt ignoreUnknownKeys = true. The todo-25 contract and t05 guard diffs only add menu to the existing toEqual/toMatchObject/deepStrictEqual expectations (each keeps its matcher); nothing weakened",
+   "evidence": "qa/final, qa/a2, qa/oldserver, qa/oldweb, logs/static-checks.log"
+  },
+  {
+   "id": "regression",
+   "status": "holds",
+   "blocking": false,
+   "final": "9-tool owner catalog (thread_close/thread_archive addable, js_kernel_guard blocked, 3 not_offered, 4 excluded refused 404 with 0 grants, AGENT_TOOLS 7); thread ownership (owner-grant contract x10 10/0, order varying, not_owned x2, self_refused x2 each run; ownership x3 48/0); 51 grants over 2 pages, 51st revoked with 1 POST; block-all on empty (double click, 1 POST) and pending-only lists; N1 no-session/applied/not_ready/unknown/race same and other agent; N2/N3 Applying/Allowed/Applying(refused)/Saved and read CAN only after the applied ACK; stale cursor DOM 409 -> restart, API 409; session expiry 403 -> client -> 200; gateway down -> Retry with no grant POST replay; other agent cursor 400; late old card 409; concurrent change 409 without resend; V1 disabled style and 0 requests on forced click; V2 wording; H-G03 focus with 0 requests; N4 region test passes (g3); N5 above",
+   "evidence": "qa/final/qa.json, logs/g3-planqa-t26.log, logs/g6-ownership-x3.log, logs/g6b-owner-grant-x10.log"
+  },
+  {
+   "id": "B-t26-3",
+   "status": "pre-existing (unchanged)",
+   "blocking": false,
+   "releaseBlocking": true,
+   "owner": "todo 30 (as attempt 2 recorded)",
+   "evidence": "logs/b-t26-3-final.txt = logs/b-t26-3-pristinefix.txt (identical operator + source line); final 628/632 + 114/118 (web/agents.js:765/781), pristine+tree-fix 603/607 + 114/118 (:742/758); default-run failure odds about 44.6%"
+  },
+  {
+   "id": "I3",
+   "new": true,
+   "severity": "info",
+   "blocking": false,
+   "owner": "todo 5 / todo 30 (test:mutation gate), pre-existing",
+   "title": "t05 mutation spec has 14 gateway survivors (host/omo-bridge/agent-control.ts) and 1 engine survivor (t05 patch), identical on pristine 474dcca5; default sampling fails about 83% of runs",
+   "evidence": "logs/t05-survivors-compare.txt, logs/m3b-final-t05-all.log, logs/m4b-pristine-t05-all.log, logs/m5-final-t05-default.log (default run failed on agent-control.ts:201); all hub.ts mutants killed (19 final incl. the 5 menuSkillNames mutants, 18 pristine)"
+  },
+  {
+   "id": "I4",
+   "new": true,
+   "severity": "info",
+   "blocking": false,
+   "owner": "todo 26 executor evidence (no product change needed)",
+   "title": "The executor's attempt-3 F2 real-surface record compared the box with an empty / menu: its engine double listed no commands (attempt-3/qa/qa.json 'menuSkills': [])",
+   "evidence": "attempt-3/qa/qa.json; this verifier's matrix compares the real / menu rows (qa/final 'F2 *')"
+  },
+  {
+   "id": "I5",
+   "new": true,
+   "severity": "info",
+   "blocking": false,
+   "title": "skills.menu is the hub's allowlist; the real / menu is that allowlist intersected with the engine's skill commands. They differ only if the engine stops listing a ready or missing_resource skill's command. Not observed; noted for todo 30's capability probe",
+   "evidence": "src/hub.ts commands() and agentRuntime(); qa/final all three shapes equal"
+  }
+ ],
+ "notRejudged": ["N6", "N7", "V3", "B-t26-2 (outside the scope of attempt 3)"],
+ "gates": {
+  "tsc": "exit 0 (tsc 7.0.2) logs/g1-tsc.log",
+  "units": "bun scripts/test-split.ts unit: shared 6421 pass / 2 fail, 5 timing files alone all exit 0 (logs/g2-units.log). The 2 failures are pre-existing and the same as the executor and attempt 2: T12 generate_image passes alone 8/0 on final (logs/g2b-t12-alone-final.log); bug 418 lab engine fails 7/1 on pristine 474dcca5 (logs/g2c-418-pristine.log)",
+  "planQaT26": "83/0 (agent-tool-web unit, agent-isolation-t26 unit, owner-grant contract) logs/g3-planqa-t26.log",
+  "todo25": "63/0 (agent-tool-application unit + contract, agent-control unit) logs/g4-t25.log; t05 unit (guards with the runtime menu pin) 26/0 logs/g4b-t05-unit.log",
+  "todo16": "t16 unit 21/0 (E2r3) logs/g5a-t16-unit.log; policy-gate + registry contracts 2/0 with my zgw.10 contract engine logs/g5b-t16-zgw10.log",
+  "ownershipX3": "48/0 logs/g6-ownership-x3.log (and owner-grant contract x10 10/0 logs/g6b-owner-grant-x10.log)",
+  "known": "12 pass / 19 fail on final and on pristine 474dcca5; the 19 names are identical to each other, to attempt-3/gates/g7-known-names.txt and to verify-attempt-2's pristine list (logs/g7-known-*.fails.txt)",
+  "failFirstTests": "a2t (final tests on attempt-2 product): unit 102/6 fail (F2 guard, N1 guard, F1 guard, region check, t05 runtime pin, F1 DOM) logs/ff-unit-a2.log; todo-25 contract 3/2 fail (the two runtime menu pins) logs/ff-contract-a2.log",
+  "mutation": "fresh seeds. todo-26 + agent-tool-request every candidate (1399520927): 164/164, 47/47; default (1697627309): 20/20, 20/20. All 5 menuSkillNames mutants and the newAgentToolAccess mutant killed; 0 survivors in todo-26 regions. t05 every candidate final (333005657) gateway 108/122, engine 38/39; pristine (425091397) 107/121, 38/39; survivors identical (I3); t05 default (1788049936) 11/12, 8/8 (survivor agent-control.ts:201, pre-existing). Web specs default (1917942303): names 24/24, agent-tool-web 24/24, agent-web 24/24, model-select 12/12; every candidate (2072503544): 110/110, 242/242, 628/632, 114/118 (only B-t26-3); pristine+tree-fix agent-web every candidate (2058644771): 603/607, 114/118 with identical survivors",
+  "scan": "proposed set (27 changed/new product and test files + every non-ignored task-26 evidence file incl. verify-attempt-1..3 and this file; 254 staged, 63 of verify-attempt-3) in a temporary GIT_INDEX_FILE over a copy of the final tree: `~/.bun/bin/zigmini scan <copy> --scope tracked` exit 0, didScan true, baseline revision 6 verified, total 0 (verify-attempt-3/logs/scan-1.log); rerun after this line was written: verify-attempt-3/logs/scan-2.log; forced-all incl. gitignored PNGs/logs as info: verify-attempt-3/logs/scan-3-forced.log, 1 credential-assignment finding in the executor's gitignored attempt-1 log task-26/gates/g6-touched-contracts.log:269 (a recorded session transcript line; the same finding as verify-attempt-2/logs/scan-3-forced.log; never in the proposed set), 0 in verify-attempt-3. Worktree index unchanged (hash before = after)"
+ },
+ "manualQa": "verify-attempt-3/task-26-manual-qa.md",
+ "notes": "verify-attempt-3/notes.md",
+ "cleanup": {
+  "processes": "every QA gateway, engine double and aside repl stopped in the script's finally (qa.json cleanup gatewayStopped true, aside repl exited 0, scenarioFailures [] in all four modes); every heavy command waited for; no process of this verifier left (ps check)",
+  "browser": "Aside CLI only (rank 1; no lower rank needed); one own tab per run (5 runs incl. the discarded one), each closed (OPEN 0), viewport restored to 1440x900, colour-scheme emulation cleared; no Bun.WebView/WebKit",
+  "productionHome": "only the slot launcher wrote ~/.zigmini/heavy-slots; ~/.zigmini/data never opened; the production gateway was asked only by zigmini scan for its baseline revision",
+  "diskAndFseventsd": "free space 73469616-76817492 KiB (about 70.1-73.3 GiB, >= 28 GiB); fseventsd RSS 8816-85184 KiB, never above 500 MB (per-command readings in every heavy log)",
+  "scratch": "~/Developer/zigmini-gateway-wt/t26-verify3-root removed at the end after an absolute-path check"
+ }
+}

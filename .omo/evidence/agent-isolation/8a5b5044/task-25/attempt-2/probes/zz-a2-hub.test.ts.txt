@@ -1,0 +1,19 @@
+// Todo-25 attempt-2 scratch probe (adapted from the verifier's zz-b3): every t05-spec mutant in src/hub.ts against the t05 gateway guards.
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/agent-isolation-t05.guards.ts";
+
+const gateway = { module: join(import.meta.dir, "../unit/agent-isolation-t05.guards.ts"), copy: ["src", "host/omo-bridge", "assets"], timeoutMs: 60_000 };
+test("A2 hub mutants", async () => {
+	const hub = enumerateMutants(MUTATION_REGIONS).filter((m) => m.file === "src/hub.ts");
+	console.log(`A2_HUB count=${hub.length}`);
+	await runControl(hub[0]!, gateway);
+	const survivors: string[] = [];
+	for (const m of hub) {
+		const r = await runMutant(m, gateway);
+		console.log(`A2_RESULT ${JSON.stringify({ line: r.line, operator: r.operator, after: r.after.trim().slice(0, 200), killedBy: r.killedBy === null ? null : r.killedBy.slice(0, 140) })}`);
+		if (r.killedBy === null) survivors.push(`${r.line} ${r.operator}`);
+	}
+	expect(survivors).toEqual([]);
+}, 900_000);

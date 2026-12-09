@@ -1,0 +1,25 @@
+// Todo-22 verifier attempt 2: manual mutants on lines outside the executor's mutation regions; each is applied alone and the t22 unit guards run.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const root = process.argv[2]!;
+const mutants: { id: string; file: string; from: string; to: string }[] = [
+	{ id: "M1 delete call.assertCurrent() in stageScoped", file: "src/agent/collaboration.ts", from: "\t\tcall.assertCurrent();\n\t\tconst stage = store.beginAgentStage({ operationKey: call.operationKey, source,\n\t\t\ttarget: { agentId, convId: target.id", to: "\t\tconst stage = store.beginAgentStage({ operationKey: call.operationKey, source,\n\t\t\ttarget: { agentId, convId: target.id" },
+	{ id: "M2 startScan ignores peer (always scanCopy)", file: "host/omo-bridge/agent-control.ts", from: "const { skipped } = peer ? peerScanCopy(", to: "const { skipped } = false ? peerScanCopy(" },
+	{ id: "M7 runCode ignores peer (no fill)", file: "host/omo-bridge/agent-control.ts", from: "...(peer ? { fill: (into: string) =>", to: "...(false ? { fill: (into: string) =>" },
+	{ id: "M8 CodeProject.copy ignores fill", file: "host/omo-bridge/agent-tool-adapters.ts", from: "\t\tif (this.deps.fill) {", to: "\t\tif (false) {" },
+	{ id: "M9 fill baseline taken from the knowledge folder", file: "host/omo-bridge/agent-tool-adapters.ts", from: "\t\t\tthis.before = codeFiles(into, () => {});", to: "\t\t\tthis.before = codeFiles(this.deps.knowledge, () => {});" },
+	{ id: "M10 peer code write refusal removed", file: "host/omo-bridge/agent-control.ts", from: "if (write && collaboration?.isPeer()) throw new Error(PEER_CODE_WRITE_REASON);", to: "" },
+	{ id: "M11 peer fill copies without bytes", file: "host/omo-bridge/agent-control.ts", from: "request: peer.root, into, paths: [root], bytes: true }); } } : {}) });", to: "request: peer.root, into, paths: [root], bytes: false }); } } : {}) });" },
+];
+const results: unknown[] = [];
+for (const m of mutants) {
+	const path = join(root, m.file), original = readFileSync(path, "utf8");
+	if (original.split(m.from).length !== 2) { results.push({ id: m.id, applied: false }); continue; }
+	writeFileSync(path, original.replace(m.from, m.to));
+	try {
+		const run = Bun.spawnSync(["bun", "test", "test/unit/agent-isolation-t22.test.ts"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+		const out = run.stdout.toString() + run.stderr.toString();
+		results.push({ id: m.id, applied: true, exit: run.exitCode, killed: run.exitCode !== 0, fails: (out.match(/^\(fail\).*$/gm) ?? []).map((l) => l.slice(0, 120)) });
+	} finally { writeFileSync(path, original); }
+}
+console.log("V22_MANUAL_MUTANTS_A2 " + JSON.stringify(results, null, 1));

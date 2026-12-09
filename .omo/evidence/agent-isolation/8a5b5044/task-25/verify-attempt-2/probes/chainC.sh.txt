@@ -1,0 +1,8 @@
+#!/bin/sh
+# todo-25 verifier attempt 2: exhaustive t05 candidates on pristine+anchor and final (mutation slot, one step per slot).
+R=$HOME/Developer/zigmini-gateway-wt/t25-verify2-root; H=$R/probes/heavy.sh; T=$R/trees
+PROBE_SET=gateway $H $T/t05p mutation 3000 m-all-gateway-pristine 'bun test test/contract/zz-v2-all.test.ts'
+PROBE_SET=gateway $H $T/qag mutation 3000 m-all-gateway-final 'bun test test/contract/zz-v2-all.test.ts'
+PROBE_SET=engine $H $T/t05p mutation 3600 m-all-engine-pristine 'bun test test/contract/zz-v2-all.test.ts'
+PROBE_SET=engine $H $T/qag mutation 3600 m-all-engine-final 'bun test test/contract/zz-v2-all.test.ts'
+echo CHAIN_C_DONE > $R/logs/chainC.done

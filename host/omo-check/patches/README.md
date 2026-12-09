@@ -1,5 +1,88 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 17: no native bash schema for a registered agent whose bash is eval-only (work 8a5b5044, P09)
+
+Revision 17 builds `5.1.79-zgw.17` from the same pins and the same 39 patches in the same order. Only
+`omo-5.1.79-agent-isolation-t09.patch` changes. The manifest still lists 172 files; every `originalSha256` is the stock 5.1.79 file
+and every `patchedSha256` the file after all 39 patches, re-derived from stock with the repository's own `applyPatch` (the same
+replay reproduces revision 16 byte for byte). Only the patched hash of `anthropic-bash/index.js` differs from revision 16.
+
+- Cause (CONFIRMED by code flow and a real-engine run, final-wave P09): with the bash grant and `PI_ANTHROPIC_BASH=1`, the t09
+  hook added the native `bash_20250124` schema and the native bash prompt section to a registered agent's Anthropic request. In a
+  codemode session (an `eval` tool is registered) the engine routes bash through eval only (`runtime/active-tools.js`
+  `armedEvalOnlyToolNames`), so it answers the model's native bash call with "Tool bash not found. Run bash inside an eval cell
+  ..." (`agent-session.js` `_publishEvalOnlyToolHints`). Nothing ran, but the model was offered a tool it could not use.
+- Fix (operator decision P09): the hook withholds the native schema and its section from a governed session while the engine's
+  own eval-only condition holds (`eval-only-routing.js` `isEvalOnlyRouting`, the one `terminal` and `bash-timeout` already use).
+  The agent's shell stays eval's `tools.bash`, which runs in the todo 7 restricted executor. Without the bash grant nothing
+  changes (no schema, the client bash tool's calls are held). A governed session without codemode keeps the native schema under
+  the grant, and its native call runs in the restricted executor. Main, work and CLI sessions (no external authority) are
+  unchanged.
+- Fixtures: both candidate fixtures and `test/unit/engine-compaction-original-package.guards.ts` take the derived values;
+  `test/fixtures/engine-5179-memory-receipts-pristine.json` keeps its `omo.js` hash (the patch does not touch `omo.js`).
+
+## OMO 5.1.79 revision 16: /loop ticks of a registered agent go through the todo 17 wake admission (work 8a5b5044, F1-r4)
+
+Revision 16 builds `5.1.79-zgw.16` from the same pins and the same 39 patches in the same order. Only
+`omo-5.1.79-agent-isolation-t17.patch` and `omo-5.1.79-agent-isolation-t08.patch` change. The manifest lists 172 files (two new:
+`loop/index.js` and `loop/scheduler.js`); every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all
+39 patches, re-derived from stock with the repository's own `applyPatch` (the same replay reproduces revision 15 byte for byte).
+Only the patched hash of `permission-system/dispatch.js` and the two new entries differ from revision 15.
+
+- Cause (CONFIRMED by code flow and a real-engine run, F1-r2 R2-B1): the t17 patch admitted only goal continuations and
+  scheduled prompts through `agentWakeAdmission`. The loop extension's ticks (`fireDue`, the session-start recovery tick and a
+  drained coalesced tick, all through `dispatchTick`) started a model turn with no admission. So a wake the agent set with
+  `schedule_wakeup` still started a turn after the owner revoked that tool, and after a restart an overdue wake started a turn
+  before the Hub bound the reopened session.
+- Fix: `dispatchTick` asks the same `agentWakeAdmission` for every tick of a registered agent. The scheduler names who set the
+  wake a tick answers (`wakeupSource`: `model` for `schedule_wakeup`, `keepalive`, or none). Source `loop_wakeup` (set with
+  `schedule_wakeup`) needs that tool's current grant; source `loop` (any other tick of the owner's own `/loop`: fixed, first,
+  keepalive, crash remnant) needs no grant. Both need no owner Stop since the owner last spoke, no pending deadline stop, and the
+  Hub's bind (an applied policy). Behaviour matches scheduled prompts: before the bind the tick is held and tried again at the next
+  authority change (no turn, no entry); a refused tick records `agent-wake-refused` and runs nothing, and its occurrence is used up
+  (settled like a held tick: a fixed loop keeps its next occurrence, the agent's one-shot wake is gone). Main, work and CLI
+  sessions (no external authority) are unchanged.
+- t08: two comments named gateway functions removed in F2 (`agent-tool-adapters.ts argsDigest` and `covers`); comment text only.
+- Fixtures: both candidate fixtures and `test/unit/engine-compaction-original-package.guards.ts` take the derived values;
+  `test/fixtures/engine-5179-memory-receipts-pristine.json` keeps its `omo.js` hash (neither patch touches `omo.js`).
+
+## OMO 5.1.79 revision 15: the agent isolation patches ship (bug 522, work 8a5b5044)
+
+Revision 15 builds `5.1.79-zgw.15` from the same upstream and thread-schema pins. The 23 revision 14 patches are unchanged
+and come first; the 16 `omo-5.1.79-agent-isolation-tNN.patch` patches of the agent isolation work follow in their
+candidate order (t02, t03, t05, t07, t08, t09, t11, t10, t13, t12, t14, t15, t16, t17, t18, t19). The manifest lists 170
+files; every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 39 patches. The work
+branch first built these patches as revision 11 (`5.1.79-zgw.11`, never shipped); revisions 12 to 14 went to other work, so these bytes ship as revision 15.
+
+- Cause (CONFIRMED, bug 522): the gateway of the agent isolation work requires the engine capability
+  `agent_tool_authority_binding` before it opens a registered agent's session (`src/hub.ts`, `AGENT_AUTHORITY_CAPABILITY`), and
+  the t02 patch that adds it was only in the test-only candidate manifest. With an engine without it every managed agent
+  open answered `agent_authority_unsupported`, so collaboration requests to an agent stayed queued.
+- Rebase onto revision 10: revision 10 added two patches that change `core/agent-session.js` after the agent isolation
+  patches were written (`resume-release-barrier`, bug 459; `account-hold-recheck`, bug 354). Each agent isolation patch's
+  `agent-session.js` section was three-way merged onto the revision 10 bytes (`git merge-file`, no conflict) and its hunks
+  regenerated; only the hunk line numbers moved (10 patches, 34 header lines). No agent isolation hunk touches
+  `beginResume` or the account-hold checks, so both dev fixes keep their behaviour.
+- Rebase onto revision 14: the revision 12 (`session-held-reopen`, bug 562) and revisions 13 and 14 (`git-master-original`, bug 569 and its follow-up) patches come before the agent isolation patches. Every agent isolation patch applies unchanged on their bytes; t10, t11, t14, t15, t16, t18 and t19 also change `omo.js` or `omo-task.js`, whose bug 569 lines they do not touch, so only the patched hashes of those files moved. The candidate fixtures and `test/fixtures/engine-5179-memory-receipts-pristine.json` take the derived hashes.
+- Compatibility pin: `src/engine/compat.json` requires `agent_tool_authority` and `agent_tool_authority_binding`. The
+  installer's live probe of the new capability opens its own session marked managed at creation, checks that a policy
+  without its binding is refused, installs a policy bound to that session (`phase: "installed"`) and activates exactly that
+  install (`phase: "active"`, same digest). An engine without the binding fails it
+  (`engine_capability_missing:agent_tool_authority_binding`).
+- Test fixtures: `test/fixtures/agent-isolation-baseline.manifest.json` is the shipped revision 14 manifest (the manifest
+  without the agent isolation patches) and `test/fixtures/agent-isolation-candidate.manifest.json` holds the agent isolation
+  patches on it (`originalSha256` the revision 14 patched hash, `patchedSha256` the revision 15 hash). `test/fixtures/contract-engine.ts`
+  refuses a shipped manifest that lists exactly those patches with other hashes (`contract_engine_isolation_base_mismatch`),
+  and builds that base (`5.1.79-zgw.14`) next to the shipped engine in the same cache generation. The agent isolation guards
+  and engine clones start from that base (`isolationBaseRoot`; set `AGENT_TOOL_ENGINE_SOURCE` to use another one), and the
+  contracts that run the engine under test get revision 15.
+
+Guards: `test/unit/agent-tool-packaging.guards.ts` (probe and pin) with `test/mutation/agent-tool-packaging.test.ts`; the
+agent isolation `test/unit/agent-isolation-tNN.*` and `test/mutation/agent-isolation-tNN.test.ts` files on the base;
+`test/unit/engine-compaction-original-package.guards.ts` pins revision 15 and every patch's bytes.
+
+Checked (work 8a5b5044, wave-5 landing): `host/omo-check/check.ts`'s `buildPatched` (through the contract-engine cache) builds `5.1.79-zgw.15` and its base `5.1.79-zgw.14` from the stock tree with every hash verified; the installer smoke passes both pin capabilities on revision 15 and refuses the revision 14 base with `engine_capability_missing:agent_tool_authority_binding`. On that tree: 33 engine and manifest unit files (548 pass), `reopened-rotation`, `agent-isolation-chain` and `git-master-attribution` contracts and the agent collaboration live driver pass, and the mutation specs that load the changed guards and fixtures kill every sampled mutant.
+
 ## OMO 5.1.79 revision 14: the git-master skill without the GIT_MASTER=1 prefix block (bug 569, work 43e30c37)
 
 Manifest revision 14 builds `5.1.79-zgw.14` from the same pins and the same 23 patches. Only

@@ -1,0 +1,123 @@
+diff --git a/test/contract/agent-tool-provider.contract.inproc.ts b/test/contract/agent-tool-provider.contract.inproc.ts
+index 2c618829..fdbcc748 100644
+--- a/test/contract/agent-tool-provider.contract.inproc.ts
++++ b/test/contract/agent-tool-provider.contract.inproc.ts
+@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
+ import { boundEngineCommand, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
+-import { guardedFetch, object, OWNER, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
++import { guardedFetch, object, OWNER, REAL_HOME, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+ import { nativeEntries, PNG_BYTES, startProviderCapture, type ProviderCapture } from "../fixtures/provider-capture.ts";
+ 
+ const AGENT = "agent-t09";
+@@ -231,6 +231,43 @@ test("QA-T09-H/F Anthropic Messages: web_search, bash and tool_search variants f
+ 	} finally { delete process.env.PI_ANTHROPIC_BASH; }
+ }, 180_000);
+ 
++// Final-wave F1-B4 (P09, todo 7's part): the call a model makes with the native bash schema is the session's own bash tool, so it runs in
++// the todo-7 restricted executor (an owned scratch home, an allowed environment only) and starts nothing without the bash grant.
++test("QA-T07/P09 Anthropic Messages: a native bash call runs once in the restricted executor under the bash grant, and starts nothing without it", async () => {
++	process.env.PI_ANTHROPIC_BASH = "1";
++	const command = "printf 'p09-home=%s\\n' \"$HOME\"; printf 'p09-env=%s\\n' \"$(env | cut -d= -f1 | sort | tr '\\n' ' ')\"";
++	const resultOf = (id: string) => h.toolResults().map(object).find((entry) => entry.toolCallId === id);
++	const textOf = (entry: Json | undefined) => (Array.isArray(entry?.content) ? entry.content.map(object).map((part) => String(part.text ?? "")).join("\n") : "");
++	try {
++		await open(["bash"], MESSAGES);
++		const exec = h.waitFor((event) => event.type === "extension_event" && event.name === "zgw.agent_exec" && object(event.data).phase === "released", "native bash release");
++		capture.toolUse({ id: "toolu_p09_granted", name: "bash", input: { command } });
++		let granted: Awaited<ReturnType<typeof turn>>;
++		try { granted = await turn("run the command"); } catch (error) { exec.cancel(); throw error; }
++		const ran = textOf(resultOf("toolu_p09_granted"));
++		expect(ran).toContain("p09-home=");
++		let event: Json;
++		try { event = object((await exec.promise).data); } finally { exec.cancel(); }
++		expect(nativeEntries(granted.sent[0]!).filter((type) => type.startsWith("bash_"))).toEqual(["bash_20250124"]);
++		expect(granted.sent).toHaveLength(2);
++		const home = /p09-home=(\S+)/.exec(ran)?.[1] ?? "";
++		expect(home).toContain("zgw-agent-exec-");
++		expect(home).not.toBe(REAL_HOME);
++		const names = (/p09-env=(.*)/.exec(ran)?.[1] ?? "").trim().split(/\s+/);
++		expect(names).toEqual(expect.arrayContaining(["HOME", "PATH"]));
++		expect(names.filter((name) => /^(ZGW_|ZIGMINI_|PI_|OMO_)/.test(name) || /TOKEN|KEY|SECRET/.test(name))).toEqual([]);
++		expect([event.kind, event.phase]).toEqual(["bash", "released"]);
++		await open([], MESSAGES);
++		capture.toolUse({ id: "toolu_p09_ungranted", name: "bash", input: { command } });
++		const ungranted = await turn("run it again");
++		expect(nativeEntries(ungranted.sent[0]!).filter((type) => type.startsWith("bash_"))).toEqual([]);
++		const held = textOf(resultOf("toolu_p09_ungranted"));
++		expect(held).not.toContain("p09-home=");
++		expect(held).toMatch(/permission_pending|agent_tool_denied|not granted|Access/i);
++		evidence.push({ id: "QA-T07/P09", grantedRun: { kind: event.kind, phase: event.phase, homeIsOwnedRoot: true, envNames: names.length }, ungranted: held.slice(0, 120) });
++	} finally { delete process.env.PI_ANTHROPIC_BASH; }
++}, 180_000);
++
+ test("QA-T09-A a failing hook, a revoke just before the send, a model switch and an extension's own request cannot pass the last check", async () => {
+ 	await open(["web_search"]);
+ 	// A hook that throws (its error is recorded and the chain goes on) does not remove the check: a later forced image variant is refused.
+diff --git a/test/fixtures/provider-capture.ts b/test/fixtures/provider-capture.ts
+index 472aaaa0..4ab30e78 100644
+--- a/test/fixtures/provider-capture.ts
++++ b/test/fixtures/provider-capture.ts
+@@ -11,11 +11,14 @@ import { object, type Json } from "./agent-tool-engine.ts";
+ export const PNG_BYTES = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+ 
+ export interface CapturedRequest { readonly path: string; readonly body: Json }
++export interface AnthropicToolUse { readonly id: string; readonly name: string; readonly input: Json }
+ export interface ProviderCapture {
+ 	readonly port: number;
+ 	readonly requests: CapturedRequest[];
+ 	/** The next Responses answer also carries a completed image_generation_call item with this id. */
+ 	image(id: string): void;
++	/** The next Messages answer is this one tool_use block (stop_reason tool_use) instead of text. */
++	toolUse(call: AnthropicToolUse): void;
+ 	/** The next answer waits: `arrived` resolves when its request came in, `release()` sends it. */
+ 	hold(): { readonly arrived: Promise<void>; release(): void };
+ 	stop(): void;
+@@ -36,14 +39,17 @@ function responses(index: number, image: string | undefined): Response {
+ 		{ type: "response.completed", response: { id: `resp_t09_${index}`, status: "completed", output: items, usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } },
+ 	]);
+ }
+-function anthropic(index: number): Response {
++function anthropic(index: number, call: AnthropicToolUse | undefined): Response {
++	const block = call === undefined
++		? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "OK" } }]
++		: [{ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: call.id, name: call.name, input: {} } },
++			{ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(call.input) } }];
+ 	return sse([
+ 		{ type: "message_start", message: { id: `msg_t09_${index}`, type: "message", role: "assistant", model: "fixture", content: [], stop_reason: null, stop_sequence: null,
+ 			usage: { input_tokens: 1, output_tokens: 1 } } },
+-		{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+-		{ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "OK" } },
++		...block,
+ 		{ type: "content_block_stop", index: 0 },
+-		{ type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 1 } },
++		{ type: "message_delta", delta: { stop_reason: call === undefined ? "end_turn" : "tool_use", stop_sequence: null }, usage: { output_tokens: 1 } },
+ 		{ type: "message_stop" },
+ 	], true);
+ }
+@@ -60,6 +66,7 @@ function google(): Response {
+ export function startProviderCapture(): ProviderCapture {
+ 	const requests: CapturedRequest[] = [];
+ 	let image: string | undefined;
++	let toolUse: AnthropicToolUse | undefined;
+ 	type Resolvers = ReturnType<typeof Promise.withResolvers<void>>;
+ 	let held: { arrived: Resolvers; release: Resolvers } | undefined;
+ 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+@@ -71,7 +78,7 @@ export function startProviderCapture(): ProviderCapture {
+ 		if (gate) { gate.arrived.resolve(); await gate.release.promise; }
+ 		const index = requests.length;
+ 		if (path.endsWith("/responses")) { const id = image; image = undefined; return responses(index, id); }
+-		if (path.endsWith("/messages")) return anthropic(index);
++		if (path.endsWith("/messages")) { const call = toolUse; toolUse = undefined; return anthropic(index, call); }
+ 		if (path.endsWith("/chat/completions")) return completions(index);
+ 		if (path.includes(":streamGenerateContent")) return google();
+ 		return new Response("unknown provider path", { status: 404 });
+@@ -80,6 +87,7 @@ export function startProviderCapture(): ProviderCapture {
+ 		port: server.port!,
+ 		requests,
+ 		image(id: string) { image = id; },
++		toolUse(call: AnthropicToolUse) { toolUse = call; },
+ 		hold() {
+ 			const gate = { arrived: Promise.withResolvers<void>(), release: Promise.withResolvers<void>() };
+ 			held = gate;

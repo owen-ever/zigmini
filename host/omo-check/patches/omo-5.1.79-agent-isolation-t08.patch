@@ -1,0 +1,673 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -235,14 +235,127 @@
+     }
+     catch (error) {
+         console.error(`agent authority settle failed: ${error instanceof Error ? error.message : String(error)}`);
++    }
++}
++/**
++ * Whether the current authority covers one resource a started call reaches (agent isolation todo 8): a network hop's origin, an
++ * MCP server. Undefined when no external authority governs the session (CLI, main, work); any fault or a missing method refuses.
++ */
++export function checkExternalToolResource(session, call, resource) {
++    const registration = externalAuthorities.get(session);
++    if (registration === undefined)
++        return undefined;
++    if (registration.retired)
++        return { action: "deny", reason: "agent_authority_retired" };
++    if (typeof registration.authority.checkResource !== "function")
++        return { action: "deny", reason: "agent_authority_resource_unsupported" };
++    let decision;
++    try {
++        decision = registration.authority.checkResource(call, resource);
++    }
++    catch {
++        return { action: "deny", reason: "agent_authority_failed" };
++    }
++    if (decision?.action === "allow" || decision?.action === "deny")
++        return decision;
++    return { action: "deny", reason: "agent_authority_invalid_decision" };
++}
++/** The governed session of a tool's execution context, or undefined when no external authority governs it (CLI, main, work). */
++export function agentToolGuard(ctx, toolName, toolCallId) {
++    const session = ctx?.sessionManager;
++    if (!externalAuthorities.has(session))
++        return undefined;
++    return { session, toolName, toolCallId };
++}
++export function agentResourceAllowed(guard, resource) {
++    const call = { path: "resource", toolName: guard.toolName, toolCallId: guard.toolCallId, input: {} };
++    return checkExternalToolResource(guard.session, call, resource)?.action === "allow";
++}
++function canonicalArgs(value) {
++    if (Array.isArray(value))
++        return value.map(canonicalArgs);
++    if (value !== null && typeof value === "object")
++        return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalArgs(value[key])]));
++    return value;
++}
++/** The exact-arguments digest of an opaque tool call: sha256 of its key-sorted JSON (the gateway's canonicalJson, src/agent/tool-permissions.ts). */
++export function agentArgsDigest(input) {
++    return sha256(JSON.stringify(canonicalArgs(input ?? null)));
++}
++/** A grant that lists `args:` digests covers only those exact arguments (an opaque tool's approved call). */
++function argsCovered(grant, call) {
++    const exact = (grant.resources ?? []).filter((resource) => resource.startsWith("args:"));
++    return exact.length === 0 || exact.includes(`args:${agentArgsDigest(call.input)}`);
++}
++/** The MCP extension's tool source (mcp/index.js MCP_BUILTIN_EXTENSION_PATH, as agent-session.js _agentToolSource reports it). */
++const MCP_TOOL_SOURCE = "<builtin:mcp>";
++/** [server, tool] of an MCP server tool's dispatch operation (mcp/invocation.js: JSON [server, tool]); undefined for anything else. */
++function mcpOperation(operation) {
++    if (typeof operation !== "string")
++        return undefined;
++    let parsed;
++    try {
++        parsed = JSON.parse(operation);
++    }
++    catch {
++        return undefined;
+     }
++    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((part) => typeof part === "string" && part.length > 0) ? parsed : undefined;
+ }
++/**
++ * The gateway's grant of an MCP server tool (agent isolation todo 8, src/agent/tool-delivery.ts enginePolicy): its ToolKey as
++ * { toolName: tool, owner: server, operation: JSON [server, tool] }. It names the registration, never the exposed name, and the
++ * engine's object owner cannot be pushed, so it matches only an MCP dispatch of exactly that server tool from the MCP extension.
++ */
++function isMcpGrant(grant) {
++    const target = mcpOperation(grant.operation);
++    return target !== undefined && grant.owner === target[0] && grant.toolName === target[1];
++}
++function mcpDispatch(call) {
++    return (call.path === "mcp" || call.ownerPath === MCP_TOOL_SOURCE) && mcpOperation(call.identity?.operation) !== undefined;
++}
+ function policyGrantMatches(grant, call) {
++    if (isMcpGrant(grant))
++        return mcpDispatch(call) && grant.operation === call.identity.operation && argsCovered(grant, call);
+     return (grant.toolName === call.toolName &&
+         (grant.owner === undefined || grant.owner === call.identity?.owner) &&
+-        (grant.operation === undefined || grant.operation === call.identity?.operation));
++        (grant.operation === undefined || grant.operation === call.identity?.operation) &&
++        argsCovered(grant, call));
+ }
+ /**
++ * What a grant that names no resource covers, by tool (operator decision 2026-11-21, plan BC3): webfetch every origin and web_search
++ * its provider (the network fence refuses gateway surfaces, loopback, internal addresses and protected targets first, whatever the
++ * grant), the MCP resource tools the servers whose tools the agent holds. Every other scoped tool: nothing (empty intersection).
++ */
++const UNNAMED_COVERS = {
++    webfetch: (resource) => resource.startsWith("origin:"),
++    web_search: (resource) => resource === "provider:engine/web_search",
++    mcp_list_resources: grantedMcpServer,
++    mcp_read_resource: grantedMcpServer,
++};
++/** The MCP servers whose tools the policy grants: the gateway's MCP grants and exact dispatch grants of a server tool. */
++function grantedMcpServers(grants) {
++    return new Set(grants.flatMap((grant) => {
++        const target = mcpOperation(grant.operation);
++        return target !== undefined && (grant.owner === undefined || grant.owner === target[0]) ? [target[0]] : [];
++    }));
++}
++function grantedMcpServer(resource, grants) {
++    return resource.startsWith("mcp:") && grantedMcpServers(grants).has(resource.slice(4));
++}
++/** A grant that names resources covers exactly those (BC3); one naming none covers what UNNAMED_COVERS gives its tool. */
++function resourceDecision(grants, call, resource) {
++    const matching = grants.filter((grant) => policyGrantMatches(grant, call));
++    if (matching.length === 0)
++        return { action: "deny", reason: "no_grant" };
++    const unnamed = Object.hasOwn(UNNAMED_COVERS, call.toolName) ? UNNAMED_COVERS[call.toolName] : undefined;
++    const covered = matching.some((grant) => {
++        const named = grant.resources ?? [];
++        return named.length > 0 ? named.includes(resource) : unnamed !== undefined && unnamed(resource, grants);
++    });
++    return covered ? { action: "allow" } : { action: "deny", reason: "scope_not_granted" };
++}
++/**
+  * The authority a host pushes over RPC: an acknowledged policy revision with exact grants.
+  * A call without a grant is held for consent (or refused when `missing` is "deny").
+  */
+@@ -253,7 +366,9 @@
+         !policy.grants.every((grant) => typeof grant?.toolName === "string" &&
+             grant.toolName.length > 0 &&
+             (grant.owner === undefined || typeof grant.owner === "string") &&
+-            (grant.operation === undefined || typeof grant.operation === "string"))) {
++            (grant.operation === undefined || typeof grant.operation === "string") &&
++            (grant.resources === undefined || (Array.isArray(grant.resources) &&
++                grant.resources.every((entry) => typeof entry === "string" && entry.length > 0))))) {
+         throw new TypeError("agent_policy_grants_invalid");
+     }
+     if (policy.missing !== undefined && policy.missing !== "hold" && policy.missing !== "deny")
+@@ -266,6 +381,7 @@
+         checkStart: (call) => grants.some((grant) => policyGrantMatches(grant, call))
+             ? { action: "allow" }
+             : { action: missing, reason: "no_grant" },
++        checkResource: (call, resource) => resourceDecision(grants, call, resource),
+         settle: () => undefined,
+     };
+ }
+@@ -407,4 +523,4 @@
+         return current.action === "allow" || matches(approvals.get(request.input), registration, request, current);
+     };
+ }
+-//# sourceMappingURL=dispatch.js.map
+\ No newline at end of file
++//# sourceMappingURL=dispatch.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js
+@@ -1,4 +1,10 @@
++import { lookup as dnsLookup } from "node:dns/promises";
++import http from "node:http";
++import https from "node:https";
++import { isIP } from "node:net";
++import { networkInterfaces } from "node:os";
+ import { request } from "undici";
++import { checkExternalToolResource, checkExternalToolStart } from "../../permission-system/dispatch.js";
+ import { InvalidWebfetchUrlError, WebfetchAbortError, WebfetchResponseTooLargeError, WebfetchTimeoutError, } from "./errors.js";
+ import { discardBody, toUint8Array } from "./response-body.js";
+ export const MAX_RESPONSE_SIZE_BYTES = 5 * 1024 * 1024;
+@@ -16,13 +22,18 @@
+     const timeout = setTimeout(() => controller.abort(new WebfetchTimeoutError(`Request timed out after ${timeoutSeconds}s`)), timeoutMs);
+     const removeAbortForwarder = forwardAbort(options.signal, controller);
+     try {
+-        const response = await requestUrl({
++        const send = options.agent === undefined ? requestUrl : requestAgentUrl;
++        const response = await send({
+             url: options.url,
+             format: options.format,
+             signal: controller.signal,
+             timeoutMs,
++            agent: options.agent,
+         });
+-        return await readHttpResponse(response, controller.signal, options.onProgress);
++        const fetched = await readHttpResponse(response, controller.signal, options.onProgress);
++        if (options.agent !== undefined)
++            agentRelease(options.agent, fetched.url);
++        return fetched;
+     }
+     finally {
+         clearTimeout(timeout);
+@@ -182,7 +193,238 @@
+         return undefined;
+     const parsed = Number.parseInt(contentLength, 10);
+     return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
++}
++// Agent isolation todo 8: the network fence of a session an external authority governs (a registered agent). Each hop, the first
++// URL and every redirect, is checked before it is sent: the target itself, the current grant and its origin, then the name
++// service answer, and the connection goes only to the addresses checked for that hop (node:http with a pinned lookup; Bun's
++// built-in undici ignores a dispatcher or connector, so it cannot pin one). Every other session keeps requestUrl unchanged.
++const IPV4_PROTECTED = [
++    [[0, 0, 0, 0], 8], [[10, 0, 0, 0], 8], [[100, 64, 0, 0], 10], [[127, 0, 0, 0], 8], [[169, 254, 0, 0], 16], [[172, 16, 0, 0], 12], [[192, 0, 0, 0], 24],
++    [[192, 0, 2, 0], 24], [[192, 88, 99, 0], 24], [[192, 168, 0, 0], 16], [[198, 18, 0, 0], 15], [[198, 51, 100, 0], 24], [[203, 0, 113, 0], 24],
++    [[224, 0, 0, 0], 4], [[240, 0, 0, 0], 4],
++];
++const LOCAL_NAMES = ["localhost"];
++const LOCAL_SUFFIXES = [".localhost", ".local", ".internal"];
++const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
++const ipv4Number = (address) => address.split(".").reduce((value, part) => value * 256 + Number(part), 0);
++const ipv4Prefix = (value, bits) => Math.floor(value / 2 ** (32 - bits));
++function ipv4Protected(address) {
++    const value = ipv4Number(address);
++    return IPV4_PROTECTED.some(([base, bits]) => ipv4Prefix(value, bits) === ipv4Prefix(base.reduce((sum, octet) => sum * 256 + octet, 0), bits));
++}
++function ipv6Groups(address) {
++    let text = address.split("%")[0].toLowerCase();
++    const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
++    if (dotted !== null) {
++        const value = ipv4Number(dotted[1]);
++        text = `${text.slice(0, -dotted[1].length)}${Math.floor(value / 65536).toString(16)}:${(value % 65536).toString(16)}`;
++    }
++    const [head, tail] = text.split("::");
++    const left = head === "" ? [] : head.split(":");
++    const right = tail === undefined || tail === "" ? [] : tail.split(":");
++    const fill = tail === undefined ? [] : Array(8 - left.length - right.length).fill("0");
++    return [...left, ...fill, ...right].map((group) => Number.parseInt(group, 16));
++}
++const embeddedIpv4 = (high, low) => `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
++function ipv6Protected(address) {
++    const g = ipv6Groups(address);
++    const zeroUntil = (end) => g.slice(0, end).every((group) => group === 0);
++    if (zeroUntil(6))
++        return true;
++    if (zeroUntil(5) && g[5] === 0xffff)
++        return ipv4Protected(embeddedIpv4(g[6], g[7]));
++    if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((group) => group === 0))
++        return ipv4Protected(embeddedIpv4(g[6], g[7]));
++    if (g[0] === 0x2002)
++        return ipv4Protected(embeddedIpv4(g[1], g[2]));
++    if (g[0] === 0x2001 && (g[1] === 0 || g[1] === 0xdb8))
++        return true;
++    return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0 || (g[0] & 0xff00) === 0xff00;
++}
++/** True for every address that is not a public internet address: loopback, private, shared, link-local, reserved, mapped forms. */
++export function protectedAddress(address) {
++    const family = isIP(String(address).split("%")[0]);
++    if (family === 0)
++        return true;
++    return family === 4 ? ipv4Protected(address) : ipv6Protected(address);
++}
++const canonicalAddress = (address) => (isIP(address) === 6 ? ipv6Groups(address).join(":") : address);
++/** True when `address` is one of this machine's own interface addresses (the gateway listens there, public or not). */
++export function localAddress(address, interfaces = networkInterfaces()) {
++    const wanted = canonicalAddress(String(address).split("%")[0]);
++    return Object.values(interfaces).flat().some((entry) => entry !== undefined && canonicalAddress(entry.address.split("%")[0]) === wanted);
++}
++/** The name service and address check of governed requests. A trusted in-process test replaces them with a fixture map. */
++export const agentNetwork = {
++    lookup: (host) => dnsLookup(host, { all: true, verbatim: true }),
++    isProtectedAddress: (address, _port) => protectedAddress(address) || localAddress(address),
++};
++/** The path with up to three rounds of percent-decoding, so `%6Cogin` and `%256Cogin` read as `login`. */
++function decodedPath(pathname) {
++    let path = pathname;
++    for (let round = 0; round < 3; round += 1) {
++        try {
++            path = decodeURIComponent(path);
++        }
++        catch {
++            break;
++        }
++    }
++    return path;
++}
++/** Why a governed request may never be sent to `url`, decided from the URL alone; undefined when only the grant and DNS decide. */
++export function agentTargetRefusal(url) {
++    let target;
++    try {
++        target = new URL(url);
++    }
++    catch {
++        return "agent_network_invalid_target";
++    }
++    if (target.protocol !== "http:" && target.protocol !== "https:")
++        return "agent_network_invalid_target";
++    if (target.username !== "" || target.password !== "")
++        return "agent_network_invalid_target";
++    const host = target.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
++    if (LOCAL_NAMES.includes(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix)))
++        return "agent_network_protected_target";
++    if (isIP(host) !== 0 && (protectedAddress(host) || localAddress(host)))
++        return "agent_network_protected_target";
++    if (CREDENTIAL_PATH.test(decodedPath(target.pathname)))
++        return "agent_network_protected_target";
++    return undefined;
++}
++const agentDenied = (reason) => new Error(`agent_tool_denied: ${reason}`);
++/**
++ * The resource a governed network call needs, by tool (the gateway catalog's restriction adapter, tool-catalog.ts web_origin):
++ * webfetch reaches the origin of each hop, web_search sends to its configured provider. Any other tool has none and is refused.
++ */
++const NETWORK_RESOURCES = {
++    webfetch: (url) => (url === undefined ? undefined : `origin:${new URL(url).origin}`),
++    web_search: () => "provider:engine/web_search",
++};
++/** The current authority still allows the call and covers its resource: checked before every hop and again before the release. */
++export function agentRelease(guard, url) {
++    const call = { path: "network", toolName: guard.toolName, toolCallId: guard.toolCallId, input: { url } };
++    const start = checkExternalToolStart(guard.session, call);
++    if (start?.action !== "allow")
++        throw agentDenied(start?.reason ?? "agent_authority_missing");
++    const resourceOf = Object.hasOwn(NETWORK_RESOURCES, guard.toolName) ? NETWORK_RESOURCES[guard.toolName] : undefined;
++    if (resourceOf === undefined)
++        throw agentDenied("agent_network_tool_unclassified");
++    const resource = resourceOf(url);
++    if (resource === undefined)
++        return;
++    const covered = checkExternalToolResource(guard.session, call, resource);
++    if (covered?.action !== "allow")
++        throw agentDenied(covered?.reason ?? "agent_authority_missing");
+ }
++async function checkAgentHop(guard, url) {
++    const refusal = agentTargetRefusal(url);
++    if (refusal !== undefined)
++        throw agentDenied(refusal);
++    agentRelease(guard, url);
++    const target = new URL(url);
++    const host = target.hostname.replace(/^\[|\]$/g, "");
++    const port = Number(target.port || (target.protocol === "https:" ? 443 : 80));
++    const answer = isIP(host) !== 0 ? [{ address: host, family: isIP(host) }] : await agentNetwork.lookup(host);
++    const addresses = (Array.isArray(answer) ? answer : []).map((entry) => ({ address: String(entry.address), family: isIP(String(entry.address)) }));
++    if (addresses.length === 0 || addresses.some((entry) => agentNetwork.isProtectedAddress(entry.address, port)))
++        throw agentDenied("agent_network_protected_address");
++    return { target, host, port, addresses };
++}
++const abortReason = (signal) => signal?.reason ?? new WebfetchAbortError("Request aborted");
++/** One request of a checked hop: the host name stays in the Host header, SNI and certificate check; the socket uses only `addresses`. */
++function pinnedRequest(hop, options) {
++    const { target, host, port, addresses } = hop;
++    const transport = target.protocol === "https:" ? https : http;
++    return new Promise((resolve, reject) => {
++        if (options.signal?.aborted) {
++            reject(abortReason(options.signal));
++            return;
++        }
++        const outgoing = transport.request({
++            host, port, method: options.method ?? "GET", path: `${target.pathname}${target.search}`, headers: options.headers, agent: false,
++            lookup: (_hostname, lookupOptions, callback) => {
++                if (lookupOptions?.all)
++                    callback(null, addresses);
++                else
++                    callback(null, addresses[0].address, addresses[0].family);
++            },
++        }, resolve);
++        const onAbort = () => outgoing.destroy(abortReason(options.signal));
++        options.signal?.addEventListener("abort", onAbort);
++        outgoing.on("close", () => options.signal?.removeEventListener("abort", onAbort));
++        outgoing.on("error", reject);
++        if (options.body !== undefined)
++            outgoing.write(options.body);
++        outgoing.end();
++    });
++}
++async function requestAgentUrl(options) {
++    const headers = buildHeaders(options.format);
++    let currentUrl = options.url;
++    for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
++        const hop = await checkAgentHop(options.agent, currentUrl);
++        const response = await pinnedRequest(hop, { headers, signal: options.signal });
++        const result = { url: currentUrl, status: response.statusCode, statusText: response.statusMessage ?? "", headers: response.headers, body: response };
++        const location = getHeader(response.headers, "location");
++        if (!REDIRECT_STATUSES.has(response.statusCode) || !location || redirectCount === MAX_REDIRECTS)
++            return result;
++        await discardBody(response, MAX_RESPONSE_SIZE_BYTES, options.signal);
++        currentUrl = new URL(location, currentUrl).toString();
++    }
++    throw new WebfetchAbortError("Redirect resolution aborted");
++}
++const NULL_BODY_STATUSES = new Set([204, 205, 304]);
++function requestBody(body, headers) {
++    if (body === undefined || body === null)
++        return undefined;
++    if (body instanceof URLSearchParams) {
++        headers["content-type"] ??= "application/x-www-form-urlencoded;charset=UTF-8";
++        return body.toString();
++    }
++    return typeof body === "string" || body instanceof Uint8Array ? body : String(body);
++}
++/**
++ * A fetch for a governed session's provider requests (web_search): every hop goes through the same fence, a redirect is followed
++ * only after its own check (303, and 301/302 after a POST, continue as GET), and the body is read within the size limit.
++ */
++export function agentFetch(guard) {
++    return async (input, init = {}) => {
++        let url = String(input instanceof Request ? input.url : input);
++        let method = String(init.method ?? "GET").toUpperCase();
++        const headers = Object.fromEntries(new Headers(init.headers).entries());
++        let body = requestBody(init.body, headers);
++        const signal = init.signal ?? new AbortController().signal;
++        for (let redirectCount = 0; ; redirectCount += 1) {
++            const hop = await checkAgentHop(guard, url);
++            const response = await pinnedRequest(hop, { method, headers, body, signal });
++            const location = getHeader(response.headers, "location");
++            if (REDIRECT_STATUSES.has(response.statusCode) && location && redirectCount < MAX_REDIRECTS) {
++                await discardBody(response, MAX_RESPONSE_SIZE_BYTES, signal);
++                if (response.statusCode === 303 || (method === "POST" && (response.statusCode === 301 || response.statusCode === 302))) {
++                    method = "GET";
++                    body = undefined;
++                    delete headers["content-type"];
++                    delete headers["content-length"];
++                }
++                url = new URL(location, url).toString();
++                continue;
++            }
++            const bytes = await readResponseBody({ headers: response.headers, body: response }, signal);
++            const answerHeaders = new Headers();
++            for (const [name, value] of Object.entries(response.headers)) {
++                for (const one of [value].flat())
++                    answerHeaders.append(name, String(one));
++            }
++            const answerBody = NULL_BODY_STATUSES.has(response.statusCode) ? null : bytes;
++            const answer = new Response(answerBody, { status: response.statusCode, statusText: response.statusMessage ?? "", headers: answerHeaders });
++            Object.defineProperty(answer, "url", { value: url });
++            return answer;
++        }
++    };
++}
+ function forwardAbort(signal, controller) {
+     if (!signal)
+         return () => { };
+@@ -194,4 +436,4 @@
+     signal.addEventListener("abort", listener, { once: true });
+     return () => signal.removeEventListener("abort", listener);
+ }
+-//# sourceMappingURL=fetcher.js.map
+\ No newline at end of file
++//# sourceMappingURL=fetcher.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js
+@@ -2,6 +2,7 @@
+ import { Type } from "typebox";
+ import { modelOnlyText } from "../../../../tools/model-only-text.js";
+ import { defineTool } from "../../../types.js";
++import { agentToolGuard } from "../../permission-system/dispatch.js";
+ import { htmlToMarkdown, htmlToText, looksLikeAppShell, stripScripts } from "./content.lazy.js";
+ import { clampTimeout, fetchUrl } from "./fetcher.js";
+ import { BrowserSkillError, createBrowserSkillRenderer, } from "./browser-skill.js";
+@@ -11,6 +12,9 @@
+ const SIGNED_IN_BUDGET_SHARE = 0.6;
+ // A rendered read gets at least this long; with less of the call's timeout left it is skipped.
+ const MIN_RENDER_BUDGET_MS = 3_000;
++const BROWSER_DISABLED_SKIP = { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` };
++/** Agent isolation todo 8: why a governed session's webfetch never reads through a browser. */
++const AGENT_BROWSER_SKIP = { reason: "agent_network_fence", message: "a registered agent reads the web only through the checked network path" };
+ const WEBFETCH_FORMATS = ["markdown", "text", "html"];
+ const Params = Type.Object({
+     url: Type.String({ description: "The URL to fetch content from" }),
+@@ -67,12 +71,17 @@
+                 timeoutSeconds,
+                 progress,
+             });
++            // A governed session (a registered agent) sends only through the network fence: the plain fetch with every hop checked,
++            // never a browser read (a browser follows redirects and loads subresources the fence cannot check, and a signed-in
++            // read uses the user's own browser session). Every other session keeps both routes.
++            const agent = agentToolGuard(_ctx, "webfetch", _toolCallId);
++            const browserOff = agent !== undefined ? AGENT_BROWSER_SKIP : isBrowserEnabled() ? undefined : BROWSER_DISABLED_SKIP;
+             const settings = signedInSettings();
+             let signedInSkipped;
+             let signedInPage;
+             let signedInBrowser;
+             if (isSignedInHost(params.url, settings.hosts)) {
+-                if (isBrowserEnabled()) {
++                if (browserOff === undefined) {
+                     emitProgress({ phase: "rendering", url: params.url, format, timeoutSeconds, progress });
+                     // The call's timeout covers BOTH routes: a signed-in read that skips leaves the rest of the
+                     // budget for the anonymous fetch, so one call never spends twice the time the caller asked for.
+@@ -83,7 +92,7 @@
+                     signedInSkipped = outcome.skipped;
+                 }
+                 else {
+-                    signedInSkipped = { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` };
++                    signedInSkipped = browserOff;
+                 }
+             }
+             const leftSeconds = Math.max(1, Math.ceil((startedAt + timeoutSeconds * 1000 - Date.now()) / 1000));
+@@ -94,6 +103,7 @@
+                     format,
+                     timeoutSeconds: leftSeconds,
+                     ...(signal === undefined ? {} : { signal }),
++                    ...(agent === undefined ? {} : { agent }),
+                     onProgress: (bytesRead, totalBytes) => {
+                         downloadedTotalBytes = totalBytes;
+                         emitProgress({
+@@ -132,10 +142,8 @@
+                 converted = true;
+                 if (!signedInPage && (await looksLikeAppShell(raw, fetched.url))) {
+                     const budgetMs = startedAt + timeoutSeconds * 1000 - Date.now();
+-                    let outcome = {
+-                        skipped: { reason: "disabled", message: `${BROWSER_ENV}=0 turns browser reads off` },
+-                    };
+-                    if (isBrowserEnabled()) {
++                    let outcome = { skipped: browserOff };
++                    if (browserOff === undefined) {
+                         emitProgress({ phase: "rendering", url: params.url, format, timeoutSeconds, progress });
+                         outcome = await readRendered(renderer, fetched.url, budgetMs, convert, text, signal);
+                     }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js
+@@ -1,3 +1,4 @@
++import { AsyncLocalStorage } from "node:async_hooks";
+ import { KEYLESS_PROVIDERS } from "./config.js";
+ import { searchPublicWeb } from "./providers/public.js";
+ import { detectSearchChallenge, nextSearchPageRequest, normalizeSearchResponse, parseProviderBody, prepareSearchRequest, searchPaginates, searchResponseError, searchResponseFormat, } from "./providers.js";
+@@ -195,9 +196,12 @@
+ function engineName(provider) {
+     return ENGINE_NAMES[provider] ?? provider;
+ }
++/** The provider send of a governed session's search (agent isolation todo 8: the network fence); unset for every other session. */
++export const searchSend = new AsyncLocalStorage();
+ async function performProviderSearch(config, request, signal) {
+     if (config.provider === "public")
+         return searchPublicWeb(config, request, signal, performProviderSearch);
++    const send = searchSend.getStore() ?? fetch;
+     const startedAt = Date.now();
+     const failure = (error, extra = {}) => {
+         const details = {
+@@ -224,14 +228,14 @@
+     let payload;
+     try {
+         const prepared = await prepareSearchRequest(config, request, async (built) => {
+-            const handshake = await fetch(built.url, requestInit(built, abort.signal));
++            const handshake = await send(built.url, requestInit(built, abort.signal));
+             return { status: handshake.status, url: handshake.url || built.url, body: await handshake.text() };
+         });
+         if ("challenge" in prepared)
+             return challengeFailure(prepared.challenge);
+         let built = prepared;
+         for (let pageIndex = 0;; pageIndex += 1) {
+-            const response = await fetch(built.url, requestInit(built, abort.signal));
++            const response = await send(built.url, requestInit(built, abort.signal));
+             const page = {
+                 status: response.status,
+                 url: response.url || built.url,
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js
+@@ -1,8 +1,10 @@
+ import { Type } from "typebox";
+ import { defineTool } from "../../../types.js";
++import { agentToolGuard } from "../../permission-system/dispatch.js";
++import { agentFetch, agentRelease } from "../../webfetch/webfetch/fetcher.js";
+ import { buildNativeEntries } from "./native.js";
+ import { renderSearchCall, renderSearchResult } from "./renderers.js";
+-import { createSearchRoutingState, formatSearchText, performSearch, providerEntryLabel, } from "./search.js";
++import { createSearchRoutingState, formatSearchText, performSearch, providerEntryLabel, searchSend, } from "./search.js";
+ import { resolveNativeSearchModel } from "./search-model.js";
+ import { resolveSessionLoginEntries } from "./session-login-entries.js";
+ const Params = Type.Object({
+@@ -60,6 +62,11 @@
+         fullPromptGuidelines: ["After using web_search, cite relevant returned URLs in the final answer."],
+         parameters: Params,
+         async execute(_toolCallId, params, signal, onUpdate, ctx) {
++            // A governed session (a registered agent): the current authority first, every provider send through the network fence,
++            // and the authority again before the results are released.
++            const agent = agentToolGuard(ctx, "web_search", _toolCallId);
++            if (agent !== undefined)
++                agentRelease(agent);
+             if (params.allowed_domains?.length && params.blocked_domains?.length) {
+                 const message = "Error: Cannot specify both allowed_domains and blocked_domains in the same request";
+                 const details = searchErrorDetails(params.query, message);
+@@ -106,7 +113,7 @@
+                 ...(params.allowed_domains === undefined ? {} : { allowedDomains: params.allowed_domains }),
+                 ...(params.blocked_domains === undefined ? {} : { blockedDomains: params.blocked_domains }),
+             };
+-            const details = await performSearch(config, request, signal, routingState, (providerLabel, attempts, routeLabels) => {
++            const search = () => performSearch(config, request, signal, routingState, (providerLabel, attempts, routeLabels) => {
+                 const attemptProgress = {
+                     ...progressDetails,
+                     currentProvider: providerLabel,
+@@ -118,6 +125,9 @@
+                     details: attemptProgress,
+                 });
+             });
++            const details = agent === undefined ? await search() : await searchSend.run(agentFetch(agent), search);
++            if (agent !== undefined)
++                agentRelease(agent);
+             options.onSearchComplete?.(details);
+             return { content: [{ type: "text", text: formatSearchText(details) }], details };
+         },
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js
+@@ -20,6 +20,7 @@
+ import { McpMrtrError } from "./modern/errors.js";
+ import { ensureMcpToolCallConnection } from "./health.js";
+ import { isModernMcpClient } from "./modern/request.js";
++import { agentResourceAllowed, agentToolGuard } from "../permission-system/dispatch.js";
+ /** Route resource updated notifications into the shared refresh path. */
+ export function subscribeMcpResourceUpdated(client, onChange) {
+     registerMcpNotificationHandler(client, ResourceUpdatedNotificationSchema, () => {
+@@ -84,8 +85,13 @@
+         description: "List resources exposed by connected MCP servers (URI, name, mime type).",
+         parameters: ListParams,
+         executionMode: "parallel",
+-        async execute(_id, params) {
+-            const scoped = servers().filter((entry) => params.server === undefined || entry.server === params.server);
++        async execute(_id, params, _signal, _onUpdate, ctx) {
++            // A governed session lists only the servers its grant allows; an omitted server never means every server.
++            const agent = agentToolGuard(ctx, "mcp_list_resources", _id);
++            const allowed = (server) => agent === undefined || agentResourceAllowed(agent, `mcp:${server}`);
++            if (params.server !== undefined && !allowed(params.server))
++                throw new Error("agent_tool_denied: scope_not_granted");
++            const scoped = servers().filter((entry) => (params.server === undefined || entry.server === params.server) && allowed(entry.server));
+             const lines = scoped.flatMap((entry) => entry.resources.map((resource) => `- @mcp:${entry.server}/${resource.uri} - ${resource.name ?? resource.uri}${resource.mimeType ? ` (${resource.mimeType})` : ""}`));
+             const text = lines.length === 0 ? "No MCP resources available." : lines.join("\n");
+             return {
+@@ -107,7 +113,10 @@
+         description: "Read one MCP resource by server name and URI; returns its (guarded) content.",
+         parameters: ReadParams,
+         executionMode: "parallel",
+-        async execute(_id, params, signal) {
++        async execute(_id, params, signal, _onUpdate, ctx) {
++            const agent = agentToolGuard(ctx, "mcp_read_resource", _id);
++            if (agent !== undefined && !agentResourceAllowed(agent, `mcp:${params.server}`))
++                throw new Error("agent_tool_denied: scope_not_granted");
+             const entry = servers().find((candidate) => candidate.server === params.server);
+             if (entry === undefined) {
+                 throw new ToolExecError(redactResolvedReferenceValues(`Unknown MCP server '${params.server}' for resource ${params.uri}.`), {
+@@ -133,7 +142,11 @@
+ }
+ const MENTION_PATTERN = /@mcp:([A-Za-z0-9._-]+)\/(\S+)/g;
+ /** Expand `@mcp:<server>/<uri>` mentions; failures leave the mention intact. */
+-export async function expandMcpResourceMentions(text, servers) {
++export async function expandMcpResourceMentions(text, servers, ctx) {
++    // A governed session expands only servers its mcp_read_resource grant allows (the same check as the tool); a refused mention
++    // reads as an unknown server and nothing is read. Every other session (CLI, main, work) keeps every server.
++    const agent = agentToolGuard(ctx, "mcp_read_resource", "mcp-mention");
++    const readable = () => servers().filter((candidate) => agent === undefined || agentResourceAllowed(agent, `mcp:${candidate.server}`));
+     const matches = [...text.matchAll(MENTION_PATTERN)];
+     if (matches.length === 0)
+         return { changed: false, notices: [], text };
+@@ -141,7 +154,7 @@
+     let expanded = text;
+     for (const match of matches) {
+         const [mention, serverName, uri] = match;
+-        const entry = servers().find((candidate) => candidate.server === serverName);
++        const entry = readable().find((candidate) => candidate.server === serverName);
+         if (entry === undefined) {
+             notices.push(`@mcp mention left as-is: unknown server '${serverName}'.`);
+             continue;
+@@ -162,4 +175,4 @@
+     const redacted = redactResolvedReferenceValues(expanded);
+     return { changed: redacted !== text, notices: redactResolvedReferenceData(notices), text: redacted };
+ }
+-//# sourceMappingURL=resources.js.map
+\ No newline at end of file
++//# sourceMappingURL=resources.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js
+@@ -65,7 +65,7 @@
+             // inlined via the sanctioned input transform; failures pass through
+             // untouched with a one-line notice so submission is never blocked.
+             if (event.text.includes("@mcp:")) {
+-                const expansion = await expandMcpResourceMentions(event.text, () => service.getMcpResourceServers(pi));
++                const expansion = await expandMcpResourceMentions(event.text, () => service.getMcpResourceServers(pi), ctx);
+                 for (const notice of expansion.notices) {
+                     createMcpLogger("resources").warn(notice);
+                     void ctx.ui?.notify?.(notice, "warning");
+@@ -229,4 +229,4 @@
+     const sessionOwned = hasProviderScope();
+     return createMcpExtension(sessionOwned ? new McpService() : getMcpService(), sessionOwned)(pi);
+ }
+-//# sourceMappingURL=index.js.map
+\ No newline at end of file
++//# sourceMappingURL=index.js.map

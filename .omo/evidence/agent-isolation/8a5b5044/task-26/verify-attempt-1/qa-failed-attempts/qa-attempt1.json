@@ -1,0 +1,263 @@
+[
+  {
+    "step": "gateway",
+    "port": 61332,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify1-root/qa-home-yhFmCQ",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate)"
+  },
+  {
+    "step": "agents",
+    "A": "1092b96d",
+    "B": "b98ce864",
+    "C": "bde54342",
+    "S": "2cf5b294"
+  },
+  {
+    "step": "seeded A",
+    "listed": 51,
+    "pages": 2,
+    "policy": {
+      "agentId": "1092b96d",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 51,
+      "appliedRevision": 2
+    },
+    "application": {
+      "policyRevision": 51,
+      "state": "pending",
+      "appliedRevision": 2,
+      "sessions": [
+        {
+          "convId": "cmx90b2jz2",
+          "state": "pending",
+          "revision": 2
+        }
+      ]
+    },
+    "pending": 1,
+    "lastGrant": "cbc19430-666d-42d7-891b-8da5e8fdb939"
+  },
+  {
+    "step": "API catalog",
+    "status": 200,
+    "tools": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search",
+      "thread_close",
+      "thread_archive"
+    ],
+    "states": {
+      "thread_close": [
+        "addable"
+      ],
+      "thread_archive": [
+        "addable"
+      ],
+      "js_kernel_guard": [
+        "blocked"
+      ],
+      "computer": [
+        "not_offered"
+      ],
+      "omo_browser_bridge": [
+        "not_offered"
+      ],
+      "omo_desktop_toolkit": [
+        "not_offered"
+      ],
+      "read": [
+        "addable"
+      ]
+    }
+  },
+  {
+    "step": "API excluded tools refused",
+    "refused": {
+      "js_kernel_guard": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "computer": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "omo_browser_bridge": {
+        "status": 404,
+        "error": "tool_not_found"
+      },
+      "omo_desktop_toolkit": {
+        "status": 404,
+        "error": "tool_not_found"
+      }
+    },
+    "grantsAfter": 0,
+    "revisionAfter": 0
+  },
+  {
+    "step": "request side list",
+    "AGENT_TOOLS": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search"
+    ],
+    "OWNER_GRANT_TOOLS": [
+      "zgw_aside",
+      "web_search",
+      "webfetch",
+      "read",
+      "write",
+      "edit",
+      "zgw_agent_history_search",
+      "thread_close",
+      "thread_archive"
+    ],
+    "agentToolKeyThreadClose": null,
+    "ownerKeyThreadClose": true
+  },
+  {
+    "step": "A foreign cursor (API)",
+    "status": 400,
+    "error": "cursor_invalid",
+    "pageOneItems": 50
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "H 51 listed",
+    "dom": {
+      "rows": 51,
+      "lastGrant": "cbc19430-666d-42d7-891b-8da5e8fdb939",
+      "chips": [
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying",
+        "Edit files in the knowledge folder=Applying"
+      ],
+      "chipSet": [
+        "Applying"
+      ],
+      "status": "",
+      "applied": "Saved as policy revision 51. Waiting for the open sessions to apply it.",
+      "summary": "Tool access open · policy revision 51",
+      "blocked": null,
+      "pending": [
+        "Requests waiting in the inbox: 1Open the inbox"
+      ],
+      "empty": null,
+      "revokeAllDisabled": false,
+      "retry": false,
+      "switchesEnabled": 51,
+      "can": [
+        "Write to outputs/, notes/ and MEMORY.md",
+        "Ask you a confirmation question"
+      ],
+      "cannot": [
+        "Shell or code execution",
+        "Change files in source/",
+        "Files outside its knowledge folder",
+        "Manage gateway work",
+        "See other agents' or main's conversations",
+        "Read files in its knowledge folder",
+        "Search its own conversation history",
+        "Web research (web_search, webfetch)",
+        "Skills (no allowed skills)"
+      ]
+    },
+    "expectedLast": "cbc19430-666d-42d7-891b-8da5e8fdb939",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/api/agent-tool-client",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1092b96d/tool-permissions",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/1092b96d/tool-permissions?cursor=eyJhZ2VudElkIjoiMTA5MmI5NmQiLCJwb2xpY3lSZXZpc2lvbiI6NTEsIm9mZnNldCI6NTB9",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "step": "visual internal name desktop",
+    "wrap": [
+      {
+        "text": "edit",
+        "width": 23,
+        "height": 26,
+        "lines": 2
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-desktop-dark.png"
+  },
+  {
+    "step": "visual internal name mobile",
+    "wrap": [
+      {
+        "width": 19,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-light.png"
+  },
+  {
+    "step": "screenshot",
+    "name": "h-51-mobile-dark.png"
+  },
+  {
+    "step": "FAILED",
+    "error": "Error: 51st revoked: aside: repl > QA_ERROR page.waitForFunction: timeout 15000ms exceeded\n    at <anonymous> (~/Developer/zigmini-gateway-wt/t26-verify1-root/probes/qa.ts:237:40)"
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify1-root/qa-home-yhFmCQ"
+  }
+]

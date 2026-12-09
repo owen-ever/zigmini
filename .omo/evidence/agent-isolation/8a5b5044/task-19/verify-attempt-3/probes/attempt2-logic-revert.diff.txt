@@ -1,0 +1,13 @@
+1057c1057
+< 			if (write && collaboration?.isPeer()) throw new Error(PEER_CODE_WRITE_REASON);
+---
+> 			// verifier revert: attempt-2 logic (no peer code-write refusal)
+1095c1095
+< 			const peer = fileBoundary?.peerOutputs();
+---
+> 			const peer = (false as boolean) ? fileBoundary?.peerOutputs() : undefined; // verifier revert: attempt-2 logic
+1216,1217c1216
+< 			const peer = fileBoundary?.peerOutputs();
+< 			return peer && peerFileOperations(peer, root);
+---
+> 			return undefined; // verifier revert: attempt-2 logic

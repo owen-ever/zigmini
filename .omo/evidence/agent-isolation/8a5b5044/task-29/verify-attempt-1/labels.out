@@ -1,0 +1,32 @@
+MISSING docs/manual.ko.md :: 자체 도구를 실행하는 모델
+MISSING docs/manual.ko.md :: 편집과 회수
+MISSING docs/manual.ko.md :: 검색해서 추가
+MISSING docs/manual.ko.md :: 세션 도구
+MISSING docs/manual.ko.md :: 웹 도구
+MISSING docs/manual.ko.md :: 코드와 명령 실행
+MISSING docs/manual.ko.md :: 필요 조건
+MISSING docs/manual.ko.md :: 에이전트 대화의 중단
+MISSING docs/manual.md :: Models that run their own tools
+MISSING docs/manual.md :: Memory
+MISSING docs/manual.md :: Editing and revoking
+MISSING docs/manual.md :: Adding from search
+MISSING docs/manual.md :: Session tools
+MISSING docs/manual.md :: Web tools
+MISSING docs/manual.md :: Code and commands
+MISSING docs/manual.md :: Requirements
+MISSING docs/manual.md :: Stop in an agent conversation
+MISSING docs/operator.ko.md :: 어떤 도구인가
+MISSING docs/operator.ko.md :: 웹 대상
+MISSING docs/operator.ko.md :: 저장과 적용
+MISSING docs/operator.ko.md :: 런타임 조회
+MISSING docs/operator.ko.md :: 자체 도구를 실행하는 모델
+MISSING docs/operator.ko.md :: 백그라운드 기억
+MISSING docs/operator.ko.md :: 엔진 조건
+MISSING docs/operator.md :: Which tools
+MISSING docs/operator.md :: Web targets
+MISSING docs/operator.md :: Saved and applied
+MISSING docs/operator.md :: Runtime view
+MISSING docs/operator.md :: Models that run their own tools
+MISSING docs/operator.md :: Background memory
+MISSING docs/operator.md :: Engine requirement
+found=83 missing=31

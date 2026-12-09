@@ -1,0 +1,69 @@
+OK  audit tools-permissions:B-A11 T11 index task-11/H.md size=9749 hits={'B-A11': 0, 'QA-T11': 2} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  audit tools-permissions:B-A03 T13 index task-13/F.md size=3319 hits={'B-A03': 1, 'QA-T13': 4} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  audit operator-contracts:H-R07 T5 index task-5/attempt-2/A.md size=7104 hits={'H-R07': 0, 'QA-T05': 1} qaIndexEntries=1
+   unlinked-assigned=[19]
+OK  audit tools-permissions:B-A09 T16 index task-16/A.md size=2651 hits={'B-A09': 0, 'QA-T16': 1} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  audit operator-contracts:H-G03 T29 text task-29/verify-attempt-1.json size=7465 hits={'H-G03': 1, 'QA-T29': 0} qaIndexEntries=0
+   unlinked-assigned=[26]
+OK  audit skills-engine:C08 T5 index task-5/attempt-2/A.md size=7104 hits={'C08': 0, 'QA-T05': 1} qaIndexEntries=4
+OK  audit skills-engine:C08 T8 index task-8/attempt-3/A.md size=4175 hits={'C08': 0, 'QA-T08': 2} qaIndexEntries=4
+OK  audit skills-engine:C08 T5 text task-5/verify-attempt-1.json size=9874 hits={'C08': 1, 'QA-T05': 1} qaIndexEntries=4
+   unlinked-assigned=[19]
+OK  audit skills-engine:C04 T5 index task-5/attempt-2/H.md size=9034 hits={'C04': 0, 'QA-T05': 3} qaIndexEntries=1
+OK  audit skills-engine:C04 T25 text task-25/H.md size=4131 hits={'C04': 1, 'QA-T25': 2} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  audit skills-engine:C03 T5 index task-5/attempt-2/A.md size=7104 hits={'C03': 0, 'QA-T05': 1} qaIndexEntries=1
+   unlinked-assigned=[19]
+OK  added P02 T9 index task-9/attempt-2/H.md size=2882 hits={'P02': 1, 'QA-T09': 0} qaIndexEntries=2
+OK  added P02 T9 text task-9/verify.json size=16896 hits={'P02': 1, 'QA-T09': 0} qaIndexEntries=2
+   unlinked-assigned=[]
+OK  added P01 T9 index task-9/attempt-2/H.md size=2882 hits={'P01': 2, 'QA-T09': 0} qaIndexEntries=2
+OK  added P01 T9 text task-9/F.md size=4807 hits={'P01': 3, 'QA-T09': 7} qaIndexEntries=2
+   unlinked-assigned=[]
+OK  added H-P01 T28 text task-28/verify-attempt-1.json size=10653 hits={'H-P01': 1, 'QA-T28': 1} qaIndexEntries=0
+   unlinked-assigned=[]
+BAD tools T086 T4 index task-4/A.md size=4000 hits={'T086': 0, 'mcp__ast_grep_rewrite': 0, 'QA-T04': 0} qaIndexEntries=3
+BAD tools T086 T10 index task-10/attempt-4/H.md size=4730 hits={'T086': 0, 'mcp__ast_grep_rewrite': 0, 'QA-T10': 0} qaIndexEntries=3
+OK  tools T086 T10 text task-10/verify.json size=28082 hits={'T086': 5, 'mcp__ast_grep_rewrite': 1, 'QA-T10': 9} qaIndexEntries=3
+   unlinked-assigned=[]
+BAD tools T084 T4 index task-4/A.md size=4000 hits={'T084': 0, 'mcp__ast_grep_scan': 0, 'QA-T04': 0} qaIndexEntries=2
+OK  tools T084 T10 index task-10/attempt-3/H.md size=6323 hits={'T084': 2, 'mcp__ast_grep_scan': 0, 'QA-T10': 0} qaIndexEntries=2
+OK  tools T084 T10 text task-10/verify.json size=28082 hits={'T084': 4, 'mcp__ast_grep_scan': 1, 'QA-T10': 9} qaIndexEntries=2
+   unlinked-assigned=[]
+OK  tools T042 T14 index task-14/A.md size=2433 hits={'T042': 0, 'task_get': 0, 'QA-T14': 3} qaIndexEntries=2
+OK  tools T042 T15 index task-15/A.md size=4148 hits={'T042': 0, 'task_get': 0, 'QA-T15': 1} qaIndexEntries=2
+   unlinked-assigned=[]
+OK  tools T093 T1 index task-1/attempt-2/H.md size=8259 hits={'T093': 0, 'zgw_tool_status': 2, 'QA-T01': 2} qaIndexEntries=1
+OK  tools T093 T3 index task-3/attempt-2/H.md size=5219 hits={'T093': 1, 'zgw_tool_status': 1, 'QA-T03': 3} qaIndexEntries=1
+OK  tools T093 T1 text task-1/H.md size=5903 hits={'T093': 3, 'zgw_tool_status': 1, 'QA-T01': 11} qaIndexEntries=1
+OK  tools T093 T3 text task-3/attempt-2/H.md size=5219 hits={'T093': 1, 'zgw_tool_status': 1, 'QA-T03': 3} qaIndexEntries=1
+   unlinked-assigned=[]
+BAD tools T019 T9 index task-9/attempt-2/A.md size=4038 hits={'T019': 0, 'webfetch': 0, 'QA-T09': 0} qaIndexEntries=0
+OK  tools T019 T8 index task-8/H.md size=10751 hits={'T019': 0, 'webfetch': 9, 'QA-T08': 5} qaIndexEntries=0
+OK  tools T019 T8 text task-8/verify-attempt-2.partial.json size=21747 hits={'T019': 1, 'webfetch': 13, 'QA-T08': 1} qaIndexEntries=0
+OK  tools T019 T9 text task-9/attempt-2/H.md size=2882 hits={'T019': 1, 'webfetch': 0, 'QA-T09': 0} qaIndexEntries=0
+   unlinked-assigned=[]
+BAD tools T077 T8 index task-8/F.md size=5327 hits={'T077': 0, 'mcp_read_resource': 0, 'QA-T08': 0} qaIndexEntries=0
+   unlinked-assigned=[]
+OK  tools T092 T1 index task-1/attempt-2/H.md size=8259 hits={'T092': 0, 'zgw_tool_request': 1, 'QA-T01': 2} qaIndexEntries=1
+OK  tools T092 T3 text task-3/attempt-2/H.md size=5219 hits={'T092': 1, 'zgw_tool_request': 2, 'QA-T03': 3} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  skills S08 T5 index task-5/attempt-2/F.md size=6551 hits={'S08': 0, 'ultrawork': 0, 'QA-T05': 3} qaIndexEntries=2
+OK  skills S08 T15 index task-15/A.md size=4148 hits={'S08': 0, 'ultrawork': 0, 'QA-T15': 1} qaIndexEntries=2
+OK  skills S08 T19 text task-19/verify-attempt-2/out/f2-compare.json size=7514 hits={'S08': 1, 'ultrawork': 1, 'QA-T19': 0} qaIndexEntries=2
+   unlinked-assigned=[7, 14, 17]
+OK  skills S01 T5 index task-5/attempt-2/F.md size=6551 hits={'S01': 0, 'ulw-research': 0, 'QA-T05': 3} qaIndexEntries=2
+OK  skills S01 T15 index task-15/A.md size=4148 hits={'S01': 0, 'ulw-research': 0, 'QA-T15': 1} qaIndexEntries=2
+OK  skills S01 T15 text task-15/H.md size=3924 hits={'S01': 1, 'ulw-research': 0, 'QA-T15': 1} qaIndexEntries=2
+OK  skills S01 T19 text task-19/H.md size=3517 hits={'S01': 0, 'ulw-research': 2, 'QA-T19': 1} qaIndexEntries=2
+OK  skills S01 T20 text task-20/verify-attempt-4/out/cb1.json size=40757 hits={'S01': 0, 'ulw-research': 6, 'QA-T20': 0} qaIndexEntries=2
+   unlinked-assigned=[8, 12, 14]
+OK  skills S22 T5 index task-5/attempt-2/F.md size=6551 hits={'S22': 0, 'give-me-tips': 0, 'QA-T05': 3} qaIndexEntries=1
+OK  skills S22 T19 text task-19/verify-attempt-2/out/f2-compare.json size=7514 hits={'S22': 1, 'give-me-tips': 1, 'QA-T19': 0} qaIndexEntries=1
+   unlinked-assigned=[]
+OK  skills S07 T19 text task-19/verify-attempt-2/out/f2-compare.json size=7514 hits={'S07': 1, 'coding-agent-sessions': 1, 'QA-T19': 0} qaIndexEntries=0
+   unlinked-assigned=[11, 16]
+rows fully supported 18 of 22

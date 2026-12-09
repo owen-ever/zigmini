@@ -1,0 +1,120 @@
+{
+  "seed": 82497456,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+        if (entry.residentWriter !== undefined) {",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-drop-skipped#0#+        if (entry.residentWriter !== undefined) {",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            await clearHandoverParkedSession(daemonDir, entry.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            continue;",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#1#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#logical-flip#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#logical-flip#1#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#drain-check-dropped#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#drain-check-negated#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+        keepParkedRecord: true,",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#equality-flip#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#keep-ignored#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-write-restored#0#+    // zigmini restart-contract: an open session is never recorded as resident (senpi#6190 restore off). The record",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#parks-check-negated#0#+        if (await holdsHandoverParks(dir))",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+            return { removed: false, reason: \"parked_sessions\" };",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#keep-reason-changed#0#+            return { removed: false, reason: \"parked_sessions\" };",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+    return names.some((name) => name.endsWith(\".json\"));",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#some-to-every#0#+    return names.some((name) => name.endsWith(\".json\"));",
+    "host/omo-check/patches/omo-5.1.79-restart-contract.patch#record-suffix-changed#0#+    return names.some((name) => name.endsWith(\".json\"));"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-drop-skipped#0#+        if (entry.residentWriter !== undefined) {",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 36,
+      "operator": "resident-drop-skipped",
+      "killedBy": "5179 startup drops a resident record whose writer is gone, skips a live writer's and reopens an unstamped park: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 925
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            await clearHandoverParkedSession(daemonDir, entry.sessionPath);",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 37,
+      "operator": "statement-dropped",
+      "killedBy": "5179 startup drops a resident record whose writer is gone, skips a live writer's and reopens an unstamped park: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 852
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#statement-dropped#0#+            continue;",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 39,
+      "operator": "statement-dropped",
+      "killedBy": "5179 startup drops a resident record whose writer is gone, skips a live writer's and reopens an unstamped park: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 844
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#drain-check-negated#0#+            if (entry !== undefined && parkedPath !== undefined && host.draining)",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 54,
+      "operator": "drain-check-negated",
+      "killedBy": "5179 a plain stop records no park while a draining stop records the successor's park: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 843
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+        keepParkedRecord: true,",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 66,
+      "operator": "boolean-flip",
+      "killedBy": "5179 a successor's reopen keeps the inherited park until reopenOne decides: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 932
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#keep-ignored#0#+        await syncRetainedRecord(host, openedSession.sessionId, options?.keepParkedRecord === true ? undefined : command.sessionPath);",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 76,
+      "operator": "keep-ignored",
+      "killedBy": "5179 a successor's reopen keeps the inherited park until reopenOne decides: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 868
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#resident-write-restored#0#+    // zigmini restart-contract: an open session is never recorded as resident (senpi#6190 restore off). The record",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 93,
+      "operator": "resident-write-restored",
+      "killedBy": "5179 an open retained session writes no record entry and clears an earlier park of its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 809
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#parks-check-negated#0#+        if (await holdsHandoverParks(dir))",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 10,
+      "operator": "parks-check-negated",
+      "killedBy": "5179 host gc keeps a dead endpoint while handover-parked/ holds a park and collects it once the park is gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 750
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#boolean-flip#0#+            return { removed: false, reason: \"parked_sessions\" };",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 11,
+      "operator": "boolean-flip",
+      "killedBy": "5179 host gc keeps a dead endpoint while handover-parked/ holds a park and collects it once the park is gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 692
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-restart-contract.patch#record-suffix-changed#0#+    return names.some((name) => name.endsWith(\".json\"));",
+      "file": "host/omo-check/patches/omo-5.1.79-restart-contract.patch",
+      "line": 22,
+      "operator": "record-suffix-changed",
+      "killedBy": "5179 host gc keeps a dead endpoint while handover-parked/ holds a park and collects it once the park is gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 787
+    }
+  ],
+  "survivors": []
+}

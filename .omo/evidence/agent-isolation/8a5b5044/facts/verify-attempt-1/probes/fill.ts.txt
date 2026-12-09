@@ -1,0 +1,22 @@
+// facts verifier 1 scratch: fills the placeholders of notes.md and facts-manual-qa.md with the final results.
+import { readFileSync, writeFileSync } from "node:fs";
+const [dir] = process.argv.slice(2) as [string];
+const values: Record<string, string> = {
+	P6: "kibitzer: 1 for managed agent-a (fixture-memory, its own marker) and 1 for agent-b; reflection: 1 each for agent-a, agent-b and main (shared root), fixture-memory, tools bash+edit; facts: main 1, agents 0; dream: none within 30 s; processesLeft 0. Paired with P5: managed agent-a's kibitzer is sent on its own model but not on a model outside it, while agent-b's (no policy) is sent on both, so the kibitzer is held to the managed agent's allowed models; reflection is not",
+	P6KIB: "1 in P6 (quick category = its own model)",
+	P6STATUS: "runs for managed agents and sends the agent's conversation: confirmed (P6). Held to the managed agent's own model: confirmed by the P5/P6 pair (outside model: not sent; own model: sent). Mechanism (todo-14 inheritance, which also applies the todo-9 fence): code-read",
+	P6REC: "stays inside the todo-9/14 limits for managed agents and cannot write (advice only); include it in option 1 only if the operator reads (나) as all automatic background memory. Agent sessions without a pushed policy are not governed, so none of these limits applies to them",
+	OKIB: "(low, confirmed, not blocking) the kibitzer runs for registered agents and sends the agent's conversation to the quick-category model; for a managed agent it is held to the agent's own model (P5/P6). Part of the operator question in section 5.",
+	TWOFAILS: "Run with only their two files: T12 passes on final and on pristine d5d3db10; bug 418 fails identically on both (`engine_hash_mismatch: .../rpc/session-router-close.js`), 15 pass / 1 fail each",
+	SCAN: "scan-1 (before the logs were copied): exit 0, didScan true, total 0, baseline revision 6 verified, 48 files staged, worktree index unchanged; scan-2 (final evidence incl. this folder and the json): see logs/scan-2.log and verify-attempt-1.json `gates.scan`",
+	S10: "PASS as probe (managed agent-a's kibitzer sent on its own model; with S9 shows the allowed-model limit applies to the kibitzer but not to reflection)",
+	S13: "PASS (scan-1 exit 0, didScan true, total 0; scan-2 on the final evidence: logs/scan-2.log)",
+};
+for (const name of ["notes.md", "facts-manual-qa.md"]) {
+	let text = readFileSync(`${dir}/${name}`, "utf8");
+	for (const [key, value] of Object.entries(values)) text = text.replaceAll(`{{${key}}}`, value);
+	const left = text.match(/\{\{[A-Z0-9]+\}\}/g);
+	if (left) throw new Error(`unfilled ${name}: ${left.join(",")}`);
+	writeFileSync(`${dir}/${name}`, text);
+	console.log("FILLED", name);
+}

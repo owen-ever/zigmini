@@ -1,0 +1,3 @@
+#!/bin/sh
+R=~/Developer/zigmini-gateway-wt/t22-verify1-root
+for t in post pre; do T10_TYPESCRIPT_PACKAGE=$R/typescript6 $R/probes/heavy.sh $R/$t test 1200 code-probe-$t "bun test test/contract/v22-code.probe.test.ts -t 'V22'"; echo "$t code code=$?"; done

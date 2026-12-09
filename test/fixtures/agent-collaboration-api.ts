@@ -11,7 +11,7 @@ import type { CollaborationInvocation, CollaborationTool } from "../../host/omo-
 import { CollaborationControl, registerAgentCollaboration } from "../../host/omo-bridge/agent-collaboration.ts";
 import { CollaborationSnapshots, type NativeFileSdk, type FilePolicy } from "../../host/omo-bridge/agent-collaboration-files.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
-import type { AgentCollaboration } from "../../src/agent/collaboration.ts";
+import type { AgentCollaboration, AttachmentExports } from "../../src/agent/collaboration.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
@@ -22,6 +22,9 @@ type Modules = { readonly AgentCollaboration: typeof AgentCollaboration; readonl
 export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started",
 	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
 		readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">; readonly documentReader?: NativeDocumentBuild | null;
+		/** Todo 22: the 293 attachment exporter, built on this world's Store and folder, and work before the fixture's owner input. */
+		readonly attachments?: (store: Store, root: string) => AttachmentExports;
+		readonly prepare?: (conv: string, targetConv: string) => Promise<void>;
 		/** Other temp folders of the test that close() removes with the world (bug 469). */
 		readonly temps?: readonly string[] } = {}) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "api-world-"))), store = new modules.Store(join(root, "data"));
@@ -110,8 +113,10 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 		},
 	};
 	ingress = new modules.AgentCollaboration({ hub, store, files, ...(options.owner ? { owner: options.owner } : {}),
+		...(options.attachments ? { attachments: options.attachments(store, root) } : {}),
 		...(options.documentReader === undefined ? {} : { documentReader: options.documentReader }) }, "unit-token");
 	hub.attachOmo(rpc); await hub.onOmoStatus("ready");
+	await options.prepare?.(conv, targetConv);
 	await hub.sendText(conv, "fixture input", { channel: "web", adapter: "unit" }, "owner");
 	const execute = async (operation: string, args: Record<string, unknown>, id: string = randomUUID()) => {
 		const name = `zgw_agent_${operation}`, tool = tools.get(name);

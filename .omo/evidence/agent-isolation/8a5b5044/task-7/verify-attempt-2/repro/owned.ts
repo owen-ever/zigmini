@@ -1,0 +1,2 @@
+import { ownedProcesses } from "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2-t07/host/omo-bridge/agent-execution.ts";
+const s=[...await ownedProcesses("/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-v2t07-1hm7romv/b2parent/zgw-agent-exec-GRclnB")]; console.log(JSON.stringify(s));

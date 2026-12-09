@@ -1,0 +1,115 @@
+{
+ "todo": 20,
+ "work": "8a5b5044",
+ "verifier": "omo senpi-task child st_01a22b7a (claude-opus-5-5)",
+ "date": "2026-11-30",
+ "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t20",
+ "head": "3d7344f8a53888430da19f3ea8987065ab784b05",
+ "finalBytesSha256Prefix": {
+  "host/omo-bridge/agent-aside.ts": "6120af99d0d2", "host/omo-bridge/agent-control.ts": "69be4e6f7b6f", "host/omo-bridge/agent-tool-adapters.ts": "b9d66c3fe5aa",
+  "src/agent/aside-targets.ts": "303a347a0e26", "test/contract/agent-tool-aside-hold.contract.test.ts": "98d051933f21", "test/fixtures/agent-tool-aside-model.ts": "685acabfcce3",
+  "test/unit/agent-isolation-t08.guards.ts": "f1fa8c0efb0b", "test/unit/agent-tool-aside.guards.ts": "9800bfe2d046", "test/unit/agent-tool-aside.test.ts": "a6cba39761c0",
+  "test/fixtures/aside-browser-sim.ts": "2bc9c92d23c1", "test/fixtures/aside-cli-fake.ts": "eec20f6d4736",
+  "note": "same before and after the verification and equal to doneclaim.json sourceSha256"
+ },
+ "verdict": "needs-fix",
+ "confidence": 0.8,
+ "summary": "All claimed QA-T20 H/F/A cases reproduce fail-first on 3d7344f8 and pass on the final bytes with the same effects; every gate holds. Two bypasses within the plan's own QA-T20-A and B03/B05 wording remain: a DNS name resolving to loopback reaches the unauthenticated gateway admin page through open/read/click (V20-1, pre-existing), and on the real Aside browser three common markup patterns get around the click-destination binding (V20-2).",
+ "perCase": [
+  {"case": "H list/read/click/open/close", "pre": "pass: 5x ok, S1:1:click, T100 opened and closed, 0 cards", "post": "pass, same effects"},
+  {"case": "F1 same-origin login move", "pre": "login text published, 2 DOM reads", "post": "protected_target, 1 DOM read, nothing published"},
+  {"case": "F2 href changed", "pre": "S2:0:click, navigated to elsewhere.example", "post": "stale_ref, 0 actions, 0 navigations"},
+  {"case": "F3 form action changed", "pre": "S3:0:click, navigated to elsewhere.example/collect", "post": "stale_ref, 0 actions, 0 navigations"},
+  {"case": "F4 account change during read", "pre": "page text published", "post": "account_changed, nothing published"},
+  {"case": "F5 ambiguous open", "pre": "own T100 left open", "post": "T100 opened and closed, foreign tab untouched"},
+  {"case": "F6 Stop right before the click", "pre": "act script dispatched, S6:0:click", "post": "only list_tabs and read reached the CLI, 0 actions"},
+  {"case": "A opens (encoded login x2, 127.0.0.2, mapped IPv6, localhost.)", "pre": "5 opened", "post": "5x protected_target, 0 opened"},
+  {"case": "A listing", "pre": "127.0.0.2 and %6Cogin tabs listed", "post": "only https://a1.example/post"},
+  {"case": "A refs (frame, protected link, frame-target link, borrowed navigate/close, forged handle)", "pre": "borrowed tab navigated to a loopback URL by a link click", "post": "excluded_frame, protected_target, target_identity_unclear, borrowed_target x2, unknown_target; 0 effects"},
+  {"case": "A other tab's ref", "pre": "stale_ref", "post": "stale_ref (retained)"},
+  {"case": "unit guards", "pre": "14 failures (13 T20 guards + read-values pin)", "post": "0 failures"},
+  {"case": "DNS alias to loopback (verifier)", "pre": "open ok, admin text read, click acted", "post": "same: not refused"},
+  {"case": "real Aside: XHTML link / wrapper link / base target / SVG link (verifier)", "pre": "n/a", "post": "host check allows; navigation or popup happened for the first three"}
+ ],
+ "findings": [
+  {
+   "id": "V20-1", "severity": "high", "blocking": true, "regression": false,
+   "title": "A host name that resolves to loopback reaches the gateway admin page through zgw_aside",
+   "detail": "isProtectedUrl is syntactic. Every loopback spelling the URL parser can produce is caught post-fix, but a DNS name whose address is 127.0.0.1 (public wildcard names of that kind exist) is unprotected before and after todo 20. The trusted gateway listener (127.0.0.1, credential-free device admin, enroll tokens and web UI) has no Host header check: GET /api/health with Host gw-alias.example answers 200. Through the production adapter on the final bytes, open_owned of http://gw-alias.example:8700/ opens, read publishes the page text and click acts.",
+   "plan": "QA-T20-A '대체 loopback ... 로 우회하지 못한다'; crosswalk runtime-browser:B03 'gateway·loopback·로그인 페이지는 실제 DOM 접근 전에 거부해야 함'; doneclaim claims 'catches all loopback spellings'",
+   "evidence": ["verify-attempt-1/out/urls-fin.json", "verify-attempt-1/out/host-header-health.txt", "verify-attempt-1/out/dns-alias-fin.json", "verify-attempt-1/out/dns-alias-prefix.json"],
+   "fixDirection": "Robust: a Host allowlist on the trusted listener (src/main.ts, outside the todo-20 file list; also closes DNS rebinding from any web page). This needs an orchestrator/operator decision. In-scope partial fix: refuse open/navigate when the page's server address is loopback or private (response server address, or a host-side lookup before open; the lookup alone is open to rebinding)."
+  },
+  {
+   "id": "V20-2", "severity": "medium", "blocking": true, "regression": false,
+   "title": "The click-destination binding misses common markup on a real browser",
+   "detail": "Real Aside run of the adapter's own read and act scripts. (a) XHTML document: e.tagName is 'a', so the link is never bound; the host check allows the click and the tab navigated (/nav/xhtml requested), and a changed href there is not a stale ref. (b) A [role=button] wrapper around a link has its own ref with an empty bind; the click lands on the inner link and navigated (/nav/wrap), while the same destination as a direct link is refused (protected_target). (c) <base target=_blank>: the link's own target is '', so the new-tab check never fires; the click opened a new tab (/nav/base requested, the bound tab stayed on /base). (d) SVG <a>: unbound (no navigation observed). The simulated browser cannot show this: it upper-cases tagName and derives the click destination from SimElement.href.",
+   "plan": "What to do: 'action ref에 문서 identity·URL·href/form target ... 결속하고 dispatch 직전에 검사한다'; QA-T20-F 'href/form만 변경 ... 행동 0'; B05 stale ref / tracked tabs; the executor's own pre-fix failure criterion for 'click link to gateway' (action dispatched, navigation made)",
+   "evidence": ["verify-attempt-1/real-aside/real-aside-run1.json"],
+   "fixDirection": "In agent-aside.ts mainDocument/clickRefusal: bind by localName (and SVG href.baseVal), include the effective target from <base target>, and refuse or bind clicks on elements that contain a link or form control."
+  },
+  {
+   "id": "V20-3", "severity": "low", "blocking": false, "regression": false,
+   "title": "navigate_owned landing on a credential page leaves the handle active on a real browser",
+   "detail": "Real Aside: goto of a URL that 302s to /login waited for an interactive page and failed after 30 s, so the script printed no result; the adapter answers aside_output_invalid without suspending the handle while the owned tab is on /login. The next read is refused before DOM access by the in-page gate (verified on the real browser).",
+   "evidence": ["verify-attempt-1/real-aside/real-aside-run2-navigate.json"]
+  },
+  {
+   "id": "V20-4", "severity": "low", "blocking": false, "regression": false,
+   "title": "Credential-path heuristic misses common forms (pre-existing rule)",
+   "detail": "/login.html, /login.php, /login;jsessionid=1, #/login, /accounts/ServiceLogin and a 4-times-encoded login are unprotected; the regex is unchanged by todo 20.",
+   "evidence": ["verify-attempt-1/out/urls-fin.json"]
+  },
+  {
+   "id": "V20-5", "severity": "low", "blocking": false, "regression": false,
+   "title": "progress.md 'Final bytes' hashes are stale",
+   "detail": "progress.md lists agent-aside.ts cd338c..., aside-targets.ts ca85ca..., guards 8f95f3...; the tree and doneclaim.json have 6120af..., 303a34..., 9800bf.... doneclaim.json is correct.",
+   "evidence": ["task-20/progress.md", "task-20/doneclaim.json"]
+  },
+  {
+   "id": "V20-6", "severity": "info", "blocking": false, "regression": false,
+   "title": "The 8 agent-tool-engine wrapper failures the executor calls pre-existing do not reproduce",
+   "detail": "Same command, same rev-3 source, clean env: the pre-fix copy and the final copy both pass all 5 wrappers (22+9+11+8+6 inner tests, 0 fail). The executor's failures came from its run environment, not the product; the gate is green.",
+   "evidence": ["verify-attempt-1/logs/engine-prefix.filtered.txt", "verify-attempt-1/logs/engine-fin.filtered.txt"]
+  },
+  {
+   "id": "V20-7", "severity": "info", "blocking": false, "regression": false,
+   "title": "Mutation regions do not cover the browser script text or agent-control's signal hand-off",
+   "detail": "Manual mutants: M1 (read script without the in-page gate) and M2 (act compare without bind/identity) are killed by unit guards; M3 (agent-control not passing the signal) is killed only by the real-engine contract F6.",
+   "evidence": ["verify-attempt-1/logs/manual-m1-unit.filtered.txt", "verify-attempt-1/logs/manual-m2-unit.filtered.txt", "verify-attempt-1/logs/manual-m3-contract.filtered.txt"]
+  }
+ ],
+ "executorRisks": {
+  "compareToClickWindow": "not blocking: the compare runs in the same script right before el.click(), and a page that runs JS can navigate on click anyway; the open part is markup the binding never sees (V20-2)",
+  "jsPopupsUndetected": "not blocking for page JS (B05 covers tabs the agent opens); the declarative <base target> popup is V20-2 and blocking",
+  "noRealAsideRun": "closed by this verification (Aside CLI available, plan order 'Aside CLI → BrowserSkill → 소유 headless Chrome'); the real run found V20-2 and V20-3"
+ },
+ "realBrowser": {
+  "engine": "Aside CLI 1.26.906.1630, persistent `aside repl --account <confirmed account>` with the production sessionLine wire; local pages on 127.0.0.1",
+  "why": "highest engine in the plan order and available; BrowserSkill and headless Chrome not needed",
+  "tabs": "10 own tabs opened and closed by close_owned (+1 for the navigate probe pair), 0 left on the test port; popups closed themselves (window.close on history length 1)",
+  "notTouched": "no user tab read, no cookies, no settings; `aside guide repl` read first; `aside help` not run"
+ },
+ "gates": {
+  "tsc": "exit 0 (1909 files)",
+  "planQa": {"fin": "61/0 exit 0", "prefix": "45/16 exit 1 (fail-first)"},
+  "units": "fin all 376 files 6202/11 + 8 errors, every failure .git-less copy or load and passing alone or in the worktree (private-strings 28/0, no-real-trash 5/0, doc-links 4/0, attachment-api 35/0, security-check.backend 60/0, host-selector 16/0, hub-collaboration-closed 2/0); fing 371 non-timing files 6076/10 (agent-collaboration-api + agent-isolation-t05, 56/0 alone); timing list alone android-build-lock 8/0, decision-reconcile 9/0, voice-host 21/0",
+  "contracts": {"b1": "9/3 on fin (no .git: fixture_source_sha_unavailable), fixture file 3/0 on fing", "b2": "18/0", "b3": "32/0", "b4": "48/0", "b5": "13/0", "b6": "72/2 diagrams pinned-engine requirement, same 2 on prefix and fing", "b7": "61/0", "agentToolEngine": "prefix 5/0, fin 5/0", "codeTools": "4/0 with TypeScript 6.0.3 + ast-grep 0.45.0", "researchControlNative": "46/0"},
+  "rev7PolicyGateRegistry": "2/0 on own 5.1.79-zgw.7",
+  "ownershipX3": "48/0",
+  "task16Probes": "16/0",
+  "knownFailures": "11 pass / 19 fail, names identical to the task-19 reference",
+  "mutation": {"aside": "seed 783275492, 265/265, 0 survivors", "t08": "gateway seed 534018678 10/10, engine seed 1643614679 10/10", "sentinels": "17 named T20 guards of 21 new tests (>= 20 %), T20 guards among the killers"},
+  "candidateManifestRederive": "16 patches, 83 files, 83/83 patched match, manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880; 0 diff lines in host/omo-check, src/engine and the manifests vs 3d7344f8",
+  "sharedEngine": "8672cc4e1b46f927 / 70291 before and after",
+  "ownEngines": "rev-3 573cc742b3b2b259/70288 unchanged; rev-7 020d94c37a670090/70288 -> a9b57b14c1f855ff/70289 by the product's first-run preparation (.omo-engine-prepared, rpc-mode.js) in the own copy"
+ },
+ "scan": {"command": "temp copy of the worktree index + git add -N of every untracked file (evidence included); ~/.bun/bin/zigmini scan <worktree> --scope tracked in a clean env, ZGW_PORT unset", "exit": 0, "untrackedLeft": 0, "total": 0, "source": "baseline", "revision": 6, "freshness": "verified", "realIndexUnchanged": true, "note": "an earlier scan of the first evidence draft flagged 3 ipv4 hits in this verifier evidence (a percent-encoded 127 literal); rewritten in the evidence, no rule or baseline change"},
+ "cleanup": {
+  "removed": ["~/Developer/zigmini-gateway-wt/t20-verify-root (OWNER marker checked, 296509 entries, 6.1G of APFS clones: engines, copies prefix/fin/fing/m1-m3/t16p, t10 packages, logs, scripts)", "$TMPDIR/zgw-t10-ast-* of the code-tools run my 55 s alarm killed", "$TMPDIR/zgw-compile-cache-* created during that run (names the scratch root)"],
+  "processes": "0 processes naming the scratch root after the runs; one over-broad grep of mine stopped with kill",
+  "notRemoved": "91 new $TMPDIR entries during the window (omo-host-warmup, zgw-question-capability, zgw-phantom-attach, zgw-image-replay, omo-lsp, ...): none names the scratch root except the one removed; other lanes test at the same time, so none is attributed",
+  "worktree": "11 changed files byte-identical before and after; git status unchanged except this evidence; no commit; real index unchanged by the scan",
+  "production": "only GET /api/health (allowed) and the scan's read-only revision probe; ~/.zigmini not written or opened"
+ }
+}

@@ -1,0 +1,187 @@
+{
+  "target": "agent isolation todo 3: src/agent/tool-delivery.ts (binding, continuation, resume answer), src/agent/tool-permissions.ts (request key, origin binding, admission record, delivery binding), src/hub.ts (request origin)",
+  "seed": 1991828270,
+  "candidates": 113,
+  "sample": 16,
+  "excluded": {},
+  "ms": 1615,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (typeof owner?.message_seq === \"number\" && Number.isSafeInteger(owner.message_seq) && owner.message_seq >= 1) return owner.message_seq;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 946,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof owner?.message_seq === \"number\" && Number.isSafeInteger(owner.message_seq) && owner.message_seq >= 1) return owner.message_seq;",
+      "after": "",
+      "killedBy": "T03 store: bindOrigin maps the native input id to the owner's message, follows a continuation to its origin, refuses a missing or another bound id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 276,
+      "operator": "equality-flip",
+      "before": "\tif (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "after": "\tif (binding.originClientInputId !== null && binding.originClientInputId === clientInputId) return refuse(\"origin_mismatch\");",
+      "killedBy": "T03 binding: the engine's recorded input binds the card before start; a card bound to another input or an unbindable input is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!row) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 553,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row) return null;",
+      "after": "\t\tif (row) return null;",
+      "killedBy": "T03 store: one logical call of one durable session is one request even after a newer owner message; other args conflict: null is not an object (evaluating 'row.args_digest')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 357,
+      "operator": "equality-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted !== true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "killedBy": "T03 continuation: only an admission of this exact continuation id counts; another id, no answer or a bare refusal is never an acceptance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#return held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\treturn held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "after": "\treturn held.toolName !== REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "killedBy": "T03 binding: a held call matches only its own card input; a zgw_tool_request card matches only its own held status call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 276,
+      "operator": "statement-deletion",
+      "before": "\tif (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: the engine's recorded input binds the card before start; a card bound to another input or an unbindable input is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#return held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 249,
+      "operator": "logical-flip",
+      "before": "\treturn held.toolName === REQUEST_STATUS_TOOL && typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "after": "\treturn held.toolName === REQUEST_STATUS_TOOL || typeof tool === \"string\" && tool === card.toolName && sameJson(held.input, { tool });",
+      "killedBy": "T03 binding: a held call matches only its own card input; a zgw_tool_request card matches only its own held status call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#0#if (held.onBranch !== true) return refuse(\"branch_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 272,
+      "operator": "boolean-flip",
+      "before": "\tif (held.onBranch !== true) return refuse(\"branch_mismatch\");",
+      "after": "\tif (held.onBranch !== false) return refuse(\"branch_mismatch\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (!heldInputMatches(held, binding)) return refuse(\"args_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\tif (!heldInputMatches(held, binding)) return refuse(\"args_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: args_mismatch",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 354,
+      "operator": "equality-flip",
+      "before": "\tif (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "after": "\tif (continuationId !== undefined && named === undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: agent_tool_resume_admission_mismatch",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#0#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 356,
+      "operator": "boolean-flip",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "\tif (value?.accepted === true) return { accepted: false, duplicate: false };",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 354,
+      "operator": "logical-flip",
+      "before": "\tif (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "after": "\tif (continuationId !== undefined || named !== undefined && named !== continuationId) throw new Error(\"agent_tool_resume_admission_mismatch\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: agent_tool_resume_admission_mismatch",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (resumed.duplicate) return { state: \"duplicate\", continuationId };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 339,
+      "operator": "statement-deletion",
+      "before": "\tif (resumed.duplicate) return { state: \"duplicate\", continuationId };",
+      "after": "",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#1#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 356,
+      "operator": "boolean-flip",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "\tif (value?.accepted === false) return { accepted: true, duplicate: false };",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#boolean-flip#0#if (clientInputId === null) return false;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 958,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (clientInputId === null) return false;",
+      "after": "\t\t\tif (clientInputId === null) return true;",
+      "killedBy": "T03 store: bindOrigin maps the native input id to the owner's message, follows a continuation to its origin, refuses a missing or another bound id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (seq !== null && this.db.query<{ id: string }, [string, number]>(",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 965,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (seq !== null && this.db.query<{ id: string }, [string, number]>(",
+      "after": "\t\t\tif (seq !== null || this.db.query<{ id: string }, [string, number]>(",
+      "killedBy": "T03 store: bindOrigin maps the native input id to the owner's message, follows a continuation to its origin, refuses a missing or another bound id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ],
+  "survivors": []
+}

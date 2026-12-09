@@ -1,0 +1,246 @@
+{
+  "target": "src/hub.ts command21 conversation scope",
+  "seed": 133052211,
+  "count": 20,
+  "candidates": 63,
+  "excluded": {
+    "src/hub.ts#literal-swap#0#return definitionModel === null ? { source: \"global\", dedicated: null } : { source: \"unknown\", dedicated: null };": "the fallback's non-global origin literal is never compared to \"unknown\"; every reader tests global, conversation or dedicated"
+  },
+  "control": {
+    "id": "control-src/hub.ts",
+    "file": "src/hub.ts",
+    "line": 1559,
+    "operator": "record-ignored",
+    "before": "\t\treturn recordedOrigin(applied, definitionModel);",
+    "after": "\t\treturn recordedOrigin(applied, definitionModel);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 670
+  },
+  "ms": 10744,
+  "budgetMs": 120000,
+  "maxMutants": 20,
+  "results": [
+    {
+      "id": "src/hub.ts#record-ignored#0#return recordedOrigin(applied, definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1559,
+      "operator": "record-ignored",
+      "before": "\t\treturn recordedOrigin(applied, definitionModel);",
+      "after": "\t\treturn modelOrigin(definitionModel);",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 450
+    },
+    {
+      "id": "src/hub.ts#conversation-choice-dropped#0#let model = this.conversationModel(conv.id) ?? this.savedModel();",
+      "file": "src/hub.ts",
+      "line": 4372,
+      "operator": "conversation-choice-dropped",
+      "before": "\t\tlet model = this.conversationModel(conv.id) ?? this.savedModel();",
+      "after": "\t\tlet model = this.savedModel();",
+      "killedBy": "model-conversation-change-applies-only-to-that-session-and-its-next-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 455
+    },
+    {
+      "id": "src/hub.ts#open-sync-skipped#0#if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "file": "src/hub.ts",
+      "line": 4629,
+      "operator": "open-sync-skipped",
+      "before": "\t\t\t\tif (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "after": "\t\t\t\tif (false) {",
+      "killedBy": "model-global-change-during-agent-open-reaches-the-opening-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 386
+    },
+    {
+      "id": "src/hub.ts#designated-refusal-removed#0#if (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "file": "src/hub.ts",
+      "line": 1523,
+      "operator": "designated-refusal-removed",
+      "before": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "after": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") ;",
+      "killedBy": "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 451
+    },
+    {
+      "id": "src/hub.ts#reopen-sync-skipped#0#if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "file": "src/hub.ts",
+      "line": 4629,
+      "operator": "reopen-sync-skipped",
+      "before": "\t\t\t\tif (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "after": "\t\t\t\tif (revision !== this.modelRevision || applyGlobal) {",
+      "killedBy": "model-choice-saved-while-unopened-applies-when-the-resumed-session-reopens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 466
+    },
+    {
+      "id": "src/hub.ts#open-designation-ignored#0#rt.modelOrigin = designated.source === \"dedicated\" ? designated",
+      "file": "src/hub.ts",
+      "line": 4616,
+      "operator": "open-designation-ignored",
+      "before": "\t\t\t\t\trt.modelOrigin = designated.source === \"dedicated\" ? designated",
+      "after": "\t\t\t\t\trt.modelOrigin = false ? designated",
+      "killedBy": "model-stale-choice-is-not-applied-when-a-designated-session-reopens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 509
+    },
+    {
+      "id": "src/hub.ts#live-designation-ignored#0#if (designated?.source === \"dedicated\") {",
+      "file": "src/hub.ts",
+      "line": 1458,
+      "operator": "live-designation-ignored",
+      "before": "\t\t\t\tif (designated?.source === \"dedicated\") {",
+      "after": "\t\t\t\tif (false) {",
+      "killedBy": "model-designation-added-while-open-takes-the-session-out-of-global-changes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 523
+    },
+    {
+      "id": "src/hub.ts#broken-definition-fallback-removed#0#if (error instanceof AgentSessionError) return null;",
+      "file": "src/hub.ts",
+      "line": 1547,
+      "operator": "broken-definition-fallback-removed",
+      "before": "\t\t\tif (error instanceof AgentSessionError) return null;",
+      "after": "\t\t\t",
+      "killedBy": "model-open-session-read-survives-a-broken-definition: agent_definition_invalid",
+      "verdict": "killed",
+      "ms": 548
+    },
+    {
+      "id": "src/hub.ts#conversation-choice-kept#0#this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);",
+      "file": "src/hub.ts",
+      "line": 1502,
+      "operator": "conversation-choice-kept",
+      "before": "\t\t\tthis.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);",
+      "after": "\t\t\t",
+      "killedBy": "model-follow-global-reverts-an-open-conversation-and-survives-restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 577
+    },
+    {
+      "id": "src/hub.ts#follow-global-origin-kept#0#rt.modelOrigin = { source: \"global\", dedicated: null };",
+      "file": "src/hub.ts",
+      "line": 1506,
+      "operator": "follow-global-origin-kept",
+      "before": "\t\t\t\trt.modelOrigin = { source: \"global\", dedicated: null };",
+      "after": "\t\t\t\t",
+      "killedBy": "model-follow-global-reverts-an-open-conversation-and-survives-restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 565
+    },
+    {
+      "id": "src/hub.ts#revert-marker-not-saved#0#this.store.setSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`, \"1\");",
+      "file": "src/hub.ts",
+      "line": 1510,
+      "operator": "revert-marker-not-saved",
+      "before": "\t\t\t\tthis.store.setSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`, \"1\");",
+      "after": "\t\t\t\t",
+      "killedBy": "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 600
+    },
+    {
+      "id": "src/hub.ts#revert-global-not-applied#0#applyGlobal = reopened && reverted && rt.modelOrigin.source === \"global\";",
+      "file": "src/hub.ts",
+      "line": 4621,
+      "operator": "revert-global-not-applied",
+      "before": "\t\t\t\t\tapplyGlobal = reopened && reverted && rt.modelOrigin.source === \"global\";",
+      "after": "\t\t\t\t\tapplyGlobal = false;",
+      "killedBy": "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    },
+    {
+      "id": "src/hub.ts#revert-applied-to-every-reopen#0#applyGlobal = reopened && reverted && rt.modelOrigin.source === \"global\";",
+      "file": "src/hub.ts",
+      "line": 4621,
+      "operator": "revert-applied-to-every-reopen",
+      "before": "\t\t\t\t\tapplyGlobal = reopened && reverted && rt.modelOrigin.source === \"global\";",
+      "after": "\t\t\t\t\tapplyGlobal = reopened && rt.modelOrigin.source === \"global\";",
+      "killedBy": "model-unrecorded-absent-snapshot-without-a-definition-model-inherits-global: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 293
+    },
+    {
+      "id": "src/hub.ts#revert-marker-kept#0#if (reverted) this.store.deleteSetting(revertKey);",
+      "file": "src/hub.ts",
+      "line": 4622,
+      "operator": "revert-marker-kept",
+      "before": "\t\t\t\t\tif (reverted) this.store.deleteSetting(revertKey);",
+      "after": "\t\t\t\t\t",
+      "killedBy": "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 595
+    },
+    {
+      "id": "src/hub.ts#revert-origin-ignored#0#: reverted ? { source: \"global\", dedicated: null } : origin;",
+      "file": "src/hub.ts",
+      "line": 4618,
+      "operator": "revert-origin-ignored",
+      "before": "\t\t\t\t\t\t: reverted ? { source: \"global\", dedicated: null } : origin;",
+      "after": "\t\t\t\t\t\t: origin;",
+      "killedBy": "model-follow-global-while-unopened-survives-a-restart-and-reads-as-global: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 599
+    },
+    {
+      "id": "src/hub.ts#closed-revert-read-ignored#0#origin = this.store.getSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`) !== null ? { source: \"global\", dedicated: null }",
+      "file": "src/hub.ts",
+      "line": 1386,
+      "operator": "closed-revert-read-ignored",
+      "before": "\t\t\t\torigin = this.store.getSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`) !== null ? { source: \"global\", dedicated: null }",
+      "after": "\t\t\t\torigin = false ? { source: \"global\", dedicated: null }",
+      "killedBy": "model-follow-global-while-unopened-survives-a-restart-and-reads-as-global: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 596
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return await this.models(convId);",
+      "file": "src/hub.ts",
+      "line": 1512,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await this.models(convId);",
+      "after": "",
+      "killedBy": "model-follow-global-reverts-an-open-conversation-and-survives-restart: undefined is not an object (evaluating 'info.source')",
+      "verdict": "killed",
+      "ms": 565
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "file": "src/hub.ts",
+      "line": 4629,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "after": "\t\t\t\tif (revision === this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "killedBy": "model-global-change-during-agent-open-reaches-the-opening-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 389
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#: choice || origin.source !== \"global\" ? \"conversation\" : \"global\";",
+      "file": "src/hub.ts",
+      "line": 1393,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t: choice || origin.source !== \"global\" ? \"conversation\" : \"global\";",
+      "after": "\t\t\t\t: choice || origin.source === \"global\" ? \"conversation\" : \"global\";",
+      "killedBy": "model-read-cannot-return-a-retired-session-with-a-reused-native-handle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "file": "src/hub.ts",
+      "line": 4629,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === \"conversation\") || applyGlobal) {",
+      "after": "\t\t\t\tif (revision !== this.modelRevision || (reopened && rt.modelOrigin.source !== \"conversation\") || applyGlobal) {",
+      "killedBy": "model-choice-saved-while-unopened-applies-when-the-resumed-session-reopens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 483
+    }
+  ],
+  "survivors": []
+}

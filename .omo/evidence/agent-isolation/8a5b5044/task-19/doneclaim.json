@@ -1,0 +1,179 @@
+{
+ "todo": 19,
+ "work": "8a5b5044",
+ "plan": ".omo/plans/agent-isolation-review-20261114.md",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t19",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t19",
+ "head": "39bcd9d2f6a9d9cec619a73af578b21aaf1819c8",
+ "todo19Committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration-files.ts": "bea7107ac094032f1cd6c8cd5a7a341425e552421354b135613fcc4518d613d7",
+  "host/omo-bridge/agent-control.ts": "f264b5b7f6a3fb000521fbf61a4384fe5e7e791757aa29a2f0da17275fa24f29",
+  "host/omo-bridge/agent-execution.ts": "152fb4c468b6abca68ec60713344706ccc9c38692bcec2a68469d8d9a44ffe9b",
+  "host/omo-bridge/agent-skill-workspace.ts": "2a859c6be7823d2ed95d343809935d90ceb6b0bc155ba700c32a3b191cf952fc",
+  "host/omo-check/patches/omo-5.1.79-agent-isolation-t19.patch": "526049b2fedfd088a6c12a588b7cf9f587708cee7664b039776ef68c6f90ec6c",
+  "src/agent/skill-requirements.ts": "73db6035d34b564e21770c736e4d595568d06ee2abb91e8d0d977a42efb4c1e7",
+  "test/contract/agent-skill-workspace.contract.test.ts": "8bdab0114946f13ef06e51276f9a652714e9ee79169a618b100415db7b454f79",
+  "test/fixtures/agent-collaboration-gaps-model.ts": "1fc58026d196c260c57a23aab4263c5db1e0ea9fabbcd28fca9c57f1a147d25f",
+  "test/fixtures/agent-collaboration-gaps-rig.ts": "afbb7b8c53dfe8442b50d20833d9926af80f232684e250b76c742b2097ee8a5f",
+  "test/fixtures/agent-isolation-candidate.manifest.json": "a6582b55832a1f6e3352b9470632241b9b84997b247f0f44c8586cf38078ef25",
+  "test/mutation/agent-isolation-t19.test.ts": "79aee2ea3e34dcfc4f65448bf8023c856ab28946be333d6262de189a015e7330",
+  "test/unit/agent-isolation-t19.guards.ts": "70db2e0fe7ea682348bb58047d8ca18239b88090c4601dddf15145a94518c899",
+  "test/unit/agent-isolation-t19.test.ts": "e8b3fa9f29b79fa67af3c26264bc10c97407178923a7a7e6005801a7273e996b"
+ },
+ "patch": {
+  "file": "host/omo-check/patches/omo-5.1.79-agent-isolation-t19.patch",
+  "sha256": "526049b2fedfd088a6c12a588b7cf9f587708cee7664b039776ef68c6f90ec6c",
+  "files": 7,
+  "scope": "senpi-codemode governed QuickJS env() and approved digest-pinned SDK module loader"
+ },
+ "candidateManifest": {
+  "sha256": "a6582b55832a1f6e3352b9470632241b9b84997b247f0f44c8586cf38078ef25",
+  "patches": 16,
+  "files": 83,
+  "originalMatch": 83,
+  "patchedMatch": 83,
+  "mismatches": 0,
+  "unlisted": 0,
+  "shippedManifestAndCompatUnchanged": true
+ },
+ "qa": [
+  {
+   "case": "H plan (ulw-plan scaffold, plan gate, read-only reviewer, resume)",
+   "failFirst": "fail: no workspace, scaffold exit 127, plan-reviewer denied",
+   "postFix": "pass"
+  },
+  {
+   "case": "H research (DAG SDK in QuickJS, DAG node, report script)",
+   "failFirst": "fail: env is not defined",
+   "postFix": "pass"
+  },
+  {
+   "case": "A refusals (foreign run, non-artifact, root .omo, env, imports)",
+   "failFirst": "attack succeeded: foreign write accepted",
+   "postFix": "pass: refused"
+  },
+  {
+   "case": "F scripts (missing resource, script failure, changed digest)",
+   "failFirst": "fail: no runtime, exit 127",
+   "postFix": "pass"
+  },
+  {
+   "case": "F/A binding (unbound, rotation, changed manifest, planted link)",
+   "failFirst": "attack succeeded: unbound write under .skill-workspaces",
+   "postFix": "pass: refused"
+  },
+  {
+   "case": "A grant (skill selection is not a grant)",
+   "failFirst": "fail: no requirement record",
+   "postFix": "pass"
+  },
+  {
+   "case": "A peer (request-private outputs, no public fallback)",
+   "failFirst": "attack succeeded on pre-fix copy: foreign write, no workspace",
+   "postFix": "pass"
+  }
+ ],
+ "qaEvidence": [
+  "H.md",
+  "F.md",
+  "A.md",
+  "logs/fail-first-contract-3.filtered.txt",
+  "logs/fail-first-peer-2.filtered.txt",
+  "logs/post-fix-contract-7.filtered.txt"
+ ],
+ "gates": {
+  "tsc": {
+   "exit": 0
+  },
+  "unitSweep": {
+   "files": 161,
+   "pass": 3217,
+   "fail": 0
+  },
+  "contractsA": {
+   "files": 15,
+   "pass": 53,
+   "fail": 0,
+   "note": "run contracts-final-A2; first A run log found empty (exit=0 in meta, cause not established), not counted"
+  },
+  "codeToolsWithT10": {
+   "pass": 3,
+   "fail": 0
+  },
+  "contractsB": {
+   "files": 15,
+   "pass": 116,
+   "fail": 2,
+   "failures": [
+    "agent-research web on",
+    "agent-research web off"
+   ],
+   "cause": "SyntaxError Export named 'BatchStoreMissingError' not found in '@earendil-works/pi-agent-core' when agent-research runs after attachment-engine in one bun process",
+   "preExisting": "reproduced on pre-fix copy of 39bcd9d2 with the same two files (25/2, same error); agent-research passes in the plan QA command"
+  },
+  "rev7PolicyGateRegistry": {
+   "pass": 2,
+   "fail": 0,
+   "note": "first run 0/2 from a harness input (rev-3 engine source); re-run with the rev-7 cache engine"
+  },
+  "ownershipX3": {
+   "pass": 48,
+   "fail": 0
+  },
+  "knownFailures": {
+   "pass": 11,
+   "fail": 19,
+   "sameNamesAsReference": true,
+   "new": 0,
+   "gone": 0
+  },
+  "planQaFreshCopy": {
+   "command": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts",
+   "pass": 46,
+   "fail": 0
+  }
+ },
+ "tests": {
+  "newTests": 16,
+  "contract": 7,
+  "unitGuards": 9,
+  "mutationSentinels": 9,
+  "sentinelRatio": "56%",
+  "sentinelReachingNewWiring": true
+ },
+ "mutation": {
+  "seed": 576945027,
+  "candidates": 68,
+  "sample": 68,
+  "killed": 68,
+  "survivors": 0,
+  "equivalent": 0,
+  "localOnly": true,
+  "record": "mutation-runs/2026-11-29T104758.035Z-agent-isolation-t19-seed576945027.json"
+ },
+ "scan": {
+  "command": "GIT_INDEX_FILE=<temp> git add -A; ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+  "exit": 0,
+  "didScan": true,
+  "total": 0,
+  "revision": 6,
+  "changedVsHead": 24,
+  "realIndexStaged": 0,
+  "note": "run after cleanup.md and before this file; re-run after this file is reported in the final report"
+ },
+ "sharedEngine": {
+  "before": "fe02032d9c0e04aa/63344",
+  "after": "fe02032d9c0e04aa/63344"
+ },
+ "cleanup": "cleanup.md",
+ "risks": [
+  "No engine-side mutation suite for the t19 patch; it is covered by the contract cases and the in-process QuickJS probe.",
+  "plan-reviewer/plan-consultant read-only relies on the engine's own tool contract (broker bash with a program enum, no write tool); out-of-process children are not covered by this todo.",
+  "The skill launch profile adds exec/read of the bridge's bun runtime and read of /private/var/db/timezone (ICU data) for skill launches only; the base .sb is unchanged.",
+  "Binding: bound at session_start as todo 5 did; the first turn rebinds once when an allowed skill registered late (plugin skills); the workspace is issued from a complete or final binding.",
+  "Pre-existing: agent-research fails after attachment-engine in one bun process (module export mismatch); not from todo 19.",
+  "Pre-existing: 61 empty zgw-agent-exec-* folders in system temp from some test (not attributable, not removed)."
+ ]
+}

@@ -1,0 +1,51 @@
+{
+  "gate": "F2",
+  "round": 4,
+  "scope": "ffix-r5 (c1300917, merged a5c67844): B1-r3 and R4-r3 fixes",
+  "work": "8a5b5044",
+  "reviewer": { "task": "st_01a25137", "model": "claude-opus-5-5", "panel": false },
+  "date": "2026-12-08",
+  "target": { "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int", "head": "280ae428b5bd22468b47119ad9d670f1ec3f2d96",
+    "codeTree": "8951caa2e8462726618bed727becdb2891f7c6a1 (f39ae209; 280ae428 adds only .omo records)" },
+  "verdict": "pass",
+  "blockers": [],
+  "round3": {
+    "B1-r3": { "state": "closed",
+      "basis": "warn() marks startup only while session_start runs (counter with finally); later warnings are live coded notices; the Hub shows open-time list entries only on a non-reattach open; the engine awaits session_start inside bindExtensions before the open completes",
+      "counterexample_280ae428": "{openList:[memory_over_cap], openLiveNotices:0, later:[agent_not_ready startup:false], laterNotices:[one agent-warning notice], listAfter:[], uiNotices:0}" },
+    "R4-r3": { "state": "closed", "basis": "t17 mutation regions cover the loop/index.js source choice, settleRefusedTick and the authority listener; M2 killed by the R4-r3 guard; merge3 t17 mutation 40/40" }
+  },
+  "handMutants": {
+    "setup": "scratch worktree ~/Developer/zigmini-gateway-wt/f2-root at 280ae428 (removed); AGENT_TOOL_ENGINE_SOURCE = APFS clone of isolation base 5.1.79-zgw.14; own ZGW_CONTRACT_ENGINE_CACHE; heavy-slot test --clean-env + env -i; one-line mutants restored after each run",
+    "controls": [
+      { "file": "test/unit/agent-isolation-t17.test.ts", "filter": "R4-r3", "result": "1 pass", "exit": 0 },
+      { "file": "test/unit/agent-isolation-t05.test.ts", "filter": "B1-r3", "result": "1 pass", "exit": 0 }
+    ],
+    "mutants": [
+      { "id": "M2", "line": "t17 loop/index.js source = \"loop\"", "guard": "t17 R4-r3", "result": "killed", "exit": 1 },
+      { "id": "M8", "line": "t17 loop/index.js policyHeld.push(tick) -> void tick", "guard": "t17 R4-r3", "result": "killed (held ticks not delivered within the guard's 5000 ms bound)", "exit": 1 },
+      { "id": "M6", "line": "agent-control warn startup: starting > 0 -> !ready", "guard": "t05 B1-r3", "result": "killed", "exit": 1 },
+      { "id": "M7", "line": "agent-control finally { starting -= 1 } -> finally { void 0 }", "guard": "t05 B1-r3", "result": "killed", "exit": 1 }
+    ],
+    "killed": 4,
+    "total": 4
+  },
+  "nonBlocking": [
+    { "id": "R7-r4", "severity": "info", "status": "confirmed by code; not reachable today", "finding": "a session_start re-run inside an open session (engine RPC reload) keeps its warnings list-only (startup:true) and the Hub does not re-read the list; no gateway code sends reload" },
+    { "id": "R2-r3, R3-r3, R5-r3, R6-r3", "severity": "as in round 3", "status": "unchanged", "finding": "outside ffix-r5 scope" }
+  ],
+  "openOperatorDecisions": [
+    "G19 source_copy entry (importSource has no production caller)",
+    "P09 native bash in codemode sessions",
+    "X01 x_search send fence without a plugin fixture"
+  ],
+  "ruleB": {
+    "reused": "final-fix/merge3/records.jsonl (tree 8951caa2): engine revision 16 build and hash check; tsc 0; unit 120/0 (5 files); contracts 92/0 (3 files incl. agent-goal-wake T066); mutation t17 40/40 and sdk-readiness 40/40",
+    "myRuns": "CE-A, 2 controls, 4 one-line mutants via the test slot",
+    "resources": { "before": { "dfFreeGiB": 94, "fseventsdRssMB": 14.7 }, "after": { "dfFreeGiB": 94, "fseventsdRssMB": 14.8 } },
+    "scratch": "removed; git worktree prune done",
+    "zigminiHome": "no find/ls/stat/du; exact-path reads of stock engine files under ~/.zigmini/omo/5.1.79 only; ~/.zigmini/data never opened",
+    "network": false
+  },
+  "report": "final/F2-r4.md"
+}

@@ -1,0 +1,167 @@
+{
+ "todo": 23,
+ "attempt": 3,
+ "work": "8a5b5044",
+ "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t23",
+ "head": "39973947f385863fd8a14071fa8eebcb396e0b1f",
+ "committed": false,
+ "model": "claude-opus-5-5",
+ "sourceSha256": {
+  "host/omo-bridge/agent-collaboration.ts": "74f1e4ac8268fb2d612d8c2316f4283ddc0f2d36532dd47d8fe8392a8399a869",
+  "src/agent/collaboration-admission.ts": "40c3c6f52badc156216ddfcaaec23ebe90735eb308ed90d47ea63267c832ec30",
+  "src/agent/collaboration-session.ts": "d7af10eacb61752579fb59e3663adb5ccce0e5e44283cac337f32a8449133ba7",
+  "src/agent/collaboration-types.ts": "e9f3fb0836106b05392736ef5d63f1d9d4d367789f189358a3a089eaf0a3a0d5",
+  "src/agent/collaboration.ts": "8a4508617086475e8fa07b5f6618df108f50415f24518589121463f8aca22828",
+  "src/agent/tool-permissions.ts": "dddeb1ed661e90753d4104a86c30df4b5529a1fccb54381c46b96c6618293369",
+  "src/hub.ts": "329bbaca66dd2bc08c1aef714a708741b76799aa1a8e393cc8cb97fedd053940",
+  "src/store.ts": "65661d4f05e5d5bdb7768690e65116427337264100841f1cfd401ac67b74a9bd",
+  "test/contract/agent-collaboration-read-engine.contract.test.ts": "6bc8691d61b4d92ddd56ce19311bb1142a81bc51f9f2852933b0e0867225635a",
+  "test/contract/agent-collaboration-tool-permission.contract.test.ts": "d5c0ae809817e9e1e3fc7a851fa86c5e74526cb620f6b804690587d3069cf876",
+  "test/fixtures/agent-collaboration-gaps-model.ts": "1fbe884c9c13fca38a71546621f7cec1167e3ce337b24357b711b5881759c970",
+  "test/fixtures/agent-isolation-t22-contract.ts": "6122619126bc7e66079d7977396ce90dd4f02b1150222de1cf532f5a81daa17f",
+  "test/unit/agent-collaboration-tool-permission.guards.ts": "37d6bcf68897384be774420cb1d354be240247b62aa527b19a81d5150eac7040",
+  "test/unit/security-check.test.ts": "fa9b203998e8cb211fe7bf4b8878e682d29ec0749546a21109e52ad2b37ea93c",
+  "test/mutation/agent-isolation-t23.test.ts": "c424c165d40c1ae7b9b7ab4825876b851201749352df83a5f89bb723a6bc3dcf",
+  "test/unit/agent-isolation-t23.guards.ts": "b488361f6070a0c1fa57f6e4f3e0acb2e1aac77d2731c9b894cff5262425ae00",
+  "test/unit/agent-isolation-t23.test.ts": "63f21f55d17e2ed03de9b4a52cf32c8ee5cf15a2bb4b11be5d8a4f963aa96407"
+ },
+ "changedSinceAttempt2": [
+  "src/agent/tool-permissions.ts",
+  "src/store.ts",
+  "src/hub.ts",
+  "src/main.ts (back to HEAD)",
+  "test/unit/agent-isolation-t23.guards.ts",
+  "test/contract/agent-collaboration-tool-permission.contract.test.ts",
+  "test/contract/agent-collaboration-read-engine.contract.test.ts",
+  "test/fixtures/agent-isolation-t22-contract.ts (new in the change set)"
+ ],
+ "environment": "tsc and tests ran with node_modules = an APFS clone of agent-isolation-8a5b5044-int/node_modules (same bun.lock) linked into the worktree and copies, removed after; heavy commands through the dev slot launcher (93896538) with perl alarm, env -i, df and fseventsd checks; own rev-3 E2 source (5a774c7f patch set, key 4bd5aba13b689e01) and own rev-7 contract engine from the read-only shared stock",
+ "failFirst": "F.md: F10 D-stop/D-stop-card probe and the new committed tests fail on attempt-2 bytes; F11 committed tests fail with the line removed by hand (F2 catch -> T23-G; Hub wake -> T23-R; card close -> F10 guards + T23-S)",
+ "gates": [
+  {
+   "name": "tsc",
+   "result": "exit 0, 0 lines",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-tsc.log"
+  },
+  {
+   "name": "whole unit suite",
+   "result": "6217 pass / 1 fail (T12 generate_image, pre-existing order-dependent; verifier confirmed it passes alone on final and HEAD)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-units.log"
+  },
+  {
+   "name": "t23 unit guards",
+   "result": "54/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-t23.log"
+  },
+  {
+   "name": "collaboration batch 1",
+   "result": "20/4, the 4 known Q-10 restart cases",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-collab-1.log"
+  },
+  {
+   "name": "collaboration batch 2",
+   "result": "20/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-collab-2.log"
+  },
+  {
+   "name": "todo 17-19 and 22 contracts",
+   "result": "76/0 (T22-A passes)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-t17-19-22.log"
+  },
+  {
+   "name": "todo-18 QA command (work-watch, work, agent-collaboration-stop)",
+   "result": "169/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-t18-stop.log"
+  },
+  {
+   "name": "attachment-api",
+   "result": "35/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-att-api.log"
+  },
+  {
+   "name": "attachment-engine",
+   "result": "27/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-att-engine.log"
+  },
+  {
+   "name": "rev-7 policy-gate + registry",
+   "result": "2/0 (own 5.1.79-zgw.7)",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-rev7.log"
+  },
+  {
+   "name": "ownership x3",
+   "result": "48/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-ownership-x3.log"
+  },
+  {
+   "name": "todo-16 probes (fresh copy)",
+   "result": "16/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-t16.log"
+  },
+  {
+   "name": "known-failure group",
+   "result": "9/19, exactly the 19 known names",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-known-19.log"
+  },
+  {
+   "name": "affected contracts (control-native, research, aside-hold, gateway-host)",
+   "result": "20/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-affected.log"
+  },
+  {
+   "name": "agent-tool-engine",
+   "result": "final 9 failures = pristine HEAD 9 failures, identical names",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-tool-engine-final.log",
+   "head": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-tool-engine-head.log"
+  },
+  {
+   "name": "plan QA todo 23 (fresh copy, bytes identical)",
+   "result": "13/0",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-planqa-23.log"
+  },
+  {
+   "name": "manifest re-derive",
+   "result": "16 patches, 83 files verified, 0 unlisted, manifest 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880",
+   "log": "~/Developer/zigmini-gateway-wt/.t23-root/logs/a3-g-rederive.log"
+  },
+  {
+   "name": "mutation (fresh seeds)",
+   "result": "MUTATION_RESULT seed=1650821956 killed=232/232 ms=157704; MUTATION_RESULT seed=732512104 killed=232/232 ms=156649; 0 survivors, 0 equivalent",
+   "log": "mutation.md"
+  }
+ ],
+ "newTests": {
+  "unitGuards": 54,
+  "contractCases": 6,
+  "mutationSentinels": 54,
+  "ratio": "90%"
+ },
+ "changedExistingTests": [
+  {
+   "file": "test/unit/agent-isolation-t23.guards.ts",
+   "change": "Stop-while-parked guard: the later allow is now refused 409 (card closed with R) and still resumes nothing",
+   "why": "F10 rule ordered by the orchestrator"
+  },
+  {
+   "file": "test/contract/agent-collaboration-tool-permission.contract.test.ts",
+   "change": "T23-P moved onto the shared heldOnCard helper, same assertions",
+   "why": "one setup for T23-P/S/R"
+  }
+ ],
+ "recorded": {
+  "F12": "progress.md (estimated file:line, not fixed)",
+  "F13": "progress.md (accepted, kept)",
+  "F8": "attempt-2 progress.md (confirmed, not fixed)"
+ },
+ "scan": {
+  "tool": "~/.bun/bin/zigmini scan <worktree> --scope tracked with a temporary GIT_INDEX_FILE holding the 17 changed files, src/main.ts and all task-23 evidence (force-added)",
+  "scan1": "exit 0, didScan true, total 0, real index unchanged",
+  "scan2": "rerun after this file's final write; result in the final report (no file written after it)"
+ },
+ "notDone": [
+  "Nothing committed.",
+  "F12 and F8 not fixed by decision.",
+  "Other linked decisions (questions, holds) of an ended request are outside the F10 rule (294 cards only); estimated same hold, not probed."
+ ]
+}

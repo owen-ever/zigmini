@@ -1,0 +1,277 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 1049263337,
+  "count": 24,
+  "candidates": 108,
+  "excluded": {
+    "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });": "acquireEngineLock has just read this stale lock, so only another process taking it over between that read and this line can remove it first; one process cannot order that (bug 449)"
+  },
+  "ms": 22891,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (linked && idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 340,
+      "operator": "logical-flip",
+      "before": "\tif (linked && idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);",
+      "after": "\tif (linked || idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-2t7nHZ/zgw-contract-engine-cache-oBwwq1/5.0.0-gone'",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return (error as NodeJS.ErrnoException).code === \"EPERM\";",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\t\treturn (error as NodeJS.ErrnoException).code === \"EPERM\";",
+      "after": "",
+      "killedBy": "bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return built;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\treturn built;",
+      "after": "",
+      "killedBy": "todo 30: the isolation base root is AGENT_TOOL_ENGINE_SOURCE, else the base built next to the engine under test, else that engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return link(mine, lock);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 235,
+      "operator": "statement-deletion",
+      "before": "\t\treturn link(mine, lock);",
+      "after": "",
+      "killedBy": "bug 449: the lock of a process that is gone is taken over: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#return !env.ZGW_OMO_BIN;",
+      "file": "scripts/test-split.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn !env.ZGW_OMO_BIN;",
+      "after": "",
+      "killedBy": "test-split builds the engine for every suite without ZGW_OMO_BIN: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 343,
+      "operator": "logical-flip",
+      "before": "\t\tif (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "after": "\t\tif (!name.startsWith(`${key}.gen-`) && name === current) continue;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-2t7nHZ/zgw-contract-engine-cache-h9uMO3/1.0.0-k.gen-d'",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\tif (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "after": "",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (manifest === null) return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 183,
+      "operator": "boolean-flip",
+      "before": "\tif (manifest === null) return true;",
+      "after": "\tif (manifest === null) return false;",
+      "killedBy": "bug 449: a built cache is ready with and without a manifest: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return processAlive(Number(owner));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 211,
+      "operator": "statement-deletion",
+      "before": "\treturn processAlive(Number(owner));",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10033
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#const previous = lstatSync(dir, { throwIfNoEntry: false });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 287,
+      "operator": "boolean-flip",
+      "before": "\tconst previous = lstatSync(dir, { throwIfNoEntry: false });",
+      "after": "\tconst previous = lstatSync(dir, { throwIfNoEntry: true });",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-2t7nHZ/zgw-contract-engine-cache-CESjK8/1.0.0-k'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (base.revision === undefined || base.revision === manifest.revision) throw mismatch(\"revision\");",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 38,
+      "operator": "logical-flip",
+      "before": "\tif (base.revision === undefined || base.revision === manifest.revision) throw mismatch(\"revision\");",
+      "after": "\tif (base.revision === undefined && base.revision === manifest.revision) throw mismatch(\"revision\");",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: the base revision",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (base.upstream?.omo !== version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "after": "\tif (base.upstream?.omo === version || manifest.patches.length !== sum.length || manifest.patches.some((patch, i) => patch !== sum[i])) return null;",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (exists(omo)) return omo;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\tif (exists(omo)) return omo;",
+      "after": "",
+      "killedBy": "uses the built patched or stock engine of the cache: omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at /c/1.2.3-59adfccabbcc7c0f/omo/1.2.3-zgw.3/node_modules/.bin/omo; run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 339,
+      "operator": "equality-flip",
+      "before": "\tconst linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() !== true;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-2t7nHZ/zgw-contract-engine-cache-BCGygB/5.0.0-gone'",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return files;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\treturn files;",
+      "after": "",
+      "killedBy": "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too: undefined is not an object (evaluating 'path of files')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!exists(join(built, \"node_modules\"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? \"\\u0000\", \"~\")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 148,
+      "operator": "negation-removal",
+      "before": "\tif (!exists(join(built, \"node_modules\"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? \"\\u0000\", \"~\")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);",
+      "after": "\tif (exists(join(built, \"node_modules\"))) throw new Error(`isolation_base_engine_missing: ${built.replace(process.env.HOME ?? \"\\u0000\", \"~\")}; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE`);",
+      "killedBy": "todo 30: the isolation base root is AGENT_TOOL_ENGINE_SOURCE, else the base built next to the engine under test, else that engine: isolation_base_engine_missing: /engines/omo/5.1.79-zgw.10; build the contract engine (bun test/fixtures/contract-engine.ts) or set AGENT_TOOL_ENGINE_SOURCE",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 208,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") throw error;",
+      "killedBy": "bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#1#if (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\tif (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "after": "\t\tif (inCandidate !== undefined && inCandidate.originalSha256 === (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "killedBy": "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none: contract_engine_isolation_base_mismatch:node_modules/x.js",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return platform === \"darwin\" ? darwin() : temp();",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\treturn platform === \"darwin\" ? darwin() : temp();",
+      "after": "",
+      "killedBy": "bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (base.revision === undefined || base.revision === manifest.revision) throw mismatch(\"revision\");",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (base.revision === undefined || base.revision === manifest.revision) throw mismatch(\"revision\");",
+      "after": "",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: the base revision",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\t\tif (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10031
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#return (error as NodeJS.ErrnoException).code === \"EPERM\";",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 199,
+      "operator": "equality-flip",
+      "before": "\t\treturn (error as NodeJS.ErrnoException).code === \"EPERM\";",
+      "after": "\t\treturn (error as NodeJS.ErrnoException).code !== \"EPERM\";",
+      "killedBy": "bug 449: the lock of a process that is gone is taken over: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (inBase !== undefined && inBase.originalSha256 !== file.originalSha256) throw mismatch(file.path);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\t\tif (inBase !== undefined && inBase.originalSha256 !== file.originalSha256) throw mismatch(file.path);",
+      "after": "",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: original hash of a base file",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\t\tif (inCandidate !== undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "after": "\t\tif (inCandidate === undefined && inCandidate.originalSha256 !== (inBase?.patchedSha256 ?? file.originalSha256)) throw mismatch(file.path);",
+      "killedBy": "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name: Missing expected exception: a candidate whose original is not the base's patched",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

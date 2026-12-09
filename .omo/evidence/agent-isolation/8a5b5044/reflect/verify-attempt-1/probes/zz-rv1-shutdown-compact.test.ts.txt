@@ -1,0 +1,79 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { enginePolicy, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
+import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
+import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { agentContext, filesBelow, hostTree, MARK, memoryWorld, personaRequests, QUICK_MODEL, startMemoryEngine, type MemoryEngine, type MemoryWorld,
+	type PersonaRequest } from "../fixtures/agent-memory-identity.ts";
+
+// reflect verifier 1 probe v4 (scratch, not committed). (1) Agent compaction (RPC compact), a memory write and a turn afterwards: what an
+// agent still needs with the stub reflection runtime. (2) Shutdown origin: close_session of both agent sessions runs their shutdown drain.
+// (3) Positive control after the closes: main's manual /dream request (exact signal). Reflection's step trigger is out of reach.
+const VIEW = { agentId: "agent-a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
+const WAIT_MS = 240_000;
+let temp = "", engineRoot = "";
+let world: MemoryWorld;
+let engine: MemoryEngine;
+
+beforeAll(async () => {
+	temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-rv1-shut-")));
+	engineRoot = buildEngineClone(temp);
+	mkdirSync(join(temp, "world"));
+	world = memoryWorld(join(temp, "world"));
+	mkdirSync(join(world.home, ".omo"), { recursive: true });
+	writeFileSync(join(world.home, ".omo", "omo.json"), JSON.stringify({
+		categories: { quick: { model: `openai/${QUICK_MODEL}` } }, memory: { reflection: { trigger: { step_count: 1000, on_compaction: false } } },
+	}));
+	engine = await startMemoryEngine(world, engineRoot);
+}, 120_000);
+
+afterAll(async () => {
+	await engine?.stop();
+	const left = world ? hostTree(world, engineRoot).length : 0;
+	removeOwnedTemp(temp);
+	console.log("RV1_SHUT_CLEANUP", JSON.stringify({ processesLeft: left }));
+	expect(left).toBe(0);
+});
+
+const note = (text: string, file = "system/zebra.md") => ({ command: "create", file_path: file, file_text: `${text} keeps a zebra named Stripe.`, description: "zebra note",
+	reason: "rv1 probe", source: "user", user_quote: "yes" });
+
+test("RV1-SHUT: agent compaction keeps working; closing agent sessions starts no dream; main's manual dream still runs", async () => {
+	const requests = personaRequests(engine);
+	const roots = [world.memoryRoot("agent-a"), world.memoryRoot("agent-b")];
+	const ofAgent = (r: PersonaRequest) => roots.some((root) => r.text.includes(root)) || r.text.includes(MARK.a) || r.text.includes(MARK.b);
+	const managed = await engine.open({ cwd: world.knowledge("agent-a"), context: agentContext(world, "agent-a"), sessionPath: join(world.sessions, "agent-a.jsonl") });
+	expect((await engine.exec(managed, "memory", note(MARK.a))).isError).toBe(false);
+	await engine.command("zgw.agent_tool_policy", { sessionId: managed, policy: { ...withSessionBaseline(enginePolicy(VIEW, [])), revision: 1 } });
+	const bare = await engine.open({ cwd: world.knowledge("agent-b"), context: agentContext(world, "agent-b"), sessionPath: join(world.sessions, "agent-b.jsonl") });
+	expect((await engine.exec(bare, "memory", note(MARK.b))).isError).toBe(false);
+	for (let turn = 0; turn < 3; turn++) await Promise.all([
+		engine.prompt(managed, `Please remember: ${MARK.a} likes teal (note ${turn}).`), engine.prompt(bare, `Please remember: ${MARK.b} likes red (note ${turn}).`)]);
+	// Enough history that RPC compact has something to compact (the fixture model answers briefly).
+	const filler = "zebra stripes and savanna grass ".repeat(600);
+	for (let turn = 0; turn < 6; turn++) await engine.prompt(managed, `Background reading ${turn} for ${MARK.a}: ${filler}`);
+	const compacted = await engine.command("compact", { sessionId: managed }).then((r) => ({ ok: true, keys: Object.keys(r).sort() }), (e) => ({ ok: false, error: String(e) }));
+	const writeAfter = await engine.exec(managed, "memory", note(`${MARK.a} after compaction`, "system/zebra-after.md"));
+	const writeAfterIsError = writeAfter.isError;
+	await engine.prompt(managed, `Please remember: ${MARK.a} after compaction.`);
+	const closed = [];
+	for (const id of [managed, bare]) closed.push(await engine.command("close_session", { sessionId: id }).then(() => "closed", (e) => `error: ${String(e)}`));
+	const main = await engine.open({ cwd: world.project, context: { zgw_conv: "main", zgw_role: "main" } });
+	expect((await engine.exec(main, "memory", note("MAIN_DREAM_ONLY"))).isError).toBe(false);
+	for (let turn = 0; turn < 2; turn++) await engine.prompt(main, `Please remember: MAIN_DREAM_ONLY likes green (note ${turn}).`);
+	const mainNotice = await engine.slash(main, "/dream", /dream/i);
+	const mainDream = await requests.waitFor("main-dream", (r) => r.persona === "dream" && r.text.includes(world.shared), WAIT_MS).then(() => true, (e) => String(e));
+	await engine.prompt(main, "Please remember: MAIN_DREAM_ONLY once more.");
+	const of = (p: string) => requests.seen.filter((r) => r.persona === p);
+	const result = { engine: engineDescription().slice(0, 60), compacted, writeAfterIsError, writeAfter: JSON.stringify(writeAfter).slice(0, 400), closed, mainNotice, mainDream,
+		personas: requests.seen.map((r) => [r.persona, r.model, ofAgent(r)]),
+		agentDream: of("dream").filter(ofAgent).length, agentReflection: of("reflection").filter(ofAgent).length,
+		agentRunPaths: roots.flatMap((root) => filesBelow(root).filter((p) => /(^|\/)(reflection|dream|worktrees|reflection-sessions)(\/|$)/.test(p))) };
+	console.log("RV1_SHUT", JSON.stringify(result).replaceAll(world.temp, "<world>"));
+	expect(mainDream).toBe(true);
+	expect(compacted.ok).toBe(true);
+	expect(writeAfterIsError).toBe(false);
+	expect([result.agentDream, result.agentReflection, result.agentRunPaths]).toEqual([0, 0, []]);
+}, 900_000);

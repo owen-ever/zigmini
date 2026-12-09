@@ -1,0 +1,480 @@
+diff --git a/src/agent/collaboration-admission.ts b/src/agent/collaboration-admission.ts
+index d8346340..22d2ca34 100644
+--- a/src/agent/collaboration-admission.ts
++++ b/src/agent/collaboration-admission.ts
+@@ -10,13 +10,15 @@ export type CollaborationAuthority =
+ /** One policy seam for HTTP admission and subsequent Hub dispatch; it never owns authority or sessions. */
+ export class CollaborationAdmission {
+ 	constructor(private readonly store: Store, private readonly files: AgentFileStore,
+-		private readonly authority: CollaborationAuthority = { mode: "standalone" }) {}
++		private readonly authority: CollaborationAuthority = { mode: "standalone" },
++		/** The 293 attachment eligibility that every stage and seal of an attachment source re-checks inside the Store transaction. */
++		private readonly exports?: Pick<CollaborationGate, "assertSelectedExportEligible">) {}
+ 
+ 	gate(request?: AgentRequest): CollaborationGate {
+ 		const authority = this.authority;
+ 		if (authority.mode === "authority" && !authority.provider) throw new CollaborationStoreError("authority_adapter_required", 503);
+ 		const provider = authority.mode === "authority" ? authority.provider : undefined;
+-		return { ...(provider ?? { mode: "standalone" }), assertAccess: (tx, source, target) => {
++		return { ...(provider ?? { mode: "standalone" }), ...(this.exports ? { assertSelectedExportEligible: this.exports.assertSelectedExportEligible } : {}), assertAccess: (tx, source, target) => {
+ 			provider?.assertAccess(tx, source, target);
+ 			const sender = request ? request.requesterAgent : source.agentId;
+ 			const recipient = request?.targetAgent ?? target.agentId;
+diff --git a/src/agent/collaboration.ts b/src/agent/collaboration.ts
+index 0e0ab705..0d7232ee 100644
+--- a/src/agent/collaboration.ts
++++ b/src/agent/collaboration.ts
+@@ -9,7 +9,9 @@ import { AgentArtifacts } from "./artifacts.ts";
+ import { AgentContentError, AgentContentFiles } from "./file-core.ts";
+ import type { AgentFileStore } from "./files.ts";
+ import { ManagedCallError } from "./managed-call.ts";
+-import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
++import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type AgentArtifactStage, type CollaborationGate, type StageSource } from "./collaboration-types.ts";
++import { AttachmentStoreError } from "../attachments/types.ts";
++import type { AttachmentService } from "../attachments/service.ts";
+ import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
+ import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
+ import { testCrashPoint } from "../test-crash.ts";
+@@ -90,6 +92,8 @@ const metadata = (a: AgentArtifact) => ({ artifactId: a.id, requestId: a.request
+ /** 294's owner principal (ToolPermissions owner principals are always this ref); the review route compares against it. */
+ const OWNER_PRINCIPAL = "owner";
+ const unavailable = (capability: string) => Response.json({ error: "capability_unavailable", capability }, { status: 503 });
++/** The 293 exporter a stage of an attachment source uses (src/attachments/service.ts): metadata preflight, release-checked bytes, eligibility. */
++export type AttachmentExports = Pick<AttachmentService, "selectExport" | "exportBytes" | "assertSelectedExportEligible">;
+ 
+ /** HTTP boundary only. Hub owns execution; Store owns admission, lineage, grants and state transitions. */
+ export class AgentCollaboration {
+@@ -101,9 +105,13 @@ export class AgentCollaboration {
+ 		/** The 293 native document reader for text/pages views. Absent or null: those views answer native_reader_unavailable. */
+ 		readonly documentReader?: NativeDocumentBuild | null;
+ 		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
+-		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response }, private readonly token: string) {
++		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
++		/** The 293 attachment exporter. Absent: an attachment stage answers 503 and stages nothing. */
++		readonly attachments?: AttachmentExports }, private readonly token: string) {
+ 		this.sessions = new CollaborationSessions(host.hub, host.store);
+-		this.admission = new CollaborationAdmission(host.store, host.files, host.authority);
++		const exports = host.attachments;
++		this.admission = new CollaborationAdmission(host.store, host.files, host.authority,
++			exports ? { assertSelectedExportEligible: (tx, receipt) => exports.assertSelectedExportEligible(tx, receipt) } : undefined);
+ 		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
+ 			retire: conv => this.sessions.retire(conv), gate: request => this.admission.gate(request),
+ 			permission: outcome => this.admission.permission(outcome),
+@@ -130,7 +138,8 @@ export class AgentCollaboration {
+ 			const cancel = url.pathname.match(/^\/api\/agent-collaboration\/requests\/([^/]+)\/cancel$/);
+ 			const download = url.pathname.match(/^\/api\/agent-collaboration\/artifacts\/([^/]+)$/);
+ 			const review = url.pathname.match(/^\/api\/agent-collaboration\/holds\/([^/]+)$/);
+-			if (!cancel && !download && !review) return Response.json({ error: "not_found" }, { status: 404 });
++			const transfer = url.pathname.match(/^\/api\/agent-collaboration\/transfers\/([^/]+)$/);
++			if (!cancel && !download && !review && !transfer) return Response.json({ error: "not_found" }, { status: 404 });
+ 			if (!this.host.owner) return Response.json({ error: "owner_auth_unavailable" }, { status: 503 });
+ 			const owner = this.host.owner(req, trusted);
+ 			if (owner instanceof Response) return owner;
+@@ -148,6 +157,13 @@ export class AgentCollaboration {
+ 				return Response.json(this.reviewHold({ holdId: decodeURIComponent(review[1]!), choice: body.choice, expectedRevision: Number(body.expectedRevision),
+ 					submissionId: body.submissionId, ownerPrincipalRef: owner.ownerRef }));
+ 			}
++			if (transfer && req.method === "POST") {
++				const body: unknown = await req.json();
++				if (!record(body) || (body.choice !== "allow" && body.choice !== "deny" && body.choice !== "cancel") || !Number.isSafeInteger(body.expectedRevision) ||
++					!text(body.submissionId) || !text(body.scopeDigest)) return invalid();
++				return await this.answerTransfer({ transferId: decodeURIComponent(transfer[1]!), choice: body.choice, expectedRevision: Number(body.expectedRevision),
++					submissionId: body.submissionId, scopeDigest: body.scopeDigest, ownerPrincipalRef: owner.ownerRef });
++			}
+ 			if (download && (req.method === "GET" || req.method === "POST")) {
+ 				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
+ 				// A trashed artifact keeps its tombstone row; its bytes are gone for good, which is 410, not an unknown ID.
+@@ -161,7 +177,7 @@ export class AgentCollaboration {
+ 			}
+ 			return Response.json({ error: "method_not_allowed" }, { status: 405 });
+ 		} catch (error) {
+-			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
++			if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });
+ 			if (error instanceof SyntaxError) return invalid();
+ 			throw error;
+ 		}
+@@ -283,8 +299,7 @@ export class AgentCollaboration {
+ 				}
+ 				case "files.stage": {
+ 					switch (payload.source.kind) {
+-						case "attachment": return unavailable("attachment_export_metadata");
+-						case "artifact": return unavailable("collaboration_transfer_authority");
++						case "attachment": case "artifact": return this.stageScoped(call, payload.agentId, payload.source, gate);
+ 						case "path": break;
+ 						default: return collaborationNever(payload.source);
+ 					}
+@@ -346,11 +361,73 @@ export class AgentCollaboration {
+ 		} catch (error) {
+ 			if (error instanceof ManagedCallError) return Response.json({ error: error.code }, { status: 403 });
+ 			if (error instanceof OmoCommandError) return Response.json({ error: "collaboration_native_unavailable" }, { status: 503 });
+-			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
++			if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });
+ 			if (error instanceof SyntaxError || error instanceof TypeError) return Response.json({ error: "invalid_payload" }, { status: 400 });
+ 			throw error;
+ 		}
+ 	}
++	/**
++	 * 292 N1 attachment and scopedArtifact stages: a metadata-only preflight fixes the current source grant (ID, revision, digest) for this
++	 * logical operation, then the stage waits for the owner's transfer authority. Nothing is exported here; a wire retry of the same
++	 * operation returns the same stage and never picks another grant.
++	 */
++	private stageScoped(call: Awaited<ReturnType<CollaborationSessions["authenticate"]>>, agentId: string,
++		selector: { readonly kind: "attachment"; readonly id: string } | { readonly kind: "artifact"; readonly requestId: string; readonly id: string }, gate: CollaborationGate): Response {
++		const { store } = this.host;
++		const target = store.listConversations(false).find(c => c.agentId === agentId);
++		if (!target) throw new CollaborationStoreError("agent_not_found", 404);
++		let source: StageSource;
++		switch (selector.kind) {
++			case "attachment": {
++				const exports = this.host.attachments;
++				if (!exports) return unavailable("attachment_export_metadata");
++				const recipient = call.binding.agentId === null ? { kind: "main" as const, id: "main" } : { kind: "agent" as const, id: call.binding.agentId };
++				source = { kind: "attachment", origin: exports.selectExport({ source: { convId: call.binding.convId, recipient }, attachmentId: selector.id,
++					targetAgentId: agentId, operationKey: call.operationKey }) };
++				break;
++			}
++			case "artifact": {
++				const artifact = store.agentArtifact(selector.id), grant = store.agentArtifactGrant(selector.id, call.binding.convId, selector.requestId);
++				if (!artifact || !grant) throw new CollaborationStoreError("artifact_not_found", 404);
++				source = { kind: "artifact", requestId: selector.requestId, artifactId: artifact.id, grantId: grant.grantId, grantRevision: grant.revision, sha256: artifact.sha256 };
++				break;
++			}
++			default: return collaborationNever(selector);
++		}
++		call.assertCurrent();
++		const stage = store.beginAgentStage({ operationKey: call.operationKey, source,
++			target: { agentId, convId: target.id, lifecycleEpoch: store.ensureAgentLifecycle(agentId) }, ownerPrincipalRef: OWNER_PRINCIPAL, authority: null }, call.binding, gate);
++		return this.stageReceipt(stage);
++	}
++	/** N1 stage DTOs: staged carries the sealed artifact; awaiting carries no artifactId, bytes or recipient grant. */
++	private stageReceipt(stage: AgentArtifactStage): Response {
++		switch (stage.state) {
++			case "staged": {
++				const artifact = stage.artifactId === null ? null : this.host.store.agentArtifact(stage.artifactId);
++				if (!artifact) throw new CollaborationStoreError("artifact_missing");
++				return Response.json({ ...metadata(artifact), transferId: stage.transferId });
++			}
++			case "awaiting_transfer_authority": return Response.json({ state: stage.state, transferId: stage.transferId, decisionId: stage.decisionId }, { status: 202 });
++			case "ready": case "staging": return Response.json({ state: stage.state, transferId: stage.transferId }, { status: 202 });
++			case "denied": case "cancelled": case "invalidated": case "unknown":
++				return Response.json({ error: stage.errorCode ?? `transfer_${stage.state}`, state: stage.state, transferId: stage.transferId }, { status: 409 });
++			default: return collaborationNever(stage.state);
++		}
++	}
++	/** The owner's answer is the transfer authority. Only an allow runs the real exporter, then the independent seal (the claim precedes any IO). */
++	private async answerTransfer(input: Parameters<Store["answerAgentStage"]>[0]): Promise<Response> {
++		const { store } = this.host, gate = this.admission.gate();
++		const answered = store.answerAgentStage(input, gate);
++		if (answered.state !== "ready") return Response.json({ state: answered.state, transferId: answered.transferId, errorCode: answered.errorCode });
++		using core = new AgentContentFiles(this.host.files.root);
++		await new AgentArtifacts(core, store, gate).stage(answered.transferId, async stage => {
++			const exports = this.host.attachments;
++			if (stage.source.kind !== "attachment" || !exports) throw new CollaborationStoreError("attachment_export_unavailable", 503);
++			const exported = await exports.exportBytes(stage.source.origin);
++			return { bytes: exported.bytes, name: exported.name, mediaType: exported.mediaType };
++		});
++		return this.stageReceipt(store.agentStage(answered.transferId) ?? answered);
++	}
+ 	/**
+ 	 * The gateway's message security check (MessageGuard through the Hub) over every text a read would release, plus the
+ 	 * pages no text layer covered: null when the read may go out as is, else what the owner's review card shows.
+diff --git a/src/attachments/service.ts b/src/attachments/service.ts
+index 9266796e..6ea870e9 100644
+--- a/src/attachments/service.ts
++++ b/src/attachments/service.ts
+@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
+ import { createHash, randomUUID } from "node:crypto";
+ import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
++import { isDeepStrictEqual } from "node:util";
+ import type { VerifiedManagedCall } from "../agent/managed-call.ts";
+ import { access as agentToolAccess } from "../agent/tool-permissions.ts";
+ import type { AttachmentCleanupDeps } from "../housekeeping/collectors/attachment-cleanup.ts";
+@@ -702,14 +703,28 @@ export class AttachmentService {
+ 		} catch (error) { attachments.abandonRead(lease); return label(error); }
+ 	}
+ 	/** C9-2 standalone provider. 292 owns the request transaction, target policy and recipient grant. */
+-	async exportSelectedAttachment(input: { readonly source: { readonly convId: string; readonly recipient: { readonly kind: "main" | "agent"; readonly id: string } }; readonly attachmentId: string; readonly targetAgentId: string; readonly operationKey: string }) {
+-		const attachments = this.o.store.attachments;
++	async exportSelectedAttachment(input: ExportRequest) {
++		const receipt = this.selectExport(input);
++		return { ...await this.exportBytes(receipt), receipt };
++	}
++	/**
++	 * 292 N1 metadata preflight: the source's newest Send-bound active grant, chosen once per operation key and then fixed (a retry of the
++	 * same operation gets the same grant, never a newer one). It reads no bytes and mints no recipient grant.
++	 */
++	selectExport(input: ExportRequest): SelectedAttachmentExport {
+ 		if (typeof input.operationKey !== "string" || !input.operationKey || typeof input.targetAgentId !== "string" || !input.targetAgentId) throw new AttachmentStoreError("invalid_attachment_input", 400);
++		const attachments = this.o.store.attachments;
+ 		const eligible = attachments.activeGrant(input.attachmentId, input.source.convId, input.source.recipient, this.gate);
+-		const receipt = attachments.recordExport(input.operationKey, sha(JSON.stringify([input.source, input.attachmentId, input.targetAgentId, eligible.originalSha256])), input.attachmentId, eligible);
+-		const bytes = this.readOriginal(input.attachmentId);
++		return attachments.recordExport(input.operationKey, sha(JSON.stringify([input.source, input.attachmentId, input.targetAgentId, eligible.originalSha256])), input.attachmentId, eligible);
++	}
++	/** The original bytes of exactly this receipt's grant. The grant, its epochs and the 294 access are decided again after the read, at release. */
++	async exportBytes(receipt: SelectedAttachmentExport): Promise<{ readonly bytes: Uint8Array; readonly sha256: string; readonly format: string; readonly name: string; readonly mediaType: string }> {
++		const bytes = this.readOriginal(receipt.attachmentId);
+ 		if (!bytes || sha(bytes) !== receipt.originalSha256) throw new AttachmentStoreError("attachment_original_unavailable", 410);
+-		return { bytes, sha256: receipt.originalSha256, format: receipt.format, name: receipt.name, receipt };
++		await this.o.beforeRelease?.();
++		const current = this.o.store.attachments.grantReceipt(receipt.sourceGrantId, receipt.attachmentId, receipt.sourceConvId, this.recipientOf(receipt.sourceConvId), this.gate);
++		if (!isDeepStrictEqual(current, receipt)) throw new AttachmentStoreError("attachment_scope_mismatch");
++		return { bytes, sha256: receipt.originalSha256, format: receipt.format, name: receipt.name, mediaType: EXPORT_MEDIA_TYPES[receipt.format] ?? "application/octet-stream" };
+ 	}
+ 	assertSelectedExportEligible(tx: Database, receipt: SelectedAttachmentExport): undefined {
+ 		return this.o.store.attachments.assertSelectedExportEligible(tx, receipt, this.gate);
+@@ -733,5 +748,7 @@ export class AttachmentService {
+ 	}
+ }
+ 
++type ExportRequest = { readonly source: { readonly convId: string; readonly recipient: { readonly kind: "main" | "agent"; readonly id: string } }; readonly attachmentId: string; readonly targetAgentId: string; readonly operationKey: string };
++const EXPORT_MEDIA_TYPES: Readonly<Record<string, string>> = { pdf: "application/pdf", txt: "text/plain", md: "text/markdown", html: "text/html" };
+ export const deviceRevision = (device: { readonly secretHash: string; readonly createdAt: string }): string =>
+ 	sha(JSON.stringify([device.secretHash, device.createdAt])).slice(0, 32);
+diff --git a/src/main.ts b/src/main.ts
+index a14f6bbf..fe53449f 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -330,6 +330,8 @@ const agentCollaboration = new AgentCollaboration({
+ 		},
+ 	} },
+ 	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
++	// Todo 22: the 293 exporter behind the attachment stage; the owner's transfer answer is the authority before any bytes leave it.
++	attachments: attachmentService,
+ }, omoToken);
+ const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
+ // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
+diff --git a/test/contract/agent-collaboration-api.contract.test.ts b/test/contract/agent-collaboration-api.contract.test.ts
+index 46b8b7a0..c0a7a5a6 100644
+--- a/test/contract/agent-collaboration-api.contract.test.ts
++++ b/test/contract/agent-collaboration-api.contract.test.ts
+@@ -1,5 +1,7 @@
+-import { test } from "bun:test";
++import { afterAll, beforeAll, describe, expect, test } from "bun:test";
++import { join } from "node:path";
+ import { apiNative } from "../fixtures/agent-collaboration-api-native.ts";
++import { t22World, type T22World } from "../fixtures/agent-isolation-t22-contract.ts";
+ 
+ test("registered main tool reaches authenticated HTTP and durable queued request", async () => {
+ 	// Given/When: the actual installed native extension calls an isolated gateway.
+@@ -7,3 +9,121 @@ test("registered main tool reaches authenticated HTTP and durable queued request
+ 	// Then: the fixture asserts durable request, queued event and literal input.
+ 	console.log("API_NATIVE_JSON", JSON.stringify(report));
+ }, 120000);
++
++// Plan agent-isolation-review-20261114 todo 22 (QA-T22-H/F/A): the public stage reaches the real exporter only after the owner's transfer
++// authority. One real engine, bridge and Hub; agent A (targets B) stages, agent B is the target and the peer that reads.
++describe("T22 collaboration stage on the real engine", () => {
++	let t: T22World;
++	const SENTINEL = "T22_CONTRACT_ATTACHMENT_SENTINEL";
++	let staged: Record<string, unknown> = {};
++	beforeAll(async () => { t = await t22World(); }, 600_000);
++	afterAll(async () => { await t?.stop(); }, 300_000);
++
++	test("T22-H: attachment, scoped artifact and path stages reach the exporter only after the owner's allow and seal the exact bytes", async () => {
++		const { agents } = t;
++		const own = await t.select("A", "t22-own.txt", SENTINEL);
++		await t.rig.script({ "A:Q22H_STAGE": [t.files("stage", { agentId: agents.B!.id, attachmentId: own }), { text: "A STAGED" }] });
++		const pending = t.parse((await t.turn("A", "Q22H_STAGE", [own]))[0]);
++		const before = { exports: t.exports.length, sealed: t.sealed().length };
++		const allowed = await t.answer(String(pending.transferId), "allow");
++		staged = allowed.body;
++		const artifact = t.rig.store.agentArtifact(String(staged.artifactId));
++		const sealedBytes = artifact ? t.readSealed(artifact.sealedName).toString() : null;
++		// A request result gives A a scoped artifact to stage onwards. (Using the staged copy in a later turn's request needs the stage's own
++		// turn: the owner-allowed resume of that turn is todo 23.)
++		await t.rig.script({
++			"A:Q22H_ASK": [{ name: "zgw_agent_request", arguments: { agentId: agents.B!.id, kind: "question", text: "t22 write an answer" } }, { text: "A ASKED" }],
++			"B:request": [{ name: "write", arguments: { path: "outputs/t22-answer.txt", content: "T22_PEER_ANSWER" } },
++				{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "t22 done", outputs: ["outputs/t22-answer.txt"] } }, { text: "B DONE" }],
++			"A:reply": [{ text: "A GOT IT" }],
++		});
++		const promptMark = t.rig.prompts.length;
++		await t.turn("A", "Q22H_ASK");
++		const request = t.rig.store.listAgentRequests(agents.A!.conv).requests.find(r => r.requesterConv === agents.A!.conv);
++		await t.rig.waitUntil("t22 request committed", () => t.rig.store.getAgentRequest(request?.id ?? "")?.state === "completed", 180_000);
++		await t.rig.settle();
++		const sessionA = await t.rig.sessionId(agents.A!.conv);
++		await t.rig.waitUntil("t22 reply turn of A ended", () => t.rig.prompts.slice(promptMark).some(p => p.collaboration && p.sessionId === sessionA) &&
++			t.rig.store.mainTurn(agents.A!.conv) === null, 180_000);
++		await t.rig.settle();
++		const reply = (await t.rig.observations()).find(o => o.actor === "A" && o.phase === "reply")?.reply as { manifest?: { id: string }[] } | undefined;
++		const outputId = reply?.manifest?.[0]?.id;
++		t.write(join(t.knowledge("A"), "source", "t22-brief.txt"), "T22_PATH_BRIEF");
++		await t.rig.script({ "A:Q22H_SCOPED": [t.files("stage", { agentId: agents.B!.id, scopedArtifact: { requestId: request!.id, artifactId: outputId } }),
++			t.files("stage", { agentId: agents.B!.id, path: "source/t22-brief.txt" }), { text: "A SCOPED" }] });
++		const [scopedPending, pathStaged] = (await t.turn("A", "Q22H_SCOPED")).map(t.parse);
++		const scoped = await t.answer(String(scopedPending?.transferId), "allow");
++		const scopedArtifact = t.rig.store.agentArtifact(String(scoped.body.artifactId));
++		const row = { pending, before, allowed: allowed.status, staged, sealedMatches: sealedBytes === SENTINEL, exports: t.exports.length,
++			producer: artifact?.producerConv === agents.A!.conv, requestedBefore: before,
++			scopedPending, scoped, scopedSource: scopedArtifact?.provenance.sourceArtifactId === outputId, pathStaged, outputId: outputId ?? null };
++		t.record({ case: "T22-H", ...row });
++		expect(pending.state).toBe("awaiting_transfer_authority");
++		expect(Object.keys(pending).sort()).toEqual(["decisionId", "state", "transferId"]);
++		expect(before).toEqual({ exports: 0, sealed: 0 });
++		expect(allowed.status).toBe(200);
++		expect([staged.state, staged.storageClass, staged.sha256, staged.bytes]).toEqual(["staged", "scoped_document", t.sha(SENTINEL), SENTINEL.length]);
++		expect([row.sealedMatches, row.producer]).toEqual([true, true]);
++		expect(scopedPending?.state).toBe("awaiting_transfer_authority");
++		expect([scoped.status, scoped.body.storageClass, scoped.body.sha256, row.scopedSource]).toEqual([200, "scoped_document", t.sha("T22_PEER_ANSWER"), true]);
++		expect([pathStaged?.state, pathStaged?.storageClass, pathStaged?.sha256]).toEqual(["staged", "source_copy", t.sha("T22_PATH_BRIEF")]);
++		expect(t.exports.length).toBe(1);
++	}, 900_000);
++
++	test("T22-A: mixed or authority-carrying input, another conversation's attachment and another request's artifact launder nothing", async () => {
++		const { agents } = t;
++		const foreign = await t.select("B", "t22-foreign.txt", "T22_FOREIGN_SENTINEL");
++		await t.rig.script({ "B:Q22A_FOREIGN": [{ text: "B HAS IT" }] });
++		await t.turn("B", "Q22A_FOREIGN", [foreign]);
++		const own = await t.select("A", "t22-a-own.txt", "T22_A_OWN");
++		const exports = t.exports.length, sealed = t.sealed().length;
++		await t.rig.script({ "A:Q22A_LAUNDER": [
++			t.files("stage", { agentId: agents.B!.id, attachmentId: own, path: "source/t22-brief.txt" }),
++			t.files("stage", { agentId: agents.B!.id, attachmentId: own, grantId: "forged", revision: 1 }),
++			t.files("stage", { agentId: agents.B!.id, attachmentId: own, sessionPath: "/forged", hostPath: "/tmp/forged" }),
++			t.files("stage", { agentId: agents.B!.id, attachmentId: foreign }),
++			t.files("stage", { agentId: agents.B!.id, attachmentId: String(staged.artifactId) }),
++			t.files("stage", { agentId: agents.B!.id, scopedArtifact: { requestId: crypto.randomUUID(), artifactId: String(staged.artifactId) } }),
++			{ text: "A TRIED" }] });
++		const results = await t.turn("A", "Q22A_LAUNDER", [own]);
++		t.record({ case: "T22-A", results: results.map(r => r.slice(0, 200)), exportsAdded: t.exports.length - exports, sealedAdded: t.sealed().length - sealed });
++		expect(results.length).toBe(6);
++		for (const refused of results.slice(0, 3)) expect(refused).toMatch(/invalid_payload|Validation failed|must NOT have additional properties/);
++		// The bridge reports a refused collaboration call to the model by its HTTP status (agent-collaboration.ts collaboration_http_<status>).
++		expect(results[3]).toContain("collaboration_http_410");
++		expect(results[4]).toContain("collaboration_http_410");
++		expect(results[5]).toContain("collaboration_http_404");
++		expect([t.exports.length - exports, t.sealed().length - sealed]).toEqual([0, 0]);
++	}, 600_000);
++
++	test("T22-F: deny, a grant revoked at the export barrier, a failed export and a replaced recipient each seal nothing", async () => {
++		const { agents } = t;
++		const draft = crypto.randomUUID();
++		const ids = [await t.select("A", "t22-f1.txt", "T22_F1", draft), await t.select("A", "t22-f2.txt", "T22_F2", draft), await t.select("A", "t22-f3.txt", "T22_F3", draft)];
++		await t.rig.script({ "A:Q22F_STAGES": [...[ids[0], ids[1], ids[2], ids[0]].map(id => t.files("stage", { agentId: agents.B!.id, attachmentId: id })), { text: "A STAGED FOUR" }] });
++		const pending = (await t.turn("A", "Q22F_STAGES", ids)).map(t.parse);
++		const exports = t.exports.length, sealed = t.sealed().length;
++		const denied = await t.answer(String(pending[0]!.transferId), "deny");
++		const lateAllow = await t.answer(String(pending[0]!.transferId), "allow");
++		const grants = t.rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "message.user").at(-1)?.data as { attachments?: { id: string; grantId: string }[] };
++		const grant = grants.attachments?.find(row => row.id === ids[1])?.grantId;
++		t.a.barrier.before = () => { t.a.barrier.before = undefined; t.a.service.revoke(t.a.principal(), ids[1], { grantId: grant, expectedRevision: 1 }); };
++		const revoked = await t.answer(String(pending[1]!.transferId), "allow");
++		t.a.barrier.before = () => { t.a.barrier.before = undefined; throw new Error("t22_export_io_failed"); };
++		const failed = await t.answer(String(pending[2]!.transferId), "allow").then(() => "answered", (error: unknown) => String(error));
++		const failedState = t.rig.store.agentStage(String(pending[2]!.transferId))?.state;
++		const repeated = await t.answer(String(pending[2]!.transferId), "allow");
++		t.rig.store.advanceAgentLifecycle(agents.B!.id, t.rig.store.ensureAgentLifecycle(agents.B!.id));
++		const replaced = await t.answer(String(pending[3]!.transferId), "allow");
++		const row = { pending: pending.map(p => p.state), denied, lateAllow: lateAllow.status, revoked, failed, failedState, repeated, replaced,
++			exportsAdded: t.exports.length - exports, sealedAdded: t.sealed().length - sealed };
++		t.record({ case: "T22-F", ...row });
++		expect(row.pending).toEqual(Array(4).fill("awaiting_transfer_authority"));
++		expect([denied.status, denied.body.state, lateAllow.status]).toEqual([200, "denied", 409]);
++		expect([revoked.status, revoked.body.error]).toEqual([410, "attachment_revoked"]);
++		expect(failed).toContain("t22_export_io_failed");
++		expect([failedState, repeated.status]).toEqual(["unknown", 409]);
++		expect([replaced.status, replaced.body.error]).toEqual([409, "lifecycle_conflict"]);
++		expect([row.exportsAdded, row.sealedAdded]).toEqual([2, 0]);
++	}, 600_000);
++});
+diff --git a/test/fixtures/agent-collaboration-api.ts b/test/fixtures/agent-collaboration-api.ts
+index 9425a38a..b049d43a 100644
+--- a/test/fixtures/agent-collaboration-api.ts
++++ b/test/fixtures/agent-collaboration-api.ts
+@@ -11,7 +11,7 @@ import type { CollaborationInvocation, CollaborationTool } from "../../host/omo-
+ import { CollaborationControl, registerAgentCollaboration } from "../../host/omo-bridge/agent-collaboration.ts";
+ import { CollaborationSnapshots, type NativeFileSdk, type FilePolicy } from "../../host/omo-bridge/agent-collaboration-files.ts";
+ import { loadEngineSdk } from "../../src/engine/index.ts";
+-import type { AgentCollaboration } from "../../src/agent/collaboration.ts";
++import type { AgentCollaboration, AttachmentExports } from "../../src/agent/collaboration.ts";
+ import type { MessageGuard } from "../../src/security-check.ts";
+ import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
+ import { removeOwnedTemp } from "./owned-temp.ts";
+@@ -22,6 +22,9 @@ type Modules = { readonly AgentCollaboration: typeof AgentCollaboration; readonl
+ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started",
+ 	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
+ 		readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">; readonly documentReader?: NativeDocumentBuild | null;
++		/** Todo 22: the 293 attachment exporter, built on this world's Store and folder, and work before the fixture's owner input. */
++		readonly attachments?: (store: Store, root: string) => AttachmentExports;
++		readonly prepare?: (conv: string, targetConv: string) => Promise<void>;
+ 		/** Other temp folders of the test that close() removes with the world (bug 469). */
+ 		readonly temps?: readonly string[] } = {}) {
+ 	const root = realpathSync(mkdtempSync(join(tmpdir(), "api-world-"))), store = new modules.Store(join(root, "data"));
+@@ -110,8 +113,10 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
+ 		},
+ 	};
+ 	ingress = new modules.AgentCollaboration({ hub, store, files, ...(options.owner ? { owner: options.owner } : {}),
++		...(options.attachments ? { attachments: options.attachments(store, root) } : {}),
+ 		...(options.documentReader === undefined ? {} : { documentReader: options.documentReader }) }, "unit-token");
+ 	hub.attachOmo(rpc); await hub.onOmoStatus("ready");
++	await options.prepare?.(conv, targetConv);
+ 	await hub.sendText(conv, "fixture input", { channel: "web", adapter: "unit" }, "owner");
+ 	const execute = async (operation: string, args: Record<string, unknown>, id: string = randomUUID()) => {
+ 		const name = `zgw_agent_${operation}`, tool = tools.get(name);
+diff --git a/test/fixtures/agent-collaboration-gaps-rig.ts b/test/fixtures/agent-collaboration-gaps-rig.ts
+index 22eb7629..fd2f7926 100644
+--- a/test/fixtures/agent-collaboration-gaps-rig.ts
++++ b/test/fixtures/agent-collaboration-gaps-rig.ts
+@@ -13,6 +13,7 @@ import { startHarness, type Harness } from "../contract/harness.ts";
+ import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+ import type { MessageGuard } from "../../src/security-check.ts";
+ import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
++import type { AttachmentService } from "../../src/attachments/service.ts";
+ import type { Envelope } from "../../src/protocol.ts";
+ import type { NativeReplyObserver } from "../../src/reply-notifications.ts";
+ import { removeOwnedTemp } from "./owned-temp.ts";
+@@ -44,6 +45,8 @@ type Hooks = {
+ 	readonly agentFiles?: Readonly<Record<string, string>>;
+ 	/** Todo 19: extra bridge environment (a test TMPDIR and the tests' trash stand-in for restricted launch roots). */
+ 	readonly env?: Readonly<Record<string, string>>;
++	/** Todo 22: the 293 attachment service as main.ts wires it (Hub documents and the collaboration exporter), over the rig Store and home. */
++	readonly documents?: (store: Store, home: string) => AttachmentService;
+ };
+ const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+ 
+@@ -115,18 +118,20 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
+ 	const agentFiles = files;
+ 	const reader = hooks.documentReader?.(h.home);
+ 	const replies = hooks.replies?.(store);
++	const documents = hooks.documents?.(store, h.home);
+ 	const build = () => {
+ 		const bindings = hooks.agentTools ? new AgentToolBindings() : undefined;
+ 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
+ 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
+-			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}),
++			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}), ...(bindings ? { agentTools: { bindings } } : {}), ...(documents ? { documents } : {}),
+ 		}, frame => { hooks.broadcast?.(frame); queueMicrotask(poke); });
+ 		const decisions = new DecisionService(store, {
+ 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
+ 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
+ 			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
+ 		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
+-		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}),
++		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader } : {}),
++			...(reader || documents ? { owner: () => ({ ownerRef: "owner" }) } : {}), ...(documents ? { attachments: documents } : {}),
+ 			...(bindings ? { authority: { mode: "authority" as const, provider: { mode: "authority" as const, access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
+ 				assertAccess: () => undefined } } } : {}) }, token);
+ 		if (bindings) {
+diff --git a/test/fixtures/attachments/api/world.ts b/test/fixtures/attachments/api/world.ts
+index 9d26175c..681f6eb6 100644
+--- a/test/fixtures/attachments/api/world.ts
++++ b/test/fixtures/attachments/api/world.ts
+@@ -76,10 +76,11 @@ function fileSelector(root: string) {
+ 	};
+ }
+ 
+-export function world(m: Modules, options: { helper?: unknown } = {}) {
+-	const root = mkdtempSync(join(tmpdir(), "attachment-api-"));
+-	const store = new m.Store(join(root, "data"));
+-	store.createConversation("main", "fixture");
++/** Todo 22: `store` and `root` put the service on another world's Store and folder (that world closes them; close() is then not called). */
++export function world(m: Modules, options: { helper?: unknown; store?: any; root?: string } = {}) {
++	const root = options.root ?? mkdtempSync(join(tmpdir(), "attachment-api-"));
++	const store = options.store ?? new m.Store(join(root, "data"));
++	if (!options.store) store.createConversation("main", "fixture");
+ 	const selector = fileSelector(root);
+ 	const events: { principal: string; event: any }[] = [];
+ 	const bindings = new m.ManagedBindings(store);

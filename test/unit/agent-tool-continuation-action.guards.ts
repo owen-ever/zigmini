@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import type * as Delivery from "../../src/agent/tool-delivery.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { T03_INPUT, withHeldInspection } from "../fixtures/agent-isolation-t03-held.ts";
 
 // Mutation guards for the 294 gate blocker B1 (a stored result whose continuation was not delivered before a restart is
 // delivered exactly once when the session opens; an unprovable outcome becomes one needs_review card) and for tool-unit
@@ -60,7 +61,7 @@ function world(m: Modules) {
 		expectedRevision: store.getDecision(decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
 		response: { toolGrant: { choice, proposalDigest: digest } } } as never, OWNER).result!;
 	const request = (over: Record<string, unknown> = {}) => store.createAgentToolRequest({ agentId: "agent-a", convId: CONV, originInputSeq: 1, originKind: "user",
-		durableSessionId: "durable-1", logicalCallId: `call-${++n}`, sourceToolCallId: `tc-${n}`, toolKey: EDIT, operation: "edit", args: { n }, scope: { n }, ...over });
+		originClientInputId: T03_INPUT, durableSessionId: "durable-1", logicalCallId: `call-${++n}`, sourceToolCallId: `tc-${n}`, toolKey: EDIT, operation: "edit", args: { n }, scope: { n }, ...over });
 	const allow = (over: Record<string, unknown> = {}) => {
 		const req = request(over);
 		return answer(req.decisionId, req.proposalDigest).invocationId!;
@@ -108,8 +109,9 @@ function engine(log: string[], options: { accepted?: Set<unknown>; resumeThrows?
 		return {};
 	};
 }
+// Agent isolation todo 3: the engine also answers the held call's inspection (the card's call from the card's native input).
 const deliverer = (m: Modules, t: World, command: ReturnType<typeof engine>, generation = 9) => m.createAgentToolDeliverer({
-	ledger: t.store.toolPermissions, engine: () => command, generation,
+	ledger: t.store.toolPermissions, engine: () => withHeldInspection(command, () => t.store), generation,
 	review: (id, reason) => { t.store.reviewAgentToolOutcome(id, reason); },
 });
 

@@ -1,0 +1,86 @@
+[
+  {
+    "step": "gateway",
+    "mode": "newagent",
+    "port": "free port",
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-newagent-h4mzIw",
+    "tailscaleRoot": "owned empty folder",
+    "path": "<bun dir>:/usr/bin:/bin:/usr/sbin:/sbin",
+    "engine": "wire-level double (install+activate, skills report, commands)"
+  },
+  {
+    "step": "agents",
+    "S": "70538482",
+    "B": "3d77676b",
+    "N": "1348627c",
+    "A": null,
+    "C": null
+  },
+  {
+    "step": "browser",
+    "engine": "Aside CLI (persistent aside repl)",
+    "tab": "own",
+    "originalViewport": {
+      "w": 1440,
+      "h": 900
+    }
+  },
+  {
+    "step": "NEW agent long wait",
+    "waitedMs": 30003,
+    "previews": [
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 2378
+      }
+    ],
+    "state": "loading",
+    "busy": "true",
+    "text": "Checking what this agent can do…",
+    "errors": []
+  },
+  {
+    "step": "NEW agent after typing a name",
+    "previews": [
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 2378
+      },
+      {
+        "path": "/api/agents/preview",
+        "status": 200,
+        "at": 32955
+      }
+    ],
+    "state": "loading",
+    "text": "Checking what this agent can do…",
+    "errors": []
+  },
+  {
+    "step": "screenshot",
+    "name": "new-agent-longwait-newagent.png"
+  },
+  {
+    "step": "page errors at the end",
+    "pageErrors": []
+  },
+  {
+    "step": "browser cleanup",
+    "restored": [
+      "repl > RESTORED {\"w\":1440,\"h\":900,\"dark\":false}",
+      "OPEN 0"
+    ]
+  },
+  {
+    "step": "aside repl",
+    "exited": 0
+  },
+  {
+    "step": "cleanup",
+    "gatewayStopped": true,
+    "home": "~/Developer/zigmini-gateway-wt/t26-verify2-root/qa-homes/qa-home-newagent-h4mzIw",
+    "scenarioFailures": []
+  }
+]

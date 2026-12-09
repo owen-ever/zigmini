@@ -1,0 +1,62 @@
+{
+ "DoneClaim": {
+  "task": "13. 실행 handle과 monitor의 시작·복원·rearm 연결 (terminal handles and monitors bound to the managed binding; restore and rearm under current authority), E2 OMO 5.1.79",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w2e2-t13",
+  "branch": "feat/agent-isolation-8a5b5044-w2e2-t13",
+  "head": "fc71b61438f0b4243a7744cade03e11027c740cc",
+  "committed": false,
+  "changed_files": [
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t13.patch (new, 14 engine files, sha256 c2e664ac356f81a098002d0b66bf92d648f5e9f3bd6cbecef28c5d2b764ef091)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (t13 appended; candidate sha256 deaf710da85eb71622f085fb1900a142b2b79f9ce20ac89f3ac2c841fd64084a)",
+   "host/omo-bridge/agent-tool-adapters.ts",
+   "test/unit/agent-tool-adapters.guards.ts (fixture owned.execs shape)",
+   "test/fixtures/agent-terminal-engine.ts (new)",
+   "test/contract/agent-terminal-handles.contract.test.ts (new)",
+   "test/unit/agent-isolation-t13.guards.ts (new)",
+   "test/unit/agent-isolation-t13.test.ts (new)",
+   "test/mutation/agent-isolation-t13.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (12 task-13 rows appended, indent 1)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-13/"
+  ],
+  "shared-file edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: patches + t13; patchedSha256 changed for shared entries core/agent-session.js (ca6e87c1 -> 966275ee), permission-system/dispatch.js (7b6df869 -> 347b4764), terminal/tools/spawn.js (d932fcc6 -> 9e189e53), terminal/tools/monitor.js (f72e939b -> a13098b3); their originalSha256 unchanged; 10 new t13-only entries; revision field left at 2",
+   "host/omo-bridge/agent-tool-adapters.ts: additive (ExecHandle, execOwnerKey, three private resolvers, owned.execs becomes ExecHandle[] plus optional execOwner); nothing reordered or renamed"
+  ],
+  "tests": [
+   "fail-first contract (HEAD export, candidate without t13): 2 pass / 6 fail (logs/fail-first-contract.log)",
+   "fail-first unit (HEAD export): 1 pass / 8 fail (logs/fail-first-unit.log)",
+   "fail-first abort defect (t13 without the writer drop): abort, path swap, revoke fail (logs/fail-first-abort-writer.log)",
+   "bun test test/contract/agent-terminal-handles.contract.test.ts -> 8/0 (logs/post-change-contract-green.log; again 8/0 in call-path-contracts-final.log)",
+   "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts test/contract/agent-terminal-handles.contract.test.ts -> exit 0, 15/0 files (engine 22/0, authority boundary 9/0, restricted exec 11/0, network 8/0, harness cleanup 3/0) (logs/call-path-contracts-final.log)",
+   "call-path contracts run 1 (logs/call-path-contracts-1.log): races 17/0, resume/origin 8/0, isolation 5/0, memory identity 3/0, t13 8/0; failures there: harness-cleanup 3 (my engine-cache value, fixed and passing in the final run), restricted exec T07-A (t13 owner check before the executor, fixed, 11/0 in final run), registry and policy gate (see risks)",
+   "bun test test/unit/agent-isolation- test/unit/agent-tool- test/unit/engine-boundary.test.ts test/unit/agent-control.test.ts test/unit/release-pack.test.ts test/unit/engine-revision.test.ts -> 631/0 (logs/call-path-units.log)",
+   "bun test test/unit/agent-isolation-t13.test.ts test/unit/agent-tool-adapters.test.ts test/unit/engine-boundary.test.ts -> 63/0 on the final patch; agent-isolation-t13.test.ts after the last guard edit -> 9/0",
+   "bunx tsc --noEmit -> exit 0 (logs/tsc-final.log)",
+   "every command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2> ZGW_CONTRACT_ENGINE_CACHE=<owned cache link> env -u ZIGMINI_HOME -u ZGW_HOME perl alarm bun run heavy test|mutation -- <command>, foreground; df -k ~ before each, lowest free 25.6 GiB"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-13/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-13/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-13/A.md"
+  ],
+  "mutation": {
+   "new_cases": 17,
+   "sentinels": 8,
+   "seed": 1729676388,
+   "mutants": 22,
+   "survivors": 0,
+   "replay": "seed 421979351: 22/22 after the fix (first run 20/22)",
+   "equivalent": 1
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-13/cleanup.md: processes 0, launchd labels 0, owned temp roots 0 (2 moved to the Trash), monitors 0"
+  ],
+  "risks": [
+   "test/contract/agent-tool-registry.contract.test.ts (timeout:registry_dump:0) and test/contract/agent-tool-policy-gate.contract.test.ts (timeout:session_start) fail identically on HEAD fc71b614 without t13 (logs/registry-policy-gate-HEAD-baseline.log) and on this tree (logs/registry-policy-gate-changed.log): pre-existing, not caused by todo 13; both start the plain shipped E2 engine over stdio. Cause not diagnosed (inferred: the stdio engine never reaches session_start in this environment). Decision candidate for main: assign a bug number.",
+   "The gateway adapter (AgentToolAdapters) still has no production caller; the engine is the enforcing gate. execs/execOwner are filled by no production code yet.",
+   "A rebind makes the earlier binding's handles unreachable (no output, input, resize, kill or rearm) but does not stop them; they end with their own exit or the session's teardown. Plan decision candidate if a rebind must also stop them.",
+   "powershell (T010) shares the PTY spawn path but was not run (no powershell on this Mac).",
+   "Upstream already loses a watch whose parent folder identity changed; t13 adds the filesystem-policy check of the real location at create and restore."
+  ]
+ }
+}

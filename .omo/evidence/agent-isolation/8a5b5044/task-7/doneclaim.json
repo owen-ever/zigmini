@@ -1,0 +1,59 @@
+{
+  "DoneClaim": {
+    "task": "7. 실제 eval·shell·raw RPC를 제한 실행기로 연결",
+    "changed_files": [
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch (new; dispatch.js, core/tools/bash.js, core/agent-session.js, terminal/tools/spawn.js, terminal/tools/bash.js, terminal/tools/monitor.js, senpi-codemode tool/eval-tool.ts, tool/run-eval-cell.ts)",
+      "host/omo-bridge/agent-execution.ts",
+      "host/omo-bridge/agent-control.ts",
+      "test/fixtures/agent-isolation-candidate.manifest.json (shared-file edit)",
+      "test/fixtures/agent-tool-engine.ts (home guard: no-sandbox exec of /usr/bin/sandbox-exec and /usr/bin/trash)",
+      "test/contract/agent-tool-engine.contract.test.ts (shared-file edit: 2 appended lines)",
+      "test/contract/agent-tool-restricted-exec.contract.inproc.ts (new)",
+      "test/contract/agent-tool-isolation.contract.test.ts",
+      "test/unit/agent-isolation-t07.guards.ts (new)",
+      "test/unit/agent-tool-execution.test.ts",
+      "test/mutation/agent-isolation-t07.test.ts (new)",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/ (H, F, A, mutation, cleanup, logs/, mutation-runs/, doneclaim.json)",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (16 task-7 rows appended, no reformat)"
+    ],
+    "shared_file_edits": [
+      "test/contract/agent-tool-engine.contract.test.ts: two lines appended after the existing isolatedContract calls (a comment and isolatedContract(agent-tool-restricted-exec.contract.inproc.ts)); nothing reordered or renamed.",
+      "test/fixtures/agent-isolation-candidate.manifest.json: order and 2-space indentation kept; 'omo-5.1.51-agent-isolation-t07.patch' appended to patches; six file entries appended (core/tools/bash.js, terminal/tools/spawn.js, terminal/tools/bash.js, terminal/tools/monitor.js, codemode eval-tool.ts, run-eval-cell.ts); the patchedSha256 of the two existing entries core/agent-session.js and permission-system/dispatch.js changed because t07 patches those files too (now 0b6e2ea0579531a191c5ad1057286b8b608c0a351147a4b9222e85aa974907bf and 437430aaa9e80e9f5d16eefbc37718a2610c53f9ccadbfd09ab18a5591dfac28). A lane that also patches these two files must recompute them in patch order."
+    ],
+    "tests": [
+      "Fail first, pre-change tree (t07 patch out of the tree, no executor): plan QA command -> exit 1, 17 pass / 14 fail (all new T07 cases) [task-7/logs/failfirst-qa.log]",
+      "Fail first, final tests + final gateway, engine candidate without t07 (owned scratch copy): bun test ./test/contract/agent-tool-restricted-exec.contract.inproc.ts -> exit 1, 0 pass / 9 fail [task-7/logs/failfirst-engine-no-t07.log]",
+      "Plan QA + todo-6 QA, final tree: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, outer 36/0; inner engine 22/0, authority boundary 9/0, restricted exec 9/0; receipts all zero [task-7/logs/qa-final.log]",
+      "t03/t04/t05 units, same env: bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts test/unit/agent-isolation-t05.test.ts -> exit 0, 68/0 [task-7/logs/units-t03-t05.log]",
+      "Typecheck, same env: bunx tsc --noEmit --extendedDiagnostics -> exit 0, 1724 files [task-7/logs/tsc.log]",
+      "Regression sweep, same env: bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts + 7 agent-tool/collaboration/control contracts -> exit 1, 1351 pass / 2 fail; the 2 (Q07-T8, Q07-T11 in test/unit/agent-collaboration-tool-permission.test.ts) fail identically on a HEAD export [task-7/logs/regression-final.log, task-7/logs/head-q07.log]",
+      "Mutation, same env + ZGW_MUTATION_EVIDENCE_DIR: bun run heavy mutation -- bun run test:mutation agent-isolation-t07 -> full sweep seed 1093257300 61/61 killed; fresh seed 2004764812 24/24 killed; EQUIVALENT empty [task-7/mutation.md]"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/A.md"
+    ],
+    "mutation": {
+      "new_cases": 24,
+      "sentinels": 14,
+      "seed": 2004764812,
+      "mutants": 24,
+      "survivors": 0
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/cleanup.md: processes left 0; launchd test labels 0; my temp folders left 0 (own temp root, 9 early zgw-agent-exec-* roots and two scratch worktree copies moved to the macOS Trash); real-home check 8 production/other-session entries under ~/.zigmini (inferred not mine), ~/.senpi 0"
+    ],
+    "risks": [
+      "Pre-existing, out of scope (todo 1/4 or 22 owner): on the registered path an owner-granted read or write is never exposed to the model, because agent-control's collaboration file boundary re-registers read/write under its own source and agentRefusal reports tool_changed (confirmed by instrumented run; todo 6 flagged it as a bug candidate). The executor therefore uses the Hub's pushed grants of the current open, not the exposure.",
+      "Pre-existing, out of scope: Q07-T8 and Q07-T11 (test/unit/agent-collaboration-tool-permission.test.ts) fail with 409 on HEAD 6f449242 and on this tree alike.",
+      "Out of scope (todo 15): a held call nested in an eval cell records the held operation but gets no card, and bash/monitor are eval-only while codemode is registered; so a managed agent can obtain the bash/monitor grant only through a direct call (a session without codemode) today. The registered contract does exactly that, then proves eval -> tools.bash runs in the executor.",
+      "Out of scope (todos 25/26/28/29): bash, powershell, eval and monitor are now requestable by a managed agent (held call -> card), but AGENT_TOOLS, zgw_tool_catalog, the owner editor and web/Android labels still list only the 7 agent tools; companion tools bash_output/bash_input/kill_bash are not requestable, so a background shell's output can only be read after it ends.",
+      "Inferred: the engine's permission classification canonicalizes paths written out in a managed agent's bash command in the host process before any launch (bisected with the kernel home guard). Metadata only as far as traced; no content reached the agent.",
+      "LIMIT: no PowerShell interpreter is configured on this Mac; powershell is covered by the launch argv guard and the refusal agent_exec_powershell_missing, not by a run.",
+      "Residual (inferred): a descendant that leaves the session's process tree (setsid/double fork), changes its cwd out of the root and outlives the shell is not found by the release's process scan; it stays confined by the default-deny profile (no network, writes only to its root, which goes to the Trash).",
+      "Production engine paths assume the default in-process tool runtime (bridge launches without --tool-runtime); a tool-child runtime would run terminal jobs in a process without the registry. Not used in production (inferred from src/engine/omo-ai.ts launchArgs).",
+      "Fixture: the home guard now lets /usr/bin/sandbox-exec and /usr/bin/trash run outside it; a process started that way is unguarded until sandbox-exec applies its own profile (sandbox-exec is only started by the executor's launchArgs with host/omo-bridge/agent-execution.sb)."
+    ]
+  }
+}

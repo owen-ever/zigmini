@@ -1,0 +1,216 @@
+{
+ "what": "F4-B3 step 1: the gateway's own binder (host/omo-bridge/agent-control.ts bindSkills -> src/agent/skill-requirements.ts skillRequirement) over every skill package of the revision-15 engine clone in the plugin folders (omo-ai plugin skills, skills-conditional, senpi-codemode bun, senpi imagegen). The skills that register elsewhere in a real session (computer-use) are covered by the registry contract (runs contract-registry-2): its 'T19 registry' case asserts, over every skill the real 5.1.79 agent session registers, that exactly ulw-loop and ulw-research name an unapproved SDK root.",
+ "engine": "5.1.79-zgw.15 (contract engine cache 5.1.79-e4dc7aef8e73e767, APFS clone, read only)",
+ "approvedRoots": [
+  "OMO_DAG_SDK_ROOT"
+ ],
+ "unbound": [],
+ "rows": [
+  {
+   "skill": "ulw-research",
+   "sdk": [
+    {
+     "root": "OMO_AGENT_TOOLKIT_SDK_ROOT",
+     "approved": false
+    }
+   ],
+   "runtime": "script",
+   "state": "missing_sdk"
+  },
+  {
+   "skill": "ast-grep",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "frontend",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "dag-library",
+   "sdk": [
+    {
+     "root": "OMO_DAG_SDK_ROOT",
+     "approved": true
+    }
+   ],
+   "runtime": "sdk",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "eval-integrity",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "init-deep",
+   "sdk": [
+    {
+     "root": "OMO_DAG_SDK_ROOT",
+     "approved": true
+    }
+   ],
+   "runtime": "sdk",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "mass-ulw",
+   "sdk": [
+    {
+     "root": "OMO_DAG_SDK_ROOT",
+     "approved": true
+    }
+   ],
+   "runtime": "sdk",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "coding-agent-sessions",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "ultrawork",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "ulw-loop",
+   "sdk": [
+    {
+     "root": "OMO_AGENT_TOOLKIT_SDK_ROOT",
+     "approved": false
+    }
+   ],
+   "runtime": "none",
+   "state": "missing_sdk"
+  },
+  {
+   "skill": "debugging",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "ultimate-browsing",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "visualize",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "data-scientist",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "browser",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "visual-qa",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "git-master",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "lsp-setup",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "programming",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "remove-ai-slops",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "ulw-execute",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "hyperplan",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "give-me-tips",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "ulw-plan",
+   "sdk": [],
+   "runtime": "script",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "onboarding",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "review-work",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "refactor",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "x-search",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "bun",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  },
+  {
+   "skill": "gpt-image-gen",
+   "sdk": [],
+   "runtime": "none",
+   "state": "ready or missing_resource (SDK not a blocker)"
+  }
+ ],
+ "rawGrep": "grep -rlE 'OMO_[A-Z_]*SDK_ROOT' over the same folders: ulw-research/references/research-collection.md, dag-library/SKILL.md, init-deep/SKILL.md, mass-ulw/SKILL.md + references/planning.md, ulw-loop/SKILL.md + references/full-workflow.md, ulw-plan/scripts/plan-templates.mjs (template text for the executor's plan, not an import by ulw-plan itself); OMO_BUNSHIN_TS_SDK_ROOT appears only in the plugin CHANGELOG and extension code, in no skill."
+}

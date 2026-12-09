@@ -1,0 +1,17 @@
+// todo-25 scratch: contract-engine cache built from the read-only shared stock engine (no npm download). Same method as todo 24.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+const [repo, cacheRoot, stock] = process.argv.slice(2) as [string, string, string];
+const ce = await import(join(repo, "test/fixtures/contract-engine.ts"));
+const { buildPatched, manifestOf } = await import(join(repo, "src/engine/install.ts"));
+const inputs = ce.contractEngineInputs(repo);
+const dir = ce.contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: cacheRoot }, inputs);
+const patchDir = join(repo, "host/omo-check/patches");
+const manifest = manifestOf(inputs.version, patchDir);
+await ce.ensureContractEngine(dir, inputs.version, manifest, async (omoDir: string) => {
+	mkdirSync(omoDir, { recursive: true });
+	const cp = Bun.spawnSync(["cp", "-cR", stock, join(omoDir, inputs.version)], { stdout: "inherit", stderr: "inherit" });
+	if (cp.exitCode !== 0) throw new Error("copy failed");
+	console.log("built", buildPatched(inputs.version, omoDir, patchDir));
+});
+console.log("ENGINE", dir.replace(process.env.HOME!, "~"), "revision", manifest.revision);

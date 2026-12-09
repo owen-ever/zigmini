@@ -1,0 +1,86 @@
+tools T024 lsp_diagnostics verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_diagnostics': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'T024': 1, 'lsp_diagnostics': 1}
+tools T025 lsp_goto_definition verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_goto_definition': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'lsp_goto_definition': 1}
+tools T026 lsp_find_references verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_find_references': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'lsp_find_references': 1}
+tools T027 lsp_symbols verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_symbols': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'lsp_symbols': 1}
+tools T028 lsp_prepare_rename verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_prepare_rename': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'lsp_prepare_rename': 1}
+tools T029 lsp_rename verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'lsp_rename': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'T029': 1, 'lsp_rename': 1}
+tools T084 mcp__ast_grep_scan verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence WEAK task-10/attempt-2/H.md size=10747 hits={}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'T084': 2}
+tools T085 mcp__ast_grep_search verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence OK  task-10/attempt-2/H.md size=10747 hits={'mcp__ast_grep_search': 1}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'T085': 1, 'mcp__ast_grep_search': 3}
+   T10 evidence WEAK task-10/attempt-4/H.md size=4730 hits={}
+tools T086 mcp__ast_grep_rewrite verdict=partial
+   T4 negative not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10
+   T10 evidence WEAK task-10/attempt-2/H.md size=10747 hits={}
+   T10 evidence OK  task-10/attempt-3/H.md size=6323 hits={'T086': 2}
+   T10 evidence WEAK task-10/attempt-4/H.md size=4730 hits={}
+audit roles-runtime:RR-08  verdict=partial
+   T2 evidence WEAK task-2/A.md size=5785 hits={}
+   T2 evidence WEAK task-2/attempt-2/F.md size=7813 hits={}
+   T14 evidence OK  task-14/F.md size=3162 hits={'RR-08': 1}
+   T18 none 
+audit tools-permissions:B-A01  verdict=covered
+   T4 evidence OK  task-4/A.md size=4000 hits={'B-A01': 1}
+   T10 evidence WEAK task-10/attempt-2/A.md size=3284 hits={}
+   T10 evidence OK  task-10/attempt-3/A.md size=2970 hits={'B-A01': 1}
+audit files-data:D15  verdict=not covered
+   T21 none 
+added P04  verdict=covered
+   T9 evidence WEAK task-9/H.md size=6476 hits={}
+   T9 evidence WEAK task-9/attempt-2/H.md size=2882 hits={}
+added P02  verdict=covered
+   T9 evidence OK  task-9/H.md size=6476 hits={'P02': 1}
+   T9 evidence OK  task-9/attempt-2/H.md size=2882 hits={'P02': 1}
+added P10  verdict=partial
+   T1 mention .omo/evidence/agent-isolation/8a5b5044/task-1/H.md
+   T8 none 
+   T9 evidence OK  task-9/A.md size=5534 hits={'P10': 2}
+   T9 evidence WEAK task-9/attempt-2/A.md size=4038 hits={}
+tools T074 request_user_input verdict=partial
+   T1 evidence OK  task-1/H.md size=5903 hits={'T074': 1, 'request_user_input': 2}
+   T1 evidence WEAK task-1/attempt-2/H.md size=8259 hits={}
+   T3 negative evidence file missing
+tools T060 thread_outbox_ack verdict=covered
+   T16 evidence OK  task-16/A.md size=2651 hits={'thread_outbox_ack': 1}
+tools T031 omo_browser_bridge verdict=not covered
+   T20 none 
+skills S19 remove-ai-slops verdict=partial
+   T4 none 
+   T7 none 
+   T10 none 
+   T19 evidence OK  task-19/attempt-2/F2.md size=16427 hits={'S19': 1, 'remove-ai-slops': 1}
+skills S08 ultrawork verdict=partial
+   T5 evidence WEAK task-5/attempt-2/F.md size=6551 hits={}
+   T7 none 
+   T14 none 
+   T15 evidence WEAK task-15/A.md size=4148 hits={}
+   T17 none 
+   T19 evidence OK  task-19/attempt-2/F2.md size=16427 hits={'S08': 1, 'ultrawork': 1}
+skills S03 frontend verdict=partial
+   T4 none 
+   T12 none 
+   T19 evidence OK  task-19/attempt-2/F2.md size=16427 hits={'S03': 1, 'frontend': 2}
+   T20 mention .omo/evidence/agent-isolation/8a5b5044/task-20/verify-attempt-4/out/cb1.json
+evidence files checked 40 naming the row/tool/scenario 27

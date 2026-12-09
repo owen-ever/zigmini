@@ -1,0 +1,1 @@
+Canary check: a scratch file scan-canary.txt holding a JDK-style four-number version string was staged in a copy of the temporary index; the scan reported ipv4 1 at scan-canary.txt:1 (exit 1), so --scope tracked reads GIT_INDEX_FILE. The canary file and its index were deleted right after.

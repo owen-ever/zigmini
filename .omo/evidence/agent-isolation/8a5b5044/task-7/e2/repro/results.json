@@ -1,0 +1,337 @@
+[
+ {
+  "run": 1,
+  "exit": 0,
+  "trials": [
+   {
+    "label": "tight",
+    "pg": 51858,
+    "stderr": "",
+    "releaseStopped": 5,
+    "releaseError": null,
+    "releaseMs": 127,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "tight-2",
+    "pg": 51936,
+    "stderr": "",
+    "releaseStopped": 5,
+    "releaseError": null,
+    "releaseMs": 124,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-1ms",
+    "pg": 52004,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 120,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-10ms",
+    "pg": 52012,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 119,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   }
+  ],
+  "pgs": [
+   51858,
+   51936,
+   52004,
+   52012
+  ],
+  "killedAfterByMe": [],
+  "straysAfter": 0,
+  "rootsLeftInParent": 0
+ },
+ {
+  "run": 2,
+  "exit": 0,
+  "trials": [
+   {
+    "label": "tight",
+    "pg": 52038,
+    "stderr": "",
+    "releaseStopped": 4,
+    "releaseError": null,
+    "releaseMs": 121,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "tight-2",
+    "pg": 52115,
+    "stderr": "",
+    "releaseStopped": 4,
+    "releaseError": null,
+    "releaseMs": 124,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-1ms",
+    "pg": 52188,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 114,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-10ms",
+    "pg": 52197,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 123,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   }
+  ],
+  "pgs": [
+   52038,
+   52115,
+   52188,
+   52197
+  ],
+  "killedAfterByMe": [],
+  "straysAfter": 0,
+  "rootsLeftInParent": 0
+ },
+ {
+  "run": 3,
+  "exit": 0,
+  "trials": [
+   {
+    "label": "tight",
+    "pg": 52222,
+    "stderr": "",
+    "releaseStopped": 3,
+    "releaseError": null,
+    "releaseMs": 116,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "tight-2",
+    "pg": 52290,
+    "stderr": "",
+    "releaseStopped": 3,
+    "releaseError": null,
+    "releaseMs": 131,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-1ms",
+    "pg": 52360,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 122,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-10ms",
+    "pg": 52368,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 119,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   }
+  ],
+  "pgs": [
+   52222,
+   52290,
+   52360,
+   52368
+  ],
+  "killedAfterByMe": [],
+  "straysAfter": 0,
+  "rootsLeftInParent": 0
+ },
+ {
+  "run": 4,
+  "exit": 0,
+  "trials": [
+   {
+    "label": "tight",
+    "pg": 52393,
+    "stderr": "",
+    "releaseStopped": 4,
+    "releaseError": null,
+    "releaseMs": 123,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "tight-2",
+    "pg": 52457,
+    "stderr": "",
+    "releaseStopped": 4,
+    "releaseError": null,
+    "releaseMs": 124,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-1ms",
+    "pg": 52525,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 118,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-10ms",
+    "pg": 52534,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 125,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   }
+  ],
+  "pgs": [
+   52393,
+   52457,
+   52525,
+   52534
+  ],
+  "killedAfterByMe": [],
+  "straysAfter": 0,
+  "rootsLeftInParent": 0
+ },
+ {
+  "run": 5,
+  "exit": 0,
+  "trials": [
+   {
+    "label": "tight",
+    "pg": 52559,
+    "stderr": "",
+    "releaseStopped": 5,
+    "releaseError": null,
+    "releaseMs": 117,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "tight-2",
+    "pg": 52629,
+    "stderr": "",
+    "releaseStopped": 4,
+    "releaseError": null,
+    "releaseMs": 121,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-1ms",
+    "pg": 52697,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 123,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   },
+   {
+    "label": "pause-10ms",
+    "pg": 52705,
+    "stderr": "",
+    "releaseStopped": 1,
+    "releaseError": null,
+    "releaseMs": 123,
+    "groupAliveAfterRelease": false,
+    "groupAlive1sLater": false,
+    "rootLeft": false,
+    "cleanupKills": 0,
+    "groupAliveAfterCleanup": false
+   }
+  ],
+  "pgs": [
+   52559,
+   52629,
+   52697,
+   52705
+  ],
+  "killedAfterByMe": [],
+  "straysAfter": 0,
+  "rootsLeftInParent": 0
+ }
+]

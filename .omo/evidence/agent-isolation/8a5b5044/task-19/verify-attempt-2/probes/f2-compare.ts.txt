@@ -1,0 +1,24 @@
+// verifier scratch: independent extraction from each engine SKILL.md vs the gateway's derived requirement (body only)
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const [repo, nm] = process.argv.slice(2);
+const { skillRequirement, CHILD_TYPES } = await import(join(repo, "src/agent/skill-requirements.ts"));
+const roots = [join(nm, "omo-ai/plugin/skills"), join(nm, "omo-ai/plugin/skills-conditional")];
+const files: [string, string][] = [];
+for (const r of roots) for (const d of readdirSync(r)) if (existsSync(join(r, d, "SKILL.md"))) files.push([d, join(r, d, "SKILL.md")]);
+files.push(["gpt-image-gen", join(nm, "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/skill/SKILL.md")], ["bun", join(nm, "@code-yeongyu/senpi-codemode/src/skill/bun/SKILL.md")]);
+const out: Record<string, unknown>[] = [];
+for (const [name, path] of files) {
+	const body = readFileSync(path, "utf8");
+	const req = skillRequirement(name, [body], 0, 0);
+	const subTypes = [...new Set([...body.matchAll(/subagent_type\s*[=:]\s*["'`]([a-z][a-z0-9-]*)["'`]/g)].map((m) => m[1]))].sort();
+	const unknownTypes = subTypes.filter((t) => !CHILD_TYPES.includes(t));
+	const missingChildren = subTypes.filter((t) => CHILD_TYPES.includes(t) && !req.children.includes(t));
+	const category = /\bcategory\s*[=:]\s*["'`][a-z]/.test(body);
+	const toolCalls = [...new Set([...body.matchAll(/\btool\.([a-z_]+)\s*\(/g)].map((m) => m[1]))].sort();
+	const missingToolCalls = toolCalls.filter((t) => !req.tools.includes(t));
+	const envs = [...new Set([...body.matchAll(/env\(\s*["'`](OMO_[A-Z0-9_]+)["'`]\s*\)/g)].map((m) => m[1]))].sort();
+	out.push({ name, id: req.id, children: req.children, tools: req.tools.length, subTypes, unknownTypes, missingChildren, category, categoryInReq: req.children.includes("category"),
+		toolCalls, missingToolCalls, envs, sdk: req.sdk.map((s: { root: string }) => s.root) });
+}
+console.log(JSON.stringify(out));

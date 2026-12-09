@@ -9,7 +9,9 @@ import { AgentArtifacts } from "./artifacts.ts";
 import { AgentContentError, AgentContentFiles } from "./file-core.ts";
 import type { AgentFileStore } from "./files.ts";
 import { ManagedCallError } from "./managed-call.ts";
-import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type AgentArtifactStage, type CollaborationGate, type StageSource } from "./collaboration-types.ts";
+import { AttachmentStoreError } from "../attachments/types.ts";
+import type { AttachmentService } from "../attachments/service.ts";
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 import { testCrashPoint } from "../test-crash.ts";
@@ -90,6 +92,8 @@ const metadata = (a: AgentArtifact) => ({ artifactId: a.id, requestId: a.request
 /** 294's owner principal (ToolPermissions owner principals are always this ref); the review route compares against it. */
 const OWNER_PRINCIPAL = "owner";
 const unavailable = (capability: string) => Response.json({ error: "capability_unavailable", capability }, { status: 503 });
+/** The 293 exporter a stage of an attachment source uses (src/attachments/service.ts): metadata preflight, release-checked bytes, eligibility. */
+export type AttachmentExports = Pick<AttachmentService, "selectExport" | "exportBytes" | "assertSelectedExportEligible">;
 
 /** HTTP boundary only. Hub owns execution; Store owns admission, lineage, grants and state transitions. */
 export class AgentCollaboration {
@@ -101,12 +105,21 @@ export class AgentCollaboration {
 		/** The 293 native document reader for text/pages views. Absent or null: those views answer native_reader_unavailable. */
 		readonly documentReader?: NativeDocumentBuild | null;
 		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
-		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response }, private readonly token: string) {
+		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
+		/** The 293 attachment exporter. Absent: an attachment stage answers 503 and stages nothing. */
+		readonly attachments?: AttachmentExports }, private readonly token: string) {
 		this.sessions = new CollaborationSessions(host.hub, host.store);
-		this.admission = new CollaborationAdmission(host.store, host.files, host.authority);
+		const exports = host.attachments;
+		this.admission = new CollaborationAdmission(host.store, host.files, host.authority,
+			exports ? { assertSelectedExportEligible: (tx, receipt) => exports.assertSelectedExportEligible(tx, receipt) } : undefined);
 		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
-			retire: conv => this.sessions.retire(conv), gate: request => this.admission.gate(request),
+			retire: (conv, inputs) => this.sessions.retire(conv, inputs), gate: request => this.admission.gate(request),
 			permission: outcome => this.admission.permission(outcome),
+			stage: transferId => this.admission.stage(transferId),
+			materialize: activationId => {
+				using core = new AgentContentFiles(host.files.root);
+				new AgentArtifacts(core, host.store, this.admission.gate()).materializeReply(activationId);
+			},
 			artifactRead: hold => {
 				if (host.artifactReadAdmission) return host.artifactReadAdmission(hold);
 				if (hold.representation.view !== "raw" && !host.documentReader) throw new CollaborationStoreError("document_representations_unavailable", 503);
@@ -130,7 +143,8 @@ export class AgentCollaboration {
 			const cancel = url.pathname.match(/^\/api\/agent-collaboration\/requests\/([^/]+)\/cancel$/);
 			const download = url.pathname.match(/^\/api\/agent-collaboration\/artifacts\/([^/]+)$/);
 			const review = url.pathname.match(/^\/api\/agent-collaboration\/holds\/([^/]+)$/);
-			if (!cancel && !download && !review) return Response.json({ error: "not_found" }, { status: 404 });
+			const transfer = url.pathname.match(/^\/api\/agent-collaboration\/transfers\/([^/]+)$/);
+			if (!cancel && !download && !review && !transfer) return Response.json({ error: "not_found" }, { status: 404 });
 			if (!this.host.owner) return Response.json({ error: "owner_auth_unavailable" }, { status: 503 });
 			const owner = this.host.owner(req, trusted);
 			if (owner instanceof Response) return owner;
@@ -148,6 +162,13 @@ export class AgentCollaboration {
 				return Response.json(this.reviewHold({ holdId: decodeURIComponent(review[1]!), choice: body.choice, expectedRevision: Number(body.expectedRevision),
 					submissionId: body.submissionId, ownerPrincipalRef: owner.ownerRef }));
 			}
+			if (transfer && req.method === "POST") {
+				const body: unknown = await req.json();
+				if (!record(body) || (body.choice !== "allow" && body.choice !== "deny" && body.choice !== "cancel") || !Number.isSafeInteger(body.expectedRevision) ||
+					!text(body.submissionId) || !text(body.scopeDigest)) return invalid();
+				return await this.answerTransfer({ transferId: decodeURIComponent(transfer[1]!), choice: body.choice, expectedRevision: Number(body.expectedRevision),
+					submissionId: body.submissionId, scopeDigest: body.scopeDigest, ownerPrincipalRef: owner.ownerRef });
+			}
 			if (download && (req.method === "GET" || req.method === "POST")) {
 				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
 				// A trashed artifact keeps its tombstone row; its bytes are gone for good, which is 410, not an unknown ID.
@@ -161,19 +182,20 @@ export class AgentCollaboration {
 			}
 			return Response.json({ error: "method_not_allowed" }, { status: 405 });
 		} catch (error) {
-			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof SyntaxError) return invalid();
 			throw error;
 		}
 	}
-	/** Housekeeping candidates and the operator-selected move to the Trash (the Store re-checks every reference). */
+	/** Todo 24: housekeeping candidates (every collaboration leftover with why it stays) and the operator-selected move to the product trash. */
 	cleanupRows() {
-		return this.host.store.agentArtifactCleanupRows().map(row => ({ artifactId: row.artifactId, state: row.state, bytes: row.bytes,
-			target: join(this.host.files.root, ".collaboration", "artifacts", row.sealedName) }));
-	}
-	trashArtifact(artifactId: string): void {
 		using core = new AgentContentFiles(this.host.files.root);
-		new AgentArtifacts(core, this.host.store, this.admission.gate()).trash(artifactId);
+		return new AgentArtifacts(core, this.host.store, this.admission.gate()).cleanupItems()
+			.map(item => ({ kind: item.kind, key: item.key, identity: item.identity, bytes: item.bytes, keep: item.keep, target: join(this.host.files.root, ...item.parts) }));
+	}
+	trashCleanup(key: string, identity: string): void {
+		using core = new AgentContentFiles(this.host.files.root);
+		new AgentArtifacts(core, this.host.store, this.admission.gate()).trashCleanup(key, identity);
 	}
 	async handle(req: Request, trusted: boolean): Promise<Response> {
 		const denied = maintenanceAuth(req, trusted, this.token);
@@ -283,8 +305,7 @@ export class AgentCollaboration {
 				}
 				case "files.stage": {
 					switch (payload.source.kind) {
-						case "attachment": return unavailable("attachment_export_metadata");
-						case "artifact": return unavailable("collaboration_transfer_authority");
+						case "attachment": case "artifact": return this.stageScoped(call, payload.agentId, payload.source, gate);
 						case "path": break;
 						default: return collaborationNever(payload.source);
 					}
@@ -346,9 +367,76 @@ export class AgentCollaboration {
 		} catch (error) {
 			if (error instanceof ManagedCallError) return Response.json({ error: error.code }, { status: 403 });
 			if (error instanceof OmoCommandError) return Response.json({ error: "collaboration_native_unavailable" }, { status: 503 });
-			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof CollaborationStoreError || error instanceof AgentContentError || error instanceof AttachmentStoreError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof SyntaxError || error instanceof TypeError) return Response.json({ error: "invalid_payload" }, { status: 400 });
 			throw error;
+		}
+	}
+	/**
+	 * 292 N1 attachment and scopedArtifact stages: a metadata-only preflight fixes the current source grant (ID, revision, digest) for this
+	 * logical operation, then the stage waits for the owner's transfer authority. Nothing is exported here; a wire retry of the same
+	 * operation returns the same stage and never picks another grant.
+	 */
+	private stageScoped(call: Awaited<ReturnType<CollaborationSessions["authenticate"]>>, agentId: string,
+		selector: { readonly kind: "attachment"; readonly id: string } | { readonly kind: "artifact"; readonly requestId: string; readonly id: string }, gate: CollaborationGate): Response {
+		const { store } = this.host;
+		const target = store.listConversations(false).find(c => c.agentId === agentId);
+		if (!target) throw new CollaborationStoreError("agent_not_found", 404);
+		let source: StageSource;
+		switch (selector.kind) {
+			case "attachment": {
+				const exports = this.host.attachments;
+				if (!exports) return unavailable("attachment_export_metadata");
+				const recipient = call.binding.agentId === null ? { kind: "main" as const, id: "main" } : { kind: "agent" as const, id: call.binding.agentId };
+				source = { kind: "attachment", origin: exports.selectExport({ source: { convId: call.binding.convId, recipient }, attachmentId: selector.id,
+					targetAgentId: agentId, operationKey: call.operationKey }) };
+				break;
+			}
+			case "artifact": {
+				const artifact = store.agentArtifact(selector.id), grant = store.agentArtifactGrant(selector.id, call.binding.convId, selector.requestId);
+				if (!artifact || !grant) throw new CollaborationStoreError("artifact_not_found", 404);
+				source = { kind: "artifact", requestId: selector.requestId, artifactId: artifact.id, grantId: grant.grantId, grantRevision: grant.revision, sha256: artifact.sha256 };
+				break;
+			}
+			default: return collaborationNever(selector);
+		}
+		call.assertCurrent();
+		const stage = store.beginAgentStage({ operationKey: call.operationKey, source,
+			target: { agentId, convId: target.id, lifecycleEpoch: store.ensureAgentLifecycle(agentId) }, ownerPrincipalRef: OWNER_PRINCIPAL, authority: null }, call.binding, gate);
+		return this.stageReceipt(stage);
+	}
+	/** N1 stage DTOs: staged carries the sealed artifact; awaiting carries no artifactId, bytes or recipient grant. */
+	private stageReceipt(stage: AgentArtifactStage): Response {
+		switch (stage.state) {
+			case "staged": {
+				const artifact = stage.artifactId === null ? null : this.host.store.agentArtifact(stage.artifactId);
+				if (!artifact) throw new CollaborationStoreError("artifact_missing");
+				return Response.json({ ...metadata(artifact), transferId: stage.transferId });
+			}
+			case "awaiting_transfer_authority": return Response.json({ state: stage.state, transferId: stage.transferId, decisionId: stage.decisionId }, { status: 202 });
+			case "ready": case "staging": return Response.json({ state: stage.state, transferId: stage.transferId }, { status: 202 });
+			case "denied": case "cancelled": case "invalidated": case "unknown":
+				return Response.json({ error: stage.errorCode ?? `transfer_${stage.state}`, state: stage.state, transferId: stage.transferId }, { status: 409 });
+			default: return collaborationNever(stage.state);
+		}
+	}
+	/** The owner's answer is the transfer authority. Only an allow runs the real exporter, then the independent seal (the claim precedes any IO). */
+	private async answerTransfer(input: Parameters<Store["answerAgentStage"]>[0]): Promise<Response> {
+		const { store } = this.host, gate = this.admission.gate();
+		const answered = store.answerAgentStage(input, gate);
+		try {
+			if (answered.state !== "ready") return Response.json({ state: answered.state, transferId: answered.transferId, errorCode: answered.errorCode });
+			using core = new AgentContentFiles(this.host.files.root);
+			await new AgentArtifacts(core, store, gate).stage(answered.transferId, async stage => {
+				const exports = this.host.attachments;
+				if (stage.source.kind !== "attachment" || !exports) throw new CollaborationStoreError("attachment_export_unavailable", 503);
+				const exported = await exports.exportBytes(stage.source.origin);
+				return { bytes: exported.bytes, name: exported.name, mediaType: exported.mediaType };
+			});
+			return this.stageReceipt(store.agentStage(answered.transferId) ?? answered);
+		} finally {
+			// Todo 23 (Q2): the final outcome (staged, denied, cancelled or unknown) continues the source model once through the dispatcher.
+			this.host.hub.continueCollaborationStage(answered.transferId);
 		}
 	}
 	/**

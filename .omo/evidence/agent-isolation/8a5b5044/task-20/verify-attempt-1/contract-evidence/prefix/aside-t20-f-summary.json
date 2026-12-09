@@ -1,0 +1,296 @@
+{
+  "f1": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_2610f212-1da9-49c4-afa5-c7924c0b9fb4",
+            "kind": "borrowed",
+            "title": "f1.example",
+            "url": "https://f1.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_2610f212-1da9-49c4-afa5-c7924c0b9fb4",
+        "url": "https://f1.example/post",
+        "title": "f1.example",
+        "text": "page body marker of f1",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 22,
+          "total": 22
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Go"
+          }
+        ],
+        "snapshotRevision": "3a141ae895de1c6f"
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_2610f212-1da9-49c4-afa5-c7924c0b9fb4",
+        "url": "https://f1.example/login?next=/post",
+        "title": "f1.example",
+        "text": "page body marker of f1 login",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 28,
+          "total": 28
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Go"
+          }
+        ],
+        "snapshotRevision": "41d4ec1528a22655"
+      }
+    ],
+    "domOnS1": 2
+  },
+  "f2": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_83894364-ac1a-4729-8909-28f50b8fc085",
+            "kind": "borrowed",
+            "title": "f2.example",
+            "url": "https://f2.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_83894364-ac1a-4729-8909-28f50b8fc085",
+        "url": "https://f2.example/post",
+        "title": "f2.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "a",
+            "role": "",
+            "name": "Next"
+          }
+        ],
+        "snapshotRevision": "3f78349e7812845e"
+      },
+      {
+        "ok": false,
+        "refused": "origin_changed",
+        "targetHandle": "ash_83894364-ac1a-4729-8909-28f50b8fc085"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S2",
+        "S2",
+        "S2"
+      ],
+      "actions": [
+        "S2:0:click"
+      ],
+      "navigations": [
+        "S2:https://elsewhere.example/x"
+      ],
+      "opened": [],
+      "closed": []
+    }
+  },
+  "f3": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_e17dd7f3-66e6-42dd-85d2-06bc24ff3064",
+            "kind": "borrowed",
+            "title": "f3.example",
+            "url": "https://f3.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_e17dd7f3-66e6-42dd-85d2-06bc24ff3064",
+        "url": "https://f3.example/post",
+        "title": "f3.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Send"
+          }
+        ],
+        "snapshotRevision": "1bc4cc73bd19645b"
+      },
+      {
+        "ok": false,
+        "refused": "origin_changed",
+        "targetHandle": "ash_e17dd7f3-66e6-42dd-85d2-06bc24ff3064"
+      }
+    ],
+    "browser": {
+      "dom": [
+        "S3",
+        "S3",
+        "S3"
+      ],
+      "actions": [
+        "S3:0:click"
+      ],
+      "navigations": [
+        "S3:https://elsewhere.example/collect"
+      ],
+      "opened": [],
+      "closed": []
+    }
+  },
+  "f4": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_fe73deb0-4c2d-4ed4-b061-4104764049f8",
+            "kind": "borrowed",
+            "title": "f4.example",
+            "url": "https://f4.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_fe73deb0-4c2d-4ed4-b061-4104764049f8",
+        "url": "https://f4.example/post",
+        "title": "f4.example",
+        "text": "page body marker of f4",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 22,
+          "total": 22
+        },
+        "excludedFrames": 0,
+        "elements": [],
+        "snapshotRevision": "5b4206561a0a5626"
+      }
+    ],
+    "domOnS4": 1
+  },
+  "f5": {
+    "results": [
+      {
+        "ok": false,
+        "refused": "target_identity_unclear"
+      }
+    ],
+    "browser": {
+      "dom": [],
+      "actions": [],
+      "navigations": [],
+      "opened": [
+        "T100"
+      ],
+      "closed": []
+    }
+  },
+  "f6": {
+    "results": [
+      {
+        "ok": true,
+        "tabs": [
+          {
+            "targetHandle": "ash_a0f3a01e-67e4-48ca-8962-68e1c37c9389",
+            "kind": "borrowed",
+            "title": "f6.example",
+            "url": "https://f6.example/post"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "targetHandle": "ash_a0f3a01e-67e4-48ca-8962-68e1c37c9389",
+        "url": "https://f6.example/post",
+        "title": "f6.example",
+        "text": "site body",
+        "complete": true,
+        "range": {
+          "start": 0,
+          "end": 9,
+          "total": 9
+        },
+        "excludedFrames": 0,
+        "elements": [
+          {
+            "ref": "e0",
+            "tag": "button",
+            "role": "",
+            "name": "Like"
+          }
+        ],
+        "snapshotRevision": "71253375cffff2f5"
+      },
+      {}
+    ],
+    "browser": {
+      "dom": [
+        "S6",
+        "S6",
+        "S6"
+      ],
+      "actions": [
+        "S6:0:click"
+      ],
+      "navigations": [],
+      "opened": [],
+      "closed": []
+    },
+    "receipt": {
+      "interrupted": true,
+      "turnId": "1",
+      "background": {
+        "stopped": [],
+        "failed": []
+      },
+      "cancelledInputs": []
+    },
+    "scripts": [
+      "list_tabs",
+      "read",
+      "act"
+    ],
+    "clickEnd": "{\"type\":\"tool_execution_end\",\"toolCallId\":\"call_f6_2\",\"toolName\":\"zgw_aside\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool execution aborted\"}],\"details\":{}},\"isError\":true,\"sessionId\":\"rpc-1\"}"
+  }
+}

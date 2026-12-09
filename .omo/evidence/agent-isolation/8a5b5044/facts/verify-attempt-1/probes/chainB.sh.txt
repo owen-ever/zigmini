@@ -1,0 +1,13 @@
+#!/bin/sh
+# facts verifier 1: gates on the final bytes (finalf), one command per slot.
+R=$HOME/Developer/zigmini-gateway-wt/facts-verify1-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/finalf test 1800 g-tsc './node_modules/.bin/tsc --version; ./node_modules/.bin/tsc --noEmit -p .; echo tsc_exit=$?'
+$H $T/finalf test 3600 g-memory-t11 'bun test test/contract/agent-memory-identity.contract.test.ts'
+$H $T/finalf test 3600 g-todo9-engine 'bun test test/contract/agent-tool-engine.contract.test.ts'
+$H $T/finalf test 3600 g-provider-x3 'bun test --rerun-each 3 test/contract/agent-tool-provider-process.contract.test.ts'
+$H $T/finalf test 3600 g-ownership-x3 'bun test --rerun-each 3 test/contract/agent-thread-ownership.contract.test.ts'
+$H $T/finalf test 3600 g-known 'bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts'
+$H $T/finalf test 5400 g-units 'bun scripts/test-split.ts unit'
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation ZGW_MUTATION_SEED=149329189 $H $T/finalf mutation 5400 m-t11-seed-1 'bun scripts/mutation-run.ts agent-isolation-t11'
+ZGW_MUTATION_EVIDENCE_DIR=$R/mutation ZGW_MUTATION_SEED=2425343738 $H $T/finalf mutation 5400 m-t11-seed-2 'bun scripts/mutation-run.ts agent-isolation-t11'
+echo CHAIN_B_DONE > $R/logs/chainB.done

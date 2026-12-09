@@ -256,3 +256,124 @@ test("F4-1 in the reply run of a request the owner started, a 294 tool call beco
 		removeOwnedTemp(temp);
 	}
 }, 600000);
+
+// Plan agent-isolation-review-20261114 todo 23 (Q1, operator decision "park, then resume on allow"): the owner's own message to B while B's peer
+// request waits on a 294 card is answered normally; the request is parked, not ended, and the owner's later allow resumes it exactly once.
+type Rig = Awaited<ReturnType<typeof gapsRig>>;
+const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+
+/** Todo 23: main asks managed agent B (no grants); B calls zgw_aside, which needs the owner's 294 card; B settles with main's request held. */
+async function heldOnCard(label: string, script: Parameters<Rig["script"]>[0]) {
+	const temp = mkdtempSync(join(tmpdir(), `${label}-engine-`));
+	let rig: Rig;
+	try { rig = await gapsRig(label, undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true }); }
+	catch (error) { removeOwnedTemp(temp); throw error; }
+	const b = rig.define("B", []);
+	rig.store.toolPermissions.startManaged(b);
+	const convB = rig.hub().createConversation("B", b);
+	await rig.script({
+		"main:Q23_START": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "task", text: "Open the page." } }],
+		"B:request": [{ name: "zgw_aside", arguments: { operation: "open_owned", url: "https://example.com/" } }],
+		"main:reply": [{ text: "MAIN GOT IT" }],
+		...script,
+	});
+	await rig.connect();
+	await rig.owner("main", "Q23_START");
+	const parent = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === convB.id);
+	const db = (rig.store as unknown as { db: Database }).db;
+	const card = () => db.query<{ decision_id: string }, []>("SELECT decision_id FROM agent_tool_requests WHERE origin_kind = 'agent_collaboration'").all();
+	await rig.waitUntil("B's card asked and B settled", () => card().length === 1 && parent()?.state === "waiting_owner" &&
+		rig.store.agentActivations(parent()!.id).every(x => x.quiesced));
+	const request = parent()!, decisionId = card()[0]!.decision_id;
+	/** The owner writes to B; resolves when that turn settled. */
+	const ownerTurn = async (token: string) => {
+		const sessionB = await rig.sessionId(convB.id), cursor = rig.h.events.length;
+		const settled = rig.h.waitForEvent(`B ${token} settled`, e => e.type === "agent_settled" && e.sessionId === sessionB && rig.h.events.indexOf(e) >= cursor, 120000);
+		await rig.owner(convB.id, token);
+		await settled;
+		await rig.settle();
+	};
+	const replies = () => rig.store.agentActivations(request.id).filter(x => x.direction === "reply");
+	return { rig, b, convB, request, decisionId, ownerTurn, replies, stop: async () => { try { await rig.stop(); } finally { removeOwnedTemp(temp); } } };
+}
+
+test("T23-P an owner message to the held agent parks its peer request; the later allow resumes it once after the owner's turn and the requester gets the result", async () => {
+	const w = await heldOnCard("t23p", {
+		"B:Q23P_OWNER": [{ text: "OWNER TURN OK" }],
+		"B:permission": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "T23P B DONE AFTER THE ANSWER" } }, { text: "B FINISHED" }],
+	});
+	try {
+		const { rig, convB, request, decisionId } = w;
+		// When: the owner writes to B before answering the card; the owner's turn runs and settles.
+		await w.ownerTurn("Q23P_OWNER");
+		const afterOwner = { state: rig.store.getAgentRequest(request.id)?.state, card: rig.store.getDecision(decisionId)?.status };
+		// And: the owner then allows the card through the real answer route (the same submission is replayed).
+		const info = rig.service().get(decisionId);
+		const proposal = rig.store.toolPermissions.requestByDecision(decisionId)!;
+		const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { toolGrant: { choice: "allow", proposalDigest: proposal.proposalDigest } } });
+		const answered = await fetch(`${rig.server.url.origin}/api/decisions/${decisionId}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+		const replay = await fetch(`${rig.server.url.origin}/api/decisions/${decisionId}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+		let resumed = true;
+		try { await rig.waitUntil("the parked request resumed once and its result reached main", () => rig.store.getAgentRequest(request.id)?.state === "completed" &&
+			w.replies().some(x => x.quiesced), 120000); }
+		catch { resumed = false; }
+		await rig.settle();
+		const rows = await rig.observations();
+		const row = { afterOwner, answered: answered.status, replay: replay.status, resumed, final: rig.store.getAgentRequest(request.id)?.state,
+			ownerTurns: of(rows, "B", "Q23P_OWNER").length, permissionStarts: starts(rows, "B", "permission").length,
+			continuations: rig.store.agentActivations(request.id).filter(x => x.direction === "owner_answer").map(x => x.state),
+			blocked: rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null),
+			next: rig.store.nextAgentInput(convB.id)?.activation.id ?? null };
+		evidence("T23-P-park-resume", row, rig.h.home);
+		// Then: the owner's turn ran once; the request was not ended by it; the allow resumed it once after that turn; nothing waits behind it.
+		expect([answered.status, replay.status]).toEqual([200, 200]);
+		expect(row.ownerTurns).toBe(1);
+		expect(afterOwner).toEqual({ state: "waiting_owner", card: "pending" });
+		expect([resumed, row.final, row.permissionStarts]).toEqual([true, "completed", 1]);
+		expect(row.continuations).toEqual(["consumed"]);
+		expect([row.blocked, row.next]).toEqual([[], null]);
+		expect(starts(rows, "main", "reply")).toHaveLength(1);
+		expect(rig.errors).toEqual([]);
+	} finally { await w.stop(); }
+}, 600000);
+
+test("T23-S the owner's Stop on the agent ends its parked request, closes the request's card, and the requester's reply turn runs once", async () => {
+	const w = await heldOnCard("t23s", { "B:Q23S_OWNER": [{ text: "OWNER TURN OK" }] });
+	try {
+		const { rig, convB, request, decisionId } = w;
+		await w.ownerTurn("Q23S_OWNER");
+		// When: the owner presses Stop on B while main's request is parked on its card.
+		await rig.hub().interrupt(convB.id);
+		await rig.waitUntil("main's reply turn ran", () => w.replies().some(x => x.quiesced), 60000);
+		await rig.settle();
+		const rows = await rig.observations();
+		const row = { request: rig.store.getAgentRequest(request.id)?.state, card: rig.store.getDecision(decisionId)?.status,
+			replies: w.replies().map(x => [x.state, x.quiesced]), mainReplyStarts: starts(rows, "main", "reply").length, permissionStarts: starts(rows, "B", "permission").length };
+		evidence("T23-S-stop", row, rig.h.home);
+		// Then: the request ended once with the card closed; main's model got exactly one reply turn; B never continued the tool call.
+		expect(row).toEqual({ request: "interrupted", card: "closed", replies: [["consumed", true]], mainReplyStarts: 1, permissionStarts: 0 });
+		expect(rig.errors).toEqual([]);
+	} finally { await w.stop(); }
+}, 600000);
+
+test("T23-R revoke-all while the request is parked ends it and tells the requester once, with no route-level wake", async () => {
+	const w = await heldOnCard("t23r", { "B:Q23R_OWNER": [{ text: "OWNER TURN OK" }] });
+	try {
+		const { rig, b, request, decisionId } = w;
+		await w.ownerTurn("Q23R_OWNER");
+		const mark = rig.store.eventsAfter("main", 0).at(-1)?.seq ?? 0;
+		// When: revoke-all exactly as the owner route runs it (ledger.revokeAll, then the inbox refresh); nothing else wakes the requester.
+		rig.store.toolPermissions.revokeAll(b, { operationId: crypto.randomUUID(), expectedPolicyRevision: rig.store.toolPermissions.policyGrants(b).view.policyRevision }, OWNER);
+		rig.service().refresh();
+		await rig.waitUntil("main's reply was taken up", () => w.replies().some(x => x.quiesced), 60000);
+		await rig.settle();
+		const main = rig.store.eventsAfter("main", mark);
+		const row = { request: rig.store.getAgentRequest(request.id)?.state, card: rig.store.getDecision(decisionId)?.status,
+			finalReplies: main.filter(e => e.type === "agent.collaboration.final_reply").length, notices: main.filter(e => e.type === "notice").length, replies: w.replies().length };
+		evidence("T23-R-revoke-all", row, rig.h.home);
+		// Then: the request ended at the revoke; main got one final reply and one notice; its reply did not wait for any other event.
+		expect(row).toEqual({ request: "interrupted", card: "closed", finalReplies: 1, notices: 1, replies: 1 });
+		expect(rig.errors).toEqual([]);
+	} finally { await w.stop(); }
+}, 600000);

@@ -1,0 +1,72 @@
+{
+ "DoneClaim": {
+  "task": "11. 기억·onboarding·history를 등록 신원에 결속 (memory, onboarding and history bound to the registered identity), E2 OMO 5.1.79",
+  "changed_files": [
+   "src/hub.ts",
+   "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch",
+   "test/fixtures/agent-isolation-candidate.manifest.json",
+   "test/fixtures/agent-memory-identity.ts",
+   "test/unit/agent-isolation-t11.guards.ts",
+   "test/unit/agent-isolation-t11.test.ts",
+   "test/contract/agent-memory-identity.contract.test.ts",
+   "test/mutation/agent-isolation-t11.test.ts",
+   "test/unit/agent-session.guards.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/{H,F,A,mutation,cleanup}.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/doneclaim.json",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/mutation-runs/*.json (4)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (13 task-11 rows appended)"
+  ],
+  "shared-file edits": [
+   "test/fixtures/agent-isolation-candidate.manifest.json: appended the t11 patch name and one new file entry (omo.js); no existing entry and no patchedSha256 changed; revision field left at 2",
+   "test/unit/agent-session.guards.ts: the exact open_session context assertion of 'merged-definition-controls-native-open-and-applied-transcript' now expects zgw_memory_root (contract change, stricter); nothing reordered"
+  ],
+  "tests": [
+   "fail-first: bun test test/unit/agent-session.test.ts test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts -> exit 1, 75 pass / 10 fail (defect) [logs/fail-first.log]",
+   "after fix: bun test test/unit/agent-isolation-t11.test.ts test/contract/agent-memory-identity.contract.test.ts -> exit 0, 11/0 [logs/t11-final.log]; agent-session.test.ts in qa-units",
+   "qa-units: bun test test/unit/{agent-control,agent-tool-execution,agent-tool-adapters,agent-isolation-t08,agent-isolation-t03,agent-isolation-t04,agent-isolation-t05,agent-session,agent-tool-production,agent-tool-request,agent-list-tool,agent-maintenance,agent-isolation-t01-gate}.test.ts -> exit 0, 359/0",
+   "qa-contracts (plan QA, todo-6 QA, todo-7/8 contract parts): bun test test/contract/{agent-history,agent-tool-engine,harness-cleanup,agent-tool-isolation}.contract.test.ts -> exit 0, 13/0",
+   "call path: bun test test/contract/{agent-tool-policy-gate,agent-tool-registry,agent-tool-aside-hold,agent-collaboration-baseline,agent-collaboration-tool-permission,agent-collaboration-fixture,agent-compaction,agent-session}.contract.test.ts -> exit 0, 44/0; bun test test/contract/attachment-engine.contract.test.ts -> exit 0, 25/0",
+   "bunx tsc --noEmit -> exit 0",
+   "every command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=<E2 5.1.79-zgw> perl alarm ... bun run heavy test|mutation -- <command>, df -g ~ >= 36 GiB each time",
+   "security: GIT_INDEX_FILE=<temp index> git read-tree HEAD + add -A (untracked included, real index untouched); GIT_INDEX_FILE=<temp> ~/.bun/bin/zigmini scan <wt> -> exit 0, SECURITY_SCAN_SUMMARY didScan true, total 0, revision 6 [logs/security-scan.log]; only this scan line was added afterwards"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/logs/repro-unpatched.log (defect reproduced) and repro-patched.log (local, git-ignored)"
+  ],
+  "mutation": {
+   "new_cases": 11,
+   "sentinels": 7,
+   "seed": 1940925091,
+   "seeds": {
+    "run1": [
+     106228163,
+     1014248004
+    ],
+    "run2": [
+     312638917,
+     1940925091
+    ]
+   },
+   "mutants": 14,
+   "survivors": 0,
+   "runs": 2,
+   "equivalent": {},
+   "note": "full sweep each run: gateway 1/1 + engine 13/13 killed in both runs"
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-11/cleanup.md: processes 0, launchd labels 0, temp folders 0 (16 + 3 owned folders and node_modules moved to the Trash), ~/.senpi 0 new, ~/.zigmini 0 created (2 pre-existing production gateway files modified by the live gateway)"
+  ],
+  "risks": [
+   "Production effect waits for todo 30: the shipping manifest/compat still lack t11; the Hub already sends zgw_memory_root and the shipping engine ignores the extra key (agent-session and collaboration contracts on the shipping engine pass).",
+   "Existing agent memory in the operator store (~/.omo/memory/agents/knowledge-<hash>) is not migrated or deleted (no automatic copy per the plan); after t11 agents no longer read or write it. Operator decision if it should be moved.",
+   "Dependency for todo 14 (inferred from omo.js dte/oneShot, not tested): native child sessions of an agent carry no zgw_* context yet, so their memory component is not bound to the agent root; todo 14 must pass zgw_role/zgw_agent/zgw_memory_root to children.",
+   "Inferred, not tested: memory sync (device account) is not disabled for agent identities; with an OMO account signed in on the gateway engine, each agent repo would sync under its own identity.",
+   "Inferred, not tested: agent memory repos are outside the git guard's engine memory root (improvement 398 exempts only the process-wide root), so their commits are scanned by the pre-commit security check.",
+   "host/omo-bridge/agent-tool-adapters.ts self_identity still has no production caller (unchanged); its ctx.memoryRoot should be <agents>/<id>/memory when wired.",
+   "Engine memory store has no byte cap of its own (MEMORY.md cap covered by todo 4); not added here."
+  ]
+ }
+}

@@ -1,0 +1,236 @@
+{
+  "target": "agent isolation todo 2 (src/agent/tool-delivery.ts engineBinding/enginePolicyDigest/boundEngineCommand/provisionalPush/engineCommands.policy, host/omo-bridge/agent-control.ts registeredAs/agentRefusal/cardRequest/exposeBindingMatches/zgw.agent_tool_tools)",
+  "seed": 1386277020,
+  "count": 20,
+  "candidates": 86,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#number-shift#0#const rank = (data.revision as number) * 2 + (data.provisional === true ? 0 : 1);": "Any factor >= 2 keeps the same strict order (revision r provisional < r real < r+1 provisional for integer revisions); rank is only compared, never returned or stored outside grantedTools, so x2 and x3 cannot be told apart.",
+    "host/omo-bridge/agent-control.ts#number-shift#2#access: { agentId: id, lifecycleEpoch: toolBinding.lifecycleEpoch() ?? 0, accessState: \"open\", authorityEpoch: 0, policyRevision: 0 } });": "authorizeTool with grant null returns at access state, grantable, role, operation, bootstrap/role or no_grant before it reads lifecycleEpoch, authorityEpoch or policyRevision (src/agent/tool-catalog.ts authorizeTool order), so this constant is never observed.",
+    "host/omo-bridge/agent-control.ts#number-shift#1#access: { agentId: id, lifecycleEpoch: toolBinding.lifecycleEpoch() ?? 0, accessState: \"open\", authorityEpoch: 0, policyRevision: 0 } });": "authorizeTool with grant null returns at access state, grantable, role, operation, bootstrap/role or no_grant before it reads lifecycleEpoch, authorityEpoch or policyRevision (src/agent/tool-catalog.ts authorizeTool order), so this constant is never observed.",
+    "host/omo-bridge/agent-control.ts#number-shift#0#access: { agentId: id, lifecycleEpoch: toolBinding.lifecycleEpoch() ?? 0, accessState: \"open\", authorityEpoch: 0, policyRevision: 0 } });": "authorizeTool with grant null returns at access state, grantable, role, operation, bootstrap/role or no_grant before it reads lifecycleEpoch, authorityEpoch or policyRevision (src/agent/tool-catalog.ts authorizeTool order), so this constant is never observed."
+  },
+  "ms": 1897,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const names = data.names.filter((name) => { const descriptor = registeredAs(name); return descriptor !== null && agentRefusal(descriptor) === null; });",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 416,
+      "operator": "equality-flip",
+      "before": "\t\tconst names = data.names.filter((name) => { const descriptor = registeredAs(name); return descriptor !== null && agentRefusal(descriptor) === null; });",
+      "after": "\t\tconst names = data.names.filter((name) => { const descriptor = registeredAs(name); return descriptor === null && agentRefusal(descriptor) === null; });",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: false == true",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#2#return outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\treturn outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "after": "\t\treturn outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason !== \"no_grant\") ? null : outcome.reason;",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#number-shift#0#if (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding !== digest) return { revision: 0 };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 289,
+      "operator": "number-shift",
+      "before": "\t\tif (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding !== digest) return { revision: 0 };",
+      "after": "\t\tif (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding !== digest) return { revision: 1 };",
+      "killedBy": "T02 bound command: a policy push carries the binding (rebind only when asked) and only an ACK of this content and binding counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#return outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 346,
+      "operator": "logical-flip",
+      "before": "\t\treturn outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "after": "\t\treturn outcome.decision === \"allow\" || (outcome.decision === \"deny\" || outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "killedBy": "T02 expose: a granted name is exposed only when its winning registration is the catalogued owner and the agent role may hold it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#number-shift#0#if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 405,
+      "operator": "number-shift",
+      "before": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "after": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 2 || !Array.isArray(data.names) ||",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#1#!data.names.every((name): name is string => typeof name === \"string\" && name !== \"\")) throw new Error(\"agent_tool_tools_invalid\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 406,
+      "operator": "equality-flip",
+      "before": "\t\t\t!data.names.every((name): name is string => typeof name === \"string\" && name !== \"\")) throw new Error(\"agent_tool_tools_invalid\");",
+      "after": "\t\t\t!data.names.every((name): name is string => typeof name === \"string\" && name === \"\")) throw new Error(\"agent_tool_tools_invalid\");",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: {\"revision\":1,\"names\":[\"\"]}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!info) return null;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 331,
+      "operator": "negation-removal",
+      "before": "\t\tif (!info) return null;",
+      "after": "\t\tif (info) return null;",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#2#if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 405,
+      "operator": "logical-flip",
+      "before": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "after": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 && !Array.isArray(data.names) ||",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: {\"revision\":0,\"names\":[]}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding !== digest) return { revision: 0 };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\t\tif (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding !== digest) return { revision: 0 };",
+      "after": "\t\tif (ack?.digest !== enginePolicyDigest(params.policy as EnginePolicy) || ack.binding === digest) return { revision: 0 };",
+      "killedBy": "T02 bound command: a policy push carries the binding (rebind only when asked) and only an ACK of this content and binding counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#relational-flip#0#if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 405,
+      "operator": "relational-flip",
+      "before": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "after": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) <= 1 || !Array.isArray(data.names) ||",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#0#if (!current || !record(value)) return false;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 365,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!current || !record(value)) return false;",
+      "after": "\t\tif (!current || !record(value)) return true;",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 405,
+      "operator": "negation-removal",
+      "before": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "after": "\t\tif (record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: null",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#0#policy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional === true ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 235,
+      "operator": "boolean-flip",
+      "before": "\t\tpolicy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional === true ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "after": "\t\tpolicy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional === false ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "killedBy": "T02 provisional: only the store's first state (revision 0, pushed as 1) is marked provisional; every later push is a real revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return BINDING_KEYS.every((key) => value[key] === current[key]);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 366,
+      "operator": "statement-deletion",
+      "before": "\t\treturn BINDING_KEYS.every((key) => value[key] === current[key]);",
+      "after": "",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: agent_tool_tools_binding_mismatch",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#1#if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 405,
+      "operator": "logical-flip",
+      "before": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "after": "\t\tif (!record(data) || !Number.isSafeInteger(data.revision) && (data.revision as number) < 1 || !Array.isArray(data.names) ||",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: {\"revision\":0,\"names\":[]}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (rank === grantedTools.rank && JSON.stringify(data.names) !== JSON.stringify(grantedTools.pushed)) throw new Error(\"agent_tool_tools_revision_conflict\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 414,
+      "operator": "statement-deletion",
+      "before": "\t\tif (rank === grantedTools.rank && JSON.stringify(data.names) !== JSON.stringify(grantedTools.pushed)) throw new Error(\"agent_tool_tools_revision_conflict\");",
+      "after": "",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#policy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional === true ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 235,
+      "operator": "equality-flip",
+      "before": "\t\tpolicy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional === true ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "after": "\t\tpolicy: async (policy, meta) => command(\"zgw.agent_tool_policy\", { policy: withSessionBaseline(policy), ...(meta?.provisional !== true ? { provisional: true } : {}) }) as Promise<{ revision: number }>,",
+      "killedBy": "T02 provisional: only the store's first state (revision 0, pushed as 1) is marked provisional; every later push is a real revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (type === \"extension_request\" && params.name === \"zgw.agent_tool_tools\") return command(type, { ...params, data: { ...(params.data as object), binding: bound } });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 286,
+      "operator": "equality-flip",
+      "before": "\t\tif (type === \"extension_request\" && params.name === \"zgw.agent_tool_tools\") return command(type, { ...params, data: { ...(params.data as object), binding: bound } });",
+      "after": "\t\tif (type === \"extension_request\" && params.name !== \"zgw.agent_tool_tools\") return command(type, { ...params, data: { ...(params.data as object), binding: bound } });",
+      "killedBy": "T02 bound command: the tool exposure carries the same binding; other engine commands pass through unchanged: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#1#return outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\treturn outcome.decision === \"allow\" || (outcome.decision === \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "after": "\t\treturn outcome.decision === \"allow\" || (outcome.decision !== \"deny\" && outcome.reason === \"no_grant\") ? null : outcome.reason;",
+      "killedBy": "T02 expose: a managed session applies a tool push only with this open's exact binding; other sessions, opens, epochs, a lower revision and a same-revision change are refused: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#0#const ack = await command(type, { ...params, binding: bound, ...(options.rebind === true ? { rebind: true } : {}) }) as { digest?: unknown; binding?: unknown } | null;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 288,
+      "operator": "boolean-flip",
+      "before": "\t\tconst ack = await command(type, { ...params, binding: bound, ...(options.rebind === true ? { rebind: true } : {}) }) as { digest?: unknown; binding?: unknown } | null;",
+      "after": "\t\tconst ack = await command(type, { ...params, binding: bound, ...(options.rebind === false ? { rebind: true } : {}) }) as { digest?: unknown; binding?: unknown } | null;",
+      "killedBy": "T02 bound command: a policy push carries the binding (rebind only when asked) and only an ACK of this content and binding counts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

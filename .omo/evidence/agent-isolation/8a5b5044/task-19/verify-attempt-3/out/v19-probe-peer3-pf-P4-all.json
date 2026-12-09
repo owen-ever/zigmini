@@ -1,0 +1,21 @@
+{
+ "label": "peer3-pf-P4-all",
+ "engine": "~/Developer/zigmini-gateway-wt/.v19c-cde351/zgw-contract-engine/5.1.79-4bd5aba13b689e01/omo/5.1.79-zgw.3 (E2 5.1.79 revision 3 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch; candidate manifest sha256 06dbcc48789d80367a73ae18aa36ea7bb770fb3422456c649e44207a9ddb0880)",
+ "rows": [
+  {
+   "case": "P4 peer monitor",
+   "waited": "completed",
+   "state": "completed",
+   "peer": [
+    "",
+    "{\"text\":\"Monitor started with ID: mon_9NYDE4BNX7PXP42E\",\"details\":{\"monitor_id\":\"mon_9NYDE4BNX7PXP42E\",\"bash_id\":\"env_1\",\"monitor\":true},\"images\":[],\"hasError\":false}",
+    "{\"requestId\":\"1801b8c5-3c07-4d98-8f02-3416e9ca141b\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[]}"
+   ],
+   "publicNew": [],
+   "privateNew": [
+    "<agent>/<epoch>/<request>/outputs/v19-peer-mon.md"
+   ],
+   "notesNew": []
+  }
+ ]
+}

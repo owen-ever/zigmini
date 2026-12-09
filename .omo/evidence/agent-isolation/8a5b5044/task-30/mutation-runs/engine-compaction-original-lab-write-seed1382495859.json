@@ -1,0 +1,88 @@
+{
+  "target": "test/fixtures/engine/compaction-original/lab.ts (function cacheCandidate, export async function acquireLabEngine)",
+  "seed": 1382495859,
+  "count": 24,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 1135,
+  "results": [
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#equality-flip#0#if (entry === undefined) {",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\tif (entry === undefined) {",
+      "after": "\tif (entry !== undefined) {",
+      "killedBy": "any other engine under test is cloned, shared by concurrent loads, removed by the last release and never written: undefined is not an object (evaluating 'entry.users')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#boolean-flip#0#let released = false;",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\tlet released = false;",
+      "after": "\tlet released = true;",
+      "killedBy": "any other engine under test is cloned, shared by concurrent loads, removed by the last release and never written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#equality-flip#0#if (candidate === cacheCandidate(env)) return { root: candidate, release: () => {} };",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\tif (candidate === cacheCandidate(env)) return { root: candidate, release: () => {} };",
+      "after": "\tif (candidate !== cacheCandidate(env)) return { root: candidate, release: () => {} };",
+      "killedBy": "the built contract engine cache is written in place and never cloned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#return { root: await held.root, release };",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { root: await held.root, release };",
+      "after": "",
+      "killedBy": "any other engine under test is cloned, shared by concurrent loads, removed by the last release and never written: undefined is not an object (evaluating 'first.root')",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#boolean-flip#0#released = true;",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 100,
+      "operator": "boolean-flip",
+      "before": "\t\treleased = true;",
+      "after": "\t\treleased = false;",
+      "killedBy": "any other engine under test is cloned, shared by concurrent loads, removed by the last release and never written: a repeated release of one use must not end the other use",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#return existsSync(path) ? realpathSync(path) : null;",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(path) ? realpathSync(path) : null;",
+      "after": "",
+      "killedBy": "the built contract engine cache is written in place and never cloned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "test/fixtures/engine/compaction-original/lab.ts#statement-deletion#0#if (candidate === cacheCandidate(env)) return { root: candidate, release: () => {} };",
+      "file": "test/fixtures/engine/compaction-original/lab.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\tif (candidate === cacheCandidate(env)) return { root: candidate, release: () => {} };",
+      "after": "",
+      "killedBy": "the built contract engine cache is written in place and never cloned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    }
+  ],
+  "survivors": []
+}

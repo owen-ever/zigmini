@@ -1,0 +1,143 @@
+{
+  "target": "agent isolation todo 6: test/fixtures/agent-tool-engine.ts (buildEngineClone missing-patch and copy refusals, requireEngineCapabilities, guardedFetch, assertReleased, applySandbox, releaseRoute) and test/fixtures/agent-tool-engine-reaper.ts (reapable, readOrders, the reap loop)",
+  "seed": 991572820,
+  "candidates": 26,
+  "sample": 12,
+  "excluded": {},
+  "ms": 8131,
+  "results": [
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#const left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\tconst left = Object.entries(receipt).filter(([, count]) => count !== 0);",
+      "after": "\tconst left = Object.entries(receipt).filter(([, count]) => count === 0);",
+      "killedBy": "t06 start: a start that fails before the engine opens leaves no temp root and restores env, cwd and fetch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 532
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#negation-removal#0#if (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 176,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "after": "\tif (Array.isArray(capabilities)) throw new Error(\"fixture_engine_capabilities_invalid\");",
+      "killedBy": "t06 capability: an engine without the managed binding capability is refused by name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#logical-flip#1#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") && name.startsWith(\"attachment-api-\"));",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 867
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#statement-deletion#0#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 866
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 105,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);",
+      "after": "",
+      "killedBy": "t06 clone: a candidate patch missing from the patch folder is refused before any copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\tif (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "after": "\tif (copy.exitCode === 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);",
+      "killedBy": "t06 clone: a failed copy is refused as engine_clone_failed, never as a later hash or patch error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#equality-flip#0#if (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 191,
+      "operator": "equality-flip",
+      "before": "\t\tif (url.hostname !== \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "after": "\t\tif (url.hostname === \"127.0.0.1\" || !ports().includes(Number(url.port))) {",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: fixture_external_network_forbidden",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#if (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 215,
+      "operator": "statement-deletion",
+      "before": "\tif (left.length > 0) throw new Error(`fixture_resources_left:${left.map(([key, count]) => `${key}=${count}`).join(\",\")}`);",
+      "after": "",
+      "killedBy": "t06 cleanup: a teardown receipt with any owned resource left fails and names each: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1159
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine.ts#statement-deletion#0#return response;",
+      "file": "test/fixtures/agent-tool-engine.ts",
+      "line": 202,
+      "operator": "statement-deletion",
+      "before": "\t\treturn response;",
+      "after": "",
+      "killedBy": "t06 network: only the fixture's own ports pass; another host or port and a redirect out are recorded and refused: undefined is not an object (evaluating '(await guarded(`${base}/v1/responses`, { method: \"POST\", body: \"{}\" })).text')",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#negation-removal#0#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "negation-removal",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "\treturn name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 841
+    },
+    {
+      "id": "test/fixtures/agent-tool-engine-reaper.ts#logical-flip#0#return !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "file": "test/fixtures/agent-tool-engine-reaper.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\treturn !name.includes(\"/\") && (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "after": "\treturn !name.includes(\"/\") || (name.startsWith(\"zgw-contract-\") || name.startsWith(\"attachment-api-\"));",
+      "killedBy": "t06 reaper: when the fixture process dies without releasing, its reaper stops what a root owns and moves each root to the Trash; after a release it touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1085
+    }
+  ],
+  "survivors": []
+}

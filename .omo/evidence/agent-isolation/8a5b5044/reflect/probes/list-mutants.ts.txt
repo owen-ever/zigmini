@@ -1,0 +1,7 @@
+import { join } from "node:path";
+const [tree] = process.argv.slice(2) as [string];
+const { enumerateMutants } = await import(join(tree, "test/fixtures/mutation.ts"));
+const { ENGINE_MUTATION_REGIONS } = await import(join(tree, "test/unit/agent-isolation-t11.guards.ts"));
+const all = enumerateMutants(ENGINE_MUTATION_REGIONS);
+console.log("CANDIDATES", all.length);
+for (const m of all) { const at = [...m.before].findIndex((c, i) => c !== m.after[i]); console.log(m.line, m.operator, m.before.slice(0, 40), "...", m.after.slice(Math.max(0, at - 40), at + 30)); }

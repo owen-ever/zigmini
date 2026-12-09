@@ -1,0 +1,830 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -12,9 +12,9 @@
+  *
+  * Modes use this class and add their own I/O layer on top.
+  */
+ import { randomUUID } from "node:crypto";
+-import { AGENT_TOOL_AUTHORITY_ENTRY, agentBindingDigest, agentPolicyActivation, agentPolicyDigest, agentPolicyFence, agentToolBinding, checkExternalToolStart, createPendingPermissionAuthority, createPolicyPermissionAuthority, hasExternalPermissionAuthority, retireAgentBinding, registerExternalPermissionAuthority as registerExternalAuthorityFor, requestExternalToolStart, requireExternalPermissionAuthority, requiredExternalPermissionAuthority, settleExternalToolStart, } from "./extensions/builtin/permission-system/dispatch.js";
++import { assertAgentProviderModel, AGENT_TOOL_AUTHORITY_ENTRY, agentBindingDigest, agentPolicyActivation, agentPolicyDigest, agentPolicyFence, agentToolBinding, checkExternalToolStart, createPendingPermissionAuthority, createPolicyPermissionAuthority, hasExternalPermissionAuthority, retireAgentBinding, registerExternalPermissionAuthority as registerExternalAuthorityFor, requestExternalToolStart, requireExternalPermissionAuthority, requiredExternalPermissionAuthority, settleExternalToolStart, } from "./extensions/builtin/permission-system/dispatch.js";
+ import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.js";
+ // Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
+ // its single execution and its single continuation idempotent across restarts.
+ const AGENT_TOOL_OPERATION_ENTRY = "agent_tool_operation";
+@@ -8101,8 +8101,9 @@
+             throw error;
+         }
+     }
+     async _setModel(model, updateGlobalDefaults, origin) {
++        assertAgentProviderModel(this.sessionManager, model);
+         const liveContextTokens = this._getDownswitchLiveContextTokens(model);
+         const deferral = this._projectSwitchDeferral(model, liveContextTokens);
+         if (deferral === undefined) {
+             this._assertModelUsableForSwitch(model, liveContextTokens);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js
+@@ -1,5 +1,7 @@
+ import { createHash } from "node:crypto";
++import { types } from "node:util";
++import { TURN_RETRY_SUPPRESSION_PREFIX } from "../../../turn-retry-eligibility.js";
+ import { DeniedError } from "./types.js";
+ const authorizers = new WeakMap();
+ // Managed agent sessions (zigmini agent isolation todo 2). The host marks a session managed before it is created: until the host
+ // activates a policy of that session's binding every tool start is refused (pending-deny), a reopen of its file stays managed, and
+@@ -270,8 +272,205 @@
+ export function agentResourceAllowed(guard, resource) {
+     const call = { path: "resource", toolName: guard.toolName, toolCallId: guard.toolCallId, input: {} };
+     return checkExternalToolResource(guard.session, call, resource)?.action === "allow";
+ }
++// Provider-native request variants (zigmini agent isolation todo 9, plan BC6): a tool a provider request carries outside the local tool
++// list (server search, image generation, Anthropic bash, native tool search) or a model that searches by itself. In a session an external
++// authority governs, each reaches the provider only under the current grant of its logical tool (audit coverage P01-P10); a server-side
++// variant no logical tool stands for is refused. A grant is never shared by a similar name: Moonshot's search is $web_search.
++/**
++ * Whether the provider-native variant of `toolName` may reach the provider now: the same start check a call of that tool meets.
++ * Undefined when no external authority governs the session (CLI, main, work).
++ */
++export function agentProviderNative(session, toolName) {
++    if (!externalAuthorities.has(session))
++        return undefined;
++    return checkExternalToolStart(session, { path: "provider", toolName, toolCallId: `provider-native:${toolName}`, input: {} })?.action === "allow";
++}
++/** A governed session whose current authority does not cover the provider-native variant of `toolName`. */
++export function agentProviderNativeDenied(session, toolName) {
++    return agentProviderNative(session, toolName) === false;
++}
++const recordOf = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
++/** A model whose every completion searches the web by itself (Perplexity Sonar): it has no tool to remove, so it needs web_search. */
++export function intrinsicSearchModel(model) {
++    return model?.provider === "perplexity" && typeof model.id === "string" && /^sonar/.test(model.id);
++}
++/** One request tool entry: null for a client function declaration, else its capability and logical tool (none: a variant nothing stands for). */
++function nativeRequestTool(tool, model) {
++    if (model?.api === "claude-sdk-oauth" && typeof tool === "string") {
++        if (["Read", "Write", "Edit", "Bash", "Grep", "Glob"].includes(tool) || tool.startsWith("mcp__custom-tools__"))
++            return null;
++        if (tool === "WebSearch")
++            return { capability: "claude-sdk", toolName: "web_search" };
++        if (tool === "WebFetch")
++            return { capability: "claude-sdk", toolName: "webfetch" };
++        return { capability: "native" };
++    }
++    if (!recordOf(tool) || typeof tool.type !== "string" || tool.type === "function" || tool.type === "custom")
++        return null;
++    const type = tool.type;
++    if (type === "openrouter:web_search")
++        return { capability: "P04", toolName: "web_search" };
++    if (type === "builtin_function")
++        return recordOf(tool.function) && tool.function.name === "$web_search" ? { capability: "P05", toolName: "$web_search" } : { capability: "native" };
++    if (type === "web_search" && recordOf(tool.web_search))
++        return { capability: "P06", toolName: "web_search" };
++    if (/^web_search_\d/.test(type))
++        return { capability: "P02", toolName: "web_search" };
++    if (type === "web_search" || type.startsWith("web_search_"))
++        return { capability: "P01", toolName: "web_search" };
++    if (type === "image_generation" || type.startsWith("image_generation_"))
++        return { capability: "P08", toolName: "generate_image" };
++    if (type.startsWith("bash_"))
++        return { capability: "P09", toolName: "bash" };
++    if (type.startsWith("tool_search_tool_"))
++        return { capability: "P10", toolName: "tool_search" };
++    return { capability: "native" };
++}
++/** Every provider-native variant a final request payload carries for `model` (Google's config.tools included: only functionDeclarations are client tools). */
++export function providerNativeUses(model, payload) {
++    const uses = intrinsicSearchModel(model) ? [{ capability: "P07", toolName: "web_search" }] : [];
++    if (!recordOf(payload))
++        return uses;
++    // A Claude SDK query without a tool list (absent included) gets Claude Code's own default tools, never host-captured ones.
++    if (model?.api === "claude-sdk-oauth" && !Array.isArray(payload.tools))
++        uses.push({ capability: "native" });
++    const tools = [...(Array.isArray(payload.tools) ? payload.tools : []),
++        ...(model?.api === "claude-sdk-oauth" && Array.isArray(payload.allowedTools) ? payload.allowedTools : [])];
++    for (const tool of tools) {
++        const use = nativeRequestTool(tool, model);
++        if (use !== null)
++            uses.push(use);
++    }
++    for (const tool of recordOf(payload.config) && Array.isArray(payload.config.tools) ? payload.config.tools : []) {
++        for (const key of recordOf(tool) ? Object.keys(tool) : []) {
++            if (key !== "functionDeclarations")
++                uses.push(/^google_?[sS]earch/.test(key) ? { capability: "P03", toolName: "web_search" } : { capability: "native" });
++        }
++    }
++    return uses;
++}
++/**
++ * Claude SDK lane (todo 9, V9-3b). Its request is the query options the engine builds before any payload hook: permissionMode "dontAsk",
++ * the always-denying canUseTool and the PreToolUse deny hooks (anthropic-subscription/options.js buildAnthropicSubscriptionQueryOptions,
++ * tools.js HOST_TOOL_DENIAL_HOOKS and canUseTool), the custom-tools MCP server (stream.js buildOptions), and the settings sources,
++ * settings, environment, working folder and executable. These keep Read, Bash, Write, Edit, Grep, Glob and the custom tools on the
++ * host. A hook may change only the keys below: the tool name lists (checked by name; disallowedTools only narrows), the system prompt and
++ * the reasoning options. Every other key, existing or added, must still hold exactly what the engine built.
++ */
++const CLAUDE_SDK_HOOKABLE_KEYS = new Set(["tools", "allowedTools", "disallowedTools", "systemPrompt", "thinking", "effort", "maxThinkingTokens"]);
++const ARRAY = Symbol("array");
++const OBJECT = Symbol("object");
++const UNSTABLE = Symbol("unstable");
++const plainOf = (value) => typeof value === "object" && value !== null && !types.isProxy(value) &&
++    (Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value)));
++/**
++ * Each leaf of a value under its path (functions and class instances by identity). An accessor or a proxy is UNSTABLE: it could answer
++ * this check and the SDK's later read differently.
++ */
++function controlLeaves(value, path = "", leaves = [], seen = new Set()) {
++    if (typeof value === "object" && value !== null && types.isProxy(value))
++        leaves.push([path, UNSTABLE]);
++    else if (!plainOf(value) || seen.has(value))
++        leaves.push([path, value]);
++    else {
++        seen.add(value);
++        leaves.push([path, Array.isArray(value) ? ARRAY : OBJECT]);
++        for (const key of Object.keys(value)) {
++            const field = Object.getOwnPropertyDescriptor(value, key);
++            if (field !== undefined && "value" in field)
++                controlLeaves(field.value, `${path}/${JSON.stringify(key)}`, leaves, seen);
++            else
++                leaves.push([`${path}/${JSON.stringify(key)}`, UNSTABLE]);
++        }
++    }
++    return leaves;
++}
++/** What the engine built for a Claude SDK query, taken before the first payload hook runs; undefined on every other lane. */
++export function agentProviderRequestBaseline(model, payload) {
++    if (model?.api !== "claude-sdk-oauth" || !plainOf(payload))
++        return undefined;
++    return new Map(Object.keys(payload).filter((key) => !CLAUDE_SDK_HOOKABLE_KEYS.has(key)).map((key) => [key, controlLeaves(payload[key])]));
++}
++/** The first key a hook changed of a Claude SDK query's controls, "unverified" without a plain payload and its baseline, else undefined. */
++function claudeSdkControlChange(payload, baseline) {
++    if (baseline === undefined || !plainOf(payload))
++        return "unverified";
++    for (const key of new Set([...baseline.keys(), ...Object.keys(payload)])) {
++        const field = Object.getOwnPropertyDescriptor(payload, key);
++        const leaves = field === undefined ? controlLeaves(undefined) : "value" in field ? controlLeaves(field.value) : [["", UNSTABLE]];
++        if (leaves.some(([, leaf]) => leaf === UNSTABLE))
++            return key;
++        if (CLAUDE_SDK_HOOKABLE_KEYS.has(key))
++            continue;
++        const built = baseline.get(key) ?? controlLeaves(undefined);
++        if (leaves.length !== built.length || leaves.some(([path, leaf], at) => path !== built[at][0] || !Object.is(leaf, built[at][1])))
++            return key;
++    }
++    return undefined;
++}
++/**
++ * The last check before a provider request leaves: core calls it after every payload hook (sdk.js streamFn, runner.js
++ * prepareProviderRequest), never as a hook, so no hook error skips it. A refusal carries the turn-retry suppression prefix: neither the
++ * turn retry nor the model fallback takes it, so no other model is tried and nothing reaches the wire. `baseline` is what the engine
++ * built before the hooks (agentProviderRequestBaseline); a governed Claude SDK query is refused without it. No grant stands for a
++ * changed control, and nothing is re-applied: the request is refused.
++ */
++export function assertAgentProviderRequest(session, model, payload, baseline) {
++    if (!externalAuthorities.has(session))
++        return payload;
++    if (!model)
++        throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_provider_model_missing`), { code: "agent_provider_model_missing" });
++    assertAgentProviderModel(session, model);
++    const changed = model.api === "claude-sdk-oauth" && payload !== undefined ? claudeSdkControlChange(payload, baseline) : undefined;
++    if (changed !== undefined)
++        throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_provider_authority_denied:claude-sdk-controls:${changed}`), { code: "agent_provider_authority_denied" });
++    for (const use of providerNativeUses(model, payload)) {
++        if (use.toolName === undefined || agentProviderNative(session, use.toolName) !== true)
++            throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_provider_authority_denied:${use.capability}:${use.toolName ?? "none"}`), { code: "agent_provider_authority_denied" });
++    }
++    return payload;
++}
++/** The external Cursor CLI owns its own tools and offers no host final-check callback. */
++export function assertAgentProviderModel(session, model) {
++    if (externalAuthorities.has(session) && (model?.provider === "cursor-cli-oauth" || model?.api === "cursor-cli-oauth"))
++        throw Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}agent_model_lane_unsupported`), { code: "agent_model_lane_unsupported" });
++}
++/** Runs a request's payload hooks, then the last check against what was built before the first hook ran. */
++export async function agentProviderRequestAfterHooks(session, model, payload, hooks) {
++    const baseline = agentProviderRequestBaseline(model, payload);
++    return assertAgentProviderRequest(session, model, await hooks(payload), baseline);
++}
++/**
++ * Each SDK session gets a view of the shared runtime. State and credentials remain shared, but every prepared send retains
++ * this session's authority. The actual prepared model is captured after routing/auth overrides; no caller can substitute
++ * the foreground model. The final payload check runs after the caller's hooks and again on retries through prepareRequest.
++ */
++const agentRuntimeRoots = new WeakMap();
++export function scopeAgentModelRuntime(runtime, session) {
++    const root = agentRuntimeRoots.get(runtime) ?? runtime;
++    const scoped = new Proxy(root, {
++        get(target, key, receiver) {
++            if (key !== "prepareRequest")
++                return Reflect.get(target, key, receiver);
++            return async (model, options, slotAuth) => {
++                assertAgentProviderModel(session, model);
++                const prepared = await target.prepareRequest.call(receiver, model, options, slotAuth);
++                if (!externalAuthorities.has(session))
++                    return prepared;
++                assertAgentProviderRequest(session, prepared.model, undefined);
++                const onPayload = prepared.options.onPayload;
++                return { ...prepared, options: { ...prepared.options,
++                    onPayload: async (payload, providerModel, request) => agentProviderRequestAfterHooks(session, prepared.model, payload,
++                        async (built) => (await onPayload?.(built, providerModel, request)) ?? built),
++                } };
++            };
++        },
++    });
++    agentRuntimeRoots.set(scoped, root);
++    return scoped;
++}
+ function canonicalArgs(value) {
+     if (Array.isArray(value))
+         return value.map(canonicalArgs);
+     if (value !== null && typeof value === "object")
+--- a/@code-yeongyu/senpi/dist/core/sdk.js
++++ b/@code-yeongyu/senpi/dist/core/sdk.js
+@@ -10,8 +10,9 @@
+ import { estimateTokens } from "./compaction/compaction.js";
+ import { createSessionCursorExecBridge } from "./cursor-exec-bridge-session.js";
+ import { DEFAULT_THINKING_LEVEL } from "./defaults.js";
+ import { CLAUDE_SDK_OAUTH_API_ID } from "./extensions/builtin/anthropic-subscription/api-id.js";
++import { assertAgentProviderModel, scopeAgentModelRuntime } from "./extensions/builtin/permission-system/dispatch.js";
+ import { assertProtectedOriginalPayload, protectedOriginalExpectation } from "./extensions/builtin/compaction/openai-remote-convert.js";
+ import { ModelUsabilityBudgetError } from "./extensions/builtin/compaction/model-usability-budget.js";
+ import { planResumeSlice } from "./extensions/builtin/compaction/resume-slice.js";
+ import { supportsServiceTier } from "./extensions/builtin/service-tier.js";
+@@ -109,15 +110,15 @@
+     let resourceLoader = options.resourceLoader;
+     const authPath = options.agentDir ? join(agentDir, "auth.json") : undefined;
+     const modelsPath = options.agentDir ? join(agentDir, "models.json") : undefined;
+     const authStorage = options.authStorage ?? options.modelRegistry?.authStorage ?? AuthStorage.create(authPath);
+-    const modelRuntime = options.modelRuntime ??
++    const sessionManager = options.sessionManager ?? SessionManager.create(cwd, getDefaultSessionDir(cwd, agentDir));
++    const modelRuntime = scopeAgentModelRuntime(options.modelRuntime ??
+         options.modelRegistry?.modelRuntime ??
+-        (await ModelRuntime.create({ credentials: authStorage, modelsPath, agentDir }));
+-    const modelRegistry = options.modelRegistry ?? new ModelRegistry(modelRuntime, authStorage);
++        (await ModelRuntime.create({ credentials: authStorage, modelsPath, agentDir })), sessionManager);
++    const modelRegistry = new ModelRegistry(modelRuntime, authStorage);
+     const settingsManager = options.settingsManager ?? SettingsManager.create(cwd, agentDir);
+     modelRuntime.setSettingsManager(settingsManager);
+-    const sessionManager = options.sessionManager ?? SessionManager.create(cwd, getDefaultSessionDir(cwd, agentDir));
+     const scopedModels = options.scopedModels ??
+         (await resolveModelScope(getModelNarrowingPatterns({ legacyEnabledPatterns: settingsManager.getEnabledModels() }), modelRuntime));
+     const favoriteModels = options.favoriteModels ?? (await resolveModelScope(settingsManager.getFavoriteModels() ?? [], modelRuntime));
+     if (!resourceLoader) {
+@@ -186,8 +187,9 @@
+         else if (modelFallbackMessage) {
+             modelFallbackMessage += `. Using ${model.provider}/${model.id}`;
+         }
+     }
++    assertAgentProviderModel(sessionManager, model);
+     let thinkingLevel = options.thinkingLevel ?? initialResolvedThinkingLevel;
+     let thinkingSelection = options.thinkingSelection ??
+         (options.thinkingLevel !== undefined
+             ? { level: options.thinkingLevel, source: "explicit" }
+--- a/@code-yeongyu/senpi/dist/core/extensions/runner.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/runner.js
+@@ -15,8 +15,9 @@
+ import { bindQuestionInput } from "../question-input.js";
+ import { DEFAULT_EXTENSION_EVENT_HANDLER_TIMEOUT_MS, DEFAULT_EXTENSION_EVENT_HANDLER_WARN_MS, DEFAULT_SESSION_SHUTDOWN_HANDLER_TIMEOUT_MS, DEFAULT_SESSION_SHUTDOWN_HANDLER_WARN_MS, DEFAULT_SESSION_SHUTDOWN_QUIT_BUDGET_MS, SettingsManager, } from "../settings-manager.js";
+ import { goalFilePath } from "./builtin/goal/persistence.js";
+ import { goalStoreRef } from "./builtin/goal/store-ref.js";
++import { agentProviderRequestAfterHooks } from "./builtin/permission-system/dispatch.js";
+ import { disableServerSearch } from "./builtin/server-search-fallback.js";
+ import { dispatchContextMessages } from "./context-dispatch.js";
+ import { EXTENSION_EVENT_PLACEMENT } from "./event-placement.js";
+ import { reclaimRunnerHandles, registerRunnerExtensions } from "./extension-handle-ledger.js";
+@@ -2163,9 +2164,10 @@
+     async prepareProviderRequest(messages, excludeExtensionPath, options) {
+         const transformedMessages = await this.emitContext(messages, excludeExtensionPath, "projection");
+         return {
+             messages: transformedMessages,
+-            transformPayload: async (payload) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? payload : disableServerSearch(payload), excludeExtensionPath),
++            // Agent isolation todo 9 (BC6): an extension's own request meets the same last check as a turn's, after its payload hooks.
++            transformPayload: async (payload, model) => agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) => await this.emitBeforeProviderRequest(options?.allowServerSearch ? built : disableServerSearch(built), excludeExtensionPath, { model, headers: {}, streamKind: "auxiliary" })),
+             transformHeaders: async (headers) => await this.emitBeforeProviderHeaders(headers),
+         };
+     }
+     async emitBeforeProviderRequest(payload, excludeExtensionPath, request, hand) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js
+@@ -1,7 +1,8 @@
+ import { imageGenAvailability } from "../imagegen/auth.js";
+-import { imageGenRegistryOverride, setNativeBypass } from "../imagegen/state.js";
+-import { externalizeNativeImages } from "./externalize.js";
++import { contextSession, imageGenRegistryOverride, setNativeBypass } from "../imagegen/state.js";
++import { agentProviderNativeDenied, hasExternalPermissionAuthority } from "../permission-system/dispatch.js";
++import { agentImageOutput, externalizeNativeImages } from "./externalize.js";
+ import { isOpenAiImageGenEnabled, nativeImageGenModelKey, supportsNativeOpenAiImageGeneration, } from "./gate.js";
+ import { applyImageGenerationTools } from "./inject.js";
+ export { isOpenAiImageGenEnabled, supportsNativeOpenAiImageGeneration } from "./gate.js";
+ export { applyImageGenerationTools, NATIVE_IMAGE_GEN_TOOL_TYPE } from "./inject.js";
+@@ -36,9 +37,9 @@
+         state = await resolveState(model, ctx);
+         // Cross-builtin wiring: the client tool defers only while this builtin will
+         // actually inject the server tool for this exact model. Both flip directions
+         // run through here, so a switch back to a proxied endpoint re-arms the tool.
+-        setNativeBypass(state.kind === "native");
++        setNativeBypass(contextSession(ctx), state.kind === "native");
+     }
+     /**
+      * Payload hooks observe the effective request model, which can differ from the
+      * model the last lifecycle event cached (fallback routing, per-request model
+@@ -67,25 +68,31 @@
+     });
+     pi.on("before_provider_request", async (event, ctx) => {
+         const model = event.model ?? ctx.model;
+         await ensureFresh(model, ctx);
+-        return applyImageGenerationTools(event.payload, state.kind);
++        // Agent isolation todo 9: a governed session without a current generate_image grant keeps the client tool (its call is held for
++        // a card) and gets no server tool.
++        const kind = state.kind === "native" && agentProviderNativeDenied(ctx.sessionManager, "generate_image") ? "client" : state.kind;
++        return applyImageGenerationTools(event.payload, kind);
+     });
+     pi.on("before_agent_start", async (event, ctx) => {
+         const kind = event.preview === true ? await peekKind(ctx.model, ctx) : await freshKind(ctx.model, ctx);
+-        if (kind !== "native")
++        if (kind !== "native" || agentProviderNativeDenied(ctx.sessionManager, "generate_image"))
+             return undefined;
+         return { systemPrompt: `${event.systemPrompt}\n${OPENAI_IMAGE_GEN_SECTION}` };
+     }, { previewSafe: true });
+     // Runs for every assistant message regardless of arbitration state: whichever
+     // path produced the bytes, they must never reach session history.
+     pi.on("message_end", async (event, ctx) => {
+         if (event.message.role !== "assistant")
+             return undefined;
+-        const message = await externalizeNativeImages(event.message, ctx.cwd);
++        // Agent isolation todo 9 (PV-15): a governed session's image is saved only through its host's output owner, under the current
++        // generate_image grant; the base64 leaves the transcript either way.
++        const session = ctx.sessionManager;
++        const message = await externalizeNativeImages(event.message, ctx.cwd, hasExternalPermissionAuthority(session) ? agentImageOutput(session) : undefined);
+         return message === undefined ? undefined : { message };
+     });
+-    pi.on("session_shutdown", async () => {
+-        setNativeBypass(false);
++    pi.on("session_shutdown", async (_event, ctx) => {
++        setNativeBypass(contextSession(ctx), false);
+     });
+ }
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js
+@@ -1,7 +1,8 @@
+ import { mkdir, writeFile } from "node:fs/promises";
+ import { dirname, join } from "node:path";
+ import { displayPath, GENERATED_IMAGE_DIRECTORY, sanitizeImageStem } from "../imagegen/paths.js";
++import { checkExternalToolStart, prepareRestrictedLaunch, restrictedExecutor } from "../permission-system/dispatch.js";
+ export const IMAGE_GENERATION_CALL_SUBTYPE = "image_generation_call";
+ const MAX_COLLISION_ATTEMPTS = 100;
+ function readString(record, key) {
+     const value = record[key];
+@@ -84,10 +85,10 @@
+         }
+     }
+     throw new Error(`no free filename for ${stem}.${extension}`);
+ }
+-function successText(cwd, target, revisedPrompt) {
+-    const lines = [`Generated image: ${displayPath(cwd, target)}`];
++function successText(shown, revisedPrompt) {
++    const lines = [`Generated image: ${shown}`];
+     if (revisedPrompt !== undefined)
+         lines.push(`Revised prompt: ${revisedPrompt}`);
+     return { type: "text", text: lines.join("\n") };
+ }
+@@ -97,13 +98,15 @@
+ /**
+  * Externalizes one completed block. The base64 leaves the transcript whether or not
+  * the write succeeds, so a failing disk can never turn into a persisted payload.
+  */
+-async function externalizeBlock(cwd, image, responseId, outputIndex) {
++async function externalizeBlock(cwd, image, responseId, outputIndex, output) {
+     try {
+         const bytes = decodeBase64(image.result);
++        if (output !== undefined)
++            return successText(await output(fileStem(image, responseId, outputIndex), detectImageExtension(bytes), bytes), image.revisedPrompt);
+         const target = await writeWithoutOverwrite(join(cwd, GENERATED_IMAGE_DIRECTORY), fileStem(image, responseId, outputIndex), detectImageExtension(bytes), bytes);
+-        return successText(cwd, target, image.revisedPrompt);
++        return successText(displayPath(cwd, target), image.revisedPrompt);
+     }
+     catch (error) {
+         return failureText(error instanceof Error ? error.message : String(error));
+     }
+@@ -115,18 +118,45 @@
+  * Replaces every completed native image block with text pointing at a saved file.
+  * Returns undefined when the message carries no image bytes, so unrelated messages
+  * pass through by reference.
+  */
+-export async function externalizeNativeImages(message, cwd) {
++/** A governed session whose host registered no output owner saves no image. */
++const NO_OUTPUT_OWNER = { prepare: async () => { throw new Error("agent_output_owner_unavailable"); } };
++/**
++ * Where a governed session's native image goes (agent isolation todo 9, PV-15): never a path under the working folder. The current
++ * generate_image grant is checked when the image arrives; then the session's restricted executor, the host's output owner, gives a
++ * scratch root, the image is written under its outputs/, and the release publishes it through the host's file adapter (its write
++ * authority, path rules and descriptor core, which never overwrites) and discards the root. Returns the published path.
++ */
++export function agentImageOutput(session) {
++    return async (stem, extension, bytes) => {
++        const decision = checkExternalToolStart(session, { path: "provider", toolName: "generate_image", toolCallId: "provider-native:generate_image", input: {} });
++        if (decision?.action !== "allow")
++            throw new Error("agent_provider_authority_denied:P08:generate_image");
++        const launch = await prepareRestrictedLaunch(restrictedExecutor(session) ?? NO_OUTPUT_OWNER, { kind: "image" });
++        let released;
++        try {
++            await writeWithoutOverwrite(join(launch.cwd, "outputs", GENERATED_IMAGE_DIRECTORY), stem, extension, bytes);
++        }
++        finally {
++            released = await launch.release({ exitCode: 0 });
++        }
++        const published = Array.isArray(released?.published) ? released.published : [];
++        if (published.length !== 1 || typeof published[0] !== "string")
++            throw new Error(released?.refused?.[0]?.reason ?? "agent_output_not_published");
++        return published[0];
++    };
++}
++export async function externalizeNativeImages(message, cwd, output) {
+     const content = [];
+     let replaced = false;
+     for (const [outputIndex, block] of message.content.entries()) {
+         const image = isImageGenerationCall(block) ? readCompletedNativeImage(block.raw) : undefined;
+         if (image === undefined) {
+             content.push(block);
+             continue;
+         }
+-        content.push(await externalizeBlock(cwd, image, message.responseId, outputIndex));
++        content.push(await externalizeBlock(cwd, image, message.responseId, outputIndex, output));
+         replaced = true;
+     }
+     return replaced ? { ...message, content } : undefined;
+ }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js
+@@ -5,21 +5,32 @@
+  * mid-session login or model switch takes effect without a reload. Credentials
+  * are re-resolved inside every execute; this module only carries the native
+  * bypass seam, which the sibling openai-image-gen builtin wires live once the
+  * native server tool ships. Until then it stays false and the client tool owns
+- * every image request.
++ * every image request. The seam is per session (agent isolation todo 9): another
++ * session's model switch or shutdown never flips this session's client tool.
+  */
+ export const NATIVE_BYPASS_MESSAGE = "Image generation is handled by the provider's native server-side tool for the current model. Call the native image_generation tool instead of generate_image.";
+-let nativeBypass = false;
++const nativeBypass = new WeakMap();
+ let registryOverride;
+-/** Enables or disables deferral to a provider-native image generation tool. */
+-export function setNativeBypass(enabled) {
+-    nativeBypass = enabled;
++/** Enables or disables deferral to a provider-native image generation tool for one session (its session manager). */
++export function setNativeBypass(session, enabled) {
++    if (typeof session === "object" && session !== null)
++        nativeBypass.set(session, enabled);
+ }
+-/** Whether generate_image should defer to a provider-native image generation tool. */
+-export function isNativeBypass() {
+-    return nativeBypass;
++/** Whether generate_image of this session should defer to a provider-native image generation tool. */
++export function isNativeBypass(session) {
++    return typeof session === "object" && session !== null && nativeBypass.get(session) === true;
+ }
++/** The session manager of an extension context, or undefined for a runtime without a session. */
++export function contextSession(ctx) {
++    try {
++        return ctx?.sessionManager;
++    }
++    catch {
++        return undefined;
++    }
++}
+ /**
+  * Overrides the registry the tool resolves credentials from. Tests and the
+  * arbitration suite use this to force a credential direction independent of
+  * whatever providers the ambient session registry holds.
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js
+@@ -7,9 +7,9 @@
+ import { displayPath, outputFormatOf, resolveTargets, withFormatExtension } from "./paths.js";
+ import { loadMaskImage, loadReferenceImages } from "./reference-images.js";
+ import { collectImages, writeImages } from "./saved-images.js";
+ import { exhaustedProvidersMessage, requestImagesAcrossCandidates, skippedProvidersNote } from "./request.js";
+-import { imageGenRegistryOverride, isNativeBypass, NATIVE_BYPASS_MESSAGE } from "./state.js";
++import { contextSession, imageGenRegistryOverride, isNativeBypass, NATIVE_BYPASS_MESSAGE } from "./state.js";
+ function sourceLabel(auth) {
+     if (auth.kind === "none")
+         return "none";
+     if (auth.provenance === "env")
+@@ -38,9 +38,9 @@
+         const prompt = params.prompt.trim();
+         if (prompt.length === 0) {
+             return failure("Error: prompt must contain non-whitespace text.", "invalid_params", context);
+         }
+-        if (isNativeBypass()) {
++        if (isNativeBypass(contextSession(ctx))) {
+             return failure(NATIVE_BYPASS_MESSAGE, "provider_native_bypass", context);
+         }
+         if (params.complexity !== undefined && !supportsComplexity(modelId)) {
+             return failure(`Error: complexity is supported only on GPT Image 2.6 models, not ${modelId}.`, "invalid_params", context);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js
+@@ -1,4 +1,5 @@
++import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
+ const ANTHROPIC_BASH_ENV = "PI_ANTHROPIC_BASH";
+ const ANTHROPIC_NATIVE_BASH_TOOL = {
+     type: "bash_20250124",
+     name: "bash",
+@@ -61,15 +62,18 @@
+ guardrails still apply.
+ `;
+ export default function anthropicBashExtension(pi) {
+     pi.on("before_provider_request", (event, ctx) => {
++        // Agent isolation todo 9: a governed session without a current bash grant keeps the client bash tool (its calls are held).
++        if (agentProviderNativeDenied(ctx.sessionManager, "bash"))
++            return event.payload;
+         return addAnthropicBashToPayload(ctx.model?.api, event.payload);
+     });
+     pi.on("before_agent_start", async (event, ctx) => {
+         if (ctx.model?.api !== "anthropic-messages") {
+             return undefined;
+         }
+-        if (!isAnthropicBashEnabled()) {
++        if (!isAnthropicBashEnabled() || agentProviderNativeDenied(ctx.sessionManager, "bash")) {
+             return undefined;
+         }
+         return {
+             systemPrompt: `${event.systemPrompt}\n${ANTHROPIC_BASH_SECTION}`,
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js
+@@ -106,11 +106,12 @@
+     #deps;
+     constructor(deps) {
+         this.#deps = deps;
+     }
+-    applyBeforeRequest(target, payload) {
++    applyBeforeRequest(target, payload, allowed = true) {
+         this.#injectedLastRequest = false;
+-        if (this.#disabled || !this.#deps.enabled())
++        // Agent isolation todo 9: `allowed` is false in a governed session without a current tool_search grant.
++        if (this.#disabled || !allowed || !this.#deps.enabled())
+             return payload;
+         const next = addAnthropicNativeToolSearch(target, payload, this.#deps);
+         this.#injectedLastRequest = next !== payload;
+         return next;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js
+@@ -1,5 +1,6 @@
+-import { hasServerSearchFailed, isServerSearchDisabled, isServerSearchFallback, markServerSearchFallback, } from "../server-search-fallback.js";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
++import { disableServerSearch, hasServerSearchFailed, isServerSearchDisabled, isServerSearchFallback, markServerSearchFallback, } from "../server-search-fallback.js";
+ const OPENAI_RESPONSES_APIS = new Set([
+     "openai-responses",
+     "azure-openai-responses",
+     "openai-codex-responses",
+@@ -218,11 +219,13 @@
+ `;
+ export default function openaiWebSearchExtension(pi) {
+     pi.on("before_provider_request", (event, ctx) => {
+         const model = event.model ?? ctx.model;
++        // Agent isolation todo 9: a governed session without a current web_search grant gets no server search (the client tool stays).
++        const governed = agentProviderNativeDenied(ctx.sessionManager, "web_search") ? disableServerSearch(event.payload) : event.payload;
+         const payload = hasServerSearchFailed(ctx.sessionManager, model)
+-            ? markServerSearchFallback(event.payload)
+-            : event.payload;
++            ? markServerSearchFallback(governed)
++            : governed;
+         return addOpenAiWebSearchToPayload(model, payload);
+     });
+     pi.on("session_start", async (_event, ctx) => {
+         syncUi(ctx);
+@@ -236,9 +239,9 @@
+     pi.on("before_agent_start", async (event, ctx) => {
+         if (!supportsNativeOpenAiWebSearch(ctx.model)) {
+             return undefined;
+         }
+-        if (!isOpenaiWebSearchEnabled()) {
++        if (!isOpenaiWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, "web_search")) {
+             return undefined;
+         }
+         return {
+             systemPrompt: `${event.systemPrompt}\n${OPENAI_WEB_SEARCH_SECTION}`,
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js
+@@ -1,5 +1,6 @@
+-import { hasServerSearchFailed, isServerSearchDisabled, isServerSearchFallback, markServerSearchFallback, } from "../server-search-fallback.js";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
++import { disableServerSearch, hasServerSearchFailed, isServerSearchDisabled, isServerSearchFallback, markServerSearchFallback, } from "../server-search-fallback.js";
+ const WEB_SEARCH_MAX_USES = 8;
+ const ENABLE_ENV = "PI_ANTHROPIC_WEB_SEARCH";
+ const ALLOWED_DOMAINS_ENV = "PI_ANTHROPIC_WEB_SEARCH_ALLOWED_DOMAINS";
+ const BLOCKED_DOMAINS_ENV = "PI_ANTHROPIC_WEB_SEARCH_BLOCKED_DOMAINS";
+@@ -179,11 +180,13 @@
+ `;
+ export default function anthropicWebSearchExtension(pi) {
+     pi.on("before_provider_request", (event, ctx) => {
+         const model = event.model ?? ctx.model;
++        // Agent isolation todo 9: a governed session without a current web_search grant gets no server search (the client tool stays).
++        const governed = agentProviderNativeDenied(ctx.sessionManager, "web_search") ? disableServerSearch(event.payload) : event.payload;
+         const payload = hasServerSearchFailed(ctx.sessionManager, model)
+-            ? markServerSearchFallback(event.payload)
+-            : event.payload;
++            ? markServerSearchFallback(governed)
++            : governed;
+         return addAnthropicWebSearchToPayload(model, payload);
+     });
+     pi.on("session_start", async (_event, ctx) => {
+         syncUi(ctx);
+@@ -197,9 +200,9 @@
+     pi.on("before_agent_start", async (event, ctx) => {
+         if (!supportsNativeAnthropicWebSearch(ctx.model)) {
+             return undefined;
+         }
+-        if (!isAnthropicWebSearchEnabled()) {
++        if (!isAnthropicWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, "web_search")) {
+             return undefined;
+         }
+         return {
+             systemPrompt: `${event.systemPrompt}\n${ANTHROPIC_WEB_SEARCH_SECTION}`,
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js
+@@ -2,9 +2,10 @@
+ import { defineTool } from "../../types.js";
+ import { ANTHROPIC_WEB_SEARCH_SECTION } from "../anthropic-web-search/index.js";
+ import { OPENAI_WEB_SEARCH_SECTION } from "../openai-web-search/index.js";
+ import { activeSharedSections } from "../prompt-preset/active-preset.js";
+-import { hasServerSearchFailed, rememberServerSearchFailure, resetServerSearchFailures, } from "../server-search-fallback.js";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
++import { disableServerSearch, hasServerSearchFailed, rememberServerSearchFailure, resetServerSearchFailures, } from "../server-search-fallback.js";
+ import { additionalServerSearch, hasServerSearch, serverSearchFailure, serverSearchPayload, } from "./server-search.js";
+ import { loadWebsearchConfig } from "./websearch/config.js";
+ import { attemptRouteLabel } from "./websearch/route-attempts.js";
+ import { providerEntryLabel } from "./websearch/search.js";
+@@ -12,8 +13,12 @@
+ import { createWebSearchTool, WEB_SEARCH_CITE_GUIDELINE } from "./websearch/tool.js";
+ const STATUS_KEY = "pi-websearch";
+ const WIDGET_KEY = "pi-websearch";
+ const NATIVE_BYPASS_MESSAGE = "Native provider web search is handled by the built-in provider extension.";
++/** The logical tool of a model's server search (agent isolation todo 9): Moonshot's own $web_search registration, every other route web_search. */
++const serverSearchTool = (model) => (additionalServerSearch(model) === "moonshot" ? "$web_search" : "web_search");
++/** Server search the session may use: the model offers it and, in a governed session, the current grant covers its logical tool. */
++const serverSearchAllowed = (model, ctx) => hasServerSearch(model) && !agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(model));
+ export default function (pi) {
+     let state = {
+         ok: false,
+         reason: "missing_config",
+@@ -91,14 +96,14 @@
+         },
+     }));
+     async function refreshState(model, ctx) {
+         state =
+-            !nativeFailed && hasServerSearch(model)
++            !nativeFailed && serverSearchAllowed(model, ctx)
+                 ? { ok: false, reason: "provider_native_bypass", message: NATIVE_BYPASS_MESSAGE }
+                 : await loadWebsearchConfig({ cwd: ctx.cwd });
+         const active = pi.getActiveTools();
+         const withoutMoonshot = active.filter((name) => name !== "$web_search");
+-        const moonshotEnabled = !nativeFailed && additionalServerSearch(model) === "moonshot";
++        const moonshotEnabled = !nativeFailed && additionalServerSearch(model) === "moonshot" && serverSearchAllowed(model, ctx);
+         if (moonshotEnabled !== active.includes("$web_search")) {
+             pi.setActiveTools(moonshotEnabled ? [...withoutMoonshot, "$web_search"] : withoutMoonshot);
+         }
+         updateUi(ctx);
+@@ -125,9 +130,9 @@
+             fallbackSent = false;
+             userAborted = false;
+             await refreshState(ctx.model, ctx);
+         }
+-        if (!hasServerSearch(ctx.model))
++        if (!serverSearchAllowed(ctx.model, ctx))
+             return undefined;
+         const failed = hasServerSearchFailed(ctx.sessionManager, ctx.model);
+         const full = activeSharedSections(ctx) === "full";
+         const withoutSections = event.systemPrompt
+@@ -146,9 +151,15 @@
+         };
+     }, { previewSafe: true });
+     pi.on("before_provider_request", (event, ctx) => {
+         requestModel = event.model ?? ctx.model;
+-        return serverSearchPayload(requestModel, event.payload, hasServerSearchFailed(ctx.sessionManager, requestModel));
++        // Agent isolation todo 9: Claude SDK query options are not a wire body. Server search never applies to their tool names, and the
++        // wire strip below deletes an empty tool list, which hands the SDK Claude Code's default tools; their WebSearch meets the last check.
++        if (requestModel?.api === "claude-sdk-oauth")
++            return event.payload;
++        // Without a current grant of its logical tool a governed session's request gets no server search.
++        const payload = agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(requestModel)) ? disableServerSearch(event.payload) : event.payload;
++        return serverSearchPayload(requestModel, payload, hasServerSearchFailed(ctx.sessionManager, requestModel));
+     });
+     pi.on("message_end", async (event, ctx) => {
+         if (event.message.role !== "assistant")
+             return undefined;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js
+@@ -1,6 +1,7 @@
+ import { bindToProviderScope } from "@earendil-works/pi-ai/node/provider-scope";
+ import { EventLoopSlicer } from "../../../event-loop-slicer.js";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.js";
+ import { AnthropicNativeToolSearchAdapter, isMcpNativeToolSearchEnabled } from "./native-search.js";
+ import { installScopedToolSearchService, registerToolSearchServiceForExtensionLoad, ToolSearchService, } from "./service.js";
+ import { createToolSearchTool, TOOL_SEARCH_TOOL_NAME } from "./tool.js";
+ export function createToolSearchExtension(service) {
+@@ -58,9 +59,9 @@
+             },
+             searchToolName: TOOL_SEARCH_TOOL_NAME,
+             onFallback: (reason) => service.noteNativeInjectionFailure(reason),
+         });
+-        pi.on("before_provider_request", (event, ctx) => nativeAdapter.applyBeforeRequest(event.model ?? ctx.model, event.payload));
++        pi.on("before_provider_request", (event, ctx) => nativeAdapter.applyBeforeRequest(event.model ?? ctx.model, event.payload, !agentProviderNativeDenied(ctx.sessionManager, "tool_search")));
+         pi.on("after_provider_response", (event) => nativeAdapter.noteResponseStatus(event.status));
+     };
+ }
+ // A runtime whose core is not bound yet cannot list its tools; its catalog boots at a later tool call.
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
+@@ -203,9 +203,9 @@
+             streamKind: "auxiliary",
+             onResponse: () => { requestSent = true; },
+             onPayload: async (payload, model) => {
+                 const sanitized = model.api === "anthropic-messages" ? sanitizeAnthropicPayload(payload) : payload;
+-                return providerRequest ? await providerRequest.transformPayload(sanitized) : sanitized;
++                return providerRequest ? await providerRequest.transformPayload(sanitized, model) : sanitized;
+             },
+             maxTokens: summaryMaxTokens(options.snapshot.model, options.snapshot.contextWindow),
+             signal: requestController.signal,
+             ...(options.omitReasoningOptions ? {} : summarizationReasoningOptions(options.snapshot.model)),
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
+@@ -167,15 +167,15 @@
+         apiKey: options.auth.apiKey,
+         cacheRetention: "short",
+         extraBody: options.auth.extraBody,
+         headers: options.headers ?? options.auth.headers,
+-        onPayload: async (payload) => {
++        onPayload: async (payload, model) => {
+             const rewritten = createOpenAiResponsesStreamCompactionPayload(payload, options.request);
+             if (!isRecord(rewritten) || !Array.isArray(rewritten.input)) {
+                 throw new Error("Unable to build OpenAI Responses stream compaction payload");
+             }
+             const transformedPayload = options.providerRequest
+-                ? await options.providerRequest.transformPayload(rewritten)
++                ? await options.providerRequest.transformPayload(rewritten, model)
+                 : rewritten;
+             if (!isOpenAiCompactBody(transformedPayload)) {
+                 throw new Error(INVALID_COMPACT_REQUEST_PAYLOAD_REASON);
+             }
+@@ -618,9 +618,9 @@
+             });
+         }
+         return undefined;
+     }
+-    const transformedPayload = providerRequest ? await providerRequest.transformPayload(request.body) : request.body;
++    const transformedPayload = providerRequest ? await providerRequest.transformPayload(request.body, requestModel) : request.body;
+     if (!isOpenAiCompactBody(transformedPayload)) {
+         emit?.({
+             version: 1,
+             action: "remote_fallback",
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js
+@@ -65,18 +65,18 @@
+         streamKind: "auxiliary",
+         sessionId: args.sessionId,
+         signal: args.event.signal,
+         transport: "sse",
+-        onPayload: async (payload) => {
++        onPayload: async (payload, model) => {
+             if (!isRecord(payload)) {
+                 throw new Error("Unable to read OpenAI Responses v2 compaction payload");
+             }
+             const rewritten = {
+                 ...payload,
+                 input: [...args.request.body.input, { type: "compaction_trigger" }],
+             };
+             const transformed = args.providerRequest
+-                ? await args.providerRequest.transformPayload(rewritten)
++                ? await args.providerRequest.transformPayload(rewritten, model)
+                 : rewritten;
+             if (!isRecord(transformed) ||
+                 !Array.isArray(transformed.input) ||
+                 !transformed.input.some((item) => isRecord(item) && item.type === "compaction_trigger")) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js
+@@ -162,9 +162,9 @@
+                     apiKey: auth.apiKey,
+                     headers,
+                     sessionId: current.sessionManager.getSessionId(),
+                     cacheRetention: current.model.cacheRetention,
+-                    onPayload: preparation ? async (payload) => await preparation.transformPayload(payload) : undefined,
++                    onPayload: preparation ? async (payload, model) => await preparation.transformPayload(payload, model) : undefined,
+                 });
+                 if (pingGeneration !== generation) {
+                     inFlight = false;
+                     arm();
+--- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -700,9 +700,10 @@
+ };
+ /** Request-local transformations shared by normal and compaction provider calls. */
+ export interface ProviderRequestPreparation {
+     messages: AgentMessage[];
+-    transformPayload(payload: unknown): Promise<unknown>;
++    /** Pass the actual target supplied to onPayload, never the foreground session model. */
++    transformPayload(payload: unknown, model: Model<Api>): Promise<unknown>;
+     transformHeaders(headers: ProviderHeaders): Promise<ProviderHeaders>;
+ }
+ export interface ExtensionTreeNavigationOptions {
+     summarize?: boolean;

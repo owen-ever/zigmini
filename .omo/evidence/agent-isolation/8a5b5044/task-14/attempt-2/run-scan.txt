@@ -1,0 +1,4 @@
+zigmini scan <worktree> through a temporary index (git read-tree HEAD, git add -A; untracked files included; real index untouched)
+files differing from HEAD: 90
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}
+exit 0

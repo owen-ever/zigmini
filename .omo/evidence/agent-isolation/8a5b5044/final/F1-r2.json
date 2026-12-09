@@ -1,0 +1,76 @@
+{
+ "audit": "F1 plan compliance audit, round 2 (recheck of round-1 findings), work 8a5b5044",
+ "verdict": "fail",
+ "verdictNote": "B1-B5 and N1 are resolved except two small gaps (R2-B1, R2-B2). Round 1 wrongly counted both as covered, so no fix lane got them. B6 is pending the orchestrator's final gate. G19, P09 and X01 wait for operator decisions.",
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-int",
+  "branch": "feat/agent-isolation-8a5b5044",
+  "head": "466b9881",
+  "treeClean": true,
+  "reusedRunTree": {
+   "head": "3a9804fe",
+   "tree": "31484636dd3d1f6a6bd21009f7f497f38ad05f5e",
+   "uncommittedDiffSha256": "3b58d49896be8a788973e41c15e977e543243ea4d37c709221e66850dca9a7e4",
+   "equalityCheck": "git ls-tree of the recorded run tree equals 466b9881 for every top-level entry except .omo, docs and CHANGELOG.md; the run tree's diff against 466b9881 is 2 lines (CHANGELOG.md, docs/patch-notes-next.md). Product and test bytes are identical, so rule (B) reuse holds."
+  },
+  "engine": "manifest revision 15, 5.1.79-zgw.15 (no manifest, patch or compat change in a9efac34..466b9881)"
+ },
+ "roundOneFindings": [
+  {"id": "F1-B1", "status": "resolved_with_gap", "detail": "26 QA-S-<skill>-H flows (real registration path, derived tools granted and run, every named child started, file placement checked) pass on the final bytes: contract-skill-registry 59/0, 26 'H flow' passes by name. Remaining: R2-B2 (todo 20's browser part of 7 skill rows). Unmet needs with a reason and an owner (S01 webfetch, S03/S28 generate_image, S11 web_search_exa, S30 computer, S01/S09 unapproved SDK root) are accepted as limits.", "evidence": ["final-fix/F1-B1/README.md", "final-fix/merge/records.jsonl step contract-skill-registry", "final-fix/merge/logs/contract-skill-registry.log (git-ignored, INT only)"]},
+  {"id": "F1-B2", "status": "resolved", "detail": "Every (row, todo 22/23) link has a rows.md section citing tests. All 161 citations (113 unique) pass by name in the merged-tree logs. G19 stays open: operator decision.", "evidence": ["final-fix/F1-links/rows.md", "final-fix/merge/logs/{unit-lanes,contract-collab,contract-stop-goal,contract-network,cc10-contracts}.log"]},
+  {"id": "F1-B3", "status": "resolved", "detail": "T18 RR-02/F03/E07, T17 F06 and T29 B-F10 (docs fixed in EN and KO) are linked, and their cited tests pass on the final bytes. G19 for todo 29 is open: operator decision.", "evidence": ["final-fix/F1-links/rows.md sections RR-02/F03/E07 T18, F06 T17, B-F10 T29"]},
+  {"id": "F1-B4", "status": "resolved_except_pending_decisions", "detail": "P08 (todo 12) and P10 (todo 8) are linked. P09 (todo 7) and X01 (todo 8) are recorded 'not covered' with a reproduced cause and wait for operator decisions.", "evidence": ["final-fix/F1-links/rows.md sections P08 T12, P09 T7, P10 T8, X01 T8", "final-fix/F1-links/probes/p09-native-bash-probe.diff.txt"]},
+  {"id": "F1-B5", "status": "resolved", "detail": "qa-index.json has 710 entries covering every todo 1-30. All 710 have sourceSha, sourceDiffSha256, inputHash and evidenceSha256. 881/881 evidence hashes equal the current file bytes, and 0 files are missing. All 710 inputHash values recompute from their canonical JSON. All 30 distinct sourceSha values are ancestors of HEAD. 0 contradictory (task,id) pairs and 0 exact duplicates.", "evidence": ["qa-index.json", "final-fix/F1-links/build_qa_index.py"]},
+  {"id": "F1-B6", "status": "pending_final_gate", "detail": "Full test:all, test:mutation and Android on the final tree are the orchestrator's gate after F4. Not judged here. Existing final-tree records: android-test-2 BUILD SUCCESSFUL, targeted unit/contract/mutation runs (merge/records.jsonl).", "evidence": ["final-fix/merge/records.jsonl"]},
+  {"id": "F1-N1", "status": "resolved", "detail": "Generator anchor fix (final-fix/F1-links/crosswalk_gen.py). F1-r2 reran it into a scratch folder: crosswalk.json and crosswalk.md byte-identical to INT's. Anchor-only counts 58/39/39 match round 1.", "evidence": ["final-fix/F1-links/crosswalk.json", "final-fix/F1-links/anchor-fix-counts.json"]},
+  {"id": "F1-N2", "status": "unchanged", "detail": "Not touched by the fix lanes (todo-30 mutation share without counts)."},
+  {"id": "F1-N3", "status": "unchanged", "detail": "Not touched."},
+  {"id": "F1-N4", "status": "unchanged", "detail": "Not touched. The new merge records give HEAD, full tree and diff hash; the recorded tree object exists and was compared (see target.reusedRunTree)."},
+  {"id": "F1-N5", "status": "pending_final_gate", "detail": "Depends on B6."}
+ ],
+ "adapterSupersession": {
+  "status": "verified",
+  "entries": 165,
+  "byTodo": {"1": 53, "8": 52, "16": 28, "14": 20, "13": 12},
+  "detail": "Each entry keeps its original record plus final-fix/F2-B1/README.md, which maps every deleted dead-class test to a production-path guard. On the merged tree: no file under src, host, web, test, scripts or android names AgentToolAdapters, intersectGrants, childGrants, ledgerGrants, execOwnerKey, toolStatus, PROVIDER_CAPABILITIES or machineHostNames. The retargeted guards pass by name in the final-bytes logs (kill_bash owner, enginePolicy ledger verdicts, QA-T08-A gateway targets, parent's current authority, T16 refusal/relocation, T01 status, rpc target, F2-N4). The t08/t13/t14/t16 mutation suites have 0 survivors. Deleted files: only the 3 dead-class test files. No engine manifest, patch or compat change.",
+  "note": "The crosswalk counts superseded entries as evidence without marking them (no status field). F1-r2 checked the retargeted production guards instead."
+ },
+ "crosswalk": {
+  "regenerated": "final-fix/F1-links/crosswalk.json (byte-identical on F1-r2 rerun)",
+  "counts": {"audit": {"covered": 135, "partial": 0, "notCovered": 1}, "added": {"covered": 10, "partial": 2, "notCovered": 0}, "tools": {"covered": 86, "partial": 9, "notCovered": 1}, "skills": {"covered": 19, "partial": 12, "notCovered": 0}},
+  "totals": {"auditPlusAdded": 148, "toolRows": 96, "declared93": 93, "original83": 83, "notIn5179": ["T054", "T055", "T056", "T057"], "new5179": ["T094", "T095", "T096"], "skills": 31},
+  "f1r2Adjudication": [
+   {"row": "collaboration:G19", "todos": [22, 23, 29], "class": "pending_operator_decision", "why": "source_copy entry: AgentArtifacts.importSource has no production caller; docs describe a copy no path makes. Scoped half linked."},
+   {"row": "P09", "todos": [7], "class": "pending_operator_decision", "why": "native bash call answered 'Tool bash not found' in codemode sessions (bash is eval-only); nothing runs"},
+   {"row": "X01", "todos": [8], "class": "pending_operator_decision", "why": "x_search send fence has no omo-ai plugin fixture; H impossible by design (cmd 318)"},
+   {"row": "T024-T029, T084-T086", "todos": [4], "class": "handed_off", "why": "todo 4's own entries say not covered by todo 4, left to todo 10; todo 10 indexed (same as round 1)"},
+   {"row": "T066 schedule_wakeup", "todos": [17], "class": "missing", "finding": "R2-B1"},
+   {"row": "S02", "todos": [10], "class": "joined_by_f1", "why": "QA-S-ast-grep-H flow runs mcp__ast_grep_scan/search/rewrite (todo 10's tools) on the real path; passes on final bytes"},
+   {"row": "S05", "todos": [14], "class": "joined_by_f1", "why": "QA-S-init-deep-H flow starts category and explore children (todo 14's native child path); passes on final bytes"},
+   {"row": "S24", "todos": [11], "class": "record", "why": "task-11/H.md:21 onboarding component for agent sessions"},
+   {"row": "S29", "todos": [19], "class": "record", "why": "task-19/attempt-2/F2.md row S29 (registered as 'bun') plus QA-S-bun-H flow"},
+   {"row": "S27", "todos": [1, 8], "class": "decision_limited", "why": "cmd 318: F/A only under todo 19; todo 8 part also waits for the X01 decision"},
+   {"row": "S31", "todos": [11], "class": "decision_limited", "why": "cmd 318: F/A only under todo 19"},
+   {"row": "S01/T8, S03/T12, S28/T12, S11/T8", "class": "accepted_limit", "why": "unmet need with reason and owner (real network origin, image provider credential, not-grantable catalog row); the owner's tool-row evidence exists (todo 8 webfetch/MCP, todos 9/12 P08)"},
+   {"row": "S01, S03, S11, S14, S15, S25, S30", "todos": [20], "class": "missing_or_overclaimed", "finding": "R2-B2"}
+  ]
+ },
+ "blockingFindings": [
+  {"id": "R2-B1", "title": "T066 schedule_wakeup has no todo-17 record", "ownerTodos": [17], "rows": ["T066"],
+   "detail": "The only todo-17 record is verify-attempt-1 X9 'not_applicable' (schedule_wakeup exposed only inside an owner-started /loop). No H/F/A shows registration -> grant -> call -> result for a registered agent, or that the call is refused with zero effect. Round 1 wrongly counted this row as joined (it took the X9 line for a record), so no fix lane took it. The links lane itself reports it unjoined.",
+   "evidence": ["task-17/verify-attempt-1/task-17-manual-qa.md:56", "final-fix/F1-links/crosswalk.md:58", "final-fix/F1-links/rows.md:437"],
+   "recheck": "Todo 17: one real-engine case for a registered agent (owner /loop in the agent conversation, or the tool's absence/refusal with zero effect), joined in qa-index; or an operator-recorded scope decision."},
+  {"id": "R2-B2", "title": "Todo 20's browser part of 7 skill rows is unproven", "ownerTodos": [20], "rows": ["S01", "S03", "S11", "S14", "S15", "S25", "S30"],
+   "detail": "The plan assigns todo 20 (zgw_aside) to these browser-needing skills. No H flow or record runs zgw_aside for any skill: the derived requirement lists engine tool names only, and the flows do not launch the package scripts. S01/S03/S25/S30 for todo 20 are marked 'pass' in rows.md (skill table) with no zgw_aside step, which is an overclaim. S11/S14/S15 for todo 20 have no record. Round 1 credited S11/S14/S15 by matching the row IDs against todo-20 verifier scenario labels 'S11', 'S14', 'S15' (false matches), so the skills lane excluded S14 as already joined.",
+   "evidence": ["final-fix/F1-links/rows.md (Skill rows from the ffix-skills lane)", "final-fix/F1-B1/README.md (Per-skill result: no zgw_aside in any grant)", "task-20/verify-attempt-1/task-20-manual-qa.md:39,42,43 (S11/S14/S15 are scenario labels)"],
+   "recheck": "Per skill: a flow step that serves its browser need through zgw_aside on the fixture site (the fake Aside CLI of todo 20's contracts), or a recorded unmet need with reason and owner. Then fix the four 'pass' labels."}
+ ],
+ "nonBlocking": [
+  {"id": "R2-N1", "severity": "low", "owner": "ffix-skills / ffix-links", "text": "Skill-table entries say 'pass' for owner todos whose capability is not in the skill's derived requirement, e.g. S04/T17, S07/T11, S07/T16, S09/T13, S17/T10, S18/T10, S26/T10, S29/T12. The H flow passes and there is no derived need of that todo, so F1-r2 accepts them; the label should read 'no derived need' instead of implying that todo's part ran."},
+  {"id": "R2-N2", "severity": "low", "owner": "ffix-links", "text": "The crosswalk counts the 165 superseded adapter-suite entries as evidence with no marker. Retargeted guards verified by F1-r2 (adapterSupersession)."},
+  {"id": "R2-N3", "severity": "info", "owner": "-", "text": "The merge and lane run logs are git-ignored and exist only in the INT worktree; the committed records.jsonl names them. F1-r2 read them there."}
+ ],
+ "pendingOperatorDecisions": ["G19 source_copy entry (importSource has no production caller; docs describe the copy)", "P09 native bash in codemode sessions (schema sent, call answered 'Tool bash not found')", "X01 x_search send fence without an omo-ai plugin fixture"],
+ "scope": {"diff": "a9efac34..466b9881 outside .omo", "added": 4, "modified": 45, "deleted": 3, "deletedFiles": ["test/mutation/agent-tool-adapters.test.ts", "test/unit/agent-tool-adapters.guards.ts", "test/unit/agent-tool-adapters.test.ts"], "sensitivePaths": 0, "engineBytesChanged": false, "production": {"health": "GET /api/health 200", "engineLink": "5.1.79-zgw.12 (unchanged, not this work's)", "remoteContainsHead": false}},
+ "method": "Verify only. No product, test or doc edits, no commit, no gate rerun (rule B). Generator rerun into scratch, qa-index hash and inputHash recomputation, citation-by-name check against final-bytes logs, git tree comparison. Scratch ~/Developer/zigmini-gateway-wt/f1r2-root removed at the end. Nothing listed or read under ~/.zigmini except the omo/current link."
+}

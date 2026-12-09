@@ -1,0 +1,256 @@
+{
+ "todo": 23,
+ "attempt": 1,
+ "work": "8a5b5044",
+ "verifier": "independent adversarial verifier (senpi-task st_01a239d5), model claude-opus-5-5",
+ "date": "2026-12-03",
+ "tree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w4-t23",
+ "branch": "feat/agent-isolation-8a5b5044-w4-t23",
+ "head": "39973947f385863fd8a14071fa8eebcb396e0b1f",
+ "committed": false,
+ "finalBytes": "the 15 files of task-23/doneclaim.json; sha256 equal in the worktree (checked one by one); scratch copy final = clone at 39973947 + those files, diff -rq against the worktree empty",
+ "verdict": "needs-fix",
+ "confidence": "high",
+ "summary": "D1 and D3 are fixed at the cause, and the core Q2 (one stage resume through the 292 dispatcher, CAS once) and Q1 (park, resume once after the owner turn) paths work on the real engine, with fail-first on HEAD. Six findings block: (F9) on the real engine an owner-turn stage continuation races the owner's next turn and the owner's collaboration calls fail with binding_missing, so the existing todo-22 gate T22-A fails on the final bytes (reproduced in 2 of 2 runs here; HEAD has no stage continuation); (F1) revoke-all while a request is parked leaves it waiting_owner forever and its requester is never told, a regression from HEAD; (F2) an owner-turn stage continuation refused by the message guard holds the agent's peer FIFO; (F3) a deny answered before the owner's message resumes R after the owner's newer input instead of ending it; (F4) the owner's Stop while parked does not end R, contrary to the decision text (needs an orchestrator ruling); (F5) the Store admits a foreign stageContinuationId on an ordinary collaboration input, letting another request's execution commit R's sealed file (gateway-bug reachable only). The executor's claim that an identical stage replay answered 409 on HEAD is wrong (HEAD answers 200 with the same artifact).",
+ "perCase": [
+  {
+   "case": "D1 independent request before the 294 allow",
+   "head": "FAIL (0 continuations, permission_outcome_conflict; guards T23-D1 x2 fail)",
+   "final": "PASS (one continuation, admitted after the independent run)",
+   "evidence": "verify-attempt-1/logs/u-t23-pre.log, u-t23-final.log"
+  },
+  {
+   "case": "D3 epoch change / blocked access at final publish",
+   "head": "FAIL (result published / agent_access_blocked thrown out of finalize)",
+   "final": "PASS (no result, interrupted, requester told once)",
+   "evidence": "u-t23-pre.log, u-t23-final.log"
+  },
+  {
+   "case": "Q2 T23-H stage, real engine",
+   "head": "FAIL (resumed false, 0 prompts, stage invalidated by the next input; replay 200 same artifact)",
+   "final": "PASS (plan QA 9/0)",
+   "evidence": "logs/ff-contract-pre.log, logs/g-planqa-23.log"
+  },
+  {
+   "case": "Q1 T23-P owner message then allow, real engine",
+   "head": "FAIL (R interrupted at the owner input; allow refused)",
+   "final": "PASS",
+   "evidence": "ff-contract-pre.log, g-planqa-23.log"
+  },
+  {
+   "case": "Q1 allow while the owner turn runs + second owner message (E1)",
+   "head": "FAIL (R interrupted)",
+   "final": "PASS (owner turns ONE, TWO, then one permission turn; main told once)",
+   "evidence": "logs/v23-engine-pre.log, v23-engine-post.log"
+  },
+  {
+   "case": "Q1 deny while parked (E2)",
+   "head": "R already ended at the owner input",
+   "final": "PASS (R interrupted, one reply, later request to B runs)",
+   "evidence": "v23-engine-pre.log, v23-engine-post.log"
+  },
+  {
+   "case": "Q1 Stop while parked (E3)",
+   "head": "R already ended at the owner input",
+   "final": "R stays parked through the Stop; resumes after the next owner message (F4)",
+   "evidence": "v23-engine-pre.log, v23-engine-post.log"
+  },
+  {
+   "case": "Q2 late identical stage replay (E4)",
+   "head": "n/a (no resume path)",
+   "final": "PASS (same artifact, 1 intent, 1 stage turn; other submission 409)",
+   "evidence": "v23-engine-post.log"
+  },
+  {
+   "case": "Q2 guarded stage continuation vs peer queue (E5)",
+   "head": "n/a",
+   "final": "FAIL (continuation refused, stays head; main's later request to A queued 90 s) (F2)",
+   "evidence": "logs/v23-engine-e5.log"
+  },
+  {
+   "case": "T22-A after an allowed owner-turn stage (existing gate)",
+   "head": "PASS on HEAD product bytes with the same tests (g-t22a-rerun-pre, 3/3 of the T22 stage block)",
+   "final": "FAIL in 2 of 2 runs (g-t17-19-22, g-t22a-rerun-final-1): binding_missing; order A:stage#0 then A:Q22A_LAUNDER (F9)",
+   "evidence": "logs/g-t17-19-22.log, logs/g-t22a-rerun-final-1.log, logs/g-t22a-rerun-pre.log"
+  },
+  {
+   "case": "ACK loss of the resumed parked continuation (U2)",
+   "head": "probe not applicable (R ended earlier)",
+   "final": "PASS (unknown, unresolved_delivery, never re-queued)",
+   "evidence": "logs/v23-unit-post.log"
+  },
+  {
+   "case": "rotation while parked (U3)",
+   "head": "PASS (binding_conflict ends R)",
+   "final": "PASS (permission_outcome_conflict ends R once)",
+   "evidence": "v23-unit-post.log, v23-unit-pre.log"
+  },
+  {
+   "case": "revoke-all while parked, before the allow (U4, U4c)",
+   "head": "R ended with a reply (U4c pass)",
+   "final": "FAIL: R waiting_owner forever, 0 replies (F1)",
+   "evidence": "v23-unit-post.log, v23-unit-post2.log, v23-unit-pre2.log"
+  },
+  {
+   "case": "deny before the owner message (U1)",
+   "head": "R interrupted at the owner input",
+   "final": "R resumes running with the denied outcome after the owner turn (F3)",
+   "evidence": "v23-unit-post.log, v23-unit-pre.log"
+  },
+  {
+   "case": "duplicate deny / cancel while parked (U5, U7)",
+   "head": "PASS",
+   "final": "PASS",
+   "evidence": "v23-unit-post.log, v23-unit-post2.log"
+  },
+  {
+   "case": "foreign stageContinuationId on another request's binding (U6)",
+   "head": "n/a",
+   "final": "FAIL at the Store boundary (X commits R's sealed file); control without the field refused (F5)",
+   "evidence": "v23-unit-post.log"
+  },
+  {
+   "case": "executor's 26 original guards on HEAD",
+   "head": "23 of 26 fail as claimed (the revoke-all guard now fails on HEAD too, it was tightened); 36 of all 42 T23 guards fail",
+   "final": "42/0",
+   "evidence": "logs/ff-units-compare.txt, u-t23-pre.uniq.txt"
+  }
+ ],
+ "judgements": {
+  "D1": "fixed at the cause (stored binding of the asking execution re-read; current-binding requirement removed; other N6 checks unchanged)",
+  "D3": "fixed at the cause (executing agent's authorityEpoch vs recipientAuthorityEpoch at commit; definite refusal ends the request instead of throwing)",
+  "Q2": "decision A implemented; happy path and replay correct; F2, F5, F9 open",
+  "Q1": "park and resume-once correct for allow before/during/after the owner turn, deny/cancel after the owner message, rotation, ACK loss; F1, F3, F4 open",
+  "planAcceptance": "294 never prompts separately (unchanged, Q07); one denied/cancelled ends only its request (E2, U5, U7); user question and steer not bypassed (guards T23-Q1 ordinary question, T23-Q2 owner input before the allow); sender grant not copied (admission tables, D3); grandchild/other-request results: F5 at the Store boundary",
+  "changedTests": "Q07-T12: the new assertion (admitted, request running) is what Q1 requires and stays strict (state checks). security-check inventory: the third `body` is the stage continuation prompt; it goes through the same authored branch (checkCollaborationText before bind), assertions unchanged. Both required.",
+  "executorClaims": {
+   "T12 pre-existing": "confirmed in the full run: fails on final (6205/1) and on pristine HEAD (6163/1); the extra 42 on final are the t23 guards. 'passes alone' not re-run here (the chain was stopped, see notVerified).",
+   "agent-tool-engine 9 failures identical on HEAD": "not re-run (chain stopped)",
+   "23 of 26 guards fail on HEAD": "confirmed",
+   "0 EQUIVALENT mutants": "EQUIVALENT map in test/mutation/agent-isolation-t23.test.ts is empty (read); fresh-seed mutation not re-run (chain stopped)",
+   "tsc void earlier": "confirmed the worktree has no node_modules; real tsc (TypeScript 7.0.2, 1925 files, negative control non-zero) exit 0 on final and head",
+   "replay 409 on HEAD": "wrong: HEAD answers 200 with the same artifact (AgentArtifacts.stage returns the sealed artifact, artifacts.ts:65); the new early return in answerTransfer duplicates that line"
+  },
+  "todo19to22": "Unit suite (Host guard, Aside, tailscale confinement, skill workspace, attachment authority unit guards) 6205/1 = HEAD 6163/1 + 42; collab batches unchanged (16/4 known Q-10, 20/0); todo 17-19/22 contracts 75/1, the one failure is T22-A (F9, a regression of a todo-22 case). attachment-api/engine, rev-7, ownership x3, todo-16 probes, known-19 group, affected contracts not re-run (chain stopped)."
+ },
+ "gates": [
+  {
+   "name": "tsc",
+   "result": "exit 0 on final and head (1925 files)",
+   "log": "verify-attempt-1/logs/g-tsc-final.log, g-tsc-head.log, g-tsc-final-diag.log"
+  },
+  {
+   "name": "t23 + Q07 + security-check units",
+   "result": "final 66/0; pre 28/38",
+   "log": "u-t23-final.log, u-t23-pre.log"
+  },
+  {
+   "name": "whole unit suite",
+   "result": "final 6205/1 + timing files all pass; head 6163/1 + timing files all pass; the 1 = T12 on both",
+   "log": "g-units-final.log, g-units-head.log (an earlier final run with a misnamed contract-engine cache and ZGW_OMO_BIN set is kept as g-units-final.env-omo-bin-misnamed-cache.log: 8 environment failures, not counted)"
+  },
+  {
+   "name": "plan QA todo 23 (fresh copy)",
+   "result": "9/0",
+   "log": "g-planqa-23.log"
+  },
+  {
+   "name": "collaboration batch 1",
+   "result": "16/4, exactly the 4 known Q-10 SIGKILL restart cases",
+   "log": "g-collab-1.log"
+  },
+  {
+   "name": "collaboration batch 2 (git-backed clone)",
+   "result": "20/0",
+   "log": "g-collab-2.log"
+  },
+  {
+   "name": "todo 17-19 and 22 contracts",
+   "result": "75/1: T22-A fails (F9)",
+   "log": "g-t17-19-22.log"
+  },
+  {
+   "name": "T22-A reruns",
+   "result": "final run 1: FAIL (same order, binding_missing); HEAD product bytes (pre): T22-H/A/F 3/3 pass. A second final rerun was stopped in the slot queue to run the HEAD control first.",
+   "log": "g-t22a-rerun-final-1.log, g-t22a-rerun-pre.log"
+  },
+  {
+   "name": "zigmini scan",
+   "command": "GIT_INDEX_FILE=<temp: worktree index + changed/untracked src, host, test + all task-23 evidence incl. this report> ~/.bun/bin/zigmini scan <worktree> --scope tracked",
+   "result": "exit 0, didScan true, total 0, source baseline, revision 6, freshness verified; 77 paths staged in the temp index (62 evidence); real index unchanged; repeated after this update (scan-2.log)",
+   "log": "verify-attempt-1/logs/scan.log, scan-2.log"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F9",
+   "severity": "high",
+   "blocking": true,
+   "title": "An owner-turn stage continuation races the owner's next turn; the owner's collaboration calls lose their binding",
+   "detail": "notes.md F9. Real engine, existing gate T22-A fails on the final bytes; A:stage#0 runs right before A's owner turn and calls in that owner turn return binding_missing. Timing-dependent (the executor's single run passed). Fix: the owner's input must win over (or wait for) a queued/admitted stage continuation without corrupting the bridge binding, and a real-engine case must pin the order. Control: the same T22 block passes on HEAD product bytes (g-t22a-rerun-pre)."
+  },
+  {
+   "id": "F1",
+   "severity": "high",
+   "blocking": true,
+   "title": "Revoke-all while a request is parked hangs it (waiting_owner forever, requester never told)",
+   "detail": "revokeAll closes the pending 294 card without an outcome and never reaches the dispatcher; the park rule now keeps R alive where HEAD ended it at the owner input. Decision: revoke ends R only and tells the requester once."
+  },
+  {
+   "id": "F2",
+   "severity": "medium",
+   "blocking": true,
+   "title": "A guard-refused owner-turn stage continuation holds the agent's peer FIFO",
+   "detail": "collaboration_security_review_required before bind leaves the intent first in nextStageInput while the staging binding is current; later peer requests to that agent wait until an owner input rebinds it. A definite refusal must drop or end the continuation."
+  },
+  {
+   "id": "F3",
+   "severity": "medium",
+   "blocking": true,
+   "title": "A deny answered before the owner's message resumes R after the owner's newer input",
+   "detail": "The queued deny continuation keeps R held, then is admitted after the owner turn (R running). Decision: deny/cancel end R only. endParkedPermission runs only when the deny arrives after the owner input."
+  },
+  {
+   "id": "F4",
+   "severity": "medium",
+   "blocking": true,
+   "title": "Owner Stop while parked does not end R",
+   "detail": "The decision lists 'owner Stop (todo-18 semantics stay unchanged)' among the events that end R; the executor keeps R parked and pins that in a guard. Needs the orchestrator's ruling; if Stop must end a parked R, code and the guard change."
+  },
+  {
+   "id": "F5",
+   "severity": "low",
+   "blocking": false,
+   "title": "Store admits a foreign stageContinuationId on an ordinary collaboration input",
+   "detail": "U6: another request's execution commits R's sealed file into its own child request. Hub never builds such a binding; defence in depth: admitAgentInput should refuse stageContinuationId unless the intent is that stage's."
+  },
+  {
+   "id": "F6",
+   "severity": "low",
+   "blocking": false,
+   "title": "Executor evidence error: identical stage replay was 200 on HEAD, not 409",
+   "detail": "ff-contract-pre T23-H row replay [200, true]; the new early return in answerTransfer duplicates AgentArtifacts.stage line 65."
+  },
+  {
+   "id": "F7",
+   "severity": "low",
+   "blocking": false,
+   "title": "Pre-existing: revoke-all while a request waits on its card (not parked) hangs it",
+   "detail": "U4b same on HEAD and final; follow-up together with F1."
+  },
+  {
+   "id": "F8",
+   "severity": "low",
+   "blocking": false,
+   "title": "No restart re-dispatch of a stage or permission continuation allocation",
+   "detail": "Code read only; same shape as the existing 294 path; follow-up."
+  }
+ ],
+ "notVerified": [
+  "Gates not run on these bytes: attachment-api, attachment-engine, rev-7 policy-gate + registry, ownership x3, todo-16 probes, known-failure group (19 names), affected contracts incl. agent-tool-engine on final and head, candidate manifest re-derive, T12 alone on final and head, mutation with fresh seeds. Reason: other works held both shared heavy slots (two test:all runs and repeated exclusive mutation runs) for over an hour, and the blocking findings mean the bytes must change, so the full gate list has to run again on the fixed bytes. The chain that would run them is probes/chain-a2.sh.txt and chain-b.sh.txt.",
+  "Engine untouched: git diff 39973947 of host/omo-check, src/engine and the manifests is 0 lines in the executor's diff list (no file there changed); manifest re-derive not re-run.",
+  "F8 is a code read."
+ ],
+ "evidence": "task-23/verify-attempt-1/{notes.md, task-23-manual-qa.md, logs/, probes/}",
+ "sharedEngine": "read-only shared engine digest (path, size, mtime) before d43a4023e3bfcaed 70291 entries, after d43a4023e3bfcaed 70291 (logs/shared-engine-digest.txt)"
+}

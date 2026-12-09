@@ -1,0 +1,13 @@
+#!/bin/sh
+# reflect verifier 1: git-level replay of stock OMO 5.1.79 uq.init() (omo.js class uq) interleaving for two unlocked first-use callers
+# (Z7 reflection/dream launch and Hde facts run both do `existsSync(repo/.git) || init()` without the memory-write lock).
+# A: git init + symbolic-ref; B (facts) sees .git and reads `git log` before A commits; A and C both find no HEAD, write the same seed,
+# stage, then commit one after the other.
+D=$1; G="git -C $D -c user.name=probe -c user.email=probe"
+$G init -q --template= && $G symbolic-ref HEAD refs/heads/main            # A: no .git -> init
+echo "B(facts) git log before the seed commit:"; $G log -1 2>&1 | sed 's/^/  /'    # Hde: .git exists -> skip init -> git log
+$G rev-parse -q --verify HEAD >/dev/null || echo "A: head() empty"; $G rev-parse -q --verify HEAD >/dev/null || echo "C: head() empty"
+mkdir -p $D/system; printf 'seed\n' > $D/system/persona.md; $G add system/persona.md   # A writes+stages seed
+printf 'seed\n' > $D/system/persona.md; $G add system/persona.md                        # C writes+stages the same seed (hasPathChanges true vs HEAD-less)
+echo "A commit:"; $G commit -q -m "chore: initialize local memory" 2>&1 | sed 's/^/  /'; echo "  exit=$?"
+echo "C commit:"; $G commit -m "chore: initialize local memory" 2>&1 | sed 's/^/  /'; echo "  exit(last stage)=$?"

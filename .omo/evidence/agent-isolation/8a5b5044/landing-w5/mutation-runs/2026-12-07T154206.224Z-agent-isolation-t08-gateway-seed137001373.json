@@ -1,0 +1,121 @@
+{
+  "target": "agent isolation todo 8: host/omo-bridge/agent-tool-adapters.ts URL target check, address classifier, MCP resource servers",
+  "seed": 137001373,
+  "suite": "gateway",
+  "candidates": 104,
+  "excluded": {},
+  "ms": 1257,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#1#if (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 231,
+      "operator": "equality-flip",
+      "before": "\tif (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "after": "\tif (at(0) === 0x2001 && (at(1) !== 0 || at(1) === 0xdb8)) return true;",
+      "killedBy": "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included: 2001[:]0[:]4136[:]e378[:][:]1",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#2#if (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 231,
+      "operator": "equality-flip",
+      "before": "\tif (at(0) === 0x2001 && (at(1) === 0 || at(1) === 0xdb8)) return true;",
+      "after": "\tif (at(0) === 0x2001 && (at(1) === 0 || at(1) !== 0xdb8)) return true;",
+      "killedBy": "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included: 2001[:]db8[:][:]1",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#return /\\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\\.(html?|php|aspx?|jsp|cgi|do))?([/?;#]|$)/i.test(path);",
+      "file": "src/agent/aside-targets.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\treturn /\\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\\.(html?|php|aspx?|jsp|cgi|do))?([/?;#]|$)/i.test(path);",
+      "after": "",
+      "killedBy": "QA-T08-A adapter url: literal, mapped, numeric, encoded and credential targets are refused; a public URL is exactly its origin: https[:]//docs[.]example/%6Cogin",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return server === null ? { deny: \"invalid_target\" } : { resources: [`mcp:${server}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 381,
+      "operator": "equality-flip",
+      "before": "\t\t\t\treturn server === null ? { deny: \"invalid_target\" } : { resources: [`mcp:${server}`] };",
+      "after": "\t\t\t\treturn server !== null ? { deny: \"invalid_target\" } : { resources: [`mcp:${server}`] };",
+      "killedBy": "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return effective.filter((g) => g.toolKey.sourceKind === \"mcp\" && g.state === \"active\" && g.agentId === view.agentId",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 311,
+      "operator": "equality-flip",
+      "before": "\t\treturn effective.filter((g) => g.toolKey.sourceKind === \"mcp\" && g.state === \"active\" && g.agentId === view.agentId",
+      "after": "\t\treturn effective.filter((g) => g.toolKey.sourceKind !== \"mcp\" && g.state === \"active\" && g.agentId === view.agentId",
+      "killedBy": "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#2#return d.key.sourceKind === \"mcp\" || (d.key.sourceKind === \"builtin\" && d.key.ownerId === \"engine\" && WHOLE_WEB_TOOLS.includes(d.key.originalName));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 322,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn d.key.sourceKind === \"mcp\" || (d.key.sourceKind === \"builtin\" && d.key.ownerId === \"engine\" && WHOLE_WEB_TOOLS.includes(d.key.originalName));",
+      "after": "\t\t\treturn d.key.sourceKind === \"mcp\" || (d.key.sourceKind === \"builtin\" && d.key.ownerId === \"engine\" || WHOLE_WEB_TOOLS.includes(d.key.originalName));",
+      "killedBy": "QA-T08-H/F adapter: a webfetch or web_search grant naming no site covers every public target; protected targets stay refused; a grant naming sites still restricts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (g.slice(0, 6).every((group) => group === 0)) return true;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 227,
+      "operator": "equality-flip",
+      "before": "\tif (g.slice(0, 6).every((group) => group === 0)) return true;",
+      "after": "\tif (g.slice(0, 6).every((group) => group !== 0)) return true;",
+      "killedBy": "QA-T08-A adapter protectedHost: the same address table as the engine fence, local names included: [:][:]",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return [...new Set(own.flatMap((g) => (g.resources.length > 0 ? g.resources.filter((resource) => resource.startsWith(\"mcp:\")) : this.mcpToolServers(ctx))))].sort();",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 301,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [...new Set(own.flatMap((g) => (g.resources.length > 0 ? g.resources.filter((resource) => resource.startsWith(\"mcp:\")) : this.mcpToolServers(ctx))))].sort();",
+      "after": "",
+      "killedBy": "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server: undefined is not an object (evaluating 'servers.length')",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#return effective.filter((g) => g.toolKey.sourceKind === \"mcp\" && g.state === \"active\" && g.agentId === view.agentId",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 311,
+      "operator": "logical-flip",
+      "before": "\t\treturn effective.filter((g) => g.toolKey.sourceKind === \"mcp\" && g.state === \"active\" && g.agentId === view.agentId",
+      "after": "\t\treturn effective.filter((g) => g.toolKey.sourceKind === \"mcp\" || g.state === \"active\" && g.agentId === view.agentId",
+      "killedBy": "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#1#&& g.incarnation === view.lifecycleEpoch && g.authorityEpoch === view.authorityEpoch).map((g) => `mcp:${g.toolKey.ownerId}`);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 312,
+      "operator": "logical-flip",
+      "before": "\t\t\t&& g.incarnation === view.lifecycleEpoch && g.authorityEpoch === view.authorityEpoch).map((g) => `mcp:${g.toolKey.ownerId}`);",
+      "after": "\t\t\t&& g.incarnation === view.lifecycleEpoch || g.authorityEpoch === view.authorityEpoch).map((g) => `mcp:${g.toolKey.ownerId}`);",
+      "killedBy": "QA-T08-H/F adapter mcp_list_resources without a server covers exactly the allowed servers, never every server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

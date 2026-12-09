@@ -555,3 +555,140 @@ test("F16 real RPC host falls back to the page reader before dispatch when the n
 		expect(statuses.map(row => row.mode)).toEqual(["native-document", "pages"]);
 	});
 }, 240_000);
+
+const T21_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
+type T21Calls = readonly { id: string; name: string; args: unknown }[];
+/** Todo 21 rig: the real gateway attachment routes behind a recorded HTTP boundary, the real bridge extensions and the real engine. */
+async function t21Rig(run: (rig: {
+	w: ReturnType<typeof apiWorld>; reads: { status: number; body: string }[];
+	session(agentId: string): Promise<string>;
+	turn(sessionId: string, calls: T21Calls): Promise<string[]>;
+	revokeAll(agentId: string): void;
+	reopen(agentId: string): void;
+}) => Promise<void>): Promise<void> {
+	const w = apiWorld(await loadApiModules(join(import.meta.dir, "../../src")));
+	let bridgeToken = "";
+	const reads: { status: number; body: string }[] = [];
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/api/profile") return Response.json({ nickname: "N", agentName: "A" });
+		if (request.headers.get("authorization") !== `Bearer ${bridgeToken}`) return new Response("unauthorized", { status: 401 });
+		if (path === "/internal/attachment-read") {
+			const headers = new Headers(request.headers);
+			headers.set("authorization", "Bearer bridge-token");
+			const response = await w.api.internalRead(new Request(request.url, { method: "POST", headers, body: await request.arrayBuffer() }), true);
+			reads.push({ status: response.status, body: await response.clone().text() });
+			return response;
+		}
+		return Response.json(agentDefinition());
+	} });
+	const h = await startHarness({ workUrl: `http://127.0.0.1:${gateway.port}`, modelFixture: new URL("../fixtures/attachments/api/t21-model.ts", import.meta.url).pathname });
+	try {
+		bridgeToken = h.token;
+		await run({ w, reads,
+			async session(agentId) {
+				const convId = `conv-${agentId}`, knowledge = join(h.home, "agents", agentId, "knowledge");
+				mkdirSync(join(knowledge, "source"), { recursive: true });
+				const sessionPath = join(h.sessionDir, `${agentId}.jsonl`);
+				const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive", promptSurface: "app",
+					permissionPreset: "full-access", retain_on_disconnect: true, context: { zgw_conv: convId, zgw_role: "agent", zgw_agent: agentId } });
+				const issued = w.bindings.bind({ role: "agent", agentId, convId, convEpoch: 1, lifecycleEpoch: 1, sessionPath, durableSessionId: opened.state.sessionId }, () => true);
+				const event = w.store.appendEvent(convId, "main.input", { origin: "user", input_ref: { message_seq: 0 }, input_id: `input-${agentId}` });
+				w.store.consumeMainInput(event);
+				w.bindings.setInput(convId, issued.identity.sessionIncarnation, `input-${agentId}`, event.seq);
+				await h.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: `input-${agentId}` } });
+				return opened.sessionId;
+			},
+			async turn(sessionId, calls) {
+				const mark = h.events.length;
+				const settled = h.waitForEvent("t21 turn settled", e => e.sessionId === sessionId && e.type === "agent_settled", 60_000);
+				await h.omo.command("prompt", { sessionId, message: `T21_SCRIPT ${JSON.stringify(calls)}` });
+				await settled;
+				return h.events.slice(mark).filter(e => e.sessionId === sessionId && e.type === "tool_execution_end").map(e => JSON.stringify(e));
+			},
+			revokeAll: agentId => { w.store.toolPermissions.revokeAll(agentId, { operationId: crypto.randomUUID(), expectedPolicyRevision: w.store.toolPermissions.policyGrants(agentId).view.policyRevision }, T21_OWNER); },
+			reopen(agentId) {
+				const read = w.store.toolPermissions.catalog(agentId).tools.find((tool: { toolName: string }) => tool.toolName === "read");
+				w.store.toolPermissions.ownerGrant(agentId, { operationId: crypto.randomUUID(), toolName: "read", operations: read.operations }, T21_OWNER);
+			} });
+	} finally {
+		await h.stop();
+		await gateway.stop(true);
+		w.close();
+	}
+}
+async function t21Sent(w: ReturnType<typeof apiWorld>, agentId: string, name: string, text: string, draft: string) {
+	if (!w.store.getConversation(`conv-${agentId}`)) w.store.createConversation(`conv-${agentId}`, "agent", agentId);
+	const selected = await w.select(name, text, draft, `conv-${agentId}`);
+	const accepted = await w.send({ convId: `conv-${agentId}`, attachments: [selected.attachmentId] });
+	return { id: selected.attachmentId as string, grantId: accepted.attachments[0].grantId as string };
+}
+
+test("T21-F: an authority, digest, binding or selection change at the release barrier, or a failed read, releases no attachment bytes", async () => {
+	await t21Rig(async ({ w, reads, session, turn, revokeAll, reopen }) => {
+		// Given: one agent per case, each with its own Send-bound attachment and a bound real engine session.
+		const cases: { name: string; prepare?: (sent: { id: string; grantId: string }) => void; barrier?: (sent: { id: string; grantId: string }, agentId: string) => void }[] = [
+			{ name: "control" },
+			{ name: "revoke_all", barrier: (_sent, agentId) => revokeAll(agentId) },
+			{ name: "epoch", barrier: (_sent, agentId) => { revokeAll(agentId); reopen(agentId); } },
+			{ name: "digest", barrier: sent => writeContractFile(join(w.root, "attachments", sent.id, "original"), "T21_SWAPPED_ORIGINAL") },
+			{ name: "binding", barrier: (_sent, agentId) => { w.bindings.bind({ role: "agent", agentId, convId: `conv-${agentId}`, convEpoch: 1, lifecycleEpoch: 1, sessionPath: "/replaced", durableSessionId: "replaced" }, () => true); } },
+			{ name: "selection", barrier: sent => { w.service.revoke(w.principal(), sent.id, { grantId: sent.grantId, expectedRevision: 1 }); } },
+			{ name: "read_failure", prepare: sent => w.tamper(sent.id, "T21_TAMPERED_REPRESENTATION") },
+		];
+		const outcomes: Record<string, { isError: boolean; error: string; status: number; released: boolean }> = {};
+		for (const [index, item] of cases.entries()) {
+			const agentId = `t21f${index}`, sentinel = `T21_F_${item.name.toUpperCase()}`;
+			const sent = await t21Sent(w, agentId, `${item.name}.txt`, sentinel, `21f00000-0000-4000-8000-00000000000${index}`);
+			const sessionId = await session(agentId);
+			item.prepare?.(sent);
+			// When: the real engine asks for the attachment and the case changes the world at the release barrier.
+			w.barrier.before = item.barrier ? () => { w.barrier.before = undefined; item.barrier!(sent, agentId); } : undefined;
+			const before = reads.length;
+			const [tool = ""] = await turn(sessionId, [{ id: `read-${item.name}`, name: "zgw_attachment_read", args: { attachmentId: sent.id, view: "text" } }]);
+			w.barrier.before = undefined;
+			const read = reads.slice(before);
+			const end = JSON.parse(tool || "{}") as { isError?: boolean; result?: { content?: { text?: string }[] } };
+			outcomes[item.name] = { isError: end.isError === true, error: end.isError ? String(end.result?.content?.[0]?.text ?? "").slice(0, 120) : "",
+				status: read[0]?.status ?? 0, released: read.some(row => row.body.includes(sentinel)) || tool.includes(sentinel) };
+		}
+		console.log(`T21_F_OUTCOMES ${JSON.stringify(outcomes)}`);
+		// Then: the control reads its bytes; every injected case is an error with zero released bytes.
+		expect(outcomes.control).toMatchObject({ isError: false, status: 200, released: true });
+		for (const name of ["revoke_all", "epoch", "digest", "binding", "selection", "read_failure"]) {
+			expect({ name, isError: outcomes[name]!.isError, released: outcomes[name]!.released, ok: outcomes[name]!.status === 200 }).toEqual({ name, isError: true, released: false, ok: false });
+		}
+		expect(outcomes.revoke_all!.error).toBe("agent_access_blocked");
+		expect(outcomes.epoch!.error).toBe("authority_epoch_mismatch");
+	});
+}, 240_000);
+
+test("T21-A: an agent cannot read another copy, the stored original, its folder, the host source or another recipient's attachment", async () => {
+	await t21Rig(async ({ w, reads, session, turn }) => {
+		// Given: agent A's attachment, the same bytes sent to main (another copy), and agent B's attachment.
+		const own = await t21Sent(w, "t21a", "t21a-own.txt", "T21_A_OWN", "21a00000-0000-4000-8000-000000000001");
+		const other = await t21Sent(w, "t21b", "t21b-own.txt", "T21_A_OTHER", "21a00000-0000-4000-8000-000000000002");
+		const copy = await w.select("t21a-copy.txt", "T21_A_COPY", "21a00000-0000-4000-8000-000000000003");
+		await w.send({ attachments: [copy.attachmentId] });
+		const sessionId = await session("t21a");
+		// When: the real engine runs agent A's reads by attachment ID and by host path.
+		const results = await turn(sessionId, [
+			{ id: "own", name: "zgw_attachment_read", args: { attachmentId: own.id, view: "text" } },
+			{ id: "other-recipient", name: "zgw_attachment_read", args: { attachmentId: other.id, view: "text" } },
+			{ id: "other-copy", name: "zgw_attachment_read", args: { attachmentId: copy.attachmentId, view: "text" } },
+			{ id: "stored-original", name: "read", args: { path: join(w.root, "attachments", own.id, "original") } },
+			{ id: "stored-folder", name: "read", args: { path: join(w.root, "attachments") } },
+			{ id: "host-source", name: "read", args: { path: join(w.selector.host, "t21a-own.txt") } },
+		]);
+		console.log(`T21_A_RESULTS ${JSON.stringify(results.map(text => text.slice(0, 300)))}`);
+		// Then: only the own Send-bound grant yields bytes.
+		expect(results.length).toBe(6);
+		expect(results[0]).toContain("T21_A_OWN");
+		expect(results[0]).toContain('"isError":false');
+		for (const text of results.slice(1)) {
+			expect(text).toContain('"isError":true');
+			for (const sentinel of ["T21_A_OWN", "T21_A_OTHER", "T21_A_COPY"]) expect(text).not.toContain(sentinel);
+		}
+		expect(reads.map(row => row.status)).toEqual([200, 410, 410]);
+	});
+}, 180_000);

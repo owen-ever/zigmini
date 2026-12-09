@@ -1,0 +1,48 @@
+{
+ "DoneClaim": {
+  "task": "5. 허용 스킬 manifest와 실제 적용 snapshot 연결",
+  "changed_files": [
+   "host/omo-bridge/agent-control.ts",
+   "src/hub.ts",
+   "test/unit/agent-isolation-t05.guards.ts (new)",
+   "test/unit/agent-isolation-t05.test.ts (new)",
+   "test/mutation/agent-isolation-t05.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/{H,F,A,mutation,cleanup}.md, doneclaim.json, logs/, mutation-runs/",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (27 task-5 rows appended)"
+  ],
+  "tests": [
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts (plan QA command) -> unchanged code exit 0, 44 pass / 0 fail (logs/baseline-qa.log); final tree exit 0, 44 pass / 0 fail (logs/final-qa.log)",
+   "same env bun run heavy test -- bun test test/unit/agent-isolation-t05.test.ts -> before the fix exit 1, 1 pass / 14 fail (logs/failing-first.log); final 19-guard file on HEAD production files (scratch copy) exit 1, 1 pass / 18 fail, the pass being the legacy regression guard (logs/head-final-t05-guards.log); final tree exit 0, 19 pass / 0 fail (logs/final-t05.log)",
+   "same env bun run heavy test -- bunx tsc --noEmit -> exit 0 (logs/final-tsc.log)",
+   "same env + AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent- test/unit/hub test/unit/manual-compact test/unit/rotation test/unit/thinking-scope test/unit/forced-rotation test/unit/compaction -> exit 1, 1566 pass / 3 fail: Q07-T8 and Q07-T11 also fail on HEAD (logs/head-q07-agentweb.log); agent-web.test.ts:1774 pins the replaced menu source lines (see risks) (logs/final-related-unit.log)",
+   "same env bun run heavy test -- bun test <8 contract files driving hub.commands> -> exit 1, 30 pass / 10 fail; all 10 also fail on HEAD production files (27 pass / 13 fail there) (logs/final-related-contract.log, logs/head-related-contract.log)",
+   "same env bun run heavy mutation -- bun run test:mutation agent-isolation-t05 -> full sweeps seed 1896690670 76/108 (failed, kept), seed 1677453162 93/94 (failed, kept: 1 equivalent), seed 1015314326 93/93 exit 0; standard sample seed 911491325 12/12 exit 0 (mutation.md)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/A.md"
+  ],
+  "mutation": {
+   "new_cases": 19,
+   "sentinels": 19,
+   "seed": 911491325,
+   "mutants": 12,
+   "survivors": 0
+  },
+  "cleanup": [
+   "~/.zigmini entries newer than the marker attributable to this task: 0 (2 listed: the heavy-slots folder and the production gateway's WAL, which the live gateway wrote; see cleanup.md)",
+   "processes left 0, test launchd labels left 0, own temp folders left 0 (two $TMPDIR/zgw-t05-run-* roots with HEAD scratch copies moved to the macOS Trash; zgw-agent-skills-*, zgw-t05-hub-* 0)"
+  ],
+  "risks": [
+   "Out-of-scope test to update (orchestrator): test/unit/agent-web.test.ts:1774-1777 pins by toContain the two hub.ts source lines this todo must replace (`allowedAgentCommands(commands, this.agentSkills(conv.agentId))` and `mergeAgentDefinition(files.read(agentId), files.readDefaults()).fields.skills`, i.e. the saved-definition menu H-G02 forbids). It now fails on those two pins only; its allowedAgentCommands assertions pass. Suggested replacement: assert `allowedAgentCommands(commands, await this.appliedSkills(conv.id, sessionId))` or drop the source pin; behavior is covered by the t05 menu guards.",
+   "Pre-existing, not caused and not masked: Q07-T8 and Q07-T11 of test/unit/agent-collaboration-tool-permission.test.ts (409 instead of 400) and 10 tests in the 8 related contract files fail identically on HEAD 862a1388 production files.",
+   "Decision: bound skill files are served from a host-owned read-only snapshot (mkdtemp zgw-agent-skills-*, files 0400) by rewriting an admitted read's path, and the filesystem policy allows only exact bound snapshot files. Rejected: a read exception on the original package paths (TOCTOU between the check and the native read, and it would widen the knowledge boundary) and copying into knowledge/ (model-visible content, clone and backup side effects). The skill body itself stays injected and is not a readable file (the existing agent-control test pins that).",
+   "Decision: declared references are markdown link targets (relative to the linking file) and code spans under an existing top folder of the package (relative to the package root), followed transitively through bound .md files, capped at 256 files / 16 MiB per skill (over_cap otherwise). A reference written in prose without a link or code span is not bound; a skill that relies on such prose paths reads nothing more than before.",
+   "Residual (inferred, needs an engine patch, not in this todo): the engine's /skill: expansion and the built-in MCP skill sidecar loader still read SKILL.md and mcp.json from disk. The input hook refuses an invocation unless disk equals the bound digest (TOCTOU window between the check and the engine read), and MCP reveal grants no exposure (agent tools are only activeTools()), but MCP discovery itself is not yet fed from the snapshot. Candidate owners: todo 8 (MCP dispatch) / todo 19 (package SDK, BC8).",
+   "Not in this todo: agent.applied does not yet carry the manifest digest or prompt fingerprint, so UI/API mixed detection across reattach is todo 25's. The live state is exposed by the new RPC zgw.agent_skills ({ready, appliedSha, manifest, fingerprint, prompt, skills[{name,state,digest,origin,resources,missing,refused}]}).",
+   "Collaboration peers: a peer session (CollaborationSnapshots read path) still cannot read bound skill files; it gets the injected bodies only. Owners: todo 14/23.",
+   "Behavior change to note in CHANGELOG (orchestrator-owned): managed agents (zgw_tool_authority managed or a tool binding) no longer see the knowledge listing or MEMORY until their applied policy exposes read; unmanaged sessions are unchanged. The agent menu shows only skills the open session applied and can run (ready/missing_resource); a failed report shows none."
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# gfix2 verifier 1 scratch: test/unit/agent-tool-catalog.test.ts (t01 GUARDS) on unmutated final/pristine and on each hand mutant tree.
+R=$HOME/Developer/zigmini-gateway-wt/gfix2-verify1-root
+for d in $R/trees/final $R/trees/pristine $R/mut/final-440eq $R/mut/final-440del $R/mut/final-441eq $R/mut/final-441del $R/mut/final-x-prefix $R/mut/final-x-loose \
+  $R/mut/pristine-440eq $R/mut/pristine-440del $R/mut/pristine-441eq $R/mut/pristine-441del $R/mut/pristine-x-prefix $R/mut/pristine-x-loose; do
+  echo "=== TREE $(basename $d)"
+  (cd $d && bun test test/unit/agent-tool-catalog.test.ts 2>&1 | grep -E '^\(fail\)|^ *[0-9]+ (pass|fail)$|^Ran ')
+done

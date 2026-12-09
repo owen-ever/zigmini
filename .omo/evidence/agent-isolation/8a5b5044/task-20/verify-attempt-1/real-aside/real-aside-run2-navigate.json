@@ -1,0 +1,106 @@
+{
+ "engine": "real Aside CLI (aside repl, persistent, production sessionLine wire)",
+ "originForm": "http://127.0.0.1:<port>",
+ "ownedTabsOpened": 2,
+ "report": [
+  {
+   "name": "navigate /plain",
+   "nav": {
+    "pre": {
+     "targetId": "85DCA5A02E7ADECDAA9C59E98CA5AF02",
+     "url": "http://127.0.0.1:<port>/plain"
+    },
+    "post": {
+     "targetId": "85DCA5A02E7ADECDAA9C59E98CA5AF02",
+     "url": "http://127.0.0.1:<port>/plain"
+    }
+   },
+   "navErr": [
+    "OTHER [ok | 314ms]"
+   ],
+   "readAfter": {
+    "pre": {
+     "targetId": "85DCA5A02E7ADECDAA9C59E98CA5AF02",
+     "url": "http://127.0.0.1:<port>/plain"
+    },
+    "doc": {
+     "title": "t20",
+     "text": "plain link",
+     "textLength": 10,
+     "items": [
+      {
+       "ref": "e0",
+       "tag": "a",
+       "role": "",
+       "name": "plain link"
+      }
+     ],
+     "bind": [
+      [
+       "http://127.0.0.1:<port>/nav/plain",
+       "",
+       "",
+       ""
+      ]
+     ],
+     "identity": {
+      "url": "http://127.0.0.1:<port>/plain",
+      "timeOrigin": 1796026248604.9
+     },
+     "frames": 0
+    },
+    "post": {
+     "targetId": "85DCA5A02E7ADECDAA9C59E98CA5AF02",
+     "url": "http://127.0.0.1:<port>/plain"
+    }
+   },
+   "readAfterErr": [
+    "OTHER [ok | 179ms]"
+   ],
+   "close": {
+    "pre": {
+     "targetId": "85DCA5A02E7ADECDAA9C59E98CA5AF02",
+     "url": "http://127.0.0.1:<port>/plain"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/plain"
+   ]
+  },
+  {
+   "name": "navigate /redirect-login",
+   "nav": null,
+   "navErr": [
+    "ZGW_ASIDE_ERROR Timed out waiting for interactive page after 30000ms",
+    "OTHER [ok | 305ms]"
+   ],
+   "readAfter": {
+    "pre": {
+     "targetId": "85A262F153C30D8A755349CA5105470C",
+     "url": "http://127.0.0.1:<port>/login"
+    }
+   },
+   "readAfterErr": [
+    "OTHER [ok | 30092ms]"
+   ],
+   "close": {
+    "pre": {
+     "targetId": "85A262F153C30D8A755349CA5105470C",
+     "url": "http://127.0.0.1:<port>/login"
+    },
+    "closed": true
+   },
+   "hits": [
+    "/redirect-login",
+    "/login"
+   ]
+  },
+  {
+   "name": "leftover-tabs-on-test-port",
+   "value": {
+    "left": 0
+   }
+  }
+ ]
+}

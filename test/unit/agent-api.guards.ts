@@ -43,7 +43,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: "private defaults(" },
 	{ file: "src/agent/api.ts", anchor: "private detail(" },
 	{ file: "src/agent/api.ts", anchor: "function previewSource(" },
-	{ file: "src/agent/api.ts", anchor: "private preview(" },
+	{ file: "src/agent/api.ts", anchor: "private async preview(" },
 	// agent-ux int: a new agent's text before its name and description are written.
 	{ file: "src/agent/files.ts", anchor: "parseNew(source: string)" },
 	{ file: "src/agent/api.ts", anchor: 'if (path === "/api/agents/preview")', lines: 5 },
@@ -151,12 +151,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(store.listConversations(false).filter((row) => row.agentId !== null).map((row) => [row.id, row.agentId]), [[conv.id, id], [detail.convId, detail.id]]);
 			strictEqual(existsSync(join(files.root, ".trash", second)), false);
 			strictEqual(store.toolPermissions.mode(detail.id), "managed", "a restore under a new id starts managed with zero grants (C9)");
-			// And an archive entry that is a plain file, not a folder, is refused without creating an agent.
+			// And an archive entry that is a plain file, not a folder, is refused without creating an agent: the folder move opens it
+			// with O_DIRECTORY | O_NOFOLLOW, so a file (or a link) fails there as unsafe_path, the same refusal a same-id restore gives.
 			const plain = `${id}-2026-01-03T00:00:00.000Z`;
 			writeFileSync(join(files.root, ".trash", plain), "not a folder");
-			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(plain)}/restore`, "POST", { newId: true }), true)).status, 400);
+			const refused = await api.handle(request(`/trash/${encodeURIComponent(plain)}/restore`, "POST", { newId: true }), true);
+			deepStrictEqual([refused.status, await refused.json()], [400, { error: "unsafe_path" }]);
 			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
 			strictEqual(existsSync(join(files.root, ".trash", plain)), true);
+			// And an entry that is a dangling link is refused by the agent root check (path) before the folder move, the refusal a
+			// same-id restore gives; without that check the move would answer unsafe_path instead.
+			const dangling = `${id}-2026-01-04T00:00:00.000Z`;
+			symlinkSync(join(files.root, ".trash", "missing-target"), join(files.root, ".trash", dangling));
+			const linkRefused = await api.handle(request(`/trash/${encodeURIComponent(dangling)}/restore`, "POST", { newId: true }), true);
+			deepStrictEqual([linkRefused.status, await linkRefused.json()], [400, { error: "path" }]);
+			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
 			// And a folder whose name has no archive time is not an archive entry.
 			const untimed = `${id}-not-a-time`;
 			mkdirSync(join(files.root, ".trash", untimed));
@@ -487,6 +496,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([created.fields.notify, created.fields.skills, (created.fields.tools as { web: boolean }).web], [true, ["research"], true]);
 			// Text a save refuses answers valid: false with the save's field code; a body without a text and an oversized text are refused as requests; nothing else was written.
 			deepStrictEqual(await preview({ source: "---\ntools: [\n---\n" }), { status: 200, body: { valid: false, error: "invalid_agent_definition", field: "frontmatter" } });
+			// Todo 30: a model on a lane agents cannot use is a preview answer for the model field, not a refused request.
+			const lane = await preview({ source: "---\nname: Lane\ndescription: d\nmodel:\n  provider: cursor-cli-oauth\n  modelId: auto\n---\nRole\n" });
+			deepStrictEqual([lane.status, lane.body.valid, lane.body.error, lane.body.field, typeof lane.body.message], [200, false, "agent_model_lane_unsupported", "model", "string"]);
 			deepStrictEqual((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body, { valid: false, error: "invalid_agent_definition", field: "tools.web" });
 			deepStrictEqual([(await preview({})).status, (await preview({ source: 7 })).status, (await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status, (await api.handle(request("/preview"), true)).status], [400, 400, 200, 413, 405]);
 			// A body that is no object or has no text is refused for its missing text, not as a broken request (exhaustive mutation run, seed 540021290).

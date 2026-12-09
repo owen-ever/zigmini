@@ -1,6 +1,7 @@
 ;; 294 item 6: OS profile for a registered agent's bash/powershell/command monitor.
 ;; Default deny. Only the interpreter, system libraries and the work root (a copy of approved files) are readable.
-;; Only the work root is writable. Network, sockets, Apple Events and ptrace stay denied.
+;; Only what is inside the work root is writable; the root itself never is (the launch cannot remove, rename, re-mode or recreate it,
+;; and the release finds the launch's processes by their right to read it). Network, sockets, Apple Events and ptrace stay denied.
 ;; Parameters: WORK_ROOT (real path of the copy root), INTERPRETER (real path), INTERPRETER_DIR (its folder).
 (version 1)
 (deny default)
@@ -34,6 +35,7 @@
 (allow file-write*
 	(literal "/dev/null")
 	(subpath (param "WORK_ROOT")))
+(deny file-write* (literal (param "WORK_ROOT")))
 (allow file-ioctl (literal "/dev/null") (literal "/dev/tty"))
 
 (deny network*)

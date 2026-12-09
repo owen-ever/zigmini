@@ -1,0 +1,19 @@
+(fail) Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart
+(fail) Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart
+(fail) Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it
+(fail) Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once
+(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation
+(fail) agent session opens when startup warnings response is rejected
+(fail) agent session opens when startup warnings response is missing
+(fail) agent session opens when startup warnings response is non-array
+(fail) agent session opens when startup warnings response is null
+(fail) delete with an open native question returns 409 even without user input
+(fail) native close refusal preserves visibility and the source folder
+(fail) deletion admission rejects concurrent input, mutation and duplicate deletion
+(fail) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults
+(fail) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed
+(fail) Q06 holds on a real isolated gateway
+(fail) J01-ux holds on a real isolated gateway
+(fail) J01-isolation holds on a real isolated gateway
+(fail) J01-traversal holds on a real isolated gateway
+(fail) J01-revoke holds on a real isolated gateway

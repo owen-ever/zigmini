@@ -1,0 +1,7 @@
+#!/bin/sh
+# todo-26 verifier attempt 3: fail-first of the attempt-3 tests on the attempt-2 product bytes (a2t = final tests + attempt-2 web/agents.js,
+# web/app.js, web/agents.d.ts + pristine src/hub.ts); one test slot per command.
+R=$HOME/Developer/zigmini-gateway-wt/t26-verify3-root; H=$R/probes/heavy.sh; T=$R/trees
+$H $T/a2t test 1800 ff-unit-a2 'bun test test/unit/agent-isolation-t26.test.ts test/unit/agent-tool-web.test.ts test/unit/agent-isolation-t05.test.ts'
+$H $T/a2t test 1800 ff-contract-a2 'bun test test/contract/agent-tool-application.contract.test.ts'
+echo CHAINF_DONE

@@ -1,0 +1,36 @@
+# todo-20 verifier attempt 4 scratch: whole contract set, attempt-3 vs final vs base, classification of every final-bytes failure
+import json, re, subprocess, sys
+R, EXEC44 = sys.argv[1], sys.argv[2]
+def summ(labels):
+    return json.loads(subprocess.run([sys.executable, f"{R}/scripts/summ4.py", R, *labels], capture_output=True, text=True).stdout)
+def merge(prefix):
+    d = summ([f"cb{i}-{prefix}" for i in range(1, 6)])
+    fails, files = set(), {}
+    for v in d.values():
+        fails |= set(v["fails"])
+        for k, f in v["failFiles"].items(): files.setdefault(k, set()).update(f)
+    return {"pass": sum(v["pass"] for v in d.values()), "fail": sum(v["fail"] for v in d.values()), "denied": sum(v["denied"] or 0 for v in d.values()),
+            "deniedPerBatch": [v["denied"] for v in d.values()], "fails": fails, "files": files}
+a3, fin = merge("a3"), merge("fin")
+known = set(l.strip() for l in open(f"{R}/logs/known-ref.txt") if l.strip())
+ex44 = set(json.load(open(EXEC44)))
+base = None
+try:
+    b = summ(["base-failfiles"])["base-failfiles"]; base = set(b["fails"])
+except Exception: pass
+def cut(s): return s[:150]
+rows = []
+for f in sorted(fin["fails"]):
+    file = next((k for k, v in fin["files"].items() if f in v), "?")
+    wrapper = "passes in its own bun test process" in f
+    cls = "known-19" if f in known else ("same on attempt-3 and base" if f in a3["fails"] and base is not None and f in base else
+          "same on attempt-3, not on base" if f in a3["fails"] and base is not None else "same on attempt-3" if f in a3["fails"] else "final only")
+    rows.append({"test": cut(f), "file": file, "inExecutor44": any(cut(f) == cut(e) or f.startswith(e[:140]) for e in ex44), "class": cls, "wrapper": wrapper})
+out = {"a3": {k: a3[k] for k in ("pass", "fail", "denied", "deniedPerBatch")}, "fin": {k: fin[k] for k in ("pass", "fail", "denied", "deniedPerBatch")},
+       "finFailCount": len(fin["fails"]), "a3FailCount": len(a3["fails"]),
+       "finOnly": sorted(cut(x) for x in fin["fails"] - a3["fails"]), "a3Only": sorted(cut(x) for x in a3["fails"] - fin["fails"]),
+       "known19": {"present": sorted(cut(k) for k in known if k in fin["fails"]), "missing": sorted(cut(k) for k in known if k not in fin["fails"])},
+       "executor44NotFailingHere": sorted(cut(e) for e in ex44 if not any(x.startswith(e[:140]) for x in fin["fails"])),
+       "baseRun": base is not None, "rows": rows,
+       "failFilesFin": sorted(fin["files"])}
+print(json.dumps(out, indent=1, ensure_ascii=False))

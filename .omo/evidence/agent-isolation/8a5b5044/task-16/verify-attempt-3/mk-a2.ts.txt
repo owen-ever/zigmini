@@ -1,0 +1,5 @@
+const root = process.argv[2];
+const edit = async (rel: string, a: string, b: string) => { const p = `${root}/${rel}`; const s = await Bun.file(p).text(); if (!s.includes(a)) throw new Error("missing in " + rel); await Bun.write(p, s.replace(a, b)); };
+await edit("src/hub.ts", "if (conv.agentId && reported !== null && agentSessionIdentityRefusal(this.store, conv.id, sessionPath, reported) !== null) {", "if (false && conv.agentId && reported !== null && agentSessionIdentityRefusal(this.store, conv.id, sessionPath, reported) !== null) {");
+await edit("test/fixtures/agent-terminal-engine.ts", "const refusal = recorded === undefined ? agentSessionIdentityRefusal(", "const refusal = false && recorded === undefined ? agentSessionIdentityRefusal(");
+console.log("a2 ok");

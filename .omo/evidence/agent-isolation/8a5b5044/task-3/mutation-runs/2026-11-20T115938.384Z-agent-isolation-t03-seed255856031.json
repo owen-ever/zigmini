@@ -1,0 +1,189 @@
+{
+  "target": "agent isolation todo 3: src/agent/tool-delivery.ts (binding, continuation, resume answer), src/agent/tool-permissions.ts (request key, origin binding, admission record, delivery binding), src/hub.ts (request origin)",
+  "seed": 255856031,
+  "candidates": 113,
+  "sample": 16,
+  "excluded": {},
+  "ms": 1753,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (clientInputId === null) return false;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 958,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (clientInputId === null) return false;",
+      "after": "\t\t\tif (clientInputId !== null) return false;",
+      "killedBy": "T03 store: bindOrigin maps the native input id to the owner's message, follows a continuation to its origin, refuses a missing or another bound id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (held.operationId !== input.operationId || agentToolOperationId(held.toolCallId) !== input.operationId) return refuse(\"tool_call_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\tif (held.operationId !== input.operationId || agentToolOperationId(held.toolCallId) !== input.operationId) return refuse(\"tool_call_mismatch\");",
+      "after": "\tif (held.operationId !== input.operationId && agentToolOperationId(held.toolCallId) !== input.operationId) return refuse(\"tool_call_mismatch\");",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: tool_call_mismatch",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (expectation !== null && \"state\" in expectation) return expectation;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 299,
+      "operator": "equality-flip",
+      "before": "\tif (expectation !== null && \"state\" in expectation) return expectation;",
+      "after": "\tif (expectation === null && \"state\" in expectation) return expectation;",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: session_mismatch",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#2#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 357,
+      "operator": "boolean-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: true };",
+      "killedBy": "T03 continuation: only an admission of this exact continuation id counts; another id, no answer or a bare refusal is never an acceptance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 276,
+      "operator": "statement-deletion",
+      "before": "\tif (binding.originClientInputId !== null && binding.originClientInputId !== clientInputId) return refuse(\"origin_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: the engine's recorded input binds the card before start; a card bound to another input or an unbindable input is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (typeof held?.sessionId !== \"string\" || typeof held.state !== \"string\") return null;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 267,
+      "operator": "equality-flip",
+      "before": "\tif (typeof held?.sessionId !== \"string\" || typeof held.state !== \"string\") return null;",
+      "after": "\tif (typeof held?.sessionId !== \"string\" || typeof held.state === \"string\") return null;",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (clientInputId !== null && ledger.bindOrigin && !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse(\"origin_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 277,
+      "operator": "equality-flip",
+      "before": "\tif (clientInputId !== null && ledger.bindOrigin && !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse(\"origin_mismatch\");",
+      "after": "\tif (clientInputId === null && ledger.bindOrigin && !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse(\"origin_mismatch\");",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return requestRecord(row);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 556,
+      "operator": "statement-deletion",
+      "before": "\t\treturn requestRecord(row);",
+      "after": "",
+      "killedBy": "T03 store: one logical call of one durable session is one request even after a newer owner message; other args conflict: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#return { toolCallId: held.toolCallId, input: held.input, ...(clientInputId === null ? {} : { clientInputId }) };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 278,
+      "operator": "equality-flip",
+      "before": "\treturn { toolCallId: held.toolCallId, input: held.input, ...(clientInputId === null ? {} : { clientInputId }) };",
+      "after": "\treturn { toolCallId: held.toolCallId, input: held.input, ...(clientInputId !== null ? {} : { clientInputId }) };",
+      "killedBy": "T03 binding: the engine's recorded input binds the card before start; a card bound to another input or an unbindable input is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (!binding || !engine.inspect) return null;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 263,
+      "operator": "statement-deletion",
+      "before": "\tif (!binding || !engine.inspect) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 120
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#0#if (sameJson(held.input, card.args)) return true;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 247,
+      "operator": "boolean-flip",
+      "before": "\tif (sameJson(held.input, card.args)) return true;",
+      "after": "\tif (sameJson(held.input, card.args)) return false;",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (held.state === \"unknown\") return refuse(\"operation_unknown\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\tif (held.state === \"unknown\") return refuse(\"operation_unknown\");",
+      "after": "\tif (held.state !== \"unknown\") return refuse(\"operation_unknown\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 356,
+      "operator": "equality-flip",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "\tif (value?.accepted !== false) return { accepted: false, duplicate: false };",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (held.origin === null) return refuse(\"origin_unknown\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 274,
+      "operator": "equality-flip",
+      "before": "\tif (held.origin === null) return refuse(\"origin_unknown\");",
+      "after": "\tif (held.origin !== null) return refuse(\"origin_unknown\");",
+      "killedBy": "T03 continuation: accepted:false with duplicate:false is a refused continuation, not a duplicate success; the production deliverer keeps it pending: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (clientInputId !== null && ledger.bindOrigin && !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse(\"origin_mismatch\");",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 277,
+      "operator": "statement-deletion",
+      "before": "\tif (clientInputId !== null && ledger.bindOrigin && !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse(\"origin_mismatch\");",
+      "after": "",
+      "killedBy": "T03 binding: the held call is inspected before the policy, reserve and start; another session, tool call, branch or input starts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 357,
+      "operator": "logical-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted === true && typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "killedBy": "T03 continuation: only an admission of this exact continuation id counts; another id, no answer or a bare refusal is never an acceptance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-delivery.ts#statement-deletion#0#if (!binding || !engine.inspect) return null;"
+  ]
+}

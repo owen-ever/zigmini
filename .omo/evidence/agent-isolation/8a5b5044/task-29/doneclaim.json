@@ -1,0 +1,44 @@
+{
+  "task": 29,
+  "work": "8a5b5044",
+  "status": "done (docs uncommitted)",
+  "executor": "senpi-task, Claude Opus 5.5",
+  "branch": "feat/agent-isolation-8a5b5044-w5-t29",
+  "head": "1d5eadac5e4219efa7739ae13aae96c6ac948f4f",
+  "merges": {
+    "t28": "9674a549 (d2daa32a)",
+    "gfix": "1d5eadac (7e677267)",
+    "conflicts": 0
+  },
+  "gates": {
+    "tsc": 0,
+    "touchedUnits": "67 pass / 0 fail with AGENT_TOOL_ENGINE_SOURCE=E2 r3 (35 fail without: bug 532)",
+    "androidTest": "exit 0; core 203 (1 skipped), app 644 (10 skipped), 0 failures",
+    "labels": "60/60 found",
+    "diagrams": "5/5 real diagrams render in manual EN and KO (base: 3/5, 1 malformed opener)",
+    "anchors": "all added anchors resolve",
+    "scan": "didScan true, total 0"
+  },
+  "patchNotes": {
+    "bugs": "522-550",
+    "improvements": "551-553",
+    "updated": "291",
+    "numbersCheckedAgainst": "origin/dev, 921 refs, all worktrees (max elsewhere 521)"
+  },
+  "correctionsToBrief": [
+    "devin-agent is not blocked (src/agent/model-lanes.ts, test/unit/agent-model-lanes.guards.ts:40, ledger 813)",
+    "Android dictionary lacked thread_close/thread_archive names (bug 550, fixed uncommitted)",
+    "two manual diagrams never rendered (cycle, long labels), fixed"
+  ],
+  "sourceSha256": {
+    "CHANGELOG.md": "8661cb6a2c9ecfecb5bb25bb01daa56262d37871eeac636e05752a0c4f79cce9",
+    "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt": "473e38c564732c87ceb52d0f52b1352c2fa5b782a15850f71c4bec88ff272f22",
+    "docs/agent-sessions-design.md": "5d62d8c29f24154e807c8b66994a7e87a5727187ad14eb01b9e78332d1afd5d6",
+    "docs/manual.md": "366fbb9768aab1354bf751a46710b2ffc2ab8995bc920d95f1634f8f5c84bf0f",
+    "docs/manual.ko.md": "8185469f440028fdf4ae39efffacb48cf3e285cecdd2dca3e94344479793fc04",
+    "docs/open-issues.md": "9b12c7363e615bfaf1709bb330693218144b08549339e3542fb9158e4163af6d",
+    "docs/operator.md": "dfda453cde6b689168f4fcb02b1258e661835daf90a3a8bda3e10602a75e1fd4",
+    "docs/operator.ko.md": "7c27fd8eb8fb9c6bae390345f7f1810bc5e4e5f394ad102c48f0cad57c8d3c9f",
+    "docs/patch-notes-next.md": "1b2b451ab7608336e4b5711ca23c6bf476cc3625b3812605f09f1ccdc0ff049f"
+  }
+}

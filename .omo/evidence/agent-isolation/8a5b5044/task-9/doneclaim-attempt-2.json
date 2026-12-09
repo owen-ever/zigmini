@@ -1,0 +1,194 @@
+{
+  "DoneClaim": {
+    "task": "9. provider-native tools and image save final fence",
+    "attempt": 2,
+    "status": "done",
+    "complete": true,
+    "reason": "All attempt-2 items finished. Final temporary-index scan (untracked files included) run by the orchestrator on 2026-11-22 after the executor paused for disk and then hit a model quota.",
+    "latest_results": {
+      "authority_failures": 19,
+      "shared_contract_pass": 291,
+      "alone_contract_pass": 17,
+      "attachment_engine_pass": 25,
+      "historical_attachment_failures_reproduced": 0,
+      "boundary_named_only": "host/omo-bridge/agent-execution.ts",
+      "web_lane_pass": 138,
+      "private_strings_pass": 28,
+      "voice_host_pass": 21,
+      "typescript_exit": 0,
+      "engine_mutation": {
+        "seed": 1986781002,
+        "killed": 12,
+        "survivors": 0
+      },
+      "lane_mutation": {
+        "seed": 977606091,
+        "killed": 10,
+        "survivors": 0
+      },
+      "shared_hashes": "91/91",
+      "owned_resources_left": 0,
+      "temporary_index_scan": "not run"
+    },
+    "resume_results": {
+      "packaging_lane_and_mode": "29 pass, 1 inherited engine-boundary failure",
+      "head_only_boundary_witness": "1 pass, 1 fail; same bridge path",
+      "snapshot_lane_and_exact_mode": "passed",
+      "new_product_edits": 0,
+      "shared_manifest_after": "91/91; notice content and mtime unchanged",
+      "owned_roots_remaining": 0,
+      "running_or_queued_commands": 0,
+      "final_mutation_and_scan": "not run"
+    },
+    "head": "e80fe5afaf07eb0c25cb898c613335dfc2cc2e2b",
+    "report": "attempt-2/progress.md",
+    "candidate_manifest_sha256": "4d53e1e5b470978e107fc5cc21cebe405dbbcba755cabfe457792cba97d8fe9f",
+    "changed_files": [
+      "host/omo-check/patches/omo-5.1.79-agent-isolation-t09.patch",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "src/agent/model-lanes.ts",
+      "src/agent/api.ts",
+      "src/hub.ts",
+      "src/main.ts",
+      "web/agent-model-lanes.js",
+      "web/agent-model-lanes.d.ts",
+      "web/agents.js",
+      "web/agents.d.ts",
+      "web/app.js",
+      "web/i18n/agents.js",
+      "test/unit/agent-isolation-t09.guards.ts",
+      "test/unit/agent-model-lanes.guards.ts",
+      "test/unit/agent-model-lanes.test.ts",
+      "test/contract/agent-tool-provider-process.contract.test.ts",
+      "test/contract/agent-tool-provider.contract.inproc.ts",
+      "test/mutation/agent-isolation-t09.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json"
+    ],
+    "tests": {
+      "focused_guards": {
+        "pass": 14,
+        "fail": 0,
+        "qualification": "Before final server-rule relocation; focused recheck cancelled while queued."
+      },
+      "plan_qa": {
+        "exit": 0,
+        "isolated_counts": [
+          22,
+          9,
+          11,
+          8,
+          5
+        ],
+        "outer_pass": 8
+      },
+      "real_sonar_side": {
+        "pass": 1,
+        "fail": 0,
+        "side_wire": 0,
+        "retries": 0
+      },
+      "late_claude_hook": {
+        "pass": 1,
+        "fail": 0,
+        "governed_sends": 0,
+        "main_sends": 1,
+        "work_sends": 1,
+        "vendor_calls": 0
+      },
+      "typescript": {
+        "exit": 0,
+        "final_source": true
+      },
+      "shared_unit_sweep": {
+        "pass": 5684,
+        "fail": 3,
+        "files": 343,
+        "failures": [
+          "engine-boundary: web import, corrected but rerun pending",
+          "generation-snapshot-load: same web import, corrected but rerun pending",
+          "security-baseline exact-mode: fixture group hypothesis unconfirmed"
+        ]
+      },
+      "isolated_units": {
+        "android_build_lock": 8,
+        "decision_reconcile": 9,
+        "private_strings": "interrupted",
+        "voice_host": "not run"
+      },
+      "interruptions": [
+        {
+          "command": "bun run test:all",
+          "exit": 130
+        },
+        {
+          "command": "bun scripts/test-split.ts contract",
+          "exit": 130
+        },
+        {
+          "command": "snapshot/baseline/lane focused recheck",
+          "exit": 1,
+          "state": "cancelled while waiting for heavy slot; no tests ran"
+        }
+      ]
+    },
+    "mutation": {
+      "status": "final tested source; both call sites and server lane rule exercised",
+      "engine_seed": 1986781002,
+      "engine_mutants": 12,
+      "lane_seed": 977606091,
+      "lane_mutants": 10,
+      "last_survivors": 0,
+      "earlier_lane_survivors": 3,
+      "equivalent_exclusions": 0,
+      "new_cases_cumulative": 25,
+      "sentinels": 15
+    },
+    "scan": {
+      "status": "final scan pending",
+      "earlier_summary": {
+        "didScan": true,
+        "total": 0,
+        "revision": 6
+      },
+      "qualification": "Earlier scan predates later source/evidence edits."
+    },
+    "engine_integrity": {
+      "before": "91/91",
+      "after": "91/91",
+      "mismatches": 0,
+      "notice_content_unchanged": true,
+      "notice_mtime_unchanged": true,
+      "shared_writes": 0
+    },
+    "cleanup": {
+      "processes_left": 0,
+      "running_commands": 0,
+      "queued_commands": 0,
+      "browser_tabs": 0,
+      "launchd_test_labels": 0,
+      "temp_roots_left": 0,
+      "socket_folders_left": 0,
+      "safe_point_roots_moved": 3,
+      "socket_folders_moved_inside_root": 4,
+      "receipt": "attempt-2/progress.md#safe-point-cleanup"
+    },
+    "remaining": [
+      "After disk is at or above 15 GiB, scan the final evidence and untracked source through the temporary index and close the claim only on a verified zero finding count."
+    ],
+    "preserved": [
+      "All attempt-1 evidence and verifier records.",
+      "All code changes uncommitted; no commit, stash or revert.",
+      "No CHANGELOG, patch-note, plan, crosswalk, compat or shipping-manifest edits."
+    ],
+    "final_scan": {
+      "exit": 0,
+      "didScan": true,
+      "total": 0,
+      "revision": 6,
+      "paths_vs_head": 59,
+      "real_index_staged": "none"
+    },
+    "inherited_failure": "engine-boundary.test.ts names host/omo-bridge/agent-execution.ts (todo 7 key, identical on unchanged HEAD e80fe5af); fixed on the wave-2 lane by commit fc71b614; re-checked after the lane merge",
+    "open_scope": "devin-agent not classified as an uncheckable lane: adapter returns tool calls to the host (devin-agent/request.js:46, stream-state.js:76-115, devin-agent.js:93-94, confirmed); vendor-side tool execution unverified (inferred); independent verifier to re-check"
+  }
+}

@@ -1,0 +1,5 @@
+{
+ "variant": "bad-dns",
+ "startupError": "Error: v2 host probe exited before ready. output:\n46 | \n47 | /** The Tailscale name of a `tailscale status --json` run (src/cli/access.ts parseTailscale); null for no CLI, a failed run or no name. */\n48 | export function tailscaleName(run: TailscaleRun): string | null {\n49 | \tif (run === null || run",
+ "exitCode": null
+}

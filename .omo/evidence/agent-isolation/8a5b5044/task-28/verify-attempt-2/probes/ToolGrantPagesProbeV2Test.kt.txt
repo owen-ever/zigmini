@@ -1,0 +1,281 @@
+package dev.zigmini.app
+
+// VERIFY-2 PROBE (scratch only, todo 28 attempt 2 independent verification). Not part of the product or the change under test.
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.AgentAccessInfo
+import dev.zigmini.core.AgentToolGrant
+import dev.zigmini.core.AgentToolPermissions
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.GatewayApi
+import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.InboxState
+import dev.zigmini.core.ToolGrantLookup
+import dev.zigmini.core.ToolGrantProposal
+import dev.zigmini.core.ToolKeyInfo
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.asActionRequest
+import dev.zigmini.core.findToolGrant
+import dev.zigmini.core.parseEnvelope
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+private const val P_NO_GRANT = "No active access for this request."
+private const val P_WAIT_MS = 20_000L
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+class ToolGrantPagesProbeV2Test {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val control: String? = System.getenv("ZGW_TEST_CONTROL")
+    private val plain = OkHttpClient()
+    private lateinit var state: JsonObject
+    private val credential get() = state.text("credential")
+    private val target get() = state["target"]!!.jsonObject
+
+    private fun JsonObject.text(key: String) = this[key]!!.jsonPrimitive.content
+
+    private fun fixture(path: String, post: Boolean = false): String {
+        val builder = Request.Builder().url("$control$path")
+        if (post) builder.post(ByteArray(0).toRequestBody())
+        return plain.newCall(builder.build()).execute().use { res ->
+            val body = res.body?.string().orEmpty()
+            assertTrue("fixture $path -> ${res.code}: $body", res.isSuccessful)
+            body
+        }
+    }
+
+    private fun probe(kind: String) = GatewayJson.parseToJsonElement(fixture("/fixture/probe?kind=$kind", post = true)).jsonObject
+    private fun audit(): List<JsonObject> = GatewayJson.parseToJsonElement(fixture("/fixture/audit")).jsonArray.map { it.jsonObject }
+    private fun activeIds(): Set<String> {
+        val pages = GatewayJson.parseToJsonElement(fixture("/fixture/state")).jsonObject["pages"]!!.jsonObject["agent-a"]!!.jsonObject
+        return pages["states"]!!.jsonObject.filterValues { it.jsonPrimitive.content == "active" }.keys
+    }
+    private fun api() = GatewayApi(control!!, { credential }, "zigmini-android/test", OkHttpClient())
+    private fun exists(m: androidx.compose.ui.test.SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    private fun revokes() = audit().filter { it.text("method") == "POST" && it.text("path").endsWith("/revoke") }
+    private fun gets() = audit().filter { it.text("method") == "GET" && it.text("path").contains("/tool-permissions") }
+        .map { "${it["cursor"]?.jsonPrimitive?.contentOrNull?.let { "c" } ?: "null"}:${it["status"]!!.jsonPrimitive.content}" }
+
+    private fun shoot(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    @Before
+    fun reset() {
+        assumeTrue("ZGW_TEST_CONTROL is not set", control != null)
+        state = GatewayJson.parseToJsonElement(fixture("/fixture/reset", post = true)).jsonObject
+    }
+
+    private fun scrolled(tag: String) = run { rule.onNodeWithTag("messages").performScrollToNode(hasTestTag(tag)); rule.onNode(hasTestTag(tag)) }
+
+    private fun showCard(decisionId: String, load: (String, String?) -> AgentToolPermissions = { a, c -> api().toolPermissions(a, c) }) {
+        val decision: DecisionInfo = api().decision(decisionId)
+        val card = parseEnvelope(
+            """{"v":1,"id":"${decision.id}","ts":"2026-12-04T07:00:00.000Z","conv":"main","type":"action.request","data":${GatewayJson.encodeToJsonElement(ActionRequest.serializer(), decision.asActionRequest())}}""",
+        )!!
+        val chat = ChatState(omo = "ready").withHistory(listOf(card))
+        val inbox = InboxState().applyDetail(decision).bindDisplayedCards(chat.pendingActions.map { it.request })
+        val actions = AppActions(
+            toolGrant = { id, proposal -> findToolGrant(id, proposal) { cursor -> load(proposal.agentId, cursor) } },
+            revokeToolGrant = { agentId, grantId, operationId, revision -> api().revokeToolGrant(agentId, grantId, operationId, revision) },
+        )
+        rule.setContent { ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inbox = inbox, uiLanguage = UiLanguage.EN), actions) } }
+        scrolled("tool-manage").performClick()
+        rule.waitUntil(P_WAIT_MS) {
+            exists(hasTestTag("tool-revoke")) || exists(hasText(P_NO_GRANT)) || exists(hasTestTag("tool-message")) || exists(hasTestTag("tool-load-failed"))
+        }
+    }
+
+    /** Double tap on Revoke access, wait for the result; returns the revoke POST grant ids. */
+    private fun doubleTapRevoke(): List<String> {
+        assertTrue("the sheet offers a grant to revoke", exists(hasTestTag("tool-revoke")))
+        scrolled("tool-revoke").performTouchInput { click(); click() }
+        rule.waitUntil(P_WAIT_MS) { revokes().isNotEmpty() && exists(hasTestTag("tool-message")) }
+        rule.waitForIdle()
+        return revokes().map { it.text("path").removePrefix("/api/agents/agent-a/tool-permissions/").removeSuffix("/revoke") }
+    }
+
+    /** A1 split: the dead older-incarnation grant is on page 1, the reused grant B on page 2. */
+    @Test
+    fun probeSplitAcrossPagesAfterRestore() {
+        val r = probe("split")
+        val b = r.text("b"); val old = r.text("old"); val reused = r["card"]!!.jsonObject.text("reused")
+        assertEquals("gateway reused B", b, reused)
+        showCard(r["card"]!!.jsonObject.text("decisionId"))
+        scrolled("tool-revoke"); shoot("probe-v2-split")
+        val posts = doubleTapRevoke()
+        val g = gets()
+        println("PROBE split gets=$g posts=${posts.map { if (it == b) "B" else if (it == old) "OLD" else it }}")
+        assertEquals(listOf(b), posts)
+        val active = activeIds()
+        assertTrue("B revoked", b !in active)
+        assertTrue("older grant untouched", old in active)
+    }
+
+    /** A2 own grant of an older incarnation: own grant wins (spec: own-grant rule unchanged). */
+    @Test
+    fun probeOwnGrantOfOlderIncarnation() {
+        val r = probe("own-old")
+        val b = r.text("b"); val own = target.text("grantId")
+        showCard(target.text("decisionId"))
+        scrolled("tool-revoke"); shoot("probe-v2-own-old")
+        val posts = doubleTapRevoke()
+        println("PROBE own-old posts=${posts.map { if (it == b) "B" else if (it == own) "OWN" else it }} bActive=${b in activeIds()}")
+        assertEquals(listOf(own), posts)
+        assertTrue("B (another card's grant) untouched", b in activeIds())
+    }
+
+    /** A3 stale cursor during the restore: restore + a new grant between page 1 and page 2 (policy revision moves). */
+    @Test
+    fun probeRestoreAndNewGrantBetweenPages() {
+        val r = probe("card-on-filler")
+        val old = r.text("old")
+        assertEquals("gateway reused the filler grant", old, r["card"]!!.jsonObject.text("reused"))
+        var hooked = false
+        var b = ""
+        showCard(r["card"]!!.jsonObject.text("decisionId")) { agentId, cursor ->
+            val page = api().toolPermissions(agentId, cursor)
+            if (!hooked && cursor == null && page.nextCursor != null) {
+                hooked = true
+                b = GatewayJson.parseToJsonElement(fixture("/fixture/probe?kind=restore-and-grant", post = true)).jsonObject.text("b")
+            }
+            page
+        }
+        val g = gets()
+        val posts = doubleTapRevoke()
+        println("PROBE restore-and-grant gets=$g posts=${posts.map { if (it == b) "B" else if (it == old) "OLD" else it }}")
+        assertEquals(listOf("null:200", "c:409", "null:200", "c:200"), g)
+        assertEquals(listOf(b), posts)
+        assertTrue("older grant untouched", old in activeIds())
+    }
+
+    /** A4 restore only between page 1 and page 2 (no policy revision change, so no cursor_stale): records what the card shows. */
+    @Test
+    fun probeRestoreOnlyBetweenPages() {
+        val r = probe("card-on-filler")
+        val old = r.text("old")
+        var hooked = false
+        showCard(r["card"]!!.jsonObject.text("decisionId")) { agentId, cursor ->
+            val page = api().toolPermissions(agentId, cursor)
+            if (!hooked && cursor == null && page.nextCursor != null) { hooked = true; fixture("/fixture/probe?kind=restore-only", post = true) }
+            page
+        }
+        val g = gets()
+        val offered = exists(hasTestTag("tool-revoke"))
+        val noGrant = exists(hasText(P_NO_GRANT))
+        val posts = if (offered) doubleTapRevoke() else emptyList()
+        println("PROBE restore-only gets=$g offered=$offered noGrant=$noGrant posts=${posts.map { if (it == old) "OLD" else it }}")
+        assertEquals(listOf("null:200", "c:200"), g)
+        assertTrue("at most one POST, and only for the grant the gateway reused for this card", posts.isEmpty() || posts == listOf(old))
+    }
+
+    /** A5 authority epoch change without a restore: revoke-all, owner grant G at epoch 2, card C reused G. */
+    @Test
+    fun probeEpochChangeWithoutRestore() {
+        val r = probe("epoch")
+        val g = r.text("g")
+        assertEquals("gateway reused G", g, r["card"]!!.jsonObject.text("reused"))
+        val policy = api().toolPermissions("agent-a").policy!!
+        showCard(r["card"]!!.jsonObject.text("decisionId"))
+        scrolled("tool-revoke"); shoot("probe-v2-epoch")
+        val posts = doubleTapRevoke()
+        println("PROBE epoch policyAuthorityEpoch=${policy.authorityEpoch} lifecycle=${policy.lifecycleEpoch} posts=${posts.map { if (it == g) "G" else it }}")
+        assertEquals(2, policy.authorityEpoch)
+        assertEquals(listOf(g), posts)
+    }
+
+    /** A6 every real list page carries policy and grant epochs (so the policy-null branch is only for malformed bodies). */
+    @Test
+    fun probeRealPagesCarryPolicyAndEpochs() {
+        val p1 = api().toolPermissions("agent-a")
+        val p2 = api().toolPermissions("agent-a", p1.nextCursor)
+        for (p in listOf(p1, p2)) {
+            val pol = p.policy
+            assertTrue("policy present", pol != null)
+            assertTrue("epochs >= 1", pol!!.lifecycleEpoch >= 1 && pol.authorityEpoch >= 1)
+            assertTrue("grants carry epochs", p.items.all { it.incarnation >= 1 && it.authorityEpoch >= 1 })
+        }
+        println("PROBE pages policy1=${p1.policy} items=${p1.items.size}+${p2.items.size}")
+    }
+}
+
+/** Fixture-free synthetic probes of findToolGrant (other agent, policy-less pages, lifecycle split inside one revision). */
+class ToolGrantPagesProbeV2UnitTest {
+    private val key = ToolKeyInfo("builtin", "omo", "read", "d".repeat(64))
+    private val scope = buildJsonObject { put("paths", "x/") }
+    private val proposal = ToolGrantProposal("agent_tool_grant", "agent-a", "read", "read", scope, "p", "user", null, key, null)
+    private fun g(id: String, agent: String = "agent-a", decision: String = "d-$id", inc: Int = 2, epoch: Int = 3) =
+        AgentToolGrant(id, agent, inc, epoch, key, listOf("read"), scope, decision, "active", 1)
+    private fun page(items: List<AgentToolGrant>, next: String? = null, policy: AgentAccessInfo? = AgentAccessInfo("agent-a", 2, "open", 3, 7)) =
+        AgentToolPermissions(items, policy, next)
+
+    @Test fun otherAgentWithMatchingEpochsIsNeverTheCardsGrant() {
+        val r1 = findToolGrant("t1", proposal) { page(listOf(g("b1", agent = "agent-b"))) }
+        val r2 = findToolGrant("t1", proposal) { page(listOf(g("b2", agent = "agent-b", decision = "t1"))) }
+        println("PROBE other-agent reused=$r1 ownDecisionOfOtherAgent=$r2")
+        assertEquals(ToolGrantLookup.NoGrant(7), r1)
+        assertEquals(ToolGrantLookup.NoGrant(7), r2)
+    }
+
+    @Test fun policylessPage() {
+        val reused = findToolGrant("t1", proposal) { page(listOf(g("r")), policy = null) }
+        val own = findToolGrant("t1", proposal) { page(listOf(g("o", decision = "t1", inc = 1, epoch = 1)), policy = null) }
+        val twoPagesOneWithout = findToolGrant("t1", proposal) { c -> if (c == null) page(listOf(g("r1")), next = "c1", policy = null) else page(listOf(g("r2"))) }
+        println("PROBE policyless reused=$reused own=$own secondPageWithPolicy=$twoPagesOneWithout")
+        assertEquals(ToolGrantLookup.Found(g("o", decision = "t1", inc = 1, epoch = 1), 0), own)
+    }
+
+    @Test fun lifecycleSplitInsideOneRevision() {
+        val old = g("old", inc = 1); val b = g("b", inc = 2)
+        val r = findToolGrant("t1", proposal) { c ->
+            if (c == null) page(listOf(old), next = "c1", policy = AgentAccessInfo("agent-a", 1, "open", 3, 7)) else page(listOf(b))
+        }
+        val r2 = findToolGrant("t1", proposal) { c ->
+            if (c == null) page(listOf(old), next = "c1") else page(listOf(b), policy = AgentAccessInfo("agent-a", 3, "open", 3, 7))
+        }
+        println("PROBE lifecycle-split page1Lc1page2Lc2=$r page1Lc2page2Lc3=$r2")
+    }
+}

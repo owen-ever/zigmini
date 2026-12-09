@@ -1,0 +1,7 @@
+$ curl -i <base>/api/decisions
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Sat, 05 Dec 2026 12:17:02 GMT
+Content-Length: 1169
+
+{"decisions":[{"id":"9bd2c954-08c1-418d-aa4d-bb0b2102dbfa","revision":1,"ownerConv":"cmxadngrk2","scope":"conv:cmxadngrk2","workId":null,"sourceSessionPath":null,"sourceRequestId":"agent-tool:4b0e5812-1db7-4ea7-a3cc-be9ade37b157","sourceCommandSeq":null,"legacyActionId":null,"method":"confirm","permission":false,"required":true,"payload":{"purpose":"agent_tool_grant","agentId":"50ab08f0","toolKey":{"sourceKind":"builtin","ownerId":"engine","originalName":"edit","registrationDigest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},"operation":"edit","scope":{"paths":["notes/v29-1.md"]},"proposalDigest":"b4109ab476ffe7bf7a960cc89e686ef777243180835ae9967ab930f4cb17e86d","originKind":"user"},"bindingState":"closed","deadlineAt":null,"status":"pending","submissionId":null,"submissionRevision":null,"submissionMode":null,"answer":null,"commandId":null,"answerRoute":null,"supersededBy":null,"reason":"agent_tool_permission","createdAt":"2026-12-05T12:17:02.475Z","updatedAt":"2026-12-05T12:17:02.475Z","work":null,"allowedActions":["answer"]}],"counters":{"pending":1,"submitted":0,"needsReview":0,"unresolved":1,"required":1},"nextCursor":null}

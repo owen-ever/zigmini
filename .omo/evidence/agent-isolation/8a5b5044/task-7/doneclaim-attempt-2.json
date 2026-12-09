@@ -1,0 +1,309 @@
+{
+  "status": "done: fresh-seed mutation seed 353148415 killed 24/24 (0 survivors) after the descriptor-0 guard closed the line-376 survivor; home-marker diffs PASS; not committed",
+  "DoneClaim": {
+    "task": "7. 실제 eval·shell·raw RPC를 제한 실행기로 연결 (attempt 2: verifier findings A and D)",
+    "changed_files": [
+      "host/omo-bridge/agent-execution.ts (attempt 2: launch identity in ownedProcesses (sandbox_check over every pid), awaitExits (kqueue NOTE_EXIT), stopOwnedProcesses waits for exit, executionHost/installExecutionHost seam, launchArgs sandboxExec)",
+      "host/omo-bridge/agent-execution.sb (attempt 2: deny file-write* on the WORK_ROOT literal)",
+      "test/fixtures/agent-tool-engine.ts (attempt 2: homeGuardProfile back to HEAD, no sandbox-exec or trash exemption; execution host started before the guard on the registered path, its leftover launches counted in the processes receipt)",
+      "test/fixtures/agent-exec-host.py (new: fixture execution host; runs only the executor's exact sandbox-exec launch and the trash of its root)",
+      "test/unit/agent-isolation-t07.guards.ts (attempt 2: identity, profile, execution host and awaitExits guards; STOP_ROUNDS guard extended; FIXTURE_GUARDS home-guard check; new mutation regions; continuation 3: Modules.root, new guard \"T07 stop: with descriptor 0 closed, kqueue() returns 0 and awaitExits still waits on that queue and closes it\" with its FD0_CLOSED_CHILD)",
+      "test/unit/agent-tool-execution.test.ts (attempt 2: runs FIXTURE_GUARDS)",
+      "test/contract/agent-tool-restricted-exec.contract.inproc.ts (attempt 2: escaped-descendant case; header)",
+      "unchanged since attempt 1: host/omo-bridge/agent-control.ts, the t07 patch, test/fixtures/agent-isolation-candidate.manifest.json, test/contract/agent-tool-engine.contract.test.ts, test/contract/agent-tool-isolation.contract.test.ts, test/mutation/agent-isolation-t07.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/ (H, F, A, mutation, cleanup, logs/) and this file",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (2 rows appended, no reformat)",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/ (continuation 2: home-diff.md, mutation.md section, mutation-runs/, logs/mutation-run1..3, logs/home-diff-ps-excerpt.txt)"
+    ],
+    "shared_file_edits": [
+      "none in attempt 2: test/fixtures/agent-isolation-candidate.manifest.json sha256 5621581800ba0b6d65ca1a78c82fceb435abf2329e7916c42f28df6cc253e3fe and test/contract/agent-tool-engine.contract.test.ts sha256 dafa8f166b7c177749dece7faffdd6dd8f507e3e44eb4f4f3784a63dacc7ffa7 are as attempt 1 left them"
+    ],
+    "tests": [
+      "Fail first (attempt-1 code + new tests): bun test test/unit/agent-tool-execution.test.ts -> exit 1, 24/5, the 5 new cases fail for the intended reasons [attempt-2/logs/failfirst-unit-2.log]",
+      "Fail first: bun test ./test/contract/agent-tool-restricted-exec.contract.inproc.ts -> exit 1, 9/1, escaped descendant stopped 0 [attempt-2/logs/failfirst-contract.log]",
+      "Unit: bun test test/unit/agent-tool-execution.test.ts -> exit 0, 29/0 [attempt-2/logs/green-unit-2.log]",
+      "Restricted-exec contract under the unmodified guard -> exit 0, 10/0, receipt all 0 [attempt-2/logs/green-contract-1.log]",
+      "Plan QA + todo-6 QA: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-tool-execution.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0, outer 40/0; inner 22/0, 9/0, 10/0; 9 receipts all 0 [attempt-2/logs/qa.log]",
+      "t03/t04/t05 units, same env -> exit 0, 68/0 [attempt-2/logs/units-t03-t05.log]",
+      "bunx tsc --noEmit --extendedDiagnostics, same env -> exit 0, 1724 files [attempt-2/logs/tsc.log]",
+      "Verifier repro A re-run -> head and attempt-2 identical: direct SIGKILL, permissive sandbox-exec exit 71, trash SIGKILL, secret kept [attempt-2/logs/check-a-rerun.log]",
+      "Verifier repro D re-run on the fixed executor -> stopped 2, descendant dead at release, root not recreated, killedByProbe false [attempt-2/logs/check-d-rerun.log]",
+      "Regression sweep (attempt 1's list): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/agent- test/unit/release-pack.test.ts test/unit/engine-revision.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts -> exit 1, 1355 pass / 2 fail, 1357 tests across 76 files; the only failures are Q07-T8 and Q07-T11, which fail on clean HEAD 6f449242 too (pre-existing) [attempt-2/sweep.md, attempt-2/logs/sweep.log]",
+      "Fail first (descriptor-0 guard): runControl + runMutant with only = the new guard -> control passes; the 'queue <= 0' mutant at host/omo-bridge/agent-execution.ts:376 is killed by \"T07 stop: with descriptor 0 closed, kqueue() returns 0 and awaitExits still waits on that queue and closes it\" [attempt-2/logs/failfirst-fd0-runner.log]; directly on a scratch mutant copy the child returns ['EBADF', 0, 'Error: agent_exec_kqueue'], on the real code it passes [attempt-2/logs/failfirst-fd0-direct.log]",
+      "Unit + tsc after the guard: env -i ... env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- /bin/sh -c 'bun test test/unit/agent-tool-execution.test.ts; bunx tsc --noEmit' -> 30 pass / 0 fail, tsc exit 0 [attempt-2/logs/unit-fd0.log]"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/A.md"
+    ],
+    "mutation": {
+      "new_cases": 30,
+      "sentinels": 18,
+      "seed": 353148415,
+      "mutants": 24,
+      "killed": 24,
+      "survivors": 0,
+      "survivor_ids": [],
+      "guard_added": "T07 stop: with descriptor 0 closed, kqueue() returns 0 and awaitExits still waits on that queue and closes it",
+      "fail_first": "the 'queue <= 0' mutant is killed by the new guard (runner); direct run shows the reason Error: agent_exec_kqueue after ['EBADF', 0]; real code passes",
+      "mutant_list": [
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 379,
+          "operator": "number-shift",
+          "after": "let pending = 1;",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 359,
+          "operator": "statement-deletion",
+          "after": "",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 241,
+          "operator": "equality-flip",
+          "after": "if (error instanceof AgentContentError && error.errno === 2 && parts.length !== 1) return;",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 294,
+          "operator": "statement-deletion",
+          "after": "",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 241,
+          "operator": "number-shift",
+          "after": "if (error instanceof AgentContentError && error.errno === 2 && parts.length === 2) return;",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 394,
+          "operator": "statement-deletion",
+          "after": "",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 376,
+          "operator": "number-shift",
+          "after": "if (queue < 1) throw new Error(\"agent_exec_kqueue\");",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 384,
+          "operator": "number-shift",
+          "after": "change.setUint32(13, NOTE_EXIT, true);",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 385,
+          "operator": "equality-flip",
+          "after": "if (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) !== 0) pending++;",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 248,
+          "operator": "logical-flip",
+          "after": "else if (entry.kind !== \"file\" && entry.nlink !== 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind === \"file\" ? \"not_single_regular_file\" : `not_regular_file:${entry.kind}` });",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 416,
+          "operator": "relational-flip",
+          "after": "if (wait(killed, EXIT_WAIT_SECONDS) >= 0) throw new Error(`agent_exec_processes_left:${root}`);",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 248,
+          "operator": "equality-flip",
+          "after": "else if (entry.kind !== \"file\" || entry.nlink === 1n) refused.push({ name: next.join(\"/\"), reason: entry.kind === \"file\" ? \"not_single_regular_file\" : `not_regular_file:${entry.kind}` });",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 384,
+          "operator": "boolean-flip",
+          "after": "change.setUint32(12, NOTE_EXIT, false);",
+          "killed": true
+        },
+        {
+          "suite": "gateway",
+          "file": "host/omo-bridge/agent-execution.ts",
+          "line": 411,
+          "operator": "statement-deletion",
+          "after": "",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 23,
+          "operator": "equality-flip",
+          "after": "+        typeof launch.env === \"object\" && launch.env === null && Object.values(launch.env).every((value) => typeof value === \"string\") &&",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 21,
+          "operator": "equality-flip",
+          "after": "+    return (typeof launch === \"object\" && launch === null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 23,
+          "operator": "equality-flip",
+          "after": "+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value !== \"string\") &&",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 21,
+          "operator": "logical-flip",
+          "after": "+    return (typeof launch === \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") ||",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 22,
+          "operator": "logical-flip",
+          "after": "+        Array.isArray(launch.args) && launch.args.every(launchText) && launchText(launch.cwd) && launch.cwd.startsWith(\"/\") ||",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 23,
+          "operator": "logical-flip",
+          "after": "+        typeof launch.env === \"object\" && launch.env !== null && Object.values(launch.env).every((value) => typeof value === \"string\") ||",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 21,
+          "operator": "equality-flip",
+          "after": "+    return (typeof launch !== \"object\" && launch !== null && launchText(launch.shell) && launch.shell.startsWith(\"/\") &&",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 34,
+          "operator": "negation-removal",
+          "after": "+    if (validLaunch(launch)) {",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 22,
+          "operator": "logical-flip",
+          "after": "+        Array.isArray(launch.args) && launch.args.every(launchText) || launchText(launch.cwd) && launch.cwd.startsWith(\"/\") &&",
+          "killed": true
+        },
+        {
+          "suite": "engine",
+          "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t07.patch",
+          "line": 24,
+          "operator": "equality-flip",
+          "after": "+        typeof launch.release !== \"function\");",
+          "killed": true
+        }
+      ],
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" ZGW_MUTATION_EVIDENCE_DIR=<task-7/attempt-2/mutation-runs> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation agent-isolation-t07",
+      "evidence": "attempt-2/mutation.md, attempt-2/logs/mutation-run4-fresh.log, attempt-2/mutation-runs/2026-11-21T085338.596Z-agent-isolation-t07-seed353148415.json",
+      "previous_run": {
+        "seed": 524230885,
+        "mutants": 24,
+        "killed": 23,
+        "survivors": 1,
+        "survivor": "host/omo-bridge/agent-execution.ts:376 'queue < 0' -> 'queue <= 0' (closed by the new guard, no EQUIVALENT entry)"
+      },
+      "note": "counted over both attempts (attempt 1: 24/14; attempt 2: +5 cases, +3 sentinels, one attempt-1 sentinel replaced); fresh-seed run NOT RUN: first paused for disk, then stopped by the main session safe-point request (gateway restart). See attempt-2/mutation.md and attempt-2/sweep.md; continuation: run 1 never got the slot (my 2400 s alarm, exit 142), run 2 matched no file (remaining[0] passed a path; the runner filters file names by substring), run 3 = the fresh-seed run with 1 survivor (equivalent only while fd 0 is open; see mutation.md); continuation 3: descriptor-0 guard added, run 4 (seed 353148415) 24/24, 0 survivors"
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/cleanup.md: processes left 0; launchd test labels 0; temp folders left 0 (2 moved to the macOS Trash); ~/.senpi and ~/.zigmini entries newer than the marker: 0",
+      ".omo/evidence/agent-isolation/8a5b5044/task-7/attempt-2/sweep.md (continuation): processes left 0; launchd test labels 0; temp folders left 0 (1 marker folder moved to the macOS Trash). Provisional home-marker check over the sweep window: 5 entries newer than the marker (~/.zigmini/qa, ~/.senpi/agent, ~/.senpi/agent/logs/config-reload.log, ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge-b.log), writers not identified (other work and the production gateway ran at the same time), so this is not the final diff",
+      "attempt-2/home-diff.md (continuation 2): processes left 0; launchd test labels 0; temp folders left 0 (1 marker folder $TMPDIR/zgw-t07a2d-c1QQgi moved to the macOS Trash)",
+      "continuation 3: processes left 0; launchd test labels 0; temp folders left 0 (1 probe/marker folder $TMPDIR/zgw-t07a2e-* moved to the macOS Trash)"
+    ],
+    "remaining": [],
+    "risks": [
+      "Platform: launch identity uses the variadic libSystem sandbox_check through bun:ffi, with five padding register arguments for the arm64 macOS variadic convention (confirmed by run on this Mac). Other platforms or architectures (Intel Mac) throw agent_exec_identity_unavailable at the first release, so the executor fails closed there instead of guessing.",
+      "awaitExits is a synchronous kqueue wait (at most EXIT_WAIT_SECONDS=10) on the engine's thread. A SIGKILLed process normally exits at once (measured 0 ms); a process stuck in an uninterruptible wait would block the engine's event loop up to 10 s, then the release throws agent_exec_processes_left.",
+      "executionHost is a process-wide registration (Symbol.for(\"zgw.agentExecutionHost\")), like the engine's executor registry. Code in the bridge process could register another launcher, but such code can already replace the registry itself, so it gives no new capability. Production never registers one.",
+      "Behavior change by design: a host process (not started by a launch) whose cwd is inside a launch root is no longer killed at release. Attempt 1's cwd scan did kill it.",
+      "From attempt 1, still open and out of scope: owner-granted read/write exposure (agent-control re-registration, todo 1/4/22); Q07-T8/Q07-T11 fail on HEAD; eval-only bash/monitor grant path (todo 15); exec tools not in AGENT_TOOLS/catalog/labels (todos 25/26/28/29); no PowerShell interpreter on this Mac; tool-child runtime not covered; file-read-metadata allowed everywhere in the profile (pre-existing)."
+    ],
+    "home_diff": {
+      "verdict": "PASS for this work",
+      "marker": "2026-11-21T08:05:36.810Z ($TMPDIR/zgw-t07a2d-c1QQgi/marker)",
+      "diff_at": "2026-11-21T08:48:22.663Z",
+      "new_entries": 4,
+      "from_this_work": 0,
+      "entries": [
+        {
+          "path": "~/.zigmini/logs/bridge.log",
+          "mtime": "17:08:10 KST",
+          "writer": "production bridge (com.zigmini.bridge)"
+        },
+        {
+          "path": "~/.zigmini/logs/gateway.log",
+          "mtime": "17:38:37 KST",
+          "writer": "production gateway (com.zigmini.gateway)"
+        },
+        {
+          "path": "~/.senpi/agent",
+          "mtime": "17:32:22 KST",
+          "writer": "directory of config-reload.log"
+        },
+        {
+          "path": "~/.senpi/agent/logs/config-reload.log",
+          "mtime": "17:32:23 KST",
+          "writer": "concurrent engine-5179-383c012a full mutation suite (watcher_started 08:32:19-23Z matches its mutation-child starts; attributed by timing)"
+        }
+      ],
+      "reason": "all 4 entries predate the only window in which this work's test code ran (17:46:53-17:48:13 KST); in their window this work only waited for a heavy slot",
+      "evidence": "attempt-2/home-diff.md, attempt-2/logs/home-diff-ps-excerpt.txt",
+      "recheck_continuation_3": {
+        "verdict": "PASS",
+        "marker": "2026-11-21T08:52:16.484Z",
+        "diff_at": "2026-11-21T08:53:47.010Z",
+        "new_entries": 0,
+        "evidence": "attempt-2/home-diff.md (re-check section)"
+      }
+    },
+    "mutation_command_for_replay": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" ZGW_MUTATION_EVIDENCE_DIR=<task-7/attempt-2/mutation-runs> env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation agent-isolation-t07 (filter is a file-name substring; ZGW_MUTATION_SEED=<seed> replays)"
+  }
+}
