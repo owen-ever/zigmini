@@ -3787,13 +3787,14 @@
 ### 592. 등록 에이전트(멀티 에이전트) 기능 다시 열기: 격리 감사와 후속 에이전트 작업 완료 뒤
 
 - **요청(2026-12-09 KST, 운영자 원문):** "그리고 지금 멀티 에이전트 생성 기능 좀 막아놔라. 에이전트 목록에는 엊데이트 예정으로 ui 만들어두고 사용 못하게 해놔. 8a5b5044-aa6b-4587-a34d-7da360221da5 이거랑 후속 에이전트 작업 완료되면 그 때 사용가능하게 열어두는게 맞을듯."
-- **지금 상태:** 작업 3d8d2d11이 등록 에이전트 기능을 잠갔습니다. 잠금은 `src/agent/lock.ts`의 상수 `AGENT_FEATURE_LOCKED = true` 한 곳에서 켜고 끕니다. 모든 설치에 들어갑니다.
+- **지금 상태:** 작업 3d8d2d11이 등록 에이전트 기능을 잠갔습니다(운영자 확인: "이대로 가야한다"). 잠금은 `src/agent/lock.ts`의 상수 `AGENT_FEATURE_LOCKED = true` 한 곳에서 켜고 끕니다. 모든 설치에 들어갑니다.
   - 서버: `/api/agents`와 그 아래 경로(목록, 만들기, 보기, 편집, 공통 기본값, 초안, 보관함, 파일), main의 에이전트 목록 도구(`/internal/agent-list`), 새 협업 요청(`/internal/agent-collaboration`의 `request`, `files.stage`)을 HTTP 423 `{"error":"agents_locked"}`로 거절합니다(`src/main.ts`, `src/agent/collaboration.ts`).
   - 대화: 에이전트 대화로 보내는 메시지와 수동 새 세션을 `agents_locked` 오류로 거절합니다(`src/hub.ts` `refuseLockedAgent`).
   - 웹: 에이전트 목록과 에이전트 창이 "업데이트 예정" 안내만 보입니다. 에이전트 대화는 고를 수 없습니다.
   - 열어 두는 것: 도구 권한 관리 경로(`/api/agents/<id>/tool-permissions`, 확인함 카드와 권한 회수), 협업 요청 목록·취소·결과 파일 경로(`/api/agent-collaboration/...`), 에이전트 세션 자신의 기록 검색(`/internal/agent-history`), 진행 중인 턴과 잠금 전에 받은 협업 요청의 처리(배달, 답, 회신), 자동 세션 교체.
   - 지키는 것: 에이전트 정의, 대화 기록, 지식 파일, 권한 기록은 잠금이 지우거나 바꾸지 않습니다.
-- **다시 여는 조건:** 격리 감사 작업 8a5b5044(「수정: 에이전트 기능·권한·격리 감사 계획 실행」, 브랜치 `feat/agent-isolation-8a5b5044`)와 그 뒤의 에이전트 작업이 dev에 들어가고 운영자가 다시 열기를 정합니다.
+- **다시 여는 조건:** 운영자가 따로 여는 지시를 할 때만 엽니다(2026-12-09 운영자 결정 원문: "3d8d2d11-15c1-4223-8414-e68815461db1 이대로 가야한다. 에이전트 기능은 내가 나중에 따로 오픈 지시할거야."). 다른 작업이 끝나도 자동으로 열지 않습니다.
+  - 선행 작업: 여는 지시 전에 격리 감사 작업 8a5b5044(「수정: 에이전트 기능·권한·격리 감사 계획 실행」, 2026-12-09 dev 머지 `8515459e`)와 그 뒤의 에이전트 작업이 끝나 있어야 합니다.
 - **다시 여는 방법:**
   1. `src/agent/lock.ts`의 `AGENT_FEATURE_LOCKED`를 `false`로 바꿉니다.
   2. 잠금 시험(`test/unit/agent-lock.guards.ts`의 `the-shipped-lock-is-on-and-no-environment-value-opens-it`, `test/contract/agent-lock.contract.test.ts`의 첫 시험)은 잠금이 켜진 상태를 확인하므로, 같은 변경에서 "잠금이 꺼진 상태"를 확인하게 고칩니다. 잠금 코드와 웹 잠금 화면(`web/agent-lock.js`)을 지울지는 그때 정합니다.

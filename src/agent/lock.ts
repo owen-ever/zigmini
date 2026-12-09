@@ -1,6 +1,7 @@
 /**
  * Improvement 592: the registered-agent feature (create, open, edit, talk to an agent, and new collaboration requests to
- * agents) is closed until the agent isolation audit (work 8a5b5044) and the agent work after it are done.
+ * agents) is closed until the operator gives a separate instruction to open it. The agent isolation audit (work 8a5b5044) and the
+ * agent work after it must be done before that; finishing them does not open the lock by itself.
  *
  * Reopen: set AGENT_FEATURE_LOCKED to false. Nothing else changes: agent files, conversations, knowledge files and tool
  * grants are never touched by the lock, so every agent is usable again as it was.
