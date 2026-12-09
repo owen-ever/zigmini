@@ -38,8 +38,8 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	// Todo 18 attempt 2 (verifier F-RESTORE): an authority change re-plans a deferred scheduled wake at once.
 	{ file: PATCH, anchor: "+export function onAgentAuthorityChange(listener) {" },
 	{ file: PATCH, anchor: "+    for (const listener of [...authorityListeners])", lines: 2 },
-	// F1-r4: a loop tick names who set its wake (scheduler.js), which picks its admission source.
-	{ file: PATCH, anchor: "+function wakeupSourceOf(entry) {" },
+	// F1-r4: a loop tick names who set its wake (scheduler.js), which picks its admission source; bug 580: a recovery with no wake is "unknown".
+	{ file: PATCH, anchor: "+function wakeupSourceOf(entry, recovery = false) {" },
 	// F2 R4-r3: loop/index.js judges each tick by that source, holds a tick until the bind, re-dispatches it at the authority change and
 	// settles a refused one (ENGINE_GUARDS drive the real extension).
 	{ file: PATCH, anchor: "+            const source = tick.wakeupSource === ", lines: 11 },
@@ -108,8 +108,9 @@ const loopExtension = (m: Modules) => loopModule ??= (async () => {
 /**
  * The loop extension of a managed session (the Hub's constraint; `grants` applies a policy, none leaves it pending), started on `saved`.
  * Records the loops a tick was delivered for (its loop-tick entry, written right before sendUserMessage), the refusal entries and notices.
+ * `governed` false starts an ordinary session (main, work, CLI: no Hub constraint).
  */
-async function loopSession(tree: LoopTree, clock: { now: number }, saved: unknown, grants?: unknown[]) {
+async function loopSession(tree: LoopTree, clock: { now: number }, saved: unknown, grants?: unknown[], governed = true) {
 	const e = tree.dispatch;
 	const delivered: string[] = [], refused: Record<string, unknown>[] = [], notices: string[] = [];
 	const listeners: (() => void)[] = [];
@@ -124,9 +125,9 @@ async function loopSession(tree: LoopTree, clock: { now: number }, saved: unknow
 		sendUserMessage: () => { for (const listener of listeners) listener(); },
 	};
 	const manager = { getSessionId: () => "t17-loop", getSessionFile: () => undefined, getSessionDir: () => "/nonexistent", buildContextEntries: () => [], getBranch: () => [] };
-	e.requireExternalPermissionAuthority(manager, { role: "agent", agentId: "a", convId: "c" });
+	if (governed) e.requireExternalPermissionAuthority(manager, { role: "agent", agentId: "a", convId: "c" });
 	const bind = (applied: unknown[]) => e.registerExternalPermissionAuthority(manager, e.createPolicyPermissionAuthority({ revision: 1, grants: applied, missing: "hold" }));
-	if (grants !== undefined) bind(grants);
+	if (governed && grants !== undefined) bind(grants);
 	const ctx = { sessionManager: manager, cwd: "/nonexistent", ui: { notify: (message: string) => { notices.push(message); }, setStatus() {} },
 		isIdle: () => true, hasPendingMessages: () => false };
 	let next = 0;
@@ -242,7 +243,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(e.agentWakeAdmission(plain, "loop", "l1:d1"), undefined);
 		strictEqual(e.agentWakeAdmission(plain, "loop_wakeup", "l1:d1"), undefined);
 	} },
-	{ name: "T17 engine (F1-r4): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, or nobody (fixed, first, crash remnant)", run: async (m) => {
+	{ name: "T17 engine (F1-r4, bug 580): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant)", run: async (m) => {
 		const module = await scheduler(m);
 		const clock = { now: 1_000_000 };
 		const s = loopScheduler(module, clock);
@@ -271,7 +272,16 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(loopScheduler(module, clock, saved).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), ["model"]);
 		const remnant = structuredClone(stored.getState()) as { entries: Record<string, Record<string, unknown>> };
 		remnant.entries[later.loopId] = { ...remnant.entries[later.loopId], phase: "running", pendingWakeup: null };
-		deepStrictEqual(loopScheduler(module, clock, remnant).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), [null]);
+		deepStrictEqual(loopScheduler(module, clock, remnant).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), ["unknown"]);
+		const queued = structuredClone(remnant);
+		queued.entries[later.loopId] = { ...queued.entries[later.loopId], phase: "queued" };
+		deepStrictEqual(loopScheduler(module, clock, queued).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), ["unknown"]);
+		// A fixed loop's remnant is the owner's own schedule: its source is known.
+		const owner = loopScheduler(module, clock);
+		const fixedLoop = owner.createFixed({ originalArgs: "1m f", reentryPrompt: "/loop 1m f", payload: { type: "prompt", prompt: "f" }, requestedInterval: { value: 1, unit: "m", raw: "1m" },
+			effectiveInterval: { value: 1, unit: "m" }, cronExpression: "*/1 * * * *", intervalMs: 60_000 });
+		dueTick(owner, fixedLoop.loopId, clock.now);
+		deepStrictEqual(loopScheduler(module, clock, structuredClone(owner.getState())).restore(clock.now).recoveryTicks.map((tick) => tick.wakeupSource), [null]);
 	} },
 	{ name: "T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses", run: async (m) => {
 		const e = await engine(m);
@@ -371,7 +381,7 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "T17 engine (F2 R4-r3): the loop extension admits a tick by who set its wake: the agent's schedule_wakeup needs that grant, the owner's loop only the bind, and a held tick runs once the bind applies", run: async (m) => {
 		const tree = await loopExtension(m);
 		// Given: two stored states, each re-delivered as one tick at restore: an agent-set wake (schedule_wakeup, overdue) and a running
-		// tick of the owner's loop (a crash remnant, set by nobody).
+		// tick of the owner's fixed loop (a crash remnant of the owner's own schedule).
 		const clock = { now: 1_000_000 };
 		const a = loopScheduler(tree.scheduler, clock);
 		const wake = a.createDynamic({ originalArgs: "w", reentryPrompt: "/loop w", payload: { type: "prompt", prompt: "w" } });
@@ -379,7 +389,8 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		a.onTickSettled({ loopId: wake.loopId, deliveryId: first.deliveryId, outcome: "completed" });
 		strictEqual(a.onScheduleWakeup({ loopId: wake.loopId, delaySeconds: 60, requestedDelaySeconds: 60, reason: "r", prompt: "p", noop: false }).ok, true);
 		const b = loopScheduler(tree.scheduler, clock);
-		const owner = b.createDynamic({ originalArgs: "o", reentryPrompt: "/loop o", payload: { type: "prompt", prompt: "o" } });
+		const owner = b.createFixed({ originalArgs: "1m o", reentryPrompt: "/loop 1m o", payload: { type: "prompt", prompt: "o" }, requestedInterval: { value: 1, unit: "m", raw: "1m" },
+			effectiveInterval: { value: 1, unit: "m" }, cronExpression: "*/1 * * * *", intervalMs: 60_000 });
 		dueTick(b, owner.loopId, clock.now);
 		const states = [structuredClone(a.getState()), structuredClone(b.getState())];
 		clock.now += 120_000;
@@ -408,6 +419,37 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 			await within(Promise.all(pending.map((one) => one.deliveredCount(1))), "held loop ticks delivered after the bind", 5_000);
 			deepStrictEqual(pending.map((one) => [one.delivered, one.refused, one.notices]), [[[wake.loopId], [], []], [[owner.loopId], [], []]]);
 		} finally { await shut(pending); }
+	} },
+	{ name: "T17 engine (bug 580): a dynamic loop's crash remnant (its source unknown) is sent only under the schedule_wakeup grant; refused, it is recorded; an ungoverned session's remnant runs", run: async (m) => {
+		const tree = await loopExtension(m);
+		// Given: the agent's schedule_wakeup wake was in flight when the host stopped. Its delivery used the wake, so the stored loop no
+		// longer says who set it.
+		const clock = { now: 1_000_000 };
+		const s = loopScheduler(tree.scheduler, clock);
+		const loop = s.createDynamic({ originalArgs: "u", reentryPrompt: "/loop u", payload: { type: "prompt", prompt: "u" } });
+		const first = dueTick(s, loop.loopId, clock.now);
+		s.onTickSettled({ loopId: loop.loopId, deliveryId: first.deliveryId, outcome: "completed" });
+		strictEqual(s.onScheduleWakeup({ loopId: loop.loopId, delaySeconds: 60, requestedDelaySeconds: 60, reason: "r", prompt: "p", noop: false }).ok, true);
+		clock.now += 60_000;
+		strictEqual(dueTick(s, loop.loopId, clock.now).wakeupSource, "model");
+		const saved = structuredClone(s.getState());
+		clock.now += 120_000;
+		// When the policy grants no schedule_wakeup: nothing is sent, and the refusal is recorded with the unknown source.
+		const none = await loopSession(tree, clock, saved, []);
+		try {
+			deepStrictEqual([none.delivered, none.refused.map((data) => [data.source, data.wakeupSource, data.id, data.action, data.reason]), none.notices],
+				[[], [["loop_wakeup", "unknown", loop.loopId, "deny", "agent_wake_not_granted:no_grant"]], []]);
+		} finally { await none.shutdown(); }
+		// When it grants schedule_wakeup: the remnant is sent once.
+		const granted = await loopSession(tree, clock, saved, [{ toolName: "schedule_wakeup" }]);
+		try {
+			deepStrictEqual([granted.delivered, granted.refused, granted.notices], [[loop.loopId], [], []]);
+		} finally { await granted.shutdown(); }
+		// An ordinary session (main, work, CLI) is not judged: its remnant is sent as before.
+		const plain = await loopSession(tree, clock, saved, undefined, false);
+		try {
+			deepStrictEqual([plain.delivered, plain.refused, plain.notices], [[loop.loopId], [], []]);
+		} finally { await plain.shutdown(); }
 	} },
 	{ name: "T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing", run: async (m) => {
 		const e = await engine(m);

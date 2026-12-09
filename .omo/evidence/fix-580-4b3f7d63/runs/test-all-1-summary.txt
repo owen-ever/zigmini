@@ -1,0 +1,95 @@
+$ bun host/heavy-slot.ts run test -- bun run test:all
+$ bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'
+TREE_CHECK before rows=2
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+TEST_SPLIT temp <run temp>
+ 6484 pass
+ 0 fail
+Ran 6484 tests across 397 files. [421.48s]
+TEST_SPLIT shared files=397 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.61s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [12.75s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [708.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [140.93s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [54.56s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=397 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine <user cache>/zgw-contract-engine/5.1.79-d0f3a60ddec45ff7/omo/5.1.79-zgw.18/node_modules/.bin/omo
+TEST_SPLIT temp <run temp>
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [7.44s]
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [73.04s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [14.45s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [32.08s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [10.74s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [17.56s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [7.84s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [11.34s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [9.09s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [10.72s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [9.15s]
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+(fail) (unnamed) [6460.48ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+1 tests skipped:
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+(fail) (unnamed) [6460.48ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+ 555 pass
+ 1 skip
+ 1 fail
+Ran 557 tests across 139 files. [4165.54s]
+TEST_SPLIT shared files=139 exit=1
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [37.52s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [31.07s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [91.90s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=139 alone=3 failed=shared
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
