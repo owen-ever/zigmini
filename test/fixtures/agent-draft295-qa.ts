@@ -281,7 +281,7 @@ try {
 	const [exit, stdout, stderr] = await Promise.all([guide.exited, new Response(guide.stdout).text(), new Response(guide.stderr).text()]);
 	artifact("aside-guide.txt", "cli-guide", "Installed Aside REPL API before browser execution", `exit=${exit}\n${stdout}\n${stderr}`);
 	if (exit !== 0) throw new Error("aside_guide_failed");
-	server = await startInboxServer({ cleanupRoot: trash });
+	server = await startInboxServer({ agentsOpen: true, cleanupRoot: trash });
 	artifact("ownership.json", "ownership", "Only this isolated fixture's resources", JSON.stringify({ fixturePid: process.pid, gatewayPid: server.gatewayPid,
 		webUrl: server.webUrl, appUrl: server.appUrl, dataDir: server.dataDir, home: server.harness.home,
 		bridgeSocket: server.harness.url, fakeModelUrl: server.harness.fakeModelUrl }, null, 2));

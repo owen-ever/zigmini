@@ -49,7 +49,7 @@ async function trash(root: string) {
 
 const before = productionSnapshot();
 writeFileSync(join(evidence, "production-before.json"), JSON.stringify(before, null, 2) + "\n");
-const server = await startInboxServer({ modelFixture: new URL("./agent-ux-model.ts", import.meta.url).pathname, cleanupRoot: trash,
+const server = await startInboxServer({ agentsOpen: true, modelFixture: new URL("./agent-ux-model.ts", import.meta.url).pathname, cleanupRoot: trash,
 	env: { ZGW_OMO_PERMISSION_PRESET: "full-access" } });
 const observer = await connectInboxSocket(server.webUrl.replace("http:", "ws:") + "/ws");
 observer.socket.send(JSON.stringify({ type: "hello", data: { client: "agent-ux-qa", version: "1" } }));

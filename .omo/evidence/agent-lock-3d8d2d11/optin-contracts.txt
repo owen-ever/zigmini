@@ -1,0 +1,85 @@
+# Shared fixtures default to the shipped locked entry; agent cases opt in with agentsOpen (uncommitted tree on 27e082f9 + c563331b)
+test/contract/agent-api.contract.test.ts:
+(pass) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [500.73ms]
+(pass) agent session opens when startup warnings response is rejected [237.41ms]
+(pass) agent session opens when startup warnings response is missing [205.20ms]
+(pass) agent session opens when startup warnings response is non-array [194.56ms]
+(pass) agent session opens when startup warnings response is null [180.87ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [172.82ms]
+(pass) delete during a running turn returns 409 and preserves the agent [186.16ms]
+(pass) delete with an open native question returns 409 even without user input [171.37ms]
+(pass) native close refusal preserves visibility and the source folder [168.22ms]
+(pass) deletion admission rejects concurrent input, mutation and duplicate deletion [176.62ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [160.42ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [160.51ms]
+test/contract/agent-history.contract.test.ts:
+(pass) agent history endpoint searches only the asking agent's own conversation [194.86ms]
+test/contract/agent-list-tool.contract.test.ts:
+(pass) main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text [201.79ms]
+test/contract/agent-session.contract.test.ts:
+(pass) A12 main model HTTP and event data preserve the captured contract [184.08ms]
+(pass) A01 A02 A03 A05 scoped HTTP reads and global PUT isolate live session models [393.15ms]
+(pass) A11 model HTTP failures preserve scope, current and pending without fallback [275.53ms]
+(pass) C21-q2 a conversation-scoped PUT changes only that agent session and leaves main contracts alone [289.46ms]
+(pass) C27 follow-global DELETE reverts one agent conversation and refuses main, designated and missing scopes [232.49ms]
+(pass) A05 private scoped model HTTP is absent on the enrolled app port [161.35ms]
+(pass) stale QA 3/model: save inside open_session records a mixed snapshot [178.97ms]
+(pass) stale QA 3/thinking: save inside open_session records a mixed snapshot [189.75ms]
+(pass) stale QA RPC failure: known session [256.55ms]
+(pass) stale QA RPC failure: unknown session [247.04ms]
+(pass) stale QA RPC failure: fresh session [167.73ms]
+(pass) stale QA 2: gateway restart reattaches A then a save of B remains stale [252.69ms]
+(pass) first web message opens the knowledge cwd with merged fake model and agent context [174.27ms]
+(pass) rotation with open:true opens the agent's next session at once and applies the saved definition [182.99ms]
+(pass) rotation without open, main with open:true and a malformed open never open a session early [166.48ms]
+(pass) rotation with open:true reports agent_open_failed when the next session cannot open [156.46ms]
+(pass) rotation with open:true during a running turn is refused with the stable code turn_running and opens nothing [160.00ms]
+(pass) broken definition publishes a durable web error without opening any native session [154.15ms]
+(pass) deleted agent definition on gateway restart records an error and never silently opens main [230.83ms]
+(pass) notify is off by default while opted-in agent and main replies reach the approved phone [170.48ms]
+test/contract/agent-tool-application.contract.test.ts:
+(pass) QA-T25-H: zero grants, an allow waiting for the activate ACK, applied, then a revoke; saved and applied skills differ [161.14ms]
+(pass) QA-T25-F: a failed activate and another open's ACK never show applied [159.28ms]
+(pass) QA-T25-A: YAML web and skills, a forged ACK digest and forged client values make no grant and no applied state [157.75ms]
+(pass) QA-T25-H/F: /runtime reports the open session's skill report: applied with its SHA, not_ready, unknown for a failed report [159.57ms]
+(pass) QA-T25-F: during a wire-level rotation the application is pending and /runtime has no open session; after it, applied again [159.41ms]
+test/contract/agent-maintenance.contract.test.ts:
+(pass) main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed [8587.32ms]
+test/contract/agent-session-resume.contract.test.ts:
+(pass) stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [15919.61ms]
+test/contract/attachment-flow.contract.test.ts:
+(pass) Q01 holds on a real isolated gateway [32742.13ms]
+error: omo connect failed: omo_requester_unavailable
+(fail) Q02 holds on a real isolated gateway [3028.14ms]
+(pass) Q06 holds on a real isolated gateway [26242.12ms]
+(pass) Q07 holds on a real isolated gateway [8567.58ms]
+(pass) Q08-swap holds on a real isolated gateway [6097.27ms]
+(pass) J01-ux holds on a real isolated gateway [18604.07ms]
+(pass) J01-isolation holds on a real isolated gateway [19089.03ms]
+(pass) J01-traversal holds on a real isolated gateway [17815.73ms]
+(pass) J01-revoke holds on a real isolated gateway [15949.71ms]
+(pass) T21-authority holds on a real isolated gateway [16423.53ms]
+test/contract/agent-lock.contract.test.ts:
+(pass) the shipped gateway entry stays locked whatever its environment holds: it refuses agent creation, use and new collaboration, and leaves main and the agent data as they were [504.59ms]
+(pass) the test-only open entry gives the unlocked behaviour: the gateway lists the agent and admits a collaboration request to authentication [284.25ms]
+(fail) Q02 holds on a real isolated gateway [3028.14ms]
+ 52 pass
+ 1 fail
+Ran 53 tests across 9 files. [197.96s]
+EXIT 1
+
+# attachment-flow rerun alone, same tree (Q02 failed once above with omo connect failed: omo_requester_unavailable, the bridge's engine socket connect, host/omo-bridge/bridge.ts:599; not reproduced):
+(pass) Q01 holds on a real isolated gateway [8611.83ms]
+(pass) Q02 holds on a real isolated gateway [6941.28ms]
+(pass) Q06 holds on a real isolated gateway [26667.00ms]
+(pass) Q07 holds on a real isolated gateway [7860.87ms]
+(pass) Q08-swap holds on a real isolated gateway [6455.80ms]
+(pass) J01-ux holds on a real isolated gateway [18079.08ms]
+(pass) J01-isolation holds on a real isolated gateway [18493.12ms]
+(pass) J01-traversal holds on a real isolated gateway [18238.85ms]
+(pass) J01-revoke holds on a real isolated gateway [18242.79ms]
+(pass) T21-authority holds on a real isolated gateway [19303.79ms]
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [148.95s]
+EXIT 0

@@ -33,7 +33,7 @@ async function fixture(run: (t: {
 		...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
 	});
 	try {
-		gateway = await startQuestionGateway(home, port, lan, rpc.url);
+		gateway = await startQuestionGateway(home, port, lan, rpc.url, { agentsOpen: true });
 		await run({ home, base, app, rpc, api,
 			async create() {
 				const response = await api("", "POST", { source: BASE });

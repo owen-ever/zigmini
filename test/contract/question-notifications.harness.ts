@@ -224,7 +224,11 @@ export function startQuestionRpc() {
 	};
 }
 
-export async function startQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string): Promise<GatewayProcess> {
+/**
+ * `agentsOpen`: improvement 592, the gateway starts through the test-only open entry (test/fixtures/agent-open-gateway.ts) for the
+ * agent cases that check unlocked agent behaviour; every other case runs the shipped entry with the agent lock on.
+ */
+export async function startQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string, options: { readonly agentsOpen?: boolean } = {}): Promise<GatewayProcess> {
 	const tokenFile = join(root, "secrets", "omo-ws-token");
 	mkdirSync(join(root, "secrets"), { recursive: true });
 	mkdirSync(join(root, "data"), { recursive: true });
@@ -233,9 +237,7 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	writeFileSync(tokenFile, "question-contract-token");
 	// Preserve the toolchain environment, not settings, paths or credential overrides from another gateway.
 	const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("ZGW_") && key !== "ZIGMINI_HOME"));
-	// Improvement 592: the agent API, agent session and agent tool cases on this gateway check the unlocked agent behaviour, so it
-	// starts through the test-only open entry; test/contract/agent-lock.contract.test.ts covers the shipped locked entry.
-	const child = Bun.spawn(["bun", "test/fixtures/agent-open-gateway.ts", "src/main.ts"], {
+	const child = Bun.spawn(["bun", ...(options.agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), "src/main.ts"], {
 		cwd: QUESTION_ROOT,
 		env: {
 			...inherited,
