@@ -869,8 +869,8 @@ export class WorkWatcher {
 	 * again, while a new breakage after the work moved is. Open cards of an older command close. True when a card changed.
 	 */
 	private brokenCard(work: WorkItem, verdict: Verdict): boolean {
-		const command = judgedCommand(this.store.listWorkCommands(work.id));
-		if (!command) return false;
+		// Every work has its start command (Store.createWork), so a judged command always exists.
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
 		const cards = this.store.workBrokenCards(work.ownerConv, work.id);
 		const changed = this.closeCards(cards.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
 		const latest = cards.filter((card) => brokenCardRef(card)!.commandSeq === command.seq).at(-1);
@@ -887,9 +887,9 @@ export class WorkWatcher {
 	private recovered(work: WorkItem): boolean {
 		const open = this.store.workBrokenCards(work.ownerConv, work.id).filter(unansweredCard);
 		if (open.length === 0) return false;
-		const command = judgedCommand(this.store.listWorkCommands(work.id));
-		const replaced = this.closeCards(open.filter((card) => command !== undefined && brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
-		const revived = this.closeCards(open.filter((card) => (command === undefined || brokenCardRef(card)!.commandSeq >= command.seq) &&
+		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const replaced = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq < command.seq), WORK_BROKEN_REPLACED);
+		const revived = this.closeCards(open.filter((card) => brokenCardRef(card)!.commandSeq >= command.seq &&
 			this.alive(work, Date.parse(card.createdAt))), WORK_BROKEN_RECOVERED);
 		return replaced || revived;
 	}

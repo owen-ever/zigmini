@@ -115,6 +115,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const [card, ...more] = t.cards();
 			deepStrictEqual(more, []);
 			ok(card);
+			ok(t.published.some((update) => update.id === card.id && update.status === "pending"), "clients get the new card at once");
 			deepStrictEqual([card.ownerConv, card.scope, card.workId, card.sourceSessionPath, card.method, card.required, card.bindingState, card.status],
 				["main", "conv:main", null, null, "question", true, "closed", "pending"]);
 			deepStrictEqual(m.brokenCardRef(card), { workId: t.work.id, commandSeq: 1, number: 1 });
@@ -131,11 +132,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.brokenCardRef({ workId: t.work.id, sourceSessionPath: null, sourceRequestId: id }), null);
 			strictEqual(m.brokenCardRef({ workId: null, sourceSessionPath: MAIN_PATH, sourceRequestId: id }), null);
 			deepStrictEqual(m.brokenCardRef({ workId: null, sourceSessionPath: null, sourceRequestId: id }), { workId: t.work.id, commandSeq: 1, number: 1 });
+			strictEqual(m.brokenCardRef({ workId: null, sourceSessionPath: null, sourceRequestId: "watch:broken:not-a-card" }), null);
 			deepStrictEqual(t.service.get(ordinary.id).allowedActions, ["resume", "recheck"]);
 			strictEqual(t.state(), "broken", "the card does not turn the work into waiting_input");
 			t.advance(1000);
 			t.advance(1000);
 			strictEqual(t.cards().length, 1, "judging the same breakage again opens no second card");
+			strictEqual(t.refreshes(), 1, "only the opened card refreshed the decisions");
 			const alerts = t.store.listWorkUpdates(t.work.id).filter((update) => (update.details as { verdict?: unknown }).verdict === "broken");
 			strictEqual(alerts.length, 1);
 			strictEqual((alerts[0]!.details as { decision_id?: unknown }).decision_id, card.id);
@@ -217,6 +220,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.watcher.evaluate();
 			strictEqual(t.state(), "running");
 			deepStrictEqual([t.cards().length, t.store.getDecision(card.id)!.status], [1, "pending"], "a fresh window after a restart is not recovery");
+			// A card held for review but never answered still closes when the work shows life.
+			t.store.transitionDecision(card.id, t.store.getDecision(card.id)!.revision, { status: "needs_review", reason: "owner_unknown" });
 			t.store.recordWorkUpdate(t.work.id, { sourceKey: crypto.randomUUID(), kind: "progress", commandSeq: 1, summary: "still building", details: {} });
 			t.watcher.evaluate();
 			deepStrictEqual([t.store.getDecision(card.id)!.status, t.store.getDecision(card.id)!.reason], ["closed", "work_broken_recovered"]);
@@ -238,6 +243,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.store.recordWorkUpdate(t.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: next.seq, summary: "done", details: {} });
 			t.watcher.evaluate();
 			deepStrictEqual([t.store.getDecision(second.id)!.status, t.store.getDecision(second.id)!.reason], ["closed", "work_completed"]);
+			const other = t.newWork("other build", "/sessions/other.jsonl");
+			t.breakWork(other.work.id);
+			const otherCard = t.cards(other.work.id)[0]!;
+			t.store.recordWorkUpdate(other.work.id, { sourceKey: crypto.randomUUID(), kind: "failed", commandSeq: other.command.seq, summary: "gave up", details: {} });
+			t.watcher.evaluate();
+			deepStrictEqual([t.store.getDecision(otherCard.id)!.status, t.store.getDecision(otherCard.id)!.reason], ["closed", "work_failed"]);
 		}),
 	},
 ];
