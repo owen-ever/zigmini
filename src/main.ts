@@ -411,6 +411,7 @@ const accounts = new AccountsService({
 		const timer = setTimeout(run, ms);
 		return () => clearTimeout(timer);
 	},
+	savedModel: () => store.getSetting("omo.model"),
 });
 // Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
 // a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.

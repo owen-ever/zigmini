@@ -33,6 +33,8 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	keys: [region("async setApiKey("), region("private async change<")],
 	view: [region("export function accountView("), region("async providers(")],
 	test: [region("async test(")],
+	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick(")],
+	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
 };
 
 const DIR = join(tmpdir(), "zgw-accounts-guards", "run", "accounts");
@@ -55,6 +57,7 @@ interface Rig {
 	readonly replies: Map<string, Reply>;
 	changes: number;
 	busy: string | null;
+	saved: string | null;
 	types(): string[];
 	emit(type: string, fields?: Record<string, unknown>): boolean;
 	sessionId(): string;
@@ -76,8 +79,9 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	replies.set("get_auth_providers", () => ({ providers: ROWS }));
 	replies.set("get_provider_accounts", () => ({ accounts: [] }));
 	replies.set("verify_api_key", () => ({ ok: true }));
+	replies.set("list_sessions", () => ({ sessions: [] }));
 	const r: Rig = {
-		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, busy: null,
+		calls, replies, logs: [], settings: options.settings ?? new Map(), timers: [], changes: 0, busy: null, saved: null,
 		svc: undefined as never,
 		types: () => calls.map((call) => call.type),
 		emit: (type, fields = {}) => r.svc.onEvent({ type, sessionId: current, ...fields }),
@@ -102,6 +106,7 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 			return () => { timer.cancelled = true; };
 		},
 		onChange: () => { r.changes += 1; },
+		savedModel: () => r.saved,
 	});
 	return r;
 }
@@ -287,11 +292,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		async run(m) {
 			const r = rig(m);
 			strictEqual(r.svc.onEvent({ type: "extension_ui_request", sessionId: "main-1", id: "q", method: "input" }), false);
+			const gate = Promise.withResolvers<void>();
+			r.replies.set("get_provider_accounts", async () => { await gate.promise; return { accounts: [] }; });
+			const reading = r.svc.accounts("zgw-fake-oauth");
+			await settle();
+			strictEqual(r.emit("extension_ui_request", { id: "late", method: "select", title: "Pick", options: ["A"] }), true);
+			strictEqual(r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true }), true);
+			strictEqual(r.svc.view(MAC), null);
+			gate.resolve();
+			await reading;
 			await r.svc.startLogin("zgw-fake-oauth", MAC);
 			strictEqual(r.svc.onEvent({ type: "extension_ui_request", sessionId: "main-1", id: "q", method: "input", title: "x" }), false);
 			strictEqual(r.emit("extension_ui_request", { id: "n1", method: "notify", message: "hi" }), true);
 			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			const listed = params(r, "list_sessions").length;
 			strictEqual(r.emit("auth_accounts_changed", { provider: "zgw-fake-oauth" }), false);
+			await settle();
+			strictEqual(params(r, "list_sessions").length, listed + 1);
 			strictEqual(r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-oauth" }), false);
 			strictEqual(r.emit("auth_login_end", { provider: "chatgpt-subscription", success: true }), true);
 			strictEqual(r.svc.view(MAC)?.phase, "starting");
@@ -330,7 +347,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await settle();
 			deepStrictEqual(r.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "done", url: "https://example.com/fake-login?state=1", progress: "Waiting [redacted]" });
 			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "done" });
-			deepStrictEqual(r.types().at(-1), "close_session");
+			deepStrictEqual(r.types().slice(-2), ["list_sessions", "close_session"]);
 			deepStrictEqual(params(r, "close_session"), [{ sessionId: "acc-1" }]);
 			strictEqual(r.settings.has("accounts.login"), false);
 			strictEqual(JSON.stringify([r.svc.view(MAC), r.logs]).includes("example.com\"") || JSON.stringify(r.logs).includes("person@"), false);
@@ -678,6 +695,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const changes = r.changes;
 			deepStrictEqual(await r.svc.setApiKey(PHONE, "zgw-fake-key", SECRET_KEY, "eu"), { keyHint: "a91" });
 			ok(r.changes >= changes + 2);
+			strictEqual(r.types().at(-1), "list_sessions");
 			deepStrictEqual(r.calls.slice(1, 3), [
 				{ type: "verify_api_key", params: { sessionId: "acc-1", provider: "zgw-fake-key", key: SECRET_KEY, region: "eu" } },
 				{ type: "login_api_key", params: { sessionId: "acc-1", provider: "zgw-fake-key", key: SECRET_KEY, region: "eu" } },
@@ -753,6 +771,142 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ id: "zgw-fake-oauth", name: "Fake OAuth", authType: "oauth", configured: false },
 				{ id: "zgw-fake-key", name: "Fake Key", authType: "oauth", configured: true, keyHint: "a91" },
 			]);
+		},
+	},
+	{
+		name: "handoff: the first account gives open main and work sessions without a model the engine's pick before the login shows done",
+		async run(m) {
+			const r = rig(m);
+			let opened = 0;
+			r.replies.set("open_session", () => ({ sessionId: `acc-${++opened}`, state: { model: opened === 1 ? { provider: "unknown", id: "unknown" } : { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+			r.replies.set("list_sessions", () => ({ sessions: [
+				{ sessionId: "m1", status: "open", context: { zgw_role: "main" } },
+				{ sessionId: "w1", status: "open", context: { zgw_role: "work" } },
+				{ sessionId: "a1", status: "open", context: { zgw_role: "agent" } },
+				{ sessionId: "m2", status: "open", context: { zgw_role: "main" } },
+				{ sessionId: "w2", status: "closing", context: { zgw_role: "work" } },
+				{ sessionId: "x1", status: "open" },
+				{ status: "open", context: { zgw_role: "main" } },
+			] }));
+			const states: Record<string, unknown> = { m1: { model: { provider: "unknown", id: "unknown" } }, w1: {}, m2: { model: { provider: "zgw-fake-key", id: "k1" } } };
+			r.replies.set("get_state", (p) => states[String(p.sessionId)]);
+			const gate = Promise.withResolvers<void>();
+			r.replies.set("extension_request", async () => { await gate.promise; return {}; });
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			const from = r.calls.length;
+			strictEqual(r.svc.onEvent({ type: "auth_login_end", sessionId: "acc-1", provider: "zgw-fake-oauth", success: true }), true);
+			await settle();
+			strictEqual(r.svc.view(MAC)?.phase, "starting");
+			gate.resolve();
+			await settle();
+			await settle();
+			strictEqual(r.svc.view(MAC)?.phase, "done");
+			deepStrictEqual(r.calls.slice(from), [
+				{ type: "list_sessions", params: { include_workers: true } },
+				{ type: "get_state", params: { sessionId: "m1" } },
+				{ type: "get_state", params: { sessionId: "w1" } },
+				{ type: "get_state", params: { sessionId: "m2" } },
+				{ type: "close_session", params: { sessionId: "acc-1" } },
+				{ type: "open_session", params: { cwd: DIR, sessionPath: `${DIR}/session.jsonl` } },
+				{ type: "extension_request", params: { sessionId: "m1", name: "zgw.set_model", data: { provider: "zgw-fake-oauth", modelId: "fake-auth-1" } } },
+				{ type: "extension_request", params: { sessionId: "w1", name: "zgw.set_model", data: { provider: "zgw-fake-oauth", modelId: "fake-auth-1" } } },
+				{ type: "close_session", params: { sessionId: "acc-2" } },
+			]);
+			deepStrictEqual(r.logs, [
+				`accounts_model_set ${JSON.stringify({ role: "main", provider: "zgw-fake-oauth", model: "fake-auth-1" })}`,
+				`accounts_model_set ${JSON.stringify({ role: "work", provider: "zgw-fake-oauth", model: "fake-auth-1" })}`,
+				`accounts_change ${JSON.stringify({ surface: "mac", provider: "zgw-fake-oauth", action: "login", outcome: "done" })}`,
+			]);
+		},
+	},
+	{
+		name: "pick: the saved gateway model is used where the session offers it; elsewhere the engine's pick; nothing usable sets nothing",
+		async run(m) {
+			const r = rig(m);
+			r.saved = JSON.stringify({ provider: "zgw-fake-key", modelId: "k1" });
+			r.replies.set("open_session", () => ({ sessionId: "acc-1", state: { model: { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+			r.replies.set("list_sessions", () => ({ sessions: [
+				{ sessionId: "m1", status: "open", context: { zgw_role: "main" } }, { sessionId: "w1", status: "open", context: { zgw_role: "work" } },
+			] }));
+			r.replies.set("get_state", () => ({ model: null }));
+			r.replies.set("get_available_models", (p) => ({ models: p.sessionId === "m1" ? [{ provider: "zgw-fake-key", id: "k2" }, { provider: "zgw-fake-key", id: "k1" }] : [{ provider: "zgw-fake-key", id: "k2" }, { provider: "other", id: "k1" }] }));
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			deepStrictEqual(params(r, "extension_request"), [
+				{ sessionId: "m1", name: "zgw.set_model", data: { provider: "zgw-fake-key", modelId: "k1" } },
+				{ sessionId: "w1", name: "zgw.set_model", data: { provider: "zgw-fake-oauth", modelId: "fake-auth-1" } },
+			]);
+			for (const raw of ["{", JSON.stringify({ provider: "zgw-fake-key" }), JSON.stringify({ provider: 1, modelId: "k1" }), "null"]) {
+				const bad = rig(m);
+				bad.saved = raw;
+				bad.replies.set("open_session", () => ({ sessionId: "acc-1", state: { model: { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+				bad.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "m1", status: "open", context: { zgw_role: "main" } }] }));
+				bad.replies.set("get_state", () => ({}));
+				await bad.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+				deepStrictEqual(params(bad, "get_available_models"), []);
+				deepStrictEqual(params(bad, "extension_request").map((p) => p.data), [{ provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]);
+			}
+			for (const model of [undefined, { provider: "unknown", id: "unknown" }, { provider: "p" }, { id: "x" }, "p/x"]) {
+				const none = rig(m);
+				none.replies.set("open_session", () => ({ sessionId: "acc-1", state: { model } }));
+				none.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "m1", status: "open", context: { zgw_role: "main" } }] }));
+				none.replies.set("get_state", () => ({}));
+				await none.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+				deepStrictEqual(params(none, "extension_request"), []);
+				strictEqual(none.logs.at(-1), "accounts model handoff: no usable model for main");
+			}
+		},
+	},
+	{
+		name: "handoff: sessions that all have a model cost no reopen; a failed handoff is logged and the login still ends done",
+		async run(m) {
+			const r = rig(m);
+			r.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "m2", status: "open", context: { zgw_role: "main" } }] }));
+			r.replies.set("get_state", () => ({ model: { provider: "zgw-fake-key", id: "k1" } }));
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			deepStrictEqual(r.types(), ["open_session", "verify_api_key", "login_api_key", "get_auth_providers", "close_session", "list_sessions", "get_state"]);
+			const none = rig(m);
+			none.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "w1", status: "open", context: { zgw_role: "work" } }] }));
+			none.replies.set("get_state", () => ({}));
+			await none.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			deepStrictEqual(params(none, "extension_request"), []);
+			deepStrictEqual(none.logs.slice(-1), ["accounts model handoff: no usable model for work"]);
+			const failing = rig(m);
+			failing.replies.set("list_sessions", () => { throw new Error("list_sessions: gone"); });
+			await failing.svc.startLogin("zgw-fake-oauth", MAC);
+			failing.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			await settle();
+			strictEqual(failing.svc.view(MAC)?.phase, "done");
+			ok(failing.logs.includes("accounts model handoff failed: list_sessions: gone"));
+			strictEqual(failing.svc.sessionOpen, false);
+			const quiesced = rig(m);
+			const gate = Promise.withResolvers<void>();
+			quiesced.replies.set("list_sessions", async () => { await gate.promise; return { sessions: [] }; });
+			await quiesced.svc.startLogin("zgw-fake-oauth", PHONE);
+			quiesced.emit("auth_login_end", { provider: "zgw-fake-oauth", success: true });
+			await settle();
+			await quiesced.svc.quiesce("maintenance");
+			gate.resolve();
+			await settle();
+			await settle();
+			deepStrictEqual(quiesced.svc.view(PHONE), { provider: "zgw-fake-oauth", phase: "interrupted", error: "maintenance" });
+		},
+	},
+	{
+		name: "handoff: account change events, keys and logins run one handoff at a time",
+		async run(m) {
+			const r = rig(m);
+			const first = Promise.withResolvers<void>();
+			let lists = 0;
+			r.replies.set("list_sessions", async () => { lists += 1; if (lists === 1) await first.promise; return { sessions: [] }; });
+			r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-key" });
+			r.svc.onEvent({ type: "auth_accounts_changed", provider: "zgw-fake-key" });
+			await settle();
+			strictEqual(lists, 1);
+			first.resolve();
+			await settle();
+			await settle();
+			strictEqual(lists, 2);
 		},
 	},
 	{

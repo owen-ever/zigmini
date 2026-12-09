@@ -125,3 +125,73 @@ Test count (todo 2): 28 unit guards + 6 contract tests + 16 mutation sentinels: 
 - After the runs: no `/tmp/zgw-test-t2-*` folder (the slot script removes its own), no process of `check.sh`, the probe or these tests.
 - Production: no call to port 8700, no read of `~/.zigmini/data`, `~/.omo/agent/auth.json` contents, `~/.omo/agent/settings.json` or the
   Keychain; no real provider login.
+
+## Todo 14: the first account reaches already-open sessions
+
+Main decision (work command_seq 17, option A): when the first usable account appears, the engine's existing model command reaches
+only open main and work sessions whose model is unknown; sessions with a model are untouched; no engine patch, no session reopen.
+
+### How the model is chosen (read from the existing code first)
+
+- The gateway sets a session model only through its own extension request `zgw.set_model` (`host/omo-bridge/model-control.ts:25`:
+  checks the session's available models and persists the choice in that session only, never in the shared CLI defaults); the hub
+  uses it for main and global sessions (`src/hub.ts` `setModel`, open-time sync), so the handoff uses it too.
+- Which model: the saved gateway choice (`omo.model`, the one hub and work sessions open with: `src/hub.ts` `openSession`,
+  `src/work.ts` `ensure`) when that session offers it; otherwise the model the engine picks for a new session
+  (`senpi/core/sdk.js` `findInitialModel`), read from the accounts session reopened with today's accounts (observed in contract run 3:
+  a reopened accounts session showed `zgw-fake-key/fake-auth-1` after the key was set).
+- Which sessions: `list_sessions` rows with `status: open` and `context.zgw_role` `main` or `work` whose `get_state` model is missing
+  or `unknown`. Agent sessions are not touched (the decision names main and work).
+- When: after a successful login (the view shows `done` only after the handoff, so a done login means the next turn answers), after
+  a stored key (before `setApiKey` returns), and on every `auth_accounts_changed` event (sign-ins elsewhere). Handoffs run one at a
+  time; a failed handoff is logged and never fails the login. Each model set writes one line
+  `accounts_model_set {"role","provider","model"}` (no account data).
+- Fact 1d (maintenance) is the todo 2 session lifetime above; todo 14 adds no open session.
+
+### Fail-before and pass-after
+
+| Run | Command (one slot each) | Result |
+| --- | --- | --- |
+| 9 (fail-before, service without the handoff) | `./test/contract/accounts-model-handoff.contract.test.ts` | 0/2: first main turn after the first fake OAuth account refused `prompt: No API key found for the selected model.`; second test: main still `unknown/unknown` |
+| 10 | unit, handoff contract, accounts contract, maintenance-guard, generation-handoff, tsc | contracts 2/2, 6/6, 1/1, 1/1, tsc 0; unit 31/32 (a guard sent its end event with an empty session id; guard fixed) |
+| 13 (final source) | `./test/unit/accounts-service.test.ts ./test/contract/accounts-model-handoff.contract.test.ts ./test/contract/accounts-service.contract.test.ts tsc` | 32 pass, 2 pass, 6 pass, tsc exit 0 |
+| 15 (guards after the region split) | unit, tsc | 32 pass, tsc exit 0 |
+
+Contract `accounts-model-handoff` (fresh `fakeAuth` harness, a main session and a work session opened the way `WorkRouter.ensure` opens
+one, both `unknown/unknown`): after the first fake OAuth sign-in both next turns answer through the fake model (auth gate labels
+`access-<n>`), both sessions now run `zgw-fake-oauth/fake-auth-1`, and no `session_opened` event names either session. After a second
+account (the fake key) both keep `zgw-fake-oauth` and the next main turn sends no `key` credential.
+
+### Mutation
+
+| Seed | Mutants | Survivors | Note |
+| --- | --- | --- | --- |
+| 618347296 | 202 | 2 | dispatch: a frame on the open session while no login runs had no guard (added); pick: `return null` in `parseModel`'s catch was equivalent to the fall-through (removed by restructuring the function) |
+| 497319118 | 202 | 0 | final source, before the region split |
+| 1094314127 | 214 | 1 | after splitting `handoff` and `pick`: the "no usable model" log line was only guarded under `pick`; a `handoff` guard case was added |
+| 299680462 | 214 | 0 | final; 18 regions, 0 EQUIVALENT; record `.omo/evidence/mutation/web-onboarding-login-task-2-seed299680462.json` |
+
+Test count, todo 14: 4 new unit guards (`handoff` x3, `pick` x1) + 2 contract tests, 2 new sentinels (`handoff`, `pick`): 2 of 8 = 25%.
+Lane total (todos 2 and 14): 32 unit guards + 8 contract tests, 18 sentinels: 18 of 58 = 31%.
+
+### QA
+
+| Scenario | Result |
+| --- | --- |
+| Fresh install: main and work open, first account signed in, next turn answers without restart or open_session | PASS (contract test 1) |
+| A session that already has a model keeps it when another account appears | PASS (contract test 2; guard: `m2` with a model gets no `zgw.set_model`) |
+| Saved gateway model wins where offered, else the engine's pick; nothing usable sets nothing | PASS (guard `pick: ...`) |
+| Agent, closing and unnamed sessions untouched | PASS (guard `handoff: the first account ...`) |
+| A failed handoff never fails the login; quiesce during a handoff keeps the login interrupted | PASS (guard `handoff: sessions that all have a model ...`) |
+
+### Resource rule and isolation for the todo 14 runs
+
+- Stopped once (BLOCKED) when fseventsd RSS passed the earlier 500 MB rule (497,024 KiB, then 539,216 KiB); resumed on main command_seq 24
+  with the new limits (fseventsd RSS 1 GiB, load 14, fseventsd CPU 50%, free disk 15 GiB). Readings before and after each resumed run:
+  fseventsd RSS up to 767,472 KiB, fseventsd CPU at most 20.5%, load average at most 5.26, free disk about 97.5 million KiB.
+- `ls -A ~/.zigmini` (names) and the count of `zigmini` launchd agents: unchanged.
+- Production `~/.omo/agent/auth.json` mtime: 1796817319 at the start and still at the block snapshot (07:23:44 local); 1796857652
+  (08:07:32 local) at the end. Confirmed by timestamps: the change happened while this lane ran nothing (between the block snapshot
+  and the first resumed command at 08:20:23); every test of this lane runs on an isolated agent folder. Presumed cause (not checked):
+  the production engine refreshing a sign-in token. The file was only stat-ed, never read.
+- After the runs: no `/tmp/zgw-test-t2-*`, no process of this lane.

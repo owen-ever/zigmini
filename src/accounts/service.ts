@@ -44,6 +44,13 @@ export interface AccountsDeps {
 	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the login deadline with a fake clock. */
 	readonly schedule: (ms: number, run: () => void) => () => void;
 	readonly onChange?: () => void;
+	/** The gateway's saved model choice (settings key omo.model), the model hub and work sessions open with. */
+	readonly savedModel?: () => string | null;
+}
+
+interface Model {
+	readonly provider: string;
+	readonly modelId: string;
 }
 
 interface Login {
@@ -103,6 +110,22 @@ function ordered(rows: readonly ProviderRow[]): ProviderRow[] {
 	return [...rows].sort((a, b) => rank(a.id) - rank(b.id));
 }
 
+/** A session's engine model, or null for none: a session opened before any account has `unknown/unknown` (todo 1 fact 4). */
+function modelOf(value: unknown): Model | null {
+	if (typeof value !== "object" || value === null) return null;
+	const { provider, id } = value as Row;
+	return typeof provider === "string" && provider !== "unknown" && typeof id === "string" ? { provider, modelId: id } : null;
+}
+
+function parseModel(raw: string | null): Model | null {
+	try {
+		const { provider, modelId } = (JSON.parse(raw ?? "null") ?? {}) as Row;
+		return typeof provider === "string" && typeof modelId === "string" ? { provider, modelId } : null;
+	} catch {
+		return null;
+	}
+}
+
 function savedLogin(raw: string): { provider: string; owner: LoginOwner } | null {
 	let value: unknown;
 	try {
@@ -124,6 +147,9 @@ export class AccountsService {
 	private held = 0;
 	private users = 0;
 	private login: Login | null = null;
+	/** The model the engine gave the accounts session when it was opened: its own pick for a new session. */
+	private openedModel: Model | null = null;
+	private handoffs: Promise<void> = Promise.resolve();
 
 	constructor(private readonly deps: AccountsDeps) {}
 
@@ -230,7 +256,7 @@ export class AccountsService {
 
 	/** Plan todo 2: `verify_api_key` first, then `login_api_key`; only the engine's `keyHint` comes back. */
 	async setApiKey(owner: LoginOwner, provider: string, key: string, region?: string): Promise<{ keyHint: string | null }> {
-		return this.change(owner, provider, "key", async (sessionId) => {
+		const stored = await this.change(owner, provider, "key", async (sessionId) => {
 			const params = { sessionId, provider, key, ...(region === undefined ? {} : { region }) };
 			const verdict = await this.deps.rpc.command<{ ok?: unknown } | undefined>("verify_api_key", params);
 			if (verdict?.ok !== true) throw new AccountsError("key_rejected", 400);
@@ -238,6 +264,8 @@ export class AccountsService {
 			const row = (await this.rows(sessionId)).find((candidate) => candidate.id === provider && candidate.authType === "api_key");
 			return { keyHint: typeof row?.keyHint === "string" ? row.keyHint : null };
 		}, true);
+		await this.handOff();
+		return stored;
 	}
 
 	async logout(owner: LoginOwner, provider: string, slotId?: string): Promise<void> {
@@ -272,7 +300,11 @@ export class AccountsService {
 
 	/** Frames of the accounts session; true when consumed (src/main.ts then gives them to no one else). */
 	onEvent(event: AccountsEvent): boolean {
-		if (event.type === "auth_accounts_changed" || this.sessionId === null || event.sessionId !== this.sessionId) return false;
+		if (event.type === "auth_accounts_changed") {
+			void this.handOff();
+			return false;
+		}
+		if (this.sessionId === null || event.sessionId !== this.sessionId) return false;
 		const login = this.running();
 		if (login !== null && (event.provider === undefined || event.provider === login.provider)) this.loginEvent(login, event);
 		return true;
@@ -322,8 +354,11 @@ export class AccountsService {
 				this.dialog(login, event);
 				return;
 			case "auth_login_end": {
-				if (event.success === true) this.finish(login, { phase: "done" });
-				else if (event.error === "Login cancelled") this.finish(login, { phase: "failed", error: "cancelled" });
+				if (event.success === true) {
+					void this.completeLogin(login);
+					return;
+				}
+				if (event.error === "Login cancelled") this.finish(login, { phase: "failed", error: "cancelled" });
 				else this.finish(login, { phase: "failed", error: "login_failed", message: this.deps.sanitize(String(event.error ?? "")) ?? undefined });
 				void this.release();
 				return;
@@ -332,6 +367,60 @@ export class AccountsService {
 				return;
 		}
 		this.changed();
+	}
+
+	/** A login shows done only after the open sessions got a model, so its next turn already answers (todo 14). */
+	private async completeLogin(login: Login): Promise<void> {
+		await this.handOff();
+		if (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: "done" });
+		await this.release();
+	}
+
+	/**
+	 * Todo 14 (main decision, option A): the engine picks a session's model only when the session is created
+	 * (senpi core/sdk.js findInitialModel), so main and work sessions opened before the first account keep no model and
+	 * refuse every turn. After an account change they get one through the gateway's own zgw.set_model: the saved gateway
+	 * choice where the session offers it, else the model the engine picks for a new session. Sessions that have a model,
+	 * and agent sessions, are left alone. One handoff runs at a time.
+	 */
+	private handOff(): Promise<void> {
+		const run = this.handoffs.then(() => this.giveModels()).catch((error: unknown) => this.deps.log(`accounts model handoff failed: ${this.text(error)}`));
+		this.handoffs = run;
+		return run;
+	}
+
+	private async giveModels(): Promise<void> {
+		const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: true });
+		const waiting: { sessionId: string; role: string }[] = [];
+		for (const row of listed.sessions ?? []) {
+			const role = (row.context as Row | undefined)?.zgw_role;
+			if (row.status !== "open" || (role !== "main" && role !== "work") || typeof row.sessionId !== "string") continue;
+			const state = await this.deps.rpc.command<{ model?: unknown } | undefined>("get_state", { sessionId: row.sessionId });
+			if (modelOf(state?.model) === null) waiting.push({ sessionId: row.sessionId, role });
+		}
+		const saved = parseModel(this.deps.savedModel?.() ?? null);
+		let pick: Model | null | undefined;
+		for (const { sessionId, role } of waiting) {
+			let wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;
+			wanted ??= pick === undefined ? (pick = await this.enginePick()) : pick;
+			if (wanted === null) {
+				this.deps.log(`accounts model handoff: no usable model for ${role}`);
+				continue;
+			}
+			await this.deps.rpc.command("extension_request", { sessionId, name: "zgw.set_model", data: wanted });
+			this.deps.log(`accounts_model_set ${JSON.stringify({ role, provider: wanted.provider, model: wanted.modelId })}`);
+		}
+	}
+
+	private async offers(sessionId: string, model: Model): Promise<boolean> {
+		const available = await this.deps.rpc.command<{ models?: Row[] }>("get_available_models", { sessionId });
+		return available.models?.some((row) => row.provider === model.provider && row.id === model.modelId) === true;
+	}
+
+	/** A freshly opened accounts session shows the engine's own pick with today's accounts (contract run 3 observed it). */
+	private async enginePick(): Promise<Model | null> {
+		if (this.users === 0) await this.close();
+		return this.use(async () => this.openedModel);
 	}
 
 	private dialog(login: Login, event: AccountsEvent): void {
@@ -429,7 +518,8 @@ export class AccountsService {
 		// An open while the last close still finalizes would join the closing session and leave it half closed.
 		await this.closing;
 		mkdirSync(this.deps.dir, { recursive: true });
-		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
+		const opened = await this.deps.rpc.command<{ sessionId: string; attached?: boolean; state?: { model?: unknown } }>("open_session", { cwd: this.deps.dir, sessionPath: join(this.deps.dir, "session.jsonl") });
+		this.openedModel = modelOf(opened.state?.model);
 		this.held = opened.attached === true ? await this.attachments(opened.sessionId) : 1;
 		this.sessionId = opened.sessionId;
 		return opened.sessionId;
