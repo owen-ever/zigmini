@@ -601,7 +601,7 @@ const REASON_LABELS = {
 	timeout: "decisions.reason.timeout", report_only: "decisions.reason.report_only", main_released: "decisions.reason.main_released",
 	instructions_changed: "decisions.reason.instructions_changed", context_changed: "decisions.reason.context_changed",
 	recheck_requested: "decisions.reason.recheck_requested", request_permission_requested: "decisions.reason.request_permission_requested",
-	owner_unavailable: "decisions.reason.owner_unavailable",
+	owner_unavailable: "decisions.reason.owner_unavailable", replacement_rejected: "decisions.reason.replacement_rejected",
 };
 
 /** Why the item still waits, in the user's words; unmapped server codes are shown as-is. */

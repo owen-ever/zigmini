@@ -1,0 +1,67 @@
+FAIL the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end
+     an expired guard card closes
+     + actual - expected
+     
+       {
+     +   allowedActions: [
+     +     'resume',
+     +     'recheck'
+     +   ],
+FAIL a later main instruction leaves a work's waiting guard card answerable, and the answer goes live to the waiting tool call
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+         allowedActions: [
+     +     'recheck'
+     -     'answer'
+         ],
+PASS an ordinary select card without the guard mark still becomes recheck-only after a main instruction
+FAIL a guard card from before the mark (a work card with the guard's tool call id) is a guard card too
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+         allowedActions: [
+     +     'recheck'
+     -     'answer'
+         ],
+FAIL the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+         allowedActions: [
+           'recheck'
+         ],
+         reason: 'owner_disconnected',
+FAIL main's guard card stays answerable after a chat message and closes when its dialog times out
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+         allowedActions: [
+     +     'recheck'
+     -     'answer'
+         ],
+FAIL no path but the live answer carries a choice on a guard card: no resume, no answer without the waiting tool call, and a recheck never answers
+     Missing expected exception: resume
+FAIL a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+     +   allowedActions: [],
+     +   reason: 'recheck_requested',
+     +   status: 'submitted'
+     -   allowedActions: [
+FAIL the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       {
+         allow: null,
+     -   guard: true,
+         title: 'head\nbody'
+       }
+RESULT failed=8/9
