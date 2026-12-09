@@ -1,0 +1,18 @@
+PASS T17 engine: an ordinary session is not governed and its wakes are not judged
+PASS T17 engine: a governed wake defers while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority
+PASS T17 engine (F1-r4): a loop tick the agent's schedule_wakeup set needs that grant; a tick of the owner's own loop needs only the bind
+PASS T17 engine (F1-r4, bug 580): a loop tick names who set its wake: the agent's schedule_wakeup, the keepalive, nobody (fixed, first) or unknown (a dynamic crash remnant)
+PASS T17 engine: a user stop refuses every wake until the user's release; a deadline stop refuses until the user's next message; an unreadable branch refuses
+PASS T17 engine: the latest stop or release marker decides the stop, and a release is written only when a stop or an audit stands
+PASS T17 engine: the same blocker is compared without case or spacing differences
+PASS T17 engine: goal turns count distinct turns of the same goal and blocker back to the user's release, the current turn included
+PASS T17 engine (F1): only the gateway's original-input receipt of a person is the owner speaking; any other or no origin is not
+PASS T17 wiring (F1): the direct-input lifecycle releases for the owner's own admitted message only, not a peer's request, a rejected or an extension input
+PASS T17 wiring (F6/F7): an owner command releases through the same decision; a peer's, an extension's or an unknown-origin command does not
+PASS T17 wiring (F6/F7): the command_input event carries the command's source and the receipt's origin only when the input has one
+PASS T17 wiring (F1): the input event carries the receipt's origin only when the input has one
+PASS T17 engine: blocked is refused while a channel is live, then before three goal turns, and allowed at three
+PASS T17 engine (F2 R4-r3): the loop extension admits a tick by who set its wake: the agent's schedule_wakeup needs that grant, the owner's loop only the bind, and a held tick runs once the bind applies
+PASS T17 engine (bug 580): a dynamic loop's crash remnant (its source unknown) is sent only under the schedule_wakeup grant; refused, it is recorded; an ungoverned session's remnant runs
+PASS T17 engine (todo 18 F-RESTORE): every authority registration and retirement calls each listener once; an unsubscribed one hears nothing
+GUARDS failed=0 total=17

@@ -3742,14 +3742,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(origin/dev `f57dcd50`), 작업 fd1f2f81.
 
-### 580. 운영자 확인 질문: 호스트가 꺼진 동안 남은 /loop 틱은 허가 검사 없이 주인 루프 틱으로 한 번 다시 보냄
+### 580. 호스트가 꺼진 동안 남은 /loop 틱을 허가 검사 없이 주인 루프 틱으로 한 번 다시 보냄
 
 - **발견:** 2026-12-08 KST, 작업 8a5b5044 최종 검토 F2-r3(R3-r3). 운영자는 아직 모릅니다.
-- **지금 동작(확인됨, 코드):** 호스트가 틱을 보내다 꺼지면 세션 파일에 출처를 모르는 틱 기록이 남습니다. 다시 열 때 `wakeupSourceOf`(`host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch:554`)는 이 기록의 출처를 null로 보고, 그 틱을 주인 자신의 `/loop` 틱으로 한 번 다시 보냅니다. 그래서 `schedule_wakeup` 허가는 묻지 않습니다. 에이전트가 건 깨우기였고 꺼진 동안 허가를 거뒀어도 같습니다. Hub의 묶기, Stop과 마감 정지 검사는 그대로 받습니다.
-- **질문:** 이 한 번의 재전송을 지금처럼 두어도 되는지, 아니면 출처를 모르는 틱은 `schedule_wakeup` 허가도 요구하거나 버려야 하는지 정해 주셔야 합니다.
-- **영향 범위:** 낮음. 호스트가 꺼진 뒤 한 번뿐이고, 그 턴의 도구 호출은 도구 허가 검사를 받습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(할 일 17 영역) / 미정 / 운영자 결정 대기.
-- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r3.md`(R3-r3).
+- **고치기 전 동작(확인됨, 코드):** 호스트가 틱을 보내다 꺼지면 세션 파일에 출처를 모르는 틱 기록이 남습니다. 다시 열 때 `wakeupSourceOf`(`host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch:554`)는 이 기록의 출처를 null로 보고, 그 틱을 주인 자신의 `/loop` 틱으로 한 번 다시 보냅니다. 그래서 `schedule_wakeup` 허가는 묻지 않습니다. 에이전트가 건 깨우기였고 꺼진 동안 허가를 거뒀어도 같습니다. Hub의 묶기, Stop과 마감 정지 검사는 그대로 받습니다.
+- **운영자 결정(2026-12-09 KST, 확인함 카드):** "허가 확인 뒤 보내기 (권장)". 출처를 모르는 틱도 `schedule_wakeup` 허가를 확인한 뒤 보냅니다. 허가가 없으면 보내지 않습니다.
+- **원인(확인됨, 코드 흐름과 시험):** 엔진 `loop/scheduler.js`의 `onDue`는 틱을 보낼 때 그 틱이 답한 깨우기(`pendingWakeup`)를 null로 지웁니다. 호스트가 그 틱을 보내는 중에 꺼지면 저장된 루프는 "보내는 중"(`running`·`queued`)이고 깨우기가 없습니다. 다시 열 때 `restore()`가 이 루프를 한 번 다시 보내는데, `wakeupSourceOf`는 깨우기가 없으니 null을 돌려주고 `loop/index.js`는 null을 주인 루프(`loop`, 허가 없음)로 판정했습니다. 고치기 전 시험에서 허가 없는 에이전트의 남은 틱이 보내졌습니다(`.omo/evidence/fix-580-4b3f7d63/`).
+- **고친 방법:** `restore()`가 깨우기 없이 다시 보내는 동적 루프 틱은 출처를 `unknown`으로 적습니다. `loop/index.js`는 `unknown`을 에이전트 깨우기와 같은 `loop_wakeup`으로 판정하고, 기존 `agentWakeAdmission`의 `schedule_wakeup` 허가 검사를 그대로 씁니다. 허가가 없으면 틱을 보내지 않고 세션에 `agent-wake-refused` 기록(`wakeupSource: "unknown"`)을 남깁니다. 고정 주기 루프의 남은 틱과 동적 루프의 첫 틱은 주인 일정이라 출처가 분명하므로 그대로 허가 없이 보냅니다. main·작업·CLI 세션은 판정하지 않으므로 바뀌지 않습니다. 엔진 manifest revision 18(`5.1.79-zgw.18`).
+- **영향 범위:** 낮음. 호스트가 꺼진 뒤 한 번뿐이고, 그 턴의 도구 호출은 도구 허가 검사를 받습니다. 허가가 없는 에이전트의 동적 루프는 거부된 남은 틱 뒤에 다음 깨우기가 없어 멈춥니다(에이전트 깨우기가 거부될 때와 같은 기존 동작).
+- **담당 / 예정 버전 / 상태:** 작업 4b3f7d63(`fix/loop-wakeup-unknown-source-580-4b3f7d63`) / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/final/F2-r3.md`(R3-r3), `.omo/evidence/fix-580-4b3f7d63/README.md`, `host/omo-check/patches/omo-5.1.79-agent-isolation-t17.patch`(`wakeupSourceOf`, `dispatchTick`의 source 판정).
 
 ### 585. x_search 보내기 제한을 증명할 omo-ai 플러그인 시험 고정 장치
 
