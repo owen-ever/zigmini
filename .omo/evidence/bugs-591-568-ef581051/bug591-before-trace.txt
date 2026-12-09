@@ -1,0 +1,7 @@
+1. guard card shown                                       {"status":"pending","binding":"live","reason":null,"actions":["answer"]}
+2. 10 min no answer: dialog timeout                       {"status":"pending","binding":"expired","reason":"timeout","actions":["resume","recheck"]}
+3. main instruction to the work                           {"status":"needs_review","binding":"expired","reason":"context_changed","actions":["recheck"]}
+4. operator presses recheck                               {"status":"submitted","binding":"expired","reason":"recheck_requested","actions":[]}
+   work command sent: yes, decision_operation=recheck
+5. work replacement report: REJECTED invalid_decision (HTTP 400 to the work)
+6. after the work's turn settles                          {"status":"needs_review","binding":"expired","reason":"context_changed","actions":["recheck"]}

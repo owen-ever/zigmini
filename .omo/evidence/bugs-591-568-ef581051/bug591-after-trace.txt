@@ -1,0 +1,4 @@
+1. guard card shown                                       {"status":"pending","binding":"live","reason":null,"actions":["answer"]}
+2. 10 min no answer: dialog timeout                       {"status":"closed","binding":"expired","reason":"git_guard_expired","actions":[]}
+3. main instruction to the work                           {"status":"closed","binding":"expired","reason":"git_guard_expired","actions":[]}
+4. recheck ERROR decision_conflict

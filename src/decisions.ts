@@ -7,7 +7,7 @@ import { AgentToolPermissionError, parseToolGrantAnswer, type OwnerPrincipal } f
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, INSTRUCTION_RELEASED, releasedWorkQuestion, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -78,6 +78,12 @@ export const DISMISSED_REASONS: Readonly<Record<string, Text>> = {
 
 /** Bug 419: chat card footer of a git guard card closed because the same session's git later went through there. */
 export const GIT_GUARD_CLEARED: Text = { en: "Closed: the work ran git again and the security check passed", ko: "작업이 git을 다시 실행해 보안검사를 통과해서 닫았습니다" };
+
+/** Bug 591: chat card footer of a git guard card closed because its git command ended without an answer. */
+export const GIT_GUARD_EXPIRED: Text = {
+	en: "Closed: no answer came in time, so the git command stayed blocked. Run it again to get a new card",
+	ko: "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다",
+};
 
 /** Bug 419: the cards a `zgw.git_guard_cleared` record names (tool call and card title); anything else names none. */
 export function guardClearedCards(value: unknown): { toolCallId: string; title: string }[] {
@@ -689,13 +695,18 @@ export class DecisionService {
 					this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: context });
 					continue;
 				}
-				if (context && decision.status !== "submitted" &&
+				if (context && decision.status !== "submitted" && decision.reason !== REPLACEMENT_REJECTED &&
 					!(decision.status === "needs_review" && decision.reason === context)) {
 					this.review(decision.id, context);
 					decision = this.required(decision.id);
 				}
 				if (decision.bindingState === "live" && decision.deadlineAt !== null && decision.deadlineAt <= now) {
 					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
+				}
+				// Bug 591: a guard card whose tool call ended without an answer has nothing left to answer; a new commit asks again.
+				if (gitGuardCard(decision) && decision.bindingState === "expired" && decision.submissionId === null && decision.status !== "submitted") {
+					this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_expired" });
+					continue;
 				}
 				if (decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
@@ -744,7 +755,7 @@ export class DecisionService {
 								// A deleted item the user had answered keeps showing that answer; otherwise it reads as cancelled.
 								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
 								: decision.status === "closed"
-									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason, supersededBy: decision.supersededBy }
+									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});
 						this.options.onHistory?.(event);

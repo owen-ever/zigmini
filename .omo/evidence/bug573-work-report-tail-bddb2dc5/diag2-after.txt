@@ -1,0 +1,43 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/work-report-large-session.contract.test.ts -t "no cursor yet"
+bun test v1.4.2 (744846f84)
+
+test/contract/work-report-large-session.contract.test.ts:
+DIAG {"scenario":"no-cursor","work":{"id":"e842cbbc-7a8b-487f-9a30-06e4c1c2021e","ownerConv":"main","title":"no-cursor","goal":"bug 573","cwd":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cL6gYG/work","sessionPath":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cL6gYG/gateway/omo-agent/sessions/zgw-work-a32277a68232a2ad8a9980bdf93d185a008c4fcfae28d15e9b661a7650fb6825.jsonl","status":"running","statusReason":"agent_start","latestCommandSeq":1,"omoCursor":null,"createdAt":"2026-12-09T11:10:00.584Z","updatedAt":"2026-12-09T11:10:01.194Z","thinkingLevel":"medium"},"commands":[[1,"accepted",null]],"errors":[],"reads":[],"model":[{"roles":["developer","user"],"tools":19,"user":["<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundar"]}]}
+DIAG_EVENTS {"arrivals":["start"],"events":[["entry_appended",null,"rpc-2"],["message_start",null,"rpc-2"],["message_end",null,"rpc-2"],["entry_appended",null,"rpc-2"],["entry_appended",null,"rpc-2"],["entry_appended",null,"rpc-2"],["session_lifecycle",null,"rpc-2"],["extension_ui_request",null,"rpc-2"],["extension_event",null,"rpc-2"],["extension_event",null,"rpc-2"],["agent_start",null,"rpc-2"],["turn_start",null,"rpc-2"],["message_start",null,"rpc-2"],["message_end",null,"rpc-2"],["message_start",null,"rpc-2"],["message_end",null,"rpc-2"],["entry_appended",null,"rpc-2"],["message_start",null,"rpc-2"],["message_end",null,"rpc-2"],["session_lifecycle",null,"rpc-2"],["message_start",null,"rpc-2"],["session_lifecycle",null,"rpc-2"],["message_end",null,"rpc-2"],["entry_appended",null,"rpc-2"],["session_lifecycle",null,"rpc-2"],["tool_execution_start","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["tool_hook_status","zgw_work_report","rpc-2"],["entry_appended",null,"rpc-2"],["extension_event",null,"rpc-2"],["entry_appended",null,"rpc-2"],["session_lifecycle",null,"rpc-2"],["extension_ui_request",null,"rpc-2"]]}
+DIAG_LOG [fake-model] fake model listening on 50876
+[bridge] omo bridge: using /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-e552e78c1429dc5d/omo/5.1.79-zgw.17/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix:///private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cL6gYG/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:50877 -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cL6gYG/gateway/run/omo-rpc.sock (slot a, agent dir /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cL6gYG/explicit-agent)
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-e552e78c1429dc5d.gen-EmMuZQ%2Fomo%2F5.1.79-zgw.17%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sig
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-e552e78c1429dc5d.gen-EmMuZQ%2Fomo%2F5.1.79-zgw.17%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/assets/agent/gateway-rules.md) install=missing
+
+49 | });
+50 | 
+51 | function signal(label: string, done: () => boolean, timeoutMs = 120_000): Promise<void> {
+52 | 	return new Promise((resolve, reject) => {
+53 | 		const check = () => { if (done()) { clearTimeout(timer); changes.off("change", check); resolve(); } };
+54 | 		const timer = setTimeout(() => { changes.off("change", check); reject(new Error(`timed out: ${label}`)); }, timeoutMs);
+                                                                                 ^
+error: timed out: no-cursor report answer
+      at <anonymous> (~/Developer/zgw-wt/work-report-tail-573-bddb2dc5/test/contract/work-report-large-session.contract.test.ts:54:77)
+(fail) a report is accepted on a history over 48 MiB when the work has no cursor yet (about 80 MiB, as work 8a5b5044) [90819.18ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [99.87s]
+error: script "heavy" exited with code 1
+EXIT 1

@@ -1,0 +1,35 @@
+# bug 568 mutation guard evidence (test/mutation/android-docker-preflight.test.ts, shell mutants of android/build.sh lines 103-104)
+
+## Run 1 (before strengthening the fake docker): seed=1113975423 candidates=11 sample=10 killed=9/10
+survivor: inspect-change#0 ("docker image inspect" -> "docker image ls" on the inspect line). Cause: the fake docker answered every "image" subcommand like "image inspect"; the real "image ls" exits 0 for a missing image. Fix: fake docker honours FAKE_IMAGE_MISSING only for "image inspect".
+
+## Run 2 (fresh random seed, after strengthening): seed=926865980 candidates=11 sample=10 excluded=0 killed=10/10 survivors=0 (equivalent exclusions: none)
+
+--- run 2 log (slot-wait lines removed) ---
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation android-docker-preflight
+$ bun scripts/mutation-run.ts android-docker-preflight
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=19887
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-eb37bf37507c7453/omo/5.1.79-zgw.14/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/android-docker-preflight.test.ts:
+MUTATION_SEED seed=926865980 sample=10 candidates=11 excluded=0
+MUTANT {"line":103,"operator":"or-to-and","before":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","after":"docker info >/dev/null 2>&1 && { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","killedBy":"an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"}
+MUTANT {"line":103,"operator":"exit-change","before":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","after":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 0; }","killedBy":"an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"}
+MUTANT {"line":104,"operator":"exit-change","before":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","after":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 0; }","killedBy":"a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"}
+MUTANT {"line":104,"operator":"inspect-change","before":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","after":"docker image ls \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","killedBy":"a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"}
+MUTANT {"line":103,"operator":"daemon-probe-change","before":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","after":"docker ps >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","killedBy":"an unreachable docker daemon is reported as such, not as a missing image: exit code: expected 1, got 0"}
+MUTANT {"line":103,"operator":"stderr-drop","before":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","after":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\"; exit 1; }","killedBy":"an unreachable docker daemon is reported as such, not as a missing image: daemon message in \"\": expected true, got false"}
+MUTANT {"line":104,"operator":"or-to-and","before":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","after":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 && { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","killedBy":"a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"}
+MUTANT {"line":103,"operator":"message-swap","before":"docker info >/dev/null 2>&1 || { echo \"Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","after":"docker info >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\" >&2; exit 1; }","killedBy":"an unreachable docker daemon is reported as such, not as a missing image: daemon message in \"빌드 도구 이미지가 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요.\\n\": expected true, got false"}
+MUTANT {"line":104,"operator":"stderr-drop","before":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","after":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\"; exit 1; }","killedBy":"a reachable daemon without the toolchain image points to setup.sh: image message in \"\": expected true, got false"}
+MUTANT {"line":104,"operator":"line-deletion","before":"docker image inspect \"$IMAGE\" >/dev/null 2>&1 || { echo \"빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\" >&2; exit 1; }","after":":","killedBy":"a reachable daemon without the toolchain image points to setup.sh: exit code: expected 1, got 0"}
+MUTATION_RESULT seed=926865980 killed=10/10 ms=1493
+MUTATION_EVIDENCE ~/Developer/zgw-wt/bugs-591-568-ef581051-568/.omo/evidence/mutation/2026-12-09T074617.002Z-android-docker-preflight-seed926865980.json
+(pass) bug 568 guard tests kill a seeded sample of shell mutants of the build.sh Docker checks [1495.68ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [1.51s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2

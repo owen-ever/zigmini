@@ -971,7 +971,8 @@ test("a rechecked work dialog card whose answer the dialog consumed closes only 
 	// The permission still has no such path.
 	expect(() => store.recordWorkUpdate(work.id, { ...report, sourceKey: JSON.stringify([work.sessionPath, "permission"]), commandSeq: permission.control.seq,
 		details: { replaces_decision_id: permission.id, submission_id: permission.submissionId, answer_consumed: true } })).toThrow("invalid_decision");
-	expect(store.getDecision(permission.id)?.status).toBe("submitted");
+	// Bug 591: the refused report shows on the card instead of leaving it waiting for a recheck result.
+	expect(store.getDecision(permission.id)).toMatchObject({ status: "needs_review", reason: "replacement_rejected" });
 });
 
 test("main replacement reports bind owner, received command and exact question; valid replay is idempotent", () => {

@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 17,
+	revision: 18,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -69,7 +69,7 @@ const PINNED = {
 		"omo-5.1.79-agent-isolation-t14.patch": "6b181dc4a7c8d17d01545ceef57954b7fda1f72f4f32cd7c05a8df6be34665d1",
 		"omo-5.1.79-agent-isolation-t15.patch": "ea524596081771f293705f3f8e3e0450653ad2f81b9666681da8be27ae343d35",
 		"omo-5.1.79-agent-isolation-t16.patch": "4ca6bbd08f8e0aea270a525a3017bceb6d7b4a42556750a0ec08dc7fdef491ca",
-		"omo-5.1.79-agent-isolation-t17.patch": "3da6573666d1fbe274f9a44e2dcbf89ea5bc1b6d9e5ecbee5906ad80c324745d",
+		"omo-5.1.79-agent-isolation-t17.patch": "2f4645c860725efd0a1d0fe0dd6c5b2dc78dbaf5216eaf7ddfce94c514563acb",
 		"omo-5.1.79-agent-isolation-t18.patch": "468e6e631b64f2a6f582e7ccbfa5d4a5145ee2d18b1517ed92f88d9d77ff7ba1",
 		"omo-5.1.79-agent-isolation-t19.patch": "41954ff5ccd0cd5fbf600620550abe4c07d7af4a300f196d2a82ca662d2337c5",
 	} as Record<string, string>,

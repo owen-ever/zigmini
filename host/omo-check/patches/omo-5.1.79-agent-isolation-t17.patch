@@ -476,16 +476,16 @@
              if (currentCtx === undefined)
                  return;
 +            // zigmini agent isolation todo 17: a registered agent's tick is admitted like its scheduled prompts. A wake the agent set with
-+            // schedule_wakeup needs its current grant; any other tick of the owner's loop needs none. Before the Hub's bind the tick waits
-+            // (deferred, re-tried at the next authority change); refused, it runs nothing and its occurrence is used up.
-+            const source = tick.wakeupSource === "model" ? "loop_wakeup" : "loop";
++            // schedule_wakeup, and (bug 580) a crash remnant whose setter is unknown, needs that tool's current grant; any other tick of the owner's
++            // loop needs none. Before the Hub's bind the tick waits (deferred, re-tried at the next authority change); refused, it runs nothing.
++            const source = tick.wakeupSource === "model" || tick.wakeupSource === "unknown" ? "loop_wakeup" : "loop";
 +            const admission = agentWakeAdmission(currentCtx.sessionManager, source, `${tick.loopId}:${tick.deliveryId}`);
 +            if (admission?.action === "defer") {
 +                policyHeld.push(tick);
 +                return;
 +            }
 +            if (admission !== undefined && admission.action !== "allow") {
-+                pi.appendEntry(AGENT_WAKE_REFUSED_ENTRY, { source, id: tick.loopId, delivery: tick.deliveryId, action: admission.action, reason: admission.reason });
++                pi.appendEntry(AGENT_WAKE_REFUSED_ENTRY, { source, wakeupSource: tick.wakeupSource ?? null, id: tick.loopId, delivery: tick.deliveryId, action: admission.action, reason: admission.reason });
 +                await settleRefusedTick(active, tick);
 +                return;
 +            }
@@ -548,11 +548,11 @@
      return nowMs + intervalMs;
  }
  /**
-+ * zigmini agent isolation todo 17: who set the wake a tick answers, for its admission: "model" (the agent's schedule_wakeup) or "keepalive";
-+ * null for a fixed tick, a loop's first tick and a crash remnant (its wake was already used by the delivery that was in flight).
++ * zigmini agent isolation todo 17: who set the wake a tick answers, for its admission: "model" (the agent's schedule_wakeup), "keepalive", null for
++ * the owner's own schedule (a fixed tick, a loop's first tick), or "unknown" (bug 580) for a dynamic loop's recovery with no wake left: a crash remnant, whose delivery used the wake.
 + */
-+function wakeupSourceOf(entry) {
-+    return entry.kind === "dynamic" ? entry.pendingWakeup?.source ?? null : null;
++function wakeupSourceOf(entry, recovery = false) {
++    return entry.kind === "dynamic" ? entry.pendingWakeup?.source ?? (recovery ? "unknown" : null) : null;
 +}
 +/**
   * Rebuilds an entry in a non-terminal phase, dropping any terminal fields. Spreading an
@@ -570,7 +570,7 @@
                          scheduledForAt: nowMs,
                          deliverAs: "steer",
                          coalesced: true,
-+                        wakeupSource: wakeupSourceOf(entry),
++                        wakeupSource: wakeupSourceOf(entry, true),
                      });
                  }
                  rearmedLoopIds.push(entry.id);

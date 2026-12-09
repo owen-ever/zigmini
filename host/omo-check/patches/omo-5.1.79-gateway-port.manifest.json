@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 17,
+  "revision": 18,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.17",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.18",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -904,12 +904,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
       "originalSha256": "0ebf67495d5df92ef6fe6c0500657dd92727ea19246fa9a375b90a072c0cc243",
-      "patchedSha256": "bccc9afe1b9f619c93a17c369b74e11ab18ae46c27694de93a0f67ec490ac13b"
+      "patchedSha256": "78eb829818ef8c0de5a774b5b84172d5755a34a56ea4cd4f86ac822b1aa55403"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
       "originalSha256": "374bf204ce69d5ccc0c34952d0e525327311bc53bc530ffdddec6f16f4621bde",
-      "patchedSha256": "3afcce26451e4c69207ebb6b195873a67854b177ff92ce98b37bbaa122ce8c71"
+      "patchedSha256": "8c2fc5fd524b59ab9eba450d878846af27809ab40666cedba3aa562240d9dc73"
     }
   ]
 }

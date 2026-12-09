@@ -1,0 +1,193 @@
+{
+  "target": "git guard card recheck and context rules (bug 591)",
+  "seed": 1343728101,
+  "count": 16,
+  "candidates": 111,
+  "excluded": {},
+  "ms": 3341,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#if (!old || old.workId !== workId || old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+      "file": "src/store.ts",
+      "line": 3716,
+      "operator": "logical-flip",
+      "before": "\t\tif (!old || old.workId !== workId || old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+      "after": "\t\tif (!old || old.workId !== workId && old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 170
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;",
+      "file": "src/store.ts",
+      "line": 3960,
+      "operator": "logical-flip",
+      "before": "\t\tif (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;",
+      "after": "\t\tif (gitGuardCard(decision) || (decision.method === \"question\" || !decision.permission)) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 174
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === \"string\");",
+      "file": "src/store.ts",
+      "line": 431,
+      "operator": "boolean-flip",
+      "before": "\t\t(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === \"string\");",
+      "after": "\t\t(decision.payload.gitGuard === false || typeof decision.payload.toolCallId === \"string\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 174
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "file": "src/decisions.ts",
+      "line": 707,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "after": "\t\t\t\tif (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status === \"submitted\") {",
+      "killedBy": "the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: an expired guard card closes",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;",
+      "file": "src/store.ts",
+      "line": 3960,
+      "operator": "return-change",
+      "before": "\t\tif (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;",
+      "after": "\t\tif (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return \"context_changed\";",
+      "killedBy": "main's guard card stays answerable after a chat message and closes when its dialog times out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (!old || old.workId !== workId || old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+      "file": "src/store.ts",
+      "line": 3716,
+      "operator": "literal-swap",
+      "before": "\t\tif (!old || old.workId !== workId || old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+      "after": "\t\tif (!old || old.workId !== workId || old.status !== \"pending\" || operation?.data.commandId !== commandId ||",
+      "killedBy": "a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#2#const valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+      "file": "src/security/git-guard.ts",
+      "line": 440,
+      "operator": "logical-flip",
+      "before": "\tconst valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+      "after": "\tconst valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 177
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "file": "src/decisions.ts",
+      "line": 707,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "after": "\t\t\t\tif (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId !== null && decision.status !== \"submitted\") {",
+      "killedBy": "the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: an expired guard card closes",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return `${title}\\n${GUARD_ALLOW_PREFIX}${allow === null ? \"\" : Buffer.from(JSON.stringify(allow)).toString(\"base64url\")}`;",
+      "file": "src/security/git-guard.ts",
+      "line": 425,
+      "operator": "equality-flip",
+      "before": "\treturn `${title}\\n${GUARD_ALLOW_PREFIX}${allow === null ? \"\" : Buffer.from(JSON.stringify(allow)).toString(\"base64url\")}`;",
+      "after": "\treturn `${title}\\n${GUARD_ALLOW_PREFIX}${allow !== null ? \"\" : Buffer.from(JSON.stringify(allow)).toString(\"base64url\")}`;",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "file": "src/decisions.ts",
+      "line": 707,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "after": "\t\t\t\tif (gitGuardCard(decision) || decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {",
+      "killedBy": "the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: the chat card says why it closed",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (context && decision.status !== \"submitted\" && decision.reason !== REPLACEMENT_REJECTED &&",
+      "file": "src/decisions.ts",
+      "line": 698,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (context && decision.status !== \"submitted\" && decision.reason !== REPLACEMENT_REJECTED &&",
+      "after": "\t\t\t\tif (context && decision.status !== \"submitted\" && decision.reason === REPLACEMENT_REJECTED &&",
+      "killedBy": "an ordinary select card without the guard mark still becomes recheck-only after a main instruction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#return decision.method === \"select\" && !decision.permission && object(decision.payload) &&",
+      "file": "src/store.ts",
+      "line": 430,
+      "operator": "logical-flip",
+      "before": "\treturn decision.method === \"select\" && !decision.permission && object(decision.payload) &&",
+      "after": "\treturn decision.method === \"select\" && !decision.permission && object(decision.payload) ||",
+      "killedBy": "an ordinary select card without the guard mark still becomes recheck-only after a main instruction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.appendEvent(old.ownerConv, \"decision.replacement_rejected\", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });",
+      "file": "src/store.ts",
+      "line": 3719,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.appendEvent(old.ownerConv, \"decision.replacement_rejected\", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 188
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "file": "src/security/git-guard.ts",
+      "line": 438,
+      "operator": "negation-removal",
+      "before": "\tif (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "after": "\tif (typeof option !== \"string\" || option.length === 0 || Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === \"string\");",
+      "file": "src/store.ts",
+      "line": 431,
+      "operator": "logical-flip",
+      "before": "\t\t(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === \"string\");",
+      "after": "\t\t(decision.payload.gitGuard === true && typeof decision.payload.toolCallId === \"string\");",
+      "killedBy": "a guard card from before the mark (a work card with the guard's tool call id) is a guard card too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;",
+      "file": "src/store.ts",
+      "line": 4022,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;",
+      "after": "\t\t\t\tconst live = liveBinding !== undefined || liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;",
+      "killedBy": "the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: undefined is not an object (evaluating 'liveBinding.sourceSessionPath')",
+      "verdict": "killed",
+      "ms": 151
+    }
+  ],
+  "survivors": [
+    "src/store.ts#logical-flip#1#if (!old || old.workId !== workId || old.status !== \"submitted\" || operation?.data.commandId !== commandId ||",
+    "src/store.ts#logical-flip#1#if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;",
+    "src/store.ts#boolean-flip#0#(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === \"string\");",
+    "src/security/git-guard.ts#logical-flip#2#const valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+    "src/store.ts#statement-deletion#0#this.appendEvent(old.ownerConv, \"decision.replacement_rejected\", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });"
+  ]
+}

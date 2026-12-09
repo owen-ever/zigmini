@@ -27,6 +27,7 @@ export const REPO_SCRIPT = join(import.meta.dir, "../../android/build.sh");
 const REAPER = join(import.meta.dir, "../fixtures/build-lock-reaper.pl");
 
 const FAKE_DOCKER = `#!/bin/sh
+[ "$1" = info ] && exit 0
 [ "$1" = image ] && exit 0
 if [ "$1" = ps ]; then
 	[ -n "$FAKE_PS_FAIL" ] && exit 1

@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-17 hash: the shipped manifest is the base patches followed by these. This subset stops before todo 14 (the patches up to t12), for contracts that show the state before todo 14.",
+  "about": "Test-only view of the agent isolation engine patches (omo-5.1.79-agent-isolation-tNN.patch) on top of their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-18 hash: the shipped manifest is the base patches followed by these. This subset stops before todo 14 (the patches up to t12), for contracts that show the state before todo 14.",
   "schema": 1,
-  "revision": 17,
+  "revision": 18,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
