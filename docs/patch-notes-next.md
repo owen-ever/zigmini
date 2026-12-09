@@ -2166,6 +2166,7 @@
 | 514 | [무거운 명령 슬롯 수를 하드웨어 자원 측정으로 늘리고 줄이기 (게이트웨이 공식 기능)](#514-무거운-명령-슬롯-수를-하드웨어-자원-측정으로-늘리고-줄이기-게이트웨이-공식-기능) | 미착수 | 미정(2.2.0-beta 배포 뒤 착수 예정) | 미배정 |
 | 521 | [게이트웨이 설치와 사용된 세션 통계를 커맨드센터에 보내기](#521-게이트웨이-설치와-사용된-세션-통계를-커맨드센터에-보내기) | 미착수 | 미정 | 미배정 |
 | 564 | [작업 카드를 눌러 작업 ID 복사·상세 보기, 사용자 안내 투어에 작업 카드 안내 추가](#564-작업-카드를-눌러-작업-id-복사상세-보기-사용자-안내-투어에-작업-카드-안내-추가) | 미착수, **우선순위: 높음** | 미정 | 미배정 |
+| 592 | [등록 에이전트(멀티 에이전트) 기능 다시 열기: 격리 감사와 후속 에이전트 작업 완료 뒤](#592-등록-에이전트멀티-에이전트-기능-다시-열기-격리-감사와-후속-에이전트-작업-완료-뒤) | 미착수(잠금 중) | 미정 | 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -3153,6 +3154,25 @@
 - **영향 범위:** main 세션, 작업 세션, 등록 에이전트 대화. 서버(`host/omo-bridge/turn-stats.ts`, `src/turn-stats.ts`, `src/protocol.ts`의 `TurnStats`, 필요하면 `src/hub.ts`), 웹(`web/turn-stats.js`, 채팅 머리글, `web/workstatus.js`, 문자열 사전), Android 앱(`android/core/.../TurnStats.kt`, `android/app/.../ui/WorkStatus.kt`, 문자열 사전), 매뉴얼(`docs/manual.md`, `docs/manual.ko.md`).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일:줄(게이트웨이 origin/dev `6d14d9cb`, 엔진은 설치된 5.1.79-zgw.12의 `@code-yeongyu/senpi/dist`), 작업 50b12acb.
+
+### 592. 등록 에이전트(멀티 에이전트) 기능 다시 열기: 격리 감사와 후속 에이전트 작업 완료 뒤
+
+- **요청(2026-12-09 KST, 운영자 원문):** "그리고 지금 멀티 에이전트 생성 기능 좀 막아놔라. 에이전트 목록에는 엊데이트 예정으로 ui 만들어두고 사용 못하게 해놔. 8a5b5044-aa6b-4587-a34d-7da360221da5 이거랑 후속 에이전트 작업 완료되면 그 때 사용가능하게 열어두는게 맞을듯."
+- **지금 상태:** 작업 3d8d2d11이 등록 에이전트 기능을 잠갔습니다. 잠금은 `src/agent/lock.ts`의 상수 `AGENT_FEATURE_LOCKED = true` 한 곳에서 켜고 끕니다. 모든 설치에 들어갑니다.
+  - 서버: `/api/agents`와 그 아래 경로(목록, 만들기, 보기, 편집, 공통 기본값, 초안, 보관함, 파일), main의 에이전트 목록 도구(`/internal/agent-list`), 새 협업 요청(`/internal/agent-collaboration`의 `request`, `files.stage`)을 HTTP 423 `{"error":"agents_locked"}`로 거절합니다(`src/main.ts`, `src/agent/collaboration.ts`).
+  - 대화: 에이전트 대화로 보내는 메시지와 수동 새 세션을 `agents_locked` 오류로 거절합니다(`src/hub.ts` `refuseLockedAgent`).
+  - 웹: 에이전트 목록과 에이전트 창이 "업데이트 예정" 안내만 보입니다. 에이전트 대화는 고를 수 없습니다.
+  - 열어 두는 것: 도구 권한 관리 경로(`/api/agents/<id>/tool-permissions`, 확인함 카드와 권한 회수), 협업 요청 목록·취소·결과 파일 경로(`/api/agent-collaboration/...`), 에이전트 세션 자신의 기록 검색(`/internal/agent-history`), 진행 중인 턴과 잠금 전에 받은 협업 요청의 처리(배달, 답, 회신), 자동 세션 교체.
+  - 지키는 것: 에이전트 정의, 대화 기록, 지식 파일, 권한 기록은 잠금이 지우거나 바꾸지 않습니다.
+- **다시 여는 조건:** 격리 감사 작업 8a5b5044(「수정: 에이전트 기능·권한·격리 감사 계획 실행」, 브랜치 `feat/agent-isolation-8a5b5044`)와 그 뒤의 에이전트 작업이 dev에 들어가고 운영자가 다시 열기를 정합니다.
+- **다시 여는 방법:**
+  1. `src/agent/lock.ts`의 `AGENT_FEATURE_LOCKED`를 `false`로 바꿉니다.
+  2. 잠금 시험(`test/unit/agent-lock.guards.ts`의 `the-shipped-lock-is-on-and-no-environment-value-opens-it`, `test/contract/agent-lock.contract.test.ts`의 첫 시험)은 잠금이 켜진 상태를 확인하므로, 같은 변경에서 "잠금이 꺼진 상태"를 확인하게 고칩니다. 잠금 코드와 웹 잠금 화면(`web/agent-lock.js`)을 지울지는 그때 정합니다.
+  3. 격리 감사 브랜치가 더한 새 에이전트 경로가 잠금 범위 밖에 있었는지 함께 봅니다.
+  4. CHANGELOG에 다시 연 것을 씁니다. 운영 반영은 배포가 필요합니다.
+- **시험 전용 열기:** 잠금 없는 동작을 확인하는 시험은 게이트웨이를 시험 전용 진입 파일 `test/fixtures/agent-open-gateway.ts`로 띄웁니다. 이 파일은 같은 프로세스에서 `openAgentFeatureForTests()`를 부른 뒤 `main.ts`를 엽니다. npm 패키지에는 `test/`가 들어가지 않고, 환경 변수나 설정 파일로는 잠금을 풀 수 없습니다(`test/contract/agent-lock.contract.test.ts`가 운영 진입 `src/main.ts`에 비슷한 이름의 환경 변수를 주어도 잠금이 유지됨을 확인).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수(잠금 중).
+- **근거:** 작업 3d8d2d11의 브랜치 `feat/agent-lock-3d8d2d11`, `src/agent/lock.ts`.
 
 ## 운영 메모 (제품 버그 아님)
 

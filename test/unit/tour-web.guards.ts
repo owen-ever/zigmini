@@ -24,7 +24,7 @@ class FakeStorage {
 }
 
 /** The installed controller on the fixture page, with the readers the keyboard guards need. */
-function runTour(m: Modules, options: { phone?: boolean; disabledInput?: boolean } = {}) {
+export function runTour(m: Modules, options: { phone?: boolean; disabledInput?: boolean } = {}) {
 	const page = tourPage(options);
 	if (options.disabledInput) page.input.disabled = true;
 	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage);

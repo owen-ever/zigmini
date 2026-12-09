@@ -112,7 +112,8 @@ async function scenario(point: TestCrashPoint): Promise<Outcome> {
 	const clients: SocketClient[] = [];
 	const marker = Promise.withResolvers<void>();
 	const launch = async (crash: TestCrashPoint | undefined, label: string) => {
-		const proc = Bun.spawn(["bun", join(SOURCE, "main.ts")], { cwd: dirname(SOURCE), env: gatewayEnv(home, root, h, port, lanPort, crash),
+		// Improvement 592: these cases check the unlocked collaboration flow, so the gateway runs with the agent lock open.
+		const proc = Bun.spawn(["bun", join(ROOT, "test/fixtures/agent-open-gateway.ts"), join(SOURCE, "main.ts")], { cwd: dirname(SOURCE), env: gatewayEnv(home, root, h, port, lanPort, crash),
 			stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 		const watched = waitForLine(proc, /zigmini-gateway listening on/, label, 120_000, text => {
 			logs.push(`[${label}] ${text}`);

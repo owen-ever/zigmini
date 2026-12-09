@@ -28,6 +28,7 @@ import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition 
 import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import { AGENTS_LOCKED } from "./agent/lock.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
@@ -107,6 +108,8 @@ export interface HubOptions {
 	 * Runs before the answer goes to the engine, so the retried git already reads them.
 	 */
 	gitGuardAllow?: (values: GuardAllow["values"], actionId: string) => void;
+	/** Improvement 592 (src/agent/lock.ts): refuse new messages to agent conversations and their manual new session. */
+	agentsLocked?: boolean;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -1630,6 +1633,7 @@ export class Hub {
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
@@ -1704,6 +1708,7 @@ export class Hub {
 	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const documents = this.options.documents;
 		if (!documents) throw new AttachmentStoreError("attachment_provider_invalid", 503);
@@ -2158,6 +2163,8 @@ export class Hub {
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		// The size, age and compaction rotations of an agent session that is still finishing its work stay as they were.
+		if (reason === "manual") this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
@@ -3835,6 +3842,10 @@ export class Hub {
 
 	private hasUnfinishedTurn(conv: string): boolean {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
+	}
+
+	private refuseLockedAgent(convId: string): void {
+		if (this.options.agentsLocked && this.store.getConversation(convId)?.agentId) throw new Error(AGENTS_LOCKED);
 	}
 
 	private requireVisibleAgent(convId: string): void {
