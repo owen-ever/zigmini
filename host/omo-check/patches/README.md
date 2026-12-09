@@ -1,5 +1,24 @@
 # Gateway OMO patches
 
+## OMO 5.1.79 revision 18: a /loop crash remnant of a registered agent needs the schedule_wakeup grant (bug 580, work 4b3f7d63)
+
+Revision 18 builds `5.1.79-zgw.18` from the same pins and the same 39 patches in the same order. Only
+`omo-5.1.79-agent-isolation-t17.patch` changes. The manifest still lists 172 files; every `originalSha256` is the stock 5.1.79 file
+and every `patchedSha256` the file after all 39 patches, re-derived from stock with the repository's own `applyPatch` (the same
+replay reproduces revision 17 byte for byte). Only the patched hashes of `loop/index.js` and `loop/scheduler.js` differ from revision 17.
+
+- Cause (CONFIRMED by code flow and a failing guard before the fix): `onDue` clears a dynamic loop's `pendingWakeup` when it sends
+  the tick. A host that stops while that tick is in flight leaves a `running` or `queued` loop with no wake, and `restore()` sends it
+  once more. `wakeupSourceOf` saw no wake and returned null, which `dispatchTick` judged as source `loop` (the owner's own loop, no
+  grant). So a wake the agent set with `schedule_wakeup` ran once after a restart even when the owner had revoked that tool.
+- Fix (operator decision on bug 580): `wakeupSourceOf(entry, true)` in `restore()` names a dynamic loop's recovery with no wake left
+  `unknown`. `dispatchTick` judges `unknown` like `model`: source `loop_wakeup`, the same `agentWakeAdmission` grant check. Refused,
+  the tick runs nothing and its `agent-wake-refused` entry carries `wakeupSource`. A fixed loop's remnant and a dynamic loop's first
+  tick keep source `loop` (the owner's own schedule). Main, work and CLI sessions (no external authority) are unchanged.
+- Fixtures: `test/fixtures/agent-isolation-candidate.manifest.json` and `test/unit/engine-compaction-original-package.guards.ts`
+  take the derived values; the pre-t14 and baseline fixtures do not list the loop files, and
+  `test/fixtures/engine-5179-memory-receipts-pristine.json` keeps its `omo.js` hash (the patch does not touch `omo.js`).
+
 ## OMO 5.1.79 revision 17: no native bash schema for a registered agent whose bash is eval-only (work 8a5b5044, P09)
 
 Revision 17 builds `5.1.79-zgw.17` from the same pins and the same 39 patches in the same order. Only
