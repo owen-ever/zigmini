@@ -226,3 +226,44 @@ reopened session and the view shows `done`.
 
 Resources (rule of main command_seq 24): fseventsd RSS 803,120 to 861,328 KiB, load average at most 7.42, free disk about 97.5 million
 KiB; one fseventsd CPU reading of 110.1% between runs 17 and 7, 0.1% after (a single sample, not sustained).
+
+## Verifier finding 2: a deferred model pick ran only on success
+
+Finding (re-verifier, `~/Documents/zigmini-output/tmp/wol-8bd0f0d8/waves/w2/v2b-verdict.json`; probes
+`~/Documents/zigmini-output/tmp/wol-8bd0f0d8/v2b/run.log` and `run2.log`):
+
+- v2b-1 (high): after b5d591a8 a pick deferred under a running login ran again only in `completeLogin`. A cancelled or failed end,
+  the deadline, a provider switch, quiesce and a lost engine link never ran it, so main and work sessions opened before the first
+  account kept no model.
+- v2b-2 (low, presumed): `expire()` could fire during the success "ending" window and mark a succeeded login failed.
+
+Cause (confirmed by the guards below): the deferral was not recorded anywhere, and the only re-run was in the success path;
+for v2b-2, the deadline stayed armed until `finish()`, after the success handoff.
+
+Fix:
+
+- A deferral sets `pickDeferred`; every handoff clears it when it starts.
+- `release()`, where every finished login gives up its session (end events, deadline, unsafe URL, success, a reconcile), runs the
+  recorded pick once nothing holds the session. During a provider switch `startLogin` holds the session, so the pick waits for the
+  second login's end and never closes a running login's session.
+- Quiesce closes without it (maintenance, an update or a generation handoff follows, and reopening the session would block it).
+  A lost engine link does not run it; engine ready runs it after the reconcile.
+- v2b-2: `completeLogin` stops the deadline when the login enters `ending`.
+
+| Run | Command (one slot each) | Result |
+| --- | --- | --- |
+| 18 (fail-before, guards added, service at b5d591a8) | `./test/unit/accounts-service.test.ts` | 33 pass, 4 fail: the cancel/failed/deadline guard, the provider-switch guard, the quiesce/disconnect guard (no model set), and the success guard at `timers[0].cancelled` (v2b-2 reproduced: the deadline stayed armed while the success handoff ran) |
+| 19 (pass-after) | `./test/unit/accounts-service.test.ts ./test/contract/accounts-model-handoff.contract.test.ts ./test/contract/accounts-service.contract.test.ts tsc` | 37 pass, 2 pass, 6 pass, tsc exit 0 |
+| mutation 8 | `bun run heavy mutation --clean-env -- bun run test:mutation accounts-service` | seed 758633855, 223 mutants in 18 regions (`handoff` now includes `runDeferredPick` and `release`), 0 survived, 0 EQUIVALENT; `.omo/evidence/mutation/web-onboarding-login-task-2-seed758633855.json` |
+
+New guards (sentinels of the `handoff` region):
+
+1. Key set during a running login, then a cancelled end, a failed end or the deadline. The main session gets the engine's pick from
+   a session opened after the login's session closed. The answer and the deadline's `login_cancel` reach the login's session `acc-1`.
+2. Provider switch: no close and no pick while the second login runs; its cancel goes to `acc-1`, and the pick runs at its end.
+3. Success: the pick runs exactly once (two handoffs in total, one deferred and one at the end), and the deadline is cancelled
+   when the login enters `ending`.
+4. Quiesce and a lost engine link: no pick and no reopen; the next engine ready runs it.
+
+Resources (rule of main command_seq 24): fseventsd RSS 888,400 to 911,744 KiB; load average at most 4.27; free disk about 96.4 million
+KiB. One fseventsd CPU sample of 86.3% after run 19; seven samples over the next three minutes were 0.0 to 1.0%, so not sustained.

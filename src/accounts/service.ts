@@ -152,6 +152,8 @@ export class AccountsService {
 	/** The model the engine gave the accounts session when it was opened: its own pick for a new session. */
 	private openedModel: Model | null = null;
 	private handoffs: Promise<void> = Promise.resolve();
+	/** A model pick that waited for a running login (verifier finding 1); release() or engine ready runs it. */
+	private pickDeferred = false;
 
 	constructor(private readonly deps: AccountsDeps) {}
 
@@ -315,7 +317,7 @@ export class AccountsService {
 	/** A lost engine link interrupts the login; on ready a login saved by this or an earlier gateway is ended and reconciled. */
 	onStatus(status: string): void {
 		if (status === "ready") {
-			void this.reconcile();
+			void this.reconcile().then(() => this.runDeferredPick());
 			return;
 		}
 		this.sessionId = null;
@@ -374,6 +376,8 @@ export class AccountsService {
 	/** A login shows done only after the open sessions got a model, so its next turn already answers (todo 14). */
 	private async completeLogin(login: Login): Promise<void> {
 		login.ending = true;
+		// Verifier finding 2 (v2b-2): the login succeeded; its deadline must not fail it while the handoff below runs.
+		login.stopDeadline?.();
 		await this.handOff();
 		if (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: "done" });
 		await this.release();
@@ -393,6 +397,7 @@ export class AccountsService {
 	}
 
 	private async giveModels(): Promise<void> {
+		this.pickDeferred = false;
 		const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: true });
 		const waiting: { sessionId: string; role: string }[] = [];
 		for (const row of listed.sessions ?? []) {
@@ -408,6 +413,7 @@ export class AccountsService {
 			// Verifier finding 1: the engine's pick needs a reopened accounts session, and closing it under a running login would send
 			// that login's later answers and cancel to a session that does not run it. completeLogin hands off again at the login's end.
 			if (wanted === null && pick === undefined && this.loginHoldsSession()) {
+				this.pickDeferred = true;
 				this.deps.log("accounts model handoff deferred: a login is running");
 				return;
 			}
@@ -462,6 +468,12 @@ export class AccountsService {
 		if (!keepRecord) this.deps.settings.delete(LOGIN_SETTING);
 		this.record(login.owner, login.provider, "login", outcome.phase === "failed" ? outcome.error ?? "failed" : outcome.phase);
 		this.changed();
+	}
+
+	private runDeferredPick(): void {
+		if (!this.pickDeferred) return;
+		this.pickDeferred = false;
+		void this.handOff();
 	}
 
 	private expire(login: Login): void {
@@ -556,10 +568,15 @@ export class AccountsService {
 		}
 	}
 
-	/** Closes the session once no operation and no login uses it (todo 1 fact 1d). */
+	/**
+	 * Closes the session once no operation and no login uses it (todo 1 fact 1d). Every finished login ends here, so a model pick
+	 * it deferred runs now that nothing holds the session (verifier finding 2). Quiesce closes without this (maintenance, an update
+	 * or a handoff follows, and reopening the session would block it); a lost engine link runs it on engine ready.
+	 */
 	private async release(): Promise<void> {
 		if (this.users > 0 || this.running() !== null) return;
 		await this.close();
+		this.runDeferredPick();
 	}
 
 	private async close(): Promise<void> {

@@ -26,7 +26,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	deadline: [region("private expire(")],
 	quiesce: [region("async quiesce(")],
 	restart: [region("onStatus(status: string): void {"), region("private async reconcile(")],
-	session: [region("private async session("), region("private async use<"), region("private async release(")],
+	session: [region("private async session("), region("private async use<")],
 	attach: [region("private async open("), region("private async close("), region("private async attachments(")],
 	attention: [region("export function needsAttention(")],
 	status: [region("async status(")],
@@ -34,7 +34,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	view: [region("export function accountView("), region("async providers(")],
 	test: [region("async test(")],
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
-		region("private loginHoldsSession(")],
+		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
 	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
 };
 
@@ -109,6 +109,16 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 		onChange: () => { r.changes += 1; },
 		savedModel: () => r.saved,
 	});
+	return r;
+}
+
+/** A main session without a model; the login's session (acc-1) has no model, every later open carries the engine's pick. */
+function deferredRig(m: Modules): Rig {
+	const r = rig(m);
+	let opened = 0;
+	r.replies.set("open_session", () => ({ sessionId: `acc-${++opened}`, state: { model: opened === 1 ? undefined : { provider: "zgw-fake-oauth", id: "fake-auth-1" } } }));
+	r.replies.set("list_sessions", () => ({ sessions: [{ sessionId: "m1", status: "open", context: { zgw_role: "main" } }] }));
+	r.replies.set("get_state", () => ({}));
 	return r;
 }
 
@@ -929,6 +939,82 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await settle();
 			deepStrictEqual(params(ends, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]]);
 			strictEqual(ends.svc.view(MAC)?.phase, "done");
+		},
+	},
+	{
+		name: "handoff: a pick deferred under a login runs when that login ends by cancel, failure or deadline; answers and cancel reach its session",
+		async run(m) {
+			for (const end of ["cancel", "failed", "deadline"] as const) {
+				const r = deferredRig(m);
+				await r.svc.startLogin("zgw-fake-oauth", MAC);
+				r.svc.onEvent({ type: "extension_ui_request", sessionId: "acc-1", id: "d1", method: "input", title: "Paste" });
+				await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+				deepStrictEqual(params(r, "extension_request"), []);
+				await r.svc.answer(MAC, "d1", SECRET_CODE);
+				if (end === "deadline") r.timers[0]?.run();
+				else r.svc.onEvent({ type: "auth_login_end", sessionId: "acc-1", provider: "zgw-fake-oauth", success: false, error: end === "cancel" ? "Login cancelled" : "Nope" });
+				for (let i = 0; i < 4; i++) await settle();
+				deepStrictEqual(params(r, "extension_ui_response").map((p) => p.sessionId), ["acc-1"]);
+				deepStrictEqual(params(r, "login_cancel"), end === "deadline" ? [{ sessionId: "acc-1", provider: "zgw-fake-oauth" }] : []);
+				deepStrictEqual(params(r, "extension_request").map((p) => [p.sessionId, p.data]), [["m1", { provider: "zgw-fake-oauth", modelId: "fake-auth-1" }]]);
+				strictEqual(r.svc.view(MAC)?.phase, "failed");
+			}
+		},
+	},
+	{
+		name: "handoff: a pick deferred under a login waits through a provider switch and runs when the second login ends",
+		async run(m) {
+			const r = deferredRig(m);
+			r.replies.set("login_cancel", (p) => {
+				queueMicrotask(() => r.svc.onEvent({ type: "auth_login_end", sessionId: "acc-1", provider: p.provider, success: false, error: "Login cancelled" }));
+				return undefined;
+			});
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			await r.svc.startLogin("chatgpt-subscription", MAC);
+			for (let i = 0; i < 4; i++) await settle();
+			deepStrictEqual(params(r, "extension_request"), []);
+			deepStrictEqual(params(r, "close_session"), []);
+			await r.svc.cancelLogin(MAC);
+			for (let i = 0; i < 4; i++) await settle();
+			deepStrictEqual(params(r, "login_cancel").map((p) => [p.sessionId, p.provider]), [["acc-1", "zgw-fake-oauth"], ["acc-1", "chatgpt-subscription"]]);
+			deepStrictEqual(params(r, "extension_request").map((p) => p.sessionId), ["m1"]);
+		},
+	},
+	{
+		name: "handoff: a success with a deferred pick picks exactly once and stops the deadline when the login ends",
+		async run(m) {
+			const r = deferredRig(m);
+			const gate = Promise.withResolvers<void>();
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+			r.replies.set("extension_request", async () => { await gate.promise; return {}; });
+			r.svc.onEvent({ type: "auth_login_end", sessionId: "acc-1", provider: "zgw-fake-oauth", success: true });
+			await settle();
+			strictEqual(r.timers[0]?.cancelled, true);
+			gate.resolve();
+			for (let i = 0; i < 4; i++) await settle();
+			strictEqual(r.svc.view(MAC)?.phase, "done");
+			strictEqual(params(r, "extension_request").length, 1);
+			strictEqual(params(r, "list_sessions").length, 2);
+		},
+	},
+	{
+		name: "handoff: a quiesce or a lost engine link keeps the pick deferred; the next engine ready runs it",
+		async run(m) {
+			for (const stop of ["quiesce", "disconnect"] as const) {
+				const r = deferredRig(m);
+				await r.svc.startLogin("zgw-fake-oauth", MAC);
+				await r.svc.setApiKey(MAC, "zgw-fake-key", SECRET_KEY);
+				if (stop === "quiesce") await r.svc.quiesce("maintenance");
+				else r.svc.onStatus("disconnected");
+				for (let i = 0; i < 4; i++) await settle();
+				deepStrictEqual(params(r, "extension_request"), []);
+				strictEqual(r.types().filter((type) => type === "open_session").length, 1);
+				r.svc.onStatus("ready");
+				for (let i = 0; i < 6; i++) await settle();
+				deepStrictEqual(params(r, "extension_request").map((p) => p.sessionId), ["m1"]);
+			}
 		},
 	},
 	{
